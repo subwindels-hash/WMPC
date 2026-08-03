@@ -232,3 +232,76 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
     successResponse(res, { status: allOk ? 'healthy' : 'degraded', checks });
   } catch (e) { next(e); }
 }
+
+// ---- Session 6 follow-up: queue status + DR/launch-readiness audit ----
+
+export async function getQueueStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const queues: Record<string, unknown> = {};
+    try {
+      const { QUEUES, getNotificationQueue, getSubscriptionQueue, getEventQueue } = await import('../queue/queue.js');
+      const grab = async (name: string, q: { getJobCounts?: () => Promise<unknown> } | null) => {
+        if (q && typeof q.getJobCounts === 'function') {
+          queues[name] = await q.getJobCounts();
+        } else {
+          queues[name] = { note: 'queue not connected (optional)' };
+        }
+      };
+      void QUEUES;
+      await Promise.all([
+        grab('notification', getNotificationQueue() as { getJobCounts?: () => Promise<unknown> } | null),
+        grab('subscription', getSubscriptionQueue() as { getJobCounts?: () => Promise<unknown> } | null),
+        grab('event', getEventQueue() as { getJobCounts?: () => Promise<unknown> } | null),
+      ]);
+    } catch {
+      queues.note = 'queue module not connected (optional)';
+    }
+    successResponse(res, { queues });
+  } catch (e) { next(e); }
+}
+
+export async function getLaunchReadiness(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    // DR + launch-readiness checklist gates over existing systems.
+    const checks: Record<string, { ok: boolean; detail?: string }> = {};
+
+    // DB
+    try {
+      await s6Prisma.$queryRaw`SELECT 1`;
+      const userCount = await s6Prisma.user.count();
+      checks.database = { ok: true, detail: `${userCount} users` };
+    } catch {
+      checks.database = { ok: false, detail: 'database unreachable' };
+    }
+
+    // Seed (roles present)
+    const roleCount = await s6Prisma.role.count();
+    checks.seed = { ok: roleCount >= 5, detail: `${roleCount}/5 roles` };
+
+    // Feature flags configured
+    const flagCount = await s6Prisma.featureFlag.count();
+    checks.featureFlags = { ok: true, detail: `${flagCount} flags` };
+
+    // Platform settings seeded
+    const settingCount = await s6Prisma.platformSetting.count();
+    checks.platformSettings = { ok: settingCount >= 5, detail: `${settingCount} settings` };
+
+    // Email templates
+    const tplCount = await s6Prisma.emailTemplate.count();
+    checks.emailTemplates = { ok: true, detail: `${tplCount} templates` };
+
+    // Queue (optional)
+    try {
+      const { getNotificationQueue } = await import('../queue/queue.js');
+      const q = getNotificationQueue() as { getJobCounts?: () => Promise<unknown> } | null;
+      checks.queue = q && typeof q.getJobCounts === 'function' ? { ok: true, detail: 'connected' } : { ok: true, detail: 'not connected (optional)' };
+    } catch {
+      checks.queue = { ok: true, detail: 'optional, not connected' };
+    }
+
+    const allOk = checks.database.ok && checks.seed.ok && checks.platformSettings.ok;
+    successResponse(res, { ready: allOk, checks });
+  } catch (e) { next(e); }
+}

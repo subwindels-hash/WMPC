@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import * as monetizationController from '../controllers/monetization.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+
+const router = Router();
+
+// Public reads (storefront)
+router.get('/banners', monetizationController.listBanners);
+router.get('/featured', monetizationController.listFeatured);
+
+// Vendor: feature own product
+router.post('/featured', authenticate, requireRoles('VENDOR', 'SUPER_ADMIN'), monetizationController.createFeatured);
+
+// Admin: banner management
+router.get('/admin/banners', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), monetizationController.adminListBanners);
+router.post('/admin/banners', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), monetizationController.createBanner);
+router.delete('/admin/banners/:id', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), monetizationController.deleteBanner);
+
+export { router as monetizationRoutes };

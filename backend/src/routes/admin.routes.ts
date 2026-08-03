@@ -47,3 +47,7 @@ router.get('/reports/tax', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController
 router.get('/audit-log', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getAuditLog);
 router.get('/audit-log/export.csv', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.exportAuditLogCsv);
 router.get('/system-health', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getSystemHealth);
+
+// Session 6 follow-up — queue status + DR/launch-readiness audit
+router.get('/queue-status', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getQueueStatus);
+router.get('/launch-readiness', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getLaunchReadiness);

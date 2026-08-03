@@ -28,6 +28,8 @@ import { forumRoutes } from './forum.routes.js';
 import { featureFlagRoutes } from './featureFlag.routes.js';
 import { couponRoutes } from './coupon.routes.js';
 import { flashSaleRoutes } from './flashSale.routes.js';
+import { monetizationRoutes } from './monetization.routes.js';
+import { loyaltyRoutes } from './loyalty.routes.js';
 
 export const router = Router();
 
@@ -69,3 +71,5 @@ router.use('/forum', forumRoutes);
 router.use('/feature-flags', featureFlagRoutes);
 router.use('/coupons', couponRoutes);
 router.use('/flash-sales', flashSaleRoutes);
+router.use('/monetization', monetizationRoutes);
+router.use('/loyalty', loyaltyRoutes);

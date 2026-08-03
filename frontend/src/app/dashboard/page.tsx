@@ -7,6 +7,7 @@ import Badge from '@/components/ui/Badge';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { ROLE_LABELS } from '@/lib/constants';
+import LoyaltyWidget from '@/components/loyalty/LoyaltyWidget';
 
 export default function CustomerDashboard() {
   const { user } = useSelector((state: RootState) => state.auth);
@@ -24,6 +25,13 @@ export default function CustomerDashboard() {
               Here&apos;s what&apos;s happening with your account today.
             </p>
           </div>
+
+          {/* Session 6 — loyalty (customers) */}
+          {user?.roleName === 'CUSTOMER' && (
+            <div className="max-w-sm">
+              <LoyaltyWidget />
+            </div>
+          )}
 
           {/* Quick Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

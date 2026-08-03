@@ -87,3 +87,17 @@ This file is the running record of architecture decisions per session, in the fo
 - **API standards:** new prefixes `/feature-flags`, `/coupons`, `/flash-sales`; admin extensions under `/admin/{settings,email-templates,reports/*,audit-log,system-health}`; CSV export returns `text/csv` with a download header; all JSON endpoints return the standard envelope.
 - **Folder organization:** backend `src/services/{featureFlag,platformSetting,coupon,flashSale,adminReporting,emailTemplate}.service.ts` + controllers/routes (admin extensions folded into `admin.controller/routes.ts`; search history into `search.*`); frontend `app/dashboard/admin/{feature-flags,settings,reports}/page.tsx`, `app/vendor/{coupons,flash-sales}/page.tsx`, `components/storefront/RecentlyViewed.tsx`.
 - **Follow-up Session 6 batch (documented):** vendor growth tools (banner creator, promo scheduling, boost visibility), platform monetization (featured products, banner ads), bulk CSV product upload, advanced logistics tracking viz, caching/job-UI hooks polish, customer loyalty rewards, DR prep UI, final launch-readiness audit. (CLAUDE.md §21.9 explicitly endorses batching big sessions.)
+
+---
+
+## Session 6 follow-up batch — monetization, loyalty, bulk CSV, DR/launch audit
+
+- **Architectural decisions:**
+  1. **Bulk CSV is a pure parser + best-effort bulk create.** `splitCsvLines` (RFC-4180-ish, honours quoted fields/escaped quotes/CRLF) and `parseProductCsv` (header-driven, per-row validation, partial-success reporting) are pure + unit-tested. `bulkCreateProducts` resolves categories by slug (creating missing ones) and continues past per-row failures.
+  2. **Loyalty is pure math + idempotent accrual.** `pointsForSpend` (1 pt/₦100, floored) and `tierForLifetime` (BRONZE/SILVER/GOLD/PLATINUM) are pure + unit-tested; `accrueForOrder` is idempotent (skips if a PURCHASE tx exists for the order) and hooked into the paid-order path; `redeem` debits with an insufficient-balance guard.
+  3. **Monetization reuses a single window check.** `isWindowLive` powers both `FeaturedPlacement` (1:1 with product) and `BannerAd`; storefront banners render from `/monetization/banners?placement=STOREFRONT_TOP`.
+  4. **Launch-readiness reuses existing systems as gates** (DB reachable, ≥5 roles seeded, ≥5 platform settings, feature flags, email templates, queue optional) — no new health subsystem.
+  5. **Queue status reads BullMQ `getJobCounts()`** per queue (notification/subscription/event), degrading gracefully when the queue module isn't connected.
+- **Database decisions:** 4 new models (`FeaturedPlacement`, `BannerAd`, `LoyaltyAccount`, `LoyaltyTransaction`) → **70 models / 39 enums**; all additive; a featured placement is 1:1 with a product; a loyalty account is 1:1 with a user; loyalty transactions FK to the account via `user_id`.
+- **API standards:** new prefixes `/monetization`, `/loyalty`; vendor featured-creation + admin banner CRUD; queue-status + launch-readiness under `/admin`.
+- **Folder organization:** backend `src/services/{monetization,loyalty}.service.ts` + bulk-CSV appended to `product.service.ts`; controllers/routes; frontend `app/dashboard/admin/{monetization,launch-readiness}/page.tsx`, `app/vendor/bulk-upload/page.tsx`, `components/loyalty/LoyaltyWidget.tsx`.

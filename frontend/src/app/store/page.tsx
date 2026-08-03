@@ -35,16 +35,19 @@ function Storefront() {
   const [categories, setCategories] = useState<Array<{ id: number; name: string; slug: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<number | undefined>();
+  const [banners, setBanners] = useState<Array<{ image_url: string; target_url: string; title: string }>>([]);
 
   useEffect(() => {
     Promise.all([
       api.get('/storefront/homepage').catch(() => null),
       api.get('/storefront/feed', { params: { limit: 16 } }).catch(() => null),
       api.get('/products/categories').catch(() => null),
-    ]).then(([hp, fd, cats]) => {
+      api.get('/monetization/banners?placement=STOREFRONT_TOP').catch(() => null),
+    ]).then(([hp, fd, cats, b]) => {
       if (hp?.data?.data) setHomepage(hp.data.data);
       if (fd?.data?.data) setFeed(fd.data.data);
       if (cats?.data?.data) setCategories(cats.data.data);
+      if (b?.data?.data) setBanners(b.data.data);
       setLoading(false);
     });
   }, []);
@@ -75,6 +78,19 @@ function Storefront() {
 
   return (
     <div className="space-y-8">
+      {/* Session 6 — storefront banner ads (monetization) */}
+      {banners.length > 0 && (
+        <div className="flex gap-3 overflow-x-auto pb-1">
+          {banners.map((b, i) => (
+            <a key={i} href={b.target_url} target="_blank" rel="noopener noreferrer" className="relative flex-shrink-0 overflow-hidden rounded-xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={b.image_url} alt={b.title} className="h-28 w-full max-w-xl object-cover" />
+              <span className="absolute bottom-1 left-2 text-xs font-semibold text-white drop-shadow">{b.title}</span>
+            </a>
+          ))}
+        </div>
+      )}
+
       {/* Active-template hero */}
       {hero && (
         <section

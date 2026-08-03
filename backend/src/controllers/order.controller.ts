@@ -77,6 +77,14 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
       // Update order to PAID
       await orderService.updateOrderStatus(order.id, 'PAID', req.user.userId, 'Payment via wallet');
+
+      // Session 6 follow-up — accrue loyalty points (best-effort, idempotent)
+      try {
+        const loyalty = await import('../services/loyalty.service.js');
+        await loyalty.accrueForOrder(req.user.userId, order.id, totalAmount);
+      } catch (e) {
+        console.error('[loyalty] accrue failed:', e);
+      }
     }
 
     successResponse(res, order, 201);

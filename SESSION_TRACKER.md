@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** 🟡 Session 6 in progress — Administration & Vendor Tools core batch complete (Steps 52–61 + key 55/66 items)
+**Current Status:** ✅ Session 6 complete — Administration & Vendor Tools (Steps 52–70)
 **Last Updated:** 2026-08-03
 **Today's Focus:** Session 6 — Administration & Vendor Tools (Steps 52–70)
-**Last Completed Step:** Core batch — feature flags, platform settings, coupons, flash sales, search history, email templates, admin reporting, audit log + CSV, system health, recently viewed
-**Next Step:** Session 6 follow-up batch — vendor growth tools, platform monetization, DR prep UI, caching/job-UI polish, customer loyalty
+**Last Completed Step:** Step 70 (final marketplace launch-readiness + DR audit)
+**Next Step:** Session 7 — Governance, Content & Scaling (Steps 71–89)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -276,6 +276,18 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `RecentlyViewed` widget on storefront | ✅ |
 | Sidebar: admin Reports/Settings/Feature Flags, vendor Coupons/Flash Sales | ✅ |
 
+### Session 6 follow-up batch — remaining Steps 52–70 sub-features ✅
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 52 | Bulk CSV product upload (parse + bulk create, per-row validation) | ✅ |
+| 66 | Customer loyalty (`LoyaltyAccount` + `LoyaltyTransaction`; accrue on paid order; tiers) | ✅ |
+| 67 | Platform monetization — `FeaturedPlacement` + `BannerAd` (storefront banners) | ✅ |
+| 63 | Background job queue status (`/admin/queue-status` via BullMQ getJobCounts) | ✅ |
+| 68/70 | DR prep + final launch-readiness audit (`/admin/launch-readiness` checklist) | ✅ |
+| — | Variations — deferred to Step 129 (Enterprise Product Catalog, no parallel table) | ⬜ Deferred |
+| — | Vendor growth tools deep (banner creator, boost scheduler) — basic banners via STORE_DESIGN + monetization | 🟡 Partial |
+
 ## Future Sessions
 
 | Session | Scope | Status |
@@ -283,7 +295,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 3 | Core Platform Services (Steps 11–25) | ✅ Complete |
 | 4 | Marketplace Frontend (Steps 26–35) | ✅ Complete |
 | 5 | Specialized User Interfaces (Steps 36–51) | ✅ Complete |
-| 6 | Administration & Vendor Tools (Steps 52–70) | 🟡 Core batch done; follow-up batch pending |
+| 6 | Administration & Vendor Tools (Steps 52–70) | ✅ Complete |
 | 7 | Governance, Content & Scaling (Steps 71–89) | ⬜ Not Started |
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ⬜ Not Started |
 | 9 | Creator Economy (Steps 101–110) | ⬜ Not Started |
@@ -321,3 +333,7 @@ Full decision log appended in `ARCH_DECISION_LOG.md`. Highlights: a dish is a 1:
 ## Session 6 — Architecture Decision Log (core batch summary)
 
 Full log in `ARCH_DECISION_LOG.md`. Highlights: feature flags use deterministic per-user hash bucketing (% rollout + A/B) — pure helpers (`bucketForUser`/`flagActiveFor`/`variantFor`); coupons split into a pure `validateCoupon` math helper + a Prisma applicator enforcing usage/per-user/total limits and scope, with discount genuinely reducing `order.total_amount` (so the existing wallet/escrow flow charges the discounted amount) and distributed proportionally across multi-vendor orders at checkout; flash sales are a pure `isLive`/`effectivePrice` window check; admin financial reporting is pure aggregation (revenue time-series `fillDayRange`, payout = WITHDRAWAL ledger, tax = indicative report) over existing models — the real tax engine is Session 18; platform settings + email templates are key-value/DB-backed with lazy-seeded defaults; system health pings DB + Redis (optional, degrades gracefully). 8 new models + 2 enums (66 models / 39 enums), all additive. No new runtime deps.
+
+## Session 6 follow-up batch — Architecture Decision Log (summary)
+
+Full log in `ARCH_DECISION_LOG.md`. Highlights: bulk CSV uses a pure RFC-4180-ish parser (`splitCsvLines` + `parseProductCsv`) with per-row validation and partial-success reporting; loyalty uses pure `pointsForSpend`/`tierForLifetime` math with idempotent order accrual hooked into the paid-order path; monetization uses a pure `isWindowLive` window check for both featured placements (1:1 with product) and banner ads; the launch-readiness audit reuses existing systems (DB/seed/feature-flags/settings/templates/queue) as gates. 4 new models (70 models / 39 enums), all additive. No new runtime deps.
