@@ -25,6 +25,9 @@ import { storefrontRoutes } from './storefront.routes.js';
 import { storeRoutes } from './store.routes.js';
 import { foodRoutes } from './food.routes.js';
 import { forumRoutes } from './forum.routes.js';
+import { featureFlagRoutes } from './featureFlag.routes.js';
+import { couponRoutes } from './coupon.routes.js';
+import { flashSaleRoutes } from './flashSale.routes.js';
 
 export const router = Router();
 
@@ -61,3 +64,8 @@ router.use('/store', storeRoutes);
 // Session 5 routes — food vendor system + community forum
 router.use('/food', foodRoutes);
 router.use('/forum', forumRoutes);
+
+// Session 6 routes — admin & vendor tools
+router.use('/feature-flags', featureFlagRoutes);
+router.use('/coupons', couponRoutes);
+router.use('/flash-sales', flashSaleRoutes);

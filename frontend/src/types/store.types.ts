@@ -60,6 +60,7 @@ export interface CartVendorGroup {
   vendorName: string;
   items: CartItem[];
   subtotal: number;
+  discountShare?: number; // Session 6 — proportional coupon discount applied at checkout
 }
 
 // Detected/manual customer location (geo-filter seam for Session 10).

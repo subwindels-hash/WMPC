@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StorefrontGrid from '@/components/storefront/StorefrontGrid';
+import RecentlyViewed from '@/components/storefront/RecentlyViewed';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
@@ -151,6 +152,9 @@ function Storefront() {
         </div>
         <StorefrontGrid products={feed} emptyMessage="Be the first to list a product!" />
       </section>
+
+      {/* Recently viewed (reuses ProductView) */}
+      <RecentlyViewed />
     </div>
   );
 }

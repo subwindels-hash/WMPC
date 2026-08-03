@@ -35,3 +35,15 @@ router.get(
 );
 
 export { router as adminRoutes };
+
+// Session 6 — admin extensions
+router.get('/settings', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getSettings);
+router.put('/settings/:key', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertSetting);
+router.get('/email-templates', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getEmailTemplates);
+router.put('/email-templates/:name', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertEmailTemplate);
+router.get('/reports/revenue', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRevenueSeries);
+router.get('/reports/payouts', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getPayoutSummary);
+router.get('/reports/tax', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getTaxSummary);
+router.get('/audit-log', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getAuditLog);
+router.get('/audit-log/export.csv', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.exportAuditLogCsv);
+router.get('/system-health', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getSystemHealth);

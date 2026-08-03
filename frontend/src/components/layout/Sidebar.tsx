@@ -24,6 +24,9 @@ const navItemsByRole: Record<string, NavItem[]> = {
   ],
   ADMIN: [
     { label: 'Dashboard', href: '/dashboard/admin', icon: '📊' },
+    { label: 'Reports', href: '/dashboard/admin/reports', icon: '📈' },
+    { label: 'Settings', href: '/dashboard/admin/settings', icon: '⚙️' },
+    { label: 'Feature Flags', href: '/dashboard/admin/feature-flags', icon: '🚩' },
     { label: 'Users', href: '/dashboard/admin#users', icon: '👥' },
     { label: 'Vendors', href: '/dashboard/admin#vendors', icon: '🏪' },
     { label: 'Orders', href: '/dashboard/admin#orders', icon: '📦' },
@@ -37,6 +40,8 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
     { label: 'Store', href: '/vendor', icon: '🏪' },
     { label: 'Kitchen', href: '/vendor/kitchen', icon: '🍳' },
+    { label: 'Coupons', href: '/vendor/coupons', icon: '🎟️' },
+    { label: 'Flash Sales', href: '/vendor/flash-sales', icon: '⚡' },
     { label: 'Products', href: '/products', icon: '🏷️' },
     { label: 'Analytics', href: '/vendor/analytics', icon: '📈' },
     { label: 'Orders', href: '/orders', icon: '📦' },

@@ -461,3 +461,26 @@ export async function recordRecommendationFeedback(
     create: { user_id: userId, product_id: productId, source, helpful },
   });
 }
+
+// Session 6 — Recently viewed products for a user (reuses ProductView).
+export async function getRecentlyViewed(userId: number, limit = 10) {
+  const views = await prisma.productView.findMany({
+    where: { user_id: userId },
+    orderBy: { created_at: 'desc' },
+    take: Math.min(50, Math.max(1, limit)),
+    select: { product_id: true },
+  });
+  const ids = views.map((v) => v.product_id);
+  if (ids.length === 0) return [];
+  const products = await prisma.product.findMany({
+    where: { id: { in: ids } },
+    include: {
+      category: { select: { id: true, name: true, slug: true } },
+      vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+    },
+  });
+  // Preserve recency order.
+  return ids
+    .map((id) => products.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+}

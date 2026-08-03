@@ -10,6 +10,10 @@ router.get('/', optionalAuthenticate, searchController.search);
 router.get('/autocomplete', searchController.autocomplete);
 router.get('/trending', searchController.trending);
 
+// Session 6 — search history (authenticated)
+router.get('/history', authenticate, searchController.recentSearches);
+router.delete('/history', authenticate, searchController.clearSearchHistory);
+
 // AI voice search
 router.post('/voice', optionalAuthenticate, searchController.voiceSearch);
 

@@ -10,6 +10,7 @@ router.get('/homepage', storefrontController.getActiveHomepage);
 router.get('/homepages', storefrontController.listHomepages);
 router.get('/feed', storefrontController.getStorefrontFeed);
 router.get('/products/:id/recommendations', storefrontController.getRecommendations);
+router.get('/recently-viewed', authenticate, storefrontController.getRecentlyViewed);
 router.get('/products/:id/frequently-bought', storefrontController.getFrequentlyBought);
 router.get('/products/:id/also-viewed', storefrontController.getAlsoViewed);
 router.post('/products/:id/view', storefrontController.recordView); // best-effort view tracking

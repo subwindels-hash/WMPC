@@ -150,3 +150,14 @@ export async function recordFeedback(req: Request, res: Response, next: NextFunc
     next(error);
   }
 }
+
+// Session 6 — recently viewed (customer)
+export async function getRecentlyViewed(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const items = await storefrontService.getRecentlyViewed(req.user.userId, req.query.limit ? Number(req.query.limit) : 10);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}

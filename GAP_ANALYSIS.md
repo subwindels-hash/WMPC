@@ -2,7 +2,7 @@
 
 Living record of (a) intentionally-deferred work that belongs to a later session (versioned seams), (b) spec gaps that are reserved/undefined, and (c) infrastructure limitations of the current environment. Updated each session.
 
-**As of:** end of Session 5 (Steps 36–51 complete).
+**As of:** end of Session 6 core batch (Steps 52–61 + key 55/66 items; follow-up batch pending).
 
 ---
 
@@ -35,6 +35,20 @@ These are **not** gaps in Session 4's defined scope — each is explicitly out o
 | PWA offline layer | Session 20+ (Edge/Offline, Step 189) | `sw.js` network-first + SWR, `/offline` fallback | Full offline-first mobile, conflict resolution, edge sync |
 | Recommendation engine (ML/vector) | Session 15 (Step 131) / Step 171 | Co-occurrence + view-based + personalization + feedback loop | Semantic/vector recommendations, behavioral models |
 
+### Session 6 follow-up batch (remaining Steps 52–70 sub-features)
+
+The core Session 6 batch (feature flags, platform settings, coupons, flash sales, search history, email templates, admin reporting, audit log + CSV, system health, recently viewed) is complete. These remaining Session 6 sub-features are scoped for a follow-up batch (CLAUDE.md §21.9 endorses batching big sessions):
+
+| Sub-feature | Step | Status |
+|---|---|---|
+| Product variations | 52 | Deferred to Step 129 (Enterprise Product Catalog) to avoid a parallel table |
+| Bulk CSV product upload | 52 | Follow-up batch |
+| Vendor growth tools (banner creator, promo scheduling, boost visibility) | 64 | Follow-up batch |
+| Platform monetization (featured products, banner ads, subscription upsell) | 67 | Follow-up batch |
+| Customer loyalty rewards | 66 | Follow-up batch (recently viewed ✅ done) |
+| DB indexing/polish, caching/job-UI hooks, advanced logistics viz | 62/63/65 | Follow-up batch |
+| DR prep UI, final launch-readiness audit | 68–70 | Follow-up batch |
+
 ## 2. Reserved / undefined spec gaps (do NOT implement)
 
 Per `CLAUDE.md`, two Part ranges were never supplied in any spec material:
@@ -58,5 +72,5 @@ Session 4 did not touch either range.
 
 ## 4. Remaining defined gaps after Session 4
 
-- Session 6 (Steps 52–70): Administration & Vendor Tools — advanced vendor product tools (variations, bulk CSV, coupons, flash sales), admin financial reporting, platform settings, global search enhancement, fraud dashboard UI, system health monitoring, CDN image optimisation, email templates, feature flags, audit log, DB optimisation, caching, background job UI, vendor growth tools, customer engagement, monetisation, launch readiness. **Not started.**
+- Session 6 (Steps 52–70): Administration & Vendor Tools — **core batch complete** (feature flags, platform settings, coupons, flash sales, search history, email templates, admin reporting, audit log + CSV, system health, recently viewed). Follow-up batch pending (variations→Step 129, bulk CSV, vendor growth, monetisation, loyalty, caching/job-UI, DR prep, launch audit).
 - Sessions 7–25 as listed in `SESSION_TRACKER.md` "Future Sessions". **Not started.**

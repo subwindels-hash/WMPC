@@ -1,9 +1,9 @@
 # WMPC — Test Report
 
-**Session:** 5 — Specialized User Interfaces (Steps 36–51)
+**Session:** 6 — Administration & Vendor Tools (Steps 52–70), core batch
 **Date:** 2026-08-03
 **Run via:** root `package.json` orchestrator — `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-**Cumulative:** Sessions 1–5; this report supersedes the Session 4 report.
+**Cumulative:** Sessions 1–6 core batch; this report supersedes the Session 5 report.
 
 ---
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | Lint | `npm run lint` | ✅ PASS (exit 0; 1 pre-existing non-blocking warning) |
 | Type check | `npm run typecheck` | ✅ PASS (exit 0, both apps) |
-| Unit tests | `npm test` | ✅ PASS — **69 / 69 tests, 13 files** |
+| Unit tests | `npm test` | ✅ PASS — **105 / 105 tests, 18 files** |
 | Build | `npm run build` | ✅ PASS (backend `tsc` + frontend `next build`) |
 
 ---
@@ -36,7 +36,7 @@
 | `tests/qr.test.ts` | 2 | (Session 3) QR generation |
 | `tests/health.test.ts` | 1 | (Session 1) health envelope |
 
-**New Session 5 tests: 18** (food 8 + recommendations 5 + forum 5). Session 4 tests: 33. Pre-existing: 18. **Total: 69.**
+**New Session 6 tests: 36** (featureFlag 10 + coupon 8 + flashSale 8 + adminReporting 5 + emailTemplate 5). Session 5: 18. Session 4: 33. Pre-existing: 18. **Total: 105.**
 
 ### Notes on test design
 - Pure-helper pattern: domain logic (weights, shuffle, store-settings backfill, financial derivation, order-note composition, shipping-zone contract) lives in exported pure functions and is unit-tested without a database — matching the Sessions 1–3 approach and the sandbox constraint of no live Postgres.
@@ -47,7 +47,7 @@
 ## Build verification
 
 - **Backend:** `tsc` compiles cleanly to `dist/` (ESM, NodeNext). 51 models / 36 enums; all new routes mount under `/api/v1`.
-- **Backend:** `tsc` compiles cleanly (59 models / 37 enums; `/food`, `/forum`, extended `/storefront`).
+- **Backend:** `tsc` compiles cleanly (66 models / 39 enums; `/feature-flags`, `/coupons`, `/flash-sales`, admin reports/audit/health, search history, recently viewed).
 - **Frontend:** `next build` succeeds. New routes: `/forum`, `/forum/[topicId]`, `/stores/[vendorId]`, `/vendor/kitchen`, `/offline`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`; enriched `/products/[id]` (JSON-LD + advanced recs).
 
 ---

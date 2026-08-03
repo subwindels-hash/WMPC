@@ -78,3 +78,157 @@ export async function getFinancialOverview(req: Request, res: Response, next: Ne
     next(error);
   }
 }
+
+// ============================================================
+// Session 6 — Admin extensions (Steps 53/54/56/58/61)
+// Platform settings, email templates, financial reporting, audit log
+// viewer + CSV export, system health.
+// ============================================================
+
+import * as platformSettingService from '../services/platformSetting.service.js';
+import * as emailTemplateService from '../services/emailTemplate.service.js';
+import * as adminReportingService from '../services/adminReporting.service.js';
+import { PrismaClient } from '@prisma/client';
+const s6Prisma = new PrismaClient();
+
+function requireAdmin(req: Request): void {
+  if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+  if (req.user.roleName !== 'ADMIN' && req.user.roleName !== 'SUPER_ADMIN') {
+    throw createError(403, 'FORBIDDEN', 'Admin only');
+  }
+}
+
+// ---- Platform settings ----
+const settingSchema = z.object({ value: z.record(z.unknown()), category: z.string().optional() });
+
+export async function getSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    successResponse(res, await platformSettingService.getAllSettings());
+  } catch (e) { next(e); }
+}
+
+export async function upsertSetting(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = settingSchema.parse(req.body);
+    const setting = await platformSettingService.upsertSetting(req.user!.userId, req.params.key, data.value, data.category);
+    successResponse(res, setting, 201);
+  } catch (e) { next(e); }
+}
+
+// ---- Email templates ----
+const templateSchema = z.object({ subject: z.string().min(1), body: z.string().min(1), description: z.string().optional() });
+
+export async function getEmailTemplates(_req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await emailTemplateService.listTemplates());
+  } catch (e) { next(e); }
+}
+
+export async function upsertEmailTemplate(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = templateSchema.parse(req.body);
+    const tpl = await emailTemplateService.upsertTemplate(req.user!.userId, req.params.name, data.subject, data.body, data.description);
+    successResponse(res, tpl, 201);
+  } catch (e) { next(e); }
+}
+
+// ---- Financial reporting ----
+export async function getRevenueSeries(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const days = req.query.days ? Number(req.query.days) : 30;
+    successResponse(res, await adminReportingService.revenueTimeSeries(Math.min(180, Math.max(1, days))));
+  } catch (e) { next(e); }
+}
+
+export async function getPayoutSummary(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    successResponse(res, await adminReportingService.payoutSummary());
+  } catch (e) { next(e); }
+}
+
+export async function getTaxSummary(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const rate = req.query.rate ? Number(req.query.rate) : 7.5;
+    const days = req.query.days ? Number(req.query.days) : 30;
+    successResponse(res, await adminReportingService.taxSummary(rate, days));
+  } catch (e) { next(e); }
+}
+
+// ---- Audit log viewer + CSV export ----
+export async function getAuditLog(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const page = req.query.page ? Number(req.query.page) : 1;
+    const limit = Math.min(100, Math.max(1, req.query.limit ? Number(req.query.limit) : 50));
+    const where: Record<string, unknown> = {};
+    if (typeof req.query.action_type === 'string') where.action_type = req.query.action_type;
+    if (typeof req.query.entity_type === 'string') where.entity_type = req.query.entity_type;
+    const [items, total] = await Promise.all([
+      s6Prisma.auditLog.findMany({ where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit }),
+      s6Prisma.auditLog.count({ where }),
+    ]);
+    successResponse(res, items, 200, { pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+  } catch (e) { next(e); }
+}
+
+export async function exportAuditLogCsv(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const items = await s6Prisma.auditLog.findMany({ orderBy: { created_at: 'desc' }, take: 5000 });
+    const header = ['id', 'created_at', 'user_id', 'role', 'action_type', 'entity_type', 'entity_id', 'ip_address'];
+    const escape = (v: unknown) => {
+      const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = items.map((a) =>
+      [a.id, a.created_at.toISOString(), a.user_id ?? '', a.role ?? '', a.action_type, a.entity_type, a.entity_id ?? '', a.ip_address ?? ''].map(escape).join(',')
+    );
+    const csv = [header.join(','), ...rows].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="wmpc-audit-log.csv"');
+    res.send(csv);
+  } catch (e) { next(e); }
+}
+
+// ---- System health ----
+export async function getSystemHealth(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const checks: Record<string, { ok: boolean; latencyMs?: number; note?: string }> = {};
+    // DB
+    const dbStart = Date.now();
+    try {
+      await s6Prisma.$queryRaw`SELECT 1`;
+      checks.database = { ok: true, latencyMs: Date.now() - dbStart };
+    } catch (err) {
+      checks.database = { ok: false, note: 'database query failed' };
+    }
+    // Redis (optional — lazy connection from queue module)
+    try {
+      const mod = await import('../queue/queue.js').catch(() => ({}));
+      const getConnection = (mod as { getRedisConnection?: () => unknown }).getRedisConnection;
+      if (typeof getConnection === 'function') {
+        const client = getConnection() as { ping?: () => Promise<string> } | null;
+        if (client && typeof client.ping === 'function') {
+          const rStart = Date.now();
+          await client.ping();
+          checks.redis = { ok: true, latencyMs: Date.now() - rStart };
+        } else {
+          checks.redis = { ok: true, note: 'not connected (optional)' };
+        }
+      } else {
+        checks.redis = { ok: true, note: 'queue module not loaded' };
+      }
+    } catch {
+      checks.redis = { ok: true, note: 'redis not configured (optional)' };
+    }
+    const allOk = Object.values(checks).every((c) => c.ok);
+    successResponse(res, { status: allOk ? 'healthy' : 'degraded', checks });
+  } catch (e) { next(e); }
+}

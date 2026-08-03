@@ -216,6 +216,10 @@ model User {
   forum_topics          ForumTopic[]
   forum_posts           ForumPost[]
 
+  // Session 6 relations
+  search_history        SearchHistory[]
+  coupon_usages         CouponUsage[]
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -777,6 +781,9 @@ model Product {
   dishes        Dish[]
   product_views ProductView[]
   recommendation_feedback RecommendationFeedback[]
+
+  // Session 6 relation
+  flash_sale    FlashSale?
 
   @@index([vendor_id])
   @@index([category_id])
@@ -1644,4 +1651,158 @@ model ForumPost {
   @@index([topic_id, created_at])
   @@index([author_id])
   @@map("forum_posts")
+}
+
+// ============================================================
+// Session 6: Administration & Vendor Tools (Steps 52–70) — core batch
+// Feature flags, platform settings, coupons, flash sales, search history,
+// email templates. All additive. (Vendor growth tools, platform monetization,
+// DR prep, caching/job-UI polish, loyalty are a follow-up Session 6 batch —
+// see GAP_ANALYSIS.md.)
+// ============================================================
+
+// ---- Session 6 Enums ----
+
+enum CouponType {
+  PERCENT // percentage off
+  FIXED   // fixed amount off
+}
+
+enum CouponScope {
+  GLOBAL
+  CATEGORY
+  VENDOR
+}
+
+// ---- Feature flags (Step 53/61) ----
+
+model FeatureFlag {
+  id                 Int      @id @default(autoincrement())
+  key                String   @unique // e.g. "location_control_v1", "geo_filtering_v1"
+  label              String
+  description        String?
+  enabled            Boolean  @default(false)
+  rollout_percentage Int      @default(0) @map("rollout_percentage") // 0–100
+  ab_variants        Json?    @map("ab_variants") // ["A","B"] for A/B tests
+  updated_by         Int?     @map("updated_by")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([enabled])
+  @@map("feature_flags")
+}
+
+// ---- Platform settings (Step 53) ----
+// Key-value store for global config (default commission %, subscription
+// pricing snapshot, maintenance mode, etc.). JSON value for flexibility.
+
+model PlatformSetting {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique
+  value       Json
+  category    String   @default("general")
+  updated_by  Int?     @map("updated_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("platform_settings")
+}
+
+// ---- Coupons (Step 52; lightweight precursor to the Session 15 Promotion Engine) ----
+
+model Coupon {
+  id            Int         @id @default(autoincrement())
+  code          String      @unique
+  type          CouponType
+  value         Decimal     @db.Decimal(12, 2) // percent (0-100) or fixed amount
+  currency      String      @default("NGN") @db.Char(3)
+  min_spend     Decimal     @default("0.00") @db.Decimal(12, 2) @map("min_spend")
+  max_discount  Decimal?    @db.Decimal(12, 2) @map("max_discount") // cap for PERCENT
+  scope         CouponScope @default(GLOBAL)
+  scope_id      Int?        @map("scope_id") // category_id or vendor_id when scoped
+  usage_limit   Int?        @map("usage_limit") // total redemptions allowed (null = unlimited)
+  used_count    Int         @default(0) @map("used_count")
+  per_user_limit Int        @default(1) @map("per_user_limit")
+  valid_from    DateTime    @default(now()) @map("valid_from")
+  valid_until   DateTime?   @map("valid_until")
+  is_active     Boolean     @default(true) @map("is_active")
+  created_by    Int?        @map("created_by")
+  created_at    DateTime    @default(now()) @map("created_at")
+  updated_at    DateTime    @updatedAt @map("updated_at")
+
+  usages        CouponUsage[]
+
+  @@index([code])
+  @@index([scope, scope_id])
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id         Int      @id @default(autoincrement())
+  coupon_id  Int      @map("coupon_id")
+  user_id    Int      @map("user_id")
+  order_id   Int?     @map("order_id")
+  amount     Decimal  @db.Decimal(12, 2) // discount applied
+  created_at DateTime @default(now()) @map("created_at")
+
+  coupon     Coupon   @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([coupon_id, user_id])
+  @@index([coupon_id])
+  @@map("coupon_usages")
+}
+
+// ---- Flash sales (Step 52) ----
+// 1:1 with a product: a scheduled price override with a per-sale stock cap.
+
+model FlashSale {
+  id            Int       @id @default(autoincrement())
+  product_id    Int       @unique @map("product_id")
+  sale_price    Decimal   @db.Decimal(12, 2) @map("sale_price")
+  original_price Decimal  @db.Decimal(12, 2) @map("original_price")
+  starts_at     DateTime  @map("starts_at")
+  ends_at       DateTime  @map("ends_at")
+  stock_limit   Int?      @map("stock_limit") // claimed cap (null = product stock)
+  claimed_count Int       @default(0) @map("claimed_count")
+  is_active     Boolean   @default(true) @map("is_active")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  product       Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([ends_at])
+  @@map("flash_sales")
+}
+
+// ---- Search history (Step 55 — recent searches) ----
+
+model SearchHistory {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @map("user_id")
+  query      String
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, query])
+  @@index([user_id, created_at])
+  @@map("search_history")
+}
+
+// ---- Email templates (Step 58) ----
+// DB-backed templates rendered through the existing renderTemplate helper.
+
+model EmailTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique // e.g. "order_confirmation", "password_reset"
+  subject     String
+  body        String   // {{token}} placeholders
+  description String?
+  updated_by  Int?     @map("updated_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@map("email_templates")
 }

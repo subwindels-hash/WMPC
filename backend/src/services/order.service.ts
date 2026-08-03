@@ -43,6 +43,11 @@ interface CreateOrderInput {
   //    (Session 10); stored in notes for audit, never as PII-heavy IP data.
   giftCardCode?: string;
   customerLocation?: string;
+  // Session 6 — coupon discount applied at checkout (reduces total_amount,
+  // which the wallet/escrow flow then charges). couponCode triggers a
+  // CouponUsage redemption record (idempotent per user+coupon).
+  discount?: number;
+  couponCode?: string;
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -53,7 +58,9 @@ export async function createOrder(input: CreateOrderInput) {
   );
   const shippingFee = 0; // TODO: shipping zone calculation (Session 10)
   const taxAmount = 0; // TODO: tax engine (Session 7)
-  const totalAmount = subtotal + shippingFee + taxAmount;
+  // Session 6 — coupon discount (floor at 0, never below subtotal)
+  const discount = Math.min(Math.max(0, input.discount ?? 0), subtotal);
+  const totalAmount = Math.max(0, subtotal + shippingFee + taxAmount - discount);
 
   // Step 21 seam (Session 4 wiring): validate the shipping address against the
   // vendor's shipping zone. The full Location Control Module (Session 10) plugs
@@ -85,6 +92,7 @@ export async function createOrder(input: CreateOrderInput) {
       currency: input.currency || 'NGN',
       payment_method: input.paymentMethod as any,
       shipping_address: input.shippingAddress || null,
+      discount_amount: discount,
       notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
       items: {
         create: input.items.map((item) => ({

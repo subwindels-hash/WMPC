@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** ✅ Session 5 complete — Specialized User Interfaces (Steps 36–51)
+**Current Status:** 🟡 Session 6 in progress — Administration & Vendor Tools core batch complete (Steps 52–61 + key 55/66 items)
 **Last Updated:** 2026-08-03
-**Today's Focus:** Session 5 — Specialized User Interfaces (Steps 36–51)
-**Last Completed Step:** Step 51 (SEO + performance + PWA + final build/deploy command)
-**Next Step:** Session 6 — Administration & Vendor Tools (Steps 52–70)
+**Today's Focus:** Session 6 — Administration & Vendor Tools (Steps 52–70)
+**Last Completed Step:** Core batch — feature flags, platform settings, coupons, flash sales, search history, email templates, admin reporting, audit log + CSV, system health, recently viewed
+**Next Step:** Session 6 follow-up batch — vendor growth tools, platform monetization, DR prep UI, caching/job-UI polish, customer loyalty
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -233,6 +233,49 @@
 | Product detail: JSON-LD + view tracking + advanced recs | ✅ |
 | Sidebar: Forum (customer/vendor), Kitchen (vendor) | ✅ |
 
+### Session 6 — Administration & Vendor Tools (Steps 52–70) — core batch 🟡
+
+Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-new admin/vendor capabilities; the remaining sub-features are a documented follow-up batch.
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 52 | Advanced vendor product tools — coupons + flash sales | ✅ Core |
+| | • `Coupon` + `CouponUsage` (validate/redeem, per-user & total limits, scope) | ✅ |
+| | • `FlashSale` (scheduled price override, stock cap, active-window logic) | ✅ |
+| | • Coupon discount applied at checkout (reduces total_amount; multi-vendor proportional) | ✅ |
+| | • Variations — deferred to Step 129 (Enterprise Product Catalog) to avoid a parallel table | ⬜ Deferred |
+| | • Bulk CSV upload — follow-up batch | ⬜ Follow-up |
+| 53 | Platform settings + feature flags | ✅ Core |
+| | • `PlatformSetting` key-value (commission defaults, maintenance mode, tax, pricing) | ✅ |
+| | • `FeatureFlag` (enable/disable, % rollout, A/B bucketing) + admin UI + public resolve | ✅ |
+| 54 | Admin financial reporting | ✅ Core |
+| | • Revenue time-series, payout (WITHDRAWAL) summary, tax summary (report, not engine) | ✅ |
+| | • Admin reports page w/ recharts revenue chart + KPIs | ✅ |
+| 55 | Global search enhancement | ✅ Core (history) |
+| | • `SearchHistory` + recent-searches endpoints (autocomplete + trending from Session 3) | ✅ |
+| 56 | System health/activity monitoring | ✅ Core |
+| | • `/admin/system-health` (DB + Redis ping, latency) + reports widget | ✅ |
+| 58 | Email template system | ✅ Core |
+| | • `EmailTemplate` (DB-backed) + render-from-DB; built-in transactional templates | ✅ |
+| 61 | Admin action audit log + CSV export | ✅ Core |
+| | • Audit-log viewer + `/admin/audit-log/export.csv` | ✅ |
+| 66 | Customer engagement — recently viewed | ✅ Core |
+| | • `RecentlyViewed` widget reuses ProductView; `/storefront/recently-viewed` | ✅ |
+| 64/67 | Vendor growth tools, platform monetization | ⬜ Follow-up batch |
+| 62/63/65/68–70 | DB indexing polish, caching/job-UI, advanced logistics viz, DR prep, launch readiness | ⬜ Follow-up batch |
+
+### Frontend Extensions (Session 6 core batch)
+
+| Component / Page | Status |
+|-----------|--------|
+| `/dashboard/admin/feature-flags` (manager) | ✅ |
+| `/dashboard/admin/settings` (platform settings + email templates) | ✅ |
+| `/dashboard/admin/reports` (revenue chart, payouts, tax, audit log, CSV export, system health) | ✅ |
+| `/vendor/coupons` + `/vendor/flash-sales` managers | ✅ |
+| Checkout coupon validation + proportional discount + grand total | ✅ |
+| `RecentlyViewed` widget on storefront | ✅ |
+| Sidebar: admin Reports/Settings/Feature Flags, vendor Coupons/Flash Sales | ✅ |
+
 ## Future Sessions
 
 | Session | Scope | Status |
@@ -240,7 +283,7 @@
 | 3 | Core Platform Services (Steps 11–25) | ✅ Complete |
 | 4 | Marketplace Frontend (Steps 26–35) | ✅ Complete |
 | 5 | Specialized User Interfaces (Steps 36–51) | ✅ Complete |
-| 6 | Administration & Vendor Tools (Steps 52–70) | ⬜ Not Started |
+| 6 | Administration & Vendor Tools (Steps 52–70) | 🟡 Core batch done; follow-up batch pending |
 | 7 | Governance, Content & Scaling (Steps 71–89) | ⬜ Not Started |
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ⬜ Not Started |
 | 9 | Creator Economy (Steps 101–110) | ⬜ Not Started |
@@ -274,3 +317,7 @@ Full decision log in `ARCH_DECISION_LOG.md`. Highlights: multi-homepage as data 
 ## Session 5 — Architecture Decision Log (summary)
 
 Full decision log appended in `ARCH_DECISION_LOG.md`. Highlights: a dish is a 1:1 food product (inherits pricing/media/search/escrow — no parallel catalog); kitchen workflow is a pure state machine (`KITCHEN_TRANSITIONS`/`canTransition`); "frequently bought together" derives from OrderItem co-occurrence (no new table), "customers also viewed" + personalization from a new `ProductView` table, with a `RecommendationFeedback` feedback loop; the community forum is deliberately lightweight (Session 18 Step 168 extends it); the root layout was refactored to a server component + client `Providers` so the Next.js Metadata API works (robots/sitemap/manifest + JSON-LD); PWA via `sw.js` (network-first nav, stale-while-revalidate statics) + offline fallback. 8 new models + 1 enum (59 models / 37 enums), all additive. Added `typescript-eslint` (dev) in Session 4; no new runtime deps in Session 5.
+
+## Session 6 — Architecture Decision Log (core batch summary)
+
+Full log in `ARCH_DECISION_LOG.md`. Highlights: feature flags use deterministic per-user hash bucketing (% rollout + A/B) — pure helpers (`bucketForUser`/`flagActiveFor`/`variantFor`); coupons split into a pure `validateCoupon` math helper + a Prisma applicator enforcing usage/per-user/total limits and scope, with discount genuinely reducing `order.total_amount` (so the existing wallet/escrow flow charges the discounted amount) and distributed proportionally across multi-vendor orders at checkout; flash sales are a pure `isLive`/`effectivePrice` window check; admin financial reporting is pure aggregation (revenue time-series `fillDayRange`, payout = WITHDRAWAL ledger, tax = indicative report) over existing models — the real tax engine is Session 18; platform settings + email templates are key-value/DB-backed with lazy-seeded defaults; system health pings DB + Redis (optional, degrades gracefully). 8 new models + 2 enums (66 models / 39 enums), all additive. No new runtime deps.

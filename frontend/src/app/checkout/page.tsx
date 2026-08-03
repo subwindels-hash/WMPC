@@ -27,6 +27,10 @@ function Checkout() {
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('WALLET');
   const [giftCardCode, setGiftCardCode] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [discount, setDiscount] = useState(0);
+  const [couponMsg, setCouponMsg] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [shipping, setShipping] = useState({
     fullName: '',
     address: '',
@@ -38,7 +42,30 @@ function Checkout() {
   const [placing, setPlacing] = useState(false);
 
   const walletBalance = Number(wallet?.balance ?? 0);
-  const insufficientWallet = paymentMethod === 'WALLET' && walletBalance < total;
+  const grandTotal = Math.max(0, total - discount);
+  const insufficientWallet = paymentMethod === 'WALLET' && walletBalance < grandTotal;
+
+  async function applyCoupon() {
+    if (!couponCode.trim()) return;
+    setApplyingCoupon(true);
+    setCouponMsg('');
+    try {
+      const res = await api.post('/coupons/validate', { code: couponCode.trim(), subtotal: total });
+      const r = res.data?.data;
+      if (r?.ok) {
+        setDiscount(Number(r.discountAmount ?? 0));
+        setCouponMsg(`Coupon applied — you save ${formatNaira(Number(r.discountAmount ?? 0))}`);
+      } else {
+        setDiscount(0);
+        setCouponMsg(r?.reason || 'Coupon not valid');
+      }
+    } catch (err: any) {
+      setDiscount(0);
+      setCouponMsg(err?.response?.data?.error?.message || 'Coupon not valid');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  }
 
   async function placeOrder() {
     if (items.length === 0) {
@@ -60,8 +87,20 @@ function Checkout() {
     try {
       // Multi-vendor cart splitting: one order per vendor group, reusing the
       // existing POST /orders endpoint (which handles wallet payment + escrow).
+      // Session 6 — distribute the coupon discount proportionally across groups.
       const results: string[] = [];
-      for (const group of groups) {
+      const coupon = couponCode.trim();
+      groups.forEach((group, idx) => {
+        let share = 0;
+        if (discount > 0 && total > 0) {
+          // proportional share, last group gets the rounding remainder
+          const raw = (group.subtotal / total) * discount;
+          share = idx === groups.length - 1 ? Math.round((discount - groups.slice(0, -1).reduce((s, g) => s + (g.subtotal / total) * discount, 0)) * 100) / 100 : Math.round(raw * 100) / 100;
+        }
+        group.discountShare = Math.max(0, Math.min(share, group.subtotal));
+      });
+      for (let idx = 0; idx < groups.length; idx++) {
+        const group = groups[idx];
         const res = await api.post('/orders', {
           vendorId: group.vendorId,
           items: group.items.map((i) => ({
@@ -74,7 +113,9 @@ function Checkout() {
           shippingAddress: shipping,
           giftCardCode: giftCardCode.trim() || undefined,
           customerLocation: `${shipping.city}, ${shipping.country}`,
-          notes: `Customer: ${shipping.fullName || 'n/a'}`,
+          notes: `Customer: ${shipping.fullName || 'n/a'}${coupon ? ' | coupon=' + coupon : ''}`,
+          discount: group.discountShare,
+          couponCode: coupon && idx === 0 ? coupon : undefined,
         });
         results.push(res.data?.data?.order_number ?? `vendor-${group.vendorId}`);
       }
@@ -198,11 +239,43 @@ function Checkout() {
             ))}
           </div>
           <div className="mt-5 pt-4 border-t border-gray-100 flex justify-between">
-            <span className="font-semibold text-gray-900">Total</span>
+            <span className="font-semibold text-gray-900">Subtotal</span>
             <span className="font-bold text-primary-700">{formatNaira(total)}</span>
           </div>
+          {discount > 0 && (
+            <div className="flex justify-between text-sm text-emerald-600">
+              <span>Coupon discount</span>
+              <span>-{formatNaira(discount)}</span>
+            </div>
+          )}
+          {discount > 0 && (
+            <div className="flex justify-between">
+              <span className="font-semibold text-gray-900">Total</span>
+              <span className="font-bold text-primary-700">{formatNaira(grandTotal)}</span>
+            </div>
+          )}
+
+          {/* Coupon (Session 6) */}
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Coupon code</label>
+            <div className="flex gap-2">
+              <input
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                placeholder="SAVE10"
+                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+              <Button variant="secondary" size="md" isLoading={applyingCoupon} onClick={applyCoupon}>
+                Apply
+              </Button>
+            </div>
+            {couponMsg && (
+              <p className={`mt-1 text-xs ${discount > 0 ? 'text-emerald-600' : 'text-rose-500'}`}>{couponMsg}</p>
+            )}
+          </div>
+
           <Button className="w-full mt-5" size="lg" isLoading={placing} onClick={placeOrder}>
-            {paymentMethod === 'WALLET' ? `Pay ${formatNaira(total)} from wallet` : `Place ${groups.length} order(s)`}
+            {paymentMethod === 'WALLET' ? `Pay ${formatNaira(grandTotal)} from wallet` : `Place ${groups.length} order(s)`}
           </Button>
         </Card>
       </div>
