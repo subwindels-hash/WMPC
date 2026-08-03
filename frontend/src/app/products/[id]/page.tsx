@@ -9,6 +9,7 @@ import { addToCart } from '@/store/cartSlice';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import WishlistButton from '@/components/wishlist/WishlistButton';
+import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ReviewList from '@/components/reviews/ReviewList';
 import Recommendations from '@/components/storefront/Recommendations';
 import AdvancedRecommendations from '@/components/recommendations/AdvancedRecommendations';
@@ -209,6 +210,8 @@ export default function ProductDetailPage() {
               </Button>
               <WishlistButton productId={product.id} />
             </div>
+            {/* Session 8 — Show Love (like / follow / gift) */}
+            <ShowLoveButton productId={product.id} vendorId={product.vendor_id} />
           </div>
         </div>
 

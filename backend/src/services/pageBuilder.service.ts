@@ -1,0 +1,50 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// Session 8 — Page builder (Step 93). Drag-drop blocks with real-time preview.
+// Precursor to the Step 142 Enterprise CMS & Experience Builder.
+
+export const BLOCK_TYPES = ['HERO', 'PRODUCT_GRID', 'CTA', 'TEXT', 'IMAGE', 'VIDEO', 'TESTIMONIAL', 'FAQ'] as const;
+
+function slugify(s: string): string {
+  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80);
+}
+
+export async function listPages(opts: { publishedOnly?: boolean } = {}) {
+  return prisma.page.findMany({
+    where: opts.publishedOnly ? { status: 'PUBLISHED' } : {},
+    orderBy: { updated_at: 'desc' },
+    include: { blocks: { orderBy: { position: 'asc' } } },
+  });
+}
+
+export async function getPage(slug: string, includeDraft = false) {
+  const page = await prisma.page.findUnique({ where: { slug }, include: { blocks: { orderBy: { position: 'asc' } } } });
+  if (!page) throw createError(404, 'NOT_FOUND', 'Page not found');
+  if (!includeDraft && page.status !== 'PUBLISHED') throw createError(404, 'NOT_FOUND', 'Page not found');
+  return page;
+}
+
+export async function createPage(authorId: number, input: { title: string; slug?: string; template?: string }) {
+  const slug = input.slug?.trim() ? slugify(input.slug) : `${slugify(input.title) || 'page'}-${Date.now().toString(36)}`;
+  return prisma.page.create({ data: { title: input.title, slug, template: input.template ?? 'DEFAULT', created_by: authorId } });
+}
+
+export async function setBlocks(pageId: number, blocks: Array<{ type: string; config: Record<string, unknown>; position: number }>) {
+  for (const b of blocks) {
+    if (!(BLOCK_TYPES as readonly string[]).includes(b.type)) {
+      throw createError(400, 'INVALID_BLOCK_TYPE', `Unknown block type: ${b.type}`);
+    }
+  }
+  await prisma.$transaction([
+    prisma.pageBlock.deleteMany({ where: { page_id: pageId } }),
+    prisma.pageBlock.createMany({ data: blocks.map((b) => ({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) }),
+  ]);
+  return prisma.page.findUnique({ where: { id: pageId }, include: { blocks: { orderBy: { position: 'asc' } } } });
+}
+
+export async function publishPage(pageId: number) {
+  return prisma.page.update({ where: { id: pageId }, data: { status: 'PUBLISHED' } });
+}

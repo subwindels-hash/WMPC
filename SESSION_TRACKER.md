@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** ✅ Session 7 complete — Governance, Content & Scaling (Steps 71–89)
+**Current Status:** 🟡 Session 8 in progress — batch 1 (marketplace extensions, Steps 90–95) complete; Nigerian Service Module (Steps 96–100) next
 **Last Updated:** 2026-08-03
-**Today's Focus:** Session 7 — Governance, Content & Scaling (Steps 71–89)
-**Last Completed Step:** Step 78 (API usage monitoring) — follow-up batch finished: permissions viewer, growth campaigns, retention analytics, API usage
-**Next Step:** Session 8 — Nigerian Services & Extended Features (Steps 90–100)
+**Today's Focus:** Session 8 — Nigerian Services & Extended Features (Steps 90–100)
+**Last Completed Step:** Batch 1 — Show Love, bundles, abandoned cart recovery, chargeback/refund, page builder, auto-delete out-of-stock
+**Next Step:** Session 8 batch 2 — Nigerian Service Module (Steps 96–100)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -313,6 +313,27 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `/dashboard/legal` (customer policy acceptance + GDPR requests + export) | ✅ |
 | Sidebar: admin Moderation/Compliance/Blog, customer Blog/Privacy | ✅ |
 
+### Session 8 batch 1 — Marketplace extensions (Steps 90–95) 🟡
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 90 | Chargeback & refund — `Refund` workflow (request/approve/reject, escrow-sourced) + `resolveRefundSource` | ✅ |
+| 91 | Auto-delete out-of-stock — super-admin duration setting + sweep | ✅ |
+| 92 | Show Love — `ProductLike`, `VendorFollow`, `ShowLovePayment` (wallet gifting, SHOW_LOVE double-entry) | ✅ |
+| 93 | Page builder — `Page` + `PageBlock` (drag-drop blocks + preview) | ✅ |
+| 94 | Product bundles — `ProductBundle` + `BundleItem` (+ savings math) | ✅ |
+| 95 | Abandoned cart recovery — `CartSession` + 1h/24h/72h reminder sweep | ✅ |
+| 96–100 | Nigerian Service Module (airtime/bills/flights/education/cable/…; provider abstraction) | ⬜ Batch 2 |
+
+### Frontend Extensions (Session 8 batch 1)
+
+| Component / Page | Status |
+|-----------|--------|
+| `ShowLoveButton` (like/follow/gift) on product detail | ✅ |
+| `/dashboard/admin/refunds` (admin refund queue) | ✅ |
+| `/dashboard/admin/page-builder` (drag-drop block editor) | ✅ |
+| Sidebar: admin Refunds / Page Builder | ✅ |
+
 ## Future Sessions
 
 | Session | Scope | Status |
@@ -322,7 +343,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 5 | Specialized User Interfaces (Steps 36–51) | ✅ Complete |
 | 6 | Administration & Vendor Tools (Steps 52–70) | ✅ Complete |
 | 7 | Governance, Content & Scaling (Steps 71–89) | ✅ Complete |
-| 8 | Nigerian Services & Extended Features (Steps 90–100) | ⬜ Not Started |
+| 8 | Nigerian Services & Extended Features (Steps 90–100) | 🟡 Batch 1 (90–95) done; Nigerian module (96–100) pending |
 | 9 | Creator Economy (Steps 101–110) | ⬜ Not Started |
 | 10 | Vendor Location Control Module (Steps 113–120) | ⬜ Not Started |
 | 11 | Full Platform Integration (Steps 111–112) | ⬜ Not Started |
@@ -370,3 +391,7 @@ Full log in `ARCH_DECISION_LOG.md`; full system architecture in `ARCHITECTURE.md
 ## Session 7 follow-up batch — Architecture Decision Log (summary)
 
 Permissions viewer reuses the existing Role/Permission tables (SUPER_ADMIN surfaced as a wildcard per middleware bypass). Growth campaigns resolve an audience segment to user ids and enqueue via the existing `notify()`/BullMQ notification queue (capped at 2000 recipients/send) — precursor to the Session 15 Promotion Engine. Retention is a pure cohort builder (`buildRetentionCohorts` over first-order month) over existing orders. API usage is an in-memory rolling-window counter (near-zero hot-path overhead; Prometheus/metrics store is the Step 149 production target). 1 new model + 1 enum (78 models / 45 enums), all additive. No new runtime deps.
+
+## Session 8 batch 1 — Architecture Decision Log (summary)
+
+Full log in `ARCH_DECISION_LOG.md`. Highlights: Show Love reuses the existing SHOW_LOVE wallet category via a single double-entry transaction (debit sender / credit recipient) + idempotent like/follow; bundles are the documented home (Step 129 v4.9 references this) with pure `bundleSavings`/`itemsTotal`; abandoned cart reuses the notification queue with idempotent 1h/24h/72h reminders (`shouldSendReminder` pure helper); refunds reuse the existing escrow refund path with a pure `resolveRefundSource` selector; page builder is a block-array editor precursor to Step 142; auto-delete reads its duration from platform settings. 9 new models + 3 enums (87 models / 48 enums), all additive. Refund↔Order relation added. No new runtime deps.

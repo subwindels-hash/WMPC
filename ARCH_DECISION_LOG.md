@@ -132,3 +132,18 @@ This file is the running record of architecture decisions per session, in the fo
 - **Database decisions:** 1 new model (`Campaign`) + 1 enum (`CampaignStatus`) → **78 models / 45 enums**; additive.
 - **API standards:** new prefix `/campaigns` (admin); `/admin/{permissions,reports/retention,api-usage}`; all return the standard envelope.
 - **Folder organization:** backend `src/services/campaign.service.ts`, `src/utils/apiUsage.ts`, `src/middleware/apiUsage.middleware.ts`, retention appended to `adminReporting.service.ts`, permissions appended to `admin.service.ts`; frontend `app/dashboard/admin/{campaigns,access}/page.tsx`.
+
+
+---
+
+## Session 8 batch 1 — Show Love, bundles, abandoned cart, refunds, page builder
+
+- **Architectural decisions:**
+  1. **Show Love reuses the SHOW_LOVE wallet category.** A single transaction debits the sender + credits the recipient (double-entry) and records a `ShowLovePayment` + best-effort notify — no parallel gifting ledger. Like/follow are idempotent upserts.
+  2. **Bundles are the documented home** (Step 129 v4.9 references `product_groups`/`group_items` as Session 8). `bundleSavings`/`itemsTotal` are pure helpers; ownership of every member product is verified.
+  3. **Abandoned cart reuses the notification queue** with idempotent 1h/24h/72h reminders gated by sent-at timestamps (`shouldSendReminder` pure helper); `CartSession` is the server-side seam the Session 4 client cart now persists to.
+  4. **Refunds reuse the escrow refund path** (`refundEscrow`) with a pure `resolveRefundSource` selector (escrow while held → vendor wallet after delivery → gateway otherwise); precursor to Step 133.
+  5. **Page builder is a block-array editor** (`Page` + `PageBlock`) with real-time preview; precursor to Step 142 CMS. Auto-delete reads its sweep duration from platform settings.
+- **Database decisions:** 9 new models (`ProductLike`, `VendorFollow`, `ShowLovePayment`, `ProductBundle`, `BundleItem`, `CartSession`, `Refund`, `Page`, `PageBlock`) + 3 enums (`PageBlockType`, `CartSessionStatus`, `RefundStatus`) → **87 models / 48 enums**; additive; Refund↔Order relation added; unique constraints on (user,product) like, (user,vendor) follow, (bundle,product) item.
+- **API standards:** new prefixes `/show-love`, `/bundles`, `/refunds`, `/pages`; admin sweeps + auto-delete setting under `/admin`.
+- **Folder organization:** backend `src/services/{showLove,bundle,cartRecovery,refund,pageBuilder,autoDelete}.service.ts` + controllers/routes; frontend `components/showLove/ShowLoveButton.tsx`, `app/dashboard/admin/{refunds,page-builder}/page.tsx`.

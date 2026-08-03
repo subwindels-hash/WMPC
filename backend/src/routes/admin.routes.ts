@@ -62,3 +62,9 @@ router.get('/reports/financial-summary.csv', requireRoles('ADMIN', 'SUPER_ADMIN'
 router.get('/permissions', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getPermissionMatrix);
 router.get('/reports/retention', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRetentionCohorts);
 router.get('/api-usage', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getApiUsage);
+
+// Session 8 — sweeps + auto-delete setting
+router.get('/auto-delete', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getAutoDeleteSetting);
+router.put('/auto-delete', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.setAutoDeleteSetting);
+router.post('/sweep/out-of-stock', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.sweepOutOfStock);
+router.post('/sweep/abandoned-carts', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.sweepAbandonedCarts);

@@ -386,3 +386,38 @@ export async function getApiUsage(_req: Request, res: Response, next: NextFuncti
     successResponse(res, { rollup: rollupApiUsage(snapshot), topRoutes: snapshot.slice(0, 20) });
   } catch (e) { next(e); }
 }
+
+// ---- Session 8 — admin sweeps (auto-delete out-of-stock, abandoned cart) ----
+
+export async function getAutoDeleteSetting(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { getSweepDays } = await import('../services/autoDelete.service.js');
+    successResponse(res, { days: await getSweepDays() });
+  } catch (e) { next(e); }
+}
+
+const autoDeleteSchema = z.object({ days: z.number().int().min(0).max(365) });
+export async function setAutoDeleteSetting(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { days } = autoDeleteSchema.parse(req.body);
+    const { setSweepDays } = await import('../services/autoDelete.service.js');
+    successResponse(res, await setSweepDays(req.user!.userId, days));
+  } catch (e) { next(e); }
+}
+
+export async function sweepOutOfStock(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { sweepOutOfStock } = await import('../services/autoDelete.service.js');
+    successResponse(res, await sweepOutOfStock());
+  } catch (e) { next(e); }
+}
+
+export async function sweepAbandonedCarts(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { sweepAbandonedCarts } = await import('../services/cartRecovery.service.js');
+    successResponse(res, await sweepAbandonedCarts());
+  } catch (e) { next(e); }
+}

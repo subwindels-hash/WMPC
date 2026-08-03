@@ -35,6 +35,10 @@ import { blogRoutes } from './blog.routes.js';
 import { disputeRoutes } from './dispute.routes.js';
 import { vendorSlaRoutes } from './vendorSla.routes.js';
 import { campaignRoutes } from './campaign.routes.js';
+import { showLoveRoutes } from './showLove.routes.js';
+import { bundleRoutes } from './bundle.routes.js';
+import { refundRoutes } from './refund.routes.js';
+import { pageBuilderRoutes } from './pageBuilder.routes.js';
 
 export const router = Router();
 
@@ -84,3 +88,8 @@ router.use('/blog', blogRoutes);
 router.use('/disputes', disputeRoutes);
 router.use('/vendor-sla', vendorSlaRoutes);
 router.use('/campaigns', campaignRoutes);
+// Session 8 batch 1 routes — marketplace extensions
+router.use('/show-love', showLoveRoutes);
+router.use('/bundles', bundleRoutes);
+router.use('/refunds', refundRoutes);
+router.use('/pages', pageBuilderRoutes);
