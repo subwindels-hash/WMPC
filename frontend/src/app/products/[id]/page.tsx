@@ -11,7 +11,9 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import WishlistButton from '@/components/wishlist/WishlistButton';
 import ReviewList from '@/components/reviews/ReviewList';
 import Recommendations from '@/components/storefront/Recommendations';
+import AdvancedRecommendations from '@/components/recommendations/AdvancedRecommendations';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
+import JsonLd from '@/components/seo/JsonLd';
 import Button from '@/components/ui/Button';
 import { formatNaira } from '@/lib/constants';
 import api from '@/lib/api';
@@ -28,6 +30,9 @@ export default function ProductDetailPage() {
   useEffect(() => {
     dispatch(fetchProductDetail(productId));
     dispatch(fetchProductReviews(productId));
+    // Session 5 — record a product view for "customers also viewed" + personalization (best-effort).
+    api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
+    return () => undefined;
   }, [dispatch, productId]);
 
   if (!detail) {
@@ -78,6 +83,34 @@ export default function ProductDetailPage() {
   return (
     <ProtectedRoute>
       <DashboardLayout>
+        {/* Session 5 — SEO structured data (Step 46) */}
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org/',
+            '@type': 'Product',
+            name: product.name,
+            description: product.description || undefined,
+            sku: `WMPC-${product.id}`,
+            brand: { '@type': 'Brand', name: vendorName },
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: product.currency || 'NGN',
+              price: Number(product.price),
+              availability: product.stock > 0
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+            },
+            ...(Number(product.rating_count) > 0
+              ? {
+                  aggregateRating: {
+                    '@type': 'AggregateRating',
+                    ratingValue: Number(product.average_rating),
+                    reviewCount: Number(product.rating_count),
+                  },
+                }
+              : {}),
+          }}
+        />
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Gallery */}
           <div className="space-y-3">
@@ -187,6 +220,9 @@ export default function ProductDetailPage() {
 
         {/* Recommendations (Step 30) */}
         <Recommendations productId={productId} />
+
+        {/* Session 5 — advanced recommendations with feedback loop */}
+        <AdvancedRecommendations productId={productId} />
       </DashboardLayout>
     </ProtectedRoute>
   );

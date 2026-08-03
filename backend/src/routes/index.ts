@@ -23,6 +23,8 @@ import { securityRoutes } from './security.routes.js';
 import { searchRoutes } from './search.routes.js';
 import { storefrontRoutes } from './storefront.routes.js';
 import { storeRoutes } from './store.routes.js';
+import { foodRoutes } from './food.routes.js';
+import { forumRoutes } from './forum.routes.js';
 
 export const router = Router();
 
@@ -55,3 +57,7 @@ router.use('/search', searchRoutes);
 // Session 4 routes — storefront + vendor store settings
 router.use('/storefront', storefrontRoutes);
 router.use('/store', storeRoutes);
+
+// Session 5 routes — food vendor system + community forum
+router.use('/food', foodRoutes);
+router.use('/forum', forumRoutes);

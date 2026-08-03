@@ -36,6 +36,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   VENDOR: [
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
     { label: 'Store', href: '/vendor', icon: '🏪' },
+    { label: 'Kitchen', href: '/vendor/kitchen', icon: '🍳' },
     { label: 'Products', href: '/products', icon: '🏷️' },
     { label: 'Analytics', href: '/vendor/analytics', icon: '📈' },
     { label: 'Orders', href: '/orders', icon: '📦' },
@@ -58,8 +59,9 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Subscriptions', href: '/subscriptions', icon: '⭐' },
     { label: 'Events', href: '/events', icon: '🎪' },
     { label: 'Live', href: '/live', icon: '📺' },
+    { label: 'Forum', href: '/forum', icon: '💬' },
     { label: 'Affiliate', href: '/affiliate', icon: '🔗' },
-    { label: 'Messages', href: '/messages', icon: '💬' },
+    { label: 'Messages', href: '/messages', icon: '✉️' },
     { label: 'Security', href: '/security', icon: '🔐' },
   ],
   DELIVERY: [

@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import * as storefrontService from '../services/storefront.service.js';
 import { successResponse } from '../utils/response.js';
@@ -82,6 +83,69 @@ export async function activateHomepage(req: Request, res: Response, next: NextFu
     });
 
     successResponse(res, homepage);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Session 5 — advanced recommendation endpoints
+
+export async function getFrequentlyBought(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    const items = await storefrontService.getFrequentlyBoughtTogether(productId, req.query.limit ? Number(req.query.limit) : 4);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAlsoViewed(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    const items = await storefrontService.getCustomersAlsoViewed(productId, req.query.limit ? Number(req.query.limit) : 6);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getPersonalized(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const items = await storefrontService.getPersonalizedRecommendations(req.user.userId, req.query.limit ? Number(req.query.limit) : 8);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function recordView(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    const sessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId : null;
+    await storefrontService.recordProductView(productId, req.user?.userId ?? null, sessionId);
+    successResponse(res, { recorded: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
+const feedbackSchema = z.object({
+  productId: z.number().int().positive(),
+  source: z.enum(['related', 'frequently_bought', 'also_viewed', 'personalized']),
+  helpful: z.boolean(),
+});
+
+export async function recordFeedback(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = feedbackSchema.parse(req.body);
+    const fb = await storefrontService.recordRecommendationFeedback(req.user.userId, data.productId, data.source, data.helpful);
+    successResponse(res, fb);
   } catch (error) {
     next(error);
   }

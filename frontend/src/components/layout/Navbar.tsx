@@ -10,6 +10,8 @@ import SearchBar from '@/components/search/SearchBar';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import CartButton from '@/components/cart/CartButton';
 import CartDrawer from '@/components/cart/CartDrawer';
+import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
 import Link from 'next/link';
 
 export default function Navbar() {
@@ -44,6 +46,10 @@ export default function Navbar() {
             <Link href="/store" className="hidden sm:inline text-sm text-gray-600 hover:text-gray-900 transition-colors">
               Store
             </Link>
+            <div className="hidden md:flex items-center gap-2">
+              <CurrencySwitcher />
+              <LanguageSwitcher />
+            </div>
             {isAuthenticated && user ? (
               <>
               <CartButton />

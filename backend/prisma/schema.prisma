@@ -207,6 +207,15 @@ model User {
   homepages_managed      Homepage[]                @relation("HomepageManager")
   homepages_activated    Homepage?                 @relation("HomepageActivator")
 
+  // Session 5 relations
+  food_menus            FoodMenu[]
+  kitchen_orders_owned  KitchenOrder[]            @relation("KitchenOrderVendor")
+  kitchen_orders_made   KitchenOrder[]            @relation("KitchenOrderCustomer")
+  product_views         ProductView[]
+  recommendation_feedback RecommendationFeedback[]
+  forum_topics          ForumTopic[]
+  forum_posts           ForumPost[]
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -342,6 +351,7 @@ model Order {
   status_history  OrderStatusHistory[]
   shipment        Shipment?
   commission_records CommissionRecord[]
+  kitchen_order   KitchenOrder?
 
   @@index([customer_id])
   @@index([vendor_id])
@@ -762,6 +772,11 @@ model Product {
   wishlist_items WishlistItem[]
   live_stream_products LiveStreamProduct[]
   visual_index   ProductVisualIndex?
+
+  // Session 5 relations
+  dishes        Dish[]
+  product_views ProductView[]
+  recommendation_feedback RecommendationFeedback[]
 
   @@index([vendor_id])
   @@index([category_id])
@@ -1424,4 +1439,209 @@ model VendorStoreSetting {
 
   @@index([vendor_id])
   @@map("vendor_store_settings")
+}
+
+// ============================================================
+// Session 5: Specialized User Interfaces (Steps 36–51)
+// Food vendor operational system (food_menus/menu_categories/dishes +
+// kitchen workflow), advanced AI recommendations (product views +
+// frequently-bought-together + feedback loop), and a lightweight community
+// forum (the Session 18 enterprise collaboration platform extends — does not
+// replace — this forum). All additive; no FKs from existing tables to these.
+// ============================================================
+
+// ---- Session 5 Enums ----
+
+// Food vendor kitchen workflow (Step 36–40). Food orders flow through the
+// existing Order lifecycle; KitchenOrder carries the food-specific state the
+// kitchen staff advance.
+enum KitchenOrderStatus {
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+// ---- Food Vendor Operational System (Steps 36–40) ----
+// A dish is a food product: it references an existing Product row (so it
+// inherits pricing, images, reviews, search, escrow, wallet — no parallel
+// catalog) and adds food-specific fields (prep time, allergens, calories,
+// spicy level, food-safety temperature placeholder, availability toggles).
+
+model FoodMenu {
+  id          Int      @id @default(autoincrement())
+  vendor_id   Int      @map("vendor_id")
+  name        String
+  slug        String
+  description String?
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  vendor      User     @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+  categories  MenuCategory[]
+
+  @@unique([vendor_id, slug])
+  @@index([vendor_id])
+  @@map("food_menus")
+}
+
+model MenuCategory {
+  id          Int      @id @default(autoincrement())
+  menu_id     Int      @map("menu_id")
+  name        String
+  sort_order  Int      @default(0) @map("sort_order")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  menu        FoodMenu @relation(fields: [menu_id], references: [id], onDelete: Cascade)
+  dishes      Dish[]
+
+  @@index([menu_id])
+  @@map("menu_categories")
+}
+
+model Dish {
+  id                 Int      @id @default(autoincrement())
+  product_id         Int      @unique @map("product_id") // 1:1 with products (inherits pricing/media/search)
+  menu_category_id   Int      @map("menu_category_id")
+  prep_time_minutes  Int      @default(15) @map("prep_time_minutes")
+  calories           Int?
+  spicy_level        Int      @default(0) // 0–3
+  allergens          String[] @default([])
+  is_available       Boolean  @default(true) @map("is_available")
+  // Food-safety temperature placeholder (Step 36–40): cold-chain/hot-hold
+  // thresholds the logistics cold-chain (Session 7 Step 164) will enforce.
+  storage_temp_min_c Decimal? @db.Decimal(4, 1) @map("storage_temp_min_c")
+  storage_temp_max_c Decimal? @db.Decimal(4, 1) @map("storage_temp_max_c")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  product            Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  menu_category      MenuCategory @relation(fields: [menu_category_id], references: [id], onDelete: Cascade)
+
+  @@index([menu_category_id])
+  @@map("dishes")
+}
+
+// Kitchen queue: one row per food order, advanced through the kitchen workflow.
+model KitchenOrder {
+  id            Int               @id @default(autoincrement())
+  order_id      Int               @unique @map("order_id")
+  vendor_id     Int               @map("vendor_id")
+  customer_id   Int               @map("customer_id")
+  status        KitchenOrderStatus @default(PREPARING)
+  prep_started_at  DateTime?      @map("prep_started_at")
+  ready_at         DateTime?      @map("ready_at")
+  dispatched_at    DateTime?      @map("dispatched_at")
+  delivered_at     DateTime?      @map("delivered_at")
+  notes         String?
+  created_at    DateTime          @default(now()) @map("created_at")
+  updated_at    DateTime          @updatedAt @map("updated_at")
+
+  order         Order             @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  vendor        User              @relation("KitchenOrderVendor", fields: [vendor_id], references: [id])
+  customer      User              @relation("KitchenOrderCustomer", fields: [customer_id], references: [id])
+
+  @@index([vendor_id, status])
+  @@index([status])
+  @@map("kitchen_orders")
+}
+
+// ---- Advanced AI Recommendations (Steps 41–45) ----
+// ProductView powers "customers also viewed" + personalization (a user's
+// viewed categories/vendors). "Frequently bought together" is derived from
+// OrderItem co-occurrence (no extra table). RecommendationFeedback closes
+// the loop so poor suggestions are down-ranked over time.
+
+model ProductView {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  user_id    Int?     @map("user_id")
+  session_id String?  @map("session_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  user       User?    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@index([user_id])
+  @@index([session_id])
+  @@map("product_views")
+}
+
+model RecommendationFeedback {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @map("user_id")
+  product_id Int      @map("product_id")
+  source     String   // "related" | "frequently_bought" | "also_viewed" | "personalized"
+  helpful    Boolean  // true = positive, false = not relevant
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id, source])
+  @@index([user_id])
+  @@index([product_id])
+  @@map("recommendation_feedback")
+}
+
+// ---- Community Forum (Step 44) ----
+// Lightweight marketplace forum. The Session 18 Enterprise Community &
+// Collaboration Platform (Step 168) extends this — moderation roles, badges,
+// reputation, AI community assistant — rather than replacing it.
+
+model ForumCategory {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  sort_order  Int      @default(0) @map("sort_order")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  topics      ForumTopic[]
+
+  @@map("forum_categories")
+}
+
+model ForumTopic {
+  id            Int       @id @default(autoincrement())
+  category_id   Int       @map("category_id")
+  author_id     Int       @map("author_id")
+  title         String
+  slug          String
+  body          String
+  view_count    Int       @default(0) @map("view_count")
+  reply_count   Int       @default(0) @map("reply_count")
+  is_pinned     Boolean   @default(false) @map("is_pinned")
+  is_locked     Boolean   @default(false) @map("is_locked")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  category      ForumCategory @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  author        User      @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  posts         ForumPost[]
+
+  @@unique([category_id, slug])
+  @@index([category_id])
+  @@index([author_id])
+  @@map("forum_topics")
+}
+
+model ForumPost {
+  id         Int      @id @default(autoincrement())
+  topic_id   Int      @map("topic_id")
+  author_id  Int      @map("author_id")
+  body       String
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  topic      ForumTopic @relation(fields: [topic_id], references: [id], onDelete: Cascade)
+  author     User       @relation(fields: [author_id], references: [id], onDelete: Cascade)
+
+  @@index([topic_id, created_at])
+  @@index([author_id])
+  @@map("forum_posts")
 }

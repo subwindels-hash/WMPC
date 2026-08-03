@@ -1,8 +1,9 @@
 # WMPC — Test Report
 
-**Session:** 4 — Marketplace Frontend: Storefront & Vendor Experience (Steps 26–35)
+**Session:** 5 — Specialized User Interfaces (Steps 36–51)
 **Date:** 2026-08-03
 **Run via:** root `package.json` orchestrator — `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+**Cumulative:** Sessions 1–5; this report supersedes the Session 4 report.
 
 ---
 
@@ -12,7 +13,7 @@
 |---|---|---|
 | Lint | `npm run lint` | ✅ PASS (exit 0; 1 pre-existing non-blocking warning) |
 | Type check | `npm run typecheck` | ✅ PASS (exit 0, both apps) |
-| Unit tests | `npm test` | ✅ PASS — **51 / 51 tests, 10 files** |
+| Unit tests | `npm test` | ✅ PASS — **69 / 69 tests, 13 files** |
 | Build | `npm run build` | ✅ PASS (backend `tsc` + frontend `next build`) |
 
 ---
@@ -21,18 +22,21 @@
 
 | File | Tests | Covers |
 |---|---|---|
-| `tests/storefront.test.ts` | 12 | `computeWeight` (positivity, rating/sales reward, clamping), `weightedShuffle` (permutation, empty/single, distribution bias, randomness preserved), `validateHomepageConfig` (accept/reject + 400 shape) |
-| `tests/vendorStore.test.ts` | 8 | 12 mandatory categories, category validation, defaults population, DELIVERY location seam, `buildStoreSettings` backfill/merge/forward-compat/malformed-input |
-| `tests/financialOverview.test.ts` | 6 | `deriveFinancialMetrics` (net revenue, AOV, refund rate, divide-by-zero guard, rounding), `assertAdmin` RBAC (allow ADMIN/SUPER_ADMIN, reject others with 403) |
-| `tests/shippingZone.test.ts` | 7 | `validateShippingZone` contract + optimistic-allow seam + Session 10 note; `composeOrderNotes` gift-card/location seam (null, note-only, combined, seams-only) |
-| `tests/imageSearch.test.ts` | 4 | (Session 3, regression) perceptual hash Hamming distance |
-| `tests/subscription-shipment.test.ts` | 3 | (Session 3, regression) billing cycles + route optimisation |
-| `tests/twoFactor.test.ts` | 4 | (Session 3, regression) TOTP |
-| `tests/pagination.test.ts` | 4 | (Session 3, regression) pagination helpers |
-| `tests/qr.test.ts` | 2 | (Session 3, regression) QR generation |
-| `tests/health.test.ts` | 1 | (Session 1, regression) health envelope |
+| `tests/storefront.test.ts` | 12 | (Session 4) weighted shuffle + homepage config |
+| `tests/vendorStore.test.ts` | 8 | (Session 4) 12 store-setting categories + backfill |
+| `tests/financialOverview.test.ts` | 6 | (Session 4) financial derivation + RBAC |
+| `tests/shippingZone.test.ts` | 7 | (Session 4) shipping-zone seam + order-note composition |
+| `tests/food.test.ts` | 8 | **(Session 5)** prep-time/spicy validation, kitchen state machine |
+| `tests/recommendations.test.ts` | 5 | **(Session 5)** co-occurrence scoring + Session-4 shuffle regression |
+| `tests/forum.test.ts` | 5 | **(Session 5)** forum slug contract + ownership bypass roles |
+| `tests/imageSearch.test.ts` | 4 | (Session 3) perceptual hash |
+| `tests/subscription-shipment.test.ts` | 3 | (Session 3) billing cycles + route optimisation |
+| `tests/twoFactor.test.ts` | 4 | (Session 3) TOTP |
+| `tests/pagination.test.ts` | 4 | (Session 3) pagination helpers |
+| `tests/qr.test.ts` | 2 | (Session 3) QR generation |
+| `tests/health.test.ts` | 1 | (Session 1) health envelope |
 
-**New Session 4 tests: 33** (storefront 12 + vendorStore 8 + financialOverview 6 + shippingZone 7). Pre-existing: 18. Total: 51.
+**New Session 5 tests: 18** (food 8 + recommendations 5 + forum 5). Session 4 tests: 33. Pre-existing: 18. **Total: 69.**
 
 ### Notes on test design
 - Pure-helper pattern: domain logic (weights, shuffle, store-settings backfill, financial derivation, order-note composition, shipping-zone contract) lives in exported pure functions and is unit-tested without a database — matching the Sessions 1–3 approach and the sandbox constraint of no live Postgres.
@@ -43,7 +47,8 @@
 ## Build verification
 
 - **Backend:** `tsc` compiles cleanly to `dist/` (ESM, NodeNext). 51 models / 36 enums; all new routes mount under `/api/v1`.
-- **Frontend:** `next build` succeeds. New routes prerendered: `/store`, `/cart`, `/checkout`, `/vendor`; enriched `/products`, `/products/[id]`, `/dashboard/admin`, `/dashboard/super-admin`.
+- **Backend:** `tsc` compiles cleanly (59 models / 37 enums; `/food`, `/forum`, extended `/storefront`).
+- **Frontend:** `next build` succeeds. New routes: `/forum`, `/forum/[topicId]`, `/stores/[vendorId]`, `/vendor/kitchen`, `/offline`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`; enriched `/products/[id]` (JSON-LD + advanced recs).
 
 ---
 

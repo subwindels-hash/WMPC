@@ -269,3 +269,195 @@ export function validateHomepageConfig(input: unknown): Prisma.InputJsonValue {
   }
   return input as Prisma.InputJsonValue;
 }
+
+// ============================================================
+// Session 5 — Advanced AI recommendations (Steps 41–45)
+// Extends the Session 4 getRecommendations with: frequently-bought-together
+// (OrderItem co-occurrence), customers-also-viewed (ProductView), personalized
+// (user's viewed categories/vendors), and a feedback loop.
+// ============================================================
+
+/**
+ * Score product ids by co-occurrence frequency. Pure (unit-tested).
+ * Returns [{ productId, score }] sorted desc by frequency.
+ */
+export function scoreCoOccurrences(productIds: number[]): Array<{ productId: number; score: number }> {
+  const counts = new Map<number, number>();
+  for (const id of productIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return Array.from(counts.entries())
+    .map(([productId, score]) => ({ productId, score }))
+    .sort((a, b) => b.score - a.score);
+}
+
+/**
+ * "Frequently bought together" — products most often co-purchased with the
+ * given product. Derived from OrderItem co-occurrence (no extra table).
+ */
+export async function getFrequentlyBoughtTogether(productId: number, limit = 4) {
+  const items = await prisma.orderItem.findMany({
+    where: { product_id: productId },
+    select: { order_id: true },
+    take: 500,
+  });
+  if (items.length === 0) return [];
+
+  const orderIds = items.map((i) => i.order_id);
+  const coItems = await prisma.orderItem.findMany({
+    where: { order_id: { in: orderIds }, product_id: { not: productId } },
+    select: { product_id: true },
+    take: 1000,
+  });
+
+  const scored = scoreCoOccurrences(coItems.map((c) => c.product_id));
+  const topIds = scored.slice(0, limit).map((s) => s.productId);
+  if (topIds.length === 0) return [];
+
+  const products = await prisma.product.findMany({
+    where: { id: { in: topIds }, status: 'ACTIVE' },
+    include: {
+      category: { select: { id: true, name: true, slug: true } },
+      vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+    },
+  });
+  return topIds
+    .map((id) => products.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+}
+
+/**
+ * "Customers also viewed" — products viewed (ProductView) by users who also
+ * viewed the given product, with a same-category/vendor backfill.
+ */
+export async function getCustomersAlsoViewed(productId: number, limit = 6) {
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { id: true, category_id: true, vendor_id: true },
+  });
+  if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
+
+  const views = await prisma.productView.findMany({
+    where: { product_id: productId },
+    select: { user_id: true, session_id: true },
+    take: 200,
+  });
+  const userIds = views.map((v) => v.user_id).filter((u): u is number => u !== null);
+  const sessionIds = views.map((v) => v.session_id).filter((s): s is string => Boolean(s));
+
+  const relatedViews = await prisma.productView.findMany({
+    where: {
+      product_id: { not: productId },
+      OR: [
+        ...(userIds.length ? [{ user_id: { in: userIds } }] : []),
+        ...(sessionIds.length ? [{ session_id: { in: sessionIds } }] : []),
+      ],
+    },
+    select: { product_id: true },
+    take: 1000,
+  });
+
+  let ranked = scoreCoOccurrences(relatedViews.map((v) => v.product_id));
+
+  if (ranked.length < limit) {
+    const fallback = await prisma.product.findMany({
+      where: {
+        status: 'ACTIVE',
+        id: { not: productId, notIn: ranked.map((r) => r.productId) },
+        OR: [
+          ...(product.category_id ? [{ category_id: product.category_id }] : []),
+          { vendor_id: product.vendor_id },
+        ],
+      },
+      select: { id: true },
+      take: limit * 2,
+    });
+    ranked = ranked.concat(fallback.map((f, idx) => ({ productId: f.id, score: 0.1 - idx * 0.001 })));
+  }
+
+  const topIds = ranked.slice(0, limit).map((r) => r.productId);
+  if (topIds.length === 0) return [];
+  const products = await prisma.product.findMany({
+    where: { id: { in: topIds } },
+    include: {
+      category: { select: { id: true, name: true, slug: true } },
+      vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+    },
+  });
+  return topIds.map((id) => products.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+}
+
+/** Personalized recommendations from the user's view history; cold-start falls back to top-rated. */
+export async function getPersonalizedRecommendations(userId: number, limit = 8) {
+  const history = await prisma.productView.findMany({
+    where: { user_id: userId },
+    select: { product: { select: { category_id: true, vendor_id: true } } },
+    take: 200,
+  });
+
+  if (history.length === 0) {
+    return prisma.product.findMany({
+      where: { status: 'ACTIVE' },
+      orderBy: [{ average_rating: 'desc' }, { sales_count: 'desc' }],
+      take: limit,
+      include: {
+        category: { select: { id: true, name: true, slug: true } },
+        vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+      },
+    });
+  }
+
+  const categoryCounts = new Map<number, number>();
+  const vendorCounts = new Map<number, number>();
+  for (const h of history) {
+    if (h.product.category_id) categoryCounts.set(h.product.category_id, (categoryCounts.get(h.product.category_id) ?? 0) + 1);
+    vendorCounts.set(h.product.vendor_id, (vendorCounts.get(h.product.vendor_id) ?? 0) + 1);
+  }
+  const favCategories = Array.from(categoryCounts.entries()).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const favVendors = Array.from(vendorCounts.entries()).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+
+  return prisma.product.findMany({
+    where: {
+      status: 'ACTIVE',
+      OR: [
+        ...(favCategories.length ? [{ category_id: { in: favCategories } }] : []),
+        ...(favVendors.length ? [{ vendor_id: { in: favVendors } }] : []),
+      ],
+    },
+    orderBy: [{ average_rating: 'desc' }, { sales_count: 'desc' }],
+    take: limit,
+    include: {
+      category: { select: { id: true, name: true, slug: true } },
+      vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+    },
+  });
+}
+
+/** Record a product view ("customers also viewed" + personalization signal). Best-effort. */
+export async function recordProductView(productId: number, userId: number | null, sessionId?: string | null) {
+  try {
+    await prisma.productView.create({
+      data: { product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined },
+    });
+  } catch {
+    // Views are best-effort; never break a page render on a view failure.
+  }
+}
+
+/** Feedback loop: up/down-rank a recommendation. Idempotent per (user, product, source). */
+export const RECOMMENDATION_SOURCES = ['related', 'frequently_bought', 'also_viewed', 'personalized'] as const;
+export type RecommendationSource = (typeof RECOMMENDATION_SOURCES)[number];
+
+export async function recordRecommendationFeedback(
+  userId: number,
+  productId: number,
+  source: string,
+  helpful: boolean
+) {
+  if (!(RECOMMENDATION_SOURCES as readonly string[]).includes(source)) {
+    throw createError(400, 'INVALID_SOURCE', `source must be one of ${RECOMMENDATION_SOURCES.join(', ')}`);
+  }
+  return prisma.recommendationFeedback.upsert({
+    where: { user_id_product_id_source: { user_id: userId, product_id: productId, source } },
+    update: { helpful },
+    create: { user_id: userId, product_id: productId, source, helpful },
+  });
+}
