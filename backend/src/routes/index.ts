@@ -45,6 +45,7 @@ import { locationRoutes } from './location.routes.js';
 import { securityCommRoutes } from './securityComm.routes.js';
 import { aiSOCRoutes } from './aiSOC.routes.js';
 import { seoIntelligenceRoutes } from './seoIntelligence.routes.js';
+import { unifiedProductRoutes } from './unifiedProduct.routes.js';
 
 export const router = Router();
 
@@ -109,3 +110,5 @@ router.use('/locations', locationRoutes);
 router.use('/security-comm', securityCommRoutes);
 router.use('/ai-soc', aiSOCRoutes);
 router.use('/seo-intelligence', seoIntelligenceRoutes);
+// Session 14 — Unified Commerce Product Engine
+router.use('/unified-products', unifiedProductRoutes);

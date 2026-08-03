@@ -594,6 +594,21 @@ model DeviceFingerprint {
 
 // ---- Session 3 Enums ----
 
+enum ProductType {
+  PHYSICAL
+  DIGITAL
+  EVENT_TICKET
+  SUBSCRIPTION
+  SERVICE
+  COURSE
+  BOOKING
+  BUNDLE
+  MEMBERSHIP
+  STREAM
+  INSTALLMENT
+  COMMUNITY
+}
+
 enum ProductStatus {
   DRAFT
   ACTIVE
@@ -831,6 +846,17 @@ model Product {
   shipping_locations   ProductShippingLocation[]
   shipping_zone_rates  ShippingZoneRate[]
   region_pricing       ProductRegionPricing[]
+
+  // Session 14 — Unified Commerce Product Engine
+  product_type         ProductType   @default(PHYSICAL) @map("product_type")
+  variations           ProductVariation[]
+  attributes           ProductAttribute[]
+  service_extension    ServiceProduct?
+  course_extension     CourseProduct?
+  booking_extension    BookingProduct?
+  membership_extension MembershipProduct?
+  stream_extension     StreamProduct?
+  community_extension  CommunityProduct?
 
   @@index([vendor_id])
   @@index([category_id])
@@ -2939,4 +2965,128 @@ model RiskScore {
   @@index([entity_type, entity_id])
   @@index([score])
   @@map("risk_scores")
+}
+
+// ============================================================
+// Session 14: Unified Commerce Product Engine (Step 129)
+// Polymorphic product_type on the existing products table. The 5 existing
+// types (Digital/Physical/EventTicket/Subscription/Bundle) are re-tagged — no
+// parallel catalog. The 6 genuinely-new types (Service/Course/Booking/
+// Membership/Stream/Community) are thin 1:1 extension tables that inherit
+// everything from products (pricing/media/search/orders/wallet/escrow/reviews)
+// and reuse existing platform systems (Step 11 billing, Step 20 streaming,
+// Step 173 collaboration, Step 174 calendar, Step 176 certification) rather
+// than building their own.
+// ============================================================
+
+// ---- Variations (unlimited axes — color, size, material, …) ----
+
+model ProductVariation {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @map("product_id")
+  sku             String?  @unique
+  name            String   // e.g. "Red / Large"
+  attributes      Json     @default("{}") // { color: "Red", size: "Large" }
+  price_adjustment Decimal @default("0.00") @db.Decimal(12, 2) @map("price_adjustment") // + or - from base
+  stock           Int      @default(0)
+  weight_grams    Int?     @map("weight_grams")
+  media           Json?    // images specific to this variation
+  is_active       Boolean  @default(true) @map("is_active")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@map("product_variations")
+}
+
+// ---- Attributes (filterable product properties) ----
+
+model ProductAttribute {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  name        String   // e.g. "Brand", "Material"
+  value       String   // e.g. "Nike", "Cotton"
+  is_filterable Boolean @default(true) @map("is_filterable")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@index([name, is_filterable])
+  @@map("product_attributes")
+}
+
+// ---- 6 genuinely-new product-type extension tables (1:1 with Product) ----
+
+model ServiceProduct {
+  id           Int      @id @default(autoincrement())
+  product_id   Int      @unique @map("product_id")
+  intake_form  Json     @default("{}") @map("intake_form") // questionnaire fields
+  milestones   Json     @default("[]") // [{ title, description }]
+  created_at   DateTime @default(now()) @map("created_at")
+
+  product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@map("service_products")
+}
+
+model CourseProduct {
+  id                 Int      @id @default(autoincrement())
+  product_id         Int      @unique @map("product_id")
+  lessons            Json     @default("[]") // [{ title, body, video_url, duration_min }]
+  certificate_template String? @map("certificate_template")
+  total_duration_min Int      @default(0) @map("total_duration_min")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  product            Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@map("course_products")
+}
+
+model BookingProduct {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @unique @map("product_id")
+  availability    Json     @default("{}") @map("availability") // { days: [1,2,3], slots: ["09:00","10:00"], buffer_min: 15 }
+  timezone        String   @default("Africa/Lagos")
+  max_per_slot    Int      @default(1) @map("max_per_slot")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@map("booking_products")
+}
+
+model MembershipProduct {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @unique @map("product_id")
+  tier_name       String   @map("tier_name") // e.g. "Gold", "Premium"
+  benefits        Json     @default("[]") // list of benefit strings
+  billing_plan_id Int?     @map("billing_plan_id") // FK to SubscriptionPlan (reuses Step 11 billing)
+  created_at      DateTime @default(now()) @map("created_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@map("membership_products")
+}
+
+model StreamProduct {
+  id           Int      @id @default(autoincrement())
+  product_id   Int      @unique @map("product_id")
+  stream_id    Int?     @map("stream_id") // FK to LiveStream (reuses Step 20)
+  drm_enabled  Boolean  @default(false) @map("drm_enabled")
+  replay_url   String?  @map("replay_url")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@map("stream_products")
+}
+
+model CommunityProduct {
+  id           Int      @id @default(autoincrement())
+  product_id   Int      @unique @map("product_id")
+  description  String?
+  member_count Int      @default(0) @map("member_count")
+  access_type  String   @default("PAID") @map("access_type") // PAID | FREE | INVITE
+  created_at   DateTime @default(now()) @map("created_at")
+
+  product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@map("community_products")
 }
