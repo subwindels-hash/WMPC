@@ -1,0 +1,27 @@
+export const APP_NAME = 'WINDELS';
+export const APP_FULL_NAME = 'WINDELS MarketPlace Community';
+
+export const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: 'Super Admin',
+  ADMIN: 'Admin',
+  VENDOR: 'Vendor',
+  CUSTOMER: 'Customer',
+  DELIVERY: 'Delivery',
+};
+
+export const VENDOR_TYPE_LABELS: Record<string, string> = {
+  GENERAL: 'General',
+  FOOD: 'Food',
+  DIGITAL: 'Digital',
+  SERVICE: 'Service',
+};
+
+export const DASHBOARD_ROUTES: Record<string, string> = {
+  SUPER_ADMIN: '/dashboard/super-admin',
+  ADMIN: '/dashboard/admin',
+  VENDOR: '/dashboard',
+  CUSTOMER: '/dashboard',
+  DELIVERY: '/dashboard',
+};
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';

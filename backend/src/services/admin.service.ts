@@ -1,0 +1,136 @@
+import { PrismaClient } from '@prisma/client';
+import { hashPassword } from '../utils/hash.js';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ---- Create Admin Account ----
+
+interface CreateAdminInput {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  roleName: 'ADMIN' | 'SUPER_ADMIN';
+}
+
+export async function createAdminAccount(creatorId: number, input: CreateAdminInput) {
+  // Check if email exists
+  const existing = await prisma.user.findUnique({ where: { email: input.email } });
+  if (existing) {
+    throw createError(409, 'EMAIL_EXISTS', 'An account with this email already exists');
+  }
+
+  const role = await prisma.role.findUnique({ where: { name: input.roleName } });
+  if (!role) {
+    throw createError(400, 'INVALID_ROLE', `Role ${input.roleName} does not exist`);
+  }
+
+  const passwordHash = await hashPassword(input.password);
+
+  const user = await prisma.user.create({
+    data: {
+      email: input.email,
+      password_hash: passwordHash,
+      first_name: input.firstName,
+      last_name: input.lastName,
+      role_id: role.id,
+      account_status: 'ACTIVE',
+      email_verified: true, // Admin accounts auto-verified
+    },
+    include: { role: true },
+  });
+
+  // Audit log
+  await prisma.auditLog.create({
+    data: {
+      user_id: creatorId,
+      action_type: 'create_admin',
+      entity_type: 'user',
+      entity_id: user.id,
+      metadata: { roleName: input.roleName, email: input.email },
+    },
+  });
+
+  return {
+    id: user.id,
+    email: user.email,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    roleName: user.role.name,
+    accountStatus: user.account_status,
+  };
+}
+
+// ---- List Admin Accounts ----
+
+export async function listAdminAccounts(page = 1, limit = 20) {
+  const skip = (page - 1) * limit;
+
+  const [admins, total] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } },
+      },
+      skip,
+      take: limit,
+      orderBy: { created_at: 'desc' },
+      include: {
+        role: { select: { name: true } },
+      },
+    }),
+    prisma.user.count({
+      where: {
+        role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } },
+      },
+    }),
+  ]);
+
+  return {
+    admins: admins.map((a: any) => ({
+      id: a.id,
+      email: a.email,
+      firstName: a.first_name,
+      lastName: a.last_name,
+      roleName: a.role.name,
+      accountStatus: a.account_status,
+      lastLoginAt: a.last_login_at,
+      createdAt: a.created_at,
+    })),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
+
+// ---- Platform Stats (for dashboards) ----
+
+export async function getPlatformStats() {
+  const [
+    totalUsers,
+    totalCustomers,
+    totalVendors,
+    totalAdmins,
+    activeUsers,
+    suspendedUsers,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { role: { name: 'CUSTOMER' } } }),
+    prisma.user.count({ where: { role: { name: 'VENDOR' } } }),
+    prisma.user.count({ where: { role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
+    prisma.user.count({ where: { account_status: 'ACTIVE' } }),
+    prisma.user.count({ where: { account_status: 'SUSPENDED' } }),
+  ]);
+
+  return {
+    totalUsers,
+    totalCustomers,
+    totalVendors,
+    totalAdmins,
+    activeUsers,
+    suspendedUsers,
+  };
+}

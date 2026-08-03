@@ -1,0 +1,140 @@
+import { Request, Response, NextFunction } from 'express';
+import { createError } from './errorHandler.js';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY';
+
+/**
+ * Require one of the specified roles
+ */
+export function requireRoles(...allowedRoles: RoleName[]) {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+      }
+
+      // Fetch the user's role from DB (not just the JWT claim)
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: {
+          role: {
+            select: { name: true },
+          },
+        },
+      });
+
+      if (!user) {
+        throw createError(401, 'UNAUTHORIZED', 'User not found');
+      }
+
+      const userRole = user.role.name as RoleName;
+      if (!allowedRoles.includes(userRole)) {
+        // Log unauthorized attempt
+        await prisma.auditLog.create({
+          data: {
+            user_id: req.user.userId,
+            role: userRole,
+            action_type: 'unauthorized_access',
+            entity_type: 'route',
+            metadata: {
+              path: req.path,
+              method: req.method,
+              requiredRoles: allowedRoles,
+            },
+            ip_address: req.ip,
+          },
+        });
+        throw createError(403, 'FORBIDDEN', 'Insufficient permissions');
+      }
+
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+/**
+ * Require specific permission on a resource
+ */
+export function requirePermission(resource: string, action: string) {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: {
+          role: {
+            select: {
+              name: true,
+              permissions: {
+                where: { resource, action },
+                select: { id: true },
+              },
+            },
+          },
+        },
+      });
+
+      if (!user) {
+        throw createError(401, 'UNAUTHORIZED', 'User not found');
+      }
+
+      // SUPER_ADMIN bypasses all permission checks
+      if (user.role.name === 'SUPER_ADMIN') {
+        return next();
+      }
+
+      if (user.role.permissions.length === 0) {
+        throw createError(403, 'FORBIDDEN', `Missing permission: ${resource}:${action}`);
+      }
+
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+/**
+ * Verify vendor owns the product they're trying to modify
+ * (pattern from spec Section 10)
+ */
+export async function verifyVendorProductOwnership(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    }
+
+    const productId = parseInt(req.params.product_id || req.body.product_id);
+    if (isNaN(productId)) {
+      throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    }
+
+    const vendorProfile = await prisma.vendorProfile.findUnique({
+      where: { user_id: req.user.userId },
+      select: { id: true },
+    });
+
+    if (!vendorProfile) {
+      throw createError(403, 'FORBIDDEN', 'Not a vendor account');
+    }
+
+    // Product ownership check would go here when products table exists
+    // For now, this is the middleware pattern per spec
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}

@@ -1,0 +1,174 @@
+'use client';
+
+import { useEffect, useState, FormEvent } from 'react';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import Navbar from '@/components/layout/Navbar';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import Alert from '@/components/ui/Alert';
+import Badge from '@/components/ui/Badge';
+import api from '@/lib/api';
+import { User } from '@/types/auth.types';
+import { ROLE_LABELS } from '@/lib/constants';
+
+export default function ProfilePage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '' });
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  async function fetchProfile() {
+    setIsLoading(true);
+    try {
+      const res = await api.get('/users/profile');
+      setUser(res.data.data);
+      setEditForm({
+        firstName: res.data.data.firstName,
+        lastName: res.data.data.lastName,
+        phone: res.data.data.phone || '',
+      });
+    } catch (err) {
+      console.error('Failed to fetch profile:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleUpdateProfile(e: FormEvent) {
+    e.preventDefault();
+    setMessage(null);
+    try {
+      const res = await api.put('/users/profile', editForm);
+      setUser(res.data.data);
+      setIsEditing(false);
+      setMessage({ type: 'success', text: 'Profile updated successfully!' });
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.response?.data?.error?.message || 'Update failed' });
+    }
+  }
+
+  return (
+    <ProtectedRoute>
+      <div className="min-h-screen bg-gray-50">
+        <Navbar />
+        <main className="max-w-3xl mx-auto px-4 py-8">
+          <h1 className="text-2xl font-bold text-gray-900 mb-6">My Profile</h1>
+
+          {message && (
+            <Alert
+              variant={message.type === 'success' ? 'success' : 'error'}
+              className="mb-6"
+              onClose={() => setMessage(null)}
+            >
+              {message.text}
+            </Alert>
+          )}
+
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <div className="animate-spin h-8 w-8 border-4 border-primary-600 border-t-transparent rounded-full" />
+            </div>
+          ) : user ? (
+            <div className="space-y-6">
+              <Card title="Personal Information" subtitle="Your account details">
+                {isEditing ? (
+                  <form onSubmit={handleUpdateProfile} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input
+                        id="firstName"
+                        label="First name"
+                        value={editForm.firstName}
+                        onChange={(e) => setEditForm((p) => ({ ...p, firstName: e.target.value }))}
+                        required
+                      />
+                      <Input
+                        id="lastName"
+                        label="Last name"
+                        value={editForm.lastName}
+                        onChange={(e) => setEditForm((p) => ({ ...p, lastName: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <Input
+                      id="phone"
+                      label="Phone"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))}
+                    />
+                    <div className="flex gap-3">
+                      <Button type="submit">Save</Button>
+                      <Button type="button" variant="secondary" onClick={() => setIsEditing(false)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Name</span>
+                      <span className="text-sm font-medium">{user.firstName} {user.lastName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Email</span>
+                      <span className="text-sm font-medium">{user.email}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Phone</span>
+                      <span className="text-sm font-medium">{user.phone || '—'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Role</span>
+                      <Badge>{ROLE_LABELS[user.roleName] || user.roleName}</Badge>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Status</span>
+                      <Badge variant="success">{user.accountStatus}</Badge>
+                    </div>
+                    <div className="pt-4">
+                      <Button variant="secondary" onClick={() => setIsEditing(true)}>
+                        Edit Profile
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+
+              {user.vendorProfile && (
+                <Card title="Vendor Profile" subtitle="Your store information">
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Business Name</span>
+                      <span className="text-sm font-medium">{user.vendorProfile.businessName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Type</span>
+                      <Badge>{user.vendorProfile.vendorType}</Badge>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Selling</span>
+                      <span className="text-sm font-medium">{user.vendorProfile.whatAreYouSelling}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Verified</span>
+                      <Badge variant={user.vendorProfile.isVerified ? 'success' : 'warning'}>
+                        {user.vendorProfile.isVerified ? 'Yes' : 'Pending'}
+                      </Badge>
+                    </div>
+                  </div>
+                </Card>
+              )}
+            </div>
+          ) : (
+            <p className="text-gray-500">Could not load profile.</p>
+          )}
+        </main>
+      </div>
+    </ProtectedRoute>
+  );
+}

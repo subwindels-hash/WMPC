@@ -1,0 +1,126 @@
+import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import * as authService from '../services/auth.service.js';
+import { successResponse, errorResponse } from '../utils/response.js';
+import { createError } from '../middleware/errorHandler.js';
+
+// ---- Validation Schemas ----
+
+const registerSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  firstName: z.string().min(1, 'First name is required').max(100),
+  lastName: z.string().min(1, 'Last name is required').max(100),
+  phone: z.string().optional(),
+  roleName: z.enum(['CUSTOMER', 'VENDOR', 'DELIVERY']).default('CUSTOMER'),
+  vendorType: z.enum(['GENERAL', 'FOOD', 'DIGITAL', 'SERVICE']).optional(),
+  businessName: z.string().optional(),
+  whatAreYouSelling: z.string().optional(),
+}).refine(
+  (data) => {
+    // If vendor, require business fields
+    if (data.roleName === 'VENDOR') {
+      return !!data.whatAreYouSelling && !!data.businessName;
+    }
+    return true;
+  },
+  { message: 'Vendor accounts require businessName and whatAreYouSelling', path: ['roleName'] }
+);
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(1),
+});
+
+const requestResetSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters'),
+});
+
+// ---- Controllers ----
+
+export async function register(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = registerSchema.parse(req.body);
+    const result = await authService.register({
+      email: data.email,
+      password: data.password,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      phone: data.phone,
+      roleName: data.roleName,
+      vendorType: data.vendorType,
+      businessName: data.businessName,
+      whatAreYouSelling: data.whatAreYouSelling,
+    });
+    successResponse(res, result, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function login(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = loginSchema.parse(req.body);
+    const result = await authService.login({
+      email: data.email,
+      password: data.password,
+      deviceInfo: req.headers['user-agent'],
+      ipAddress: req.ip,
+    });
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function logout(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    }
+    const { refreshToken } = req.body;
+    await authService.logout(req.user.userId, refreshToken);
+    successResponse(res, { message: 'Logged out successfully' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function refreshToken(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = refreshTokenSchema.parse(req.body);
+    const result = await authService.refreshTokens(data.refreshToken);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function requestPasswordReset(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = requestResetSchema.parse(req.body);
+    const message = await authService.requestPasswordReset(data.email);
+    successResponse(res, { message });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = resetPasswordSchema.parse(req.body);
+    await authService.resetPassword(data.token, data.newPassword);
+    successResponse(res, { message: 'Password reset successfully' });
+  } catch (error) {
+    next(error);
+  }
+}
