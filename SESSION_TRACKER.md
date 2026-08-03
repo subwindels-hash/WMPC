@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** ✅ Session 3 complete — Core Platform Services (Steps 11–25)
+**Current Status:** ✅ Session 4 complete — Marketplace Frontend: Storefront & Vendor Experience (Steps 26–35)
 **Last Updated:** 2026-08-03
-**Today's Focus:** Session 3 — Core Platform Services (Steps 11–25)
-**Last Completed Step:** Step 25 (Search + AI Voice & Image Search)
-**Next Step:** Session 4 — Marketplace Frontend (Steps 26–35)
+**Today's Focus:** Session 4 — Marketplace Frontend (Steps 26–35)
+**Last Completed Step:** Step 35 (Admin/Super Admin dashboard enrichment: financial overview + location system controls)
+**Next Step:** Session 5 — Specialized User Interfaces (Steps 36–51)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -148,12 +148,57 @@
 | Sidebar/nav updated per role (Session 3 destinations) | ✅ |
 | Referral redirect route /r/[code] | ✅ |
 
+### Session 4 — Marketplace Frontend: Storefront & Vendor Experience (Steps 26–35) ✅
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 27 | Multi-homepage template system (5 templates, admin-controlled switching) | ✅ Complete |
+| | • `Homepage` model + `HomepageTemplate` enum (CLASSIC/MINIMAL/BOLD/EDITORIAL/DEALS) | ✅ |
+| | • Seed ships all 5 templates; exactly one active (transaction-enforced) | ✅ |
+| | • `GET /storefront/homepage|homepages`, `PUT /storefront/homepages/:id/activate` (admin) | ✅ |
+| | • Super Admin `HomepageManager` UI to switch templates | ✅ |
+| 29 | Storefront homepage (Amazon-inspired) | ✅ Complete |
+| | • `/store` page rendering the active template + weighted-shuffle product feed | ✅ |
+| | • Hero, category rail, deals-first variant, strict 2-col mobile / 4-col desktop grid | ✅ |
+| 30 | Product listing + detail enrichment | ✅ Complete |
+| | • Listing: sort (relevance/price/rating/newest), price-range filter, pagination, geo-filter seam | ✅ |
+| | • Detail: image gallery, recommendations, food attributes, location indicator, add-to-cart + qty | ✅ |
+| | • `food_attributes` JSON seam on `products` (full food system is Session 5) | ✅ |
+| 31 | Cart & checkout UI | ✅ Complete |
+| | • Client-side multi-vendor cart (Redux + localStorage) + cart page + drawer | ✅ |
+| | • Checkout: wallet payment (functional), gift-card input seam, per-vendor cart splitting | ✅ |
+| | • Shipping-zone validation wired to existing `validateShippingZone` seam (Session 10) | ✅ |
+| 32–33 | Vendor dashboard (12 store-settings categories + location control panel) | ✅ Complete |
+| | • `VendorStoreSetting` model (1 row/vendor, 12-category JSON, spec §14) | ✅ |
+| | • `GET/PUT /store/settings[/:category]`, audit-logged, defaults backfilled | ✅ |
+| | • `/vendor` dashboard: 12-category editor + `LocationControlPanel` (Session 10 seam) | ✅ |
+| 34–35 | Admin / Super Admin dashboard enrichment | ✅ Complete |
+| | • `FinancialOverview` widget (`GET /admin/financial-overview`) reusing Order/Escrow/Wallet/Commission | ✅ |
+| | • `LocationSystemControls` widget (Session 10 integration seam) | ✅ |
+| | • Extend-don't-rebuild on the Session 1 dashboard shells | ✅ |
+| Grid rule | Mobile = 2 cols, Desktop = 4+ cols, weighted shuffle fresh every reload | ✅ Enforced |
+| Real-data rule | Storefront/feed/listing/detail call live APIs — no mock fixtures | ✅ |
+
+### Frontend Extensions (Session 4)
+
+| Component / Page | Status |
+|-----------|--------|
+| Storefront homepage `/store` (active template + weighted-shuffle feed) | ✅ |
+| `StorefrontGrid` (strict 2/4-col responsive), `Recommendations`, `LocationIndicator` | ✅ |
+| Cart slice + `CartButton` + `CartDrawer` + `/cart` page (multi-vendor) | ✅ |
+| `/checkout` (wallet payment, gift-card seam, shipping-zone seam, per-vendor orders) | ✅ |
+| `/vendor` dashboard (12 settings categories + Location Control Panel) | ✅ |
+| Navbar (Store link + cart), Sidebar (vendor Store, customer Store/Cart) | ✅ |
+| Product listing (sort/price/pagination/geo seam) + detail (gallery/recommendations/food/location) | ✅ |
+| `FinancialOverview` + `LocationSystemControls` on Admin & Super Admin dashboards | ✅ |
+| `HomepageManager` template switching on Super Admin dashboard | ✅ |
+
 ## Future Sessions
 
 | Session | Scope | Status |
 |---------|-------|--------|
 | 3 | Core Platform Services (Steps 11–25) | ✅ Complete |
-| 4 | Marketplace Frontend (Steps 26–35) | ⬜ Not Started |
+| 4 | Marketplace Frontend (Steps 26–35) | ✅ Complete |
 | 5 | Specialized User Interfaces (Steps 36–51) | ⬜ Not Started |
 | 6 | Administration & Vendor Tools (Steps 52–70) | ⬜ Not Started |
 | 7 | Governance, Content & Scaling (Steps 71–89) | ⬜ Not Started |
@@ -181,3 +226,7 @@
 - **API standards:** consistent `{ success, data, meta.pagination }`; webhook route uses `express.raw` + raw-body capture; gateway names uppercase enum.
 - **Folder organization:** `src/services/gateways/*`, `src/queue/*`, `src/socket/*`, `src/jobs/*` (schedulers), controllers/routes mirroring domains; frontend `src/components/<domain>/`, one slice module per domain.
 - **Future considerations:** Session 10 location module plugs into `validateShippingZone` + search geo-filters; Session 14 product engine builds on `products`; streaming backend swap via `STREAM_PLACEHOLDER_URL`; S3/R2 replaces `FILE_STORAGE_DIR`; ES replaces Postgres search internals; real SMS provider via `SMS_API_URL`.
+
+## Session 4 — Architecture Decision Log (summary)
+
+Full decision log in `ARCH_DECISION_LOG.md`. Highlights: multi-homepage as data (single-active enforced in a transaction); weighted-random shuffle as a pure, cached, unit-tested algorithm (`computeWeight`/`weightedShuffle`); extend-don't-rebuild (enriched `/products`, `/products/[id]`, Admin/Super Admin dashboards, checkout reuses `POST /orders` per vendor); client-side cart (Redux + localStorage, server `cart_sessions` is Session 8); versioned seams for Sessions 5/8/10/25 (food_attributes, gift-card code, validateShippingZone, location intent); financial overview as pure aggregation over existing models. 3 new models + 2 enums (51 models / 36 enums), all additive. Added `typescript-eslint` + eslint configs to repair the pre-existing broken `npm run lint`; added root `package.json` orchestrating lint/typecheck/test/build.

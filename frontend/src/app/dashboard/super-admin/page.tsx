@@ -11,6 +11,9 @@ import Loading from '@/components/ui/Loading';
 import Alert from '@/components/ui/Alert';
 import api from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/constants';
+import FinancialOverview from '@/components/storefront/FinancialOverview';
+import LocationSystemControls from '@/components/storefront/LocationSystemControls';
+import HomepageManager from '@/components/storefront/HomepageManager';
 
 interface AdminRow {
   id: number;
@@ -179,6 +182,15 @@ export default function SuperAdminDashboard() {
               </div>
             )}
           </Card>
+
+          {/* Session 4 — Financial overview (Steps 34–35) */}
+          <FinancialOverview />
+
+          {/* Session 4 — Multi-homepage template switching (Step 27) */}
+          <HomepageManager />
+
+          {/* Session 4 — Location system controls (Steps 34–35, Session 10 seam) */}
+          <LocationSystemControls />
 
           {/* Global Settings Placeholder */}
           <Card title="Global Settings" subtitle="Platform-wide configuration">

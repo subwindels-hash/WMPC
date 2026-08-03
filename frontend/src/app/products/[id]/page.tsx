@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
+import { addToCart } from '@/store/cartSlice';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import WishlistButton from '@/components/wishlist/WishlistButton';
 import ReviewList from '@/components/reviews/ReviewList';
+import Recommendations from '@/components/storefront/Recommendations';
+import LocationIndicator from '@/components/storefront/LocationIndicator';
 import Button from '@/components/ui/Button';
 import { formatNaira } from '@/lib/constants';
 import api from '@/lib/api';
@@ -17,25 +20,36 @@ import toast from 'react-hot-toast';
 export default function ProductDetailPage() {
   const params = useParams();
   const productId = Number(params.id);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<any>();
   const { detail } = useSelector((state: RootState) => state.products);
   const { reviews } = useSelector((state: RootState) => state.reviews);
+  const [qty, setQty] = useState(1);
 
   useEffect(() => {
-    dispatch(fetchProductDetail(productId) as never);
-    dispatch(fetchProductReviews(productId) as never);
+    dispatch(fetchProductDetail(productId));
+    dispatch(fetchProductReviews(productId));
   }, [dispatch, productId]);
 
-  if (!detail) return <ProtectedRoute><DashboardLayout><div className="text-center py-16 text-gray-500">Loading product…</div></DashboardLayout></ProtectedRoute>;
+  if (!detail) {
+    return (
+      <ProtectedRoute>
+        <DashboardLayout>
+          <div className="text-center py-16 text-gray-500">Loading product…</div>
+        </DashboardLayout>
+      </ProtectedRoute>
+    );
+  }
   const product = detail;
 
-  const image = (product.images as { images?: string[] } | null)?.images?.[0];
+  const images = (product.images as { images?: string[] } | null)?.images ?? [];
+  const foodAttrs = product.food_attributes as Record<string, unknown> | null;
+  const vendorName = detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor';
 
   async function buyNow() {
     try {
       const res = await api.post('/orders', {
         vendorId: product.vendor_id,
-        items: [{ productId: product.id, productName: product.name, quantity: 1, unitPrice: Number(product.price) }],
+        items: [{ productId: product.id, productName: product.name, quantity: qty, unitPrice: Number(product.price) }],
         paymentMethod: 'WALLET',
       });
       toast.success(`Order placed: ${res.data.data.order_number} 🎉`);
@@ -44,44 +58,122 @@ export default function ProductDetailPage() {
     }
   }
 
+  function addCart() {
+    dispatch(
+      addToCart({
+        productId: product.id,
+        vendorId: product.vendor_id,
+        vendorName,
+        name: product.name,
+        slug: product.slug,
+        price: Number(product.price),
+        image: images[0],
+        maxStock: product.stock,
+        quantity: qty,
+      })
+    );
+    toast.success('Added to cart');
+  }
+
   return (
     <ProtectedRoute>
       <DashboardLayout>
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Gallery */}
-          <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-            <div className="aspect-square bg-gray-100">
-              {image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={image} alt={product.name} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-6xl">🛍️</div>
-              )}
+          <div className="space-y-3">
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+              <div className="aspect-square bg-gray-100">
+                {images[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={images[0]} alt={product.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-6xl">🛍️</div>
+                )}
+              </div>
             </div>
+            {images.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto">
+                {images.map((src, i) => (
+                  <div key={i} className="h-20 w-20 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt={`${product.name} ${i + 1}`} className="w-full h-full object-cover" />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Details */}
           <div className="space-y-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">{product.name}</h1>
-              <p className="text-sm text-gray-500">{detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor'}</p>
+              <p className="text-sm text-gray-500">{vendorName}</p>
             </div>
+            <LocationIndicator vendorName={vendorName} />
             <div className="flex items-center gap-3">
               <span className="text-3xl font-bold text-primary-700">{formatNaira(Number(product.price))}</span>
-              <span className="text-sm text-gray-500">⭐ {product.average_rating} ({product.rating_count} reviews)</span>
+              <span className="text-sm text-gray-500">
+                ⭐ {product.average_rating} ({product.rating_count} reviews)
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${product.stock > 0 ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-700'}`}>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                  product.stock > 0 ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-700'
+                }`}
+              >
                 {product.stock > 0 ? `In stock (${product.stock})` : 'Out of stock'}
               </span>
               {product.tags.map((tag: string) => (
-                <span key={tag} className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs">#{tag}</span>
+                <span key={tag} className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs">
+                  #{tag}
+                </span>
               ))}
             </div>
             <p className="text-gray-700">{product.description || 'No description provided.'}</p>
 
+            {/* Food attributes (Session 4 seam; full food system in Session 5) */}
+            {foodAttrs && Object.keys(foodAttrs).length > 0 && (
+              <div className="rounded-lg border border-orange-200 bg-orange-50 p-3">
+                <p className="text-xs font-semibold text-orange-700 uppercase">Food details</p>
+                <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                  {Object.entries(foodAttrs).map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="text-gray-500 capitalize">{k.replace(/_/g, ' ')}:</dt>
+                      <dd className="font-medium text-gray-900">{String(v)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+
+            {/* Quantity + actions */}
+            <div className="flex items-center gap-3">
+              <div className="inline-flex items-center rounded-lg border border-gray-200">
+                <button
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  className="px-3 py-2 text-gray-600 hover:bg-gray-50"
+                  aria-label="Decrease quantity"
+                >
+                  −
+                </button>
+                <span className="px-4">{qty}</span>
+                <button
+                  onClick={() => setQty((q) => Math.min(product.stock || 99, q + 1))}
+                  className="px-3 py-2 text-gray-600 hover:bg-gray-50"
+                  aria-label="Increase quantity"
+                >
+                  +
+                </button>
+              </div>
+              <Button variant="secondary" onClick={addCart} disabled={product.stock === 0}>
+                Add to cart
+              </Button>
+            </div>
             <div className="flex gap-3">
-              <Button onClick={buyNow} disabled={product.stock === 0}>Buy now · {formatNaira(Number(product.price))}</Button>
+              <Button onClick={buyNow} disabled={product.stock === 0}>
+                Buy now · {formatNaira(Number(product.price) * qty)}
+              </Button>
               <WishlistButton productId={product.id} />
             </div>
           </div>
@@ -90,8 +182,11 @@ export default function ProductDetailPage() {
         {/* Reviews */}
         <div className="mt-10">
           <h2 className="text-xl font-bold text-gray-900 mb-4">Ratings & reviews</h2>
-          <ReviewList productId={productId} reviews={reviews} onChanged={() => dispatch(fetchProductReviews(productId) as never)} />
+          <ReviewList productId={productId} reviews={reviews} onChanged={() => dispatch(fetchProductReviews(productId))} />
         </div>
+
+        {/* Recommendations (Step 30) */}
+        <Recommendations productId={productId} />
       </DashboardLayout>
     </ProtectedRoute>
   );

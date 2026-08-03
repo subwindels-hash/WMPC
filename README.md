@@ -48,8 +48,12 @@ SHOP/
 ├── backend/          # Express API + Prisma
 ├── frontend/         # Next.js App Router
 ├── docker-compose.yml
+├── package.json      # root orchestrator: lint / typecheck / test / build
 ├── CLAUDE (1).md     # Full specification (v4.9 Enterprise)
-└── SESSION_TRACKER.md
+├── SESSION_TRACKER.md
+├── ARCH_DECISION_LOG.md
+├── GAP_ANALYSIS.md
+└── TEST_REPORT.md
 ```
 
 ## Session Progress
@@ -57,7 +61,23 @@ SHOP/
 - ✅ **Session 1** — Full-Stack Foundation (Steps 1.0–1.7)
 - ✅ **Session 2** — Payments, Escrow & Wallet (Steps 6–10)
 - ✅ **Session 3** — Core Platform Services (Steps 11–25): subscriptions, reviews, wishlist, affiliate, events/ticketing, notifications (BullMQ), vendor analytics, 5 payment gateways, real-time chat (Socket.io), live streaming, logistics, commission engine, fraud dashboard API, 2FA security, search + AI voice/image search
-- ⬜ **Sessions 4–25** — See `SESSION_TRACKER.md`
+- ✅ **Session 4** — Marketplace Frontend (Steps 26–35): multi-homepage template system (5 templates, admin-controlled switching), weighted-random storefront shuffle, product listing/detail enrichment, multi-vendor cart + checkout (wallet payment, gift-card seam, shipping-zone seam), vendor dashboard (12 store-settings categories + location control panel), admin/super-admin financial-overview + location-system widgets
+- ⬜ **Sessions 5–25** — See `SESSION_TRACKER.md`
+
+## Validation
+
+```bash
+# from repo root — orchestrates both backend and frontend
+npm run lint          # ESLint (backend flat config + next/core-web-vitals)
+npm run typecheck     # tsc --noEmit (both apps)
+npm test              # Vitest backend suite
+npm run build         # backend tsc + frontend next build
+```
+
+> **Sandbox note:** `binaries.prisma.sh` is unreachable in CI sandboxes, so generate the
+> Prisma client with the offline fallback: `node backend/scripts/stub-engine-server.mjs 5555 &`
+> then `PRISMA_ENGINES_MIRROR=http://127.0.0.1:5555 node backend/scripts/generate-client.mjs`
+> (or just `npx prisma generate` on a machine with network access).
 
 ## Session 3 Demo Logins
 

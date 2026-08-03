@@ -27,4 +27,11 @@ router.get(
   adminController.getPlatformStats
 );
 
+// Financial overview (Session 4 — admin/super-admin dashboard widget)
+router.get(
+  '/financial-overview',
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  adminController.getFinancialOverview
+);
+
 export { router as adminRoutes };

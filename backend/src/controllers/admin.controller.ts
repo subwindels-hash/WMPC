@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as adminService from '../services/admin.service.js';
+import * as financialOverviewService from '../services/financialOverview.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -50,6 +51,29 @@ export async function getPlatformStats(req: Request, res: Response, next: NextFu
   try {
     const stats = await adminService.getPlatformStats();
     successResponse(res, stats);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ---- Financial Overview (Session 4, Steps 34–35) ----
+// Enriches the existing Admin/Super Admin dashboards with a financial widget.
+
+const financialOverviewQuerySchema = z.object({
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export async function getFinancialOverview(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    financialOverviewService.assertAdmin(req.user.roleName);
+    const query = financialOverviewQuerySchema.parse(req.query);
+    const overview = await financialOverviewService.getFinancialOverview({
+      from: query.from ? new Date(query.from) : undefined,
+      to: query.to ? new Date(query.to) : undefined,
+    });
+    successResponse(res, overview);
   } catch (error) {
     next(error);
   }

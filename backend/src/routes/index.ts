@@ -21,6 +21,8 @@ import { shipmentRoutes } from './shipment.routes.js';
 import { commissionRoutes } from './commission.routes.js';
 import { securityRoutes } from './security.routes.js';
 import { searchRoutes } from './search.routes.js';
+import { storefrontRoutes } from './storefront.routes.js';
+import { storeRoutes } from './store.routes.js';
 
 export const router = Router();
 
@@ -49,3 +51,7 @@ router.use('/shipments', shipmentRoutes);
 router.use('/commissions', commissionRoutes);
 router.use('/security', securityRoutes);
 router.use('/search', searchRoutes);
+
+// Session 4 routes — storefront + vendor store settings
+router.use('/storefront', storefrontRoutes);
+router.use('/store', storeRoutes);

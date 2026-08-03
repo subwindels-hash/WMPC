@@ -202,6 +202,11 @@ model User {
   shipments_delivered     Shipment[]                @relation("ShipmentDriver")
   commission_records      CommissionRecord[]        @relation("CommissionVendor")
 
+  // Session 4 relations
+  vendor_store_setting   VendorStoreSetting?
+  homepages_managed      Homepage[]                @relation("HomepageManager")
+  homepages_activated    Homepage?                 @relation("HomepageActivator")
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -743,6 +748,11 @@ model Product {
   average_rating Decimal        @default("0.00") @db.Decimal(3, 2) @map("average_rating")
   rating_count   Int            @default(0) @map("rating_count")
   sales_count    Int            @default(0) @map("sales_count")
+  // Session 4 — food attributes seam (Mega Prompt §11: "products (+ food_attributes)").
+  // Lightweight JSON (prep_time_minutes, serves, allergens, spicy_level, …); the full
+  // Food Vendor operational system (food_menus/menu_categories/dishes) is Session 5 and
+  // extends this field rather than replacing it.
+  food_attributes Json?         @map("food_attributes")
   created_at     DateTime       @default(now()) @map("created_at")
   updated_at     DateTime       @updatedAt @map("updated_at")
 
@@ -1335,4 +1345,83 @@ model CommissionRecord {
   @@index([vendor_id])
   @@index([status])
   @@map("commission_records")
+}
+
+// ============================================================
+// Session 4: Marketplace Frontend — Storefront & Vendor Experience (Steps 26–35)
+// Multi-homepage template system (admin-controlled switching),
+// weighted-random storefront product shuffle, 12-category vendor store
+// settings (+ location control panel seam for Session 10).
+// All additive — no FKs from existing tables to these new tables.
+// ============================================================
+
+// ---- Session 4 Enums ----
+
+// The five marketplace homepage templates (Amazon-inspired multi-homepage
+// system; admin picks which template the storefront renders). Adding more
+// later is purely additive.
+enum HomepageTemplate {
+  CLASSIC   // hero banner + category rail + shuffled product grid
+  MINIMAL   // clean single-column grid, typographic
+  BOLD      // large promo tiles + high-contrast deals grid
+  EDITORIAL // magazine-style sections + curated collections
+  DEALS     // flash-deals-first layout
+}
+
+enum StoreSettingCategory {
+  CUSTOM_DOMAIN       // custom domain connect/verify
+  GENERAL             // store name, tagline, what_are_you_selling snapshot
+  CHARGES             // commission/tax/shipping charge visibility
+  PROFILE             // business profile, logo, description, KYC snapshot
+  EMAIL_PREFERENCES   // transactional/marketing email toggles
+  CURRENCY            // store currency + multi-currency toggles
+  DELIVERY            // delivery + shipping location controls (Session 10 seam)
+  STORE_DESIGN        // theme, colors, banner, layout
+  SUPPORT_CHANNELS    // phone/email/chat/social support links
+  LEGAL_PAGES         // ToS, privacy, refund policy links/text
+  PAYOUT              // payout method + bank details
+  PASSWORD            // password management / security snapshot
+}
+
+// ---- Multi-Homepage Template System (admin-controlled switching) ----
+
+model Homepage {
+  id          Int               @id @default(autoincrement())
+  name        String            @unique
+  template    HomepageTemplate
+  config      Json              @default("{}") // template-specific layout config
+  is_active   Boolean           @default(false) @map("is_active") // exactly one active (enforced in service)
+  is_default  Boolean           @default(false) @map("is_default") // fallback when none active
+  is_archived Boolean           @default(false) @map("is_archived")
+  created_by  Int?              @map("created_by")
+  activated_by Int?             @unique @map("activated_by") // 1:1 — only the active homepage carries this
+  created_at  DateTime          @default(now()) @map("created_at")
+  updated_at  DateTime          @updatedAt @map("updated_at")
+
+  manager     User?             @relation("HomepageManager", fields: [created_by], references: [id])
+  activator   User?             @relation("HomepageActivator", fields: [activated_by], references: [id])
+
+  @@index([template])
+  @@index([is_active])
+  @@map("homepages")
+}
+
+// ---- Vendor Store Settings (12 required categories per spec §14) ----
+// One JSON blob per vendor; each top-level key is a StoreSettingCategory.
+// Stored as JSON so the 12 categories can evolve additively without a
+// migration per field. The `delivery` category holds the location control
+// panel config (display/shipping zones) that the Session 10 Location Control
+// Module consumes — a seam, not a parallel geography system.
+
+model VendorStoreSetting {
+  id          Int      @id @default(autoincrement())
+  vendor_id   Int      @unique @map("vendor_id")
+  settings    Json     @default("{}") // { custom_domain, general, charges, ... }
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  vendor      User     @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([vendor_id])
+  @@map("vendor_store_settings")
 }

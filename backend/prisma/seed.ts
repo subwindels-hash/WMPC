@@ -432,6 +432,39 @@ async function main() {
   }
   console.log('  → Notification preferences: seeded');
 
+  // ---- Session 4: Multi-homepage template system (5 templates) ----
+  const homepageTemplates = [
+    { name: 'Classic Storefront', template: 'CLASSIC', is_default: true, is_active: true, config: { hero: true, categoryRail: true, dealsRail: false } },
+    { name: 'Minimal', template: 'MINIMAL', config: { hero: false, categoryRail: false, singleColumn: true } },
+    { name: 'Bold Promo', template: 'BOLD', config: { hero: true, promoTiles: true, highContrast: true } },
+    { name: 'Editorial', template: 'EDITORIAL', config: { magazine: true, collections: true } },
+    { name: 'Deals First', template: 'DEALS', config: { flashDeals: true, countdown: true } },
+  ];
+  for (const hp of homepageTemplates) {
+    const existing = await prisma.homepage.findUnique({ where: { name: hp.name } });
+    if (existing) {
+      // Keep the default/active flags stable on re-seed; update config only.
+      await prisma.homepage.update({ where: { id: existing.id }, data: { config: hp.config as never } });
+      continue;
+    }
+    await prisma.homepage.create({
+      data: {
+        name: hp.name,
+        template: hp.template as never,
+        config: hp.config as never,
+        is_default: hp.is_default ?? false,
+        is_active: hp.is_active ?? false,
+      } as never,
+    });
+  }
+  // Ensure exactly one active homepage (the default).
+  const anyActive = await prisma.homepage.findFirst({ where: { is_active: true } });
+  if (!anyActive) {
+    const def = await prisma.homepage.findFirst({ where: { is_default: true } });
+    if (def) await prisma.homepage.update({ where: { id: def.id }, data: { is_active: true } });
+  }
+  console.log('  → Homepage templates: 5 (Classic active by default)');
+
   console.log('✅ Session 3 seed complete!');
   console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');
 }
