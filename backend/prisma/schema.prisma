@@ -3268,3 +3268,102 @@ model WebhookEndpoint {
   @@index([user_id])
   @@map("webhook_endpoints")
 }
+
+// ============================================================
+// Session 16: Enterprise Platform Services (Steps 144–153)
+// Batch: AI Model Management (150), Document & DAM (151),
+// Enterprise IAM/SSO (146), CRM Customer 360 (145). All additive.
+// ============================================================
+
+// ---- Step 150: AI Model Management (MLOps) ----
+
+model AiModel {
+  id            Int      @id @default(autoincrement())
+  name          String
+  model_type    String   @map("model_type") // llm | vision | embedding | stt | tts
+  provider      String   @default("openai") // openai | anthropic | local | custom
+  version       String   @default("1.0.0")
+  status        String   @default("DRAFT") // DRAFT | EVALUATING | DEPLOYED | RETIRED
+  config        Json     @default("{}") // endpoint, temperature, max_tokens, etc.
+  eval_metrics  Json?    @map("eval_metrics") // { accuracy, latency_ms, cost_per_call }
+  guardrails    Json?    @map("guardrails") // { max_output_tokens, content_filter, pii_filter }
+  created_by    Int?     @map("created_by")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  prompts       AiPrompt[]
+
+  @@index([status])
+  @@map("ai_models")
+}
+
+model AiPrompt {
+  id          Int      @id @default(autoincrement())
+  model_id    Int      @map("model_id")
+  name        String
+  template    String   @db.Text
+  variables   String[] @default([]) // {{var}} placeholders
+  version     Int      @default(1)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  model       AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id, is_active])
+  @@map("ai_prompts")
+}
+
+// ---- Step 151: Document & Digital Asset Management ----
+
+model ManagedDocument {
+  id            Int      @id @default(autoincrement())
+  name          String
+  doc_type      String   @default("general") @map("doc_type") // contract | invoice | kyc | policy | report | manual
+  file_url      String   @map("file_url")
+  file_size     Int?     @map("file_size")
+  mime_type     String?  @map("mime_type")
+  version       Int      @default(1)
+  tags          String[] @default([])
+  metadata      Json?    @map("metadata") // OCR text, AI classification, extracted fields
+  access_level  String   @default("internal") @map("access_level") // public | internal | confidential | restricted
+  uploaded_by   Int?     @map("uploaded_by")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([doc_type])
+  @@index([access_level])
+  @@map("managed_documents")
+}
+
+// ---- Step 146: Enterprise IAM — SSO/OIDC config ----
+
+model SsoConfig {
+  id              Int      @id @default(autoincrement())
+  provider        String   @unique // google | microsoft | okta | auth0 | custom
+  display_name    String   @map("display_name")
+  client_id       String   @map("client_id")
+  client_secret_hash String @map("client_secret_hash")
+  scopes          String[] @default(["openid", "profile", "email"])
+  redirect_url    String   @map("redirect_url")
+  is_enabled      Boolean  @default(false) @map("is_enabled")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@map("sso_configs")
+}
+
+// ---- Step 145: CRM Customer 360 — segments ----
+
+model CustomerSegment {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  description   String?
+  rules         Json     @default("{}") @map("rules") // { minOrders, minSpend, tags, churnRisk }
+  member_count  Int      @default(0) @map("member_count")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@map("customer_segments")
+}

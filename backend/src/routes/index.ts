@@ -50,6 +50,7 @@ import { warehouseRoutes } from './warehouse.routes.js';
 import { b2bRoutes } from './b2b.routes.js';
 import { workflowRoutes } from './workflow.routes.js';
 import { developerPlatformRoutes } from './developerPlatform.routes.js';
+import { enterprisePlatformRoutes } from './enterprisePlatform.routes.js';
 
 export const router = Router();
 
@@ -121,3 +122,5 @@ router.use('/fulfillment', warehouseRoutes);
 router.use('/b2b', b2bRoutes);
 router.use('/workflows', workflowRoutes);
 router.use('/developer', developerPlatformRoutes);
+// Session 16 — Enterprise Platform Services
+router.use('/enterprise', enterprisePlatformRoutes);
