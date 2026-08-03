@@ -2,7 +2,7 @@
 
 Living record of (a) intentionally-deferred work that belongs to a later session (versioned seams), (b) spec gaps that are reserved/undefined, and (c) infrastructure limitations of the current environment. Updated each session.
 
-**As of:** end of Session 7 code batch (Steps 71–80 + Steps 81–89 architecture artifacts; a few Step 71–78 items batched).
+**As of:** end of Session 7 (Steps 71–89 complete).
 
 ---
 

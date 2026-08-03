@@ -2074,3 +2074,37 @@ model VendorSla {
 
   @@map("vendor_slas")
 }
+
+// ============================================================
+// Session 7 follow-up batch — growth notification campaigns (Step 76)
+// Lightweight marketing campaigns that enqueue to the existing notification
+// queue by audience segment. Precursor to the Session 15 Promotion Engine.
+// ============================================================
+
+enum CampaignStatus {
+  DRAFT
+  QUEUED
+  SENDING
+  SENT
+  CANCELLED
+}
+
+model Campaign {
+  id            Int            @id @default(autoincrement())
+  name          String
+  segment       String         @default("ALL_CUSTOMERS") // ALL_CUSTOMERS | ALL_VENDORS | ALL
+  channel       NotificationChannel
+  notification_type NotificationType @default(PROMOTION) @map("notification_type")
+  subject       String
+  body          String?
+  status        CampaignStatus @default(DRAFT)
+  scheduled_at  DateTime?      @map("scheduled_at")
+  sent_at       DateTime?      @map("sent_at")
+  sent_count    Int            @default(0) @map("sent_count")
+  created_by    Int?           @map("created_by")
+  created_at    DateTime       @default(now()) @map("created_at")
+  updated_at    DateTime       @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("campaigns")
+}

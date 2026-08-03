@@ -1,9 +1,9 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** 🟡 Session 7 in progress — Governance, Content & Scaling code batch complete (Steps 71–80) + architecture artifacts (Steps 81–89)
+**Current Status:** ✅ Session 7 complete — Governance, Content & Scaling (Steps 71–89)
 **Last Updated:** 2026-08-03
 **Today's Focus:** Session 7 — Governance, Content & Scaling (Steps 71–89)
-**Last Completed Step:** Code batch — legal/compliance, blog, disputes, vendor SLA, content moderation, data export + ARCHITECTURE.md (Steps 81–89)
+**Last Completed Step:** Step 78 (API usage monitoring) — follow-up batch finished: permissions viewer, growth campaigns, retention analytics, API usage
 **Next Step:** Session 8 — Nigerian Services & Extended Features (Steps 90–100)
 
 ## Architecture Decisions (Sessions 1–3)
@@ -321,7 +321,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 4 | Marketplace Frontend (Steps 26–35) | ✅ Complete |
 | 5 | Specialized User Interfaces (Steps 36–51) | ✅ Complete |
 | 6 | Administration & Vendor Tools (Steps 52–70) | ✅ Complete |
-| 7 | Governance, Content & Scaling (Steps 71–89) | 🟡 Code batch + arch artifacts done; remaining items batched |
+| 7 | Governance, Content & Scaling (Steps 71–89) | ✅ Complete |
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ⬜ Not Started |
 | 9 | Creator Economy (Steps 101–110) | ⬜ Not Started |
 | 10 | Vendor Location Control Module (Steps 113–120) | ⬜ Not Started |
@@ -366,3 +366,7 @@ Full log in `ARCH_DECISION_LOG.md`. Highlights: bulk CSV uses a pure RFC-4180-is
 ## Session 7 — Architecture Decision Log (summary)
 
 Full log in `ARCH_DECISION_LOG.md`; full system architecture in `ARCHITECTURE.md`. Highlights: legal docs are versioned with one active per type (publish deactivates prior); GDPR export assembles a user's data cross-table into JSON; disputes are a pure state machine (`DISPUTE_TRANSITIONS`/`canTransitionDispute`); vendor SLA is a pure scorer (`scoreSla` → GREEN/AMBER/RED) over fulfillment metrics derived from existing orders; content moderation aggregates the existing moderation fields on reviews + chat (no new store). 8 new models (77 models / 44 enums), all additive. Steps 81–89 are documented as target architecture (modular monolith → microservices extraction path) in ARCHITECTURE.md rather than a premature rewrite. No new runtime deps.
+
+## Session 7 follow-up batch — Architecture Decision Log (summary)
+
+Permissions viewer reuses the existing Role/Permission tables (SUPER_ADMIN surfaced as a wildcard per middleware bypass). Growth campaigns resolve an audience segment to user ids and enqueue via the existing `notify()`/BullMQ notification queue (capped at 2000 recipients/send) — precursor to the Session 15 Promotion Engine. Retention is a pure cohort builder (`buildRetentionCohorts` over first-order month) over existing orders. API usage is an in-memory rolling-window counter (near-zero hot-path overhead; Prometheus/metrics store is the Step 149 production target). 1 new model + 1 enum (78 models / 45 enums), all additive. No new runtime deps.

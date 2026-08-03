@@ -15,6 +15,7 @@ import cookieParser from 'cookie-parser';
 import { router } from './routes/index.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
+import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
 import { getStorageDir } from './middleware/upload.middleware.js';
 import { initSocketServer } from './socket/index.js';
 import { startWorkers } from './queue/queue.js';
@@ -38,6 +39,7 @@ if (env.NODE_ENV !== 'test') {
 
 // ---- Rate Limiting ----
 app.use(rateLimiter);
+app.use(apiUsageMonitor); // Session 7 — API usage monitoring (in-memory window)
 
 // ---- Health Check ----
 app.get('/health', (_req, res) => {

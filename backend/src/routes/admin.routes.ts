@@ -57,3 +57,8 @@ router.get('/moderation', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.
 router.put('/moderation/reviews/:reviewId', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.adminModerateReview);
 router.put('/moderation/messages/:messageId', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.adminModerateMessage);
 router.get('/reports/financial-summary.csv', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.exportFinancialSummaryCsv);
+
+// Session 7 follow-up — permissions, retention, API usage
+router.get('/permissions', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getPermissionMatrix);
+router.get('/reports/retention', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRetentionCohorts);
+router.get('/api-usage', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getApiUsage);

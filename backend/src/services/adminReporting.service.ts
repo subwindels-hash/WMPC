@@ -94,3 +94,80 @@ export function assertAdmin(roleName: string): void {
     throw createError(403, 'FORBIDDEN', 'Admin reporting is admin-only');
   }
 }
+
+// ============================================================
+// Session 7 follow-up — Retention cohort analytics (Step 77)
+// Cohort = customers grouped by first-order month; retention = % who placed
+// another order in month N after their first. Pure helper + DB reader.
+// ============================================================
+
+export function monthBucket(date: Date): string {
+  return date.toISOString().slice(0, 7); // YYYY-MM
+}
+
+export function monthsBetween(a: string, b: string): number {
+  const [ay, am] = a.split('-').map(Number);
+  const [by, bm] = b.split('-').map(Number);
+  return (by - ay) * 12 + (bm - am);
+}
+
+/**
+ * Build a cohort retention table from per-customer first-order months and
+ * repeat-order months. Pure (unit-tested).
+ * Returns [{ cohort, size, retention: { 0: 100, 1: pct, ... } }]
+ */
+export function buildRetentionCohorts(
+  customers: Array<{ firstMonth: string; repeatMonths: string[] }>
+): Array<{ cohort: string; size: number; retention: Record<number, number> }> {
+  const cohorts = new Map<string, Set<string>>();
+  for (const c of customers) {
+    if (!cohorts.has(c.firstMonth)) cohorts.set(c.firstMonth, new Set());
+    cohorts.get(c.firstMonth)!.add(c.firstMonth);
+    for (const m of c.repeatMonths) cohorts.get(c.firstMonth)!.add(m);
+  }
+  const out: Array<{ cohort: string; size: number; retention: Record<number, number> }> = [];
+  for (const [cohort, months] of cohorts) {
+    const size = customers.filter((c) => c.firstMonth === cohort).length;
+    const retention: Record<number, number> = {};
+    const maxOffset = Math.max(...Array.from(months).map((m) => monthsBetween(cohort, m)), 0);
+    for (let offset = 0; offset <= maxOffset; offset++) {
+      const month = addMonths(cohort, offset);
+      const active = customers.filter((c) => c.firstMonth === cohort && (c.firstMonth === month || c.repeatMonths.includes(month))).length;
+      retention[offset] = size > 0 ? Math.round((active / size) * 100) : 0;
+    }
+    out.push({ cohort, size, retention });
+  }
+  return out.sort((a, b) => a.cohort.localeCompare(b.cohort));
+}
+
+function addMonths(ym: string, n: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+export async function getRetentionCohorts(months = 6) {
+  const since = new Date();
+  since.setUTCMonth(since.getUTCMonth() - months);
+  const orders = await prisma.order.findMany({
+    where: { created_at: { gte: since }, status: { notIn: ['CANCELLED'] } },
+    select: { customer_id: true, created_at: true },
+    orderBy: { created_at: 'asc' },
+  });
+
+  const firstByCustomer = new Map<number, string>();
+  const monthsByCustomer = new Map<number, Set<string>>();
+  for (const o of orders) {
+    const m = monthBucket(o.created_at);
+    if (!firstByCustomer.has(o.customer_id)) firstByCustomer.set(o.customer_id, m);
+    if (!monthsByCustomer.has(o.customer_id)) monthsByCustomer.set(o.customer_id, new Set());
+    monthsByCustomer.get(o.customer_id)!.add(m);
+  }
+
+  const customers = Array.from(firstByCustomer.entries()).map(([customerId, firstMonth]) => ({
+    firstMonth,
+    repeatMonths: Array.from(monthsByCustomer.get(customerId)!).filter((m) => m !== firstMonth),
+  }));
+
+  return buildRetentionCohorts(customers);
+}

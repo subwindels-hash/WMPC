@@ -118,3 +118,17 @@ This file is the running record of architecture decisions per session, in the fo
 - **Database decisions:** 8 new models (`LegalDocument`, `LegalAcceptance`, `DataRequest`, `BlogCategory`, `BlogPost`, `Dispute`, `VendorSla`, + order↔dispute 1:1) → **77 models / 44 enums**; all additive; a dispute is 1:1 with an order; legal acceptance is unique per (user, document).
 - **API standards:** new prefixes `/legal`, `/blog`, `/disputes`, `/vendor-sla`; moderation + financial CSV under `/admin`; GDPR export returns `application/json` with a download header.
 - **Folder organization:** backend `src/services/{legal,blog,dispute,vendorSla,moderation}.service.ts` + controllers/routes; frontend `app/blog/*`, `app/dashboard/admin/{compliance,content-moderation,blog}/page.tsx`, `app/dashboard/legal/page.tsx`; `ARCHITECTURE.md` for Steps 81–89.
+
+
+---
+
+## Session 7 follow-up batch — permissions, campaigns, retention, API usage
+
+- **Architectural decisions:**
+  1. **Permissions viewer reuses Role/Permission** (no new table); SUPER_ADMIN surfaced as a wildcard `*:manage` since middleware bypasses all checks for it.
+  2. **Growth campaigns reuse the notification queue.** `resolveSegment(segment)` → user ids; `sendCampaign` enqueues `notify()` per recipient (capped at 2000/send), reusing BullMQ + multi-channel delivery. Precursor to the Session 15 Promotion Engine.
+  3. **Retention is a pure cohort builder** (`monthBucket`/`monthsBetween`/`buildRetentionCohorts`, unit-tested) over existing orders — first-order month defines the cohort, repeat orders define retention %.
+  4. **API usage is an in-memory rolling window** (`recordApiUsage`/`snapshotApiUsage`/`rollupApiUsage`, unit-tested) wired as a near-zero-overhead middleware; the production metrics store (Prometheus) is the Step 149 target — this is the lightweight precursor.
+- **Database decisions:** 1 new model (`Campaign`) + 1 enum (`CampaignStatus`) → **78 models / 45 enums**; additive.
+- **API standards:** new prefix `/campaigns` (admin); `/admin/{permissions,reports/retention,api-usage}`; all return the standard envelope.
+- **Folder organization:** backend `src/services/campaign.service.ts`, `src/utils/apiUsage.ts`, `src/middleware/apiUsage.middleware.ts`, retention appended to `adminReporting.service.ts`, permissions appended to `admin.service.ts`; frontend `app/dashboard/admin/{campaigns,access}/page.tsx`.

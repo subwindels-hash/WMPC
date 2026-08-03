@@ -360,3 +360,29 @@ export async function exportFinancialSummaryCsv(req: Request, res: Response, nex
     res.send(csv);
   } catch (e) { next(e); }
 }
+
+// ---- Session 7 follow-up — permissions matrix, retention, API usage ----
+
+export async function getPermissionMatrix(_req: Request, res: Response, next: NextFunction) {
+  try {
+    // Route-level requireRoles enforces ADMIN/SUPER_ADMIN.
+    const result = await adminService.getPermissionMatrix();
+    successResponse(res, result);
+  } catch (e) { next(e); }
+}
+
+export async function getRetentionCohorts(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const months = req.query.months ? Number(req.query.months) : 6;
+    successResponse(res, await adminReportingService.getRetentionCohorts(Math.min(12, Math.max(1, months))));
+  } catch (e) { next(e); }
+}
+
+export async function getApiUsage(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { snapshotApiUsage, rollupApiUsage } = await import('../utils/apiUsage.js');
+    const snapshot = snapshotApiUsage();
+    successResponse(res, { rollup: rollupApiUsage(snapshot), topRoutes: snapshot.slice(0, 20) });
+  } catch (e) { next(e); }
+}

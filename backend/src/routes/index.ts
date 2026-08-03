@@ -34,6 +34,7 @@ import { legalRoutes } from './legal.routes.js';
 import { blogRoutes } from './blog.routes.js';
 import { disputeRoutes } from './dispute.routes.js';
 import { vendorSlaRoutes } from './vendorSla.routes.js';
+import { campaignRoutes } from './campaign.routes.js';
 
 export const router = Router();
 
@@ -82,3 +83,4 @@ router.use('/legal', legalRoutes);
 router.use('/blog', blogRoutes);
 router.use('/disputes', disputeRoutes);
 router.use('/vendor-sla', vendorSlaRoutes);
+router.use('/campaigns', campaignRoutes);

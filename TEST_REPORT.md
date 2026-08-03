@@ -1,6 +1,6 @@
 # WMPC — Test Report
 
-**Session:** 7 — Governance, Content & Scaling (Steps 71–89), code batch + architecture
+**Session:** 7 — Governance, Content & Scaling (Steps 71–89), complete
 **Date:** 2026-08-03
 **Run via:** root `package.json` orchestrator — `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 **Cumulative:** Sessions 1–7; this report supersedes the Session 6 report.
@@ -13,7 +13,7 @@
 |---|---|---|
 | Lint | `npm run lint` | ✅ PASS (exit 0; 1 pre-existing non-blocking warning) |
 | Type check | `npm run typecheck` | ✅ PASS (exit 0, both apps) |
-| Unit tests | `npm test` | ✅ PASS — **134 / 134 tests, 25 files** |
+| Unit tests | `npm test` | ✅ PASS — **144 / 144 tests, 27 files** |
 | Build | `npm run build` | ✅ PASS (backend `tsc` + frontend `next build`) |
 
 ---
@@ -36,7 +36,7 @@
 | `tests/qr.test.ts` | 2 | (Session 3) QR generation |
 | `tests/health.test.ts` | 1 | (Session 1) health envelope |
 
-**New Session 7 tests: 15** (legal 4, dispute 3, vendorSla 5, blogSlug 3). S6: 50. S5: 18. S4: 33. Pre-existing: 18. **Total: 134.**
+**New Session 7 tests: 25** (code batch 15 + follow-up 10: retention 5, apiUsage 5). S6: 50. S5: 18. S4: 33. Pre-existing: 18. **Total: 144.**
 
 ### Notes on test design
 - Pure-helper pattern: domain logic (weights, shuffle, store-settings backfill, financial derivation, order-note composition, shipping-zone contract) lives in exported pure functions and is unit-tested without a database — matching the Sessions 1–3 approach and the sandbox constraint of no live Postgres.
@@ -47,7 +47,7 @@
 ## Build verification
 
 - **Backend:** `tsc` compiles cleanly to `dist/` (ESM, NodeNext). 51 models / 36 enums; all new routes mount under `/api/v1`.
-- **Backend:** `tsc` compiles cleanly (77 models / 44 enums; `/legal`, `/blog`, `/disputes`, `/vendor-sla`, admin moderation/financial-CSV, plus S6 endpoints).
+- **Backend:** `tsc` compiles cleanly (78 models / 45 enums; `/campaigns`, `/admin/{permissions,reports/retention,api-usage}`, api-usage middleware, plus S7 code-batch endpoints).
 - **Frontend:** `next build` succeeds. New routes: `/forum`, `/forum/[topicId]`, `/stores/[vendorId]`, `/vendor/kitchen`, `/offline`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`; enriched `/products/[id]` (JSON-LD + advanced recs).
 
 ---

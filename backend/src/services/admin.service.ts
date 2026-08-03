@@ -134,3 +134,24 @@ export async function getPlatformStats() {
     suspendedUsers,
   };
 }
+
+// ============================================================
+// Session 7 follow-up — Granular permissions viewer (Step 71)
+// Returns each role with its (resource, action) permissions. SUPER_ADMIN is
+// reported as a wildcard (middleware bypasses all checks for it).
+// ============================================================
+
+export async function getPermissionMatrix() {
+  const roles = await prisma.role.findMany({
+    orderBy: { name: 'asc' },
+    include: { permissions: { orderBy: [{ resource: 'asc' }, { action: 'asc' }] } },
+  });
+  return roles.map((r) => ({
+    role: r.name,
+    description: r.description,
+    isSuperAdmin: r.name === 'SUPER_ADMIN',
+    permissions: r.name === 'SUPER_ADMIN'
+      ? [{ resource: '*', action: 'manage', note: 'super admin bypasses all checks' }]
+      : r.permissions.map((p) => ({ resource: p.resource, action: p.action })),
+  }));
+}
