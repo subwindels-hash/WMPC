@@ -1,0 +1,176 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import api from '@/lib/api';
+import { formatNaira, formatDate } from '@/lib/constants';
+
+interface RevenuePoint { day: string; value: number }
+interface AuditRow {
+  id: number;
+  created_at: string;
+  user_id: number | null;
+  role: string | null;
+  action_type: string;
+  entity_type: string;
+  entity_id: number | null;
+  ip_address: string | null;
+}
+interface HealthCheck { ok: boolean; latencyMs?: number; note?: string }
+
+function Reports() {
+  const [series, setSeries] = useState<RevenuePoint[]>([]);
+  const [revenueTotal, setRevenueTotal] = useState(0);
+  const [payouts, setPayouts] = useState<{ completedAmount: number; completedCount: number; pendingAmount: number } | null>(null);
+  const [tax, setTax] = useState<{ gross: number; tax: number; ratePct: number } | null>(null);
+  const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [health, setHealth] = useState<Record<string, HealthCheck> | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/admin/reports/revenue?days=30').catch(() => null),
+      api.get('/admin/reports/payouts').catch(() => null),
+      api.get('/admin/reports/tax?days=30').catch(() => null),
+      api.get('/admin/audit-log?limit=20').catch(() => null),
+      api.get('/admin/system-health').catch(() => null),
+    ]).then(([rev, pay, t, aud, h]) => {
+      if (rev?.data?.data) {
+        setSeries(rev.data.data.series ?? []);
+        setRevenueTotal(rev.data.data.total ?? 0);
+      }
+      if (pay?.data?.data) setPayouts(pay.data.data);
+      if (t?.data?.data) setTax(t.data.data);
+      if (aud?.data?.data) setAudit(aud.data.data);
+      if (h?.data?.data) setHealth(h.data.data.checks);
+      setLoading(false);
+    });
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Financial reports</h1>
+          <p className="text-sm text-gray-500">Revenue, payouts, tax summary, audit log, system health.</p>
+        </div>
+        <button
+          onClick={async (e) => {
+            e.preventDefault();
+            try {
+              const res = await api.get('/admin/audit-log/export.csv', { responseType: 'blob' });
+              const url = window.URL.createObjectURL(res.data);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'wmpc-audit-log.csv';
+              a.click();
+              window.URL.revokeObjectURL(url);
+            } catch {
+              // ignore
+            }
+          }}
+        >
+          <Button variant="secondary" size="sm">Export audit CSV</Button>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat label="Revenue (30d)" value={formatNaira(revenueTotal)} />
+        <Stat label="Payouts completed" value={payouts ? formatNaira(payouts.completedAmount) : '—'} sub={payouts ? `${payouts.completedCount} payouts` : ''} />
+        <Stat label="Payouts pending" value={payouts ? formatNaira(payouts.pendingAmount) : '—'} />
+        <Stat label={`Tax est. (${tax?.ratePct ?? 7.5}%)`} value={tax ? formatNaira(tax.tax) : '—'} sub={tax ? `on ${formatNaira(tax.gross)} gross` : ''} />
+      </div>
+
+      <Card title="Revenue (last 30 days)">
+        {loading ? (
+          <div className="h-56 rounded-lg bg-gray-100 animate-pulse" />
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={series}>
+              <defs>
+                <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.4} />
+                  <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="day" tick={{ fontSize: 10 }} tickFormatter={(d) => String(d).slice(5)} />
+              <YAxis tick={{ fontSize: 10 }} width={60} tickFormatter={(v) => `${Number(v) / 1000}k`} />
+              <Tooltip
+                formatter={(value) => formatNaira(Number(value))}
+                labelFormatter={(l) => String(l)}
+              />
+              <Area type="monotone" dataKey="value" stroke="#4f46e5" fill="url(#rev" strokeWidth={2} />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
+      </Card>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card title="System health">
+          {health ? (
+            <ul className="space-y-2 text-sm">
+              {Object.entries(health).map(([k, v]) => (
+                <li key={k} className="flex items-center justify-between">
+                  <span className="capitalize">{k}</span>
+                  <span className={`px-2 py-0.5 rounded-full text-xs ${v.ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                    {v.ok ? 'OK' : 'Down'} {v.latencyMs ? `· ${v.latencyMs}ms` : ''} {v.note ? `· ${v.note}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-500">Health unavailable.</p>
+          )}
+        </Card>
+
+        <Card title="Audit log (latest 20)">
+          {audit.length === 0 ? (
+            <p className="text-sm text-gray-500">No audit entries.</p>
+          ) : (
+            <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 text-xs">
+              {audit.map((a) => (
+                <div key={a.id} className="py-2">
+                  <p className="font-medium text-gray-900">{a.action_type} <span className="text-gray-400">· {a.entity_type}{a.entity_id ? `#${a.entity_id}` : ''}</span></p>
+                  <p className="text-gray-500">{formatDate(a.created_at)} · {a.role || 'system'}{a.user_id ? ` · user#${a.user_id}` : ''}{a.ip_address ? ` · ${a.ip_address}` : ''}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl border border-gray-100 bg-white p-4">
+      <p className="text-lg font-bold text-gray-900">{value}</p>
+      <p className="text-xs text-gray-500">{label}</p>
+      {sub && <p className="text-[10px] text-gray-400">{sub}</p>}
+    </div>
+  );
+}
+
+export default function ReportsPage() {
+  return (
+    <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+      <DashboardLayout>
+        <Reports />
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}

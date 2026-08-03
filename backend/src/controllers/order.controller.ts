@@ -18,6 +18,8 @@ const createOrderSchema = z.object({
   shippingAddress: z.any().optional(),
   notes: z.string().optional(),
   currency: z.string().length(3).optional(),
+  discount: z.number().min(0).optional(),
+  couponCode: z.string().optional(),
 });
 
 const listOrdersQuerySchema = z.object({
@@ -44,7 +46,21 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       shippingAddress: data.shippingAddress,
       notes: data.notes,
       currency: data.currency,
+      discount: data.discount,
+      couponCode: data.couponCode,
     });
+
+    // Session 6 — record coupon redemption (idempotent per user+coupon)
+    if (data.couponCode) {
+      try {
+        const couponSvc = await import('../services/coupon.service.js');
+        const { coupon } = await couponSvc.validateCouponForUser(data.couponCode, Number(order.subtotal), req.user.userId);
+        await couponSvc.redeemCoupon(coupon.id, req.user.userId, order.id, data.discount ?? 0);
+      } catch (e) {
+        // Non-fatal: the discount was already applied to total_amount; just log.
+        console.error('[coupon] redemption record failed:', e);
+      }
+    }
 
     // If paying with wallet, process the payment
     if (data.paymentMethod === 'WALLET') {
@@ -61,6 +77,20 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
       // Update order to PAID
       await orderService.updateOrderStatus(order.id, 'PAID', req.user.userId, 'Payment via wallet');
+
+      // Session 9 — grant digital access + notify for any digital items (best-effort)
+      try {
+        const { grantAccessForOrder } = await import('../services/digitalProduct.service.js');
+        await grantAccessForOrder(order.id);
+      } catch (e) { console.error('[digital] grant failed:', e); }
+
+      // Session 6 follow-up — accrue loyalty points (best-effort, idempotent)
+      try {
+        const loyalty = await import('../services/loyalty.service.js');
+        await loyalty.accrueForOrder(req.user.userId, order.id, totalAmount);
+      } catch (e) {
+        console.error('[loyalty] accrue failed:', e);
+      }
     }
 
     successResponse(res, order, 201);

@@ -1,0 +1,175 @@
+import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { PrismaClient } from '@prisma/client';
+import * as storefrontService from '../services/storefront.service.js';
+import { successResponse } from '../utils/response.js';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 4 — Storefront controller (Steps 27/29-30)
+// ============================================================
+
+export async function getActiveHomepage(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const homepage = await storefrontService.getActiveHomepage();
+    successResponse(res, homepage);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listHomepages(req: Request, res: Response, next: NextFunction) {
+  try {
+    const includeArchived = req.query.archived === 'true';
+    const homepages = await storefrontService.listHomepages(includeArchived);
+    successResponse(res, homepages);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getStorefrontFeed(req: Request, res: Response, next: NextFunction) {
+  try {
+    const limit = req.query.limit ? Number(req.query.limit) : undefined;
+    const categoryId = req.query.categoryId ? Number(req.query.categoryId) : undefined;
+    const template = typeof req.query.template === 'string' ? req.query.template : undefined;
+    if (limit !== undefined && (!Number.isFinite(limit) || limit < 1)) {
+      throw createError(400, 'INVALID_INPUT', 'limit must be a positive number');
+    }
+    // Session 10 — resolve customer location for geo-filtering (best-effort).
+    let customerLocation: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | undefined;
+    const explicitCountry = req.query.countryId ? Number(req.query.countryId) : undefined;
+    if (explicitCountry && Number.isFinite(explicitCountry)) {
+      customerLocation = { countryId: explicitCountry, stateId: req.query.stateId ? Number(req.query.stateId) : undefined, cityId: req.query.cityId ? Number(req.query.cityId) : undefined };
+    } else {
+      try {
+        const { detectCountry } = await import('../services/geoIp.service.js');
+        const geo = await detectCountry(req.ip, req.headers as never);
+        if (geo.countryId) customerLocation = { countryId: geo.countryId };
+      } catch { /* best-effort */ }
+    }
+    const { items, shuffled } = await storefrontService.getStorefrontFeed({ limit, categoryId, template, customerLocation });
+    successResponse(res, items, 200, { shuffled, geoFiltered: Boolean(customerLocation) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getRecommendations(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isFinite(productId) || productId < 1) {
+      throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    }
+    const limit = req.query.limit ? Number(req.query.limit) : 6;
+    const items = await storefrontService.getRecommendations(productId, limit);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Admin-only template switching
+export async function activateHomepage(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const homepageId = Number(req.params.id);
+    if (!Number.isFinite(homepageId) || homepageId < 1) {
+      throw createError(400, 'INVALID_INPUT', 'Invalid homepage ID');
+    }
+    const homepage = await storefrontService.activateHomepage(homepageId, req.user.userId);
+
+    // Audit trail (unified audit_logs table, per Section 16)
+    await prisma.auditLog.create({
+      data: {
+        user_id: req.user.userId,
+        role: req.user.roleName,
+        action_type: 'activate_homepage',
+        entity_type: 'homepage',
+        entity_id: homepageId,
+        metadata: { template: (homepage as { template?: string }).template, name: (homepage as { name?: string }).name },
+        ip_address: req.ip,
+      },
+    });
+
+    successResponse(res, homepage);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Session 5 — advanced recommendation endpoints
+
+export async function getFrequentlyBought(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    const items = await storefrontService.getFrequentlyBoughtTogether(productId, req.query.limit ? Number(req.query.limit) : 4);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAlsoViewed(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    const items = await storefrontService.getCustomersAlsoViewed(productId, req.query.limit ? Number(req.query.limit) : 6);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getPersonalized(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const items = await storefrontService.getPersonalizedRecommendations(req.user.userId, req.query.limit ? Number(req.query.limit) : 8);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function recordView(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
+    const sessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId : null;
+    await storefrontService.recordProductView(productId, req.user?.userId ?? null, sessionId);
+    successResponse(res, { recorded: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
+const feedbackSchema = z.object({
+  productId: z.number().int().positive(),
+  source: z.enum(['related', 'frequently_bought', 'also_viewed', 'personalized']),
+  helpful: z.boolean(),
+});
+
+export async function recordFeedback(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = feedbackSchema.parse(req.body);
+    const fb = await storefrontService.recordRecommendationFeedback(req.user.userId, data.productId, data.source, data.helpful);
+    successResponse(res, fb);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Session 6 — recently viewed (customer)
+export async function getRecentlyViewed(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const items = await storefrontService.getRecentlyViewed(req.user.userId, req.query.limit ? Number(req.query.limit) : 10);
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}

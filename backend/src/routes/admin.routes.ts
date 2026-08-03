@@ -27,4 +27,44 @@ router.get(
   adminController.getPlatformStats
 );
 
+// Financial overview (Session 4 — admin/super-admin dashboard widget)
+router.get(
+  '/financial-overview',
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  adminController.getFinancialOverview
+);
+
 export { router as adminRoutes };
+
+// Session 6 — admin extensions
+router.get('/settings', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getSettings);
+router.put('/settings/:key', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertSetting);
+router.get('/email-templates', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getEmailTemplates);
+router.put('/email-templates/:name', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertEmailTemplate);
+router.get('/reports/revenue', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRevenueSeries);
+router.get('/reports/payouts', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getPayoutSummary);
+router.get('/reports/tax', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getTaxSummary);
+router.get('/audit-log', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getAuditLog);
+router.get('/audit-log/export.csv', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.exportAuditLogCsv);
+router.get('/system-health', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getSystemHealth);
+
+// Session 6 follow-up — queue status + DR/launch-readiness audit
+router.get('/queue-status', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getQueueStatus);
+router.get('/launch-readiness', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getLaunchReadiness);
+
+// Session 7 — content moderation + financial CSV
+router.get('/moderation', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.moderationQueueHandler);
+router.put('/moderation/reviews/:reviewId', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.adminModerateReview);
+router.put('/moderation/messages/:messageId', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.adminModerateMessage);
+router.get('/reports/financial-summary.csv', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.exportFinancialSummaryCsv);
+
+// Session 7 follow-up — permissions, retention, API usage
+router.get('/permissions', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getPermissionMatrix);
+router.get('/reports/retention', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRetentionCohorts);
+router.get('/api-usage', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getApiUsage);
+
+// Session 8 — sweeps + auto-delete setting
+router.get('/auto-delete', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getAutoDeleteSetting);
+router.put('/auto-delete', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.setAutoDeleteSetting);
+router.post('/sweep/out-of-stock', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.sweepOutOfStock);
+router.post('/sweep/abandoned-carts', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.sweepAbandonedCarts);

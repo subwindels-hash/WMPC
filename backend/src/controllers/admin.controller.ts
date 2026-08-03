@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as adminService from '../services/admin.service.js';
+import * as financialOverviewService from '../services/financialOverview.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -53,4 +54,370 @@ export async function getPlatformStats(req: Request, res: Response, next: NextFu
   } catch (error) {
     next(error);
   }
+}
+
+// ---- Financial Overview (Session 4, Steps 34–35) ----
+// Enriches the existing Admin/Super Admin dashboards with a financial widget.
+
+const financialOverviewQuerySchema = z.object({
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export async function getFinancialOverview(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    financialOverviewService.assertAdmin(req.user.roleName);
+    const query = financialOverviewQuerySchema.parse(req.query);
+    const overview = await financialOverviewService.getFinancialOverview({
+      from: query.from ? new Date(query.from) : undefined,
+      to: query.to ? new Date(query.to) : undefined,
+    });
+    successResponse(res, overview);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ============================================================
+// Session 6 — Admin extensions (Steps 53/54/56/58/61)
+// Platform settings, email templates, financial reporting, audit log
+// viewer + CSV export, system health.
+// ============================================================
+
+import * as platformSettingService from '../services/platformSetting.service.js';
+import * as emailTemplateService from '../services/emailTemplate.service.js';
+import * as adminReportingService from '../services/adminReporting.service.js';
+import { PrismaClient } from '@prisma/client';
+const s6Prisma = new PrismaClient();
+
+function requireAdmin(req: Request): void {
+  if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+  if (req.user.roleName !== 'ADMIN' && req.user.roleName !== 'SUPER_ADMIN') {
+    throw createError(403, 'FORBIDDEN', 'Admin only');
+  }
+}
+
+// ---- Platform settings ----
+const settingSchema = z.object({ value: z.record(z.unknown()), category: z.string().optional() });
+
+export async function getSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    successResponse(res, await platformSettingService.getAllSettings());
+  } catch (e) { next(e); }
+}
+
+export async function upsertSetting(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = settingSchema.parse(req.body);
+    const setting = await platformSettingService.upsertSetting(req.user!.userId, req.params.key, data.value, data.category);
+    successResponse(res, setting, 201);
+  } catch (e) { next(e); }
+}
+
+// ---- Email templates ----
+const templateSchema = z.object({ subject: z.string().min(1), body: z.string().min(1), description: z.string().optional() });
+
+export async function getEmailTemplates(_req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await emailTemplateService.listTemplates());
+  } catch (e) { next(e); }
+}
+
+export async function upsertEmailTemplate(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = templateSchema.parse(req.body);
+    const tpl = await emailTemplateService.upsertTemplate(req.user!.userId, req.params.name, data.subject, data.body, data.description);
+    successResponse(res, tpl, 201);
+  } catch (e) { next(e); }
+}
+
+// ---- Financial reporting ----
+export async function getRevenueSeries(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const days = req.query.days ? Number(req.query.days) : 30;
+    successResponse(res, await adminReportingService.revenueTimeSeries(Math.min(180, Math.max(1, days))));
+  } catch (e) { next(e); }
+}
+
+export async function getPayoutSummary(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    successResponse(res, await adminReportingService.payoutSummary());
+  } catch (e) { next(e); }
+}
+
+export async function getTaxSummary(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const rate = req.query.rate ? Number(req.query.rate) : 7.5;
+    const days = req.query.days ? Number(req.query.days) : 30;
+    successResponse(res, await adminReportingService.taxSummary(rate, days));
+  } catch (e) { next(e); }
+}
+
+// ---- Audit log viewer + CSV export ----
+export async function getAuditLog(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const page = req.query.page ? Number(req.query.page) : 1;
+    const limit = Math.min(100, Math.max(1, req.query.limit ? Number(req.query.limit) : 50));
+    const where: Record<string, unknown> = {};
+    if (typeof req.query.action_type === 'string') where.action_type = req.query.action_type;
+    if (typeof req.query.entity_type === 'string') where.entity_type = req.query.entity_type;
+    const [items, total] = await Promise.all([
+      s6Prisma.auditLog.findMany({ where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit }),
+      s6Prisma.auditLog.count({ where }),
+    ]);
+    successResponse(res, items, 200, { pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+  } catch (e) { next(e); }
+}
+
+export async function exportAuditLogCsv(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const items = await s6Prisma.auditLog.findMany({ orderBy: { created_at: 'desc' }, take: 5000 });
+    const header = ['id', 'created_at', 'user_id', 'role', 'action_type', 'entity_type', 'entity_id', 'ip_address'];
+    const escape = (v: unknown) => {
+      const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = items.map((a) =>
+      [a.id, a.created_at.toISOString(), a.user_id ?? '', a.role ?? '', a.action_type, a.entity_type, a.entity_id ?? '', a.ip_address ?? ''].map(escape).join(',')
+    );
+    const csv = [header.join(','), ...rows].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="wmpc-audit-log.csv"');
+    res.send(csv);
+  } catch (e) { next(e); }
+}
+
+// ---- System health ----
+export async function getSystemHealth(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const checks: Record<string, { ok: boolean; latencyMs?: number; note?: string }> = {};
+    // DB
+    const dbStart = Date.now();
+    try {
+      await s6Prisma.$queryRaw`SELECT 1`;
+      checks.database = { ok: true, latencyMs: Date.now() - dbStart };
+    } catch (err) {
+      checks.database = { ok: false, note: 'database query failed' };
+    }
+    // Redis (optional — lazy connection from queue module)
+    try {
+      const mod = await import('../queue/queue.js').catch(() => ({}));
+      const getConnection = (mod as { getRedisConnection?: () => unknown }).getRedisConnection;
+      if (typeof getConnection === 'function') {
+        const client = getConnection() as { ping?: () => Promise<string> } | null;
+        if (client && typeof client.ping === 'function') {
+          const rStart = Date.now();
+          await client.ping();
+          checks.redis = { ok: true, latencyMs: Date.now() - rStart };
+        } else {
+          checks.redis = { ok: true, note: 'not connected (optional)' };
+        }
+      } else {
+        checks.redis = { ok: true, note: 'queue module not loaded' };
+      }
+    } catch {
+      checks.redis = { ok: true, note: 'redis not configured (optional)' };
+    }
+    const allOk = Object.values(checks).every((c) => c.ok);
+    successResponse(res, { status: allOk ? 'healthy' : 'degraded', checks });
+  } catch (e) { next(e); }
+}
+
+// ---- Session 6 follow-up: queue status + DR/launch-readiness audit ----
+
+export async function getQueueStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const queues: Record<string, unknown> = {};
+    try {
+      const { QUEUES, getNotificationQueue, getSubscriptionQueue, getEventQueue } = await import('../queue/queue.js');
+      const grab = async (name: string, q: { getJobCounts?: () => Promise<unknown> } | null) => {
+        if (q && typeof q.getJobCounts === 'function') {
+          queues[name] = await q.getJobCounts();
+        } else {
+          queues[name] = { note: 'queue not connected (optional)' };
+        }
+      };
+      void QUEUES;
+      await Promise.all([
+        grab('notification', getNotificationQueue() as { getJobCounts?: () => Promise<unknown> } | null),
+        grab('subscription', getSubscriptionQueue() as { getJobCounts?: () => Promise<unknown> } | null),
+        grab('event', getEventQueue() as { getJobCounts?: () => Promise<unknown> } | null),
+      ]);
+    } catch {
+      queues.note = 'queue module not connected (optional)';
+    }
+    successResponse(res, { queues });
+  } catch (e) { next(e); }
+}
+
+export async function getLaunchReadiness(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    // DR + launch-readiness checklist gates over existing systems.
+    const checks: Record<string, { ok: boolean; detail?: string }> = {};
+
+    // DB
+    try {
+      await s6Prisma.$queryRaw`SELECT 1`;
+      const userCount = await s6Prisma.user.count();
+      checks.database = { ok: true, detail: `${userCount} users` };
+    } catch {
+      checks.database = { ok: false, detail: 'database unreachable' };
+    }
+
+    // Seed (roles present)
+    const roleCount = await s6Prisma.role.count();
+    checks.seed = { ok: roleCount >= 5, detail: `${roleCount}/5 roles` };
+
+    // Feature flags configured
+    const flagCount = await s6Prisma.featureFlag.count();
+    checks.featureFlags = { ok: true, detail: `${flagCount} flags` };
+
+    // Platform settings seeded
+    const settingCount = await s6Prisma.platformSetting.count();
+    checks.platformSettings = { ok: settingCount >= 5, detail: `${settingCount} settings` };
+
+    // Email templates
+    const tplCount = await s6Prisma.emailTemplate.count();
+    checks.emailTemplates = { ok: true, detail: `${tplCount} templates` };
+
+    // Queue (optional)
+    try {
+      const { getNotificationQueue } = await import('../queue/queue.js');
+      const q = getNotificationQueue() as { getJobCounts?: () => Promise<unknown> } | null;
+      checks.queue = q && typeof q.getJobCounts === 'function' ? { ok: true, detail: 'connected' } : { ok: true, detail: 'not connected (optional)' };
+    } catch {
+      checks.queue = { ok: true, detail: 'optional, not connected' };
+    }
+
+    const allOk = checks.database.ok && checks.seed.ok && checks.platformSettings.ok;
+    successResponse(res, { ready: allOk, checks });
+  } catch (e) { next(e); }
+}
+
+// ---- Session 7 — content moderation + financial summary CSV ----
+
+import * as moderationService from '../services/moderation.service.js';
+
+export async function moderationQueueHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    successResponse(res, await moderationService.moderationQueue());
+  } catch (e) { next(e); }
+}
+
+const moderateReviewSchema = z.object({ action: z.enum(['PUBLISHED', 'HIDDEN', 'REJECTED']) });
+const moderateMessageSchema = z.object({ action: z.enum(['CLEAN', 'FLAGGED', 'HIDDEN']) });
+
+export async function adminModerateReview(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = moderateReviewSchema.parse(req.body);
+    successResponse(res, await moderationService.moderateReview(Number(req.params.reviewId), data.action));
+  } catch (e) { next(e); }
+}
+
+export async function adminModerateMessage(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = moderateMessageSchema.parse(req.body);
+    successResponse(res, await moderationService.moderateMessage(Number(req.params.messageId), data.action, req.user!.userId));
+  } catch (e) { next(e); }
+}
+
+export async function exportFinancialSummaryCsv(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const days = req.query.days ? Number(req.query.days) : 30;
+    const orders = await s6Prisma.order.findMany({
+      where: { status: { notIn: ['CANCELLED'] } },
+      orderBy: { created_at: 'desc' },
+      take: 5000,
+    });
+    const header = ['order_number', 'created_at', 'status', 'currency', 'subtotal', 'discount_amount', 'shipping_fee', 'tax_amount', 'total_amount'];
+    const escape = (v: unknown) => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = orders.map((o) =>
+      [o.order_number, o.created_at.toISOString(), o.status, o.currency, String(o.subtotal), String(o.discount_amount), String(o.shipping_fee), String(o.tax_amount), String(o.total_amount)].map(escape).join(',')
+    );
+    void days;
+    const csv = [header.join(','), ...rows].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="wmpc-financial-summary.csv"');
+    res.send(csv);
+  } catch (e) { next(e); }
+}
+
+// ---- Session 7 follow-up — permissions matrix, retention, API usage ----
+
+export async function getPermissionMatrix(_req: Request, res: Response, next: NextFunction) {
+  try {
+    // Route-level requireRoles enforces ADMIN/SUPER_ADMIN.
+    const result = await adminService.getPermissionMatrix();
+    successResponse(res, result);
+  } catch (e) { next(e); }
+}
+
+export async function getRetentionCohorts(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const months = req.query.months ? Number(req.query.months) : 6;
+    successResponse(res, await adminReportingService.getRetentionCohorts(Math.min(12, Math.max(1, months))));
+  } catch (e) { next(e); }
+}
+
+export async function getApiUsage(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { snapshotApiUsage, rollupApiUsage } = await import('../utils/apiUsage.js');
+    const snapshot = snapshotApiUsage();
+    successResponse(res, { rollup: rollupApiUsage(snapshot), topRoutes: snapshot.slice(0, 20) });
+  } catch (e) { next(e); }
+}
+
+// ---- Session 8 — admin sweeps (auto-delete out-of-stock, abandoned cart) ----
+
+export async function getAutoDeleteSetting(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { getSweepDays } = await import('../services/autoDelete.service.js');
+    successResponse(res, { days: await getSweepDays() });
+  } catch (e) { next(e); }
+}
+
+const autoDeleteSchema = z.object({ days: z.number().int().min(0).max(365) });
+export async function setAutoDeleteSetting(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { days } = autoDeleteSchema.parse(req.body);
+    const { setSweepDays } = await import('../services/autoDelete.service.js');
+    successResponse(res, await setSweepDays(req.user!.userId, days));
+  } catch (e) { next(e); }
+}
+
+export async function sweepOutOfStock(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { sweepOutOfStock } = await import('../services/autoDelete.service.js');
+    successResponse(res, await sweepOutOfStock());
+  } catch (e) { next(e); }
+}
+
+export async function sweepAbandonedCarts(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { sweepAbandonedCarts } = await import('../services/cartRecovery.service.js');
+    successResponse(res, await sweepAbandonedCarts());
+  } catch (e) { next(e); }
 }

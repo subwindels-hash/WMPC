@@ -5,6 +5,24 @@ const prisma = new PrismaClient();
 
 // ---- Create Order ----
 
+/**
+ * Merge customer notes with the Session 4 seams (gift card code + detected
+ * customer location) into a single auditable notes string. Pure helper
+ * (unit-tested). Gift card redemption itself lands with the Gift Card
+ * Platform (Session 25); until then we preserve the code on the order.
+ */
+export function composeOrderNotes(
+  notes?: string,
+  giftCardCode?: string,
+  customerLocation?: string
+): string | null {
+  const parts: string[] = [];
+  if (notes && notes.trim()) parts.push(notes.trim());
+  if (giftCardCode && giftCardCode.trim()) parts.push(`gift_card_code=${giftCardCode.trim()}`);
+  if (customerLocation && customerLocation.trim()) parts.push(`customer_location=${customerLocation.trim()}`);
+  return parts.length ? parts.join(' | ') : null;
+}
+
 interface CreateOrderInput {
   customerId: number;
   vendorId: number;
@@ -18,6 +36,18 @@ interface CreateOrderInput {
   shippingAddress?: any;
   notes?: string;
   currency?: string;
+  // Session 4 seams (no payment-enum change):
+  //  - giftCardCode: captured for the future Gift Card Platform (Session 25);
+  //    recorded on the order so redemption can be reconciled later.
+  //  - customerLocation: detected/manual location used by the geo-filter
+  //    (Session 10); stored in notes for audit, never as PII-heavy IP data.
+  giftCardCode?: string;
+  customerLocation?: string;
+  // Session 6 — coupon discount applied at checkout (reduces total_amount,
+  // which the wallet/escrow flow then charges). couponCode triggers a
+  // CouponUsage redemption record (idempotent per user+coupon).
+  discount?: number;
+  couponCode?: string;
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -28,7 +58,21 @@ export async function createOrder(input: CreateOrderInput) {
   );
   const shippingFee = 0; // TODO: shipping zone calculation (Session 10)
   const taxAmount = 0; // TODO: tax engine (Session 7)
-  const totalAmount = subtotal + shippingFee + taxAmount;
+  // Session 6 — coupon discount (floor at 0, never below subtotal)
+  const discount = Math.min(Math.max(0, input.discount ?? 0), subtotal);
+  const totalAmount = Math.max(0, subtotal + shippingFee + taxAmount - discount);
+
+  // Step 21 seam (Session 4 wiring): validate the shipping address against the
+  // vendor's shipping zone. The full Location Control Module (Session 10) plugs
+  // into this single function. A non-shippable address blocks checkout with a
+  // clear error rather than silently creating an undeliverable order.
+  if (input.shippingAddress) {
+    const { validateShippingZone } = await import('./shipment.service.js');
+    const zone = await validateShippingZone(input.vendorId, input.shippingAddress);
+    if (!zone.allowed) {
+      throw createError(400, 'SHIPPING_ZONE_DENIED', zone.note || 'Address is outside the vendor shipping zone');
+    }
+  }
 
   // Generate order number
   const date = new Date();
@@ -48,7 +92,8 @@ export async function createOrder(input: CreateOrderInput) {
       currency: input.currency || 'NGN',
       payment_method: input.paymentMethod as any,
       shipping_address: input.shippingAddress || null,
-      notes: input.notes || null,
+      discount_amount: discount,
+      notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
       items: {
         create: input.items.map((item) => ({
           product_id: item.productId,

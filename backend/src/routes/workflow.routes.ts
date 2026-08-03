@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/workflow.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'));
+router.post('/', c.create);
+router.get('/', c.list);
+router.get('/runs', c.runs);
+export { router as workflowRoutes };

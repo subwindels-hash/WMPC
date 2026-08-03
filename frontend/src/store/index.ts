@@ -3,6 +3,7 @@ import authReducer from './authSlice';
 import userReducer from './userSlice';
 import walletReducer from './walletSlice';
 import orderReducer from './orderSlice';
+import cartReducer from './cartSlice';
 import {
   productReducer,
   wishlistReducer,
@@ -25,6 +26,7 @@ export const store = configureStore({
     user: userReducer,
     wallet: walletReducer,
     orders: orderReducer,
+    cart: cartReducer,
     products: productReducer,
     wishlist: wishlistReducer,
     subscriptions: subscriptionReducer,

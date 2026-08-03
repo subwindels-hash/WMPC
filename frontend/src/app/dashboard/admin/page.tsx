@@ -13,8 +13,10 @@ import EscrowLedger from '@/components/escrow/EscrowLedger';
 import FraudReviewQueue from '@/components/fraud/FraudReviewQueue';
 import FraudDashboard from '@/components/fraud/FraudDashboard';
 import CommissionReport from '@/components/commission/CommissionReport';
+import FinancialOverview from '@/components/storefront/FinancialOverview';
+import LocationSystemControls from '@/components/storefront/LocationSystemControls';
 
-type Tab = 'overview' | 'escrow' | 'fraud' | 'commissions';
+type Tab = 'overview' | 'financials' | 'escrow' | 'fraud' | 'commissions';
 
 interface PlatformStats {
   totalUsers: number;
@@ -38,7 +40,7 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.replace('#', '') as Tab;
-      if (['overview', 'escrow', 'fraud', 'commissions'].includes(hash)) return hash;
+      if (['overview', 'financials', 'escrow', 'fraud', 'commissions'].includes(hash)) return hash;
     }
     return 'overview';
   });
@@ -66,6 +68,7 @@ export default function AdminDashboard() {
 
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'overview', label: 'Overview', icon: '📊' },
+    { key: 'financials', label: 'Financials', icon: '💰' },
     { key: 'escrow', label: 'Escrow', icon: '🔒' },
     { key: 'fraud', label: 'Fraud', icon: '🛡️' },
     { key: 'commissions', label: 'Commissions', icon: '🧾' },
@@ -152,6 +155,13 @@ export default function AdminDashboard() {
 
           {activeTab === 'escrow' && <EscrowLedger />}
           {activeTab === 'fraud' && <FraudReviewQueue />}
+
+          {activeTab === 'financials' && (
+            <div className="space-y-6">
+              <FinancialOverview />
+              <LocationSystemControls />
+            </div>
+          )}
         </div>
       </DashboardLayout>
     </ProtectedRoute>

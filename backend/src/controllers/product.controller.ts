@@ -100,3 +100,26 @@ export async function createCategory(req: Request, res: Response, next: NextFunc
     next(error);
   }
 }
+
+// Session 6 follow-up — Bulk CSV product upload (Step 52)
+const bulkCsvSchema = z.object({ csv: z.string().min(1) });
+
+export async function bulkUploadCsv(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { csv } = bulkCsvSchema.parse(req.body);
+    const parsed = productService.parseProductCsv(csv);
+    // Header errors (missing columns) are fatal.
+    if (parsed.errors.length === 1 && parsed.rows.length === 0 && parsed.errors[0].row === 0) {
+      throw createError(400, 'INVALID_CSV', parsed.errors[0].error);
+    }
+    const result = await productService.bulkCreateProducts(req.user.userId, parsed.rows);
+    successResponse(res, {
+      created: result.created,
+      failed: result.failed,
+      parseErrors: parsed.errors,
+    }, result.created > 0 ? 201 : 200);
+  } catch (error) {
+    next(error);
+  }
+}

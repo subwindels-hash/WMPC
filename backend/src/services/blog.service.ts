@@ -1,0 +1,101 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 7 — Blog & content system (Step 80)
+// Rich-text posts, categories/tags, SEO, featured. Precursor to the Step 142
+// Enterprise CMS & Experience Builder.
+// ============================================================
+
+function slugify(input: string): string {
+  return input.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 100);
+}
+
+async function uniqueSlug(title: string): Promise<string> {
+  const base = slugify(title) || 'post';
+  let slug = base;
+  let i = 1;
+  while (await prisma.blogPost.findUnique({ where: { slug } })) slug = `${base}-${i++}`;
+  return slug;
+}
+
+export async function listCategories() {
+  return prisma.blogCategory.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { posts: true } } } });
+}
+
+export async function createCategory(name: string) {
+  const slug = slugify(name) || `cat-${Date.now()}`;
+  return prisma.blogCategory.create({ data: { name, slug } });
+}
+
+export async function listPosts(opts: { publishedOnly?: boolean; categoryId?: number; page?: number; limit?: number; q?: string } = {}) {
+  const { page, limit, skip } = getPagination(opts);
+  const where: Record<string, unknown> = {};
+  if (opts.publishedOnly) where.status = 'PUBLISHED';
+  if (opts.categoryId) where.category_id = opts.categoryId;
+  if (opts.q) where.OR = [{ title: { contains: opts.q, mode: 'insensitive' } }, { body: { contains: opts.q, mode: 'insensitive' } }];
+  const [items, total] = await Promise.all([
+    prisma.blogPost.findMany({
+      where,
+      include: {
+        author: { select: { id: true, first_name: true, last_name: true } },
+        category: { select: { id: true, name: true, slug: true } },
+      },
+      orderBy: [{ is_featured: 'desc' }, { created_at: 'desc' }],
+      skip,
+      take: limit,
+    }),
+    prisma.blogPost.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+export async function getPost(slug: string, includeDraft = false) {
+  const post = await prisma.blogPost.findUnique({
+    where: { slug },
+    include: {
+      author: { select: { id: true, first_name: true, last_name: true } },
+      category: { select: { id: true, name: true, slug: true } },
+    },
+  });
+  if (!post) throw createError(404, 'NOT_FOUND', 'Post not found');
+  if (!includeDraft && post.status !== 'PUBLISHED') throw createError(404, 'NOT_FOUND', 'Post not found');
+  // best-effort view increment
+  prisma.blogPost.update({ where: { id: post.id }, data: { views: { increment: 1 } } }).catch(() => undefined);
+  return post;
+}
+
+export async function createPost(
+  authorId: number,
+  input: { title: string; body: string; excerpt?: string; categoryId?: number; tags?: string[]; coverImageUrl?: string; status?: string; isFeatured?: boolean; seoTitle?: string; seoDescription?: string }
+) {
+  if (!input.title.trim() || !input.body.trim()) throw createError(400, 'INVALID_INPUT', 'Title and body are required');
+  return prisma.blogPost.create({
+    data: {
+      author_id: authorId,
+      category_id: input.categoryId,
+      title: input.title.trim(),
+      slug: await uniqueSlug(input.title),
+      excerpt: input.excerpt,
+      body: input.body,
+      tags: input.tags ?? [],
+      cover_image_url: input.coverImageUrl,
+      status: (input.status as 'DRAFT' | 'PUBLISHED' | 'ARCHIVED') ?? 'DRAFT',
+      is_featured: input.isFeatured ?? false,
+      seo_title: input.seoTitle,
+      seo_description: input.seoDescription,
+    },
+  });
+}
+
+export async function updatePost(slug: string, authorId: number, roleName: string, data: Partial<Awaited<ReturnType<typeof createPost>>> & Record<string, unknown>) {
+  const post = await prisma.blogPost.findUnique({ where: { slug } });
+  if (!post) throw createError(404, 'NOT_FOUND', 'Post not found');
+  if (roleName !== 'ADMIN' && roleName !== 'SUPER_ADMIN' && post.author_id !== authorId) {
+    throw createError(403, 'FORBIDDEN', 'You can only edit your own posts');
+  }
+  return prisma.blogPost.update({ where: { slug }, data });
+}

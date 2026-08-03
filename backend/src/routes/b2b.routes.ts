@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import * as c from '../controllers/b2b.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/accounts', c.createAcct);
+router.get('/accounts', c.listAccts);
+router.put('/accounts/:id/approve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.approveAcct);
+router.post('/accounts/:accountId/purchase-orders', c.createPO);
+router.get('/purchase-orders', c.listPOs);
+router.put('/purchase-orders/:id', c.updatePO);
+export { router as b2bRoutes };

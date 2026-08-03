@@ -1,0 +1,63 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// Session 8 — Product bundles / groups (Step 94). The documented home for
+// bundles (Step 129 v4.9 references this as the existing bundle system).
+
+function slugify(s: string): string {
+  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80);
+}
+
+export async function listBundles(opts: { vendorId?: number; activeOnly?: boolean } = {}) {
+  const where: Record<string, unknown> = {};
+  if (opts.vendorId) where.vendor_id = opts.vendorId;
+  if (opts.activeOnly) where.is_active = true;
+  return prisma.productBundle.findMany({
+    where,
+    include: { items: { include: { product: { select: { id: true, name: true, price: true, images: true } } } } },
+    orderBy: { created_at: 'desc' },
+  });
+}
+
+export async function createBundle(
+  vendorId: number,
+  input: { name: string; description?: string; bundlePrice: number; items: Array<{ productId: number; quantity?: number }> }
+) {
+  const vendor = await prisma.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } });
+  if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create bundles');
+  if (!input.items?.length) throw createError(400, 'INVALID_INPUT', 'A bundle needs at least one item');
+  if (!Number.isFinite(input.bundlePrice) || input.bundlePrice <= 0) throw createError(400, 'INVALID_PRICE', 'Bundle price must be positive');
+
+  // Verify ownership of every product.
+  for (const it of input.items) {
+    const p = await prisma.product.findUnique({ where: { id: it.productId } });
+    if (!p || p.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only bundle your own products');
+  }
+
+  const slug = `${slugify(input.name) || 'bundle'}-${Date.now().toString(36)}`;
+  return prisma.productBundle.create({
+    data: {
+      vendor_id: vendorId,
+      name: input.name,
+      slug,
+      description: input.description,
+      bundle_price: input.bundlePrice,
+      items: {
+        create: input.items.map((it) => ({ product_id: it.productId, quantity: Math.max(1, it.quantity ?? 1) })),
+      },
+    },
+    include: { items: true },
+  });
+}
+
+/** Bundle savings vs buying items individually. Pure (unit-tested). */
+export function bundleSavings(itemsTotal: number, bundlePrice: number): number {
+  return Math.max(0, Math.round((itemsTotal - bundlePrice) * 100) / 100);
+}
+
+/** Sum item prices from a bundle (with quantities). */
+export function itemsTotal(items: Array<{ quantity: number; product: { price: unknown } }>): number {
+  return items.reduce((sum, it) => sum + Number(it.product.price) * it.quantity, 0);
+}

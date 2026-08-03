@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import * as blogController from '../controllers/blog.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+
+const router = Router();
+
+// Public reads
+router.get('/categories', blogController.listCategories);
+router.get('/posts', blogController.listPosts);
+router.get('/posts/:slug', blogController.getPost);
+
+// Admin/author writes
+router.post('/categories', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.createCategory);
+router.post('/posts', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.createPost);
+
+export { router as blogRoutes };

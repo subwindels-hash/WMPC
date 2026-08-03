@@ -135,3 +135,26 @@ export async function reindexAllImages(_req: Request, res: Response, next: NextF
     next(error);
   }
 }
+
+// ============================================================
+// Session 6 — Search history (Step 55)
+// ============================================================
+
+import * as searchServiceHistory from '../services/search.service.js';
+
+export async function recentSearches(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const limit = req.query.limit ? Number(req.query.limit) : 10;
+    const items = await searchServiceHistory.recentSearches(req.user.userId, limit);
+    successResponse(res, items);
+  } catch (e) { next(e); }
+}
+
+export async function clearSearchHistory(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    await searchServiceHistory.clearSearchHistory(req.user.userId);
+    successResponse(res, { cleared: true });
+  } catch (e) { next(e); }
+}

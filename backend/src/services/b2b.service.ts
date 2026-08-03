@@ -1,0 +1,29 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+const prisma = new PrismaClient();
+
+// Session 15 — Step 135: B2B Marketplace.
+// Company accounts + purchase orders with payment terms.
+
+export async function createB2BAccount(ownerId: number, input: { companyName: string; regNumber?: string; contactEmail: string; contactPhone?: string; creditLimit?: number; paymentTerms?: string }) {
+  return prisma.b2BAccount.create({ data: { owner_id: ownerId, company_name: input.companyName, reg_number: input.regNumber, contact_email: input.contactEmail, contact_phone: input.contactPhone, credit_limit: input.creditLimit ?? 0, payment_terms: input.paymentTerms ?? 'NET_30', status: 'PENDING' } });
+}
+export async function listB2BAccounts(opts: { ownerId?: number; status?: string } = {}) {
+  return prisma.b2BAccount.findMany({ where: { ...(opts.ownerId ? { owner_id: opts.ownerId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' } });
+}
+export async function approveB2BAccount(accountId: number) { return prisma.b2BAccount.update({ where: { id: accountId }, data: { status: 'APPROVED' } }); }
+
+export async function createPurchaseOrder(accountId: number, vendorId: number, input: { items: Array<{ productId: number; quantity: number; unitPrice: number }>; notes?: string }) {
+  const total = input.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const poNumber = `PO-${Date.now().toString(36).toUpperCase()}`;
+  return prisma.purchaseOrder.create({ data: { po_number: poNumber, account_id: accountId, vendor_id: vendorId, items: input.items as never, total, notes: input.notes, status: 'SUBMITTED' } });
+}
+export async function listPurchaseOrders(opts: { accountId?: number; vendorId?: number; status?: string } = {}) {
+  return prisma.purchaseOrder.findMany({ where: { ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.vendorId ? { vendor_id: opts.vendorId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+export async function updatePOStatus(poId: number, status: string) { return prisma.purchaseOrder.update({ where: { id: poId }, data: { status } }); }
+/** Validate a PO total against a credit limit. Pure (unit-tested). */
+export function validateCredit(usedCredit: number, poTotal: number, creditLimit: number): { ok: boolean; remaining: number } {
+  const remaining = creditLimit - usedCredit - poTotal;
+  return { ok: remaining >= 0, remaining: Math.max(0, remaining) };
+}

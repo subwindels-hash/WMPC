@@ -174,3 +174,169 @@ export async function createCategory(name: string, parentId?: number) {
     data: { name, slug, parent_id: parentId },
   });
 }
+
+// ============================================================
+// Session 6 follow-up — Bulk CSV product upload (Step 52)
+// ============================================================
+
+export interface ParsedProductRow {
+  name: string;
+  description?: string;
+  price: number;
+  stock?: number;
+  categorySlug?: string;
+  tags?: string[];
+  imageUrl?: string;
+}
+
+/**
+ * Parse a CSV product sheet into rows. Pure (unit-tested). Expects a header
+ * row with columns: name, price, (stock), (description), (category), (tags),
+ * (image_url). Quotes are honoured; tags are pipe- or comma-separated within
+ * a cell. Invalid rows are returned separately with an error message so the
+ * caller can report partial success.
+ */
+export function parseProductCsv(
+  csv: string
+): { rows: ParsedProductRow[]; errors: Array<{ row: number; error: string }> } {
+  const lines = splitCsvLines(csv);
+  if (lines.length === 0) return { rows: [], errors: [] };
+  const header = lines[0].map((h) => h.trim().toLowerCase());
+  const idx = (name: string) => header.findIndex((h) => h === name);
+
+  const nameI = idx('name');
+  const priceI = idx('price');
+  const stockI = idx('stock');
+  const descI = idx('description');
+  const catI = idx('category');
+  const tagsI = idx('tags');
+  const imgI = idx('image_url');
+
+  const rows: ParsedProductRow[] = [];
+  const errors: Array<{ row: number; error: string }> = [];
+
+  if (nameI === -1 || priceI === -1) {
+    return { rows: [], errors: [{ row: 0, error: 'CSV must include "name" and "price" columns' }] };
+  }
+
+  for (let i = 1; i < lines.length; i++) {
+    const cells = lines[i];
+    // skip fully-empty rows
+    if (cells.every((c) => c.trim() === '')) continue;
+    const name = cells[nameI]?.trim();
+    const priceStr = cells[priceI]?.trim();
+    const price = Number(priceStr);
+    if (!name) {
+      errors.push({ row: i + 1, error: 'Missing name' });
+      continue;
+    }
+    if (!Number.isFinite(price) || price <= 0) {
+      errors.push({ row: i + 1, error: `Invalid price "${priceStr}"` });
+      continue;
+    }
+    const stock = stockI !== -1 && cells[stockI] ? Number(cells[stockI]) : undefined;
+    if (stock !== undefined && (!Number.isFinite(stock) || stock < 0)) {
+      errors.push({ row: i + 1, error: `Invalid stock "${cells[stockI]}"` });
+      continue;
+    }
+    rows.push({
+      name,
+      price,
+      stock,
+      description: descI !== -1 ? cells[descI]?.trim() || undefined : undefined,
+      categorySlug: catI !== -1 ? cells[catI]?.trim() || undefined : undefined,
+      tags: tagsI !== -1 && cells[tagsI] ? cells[tagsI].split(/[|,]/).map((t) => t.trim()).filter(Boolean) : undefined,
+      imageUrl: imgI !== -1 ? cells[imgI]?.trim() || undefined : undefined,
+    });
+  }
+
+  return { rows, errors };
+}
+
+/** Minimal RFC-4180-ish CSV line splitter that honours quoted fields. */
+export function splitCsvLines(csv: string): string[][] {
+  const out: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < csv.length; i++) {
+    const ch = csv[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (csv[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      out.push(row);
+      row = [];
+      field = '';
+    } else if (ch !== '\r') {
+      field += ch;
+    }
+  }
+  // flush trailing field/row
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    out.push(row);
+  }
+  return out.filter((r) => !(r.length === 1 && r[0] === ''));
+}
+
+/**
+ * Bulk-create products from parsed rows for a vendor. Resolves categories by
+ * slug (creating them if missing). Returns per-row outcomes. Best-effort: a
+ * failure on one row does not abort the rest.
+ */
+export async function bulkCreateProducts(
+  vendorId: number,
+  rows: ParsedProductRow[]
+): Promise<{ created: number; failed: Array<{ row: ParsedProductRow; error: string }> }> {
+  const vendor = await prisma.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } });
+  if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can upload products');
+
+  let created = 0;
+  const failed: Array<{ row: ParsedProductRow; error: string }> = [];
+
+  for (const row of rows) {
+    try {
+      let categoryId: number | undefined;
+      if (row.categorySlug) {
+        const slug = row.categorySlug.toLowerCase();
+        const existing = await prisma.productCategory.findUnique({ where: { slug } });
+        if (existing) categoryId = existing.id;
+        else {
+          const made = await prisma.productCategory.create({ data: { name: row.categorySlug, slug } });
+          categoryId = made.id;
+        }
+      }
+      await createProduct({
+        vendorId,
+        name: row.name,
+        description: row.description,
+        price: row.price,
+        categoryId,
+        stock: row.stock ?? 0,
+        tags: row.tags,
+        images: row.imageUrl ? [row.imageUrl] : undefined,
+        status: 'ACTIVE',
+      });
+      created++;
+    } catch (err) {
+      failed.push({ row, error: (err as Error)?.message || 'failed' });
+    }
+  }
+
+  return { created, failed };
+}

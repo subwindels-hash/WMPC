@@ -27,6 +27,7 @@ export interface Product {
   average_rating: string;
   rating_count: number;
   sales_count: number;
+  food_attributes?: Record<string, unknown> | null;
   category?: ProductCategory | null;
   vendor?: ProductVendor;
   created_at: string;

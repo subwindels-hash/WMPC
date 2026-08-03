@@ -432,6 +432,97 @@ async function main() {
   }
   console.log('  → Notification preferences: seeded');
 
+  // ---- Session 4: Multi-homepage template system (5 templates) ----
+  const homepageTemplates = [
+    { name: 'Classic Storefront', template: 'CLASSIC', is_default: true, is_active: true, config: { hero: true, categoryRail: true, dealsRail: false } },
+    { name: 'Minimal', template: 'MINIMAL', config: { hero: false, categoryRail: false, singleColumn: true } },
+    { name: 'Bold Promo', template: 'BOLD', config: { hero: true, promoTiles: true, highContrast: true } },
+    { name: 'Editorial', template: 'EDITORIAL', config: { magazine: true, collections: true } },
+    { name: 'Deals First', template: 'DEALS', config: { flashDeals: true, countdown: true } },
+  ];
+  for (const hp of homepageTemplates) {
+    const existing = await prisma.homepage.findUnique({ where: { name: hp.name } });
+    if (existing) {
+      // Keep the default/active flags stable on re-seed; update config only.
+      await prisma.homepage.update({ where: { id: existing.id }, data: { config: hp.config as never } });
+      continue;
+    }
+    await prisma.homepage.create({
+      data: {
+        name: hp.name,
+        template: hp.template as never,
+        config: hp.config as never,
+        is_default: hp.is_default ?? false,
+        is_active: hp.is_active ?? false,
+      } as never,
+    });
+  }
+  // Ensure exactly one active homepage (the default).
+  const anyActive = await prisma.homepage.findFirst({ where: { is_active: true } });
+  if (!anyActive) {
+    const def = await prisma.homepage.findFirst({ where: { is_default: true } });
+    if (def) await prisma.homepage.update({ where: { id: def.id }, data: { is_active: true } });
+  }
+  console.log('  → Homepage templates: 5 (Classic active by default)');
+
+  // ---- Session 10: Location database (subset; full GeoNames in production) ----
+  const countries = [
+    { iso2: 'NG', iso3: 'NGA', name: 'Nigeria', phoneCode: '+234', currency: 'NGN', region: 'Africa', subregion: 'Western Africa' },
+    { iso2: 'GH', iso3: 'GHA', name: 'Ghana', phoneCode: '+233', currency: 'GHS', region: 'Africa', subregion: 'Western Africa' },
+    { iso2: 'KE', iso3: 'KEN', name: 'Kenya', phoneCode: '+254', currency: 'KES', region: 'Africa', subregion: 'Eastern Africa' },
+    { iso2: 'ZA', iso3: 'ZAF', name: 'South Africa', phoneCode: '+27', currency: 'ZAR', region: 'Africa', subregion: 'Southern Africa' },
+    { iso2: 'US', iso3: 'USA', name: 'United States', phoneCode: '+1', currency: 'USD', region: 'Americas', subregion: 'Northern America' },
+    { iso2: 'GB', iso3: 'GBR', name: 'United Kingdom', phoneCode: '+44', currency: 'GBP', region: 'Europe', subregion: 'Northern Europe' },
+    { iso2: 'CA', iso3: 'CAN', name: 'Canada', phoneCode: '+1', currency: 'CAD', region: 'Americas', subregion: 'Northern America' },
+  ];
+  const countryMap: Record<string, number> = {};
+  for (const c of countries) {
+    const existing = await prisma.country.findUnique({ where: { iso2: c.iso2 } });
+    if (existing) { countryMap[c.iso2] = existing.id; continue; }
+    const created = await prisma.country.create({ data: c as never });
+    countryMap[c.iso2] = created.id;
+  }
+  // Nigerian states (subset) + a few cities
+  const ngId = countryMap['NG'];
+  const ngStates = [
+    { code: 'FC', name: 'Federal Capital Territory' }, { code: 'LA', name: 'Lagos' },
+    { code: 'RV', name: 'Rivers' }, { code: 'KD', name: 'Kaduna' }, { code: 'EN', name: 'Enugu' },
+    { code: 'OY', name: 'Oyo' }, { code: 'KT', name: 'Kano' },
+  ];
+  const stateMap: Record<string, number> = {};
+  for (const s of ngStates) {
+    const existing = await prisma.state.findUnique({ where: { country_id_code: { country_id: ngId, code: s.code } } }).catch(() => null);
+    if (existing) { stateMap[s.code] = existing.id; continue; }
+    const created = await prisma.state.create({ data: { country_id: ngId, code: s.code, name: s.name } as never });
+    stateMap[s.code] = created.id;
+  }
+  const ngCities: Array<{ state: string; name: string }> = [
+    { state: 'FC', name: 'Abuja' }, { state: 'LA', name: 'Ikeja' }, { state: 'LA', name: 'Lagos Island' },
+    { state: 'RV', name: 'Port Harcourt' }, { state: 'KD', name: 'Kaduna City' }, { state: 'EN', name: 'Enugu' },
+    { state: 'OY', name: 'Ibadan' }, { state: 'KT', name: 'Kano' },
+  ];
+  for (const c of ngCities) {
+    const sid = stateMap[c.state];
+    if (!sid) continue;
+    const exists = await prisma.city.findFirst({ where: { state_id: sid, name: c.name } });
+    if (!exists) await prisma.city.create({ data: { state_id: sid, country_id: ngId, name: c.name } as never });
+  }
+  console.log(`  → Location DB: ${countries.length} countries, ${ngStates.length} NG states, ${ngCities.length} NG cities`);
+
+  // ---- Session 12: Location Control feature flags (spec §9 migration) ----
+  const locationFlags = [
+    { key: 'location_control_v1', label: 'Vendor Location Control', description: 'Enable the vendor location control panel + location DB', enabled: true, rolloutPercentage: 100 },
+    { key: 'geo_filtering_v1', label: 'Geo-Filtering', description: 'Apply geo-filtering to storefront feed + search + recommendations', enabled: true, rolloutPercentage: 100 },
+    { key: 'geo_ip_detection_v1', label: 'Geo-IP Detection', description: 'Auto-detect customer country via Geo-IP', enabled: true, rolloutPercentage: 100 },
+    { key: 'region_pricing_v1', label: 'Region-Based Pricing', description: 'Resolve most-specific region price at checkout/display', enabled: true, rolloutPercentage: 100 },
+  ];
+  for (const f of locationFlags) {
+    const existing = await prisma.featureFlag.findUnique({ where: { key: f.key } });
+    if (existing) continue;
+    await prisma.featureFlag.create({ data: { key: f.key, label: f.label, description: f.description, enabled: f.enabled, rollout_percentage: f.rolloutPercentage } } as never);
+  }
+  console.log('  → Location feature flags: 4 (all enabled, 100% rollout)');
+
   console.log('✅ Session 3 seed complete!');
   console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');
 }

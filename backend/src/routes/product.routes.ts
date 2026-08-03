@@ -12,6 +12,7 @@ router.get('/:id', productController.getProduct);
 
 // Vendor (product management)
 router.post('/', authenticate, requirePermission('products', 'create'), productController.createProduct);
+router.post('/bulk-csv', authenticate, requirePermission('products', 'create'), productController.bulkUploadCsv);
 router.put('/:id', authenticate, requirePermission('products', 'update'), productController.updateProduct);
 router.delete('/:id', authenticate, requirePermission('products', 'delete'), productController.deleteProduct);
 

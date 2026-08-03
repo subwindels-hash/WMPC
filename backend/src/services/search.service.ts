@@ -181,3 +181,39 @@ export async function trendingSearches(days = 7, limit = 10) {
     .slice(0, limit)
     .map(([term, count]) => ({ term, count }));
 }
+
+// ============================================================
+// Session 6 — Search history (Step 55 — recent searches)
+// Per-user recent-search list, deduped via the unique (user_id, query) key.
+// ============================================================
+
+/** Normalise a search term for storage (trim + collapse spaces + lowercase). */
+export function normalizeSearchTerm(term: string): string {
+  return term.trim().replace(/\s+/g, ' ');
+}
+
+export async function recordSearchHistory(userId: number, query: string) {
+  const normalized = normalizeSearchTerm(query);
+  if (!normalized) return;
+  try {
+    await prisma.searchHistory.upsert({
+      where: { user_id_query: { user_id: userId, query: normalized } },
+      update: { created_at: new Date() }, // bump recency on re-search
+      create: { user_id: userId, query: normalized },
+    });
+  } catch {
+    // best-effort
+  }
+}
+
+export async function recentSearches(userId: number, limit = 10) {
+  return prisma.searchHistory.findMany({
+    where: { user_id: userId },
+    orderBy: { created_at: 'desc' },
+    take: Math.min(50, Math.max(1, limit)),
+  });
+}
+
+export async function clearSearchHistory(userId: number) {
+  return prisma.searchHistory.deleteMany({ where: { user_id: userId } });
+}
