@@ -124,3 +124,23 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
     next(error);
   }
 }
+
+// ---- Step 24 — Complete login with 2FA code ----
+
+export async function loginWithTwoFactor(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({
+      userId: z.number().int(),
+      token: z.string().min(6).max(8),
+    }).parse(req.body);
+    const result = await authService.loginWithTwoFactor({
+      userId: data.userId,
+      token: data.token,
+      deviceInfo: req.headers['user-agent'],
+      ipAddress: req.ip,
+    });
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}

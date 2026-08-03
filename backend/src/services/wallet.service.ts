@@ -26,7 +26,7 @@ export async function getWallet(userId: number) {
     balance: wallet.balance,
     pendingBalance: wallet.pending_balance,
     frozenBalance: wallet.frozen_balance,
-    availableBalance: wallet.balance - wallet.frozen_balance,
+    availableBalance: Number(wallet.balance) - Number(wallet.frozen_balance),
     currency: wallet.currency,
     isFrozen: wallet.is_frozen,
     createdAt: wallet.created_at,
@@ -48,7 +48,7 @@ export async function fundWallet(
   }
 
   const balanceBefore = wallet.balance;
-  const balanceAfter = balanceBefore + amount;
+  const balanceAfter = Number(balanceBefore) + amount;
   const txReference = reference || `FUND-${crypto.randomUUID().slice(0, 12)}`;
 
   const transaction = await prisma.walletLedger.create({
@@ -98,7 +98,7 @@ export async function withdrawFromWallet(
     throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen, withdrawals not allowed');
   }
 
-  const availableBalance = wallet.balance - wallet.frozen_balance;
+  const availableBalance = Number(wallet.balance) - Number(wallet.frozen_balance);
   if (amount > availableBalance) {
     throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${availableBalance}`);
   }
@@ -108,7 +108,7 @@ export async function withdrawFromWallet(
   }
 
   const balanceBefore = wallet.balance;
-  const balanceAfter = balanceBefore - amount;
+  const balanceAfter = Number(balanceBefore) - amount;
   const txReference = reference || `WDR-${crypto.randomUUID().slice(0, 12)}`;
 
   const transaction = await prisma.walletLedger.create({
@@ -148,14 +148,14 @@ export async function payFromWallet(
     throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
   }
 
-  const availableBalance = wallet.balance - wallet.frozen_balance;
+  const availableBalance = Number(wallet.balance) - Number(wallet.frozen_balance);
   if (amount > availableBalance) {
     throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${availableBalance}`);
   }
 
   // Debit customer wallet
   const customerBalanceBefore = wallet.balance;
-  const customerBalanceAfter = wallet.balance - amount;
+  const customerBalanceAfter = Number(wallet.balance) - amount;
 
         await prisma.$transaction(async (tx: any) => {
     // Debit customer
@@ -163,7 +163,7 @@ export async function payFromWallet(
       where: { id: wallet.id },
       data: {
         balance: customerBalanceAfter,
-        pending_balance: wallet.pending_balance + amount, // In escrow
+        pending_balance: Number(wallet.pending_balance) + amount, // In escrow
       },
     });
 

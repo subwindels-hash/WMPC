@@ -133,6 +133,26 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     throw createError(403, 'ACCOUNT_INACTIVE', `Account is ${user.account_status.toLowerCase()}`);
   }
 
+  // Step 24 — 2FA challenge: password is verified, but a TOTP code is
+  // required before tokens are issued. The client then calls
+  // POST /auth/2fa/verify with the code.
+  if (user.two_factor_enabled) {
+    await logLoginActivity(user.id, 'two_factor_challenge', ipAddress, deviceInfo, true);
+    return {
+      twoFactorRequired: true,
+      twoFactorUserId: user.id,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.first_name,
+        lastName: user.last_name,
+        roleName: user.role.name,
+        avatarUrl: user.avatar_url,
+        accountStatus: user.account_status,
+      },
+    } as unknown as LoginResult;
+  }
+
   // Generate tokens
   const tokenPayload: AccessTokenPayload = {
     userId: user.id,
@@ -167,6 +187,83 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   });
 
   // Log successful login
+  await logLoginActivity(user.id, 'login', ipAddress, deviceInfo, true);
+
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user.id,
+      email: user.email,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      roleName: user.role.name,
+      avatarUrl: user.avatar_url,
+      accountStatus: user.account_status,
+    },
+  };
+}
+
+// ---- Step 24 — Complete login with 2FA code ----
+
+export async function loginWithTwoFactor(input: {
+  userId: number;
+  token: string;
+  deviceInfo?: string;
+  ipAddress?: string;
+}): Promise<LoginResult> {
+  const { userId, token, deviceInfo, ipAddress } = input;
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { role: true },
+  });
+  if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  if (user.account_status !== 'ACTIVE') {
+    throw createError(403, 'ACCOUNT_INACTIVE', `Account is ${user.account_status.toLowerCase()}`);
+  }
+  if (!user.two_factor_enabled || !user.two_factor_secret) {
+    throw createError(400, 'TWO_FACTOR_NOT_ENABLED', 'Two-factor authentication is not enabled');
+  }
+
+  // TOTP verify with ±2 step window
+  const { verifyTotp } = await import('./twoFactor.service.js');
+  if (!verifyTotp(user.two_factor_secret, token)) {
+    await logLoginActivity(user.id, 'failed_two_factor', ipAddress, deviceInfo, false);
+    throw createError(401, 'INVALID_2FA_CODE', 'Invalid or expired authentication code');
+  }
+
+  // Generate tokens
+  const tokenPayload: AccessTokenPayload = {
+    userId: user.id,
+    email: user.email,
+    roleId: user.role_id,
+    roleName: user.role.name,
+  };
+
+  const accessToken = signAccessToken(tokenPayload);
+  const tokenId = crypto.randomUUID();
+  const refreshToken = signRefreshToken({ userId: user.id, tokenId });
+
+  const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
+  const refreshExpiry = new Date();
+  refreshExpiry.setDate(refreshExpiry.getDate() + 7);
+
+  await prisma.refreshToken.create({
+    data: {
+      user_id: user.id,
+      token_hash: refreshTokenHash,
+      expires_at: refreshExpiry,
+      device_info: deviceInfo,
+      ip_address: ipAddress,
+    },
+  });
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { last_login_at: new Date() },
+  });
+
   await logLoginActivity(user.id, 'login', ipAddress, deviceInfo, true);
 
   return {

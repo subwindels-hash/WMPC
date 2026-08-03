@@ -1,0 +1,318 @@
+import { PrismaClient } from '@prisma/client';
+import crypto from 'crypto';
+import { createError } from '../middleware/errorHandler.js';
+import { ensureWallet } from './wallet.service.js';
+import { notify } from './notification.service.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ---- Step 14 — Affiliate / referral system ----
+// Vendors run an AffiliateProgram; any user can generate an AffiliateLink
+// (unique code) for it. Sales attributed via the code are tracked as
+// AffiliateReferral rows; approved referrals become AffiliatePayouts.
+
+// ---- Programs (vendor side) ----
+
+export async function getOrCreateProgram(vendorId: number, input?: { commissionRate?: number; minPayout?: number; description?: string }) {
+  const vendor = await prisma.user.findFirst({
+    where: { id: vendorId, role: { name: 'VENDOR' } },
+  });
+  if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create affiliate programs');
+
+  const existing = await prisma.affiliateProgram.findUnique({ where: { vendor_id: vendorId } });
+  if (existing) {
+    if (input?.commissionRate !== undefined || input?.minPayout !== undefined || input?.description !== undefined) {
+      return prisma.affiliateProgram.update({
+        where: { id: existing.id },
+        data: {
+          ...(input.commissionRate !== undefined ? { commission_rate: input.commissionRate } : {}),
+          ...(input.minPayout !== undefined ? { min_payout: input.minPayout } : {}),
+          ...(input.description !== undefined ? { description: input.description } : {}),
+        },
+      });
+    }
+    return existing;
+  }
+
+  if (!input?.commissionRate) {
+    throw createError(400, 'COMMISSION_RATE_REQUIRED', 'Commission rate (%) is required to create a program');
+  }
+
+  return prisma.affiliateProgram.create({
+    data: {
+      vendor_id: vendorId,
+      commission_rate: input.commissionRate,
+      min_payout: input.minPayout ?? 1000,
+      description: input.description,
+    },
+  });
+}
+
+export async function getProgram(programId: number) {
+  const program = await prisma.affiliateProgram.findUnique({
+    where: { id: programId },
+    include: { vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true } } } } },
+  });
+  if (!program) throw createError(404, 'NOT_FOUND', 'Affiliate program not found');
+  return program;
+}
+
+export async function listPrograms(query: { page?: number; limit?: number }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = { is_active: true };
+  const [items, total] = await Promise.all([
+    prisma.affiliateProgram.findMany({
+      where,
+      include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } } },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.affiliateProgram.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+// ---- Links (affiliate side) ----
+
+export async function generateLink(programId: number, affiliateId: number) {
+  const program = await prisma.affiliateProgram.findUnique({ where: { id: programId } });
+  if (!program) throw createError(404, 'NOT_FOUND', 'Affiliate program not found');
+  if (!program.is_active) throw createError(400, 'PROGRAM_INACTIVE', 'This affiliate program is inactive');
+
+  const existing = await prisma.affiliateLink.findUnique({
+    where: { program_id_affiliate_id: { program_id: programId, affiliate_id: affiliateId } },
+  });
+  if (existing) return existing;
+
+  const code = crypto.randomBytes(4).toString('hex');
+  return prisma.affiliateLink.create({
+    data: {
+      program_id: programId,
+      affiliate_id: affiliateId,
+      code,
+      url_path: `/r/${code}`,
+    },
+  });
+}
+
+export async function getLinkByCode(code: string) {
+  return prisma.affiliateLink.findUnique({
+    where: { code },
+    include: { program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } } },
+  });
+}
+
+export async function recordClick(code: string) {
+  await prisma.affiliateLink.updateMany({ where: { code }, data: { click_count: { increment: 1 } } });
+}
+
+export async function myLinks(userId: number) {
+  return prisma.affiliateLink.findMany({
+    where: { affiliate_id: userId },
+    include: {
+      program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } } } },
+      referrals: { orderBy: { created_at: 'desc' } },
+    },
+    orderBy: { created_at: 'desc' },
+  });
+}
+
+// ---- Attribution (called at order creation) ----
+
+export async function attributeReferral(linkCode: string, orderId: number, referredUserId: number | null, orderAmount: number) {
+  const link = await prisma.affiliateLink.findUnique({
+    where: { code: linkCode },
+    include: { program: true },
+  });
+  if (!link) return null;
+
+  // Prevent self-referral
+  if (link.affiliate_id === referredUserId) return null;
+
+  const commissionAmount = Math.round(Number(link.program.commission_rate) * orderAmount) / 100;
+
+  const referral = await prisma.affiliateReferral.create({
+    data: {
+      link_id: link.id,
+      referred_user_id: referredUserId,
+      order_id: orderId,
+      commission_rate: link.program.commission_rate,
+      commission_amount: commissionAmount,
+      status: 'PENDING',
+    },
+  });
+
+  await notify(link.affiliate_id, {
+    type: 'AFFILIATE',
+    title: 'New referral sale 🎉',
+    body: `A purchase through your link earned ₦${commissionAmount.toFixed(2)} (pending approval).`,
+    data: { orderId, referralId: referral.id },
+  });
+
+  return referral;
+}
+
+export async function myReferrals(userId: number, query: { page?: number; limit?: number; status?: string }) {
+  const { page, limit, skip } = getPagination(query);
+  const links = await prisma.affiliateLink.findMany({
+    where: { affiliate_id: userId },
+    select: { id: true },
+  });
+  const linkIds = links.map((l) => l.id);
+  if (linkIds.length === 0) return { items: [], meta: paginationMeta(page, limit, 0), totals: { pending: 0, approved: 0, paid: 0, earned: 0 } };
+
+  const where: Record<string, unknown> = { link_id: { in: linkIds } };
+  if (query.status) where.status = query.status;
+
+  const [items, total, totals] = await Promise.all([
+    prisma.affiliateReferral.findMany({
+      where,
+      include: { link: { include: { program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } } } } },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.affiliateReferral.count({ where }),
+    prisma.affiliateReferral.aggregate({
+      where: { link_id: { in: linkIds }, status: { not: 'REJECTED' } },
+      _sum: { commission_amount: true },
+      _count: { _all: true },
+    }),
+  ]);
+
+  return {
+    items,
+    meta: paginationMeta(page, limit, total),
+    totals: { earned: totals._sum.commission_amount ?? 0, referrals: totals._count._all },
+  };
+}
+
+// ---- Payouts ----
+
+export async function requestPayout(affiliateId: number, payoutMethod: string) {
+  const links = await prisma.affiliateLink.findMany({ where: { affiliate_id: affiliateId }, select: { id: true } });
+  const linkIds = links.map((l) => l.id);
+  if (linkIds.length === 0) throw createError(400, 'NO_EARNINGS', 'You have no affiliate earnings');
+
+  const eligible = await prisma.affiliateReferral.findMany({
+    where: { link_id: { in: linkIds }, status: 'APPROVED' },
+  });
+
+  const total = eligible.reduce((sum, r) => sum + Number(r.commission_amount), 0);
+  const firstLink = eligible[0] ? await prisma.affiliateLink.findUnique({ where: { id: eligible[0].link_id } }) : null;
+  const program = firstLink ? await prisma.affiliateProgram.findUnique({ where: { id: firstLink.program_id } }) : null;
+
+  if (eligible.length === 0) {
+    throw createError(400, 'NO_APPROVED_EARNINGS', 'You have no approved earnings to pay out yet');
+  }
+  if (program && total < Number(program.min_payout)) {
+    throw createError(400, 'BELOW_MIN_PAYOUT', `Minimum payout is ₦${program.min_payout} (currently ₦${total.toFixed(2)})`);
+  }
+
+  const payout = await prisma.$transaction(async (tx) => {
+    const created = await tx.affiliatePayout.create({
+      data: {
+        affiliate_id: affiliateId,
+        amount: total,
+        payout_method: payoutMethod,
+        reference: `AFPAY-${Date.now()}-${affiliateId}`,
+        status: 'PENDING',
+      },
+    });
+    await tx.affiliateReferral.updateMany({
+      where: { id: { in: eligible.map((r) => r.id) } },
+      data: { status: 'PAID', paid_at: new Date() },
+    });
+    return created;
+  });
+
+  await notify(affiliateId, {
+    type: 'AFFILIATE',
+    title: 'Payout requested',
+    body: `Your payout of ₦${total.toFixed(2)} is being processed (${payoutMethod}).`,
+  });
+
+  return payout;
+}
+
+export async function myPayouts(userId: number) {
+  return prisma.affiliatePayout.findMany({
+    where: { affiliate_id: userId },
+    orderBy: { created_at: 'desc' },
+  });
+}
+
+// ---- Admin ----
+
+export async function adminApproveReferral(referralId: number) {
+  const referral = await prisma.affiliateReferral.findUnique({
+    where: { id: referralId },
+    include: { link: true },
+  });
+  if (!referral) throw createError(404, 'NOT_FOUND', 'Referral not found');
+
+  const updated = await prisma.affiliateReferral.update({
+    where: { id: referralId },
+    data: { status: 'APPROVED', approved_at: new Date() },
+  });
+
+  // Credit the affiliate's wallet immediately on approval (ledger category AFFILIATE_PAYOUT)
+  const wallet = await ensureWallet(referral.link.affiliate_id).catch(() => null);
+  if (wallet) {
+    await prisma.walletLedger.create({
+      data: {
+        wallet_id: wallet.id,
+        type: 'CREDIT',
+        category: 'AFFILIATE_PAYOUT',
+        amount: referral.commission_amount,
+        balance_before: wallet.balance,
+        balance_after: Number(wallet.balance) + Number(referral.commission_amount),
+        reference: `AFF-${referral.id}-${Date.now()}`,
+        description: 'Affiliate commission (approved referral)',
+        related_entity: 'affiliate_referral',
+        related_entity_id: referral.id,
+        status: 'COMPLETED',
+      },
+    });
+    await prisma.wallet.update({
+      where: { id: wallet.id },
+      data: { balance: { increment: referral.commission_amount } },
+    });
+  }
+
+  return updated;
+}
+
+export async function adminRejectReferral(referralId: number, reason: string) {
+  const referral = await prisma.affiliateReferral.findUnique({ where: { id: referralId } });
+  if (!referral) throw createError(404, 'NOT_FOUND', 'Referral not found');
+  return prisma.affiliateReferral.update({
+    where: { id: referralId },
+    data: { status: 'REJECTED' },
+  });
+}
+
+export async function adminListReferrals(query: { page?: number; limit?: number; status?: string }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = query.status ? { status: query.status as never } : {};
+  const [items, total] = await Promise.all([
+    prisma.affiliateReferral.findMany({
+      where,
+      include: {
+        link: {
+          include: {
+            affiliate: { select: { id: true, email: true, first_name: true, last_name: true } },
+            program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } },
+          },
+        },
+      },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.affiliateReferral.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}

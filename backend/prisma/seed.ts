@@ -247,11 +247,193 @@ async function main() {
     await prisma.fraudRule.upsert({
       where: { name: rule.name },
       update: {},
-      create: rule,
+      create: rule as never,
     });
   }
 
   console.log('  → Fraud Rules: 6 default rules seeded');
+
+  // ============================================================
+  // Session 3 — Core Platform Services demo data
+  // ============================================================
+
+  // ---- Demo users: vendors, customers, delivery staff ----
+  const demoUsers = [
+    { email: 'vendor@windels.com', first: 'Ada', last: 'Okafor', role: 'VENDOR', password: 'Vendor@2024', vendor: { vendor_type: 'GENERAL', business_name: 'Ada Fashion Hub', what_are_you_selling: 'African fashion and accessories' } },
+    { email: 'foodvendor@windels.com', first: 'Emeka', last: 'Nwosu', role: 'VENDOR', password: 'Vendor@2024', vendor: { vendor_type: 'FOOD', business_name: 'Naija Bites', what_are_you_selling: 'Nigerian cuisine and catering' } },
+    { email: 'customer@windels.com', first: 'Chidinma', last: 'Eze', role: 'CUSTOMER', password: 'Customer@2024' },
+    { email: 'customer2@windels.com', first: 'Tunde', last: 'Bello', role: 'CUSTOMER', password: 'Customer@2024' },
+    { email: 'delivery@windels.com', first: 'Kelechi', last: 'Okoye', role: 'DELIVERY', password: 'Delivery@2024' },
+  ] as const;
+
+  const roleByName = {
+    SUPER_ADMIN: superAdminRole,
+    ADMIN: adminRole,
+    VENDOR: vendorRole,
+    CUSTOMER: customerRole,
+    DELIVERY: deliveryRole,
+  };
+
+  const createdUsers = new Map<string, number>();
+  for (const u of demoUsers) {
+    const existing = await prisma.user.findUnique({ where: { email: u.email } });
+    if (existing) {
+      createdUsers.set(u.email, existing.id);
+      continue;
+    }
+    const user = await prisma.user.create({
+      data: {
+        email: u.email,
+        password_hash: await bcrypt.hash(u.password, 12),
+        first_name: u.first,
+        last_name: u.last,
+        role_id: roleByName[u.role].id,
+        account_status: 'ACTIVE',
+        email_verified: true,
+        phone: u.role === 'DELIVERY' ? '+2348012345678' : undefined,
+      },
+    });
+    if ('vendor' in u && u.vendor) {
+      await prisma.vendorProfile.create({
+        data: {
+          user_id: user.id,
+          vendor_type: u.vendor.vendor_type as never,
+          business_name: u.vendor.business_name,
+          what_are_you_selling: u.vendor.what_are_you_selling,
+          is_verified: true,
+        },
+      });
+    }
+    createdUsers.set(u.email, user.id);
+  }
+  console.log('  → Demo users: vendors, customers, delivery staff');
+
+  const vendorId = createdUsers.get('vendor@windels.com')!;
+  const foodVendorId = createdUsers.get('foodvendor@windels.com')!;
+  const customerId = createdUsers.get('customer@windels.com')!;
+  const customer2Id = createdUsers.get('customer2@windels.com')!;
+  const deliveryId = createdUsers.get('delivery@windels.com')!;
+
+  // ---- Product categories ----
+  const categories = [
+    { name: 'Fashion', slug: 'fashion' },
+    { name: 'Electronics', slug: 'electronics' },
+    { name: 'Food & Drinks', slug: 'food-drinks' },
+    { name: 'Digital Products', slug: 'digital-products' },
+    { name: 'Home & Living', slug: 'home-living' },
+  ];
+  for (const c of categories) {
+    await prisma.productCategory.upsert({ where: { slug: c.slug }, update: {}, create: c });
+  }
+  const fashionCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'fashion' } });
+  const foodCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'food-drinks' } });
+  const digitalCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'digital-products' } });
+  console.log('  → Product categories: 5');
+
+  // ---- Demo products ----
+  const demoProducts = [
+    { vendor_id: vendorId, category_id: fashionCategory.id, name: 'Ankara Print Dress', price: 18500, stock: 40, tags: ['fashion', 'ankara', 'women'], images: ['https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600'] },
+    { vendor_id: vendorId, category_id: fashionCategory.id, name: 'Handwoven Aso Oke Clutch', price: 12500, stock: 25, tags: ['fashion', 'accessories', 'handmade'], images: ['https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=600'] },
+    { vendor_id: vendorId, category_id: digitalCategory.id, name: 'Nigerian Fashion Design E-Book', price: 4500, stock: 999, tags: ['digital', 'ebook', 'fashion'], images: ['https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600'] },
+    { vendor_id: foodVendorId, category_id: foodCategory.id, name: 'Jollof Rice Party Pack (serves 10)', price: 28000, stock: 30, tags: ['food', 'jollof', 'party'], images: ['https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?w=600'] },
+    { vendor_id: foodVendorId, category_id: foodCategory.id, name: 'Suya Spice Box', price: 6500, stock: 60, tags: ['food', 'suya', 'spices'], images: ['https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600'] },
+  ];
+  for (const p of demoProducts) {
+    const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const exists = await prisma.product.findUnique({ where: { slug } });
+    if (exists) continue;
+    await prisma.product.create({
+      data: { ...p, slug, status: 'ACTIVE', average_rating: 4.5, rating_count: 12, sales_count: 8, images: { images: p.images } },
+    });
+  }
+  console.log('  → Demo products: 5');
+
+  // ---- Subscription plans ----
+  const plans = [
+    { name: 'WMPC Basic', slug: 'wmpc-basic', description: 'Free access to marketplace features', price: 0, billing_cycle: 'MONTHLY', features: { features: ['Standard product browsing', 'Order tracking', 'Community access'] } },
+    { name: 'WMPC Prime', slug: 'wmpc-prime', description: 'Prime-style recurring benefits', price: 2900, billing_cycle: 'MONTHLY', features: { features: ['Fast delivery on eligible items', 'Exclusive deals', 'Priority support', 'Early event access'] } },
+    { name: 'WMPC Prime Annual', slug: 'wmpc-prime-annual', description: '12 months of Prime for the price of 10', price: 29000, billing_cycle: 'ANNUAL', features: { features: ['Everything in Prime', 'Annual price break', 'Gift card bonus'] } },
+  ];
+  for (const plan of plans) {
+    await prisma.subscriptionPlan.upsert({
+      where: { slug: plan.slug },
+      update: {},
+      create: { ...plan, billing_cycle: plan.billing_cycle as never },
+    });
+  }
+  console.log('  → Subscription plans: 3');
+
+  // ---- Affiliate program for a vendor ----
+  await prisma.affiliateProgram.upsert({
+    where: { vendor_id: vendorId },
+    update: {},
+    create: { vendor_id: vendorId, commission_rate: 8, min_payout: 2000, description: 'Earn 8% commission promoting Ada Fashion Hub products' },
+  });
+  console.log('  → Affiliate program: Ada Fashion Hub (8%)');
+
+  // ---- Demo event + tickets ----
+  const eventSlug = 'lagos-fashion-week-live';
+  const existingEvent = await prisma.event.findUnique({ where: { slug: eventSlug } });
+  if (!existingEvent) {
+    const start = new Date();
+    start.setDate(start.getDate() + 14);
+    start.setHours(16, 0, 0, 0);
+    const end = new Date(start);
+    end.setHours(end.getHours() + 3);
+    const event = await prisma.event.create({
+      data: {
+        vendor_id: vendorId,
+        title: 'Lagos Fashion Week Live',
+        slug: eventSlug,
+        description: 'An exclusive runway showcase streamed live with Q&A and shop-the-look.',
+        location_name: 'Online (virtual event)',
+        city: 'Lagos',
+        start_time: start,
+        end_time: end,
+        capacity: 500,
+        status: 'PUBLISHED',
+        is_virtual: true,
+        is_featured: true,
+        cover_image_url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800',
+        tickets: {
+          create: [
+            { name: 'General Admission', price: 5000, quantity_total: 300, description: 'Stream access + chat' },
+            { name: 'VIP + Gift Box', price: 15000, quantity_total: 200, description: 'Front-row virtual seat, Q&A priority, gift box' },
+          ],
+        },
+      },
+    });
+    await prisma.eventWaitlist.create({ data: { event_id: event.id, user_id: customer2Id } });
+  }
+  console.log('  → Demo event: Lagos Fashion Week Live');
+
+  // ---- Commission rules ----
+  const rules = [
+    { name: 'Default platform commission', scope: 'GLOBAL', rate: 5, priority: 10 },
+    { name: 'Food category commission', scope: 'CATEGORY', category_id: foodCategory.id, rate: 7, priority: 10 },
+    { name: 'Ada Fashion Hub special rate', scope: 'VENDOR', vendor_id: vendorId, rate: 3, priority: 10 },
+  ];
+  for (const rule of rules) {
+    const existing = await prisma.commissionRule.findFirst({ where: { name: rule.name } });
+    if (existing) continue;
+    await prisma.commissionRule.create({ data: { ...rule, is_active: true } as never });
+  }
+  console.log('  → Commission rules: 3');
+
+  // ---- Notification preferences for demo users ----
+  for (const uid of [customerId, customer2Id, vendorId, deliveryId]) {
+    for (const channel of ['IN_APP', 'EMAIL', 'SMS'] as const) {
+      await prisma.notificationPreference.upsert({
+        where: { user_id_channel: { user_id: uid, channel } },
+        update: {},
+        create: { user_id: uid, channel, in_app_enabled: true, email_enabled: true, sms_enabled: false },
+      });
+    }
+  }
+  console.log('  → Notification preferences: seeded');
+
+  console.log('✅ Session 3 seed complete!');
+  console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');
 }
 
 main()

@@ -283,3 +283,116 @@ export async function getFraudStats() {
     totalAlerts,
   };
 }
+
+// ============================================================
+// Step 23 — Fraud monitoring dashboard API (extended)
+// ============================================================
+
+// ---- Trend (alerts per day for the last N days) ----
+
+export async function getFraudTrend(days = 14) {
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+  since.setHours(0, 0, 0, 0);
+
+  const rows = await prisma.fraudAlert.findMany({
+    where: { created_at: { gte: since } },
+    select: { created_at: true, severity: true, status: true, alert_type: true },
+  });
+
+  const trend: Record<string, { total: number; highRisk: number; open: number }> = {};
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(since);
+    d.setDate(d.getDate() + i);
+    trend[d.toISOString().slice(0, 10)] = { total: 0, highRisk: 0, open: 0 };
+  }
+
+  for (const row of rows) {
+    const key = row.created_at.toISOString().slice(0, 10);
+    if (!trend[key]) continue;
+    trend[key].total += 1;
+    if (row.severity >= 70) trend[key].highRisk += 1;
+    if (['PENDING_REVIEW', 'INVESTIGATING'].includes(row.status)) trend[key].open += 1;
+  }
+
+  return {
+    days,
+    trend: Object.entries(trend).map(([date, v]) => ({ date, ...v })),
+  };
+}
+
+// ---- Breakdown by type / status / severity band ----
+
+export async function getFraudBreakdown() {
+  const [byType, byStatus, bySeverity, rules] = await Promise.all([
+    prisma.fraudAlert.groupBy({
+      by: ['alert_type'],
+      _count: true,
+      orderBy: { alert_type: 'asc' },
+    }),
+    prisma.fraudAlert.groupBy({
+      by: ['status'],
+      _count: true,
+      orderBy: { status: 'asc' },
+    }),
+    prisma.fraudAlert.groupBy({
+      by: ['severity'],
+      _count: true,
+    }),
+    prisma.fraudRule.findMany({ orderBy: { name: 'asc' } }),
+  ]);
+
+  const severityBands = [
+    { band: 'low (0–39)', min: 0, max: 39, count: 0 },
+    { band: 'medium (40–69)', min: 40, max: 69, count: 0 },
+    { band: 'high (70–100)', min: 70, max: 100, count: 0 },
+  ];
+  for (const s of bySeverity) {
+    const band = severityBands.find((b) => s.severity >= b.min && s.severity <= b.max);
+    if (band) band.count += s._count;
+  }
+
+  return {
+    byType,
+    byStatus,
+    bySeverity: severityBands,
+    rules: rules.map((r) => ({ id: r.id, name: r.name, rule_type: r.rule_type, is_active: r.is_active, threshold: r.threshold })),
+  };
+}
+
+// ---- At-risk users (highest severity open alerts) ----
+
+export async function getAtRiskUsers(limit = 10) {
+  const alerts = await prisma.fraudAlert.findMany({
+    where: { status: { in: ['PENDING_REVIEW', 'INVESTIGATING'] } },
+    include: { target_user: { select: { id: true, email: true, first_name: true, last_name: true, account_status: true } } },
+    orderBy: { severity: 'desc' },
+    take: limit,
+  });
+
+  const users = new Map<number, { user: unknown; alertCount: number; maxSeverity: number; openAlerts: number }>();
+  for (const a of alerts) {
+    const entry = users.get(a.target_user_id) ?? { user: a.target_user, alertCount: 0, maxSeverity: 0, openAlerts: 0 };
+    entry.alertCount += 1;
+    entry.openAlerts += 1;
+    entry.maxSeverity = Math.max(entry.maxSeverity, a.severity);
+    users.set(a.target_user_id, entry);
+  }
+  return [...users.values()]
+    .sort((a, b) => b.maxSeverity - a.maxSeverity)
+    .slice(0, limit);
+}
+
+// ---- Rule management (enable/disable, thresholds) ----
+
+export async function updateFraudRule(ruleId: number, data: { isActive?: boolean; threshold?: number }) {
+  const rule = await prisma.fraudRule.findUnique({ where: { id: ruleId } });
+  if (!rule) throw createError(404, 'NOT_FOUND', 'Fraud rule not found');
+  return prisma.fraudRule.update({
+    where: { id: ruleId },
+    data: {
+      ...(data.isActive !== undefined ? { is_active: data.isActive } : {}),
+      ...(data.threshold !== undefined ? { threshold: data.threshold } : {}),
+    },
+  });
+}

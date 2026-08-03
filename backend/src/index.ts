@@ -7,6 +7,7 @@ import { env, validateEnv } from './config/env.js';
 validateEnv();
 
 import express from 'express';
+import http from 'http';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -14,6 +15,9 @@ import cookieParser from 'cookie-parser';
 import { router } from './routes/index.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
+import { getStorageDir } from './middleware/upload.middleware.js';
+import { initSocketServer } from './socket/index.js';
+import { startWorkers } from './queue/queue.js';
 
 const app = express();
 
@@ -51,6 +55,9 @@ app.get('/health', (_req, res) => {
 // ---- API Routes ----
 app.use('/api/v1', router);
 
+// ---- Uploaded files (chat attachments, delivery proofs) ----
+app.use('/uploads', express.static(getStorageDir(), { maxAge: '7d' }));
+
 // ---- 404 Handler ----
 app.use((_req, res) => {
   res.status(404).json({
@@ -68,8 +75,18 @@ app.use(globalErrorHandler);
 // ---- Start Server ----
 const PORT = env.APP_PORT;
 
-app.listen(PORT, () => {
+const server = http.createServer(app);
+
+// ---- Step 19 — Real-time Socket.io layer ----
+initSocketServer(server);
+
+// ---- Background workers (BullMQ: notifications, subscriptions, events) ----
+if (env.NODE_ENV !== 'test') {
+  startWorkers();
+}
+
+server.listen(PORT, () => {
   console.log(`🚀 WMPC API running on port ${PORT} [${env.NODE_ENV}]`);
 });
 
-export { app };
+export { app, server };

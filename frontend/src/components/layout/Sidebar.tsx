@@ -16,6 +16,10 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Dashboard', href: '/dashboard/super-admin', icon: '📊' },
     { label: 'Admins', href: '/dashboard/super-admin#admins', icon: '👤' },
     { label: 'Users', href: '/dashboard/super-admin#users', icon: '👥' },
+    { label: 'Products', href: '/products', icon: '🏷️' },
+    { label: 'Events', href: '/events', icon: '🎪' },
+    { label: 'Live', href: '/live', icon: '📺' },
+    { label: 'Fraud', href: '/dashboard/admin#fraud', icon: '🛡️' },
     { label: 'Settings', href: '/dashboard/super-admin#settings', icon: '⚙️' },
   ],
   ADMIN: [
@@ -23,24 +27,44 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Users', href: '/dashboard/admin#users', icon: '👥' },
     { label: 'Vendors', href: '/dashboard/admin#vendors', icon: '🏪' },
     { label: 'Orders', href: '/dashboard/admin#orders', icon: '📦' },
+    { label: 'Escrow', href: '/dashboard/admin#escrow', icon: '🔒' },
+    { label: 'Fraud', href: '/dashboard/admin#fraud', icon: '🛡️' },
+    { label: 'Products', href: '/products', icon: '🏷️' },
+    { label: 'Events', href: '/events', icon: '🎪' },
+    { label: 'Commissions', href: '/dashboard/admin#commissions', icon: '🧾' },
   ],
   VENDOR: [
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
-    { label: 'Products', href: '/dashboard#products', icon: '🏷️' },
+    { label: 'Products', href: '/products', icon: '🏷️' },
+    { label: 'Analytics', href: '/vendor/analytics', icon: '📈' },
     { label: 'Orders', href: '/orders', icon: '📦' },
+    { label: 'Shipments', href: '/orders#track', icon: '🚚' },
     { label: 'Wallet', href: '/wallet', icon: '💰' },
+    { label: 'Commissions', href: '/commissions', icon: '🧾' },
+    { label: 'Affiliate', href: '/affiliate', icon: '🔗' },
+    { label: 'Events', href: '/events', icon: '🎪' },
+    { label: 'Live', href: '/live', icon: '📺' },
+    { label: 'Messages', href: '/messages', icon: '💬' },
     { label: 'Store', href: '/dashboard#store', icon: '🏪' },
   ],
   CUSTOMER: [
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
+    { label: 'Shop', href: '/products', icon: '🛍️' },
     { label: 'Orders', href: '/orders', icon: '📦' },
-    { label: 'Wishlist', href: '/dashboard#wishlist', icon: '❤️' },
+    { label: 'Wishlist', href: '/wishlist', icon: '❤️' },
     { label: 'Wallet', href: '/wallet', icon: '💰' },
+    { label: 'Subscriptions', href: '/subscriptions', icon: '⭐' },
+    { label: 'Events', href: '/events', icon: '🎪' },
+    { label: 'Live', href: '/live', icon: '📺' },
+    { label: 'Affiliate', href: '/affiliate', icon: '🔗' },
+    { label: 'Messages', href: '/messages', icon: '💬' },
+    { label: 'Security', href: '/security', icon: '🔐' },
   ],
   DELIVERY: [
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
-    { label: 'Deliveries', href: '/dashboard#deliveries', icon: '🚚' },
-    { label: 'Earnings', href: '/dashboard#earnings', icon: '💰' },
+    { label: 'Deliveries', href: '/delivery', icon: '🚚' },
+    { label: 'Earnings', href: '/wallet', icon: '💰' },
+    { label: 'Messages', href: '/messages', icon: '💬' },
   ],
 };
 
@@ -49,6 +73,11 @@ export default function Sidebar() {
   const { user } = useSelector((state: RootState) => state.auth);
   const roleName = user?.roleName || 'CUSTOMER';
   const navItems = navItemsByRole[roleName] || navItemsByRole.CUSTOMER;
+
+  const isActive = (href: string) => {
+    if (href.includes('#')) return pathname === href.split('#')[0];
+    return pathname === href;
+  };
 
   return (
     <aside className="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-4rem)]">
@@ -60,7 +89,7 @@ export default function Sidebar() {
             className={`
               flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium
               transition-colors duration-200
-              ${pathname === item.href
+              ${isActive(item.href)
                 ? 'bg-primary-50 text-primary-700'
                 : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               }

@@ -25,7 +25,7 @@ export async function runEscrowReleaseJob() {
   for (const escrow of readyToRelease) {
     try {
       if (escrow.order.status === 'DELIVERED' || escrow.order.status === 'COMPLETED') {
-        const amountToRelease = escrow.amount_held - escrow.amount_released;
+        const amountToRelease = Number(escrow.amount_held) - Number(escrow.amount_released);
 
         const vendorWallet = await prisma.wallet.findUnique({
           where: { user_id: escrow.order.vendor_id },
@@ -33,7 +33,7 @@ export async function runEscrowReleaseJob() {
 
         if (vendorWallet) {
           const balanceBefore = vendorWallet.balance;
-          const balanceAfter = balanceBefore + amountToRelease;
+          const balanceAfter = Number(balanceBefore) + amountToRelease;
 
           await prisma.$transaction(async (tx: any) => {
             await tx.escrowLedger.update({

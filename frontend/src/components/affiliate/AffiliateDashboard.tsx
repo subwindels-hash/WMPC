@@ -1,0 +1,142 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '@/store';
+import { fetchMyLinks, fetchMyReferrals } from '@/store/session3Slices';
+import Button from '@/components/ui/Button';
+import api from '@/lib/api';
+import toast from 'react-hot-toast';
+import { formatNaira, formatDate } from '@/lib/constants';
+
+export default function AffiliateDashboard() {
+  const dispatch = useDispatch();
+  const { links, referrals, totals } = useSelector((state: RootState) => state.affiliate);
+  const [programs, setPrograms] = useState<any[]>([]);
+  const [showPrograms, setShowPrograms] = useState(false);
+
+  useEffect(() => {
+    dispatch(fetchMyLinks() as never);
+    dispatch(fetchMyReferrals() as never);
+    api.get('/affiliate/programs').then((res) => setPrograms(res.data.data)).catch(() => null);
+  }, [dispatch]);
+
+  async function joinProgram(programId: number) {
+    try {
+      await api.post('/affiliate/links', { programId });
+      toast.success('Referral link created 🎉');
+      dispatch(fetchMyLinks() as never);
+    } catch (err: any) {
+      toast.error(err.response?.data?.error?.message || 'Failed to create link');
+    }
+  }
+
+  async function copyLink(code: string) {
+    const url = `${window.location.origin}/r/${code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Link copied to clipboard');
+    } catch {
+      window.prompt('Copy your referral link:', url);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="text-sm text-gray-500">Active links</div>
+          <div className="text-2xl font-bold text-gray-900">{links.length}</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="text-sm text-gray-500">Referrals</div>
+          <div className="text-2xl font-bold text-gray-900">{totals.referrals}</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="text-sm text-gray-500">Total earned</div>
+          <div className="text-2xl font-bold text-green-600">{formatNaira(Number(totals.earned))}</div>
+        </div>
+      </div>
+
+      {/* My links */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-semibold text-gray-900">My referral links</h3>
+          <button className="text-sm text-primary-700 hover:underline" onClick={() => setShowPrograms(!showPrograms)}>
+            {showPrograms ? 'Hide programs' : 'Join a program'}
+          </button>
+        </div>
+
+        {showPrograms && (
+          <div className="mb-4 space-y-2">
+            {programs.map((program) => {
+              const joined = links.some((l) => l.program_id === program.id);
+              return (
+                <div key={program.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-sm">
+                  <div>
+                    <span className="font-medium">{program.vendor?.vendor_profile?.business_name || `Program #${program.id}`}</span>
+                    <span className="text-gray-500"> · {program.commission_rate}% commission</span>
+                  </div>
+                  <Button size="sm" disabled={joined} onClick={() => joinProgram(program.id)}>
+                    {joined ? 'Joined ✓' : 'Join'}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {links.length === 0 && !showPrograms && <p className="text-sm text-gray-500">Join an affiliate program to start earning.</p>}
+        <div className="space-y-2">
+          {links.map((link) => (
+            <div key={link.id} className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 rounded-lg p-3">
+              <div className="text-sm">
+                <span className="font-medium">{link.program?.vendor?.vendor_profile?.business_name}</span>
+                <span className="text-gray-500"> · {link.click_count} clicks · </span>
+                <code className="bg-gray-200 rounded px-1.5 py-0.5 text-xs">{`${window.location.origin}/r/${link.code}`}</code>
+              </div>
+              <Button size="sm" variant="secondary" onClick={() => copyLink(link.code)}>Copy link</Button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Referrals */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <h3 className="font-semibold text-gray-900 mb-3">Referral history</h3>
+        {referrals.length === 0 ? (
+          <p className="text-sm text-gray-500">No referrals yet. Share your links to start earning.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-500 border-b">
+                  <th className="py-2">Program</th>
+                  <th>Commission</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {referrals.map((ref) => (
+                  <tr key={ref.id} className="border-b last:border-0">
+                    <td className="py-2">{ref.link?.program?.vendor?.vendor_profile?.business_name || '—'}</td>
+                    <td className="py-2">{formatNaira(Number(ref.commission_amount))}</td>
+                    <td className="py-2">
+                      <span className={`px-2 py-0.5 rounded-full text-xs ${
+                        ref.status === 'PAID' ? 'bg-green-100 text-green-700' :
+                        ref.status === 'APPROVED' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
+                      }`}>{ref.status}</span>
+                    </td>
+                    <td className="py-2 text-gray-500">{formatDate(ref.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

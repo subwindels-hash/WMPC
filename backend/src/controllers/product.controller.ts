@@ -1,0 +1,102 @@
+import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import * as productService from '../services/product.service.js';
+import { successResponse } from '../utils/response.js';
+import { createError } from '../middleware/errorHandler.js';
+
+const createProductSchema = z.object({
+  name: z.string().min(2).max(200),
+  description: z.string().max(5000).optional(),
+  price: z.number().positive(),
+  categoryId: z.number().int().optional(),
+  stock: z.number().int().min(0).optional(),
+  images: z.array(z.string().url()).optional(),
+  tags: z.array(z.string().max(40)).max(20).optional(),
+  status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK']).optional(),
+});
+
+const updateProductSchema = createProductSchema.partial();
+
+const listSchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  categoryId: z.coerce.number().int().optional(),
+  vendorId: z.coerce.number().int().optional(),
+  search: z.string().optional(),
+  minPrice: z.coerce.number().optional(),
+  maxPrice: z.coerce.number().optional(),
+  tags: z.string().optional(),
+});
+
+export async function createProduct(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = createProductSchema.parse(req.body);
+    const product = await productService.createProduct({ ...data, vendorId: req.user.userId });
+    successResponse(res, product, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateProduct(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = updateProductSchema.parse(req.body);
+    const product = await productService.updateProduct(Number(req.params.id), req.user.userId, data);
+    successResponse(res, product);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteProduct(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const result = await productService.deleteProduct(Number(req.params.id), req.user.userId);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getProduct(req: Request, res: Response, next: NextFunction) {
+  try {
+    const product = await productService.getProduct(Number(req.params.id));
+    successResponse(res, product);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listProducts(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = listSchema.parse(req.query);
+    const result = await productService.listProducts({
+      ...query,
+      tags: query.tags?.split(',').filter(Boolean),
+    });
+    successResponse(res, result.items, 200, result.meta);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listCategories(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const categories = await productService.listCategories();
+    successResponse(res, categories);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createCategory(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({ name: z.string().min(2), parentId: z.number().int().optional() }).parse(req.body);
+    const category = await productService.createCategory(data.name, data.parentId);
+    successResponse(res, category, 201);
+  } catch (error) {
+    next(error);
+  }
+}
