@@ -39,6 +39,7 @@ import { showLoveRoutes } from './showLove.routes.js';
 import { bundleRoutes } from './bundle.routes.js';
 import { refundRoutes } from './refund.routes.js';
 import { pageBuilderRoutes } from './pageBuilder.routes.js';
+import { nigerianServiceRoutes } from './nigerianService.routes.js';
 
 export const router = Router();
 
@@ -93,3 +94,5 @@ router.use('/show-love', showLoveRoutes);
 router.use('/bundles', bundleRoutes);
 router.use('/refunds', refundRoutes);
 router.use('/pages', pageBuilderRoutes);
+// Session 8 batch 2 — Nigerian Service Module
+router.use('/ng', nigerianServiceRoutes);

@@ -35,6 +35,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Access', href: '/dashboard/admin/access', icon: '🔑' },
     { label: 'Refunds', href: '/dashboard/admin/refunds', icon: '↩️' },
     { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
+    { label: 'NG Services', href: '/dashboard/admin/ng-services', icon: '📲' },
     { label: 'Launch Readiness', href: '/dashboard/admin/launch-readiness', icon: '🚀' },
     { label: 'Users', href: '/dashboard/admin#users', icon: '👥' },
     { label: 'Vendors', href: '/dashboard/admin#vendors', icon: '🏪' },
@@ -66,6 +67,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   CUSTOMER: [
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
     { label: 'Storefront', href: '/store', icon: '🏬' },
+    { label: 'Services', href: '/services', icon: '📲' },
     { label: 'Shop', href: '/products', icon: '🛍️' },
     { label: 'Cart', href: '/cart', icon: '🛒' },
     { label: 'Orders', href: '/orders', icon: '📦' },

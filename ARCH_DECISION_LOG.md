@@ -147,3 +147,17 @@ This file is the running record of architecture decisions per session, in the fo
 - **Database decisions:** 9 new models (`ProductLike`, `VendorFollow`, `ShowLovePayment`, `ProductBundle`, `BundleItem`, `CartSession`, `Refund`, `Page`, `PageBlock`) + 3 enums (`PageBlockType`, `CartSessionStatus`, `RefundStatus`) → **87 models / 48 enums**; additive; Refund↔Order relation added; unique constraints on (user,product) like, (user,vendor) follow, (bundle,product) item.
 - **API standards:** new prefixes `/show-love`, `/bundles`, `/refunds`, `/pages`; admin sweeps + auto-delete setting under `/admin`.
 - **Folder organization:** backend `src/services/{showLove,bundle,cartRecovery,refund,pageBuilder,autoDelete}.service.ts` + controllers/routes; frontend `components/showLove/ShowLoveButton.tsx`, `app/dashboard/admin/{refunds,page-builder}/page.tsx`.
+
+
+---
+
+## Session 8 batch 2 — Nigerian Service Module (Steps 96–100)
+
+- **Architectural decisions:**
+  1. **Provider abstraction is the spine.** `nigeria-providers/types.ts` defines one `Provider` interface (`purchase`/`checkStatus`); a sandbox adapter ships wired (no external calls), and VTPASS/Twilio/Vonage/Airalo/Truphone register behind it via a `PROVIDER_REGISTRY` (not-configured adapters throw a clear error so the abstraction is real without making external calls). The catalog picks the provider per service type — swapping providers is config, not code.
+  2. **Processing flow reuses the wallet.** select → `payFromWallet` (existing) → provider request → async `pollOrderStatus` → confirmation; failures refund via the existing REFUND wallet category and mark the order REFUNDED/FAILED with an audit log.
+  3. **Status is a documented state machine** (PENDING→INITIATED→PROCESSING→SUCCESS/FAILED/REFUNDED) with per-order logs (`NigerianServiceLog`).
+  4. **Catalog is super-admin controlled** (enable/disable, per-service markup/pricing) and lazily seeded with the core Nigerian service types.
+- **Database decisions:** 3 new models (`NigerianServiceCatalog`, `NigerianServiceOrder`, `NigerianServiceLog`) + 3 enums (`NigerianServiceType`, `ServiceOrderStatus`, `ServiceProvider`) → **90 models / 51 enums**; additive; catalog unique on (service_type, provider); order indexed on (user,status) + (service_type,status) + external_ref.
+- **API standards:** new prefix `/ng` (`/ng/services`, `/ng/services/purchase`, `/ng/orders/:id/{poll,logs}`, `/ng/admin/{services,usage}`); all return the standard envelope.
+- **Folder organization:** backend `src/services/nigeria-providers/{types,sandbox.provider,index}.ts` + `nigerianService.service.ts` + controller/route; frontend `app/services/page.tsx`, `app/dashboard/admin/ng-services/page.tsx`.

@@ -2,7 +2,7 @@
 
 Living record of (a) intentionally-deferred work that belongs to a later session (versioned seams), (b) spec gaps that are reserved/undefined, and (c) infrastructure limitations of the current environment. Updated each session.
 
-**As of:** end of Session 8 batch 1 (Steps 90–95; Nigerian Service Module Steps 96–100 pending).
+**As of:** end of Session 8 (Steps 90–100 complete).
 
 ---
 

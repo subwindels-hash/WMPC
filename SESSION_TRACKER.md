@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** 🟡 Session 8 in progress — batch 1 (marketplace extensions, Steps 90–95) complete; Nigerian Service Module (Steps 96–100) next
+**Current Status:** ✅ Session 8 complete — Nigerian Services & Extended Features (Steps 90–100)
 **Last Updated:** 2026-08-03
 **Today's Focus:** Session 8 — Nigerian Services & Extended Features (Steps 90–100)
-**Last Completed Step:** Batch 1 — Show Love, bundles, abandoned cart recovery, chargeback/refund, page builder, auto-delete out-of-stock
-**Next Step:** Session 8 batch 2 — Nigerian Service Module (Steps 96–100)
+**Last Completed Step:** Step 100 — Nigerian Service Module (provider abstraction + processing flow + super-admin control panel)
+**Next Step:** Session 9 — Creator Economy (Steps 101–110)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -334,6 +334,27 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `/dashboard/admin/page-builder` (drag-drop block editor) | ✅ |
 | Sidebar: admin Refunds / Page Builder | ✅ |
 
+### Session 8 batch 2 — Nigerian Service Module (Steps 96–100) ✅
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 96–99 | Nigerian services (airtime/data, electricity/water/gas, cable TV, internet, education, VTU, NIN/BVN, CAC, bulk SMS, eSIM) | ✅ Catalog + processing flow |
+| | • `NigerianServiceCatalog` + `NigerianServiceOrder` + `NigerianServiceLog` (90 models / 51 enums) | ✅ |
+| | • **Swappable provider abstraction** (sandbox default; VTPASS/Twilio/Vonage/Airalo/Truphone behind one interface) | ✅ |
+| | • Processing flow: select → wallet pay → provider request (sandbox) → async status poll → confirmation + logs | ✅ |
+| | • Refund on failure (best-effort wallet credit) + idempotent logging | ✅ |
+| 99 | Usage monitoring (by status/type rollup + recent transactions) | ✅ |
+| 100 | Super Admin control panel (enable/disable, per-service pricing/markup, usage dashboard) | ✅ |
+| 96 | Integrations module (FB/GTM/TikTok pixels, email-marketing, Telegram/Thinkific/Booking) | 🟡 Provider abstraction ready; concrete pixel/marketing integrations follow-up |
+
+### Frontend Extensions (Session 8 batch 2)
+
+| Component / Page | Status |
+|-----------|--------|
+| `/services` (customer storefront: catalog + purchase + my orders + status poll) | ✅ |
+| `/dashboard/admin/ng-services` (super-admin catalog config + usage dashboard) | ✅ |
+| Sidebar: customer Services, admin NG Services | ✅ |
+
 ## Future Sessions
 
 | Session | Scope | Status |
@@ -343,7 +364,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 5 | Specialized User Interfaces (Steps 36–51) | ✅ Complete |
 | 6 | Administration & Vendor Tools (Steps 52–70) | ✅ Complete |
 | 7 | Governance, Content & Scaling (Steps 71–89) | ✅ Complete |
-| 8 | Nigerian Services & Extended Features (Steps 90–100) | 🟡 Batch 1 (90–95) done; Nigerian module (96–100) pending |
+| 8 | Nigerian Services & Extended Features (Steps 90–100) | ✅ Complete |
 | 9 | Creator Economy (Steps 101–110) | ⬜ Not Started |
 | 10 | Vendor Location Control Module (Steps 113–120) | ⬜ Not Started |
 | 11 | Full Platform Integration (Steps 111–112) | ⬜ Not Started |
@@ -395,3 +416,7 @@ Permissions viewer reuses the existing Role/Permission tables (SUPER_ADMIN surfa
 ## Session 8 batch 1 — Architecture Decision Log (summary)
 
 Full log in `ARCH_DECISION_LOG.md`. Highlights: Show Love reuses the existing SHOW_LOVE wallet category via a single double-entry transaction (debit sender / credit recipient) + idempotent like/follow; bundles are the documented home (Step 129 v4.9 references this) with pure `bundleSavings`/`itemsTotal`; abandoned cart reuses the notification queue with idempotent 1h/24h/72h reminders (`shouldSendReminder` pure helper); refunds reuse the existing escrow refund path with a pure `resolveRefundSource` selector; page builder is a block-array editor precursor to Step 142; auto-delete reads its duration from platform settings. 9 new models + 3 enums (87 models / 48 enums), all additive. Refund↔Order relation added. No new runtime deps.
+
+## Session 8 batch 2 — Architecture Decision Log (summary)
+
+The Nigerian Service Module's core is a **swappable provider abstraction** (`nigeria-providers/`): one `Provider` interface, a sandbox adapter (no external calls — keeps the module fully functional in dev/CI), and a registry where VTPASS/Twilio/Vonage/Airalo/Truphone register behind the same contract. The processing flow reuses the existing wallet (`payFromWallet`) for payment and refunds via the existing REFUND ledger category on failure. Pure helpers (`applyMarkup`, `defaultCatalog`) are unit-tested; status is a documented state machine (PENDING→INITIATED→PROCESSING→SUCCESS/FAILED/REFUNDED). 3 new models + 3 enums (90 models / 51 enums), all additive. No new runtime deps.

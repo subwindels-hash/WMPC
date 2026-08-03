@@ -239,6 +239,9 @@ model User {
   cart_sessions         CartSession[]
   refunds_handled       Refund[]                         @relation("RefundHandler")
 
+  // Session 8 batch 2 — Nigerian services
+  nigerian_service_orders NigerianServiceOrder[]
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -2308,4 +2311,107 @@ model PageBlock {
 
   @@index([page_id, position])
   @@map("page_blocks")
+}
+
+// ============================================================
+// Session 8 batch 2 — Nigerian Service Module (Steps 96–100)
+// Airtime/Data, bills (electricity/water/gas), cable TV, internet, education,
+// flights, VTU, NIN/BVN, CAC, bulk SMS, eSIM — behind a swappable provider
+// abstraction. Processing flow: select → pay (wallet) → provider request
+// (sandbox-stubbed in dev) → async status → confirmation + logs.
+// ============================================================
+
+enum NigerianServiceType {
+  AIRTIME
+  DATA
+  ELECTRICITY
+  WATER
+  GAS
+  CABLE_TV
+  INTERNET
+  EDUCATION
+  FLIGHT
+  VTU
+  NIN_BVN
+  CAC
+  BULK_SMS
+  ESIM
+}
+
+enum ServiceOrderStatus {
+  PENDING
+  INITIATED
+  PROCESSING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum ServiceProvider {
+  SANDBOX // always-available dev/default provider (no external calls)
+  VTPASS  // Nigerian bills/airtime aggregator
+  TWILIO  // SMS/voice/numbers
+  VONAGE  // SMS/voice
+  AIRALO  // eSIM/data
+  TRUPHONE // eSIM
+}
+
+// ---- Service catalog (super-admin controlled: enable/disable + pricing) ----
+
+model NigerianServiceCatalog {
+  id          Int                 @id @default(autoincrement())
+  service_type NigerianServiceType @map("service_type")
+  provider    ServiceProvider     @default(SANDBOX)
+  label       String
+  category    String              @default("general") // telecom | utilities | education | gov | travel
+  is_enabled  Boolean             @default(true) @map("is_enabled")
+  price_markup Decimal            @default("0.00") @db.Decimal(5, 2) @map("price_markup") // % added to face value
+  config      Json                @default("{}") // networks, meter types, plan codes, …
+  created_at  DateTime            @default(now()) @map("created_at")
+  updated_at  DateTime            @updatedAt @map("updated_at")
+
+  @@unique([service_type, provider])
+  @@index([service_type, is_enabled])
+  @@map("nigerian_service_catalog")
+}
+
+// ---- Service orders (a purchase through a provider) ----
+
+model NigerianServiceOrder {
+  id            Int               @id @default(autoincrement())
+  user_id       Int               @map("user_id")
+  service_type  NigerianServiceType @map("service_type")
+  provider      ServiceProvider
+  catalog_id    Int?              @map("catalog_id")
+  destination   String            // phone number / meter / smartcard / beneficiary
+  product_code  String?           @map("product_code") // network code, plan code, biller code
+  amount        Decimal           @db.Decimal(12, 2) // face value charged
+  units         String?           // e.g. "1GB", "100 units"
+  external_ref  String?           @map("external_ref") // provider transaction ref
+  status        ServiceOrderStatus @default(PENDING)
+  error         String?
+  metadata      Json?
+  created_at    DateTime          @default(now()) @map("created_at")
+  updated_at    DateTime          @updatedAt @map("updated_at")
+
+  user          User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  logs          NigerianServiceLog[]
+
+  @@index([user_id, status])
+  @@index([service_type, status])
+  @@index([external_ref])
+  @@map("nigerian_service_orders")
+}
+
+model NigerianServiceLog {
+  id         Int      @id @default(autoincrement())
+  order_id   Int      @map("order_id")
+  level      String   @default("info") // info | warn | error
+  message    String
+  created_at DateTime @default(now()) @map("created_at")
+
+  order      NigerianServiceOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id, created_at])
+  @@map("nigerian_service_logs")
 }
