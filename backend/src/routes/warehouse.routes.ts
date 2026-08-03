@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as c from '../controllers/warehouse.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate, requireRoles('VENDOR', 'SUPER_ADMIN'));
+router.post('/warehouses', c.createWH);
+router.get('/warehouses', c.listWH);
+router.put('/stock', c.upsertStock);
+router.get('/stock', c.listStock);
+router.post('/pick-lists', c.createPick);
+router.get('/pick-lists', c.listPicks);
+router.put('/pick-lists/:id', c.advancePick);
+export { router as warehouseRoutes };

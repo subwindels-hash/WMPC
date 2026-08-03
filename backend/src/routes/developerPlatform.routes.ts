@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/developerPlatform.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/api-keys', c.createKey);
+router.get('/api-keys', c.listKeys);
+router.delete('/api-keys/:id', c.revokeKey);
+router.post('/webhooks', c.createHook);
+router.get('/webhooks', c.listHooks);
+export { router as developerPlatformRoutes };

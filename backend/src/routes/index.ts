@@ -46,6 +46,10 @@ import { securityCommRoutes } from './securityComm.routes.js';
 import { aiSOCRoutes } from './aiSOC.routes.js';
 import { seoIntelligenceRoutes } from './seoIntelligence.routes.js';
 import { unifiedProductRoutes } from './unifiedProduct.routes.js';
+import { warehouseRoutes } from './warehouse.routes.js';
+import { b2bRoutes } from './b2b.routes.js';
+import { workflowRoutes } from './workflow.routes.js';
+import { developerPlatformRoutes } from './developerPlatform.routes.js';
 
 export const router = Router();
 
@@ -112,3 +116,8 @@ router.use('/ai-soc', aiSOCRoutes);
 router.use('/seo-intelligence', seoIntelligenceRoutes);
 // Session 14 — Unified Commerce Product Engine
 router.use('/unified-products', unifiedProductRoutes);
+// Session 15 — Enterprise Commerce Intelligence & Ecosystem
+router.use('/fulfillment', warehouseRoutes);
+router.use('/b2b', b2bRoutes);
+router.use('/workflows', workflowRoutes);
+router.use('/developer', developerPlatformRoutes);

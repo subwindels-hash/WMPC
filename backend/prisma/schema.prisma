@@ -3090,3 +3090,181 @@ model CommunityProduct {
   product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
   @@map("community_products")
 }
+
+// ============================================================
+// Session 15: Enterprise Commerce Intelligence & Ecosystem (Steps 130–143)
+// Batch: Warehouse & Fulfillment (132), B2B Marketplace (135),
+// Workflow Automation (139), Developer Platform (141). All additive.
+// ============================================================
+
+// ---- Step 132: Warehouse & Fulfillment Management ----
+
+model Warehouse {
+  id          Int      @id @default(autoincrement())
+  vendor_id   Int      @map("vendor_id")
+  name        String
+  code        String   @unique
+  address     String?
+  region      String?
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  items       WarehouseItem[]
+  pick_lists  PickList[]
+
+  @@index([vendor_id])
+  @@map("warehouses")
+}
+
+model WarehouseItem {
+  id            Int       @id @default(autoincrement())
+  warehouse_id  Int       @map("warehouse_id")
+  product_id    Int       @map("product_id")
+  quantity      Int       @default(0)
+  reserved      Int       @default(0)
+  bin_location  String?   @map("bin_location")
+  batch_code    String?   @map("batch_code")
+  serial_numbers String[] @default([]) @map("serial_numbers")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  warehouse     Warehouse @relation(fields: [warehouse_id], references: [id], onDelete: Cascade)
+
+  @@unique([warehouse_id, product_id])
+  @@index([product_id])
+  @@map("warehouse_items")
+}
+
+model PickList {
+  id           Int      @id @default(autoincrement())
+  warehouse_id Int      @map("warehouse_id")
+  order_id     Int?     @map("order_id")
+  status       String   @default("PENDING") // PENDING | PICKED | PACKED | SHIPPED
+  items        Json     @default("[]") // [{ productId, quantity, binLocation }]
+  assigned_to  Int?     @map("assigned_to")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  warehouse    Warehouse @relation(fields: [warehouse_id], references: [id], onDelete: Cascade)
+
+  @@index([warehouse_id, status])
+  @@map("pick_lists")
+}
+
+// ---- Step 135: B2B Marketplace ----
+
+model B2BAccount {
+  id              Int      @id @default(autoincrement())
+  company_name    String   @map("company_name")
+  reg_number      String?  @unique @map("reg_number")
+  contact_email   String   @map("contact_email")
+  contact_phone   String?  @map("contact_phone")
+  credit_limit    Decimal  @default("0.00") @db.Decimal(12, 2) @map("credit_limit")
+  payment_terms   String   @default("NET_30") @map("payment_terms") // NET_30 | NET_60 | NET_90
+  status          String   @default("PENDING") // PENDING | APPROVED | SUSPENDED
+  owner_id        Int      @map("owner_id")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  purchase_orders PurchaseOrder[]
+
+  @@index([owner_id])
+  @@map("b2b_accounts")
+}
+
+model PurchaseOrder {
+  id            Int      @id @default(autoincrement())
+  po_number     String   @unique @map("po_number")
+  account_id    Int      @map("account_id")
+  vendor_id     Int      @map("vendor_id")
+  status        String   @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | FULFILLED | REJECTED
+  items         Json     @default("[]") // [{ productId, quantity, unitPrice }]
+  total         Decimal  @default("0.00") @db.Decimal(12, 2)
+  notes         String?
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  account       B2BAccount @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
+  @@index([account_id, status])
+  @@index([vendor_id, status])
+  @@map("purchase_orders")
+}
+
+// ---- Step 139: Workflow Automation Platform ----
+
+enum WorkflowTrigger {
+  ORDER_CREATED
+  ORDER_PAID
+  ORDER_DELIVERED
+  PRODUCT_CREATED
+  USER_REGISTERED
+  FRAUD_DETECTED
+  MANUAL
+  SCHEDULED
+}
+
+model Workflow {
+  id          Int              @id @default(autoincrement())
+  name        String
+  trigger     WorkflowTrigger
+  is_active   Boolean          @default(true) @map("is_active")
+  nodes       Json             @default("[]") @map("nodes") // [{ type, config, next }]
+  version     Int              @default(1)
+  created_by  Int?             @map("created_by")
+  created_at  DateTime         @default(now()) @map("created_at")
+  updated_at  DateTime         @updatedAt @map("updated_at")
+
+  runs        WorkflowRun[]
+
+  @@index([trigger, is_active])
+  @@map("workflows")
+}
+
+model WorkflowRun {
+  id          Int      @id @default(autoincrement())
+  workflow_id Int      @map("workflow_id")
+  status      String   @default("PENDING") // PENDING | RUNNING | COMPLETED | FAILED
+  context     Json     @default("{}") @map("context") // entity data passed through the nodes
+  current_node Int     @default(0) @map("current_node")
+  error       String?
+  started_at  DateTime @default(now()) @map("started_at")
+  completed_at DateTime? @map("completed_at")
+
+  workflow    Workflow @relation(fields: [workflow_id], references: [id], onDelete: Cascade)
+
+  @@index([workflow_id, status])
+  @@map("workflow_runs")
+}
+
+// ---- Step 141: Developer Platform (API Keys + Webhooks) ----
+
+model ApiKey {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  name        String
+  key_hash    String   @unique @map("key_hash")
+  key_prefix  String   @map("key_prefix") // first 8 chars for identification
+  scopes      String[] @default([]) // ["products:read", "orders:write", ...]
+  is_active   Boolean  @default(true) @map("is_active")
+  last_used_at DateTime? @map("last_used_at")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([user_id])
+  @@index([key_hash])
+  @@map("api_keys")
+}
+
+model WebhookEndpoint {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  url         String
+  events      String[] @default([]) // ["order.created", "payment.success", ...]
+  secret      String   @unique // for HMAC signature verification
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@map("webhook_endpoints")
+}
