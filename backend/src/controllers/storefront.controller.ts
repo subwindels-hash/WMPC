@@ -38,8 +38,20 @@ export async function getStorefrontFeed(req: Request, res: Response, next: NextF
     if (limit !== undefined && (!Number.isFinite(limit) || limit < 1)) {
       throw createError(400, 'INVALID_INPUT', 'limit must be a positive number');
     }
-    const { items, shuffled } = await storefrontService.getStorefrontFeed({ limit, categoryId, template });
-    successResponse(res, items, 200, { shuffled });
+    // Session 10 — resolve customer location for geo-filtering (best-effort).
+    let customerLocation: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | undefined;
+    const explicitCountry = req.query.countryId ? Number(req.query.countryId) : undefined;
+    if (explicitCountry && Number.isFinite(explicitCountry)) {
+      customerLocation = { countryId: explicitCountry, stateId: req.query.stateId ? Number(req.query.stateId) : undefined, cityId: req.query.cityId ? Number(req.query.cityId) : undefined };
+    } else {
+      try {
+        const { detectCountry } = await import('../services/geoIp.service.js');
+        const geo = await detectCountry(req.ip, req.headers as never);
+        if (geo.countryId) customerLocation = { countryId: geo.countryId };
+      } catch { /* best-effort */ }
+    }
+    const { items, shuffled } = await storefrontService.getStorefrontFeed({ limit, categoryId, template, customerLocation });
+    successResponse(res, items, 200, { shuffled, geoFiltered: Boolean(customerLocation) });
   } catch (error) {
     next(error);
   }

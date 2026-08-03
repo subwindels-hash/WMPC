@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** 🟡 Session 10 in progress — Location Control Module batch 1 (schema + engine + APIs) complete; frontend batch 2 next
+**Current Status:** ✅ Session 10 complete — Vendor Location Control Module (Steps 113–120)
 **Last Updated:** 2026-08-03
 **Today's Focus:** Session 10 — Vendor Location Control Module (Steps 113–120)
-**Last Completed Step:** Batch 1 — location DB (countries/states/cities) + display/shipping locations + vendor defaults + region pricing + pure filtering engine + Geo-IP + geo-filter wired into storefront feed
-**Next Step:** Session 10 batch 2 — frontend (customer location selector, vendor LocationControlPanel wired, admin location manager + analytics)
+**Last Completed Step:** Step 120 — admin location management + customer location selector with Geo-IP + storefront feed geo-filtering
+**Next Step:** Session 11 — Full Platform Integration (Steps 111–112)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -389,7 +389,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 7 | Governance, Content & Scaling (Steps 71–89) | ✅ Complete |
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ✅ Complete |
 | 9 | Creator Economy (Steps 101–110) | ✅ Complete |
-| 10 | Vendor Location Control Module (Steps 113–120) | 🟡 Batch 1 (schema + engine + APIs); frontend batch 2 |
+| 10 | Vendor Location Control Module (Steps 113–120) | ✅ Complete |
 | 11 | Full Platform Integration (Steps 111–112) | ⬜ Not Started |
 | 12 | Production Readiness (Step 125) | ⬜ Not Started |
 | 13–25 | Enterprise Platform Expansion (Steps 126–290) | ⬜ Not Started |
@@ -451,3 +451,7 @@ Digital products are a 1:1 extension of Product (inherits pricing/media/search/o
 ## Session 10 batch 1 — Architecture Decision Log (summary)
 
 Full log in `ARCH_DECISION_LOG.md`. The heart is a **pure filtering engine** (`locationEngine.ts`) implementing the spec's exact visibility matrix (worldwide → include/exclude → unknown-location fallback) with resolution priority (product-level → vendor default → worldwide). Region pricing resolves most-specific-match-wins (city > state > country, ties by recency). The Geo-IP service is a MaxMind-ready abstraction with a header/default fallback in the sandbox. The geo-filter is wired into the storefront feed (filters the candidate pool before the weighted shuffle). 8 new models + 2 enums (103 models / 55 enums), all additive, backward-compatible (products with no location data behave worldwide-by-default). No new runtime deps.
+
+## Session 10 batch 2 — Architecture Decision Log (summary)
+
+Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state→city dropdowns (real hierarchical data from the Session 10 location DB, stored client-side — no IP). Admin `/dashboard/admin/locations` with country enable/disable + analytics (products with display/shipping rules, region pricing entries, vendor defaults count). Storefront feed controller resolves the customer location from Geo-IP headers + passes it to `getStorefrontFeed({ customerLocation })` so the geo-filter applies on the server. The spec's visibility matrix (Session 4 LocationIndicator seam → Session 10 real data) and region pricing are now fully wired end-to-end.

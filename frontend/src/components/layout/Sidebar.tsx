@@ -36,6 +36,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Refunds', href: '/dashboard/admin/refunds', icon: '↩️' },
     { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
     { label: 'NG Services', href: '/dashboard/admin/ng-services', icon: '📲' },
+    { label: 'Locations', href: '/dashboard/admin/locations', icon: '🌍' },
     { label: 'Launch Readiness', href: '/dashboard/admin/launch-readiness', icon: '🚀' },
     { label: 'Users', href: '/dashboard/admin#users', icon: '👥' },
     { label: 'Vendors', href: '/dashboard/admin#vendors', icon: '🏪' },
