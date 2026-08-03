@@ -1,48 +1,88 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** 🟡 In Progress (Session 1)
+**Current Status:** 🟡 In Progress (Session 2 complete, ready for Session 3)
 **Last Updated:** 2026-08-03
-**Today's Focus:** Session 1 — Full-Stack Foundation (Steps 1.0–1.7)
-**Last Completed Step:** Step 1.6
-**Next Step:** Step 1.7 → Dashboards (partially done, needs deployment verification)
+**Today's Focus:** Session 2 — Payments, Escrow & Wallet (Steps 6–10)
+**Last Completed Step:** Step 10 (Fraud Detection Engine)
+**Next Step:** Session 3 — Core Platform Services (Steps 11–25)
 
-## Architecture Decisions (Session 1)
+## Architecture Decisions (Sessions 1–2)
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
 | ORM | Prisma | Best TypeScript DX, auto-generated types, migrations built-in |
-| State Management | Redux Toolkit | Enterprise-grade, devtools, RTK Query ready for later |
-| File Storage | Amazon S3 | Industry standard, widest ecosystem |
+| State Management | Redux Toolkit | Enterprise-grade, devtools, RTK Query ready |
+| File Storage | Amazon S3 | Industry standard |
 | Nigerian Gateway (primary) | Flutterwave | Pan-African reach; Paystack also integrated |
 | DB Column Case | snake_case | PostgreSQL standard, Prisma maps to camelCase in TS |
 | API Route Style | /api/v1/resource-name | kebab-case per spec |
-| TS Interfaces | PascalCase | Standard TypeScript convention |
-| UUID vs Int PKs | Integer autoincrement | Simpler for Session 1; UUID upgrade in Session 7 |
-| Soft Delete | deleted_at TIMESTAMPTZ NULL | Session 7+ |
 | Access Token TTL | 15 minutes | Spec recommendation |
 | Refresh Token TTL | 7 days | Spec recommendation |
-| API Client | Axios | Interceptors for token refresh, retry logic |
-| Password Hashing | bcryptjs (12 rounds) | Industry standard |
-| Rate Limiting | express-rate-limit | Per-endpoint configurable |
+| Escrow auto-release | 7 days after delivery | Per spec workflow |
+| Fraud threshold | 50/100 risk score | Triggers auto-alert |
+| Wallet accounting | Double-entry ledger | Every tx has balance_before + balance_after |
 
 ## Step Progress
 
-| Step | Feature | Status | Notes |
-|------|---------|--------|-------|
-| 1.0 | Initial Infrastructure & Configuration | ✅ Complete | Repo scaffold, docker-compose, .env, linting |
-| 1.1 | Backend Architecture & Core API Structure | ✅ Complete | Express + TS, routes/controllers/services/middleware layers, error handling, health check |
-| 1.2 | Database Setup & Migrations | ✅ Complete | Prisma schema: users, roles, permissions, sessions, password_reset_tokens, login_activity, audit_logs, vendor_profiles |
-| 1.3 | Frontend Architecture & Shared Components | ✅ Complete | Next.js 14 App Router, Tailwind, shared UI (Button, Input, Card, Badge, Loading, Alert), API client with token refresh, Redux store |
-| 1.4 | Authentication: Register, Login, Logout, Password Reset | ✅ Complete | Full backend (JWT + refresh tokens, hashed storage, rate limiting) + full frontend UI (login form, register form with vendor step, forgot/reset password) |
-| 1.5 | User Management | ✅ Complete | Self-service profile, admin user list/detail/status/role management, RBAC enforcement, audit logging |
-| 1.6 | Administrator Management | ✅ Complete | Super Admin creates/manages Admin accounts, platform stats endpoint, role-tier enforcement |
-| 1.7 | Dashboards (User, Admin, Super Admin) | ✅ Complete | Role-based dashboard shells with nav, sidebar, stats; Customer/Vendor/Delivery dashboard; Admin dashboard with user table; Super Admin dashboard with admin management + global settings placeholder |
+### Session 1 — Full-Stack Foundation ✅
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 1.0 | Initial Infrastructure & Configuration | ✅ |
+| 1.1 | Backend Architecture & Core API Structure | ✅ |
+| 1.2 | Database Setup & Migrations | ✅ |
+| 1.3 | Frontend Architecture & Shared Components | ✅ |
+| 1.4 | Authentication: Register, Login, Logout, Password Reset | ✅ |
+| 1.5 | User Management | ✅ |
+| 1.6 | Administrator Management | ✅ |
+| 1.7 | Dashboards (User, Admin, Super Admin) | ✅ |
+
+### Session 2 — Payments, Escrow & Wallet ✅
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 6–7 | Escrow System + Payment Protection | ✅ Complete |
+| | • Escrow ledger (hold/release/refund/freeze) | ✅ |
+| | • Auto-release after delivery confirmation (7 days) | ✅ |
+| | • Admin override (freeze/unfreeze) | ✅ |
+| | • Escrow events audit trail | ✅ |
+| | • Background job: escrowRelease.job.ts | ✅ |
+| 8–9 | Digital Wallet + Double-Entry Ledger | ✅ Complete |
+| | • Wallet CRUD (balance, pending, frozen) | ✅ |
+| | • Fund / Withdraw / Pay-from-wallet | ✅ |
+| | • Double-entry ledger (balance_before → balance_after) | ✅ |
+| | • Transaction categories (deposit, purchase, escrow, commission, etc.) | ✅ |
+| | • Admin: freeze/unfreeze wallet | ✅ |
+| | • Wallet stats endpoint | ✅ |
+| 10 | Fraud Detection Engine | ✅ Complete |
+| | • Real-time fraud scoring (0–100) | ✅ |
+| | • Multi-account detection (same device/IP) | ✅ |
+| | • Account age + velocity checks | ✅ |
+| | • Gift card abuse detection (rule seeded) | ✅ |
+| | • Fake vendor detection (rule seeded) | ✅ |
+| | • Admin review queue (approve/reject/escalate) | ✅ |
+| | • Auto-suspend + freeze wallet on confirmed fraud | ✅ |
+| | • Background job: fraudScan.job.ts | ✅ |
+| | • Device fingerprint tracking | ✅ |
+
+### Frontend Extensions (Session 2)
+
+| Component | Status |
+|-----------|--------|
+| Wallet page (balance + transactions + fund) | ✅ |
+| WalletBalance widget | ✅ |
+| WalletFund form | ✅ |
+| EscrowLedger admin view (stats + table + actions) | ✅ |
+| FraudReviewQueue admin view (stats + alerts + resolve) | ✅ |
+| OrderList component | ✅ |
+| Checkout page (payment method selection) | ✅ |
+| Admin dashboard tabs (Overview / Escrow / Fraud) | ✅ |
+| Sidebar: Wallet + Orders links for Customer/Vendor | ✅ |
 
 ## Future Sessions
 
 | Session | Scope | Status |
 |---------|-------|--------|
-| 2 | Payments, Escrow & Wallet (Steps 6–10) | ⬜ Not Started |
 | 3 | Core Platform Services (Steps 11–25) | ⬜ Not Started |
 | 4 | Marketplace Frontend (Steps 26–35) | ⬜ Not Started |
 | 5 | Specialized User Interfaces (Steps 36–51) | ⬜ Not Started |
@@ -53,6 +93,4 @@
 | 10 | Vendor Location Control Module (Steps 113–120) | ⬜ Not Started |
 | 11 | Full Platform Integration (Steps 111–112) | ⬜ Not Started |
 | 12 | Production Readiness (Step 125) | ⬜ Not Started |
-| 13 | Enterprise AI, Security & Communication (Steps 126–128) | ⬜ Not Started |
-| 14 | Unified Commerce Product Engine (Step 129) | ⬜ Not Started |
-| 15–25 | Enterprise Platform Expansion (Steps 130–290) | ⬜ Not Started |
+| 13–25 | Enterprise Platform Expansion (Steps 126–290) | ⬜ Not Started |

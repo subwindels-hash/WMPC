@@ -9,6 +9,10 @@ import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
 import api from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/constants';
+import EscrowLedger from '@/components/escrow/EscrowLedger';
+import FraudReviewQueue from '@/components/fraud/FraudReviewQueue';
+
+type Tab = 'overview' | 'escrow' | 'fraud';
 
 interface PlatformStats {
   totalUsers: number;
@@ -29,6 +33,7 @@ interface UserRow {
 }
 
 export default function AdminDashboard() {
+  const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,78 +56,93 @@ export default function AdminDashboard() {
     fetchData();
   }, []);
 
+  const tabs: { key: Tab; label: string; icon: string }[] = [
+    { key: 'overview', label: 'Overview', icon: '📊' },
+    { key: 'escrow', label: 'Escrow', icon: '🔒' },
+    { key: 'fraud', label: 'Fraud', icon: '🛡️' },
+  ];
+
   return (
     <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
       <DashboardLayout>
         <div className="space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-            <p className="mt-1 text-gray-500">Platform overview and user management.</p>
+            <p className="mt-1 text-gray-500">Platform overview, escrow management & fraud monitoring.</p>
           </div>
 
-          {isLoading ? (
-            <Loading text="Loading dashboard..." />
-          ) : (
-            <>
-              {/* Stats Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[
-                  { label: 'Total Users', value: stats?.totalUsers || 0, icon: '👥', color: 'bg-blue-50' },
-                  { label: 'Customers', value: stats?.totalCustomers || 0, icon: '🛒', color: 'bg-green-50' },
-                  { label: 'Vendors', value: stats?.totalVendors || 0, icon: '🏪', color: 'bg-purple-50' },
-                  { label: 'Admins', value: stats?.totalAdmins || 0, icon: '👤', color: 'bg-yellow-50' },
-                  { label: 'Active', value: stats?.activeUsers || 0, icon: '✅', color: 'bg-emerald-50' },
-                  { label: 'Suspended', value: stats?.suspendedUsers || 0, icon: '⚠️', color: 'bg-red-50' },
-                ].map((stat) => (
-                  <div key={stat.label} className={`${stat.color} rounded-xl p-4`}>
-                    <span className="text-2xl">{stat.icon}</span>
-                    <p className="mt-2 text-2xl font-bold text-gray-900">{stat.value}</p>
-                    <p className="text-sm text-gray-500">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
+          {/* Tabs */}
+          <div className="flex gap-2 border-b border-gray-200 pb-0">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                  activeTab === tab.key
+                    ? 'border-primary-600 text-primary-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {tab.icon} {tab.label}
+              </button>
+            ))}
+          </div>
 
-              {/* Recent Users Table */}
-              <Card title="Recent Users" subtitle="Latest user registrations">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-gray-200">
-                        <th className="text-left py-3 px-2 font-medium text-gray-500">Name</th>
-                        <th className="text-left py-3 px-2 font-medium text-gray-500">Email</th>
-                        <th className="text-left py-3 px-2 font-medium text-gray-500">Role</th>
-                        <th className="text-left py-3 px-2 font-medium text-gray-500">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {users.map((u) => (
-                        <tr key={u.id} className="border-b border-gray-100 hover:bg-gray-50">
-                          <td className="py-3 px-2 font-medium">
-                            {u.firstName} {u.lastName}
-                          </td>
-                          <td className="py-3 px-2 text-gray-500">{u.email}</td>
-                          <td className="py-3 px-2">
-                            <Badge>{ROLE_LABELS[u.roleName] || u.roleName}</Badge>
-                          </td>
-                          <td className="py-3 px-2">
-                            <Badge
-                              variant={
-                                u.accountStatus === 'ACTIVE' ? 'success' :
-                                u.accountStatus === 'SUSPENDED' ? 'danger' :
-                                'warning'
-                              }
-                            >
-                              {u.accountStatus}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+          {/* Tab Content */}
+          {activeTab === 'overview' && (
+            isLoading ? <Loading text="Loading dashboard..." /> : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[
+                    { label: 'Total Users', value: stats?.totalUsers || 0, icon: '👥', color: 'bg-blue-50' },
+                    { label: 'Customers', value: stats?.totalCustomers || 0, icon: '🛒', color: 'bg-green-50' },
+                    { label: 'Vendors', value: stats?.totalVendors || 0, icon: '🏪', color: 'bg-purple-50' },
+                    { label: 'Admins', value: stats?.totalAdmins || 0, icon: '👤', color: 'bg-yellow-50' },
+                    { label: 'Active', value: stats?.activeUsers || 0, icon: '✅', color: 'bg-emerald-50' },
+                    { label: 'Suspended', value: stats?.suspendedUsers || 0, icon: '⚠️', color: 'bg-red-50' },
+                  ].map((stat) => (
+                    <div key={stat.label} className={`${stat.color} rounded-xl p-4`}>
+                      <span className="text-2xl">{stat.icon}</span>
+                      <p className="mt-2 text-2xl font-bold text-gray-900">{stat.value}</p>
+                      <p className="text-sm text-gray-500">{stat.label}</p>
+                    </div>
+                  ))}
                 </div>
-              </Card>
-            </>
+
+                <Card title="Recent Users" subtitle="Latest user registrations">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-200">
+                          <th className="text-left py-3 px-2 font-medium text-gray-500">Name</th>
+                          <th className="text-left py-3 px-2 font-medium text-gray-500">Email</th>
+                          <th className="text-left py-3 px-2 font-medium text-gray-500">Role</th>
+                          <th className="text-left py-3 px-2 font-medium text-gray-500">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {users.map((u) => (
+                          <tr key={u.id} className="border-b border-gray-100 hover:bg-gray-50">
+                            <td className="py-3 px-2 font-medium">{u.firstName} {u.lastName}</td>
+                            <td className="py-3 px-2 text-gray-500">{u.email}</td>
+                            <td className="py-3 px-2"><Badge>{ROLE_LABELS[u.roleName] || u.roleName}</Badge></td>
+                            <td className="py-3 px-2">
+                              <Badge variant={u.accountStatus === 'ACTIVE' ? 'success' : u.accountStatus === 'SUSPENDED' ? 'danger' : 'warning'}>
+                                {u.accountStatus}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </>
+            )
           )}
+
+          {activeTab === 'escrow' && <EscrowLedger />}
+          {activeTab === 'fraud' && <FraudReviewQueue />}
         </div>
       </DashboardLayout>
     </ProtectedRoute>

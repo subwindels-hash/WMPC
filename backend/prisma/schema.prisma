@@ -1,6 +1,7 @@
 // ============================================================
 // WINDELS MarketPlace Community — Prisma Schema
 // Session 1: Core auth, users, roles, sessions
+// Session 2: Orders, Escrow, Wallet, Fraud Detection
 // ============================================================
 
 generator client {
@@ -40,6 +41,83 @@ enum TokenType {
   REFRESH
   PASSWORD_RESET
   EMAIL_VERIFICATION
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  WALLET
+  PAYSTACK
+  FLUTTERWAVE
+  STRIPE
+  PAYPAL
+  GIFT_CARD
+}
+
+enum EscrowStatus {
+  HELD
+  PARTIALLY_RELEASED
+  RELEASED
+  REFUNDED
+  FROZEN
+  DISPUTED
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum WalletTransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+enum WalletTransactionCategory {
+  DEPOSIT
+  WITHDRAWAL
+  PURCHASE
+  SALE
+  REFUND
+  ESCROW_HOLD
+  ESCROW_RELEASE
+  COMMISSION
+  AFFILIATE_PAYOUT
+  SHOW_LOVE
+  GIFT_CARD_REDEMPTION
+  ADJUSTMENT
+}
+
+enum FraudAlertStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  INVESTIGATING
+  ESCALATED
+  RESOLVED
+}
+
+enum FraudAlertType {
+  MULTI_ACCOUNT
+  SUSPICIOUS_TRANSACTION
+  FAKE_VENDOR
+  GIFT_CARD_ABUSE
+  VELOCITY_ATTACK
+  UNUSUAL_PATTERN
+  HIGH_RISK_IP
+  CHARGEBACK_FRAUD
 }
 
 // ---- Roles & Permissions ----
@@ -92,6 +170,10 @@ model User {
   refresh_tokens      RefreshToken[]
   password_resets     PasswordResetToken[]
   login_activities    LoginActivity[]
+  orders              Order[]
+  wallet              Wallet?
+  fraud_alerts_target FraudAlert[]    @relation("FraudTarget")
+  fraud_alerts_flagged FraudAlert[]   @relation("FraudFlaggedBy")
 
   @@index([email])
   @@index([role_id])
@@ -190,4 +272,234 @@ model AuditLog {
   @@index([entity_type, entity_id])
   @@index([created_at])
   @@map("audit_logs")
+}
+
+// ============================================================
+// Session 2: Orders, Escrow, Wallet, Fraud Detection
+// ============================================================
+
+// ---- Orders ----
+
+model Order {
+  id              Int          @id @default(autoincrement())
+  order_number    String       @unique @map("order_number") // Human-readable: WMPC-20260803-0001
+  customer_id     Int          @map("customer_id")
+  vendor_id       Int          @map("vendor_id")
+  status          OrderStatus  @default(PENDING)
+  subtotal        Decimal      @db.Decimal(12, 2) @map("subtotal") // Sum of item prices
+  total_amount    Decimal      @db.Decimal(12, 2) @map("total_amount") // After shipping, tax, discounts
+  shipping_fee    Decimal      @default("0.00") @db.Decimal(12, 2) @map("shipping_fee")
+  tax_amount      Decimal      @default("0.00") @db.Decimal(12, 2) @map("tax_amount")
+  discount_amount Decimal      @default("0.00") @db.Decimal(12, 2) @map("discount_amount")
+  currency        String       @default("NGN") @db.Char(3)
+  payment_method  PaymentMethod @map("payment_method")
+  payment_reference String?    @map("payment_reference") // External gateway ref
+  shipping_address Json?       @map("shipping_address")
+  notes           String?
+  created_at      DateTime     @default(now()) @map("created_at")
+  updated_at      DateTime     @updatedAt @map("updated_at")
+  paid_at         DateTime?    @map("paid_at")
+  delivered_at    DateTime?    @map("delivered_at")
+  cancelled_at    DateTime?    @map("cancelled_at")
+
+  // Relations
+  customer        User         @relation(fields: [customer_id], references: [id])
+  vendor          User         @relation(fields: [vendor_id], references: [id])
+  items           OrderItem[]
+  escrow          EscrowLedger?
+  status_history  OrderStatusHistory[]
+
+  @@index([customer_id])
+  @@index([vendor_id])
+  @@index([status])
+  @@index([created_at])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            Int     @id @default(autoincrement())
+  order_id      Int     @map("order_id")
+  product_id    Int     @map("product_id") // FK to products (Session 3+)
+  product_name  String  @map("product_name") // Snapshot at order time
+  quantity      Int
+  unit_price    Decimal @db.Decimal(12, 2) @map("unit_price")
+  total_price   Decimal @db.Decimal(12, 2) @map("total_price") // quantity * unit_price
+  notes         String?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  order         Order   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([product_id])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id          Int      @id @default(autoincrement())
+  order_id    Int      @map("order_id")
+  status      OrderStatus
+  changed_by  Int      @map("changed_by") // user_id who changed it
+  note        String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  order       Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@map("order_status_history")
+}
+
+// ---- Escrow ----
+
+model EscrowLedger {
+  id              Int          @id @default(autoincrement())
+  order_id        Int          @unique @map("order_id")
+  amount_held     Decimal      @db.Decimal(12, 2) @map("amount_held")
+  amount_released Decimal      @default("0.00") @db.Decimal(12, 2) @map("amount_released")
+  amount_refunded Decimal      @default("0.00") @db.Decimal(12, 2) @map("amount_refunded")
+  status          EscrowStatus @default(HELD)
+  hold_reason     String?      @map("hold_reason")
+  release_reason  String?      @map("release_reason")
+  auto_release_at DateTime?    @map("auto_release_at") // Scheduled auto-release after delivery confirmation
+  released_at     DateTime?    @map("released_at")
+  frozen_at       DateTime?    @map("frozen_at")
+  frozen_by       Int?         @map("frozen_by") // admin who froze
+  created_at      DateTime     @default(now()) @map("created_at")
+  updated_at      DateTime     @updatedAt @map("updated_at")
+
+  order           Order        @relation(fields: [order_id], references: [id])
+  events          EscrowEvent[]
+
+  @@index([order_id])
+  @@index([status])
+  @@index([auto_release_at])
+  @@map("escrow_ledger")
+}
+
+model EscrowEvent {
+  id            Int          @id @default(autoincrement())
+  escrow_id     Int          @map("escrow_id")
+  event_type    String       // "hold", "partial_release", "release", "refund", "freeze", "unfreeze", "dispute"
+  amount        Decimal?     @db.Decimal(12, 2)
+  performed_by  Int          @map("performed_by")
+  note          String?
+  metadata      Json?
+  created_at    DateTime     @default(now()) @map("created_at")
+
+  escrow        EscrowLedger @relation(fields: [escrow_id], references: [id], onDelete: Cascade)
+
+  @@index([escrow_id])
+  @@index([created_at])
+  @@map("escrow_events")
+}
+
+// ---- Wallet ----
+
+model Wallet {
+  id              Int      @id @default(autoincrement())
+  user_id         Int      @unique @map("user_id")
+  balance         Decimal  @default("0.00") @db.Decimal(12, 2) @map("balance")
+  pending_balance Decimal  @default("0.00") @db.Decimal(12, 2) @map("pending_balance") // In escrow
+  frozen_balance  Decimal  @default("0.00") @db.Decimal(12, 2) @map("frozen_balance") // Admin freeze
+  currency        String   @default("NGN") @db.Char(3)
+  is_frozen       Boolean  @default(false) @map("is_frozen")
+  frozen_reason   String?  @map("frozen_reason")
+  frozen_by       Int?     @map("frozen_by")
+  frozen_at       DateTime? @map("frozen_at")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  transactions    WalletLedger[]
+
+  @@index([user_id])
+  @@map("wallets")
+}
+
+model WalletLedger {
+  id              Int                      @id @default(autoincrement())
+  wallet_id       Int                      @map("wallet_id")
+  type            WalletTransactionType    // CREDIT or DEBIT
+  category        WalletTransactionCategory
+  amount          Decimal                  @db.Decimal(12, 2) @map("amount")
+  balance_before  Decimal                  @db.Decimal(12, 2) @map("balance_before")
+  balance_after   Decimal                  @db.Decimal(12, 2) @map("balance_after")
+  status          WalletTransactionStatus  @default(COMPLETED)
+  reference       String?                  @unique @map("reference") // External reference / correlation ID
+  description     String?
+  metadata        Json?                    // order_id, escrow_id, payment_gateway, etc.
+  related_user_id Int?                     @map("related_user_id") // Counterparty
+  related_entity  String?                  @map("related_entity") // "order", "escrow", "withdrawal"
+  related_entity_id Int?                   @map("related_entity_id")
+  reversed_by     Int?                     @map("reversed_by") // ID of reversing transaction
+  created_at      DateTime                 @default(now()) @map("created_at")
+
+  wallet          Wallet                   @relation(fields: [wallet_id], references: [id], onDelete: Cascade)
+
+  @@index([wallet_id])
+  @@index([type])
+  @@index([category])
+  @@index([status])
+  @@index([created_at])
+  @@index([reference])
+  @@map("wallet_ledger")
+}
+
+// ---- Fraud Detection ----
+
+model FraudAlert {
+  id              Int              @id @default(autoincrement())
+  alert_type      FraudAlertType   @map("alert_type")
+  severity        Int              @default(50) // 0-100 risk score
+  status          FraudAlertStatus @default(PENDING_REVIEW)
+  target_user_id  Int              @map("target_user_id") // The flagged user
+  flagged_by      Int?             @map("flagged_by") // Admin or system (null = auto-detected)
+  title           String
+  description     String
+  evidence        Json?            // IPs, devices, transaction patterns, etc.
+  risk_factors    Json?            // What contributed to the risk score
+  resolved_by     Int?             @map("resolved_by")
+  resolution_note String?          @map("resolution_note")
+  resolved_at     DateTime?        @map("resolved_at")
+  created_at      DateTime         @default(now()) @map("created_at")
+  updated_at      DateTime         @updatedAt @map("updated_at")
+
+  target_user     User             @relation("FraudTarget", fields: [target_user_id], references: [id])
+  flagged_by_user User?            @relation("FraudFlaggedBy", fields: [flagged_by], references: [id])
+
+  @@index([target_user_id])
+  @@index([status])
+  @@index([alert_type])
+  @@index([severity])
+  @@index([created_at])
+  @@map("fraud_alerts")
+}
+
+model FraudRule {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  rule_type   FraudAlertType @map("rule_type")
+  is_active   Boolean  @default(true) @map("is_active")
+  threshold   Int      @default(70) // Risk score threshold to trigger alert
+  config      Json?    // Rule-specific configuration
+  description String?
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@map("fraud_rules")
+}
+
+model DeviceFingerprint {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  fingerprint String   @map("fingerprint") // Browser/device hash
+  ip_address  String?  @map("ip_address")
+  user_agent  String?  @map("user_agent")
+  country     String?  @db.Char(2)
+  first_seen  DateTime @default(now()) @map("first_seen")
+  last_seen   DateTime @default(now()) @map("last_seen")
+
+  @@index([user_id])
+  @@index([fingerprint])
+  @@index([ip_address])
+  @@map("device_fingerprints")
 }
