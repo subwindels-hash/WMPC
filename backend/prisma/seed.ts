@@ -509,6 +509,20 @@ async function main() {
   }
   console.log(`  → Location DB: ${countries.length} countries, ${ngStates.length} NG states, ${ngCities.length} NG cities`);
 
+  // ---- Session 12: Location Control feature flags (spec §9 migration) ----
+  const locationFlags = [
+    { key: 'location_control_v1', label: 'Vendor Location Control', description: 'Enable the vendor location control panel + location DB', enabled: true, rolloutPercentage: 100 },
+    { key: 'geo_filtering_v1', label: 'Geo-Filtering', description: 'Apply geo-filtering to storefront feed + search + recommendations', enabled: true, rolloutPercentage: 100 },
+    { key: 'geo_ip_detection_v1', label: 'Geo-IP Detection', description: 'Auto-detect customer country via Geo-IP', enabled: true, rolloutPercentage: 100 },
+    { key: 'region_pricing_v1', label: 'Region-Based Pricing', description: 'Resolve most-specific region price at checkout/display', enabled: true, rolloutPercentage: 100 },
+  ];
+  for (const f of locationFlags) {
+    const existing = await prisma.featureFlag.findUnique({ where: { key: f.key } });
+    if (existing) continue;
+    await prisma.featureFlag.create({ data: { key: f.key, label: f.label, description: f.description, enabled: f.enabled, rollout_percentage: f.rolloutPercentage } } as never);
+  }
+  console.log('  → Location feature flags: 4 (all enabled, 100% rollout)');
+
   console.log('✅ Session 3 seed complete!');
   console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');
 }
