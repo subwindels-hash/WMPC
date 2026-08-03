@@ -51,6 +51,7 @@ import { b2bRoutes } from './b2b.routes.js';
 import { workflowRoutes } from './workflow.routes.js';
 import { developerPlatformRoutes } from './developerPlatform.routes.js';
 import { enterprisePlatformRoutes } from './enterprisePlatform.routes.js';
+import { ecosystemRoutes } from './ecosystem.routes.js';
 
 export const router = Router();
 
@@ -124,3 +125,5 @@ router.use('/workflows', workflowRoutes);
 router.use('/developer', developerPlatformRoutes);
 // Session 16 — Enterprise Platform Services
 router.use('/enterprise', enterprisePlatformRoutes);
+// Session 17 — Ecosystem & Extensibility
+router.use('/ecosystem', ecosystemRoutes);
