@@ -1,0 +1,212 @@
+import { PrismaClient, CommissionScope, CommissionStatus } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+import { ensureWallet } from './wallet.service.js';
+import { notify } from './notification.service.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ---- Step 22 — Multi-vendor commission engine ----
+// Rules: GLOBAL (fallback) → CATEGORY → VENDOR (highest priority wins).
+// Real-time calculation at checkout; CommissionRecord per order;
+// settlement on escrow release (PENDING → PAID) with wallet credit.
+
+export interface CommissionResult {
+  rate: number;
+  amount: number;
+  ruleId: number | null;
+  scope: CommissionScope | null;
+}
+
+// ---- Rule resolution ----
+
+export async function resolveCommissionRate(input: { vendorId: number; categoryId?: number | null; orderAmount: number }): Promise<CommissionResult> {
+  const [globalRules, categoryRules, vendorRules] = await Promise.all([
+    prisma.commissionRule.findMany({ where: { scope: 'GLOBAL', is_active: true }, orderBy: { priority: 'asc' } }),
+    input.categoryId
+      ? prisma.commissionRule.findMany({ where: { scope: 'CATEGORY', category_id: input.categoryId, is_active: true }, orderBy: { priority: 'asc' } })
+      : [],
+    prisma.commissionRule.findMany({ where: { scope: 'VENDOR', vendor_id: input.vendorId, is_active: true }, orderBy: { priority: 'asc' } }),
+  ]);
+
+  // Specificity: vendor beats category beats global; within scope lowest priority number wins
+  const rule = vendorRules[0] ?? categoryRules[0] ?? globalRules[0] ?? null;
+  const rate = rule ? Number(rule.rate) : 5; // default 5% platform commission
+  const amount = Math.round(rate * input.orderAmount) / 100;
+
+  return {
+    rate,
+    amount,
+    ruleId: rule?.id ?? null,
+    scope: rule?.scope ?? null,
+  };
+}
+
+// ---- Record at checkout ----
+
+export async function recordCommission(input: { orderId: number; vendorId: number; orderAmount: number; categoryId?: number | null }) {
+  const result = await resolveCommissionRate({
+    vendorId: input.vendorId,
+    categoryId: input.categoryId,
+    orderAmount: input.orderAmount,
+  });
+
+  return prisma.commissionRecord.create({
+    data: {
+      order_id: input.orderId,
+      vendor_id: input.vendorId,
+      rule_id: result.ruleId,
+      order_amount: input.orderAmount,
+      commission_rate: result.rate,
+      commission_amount: result.amount,
+      status: 'PENDING',
+    },
+  });
+}
+
+// ---- Settlement (called when escrow releases a vendor payment) ----
+
+export async function settleCommissionForOrder(orderId: number) {
+  const records = await prisma.commissionRecord.findMany({ where: { order_id: orderId, status: 'PENDING' } });
+  const settled: number[] = [];
+
+  for (const record of records) {
+    await prisma.$transaction(async (tx) => {
+      const wallet = await ensureWallet(record.vendor_id);
+      await tx.wallet.update({
+        where: { id: wallet.id },
+        data: { balance: { decrement: record.commission_amount } },
+      });
+      await tx.walletLedger.create({
+        data: {
+          wallet_id: wallet.id,
+          type: 'DEBIT',
+          category: 'COMMISSION',
+          amount: record.commission_amount,
+          balance_before: wallet.balance,
+          balance_after: Number(wallet.balance) - Number(record.commission_amount),
+          reference: `COMM-${record.id}-${Date.now()}`,
+          description: `Platform commission on order #${orderId} (${record.commission_rate}%)`,
+          related_entity: 'order',
+          related_entity_id: orderId,
+          status: 'COMPLETED',
+        },
+      });
+      await tx.commissionRecord.update({
+        where: { id: record.id },
+        data: { status: 'PAID', paid_at: new Date() },
+      });
+    });
+    settled.push(record.id);
+  }
+
+  return { settled };
+}
+
+// ---- Queries ----
+
+export async function vendorCommissionSummary(vendorId: number) {
+  const [records, pendingAgg, paidAgg] = await Promise.all([
+    prisma.commissionRecord.findMany({
+      where: { vendor_id: vendorId },
+      include: { order: { select: { order_number: true, created_at: true } } },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    }),
+    prisma.commissionRecord.aggregate({
+      where: { vendor_id: vendorId, status: 'PENDING' },
+      _sum: { commission_amount: true },
+      _count: true,
+    }),
+    prisma.commissionRecord.aggregate({
+      where: { vendor_id: vendorId, status: 'PAID' },
+      _sum: { commission_amount: true },
+      _count: true,
+    }),
+  ]);
+
+  return {
+    records,
+    totals: {
+      pending: pendingAgg._sum.commission_amount ?? 0,
+      pendingCount: pendingAgg._count,
+      paid: paidAgg._sum.commission_amount ?? 0,
+      paidCount: paidAgg._count,
+    },
+  };
+}
+
+export async function adminListCommissions(query: { page?: number; limit?: number; status?: CommissionStatus; vendorId?: number }) {
+  const { page, limit, skip } = getPagination(query);
+  const where: Record<string, unknown> = {};
+  if (query.status) where.status = query.status;
+  if (query.vendorId) where.vendor_id = query.vendorId;
+
+  const [items, total] = await Promise.all([
+    prisma.commissionRecord.findMany({
+      where,
+      include: {
+        vendor: { select: { id: true, email: true, vendor_profile: { select: { business_name: true } } } },
+        order: { select: { order_number: true } },
+      },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.commissionRecord.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+// ---- Rules (admin CRUD) ----
+
+export async function createRule(input: {
+  name: string;
+  scope: CommissionScope;
+  categoryId?: number;
+  vendorId?: number;
+  rate: number;
+  priority?: number;
+}) {
+  if (input.rate < 0 || input.rate > 100) throw createError(400, 'INVALID_RATE', 'Rate must be between 0 and 100');
+  if (input.scope === 'CATEGORY' && !input.categoryId) throw createError(400, 'CATEGORY_REQUIRED', 'Category rules need a categoryId');
+  if (input.scope === 'VENDOR' && !input.vendorId) throw createError(400, 'VENDOR_REQUIRED', 'Vendor rules need a vendorId');
+  return prisma.commissionRule.create({
+    data: {
+      name: input.name,
+      scope: input.scope,
+      category_id: input.categoryId,
+      vendor_id: input.vendorId,
+      rate: input.rate,
+      priority: input.priority ?? 10,
+    },
+  });
+}
+
+export async function updateRule(ruleId: number, data: { name?: string; rate?: number; isActive?: boolean; priority?: number }) {
+  return prisma.commissionRule.update({
+    where: { id: ruleId },
+    data: {
+      ...(data.name ? { name: data.name } : {}),
+      ...(data.rate !== undefined ? { rate: data.rate } : {}),
+      ...(data.isActive !== undefined ? { is_active: data.isActive } : {}),
+      ...(data.priority !== undefined ? { priority: data.priority } : {}),
+    },
+  });
+}
+
+export async function listRules() {
+  const rules = await prisma.commissionRule.findMany({
+    orderBy: [{ scope: 'asc' }, { priority: 'asc' }],
+  });
+  // Attach vendor business names for VENDOR-scope rules (no FK relation on the rule)
+  const vendorIds = [...new Set(rules.map((r) => r.vendor_id).filter((v): v is number => v != null))];
+  const vendors = vendorIds.length
+    ? await prisma.user.findMany({
+        where: { id: { in: vendorIds } },
+        select: { id: true, vendor_profile: { select: { business_name: true } } },
+      })
+    : [];
+  const vendorMap = new Map(vendors.map((v) => [v.id, v.vendor_profile?.business_name ?? null]));
+  return rules.map((r) => ({ ...r, vendorName: r.vendor_id ? vendorMap.get(r.vendor_id) ?? null : null }));
+}

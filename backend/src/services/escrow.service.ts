@@ -73,7 +73,7 @@ export async function releaseEscrow(
     throw createError(400, 'INVALID_ESCROW_STATUS', `Cannot release escrow in ${escrow.status} status`);
   }
 
-  const amountToRelease = escrow.amount_held - escrow.amount_released;
+  const amountToRelease = Number(escrow.amount_held) - Number(escrow.amount_released);
 
   const updated = await prisma.escrowLedger.update({
     where: { id: escrowId },
@@ -100,7 +100,7 @@ export async function releaseEscrow(
 
   if (vendorWallet) {
     const balanceBefore = vendorWallet.balance;
-    const balanceAfter = balanceBefore + amountToRelease;
+    const balanceAfter = Number(balanceBefore) + amountToRelease;
 
     await prisma.wallet.update({
       where: { id: vendorWallet.id },
@@ -133,7 +133,7 @@ export async function releaseEscrow(
         await prisma.wallet.update({
           where: { id: customerWallet.id },
           data: {
-            pending_balance: Math.max(0, customerWallet.pending_balance - amountToRelease),
+            pending_balance: Math.max(0, Number(customerWallet.pending_balance) - amountToRelease),
           },
         });
       }
@@ -150,6 +150,14 @@ export async function releaseEscrow(
       metadata: { orderId: escrow.order_id, amount: amountToRelease.toString() },
     },
   });
+
+  // Step 22 — settle platform commission (PENDING → PAID, vendor wallet debit)
+  try {
+    const { settleCommissionForOrder } = await import('./commission.service.js');
+    await settleCommissionForOrder(escrow.order_id);
+  } catch (error) {
+    console.error('[commission] settlement failed on escrow release:', error);
+  }
 
   return updated;
 }
@@ -174,7 +182,7 @@ export async function refundEscrow(
     throw createError(400, 'INVALID_ESCROW_STATUS', `Cannot refund escrow in ${escrow.status} status`);
   }
 
-  const amountToRefund = escrow.amount_held - escrow.amount_released;
+  const amountToRefund = Number(escrow.amount_held) - Number(escrow.amount_released);
 
   const updated = await prisma.escrowLedger.update({
     where: { id: escrowId },
@@ -201,13 +209,13 @@ export async function refundEscrow(
 
   if (customerWallet) {
     const balanceBefore = customerWallet.balance;
-    const balanceAfter = balanceBefore + amountToRefund;
+    const balanceAfter = Number(balanceBefore) + amountToRefund;
 
     await prisma.wallet.update({
       where: { id: customerWallet.id },
       data: {
         balance: balanceAfter,
-        pending_balance: Math.max(0, customerWallet.pending_balance - amountToRefund),
+        pending_balance: Math.max(0, Number(customerWallet.pending_balance) - amountToRefund),
       },
     });
 

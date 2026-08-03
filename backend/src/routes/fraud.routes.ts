@@ -29,4 +29,26 @@ router.post(
   fraudController.scoreFraud
 );
 
+// Step 23 — fraud monitoring dashboard API
+router.get(
+  '/dashboard/trend',
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  fraudController.getFraudTrend
+);
+router.get(
+  '/dashboard/breakdown',
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  fraudController.getFraudBreakdown
+);
+router.get(
+  '/dashboard/at-risk',
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  fraudController.getAtRiskUsers
+);
+router.put(
+  '/rules/:id',
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  fraudController.updateFraudRule
+);
+
 export { router as fraudRoutes };

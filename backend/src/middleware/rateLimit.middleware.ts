@@ -18,7 +18,9 @@ export const rateLimiter = rateLimit({
   },
 });
 
-// Stricter rate limiter for auth endpoints
+// Stricter rate limiter for auth endpoints.
+// Step 24 hardening: keyed by email+IP so a single account can't be
+// brute-forced from one source (lockout after 20 attempts / 15 min).
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20, // 20 auth attempts per 15 min
@@ -30,6 +32,11 @@ export const authRateLimiter = rateLimit({
       code: 'AUTH_RATE_LIMIT',
       message: 'Too many authentication attempts, please try again later',
     },
+  },
+  keyGenerator: (req) => {
+    const body = (req.body ?? {}) as { email?: string };
+    const email = body.email ? String(body.email).toLowerCase().trim() : '';
+    return `${req.ip || 'unknown'}|${email}`;
   },
 });
 

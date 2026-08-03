@@ -1,0 +1,87 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '@/store';
+import { fetchPlans, fetchMySubscription, subscribeToPlan, cancelSubscription } from '@/store/session3Slices';
+import Button from '@/components/ui/Button';
+import { formatNaira, formatDate } from '@/lib/constants';
+
+export default function SubscriptionPlans() {
+  const dispatch = useDispatch();
+  const { plans, mine, loading, error } = useSelector((state: RootState) => state.subscriptions);
+
+  useEffect(() => {
+    dispatch(fetchPlans() as never);
+    dispatch(fetchMySubscription() as never);
+  }, [dispatch]);
+
+  if (loading && plans.length === 0) return <div className="text-center py-16 text-gray-500">Loading plans…</div>;
+
+  return (
+    <div className="space-y-8">
+      {/* Active subscription */}
+      {mine && (
+        <div className="bg-gradient-to-r from-primary-600 to-primary-800 text-white rounded-2xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold">{mine.plan?.name}</h2>
+              <p className="text-sm opacity-90">
+                {mine.status} · renews {mine.cancel_at_period_end ? 'never (ends ' : 'on '}
+                {formatDate(mine.current_period_end)})
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="secondary" className="bg-white/10 border-white/30 text-white hover:bg-white/20" onClick={() => dispatch(cancelSubscription() as never)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+          {mine.invoices && mine.invoices.length > 0 && (
+            <div className="mt-4 bg-white/10 rounded-xl p-4">
+              <h4 className="text-sm font-semibold mb-2">Recent invoices</h4>
+              <div className="space-y-1 text-sm">
+                {mine.invoices.slice(0, 5).map((inv) => (
+                  <div key={inv.id} className="flex justify-between opacity-90">
+                    <span>{formatDate(inv.period_start)} → {formatDate(inv.period_end)}</span>
+                    <span>{formatNaira(Number(inv.amount))} · {inv.status}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {error && <div className="text-sm text-rose-600 bg-rose-50 rounded-lg p-3">{error}</div>}
+
+      {/* Plans */}
+      <div className="grid md:grid-cols-3 gap-4">
+        {plans.map((plan) => (
+          <div key={plan.id} className="bg-white rounded-2xl border border-gray-200 p-6 flex flex-col">
+            <h3 className="text-lg font-bold text-gray-900">{plan.name}</h3>
+            <p className="text-sm text-gray-500 mt-1">{plan.description}</p>
+            <div className="mt-4 text-3xl font-bold text-primary-700">
+              {formatNaira(Number(plan.price))}
+              <span className="text-sm font-normal text-gray-500"> / {plan.billing_cycle.toLowerCase()}</span>
+            </div>
+            <ul className="mt-4 space-y-2 text-sm text-gray-600 flex-1">
+              {(plan.features?.features ?? []).map((feature) => (
+                <li key={feature} className="flex items-start gap-2">
+                  <span className="text-green-600">✓</span> {feature}
+                </li>
+              ))}
+            </ul>
+            <Button
+              className="mt-6"
+              disabled={mine?.plan_id === plan.id}
+              onClick={() => dispatch(subscribeToPlan(plan.id) as never)}
+            >
+              {mine?.plan_id === plan.id ? 'Current plan' : Number(plan.price) === 0 ? 'Start free' : `Subscribe · ${formatNaira(Number(plan.price))}`}
+            </Button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -8,6 +8,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Template design tokens (CSS vars defined in globals.css)
+        border: 'rgb(var(--border) / <alpha-value>)',
+        background: 'rgb(var(--background) / <alpha-value>)',
+        foreground: 'rgb(var(--foreground) / <alpha-value>)',
         // WMPC brand colors
         primary: {
           50: '#f0f5ff',

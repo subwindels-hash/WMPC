@@ -1,0 +1,33 @@
+export interface ProductCategory {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface ProductVendor {
+  id: number;
+  first_name?: string;
+  last_name?: string;
+  vendor_profile?: { business_name: string; is_verified?: boolean; logo_url?: string | null };
+}
+
+export interface Product {
+  id: number;
+  vendor_id: number;
+  category_id?: number | null;
+  name: string;
+  slug: string;
+  description?: string | null;
+  price: string;
+  currency: string;
+  status: string;
+  stock: number;
+  images?: { images?: string[] } | null;
+  tags: string[];
+  average_rating: string;
+  rating_count: number;
+  sales_count: number;
+  category?: ProductCategory | null;
+  vendor?: ProductVendor;
+  created_at: string;
+}

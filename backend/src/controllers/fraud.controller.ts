@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import * as fraudService from '../services/fraud.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -60,6 +61,52 @@ export async function scoreFraud(req: Request, res: Response, next: NextFunction
       amount,
     });
     successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ============================================================
+// Step 23 — Fraud monitoring dashboard API
+// ============================================================
+
+export async function getFraudTrend(req: Request, res: Response, next: NextFunction) {
+  try {
+    const days = z.coerce.number().int().min(1).max(90).default(14).parse(req.query.days);
+    const result = await fraudService.getFraudTrend(days);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getFraudBreakdown(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await fraudService.getFraudBreakdown();
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAtRiskUsers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const limit = z.coerce.number().int().min(1).max(100).default(10).parse(req.query.limit);
+    const result = await fraudService.getAtRiskUsers(limit);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateFraudRule(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({
+      isActive: z.boolean().optional(),
+      threshold: z.number().int().min(0).max(100).optional(),
+    }).parse(req.body);
+    const rule = await fraudService.updateFraudRule(Number(req.params.id), data);
+    successResponse(res, rule);
   } catch (error) {
     next(error);
   }

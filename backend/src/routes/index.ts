@@ -6,6 +6,21 @@ import { orderRoutes } from './order.routes.js';
 import { escrowRoutes } from './escrow.routes.js';
 import { walletRoutes } from './wallet.routes.js';
 import { fraudRoutes } from './fraud.routes.js';
+import { productRoutes } from './product.routes.js';
+import { subscriptionRoutes } from './subscription.routes.js';
+import { reviewRoutes } from './review.routes.js';
+import { wishlistRoutes } from './wishlist.routes.js';
+import { affiliateRoutes } from './affiliate.routes.js';
+import { eventRoutes } from './event.routes.js';
+import { notificationRoutes } from './notification.routes.js';
+import { analyticsRoutes } from './analytics.routes.js';
+import { paymentRoutes } from './payment.routes.js';
+import { chatRoutes } from './chat.routes.js';
+import { livestreamRoutes } from './livestream.routes.js';
+import { shipmentRoutes } from './shipment.routes.js';
+import { commissionRoutes } from './commission.routes.js';
+import { securityRoutes } from './security.routes.js';
+import { searchRoutes } from './search.routes.js';
 
 export const router = Router();
 
@@ -17,3 +32,20 @@ router.use('/orders', orderRoutes);
 router.use('/escrow', escrowRoutes);
 router.use('/wallet', walletRoutes);
 router.use('/fraud', fraudRoutes);
+
+// Session 3 routes
+router.use('/products', productRoutes);
+router.use('/subscriptions', subscriptionRoutes);
+router.use('/reviews', reviewRoutes);
+router.use('/wishlist', wishlistRoutes);
+router.use('/affiliate', affiliateRoutes);
+router.use('/events', eventRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/analytics', analyticsRoutes);
+router.use('/payments', paymentRoutes);
+router.use('/chat', chatRoutes);
+router.use('/livestreams', livestreamRoutes);
+router.use('/shipments', shipmentRoutes);
+router.use('/commissions', commissionRoutes);
+router.use('/security', securityRoutes);
+router.use('/search', searchRoutes);

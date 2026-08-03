@@ -1,0 +1,130 @@
+import { PrismaClient, NotificationType, NotificationChannel } from '@prisma/client';
+import { getNotificationQueue, NotificationJobPayload } from '../queue/queue.js';
+import { createError } from '../middleware/errorHandler.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ---- Enqueue multi-channel notification (fire-and-forget via BullMQ) ----
+
+export async function notify(
+  userId: number,
+  input: {
+    type: NotificationType;
+    title: string;
+    body?: string;
+    data?: Record<string, unknown>;
+    channels?: NotificationChannel[];
+  }
+): Promise<void> {
+  const payload: NotificationJobPayload = {
+    userId,
+    type: input.type,
+    title: input.title,
+    body: input.body,
+    data: input.data,
+    channels: input.channels,
+  };
+  await getNotificationQueue().add(`notify-${userId}-${Date.now()}`, payload);
+}
+
+// ---- In-app notification center ----
+
+export async function getMyNotifications(userId: number, query: { page?: number; limit?: number; unreadOnly?: boolean }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = {
+    user_id: userId,
+    ...(query.unreadOnly ? { read_at: null } : {}),
+  };
+
+  const [items, total, unread] = await Promise.all([
+    prisma.notification.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.notification.count({ where }),
+    prisma.notification.count({ where: { user_id: userId, read_at: null } }),
+  ]);
+
+  return {
+    items,
+    unread,
+    meta: paginationMeta(page, limit, total),
+  };
+}
+
+export async function markNotificationRead(userId: number, notificationId: number) {
+  const notification = await prisma.notification.findFirst({
+    where: { id: notificationId, user_id: userId },
+  });
+  if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
+  if (!notification.read_at) {
+    await prisma.notification.update({
+      where: { id: notificationId },
+      data: { read_at: new Date() },
+    });
+  }
+  return prisma.notification.findUniqueOrThrow({ where: { id: notificationId } });
+}
+
+export async function markAllNotificationsRead(userId: number) {
+  const result = await prisma.notification.updateMany({
+    where: { user_id: userId, read_at: null },
+    data: { read_at: new Date() },
+  });
+  return { updated: result.count };
+}
+
+export async function deleteNotification(userId: number, notificationId: number) {
+  const notification = await prisma.notification.findFirst({
+    where: { id: notificationId, user_id: userId },
+  });
+  if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
+  await prisma.notification.delete({ where: { id: notificationId } });
+  return { deleted: true };
+}
+
+// ---- Notification preferences ----
+
+export async function getMyPreferences(userId: number) {
+  const prefs = await prisma.notificationPreference.findMany({ where: { user_id: userId } });
+  const channels: NotificationChannel[] = ['IN_APP', 'EMAIL', 'SMS'];
+  // Ensure a row exists per channel so the UI has a complete shape
+  for (const channel of channels) {
+    if (!prefs.some((p) => p.channel === channel)) {
+      await prisma.notificationPreference.upsert({
+        where: { user_id_channel: { user_id: userId, channel } },
+        update: {},
+        create: { user_id: userId, channel },
+      });
+    }
+  }
+  return prisma.notificationPreference.findMany({ where: { user_id: userId } });
+}
+
+export async function updateMyPreference(userId: number, channel: NotificationChannel, data: {
+  inAppEnabled?: boolean;
+  emailEnabled?: boolean;
+  smsEnabled?: boolean;
+}) {
+  if (!['IN_APP', 'EMAIL', 'SMS'].includes(channel)) {
+    throw createError(400, 'INVALID_CHANNEL', 'Channel must be IN_APP, EMAIL or SMS');
+  }
+  return prisma.notificationPreference.upsert({
+    where: { user_id_channel: { user_id: userId, channel } },
+    update: {
+      ...(data.inAppEnabled !== undefined ? { in_app_enabled: data.inAppEnabled } : {}),
+      ...(data.emailEnabled !== undefined ? { email_enabled: data.emailEnabled } : {}),
+      ...(data.smsEnabled !== undefined ? { sms_enabled: data.smsEnabled } : {}),
+    },
+    create: {
+      user_id: userId,
+      channel,
+      in_app_enabled: data.inAppEnabled ?? true,
+      email_enabled: data.emailEnabled ?? true,
+      sms_enabled: data.smsEnabled ?? false,
+    },
+  });
+}

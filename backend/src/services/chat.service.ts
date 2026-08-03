@@ -1,0 +1,242 @@
+import { PrismaClient, ChatMessageType, ModerationStatus } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ---- Step 19 — Real-time chat ----
+// Conversations (direct/group/support), participants with unread counters,
+// messages with read receipts, typing indicators (via Socket.io), file
+// sharing (multer uploads), and moderation flags.
+
+// ---- Conversations ----
+
+export async function createDirectConversation(userId: number, otherUserId: number) {
+  if (userId === otherUserId) throw createError(400, 'INVALID_PARTICIPANT', 'Cannot chat with yourself');
+  const other = await prisma.user.findUnique({ where: { id: otherUserId } });
+  if (!other) throw createError(404, 'USER_NOT_FOUND', 'User not found');
+
+  // Reuse an existing direct conversation between the pair
+  const existing = await prisma.conversation.findFirst({
+    where: {
+      type: 'DIRECT',
+      participants: { every: { user_id: { in: [userId, otherUserId] } } },
+    },
+    include: { participants: true },
+  });
+  if (existing && existing.participants.length === 2) return getConversationForUser(existing.id, userId);
+
+  const conversation = await prisma.conversation.create({
+    data: {
+      type: 'DIRECT',
+      participants: {
+        create: [{ user_id: userId }, { user_id: otherUserId }],
+      },
+    },
+  });
+  return getConversationForUser(conversation.id, userId);
+}
+
+export async function createSupportConversation(userId: number, title?: string) {
+  const conversation = await prisma.conversation.create({
+    data: {
+      type: 'SUPPORT',
+      title: title ?? 'Support request',
+      participants: { create: { user_id: userId } },
+    },
+  });
+  return getConversationForUser(conversation.id, userId);
+}
+
+export async function addParticipant(conversationId: number, adminId: number, newUserId: number) {
+  const conv = await prisma.conversation.findUnique({ where: { id: conversationId }, include: { participants: true } });
+  if (!conv) throw createError(404, 'NOT_FOUND', 'Conversation not found');
+  const isAdmin = await prisma.user.findFirst({ where: { id: adminId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } });
+  if (!isAdmin && !conv.participants.some((p) => p.user_id === adminId)) {
+    throw createError(403, 'FORBIDDEN', 'Not a participant');
+  }
+  return prisma.conversationParticipant.upsert({
+    where: { conversation_id_user_id: { conversation_id: conversationId, user_id: newUserId } },
+    update: {},
+    create: { conversation_id: conversationId, user_id: newUserId },
+  });
+}
+
+// ---- Messages ----
+
+export async function sendMessage(input: {
+  conversationId: number;
+  senderId: number;
+  type?: ChatMessageType;
+  body?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
+  attachmentSize?: number;
+}) {
+  const participant = await prisma.conversationParticipant.findUnique({
+    where: { conversation_id_user_id: { conversation_id: input.conversationId, user_id: input.senderId } },
+  });
+  if (!participant) throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
+
+  if (!input.body && !input.attachmentUrl) {
+    throw createError(400, 'EMPTY_MESSAGE', 'Message body or attachment is required');
+  }
+
+  const message = await prisma.chatMessage.create({
+    data: {
+      conversation_id: input.conversationId,
+      sender_id: input.senderId,
+      type: input.type ?? 'TEXT',
+      body: input.body,
+      attachment_url: input.attachmentUrl,
+      attachment_name: input.attachmentName,
+      attachment_size: input.attachmentSize,
+      moderation_status: 'CLEAN',
+    },
+    include: { sender: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
+  });
+
+  // Increment unread for all other participants
+  await prisma.conversationParticipant.updateMany({
+    where: { conversation_id: input.conversationId, user_id: { not: input.senderId } },
+    data: { unread_count: { increment: 1 } },
+  });
+
+  await prisma.conversation.update({
+    where: { id: input.conversationId },
+    data: { updated_at: new Date() },
+  });
+
+  return message;
+}
+
+export async function listMessages(conversationId: number, userId: number, query: { page?: number; limit?: number }) {
+  const participant = await prisma.conversationParticipant.findUnique({
+    where: { conversation_id_user_id: { conversation_id: conversationId, user_id: userId } },
+  });
+  if (!participant) throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
+
+  const { page, limit, skip } = getPagination(query);
+  const where = { conversation_id: conversationId, is_deleted: false };
+  const [items, total] = await Promise.all([
+    prisma.chatMessage.findMany({
+      where,
+      include: { sender: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.chatMessage.count({ where }),
+  ]);
+
+  return { items: items.reverse(), meta: paginationMeta(page, limit, total) };
+}
+
+export async function markConversationRead(conversationId: number, userId: number) {
+  const participant = await prisma.conversationParticipant.findUnique({
+    where: { conversation_id_user_id: { conversation_id: conversationId, user_id: userId } },
+  });
+  if (!participant) throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
+
+  await prisma.conversationParticipant.update({
+    where: { conversation_id_user_id: { conversation_id: conversationId, user_id: userId } },
+    data: { last_read_at: new Date(), unread_count: 0 },
+  });
+  return { readAt: new Date().toISOString() };
+}
+
+export async function getConversationForUser(conversationId: number, userId: number) {
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    include: {
+      participants: {
+        include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true, vendor_profile: { select: { business_name: true } } } } },
+      },
+      messages: { orderBy: { created_at: 'desc' }, take: 50 },
+    },
+  });
+  if (!conversation) throw createError(404, 'NOT_FOUND', 'Conversation not found');
+  if (!conversation.participants.some((p) => p.user_id === userId)) {
+    throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
+  }
+  return conversation;
+}
+
+export async function listMyConversations(userId: number, query: { page?: number; limit?: number }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = { participants: { some: { user_id: userId } } };
+  const [items, total] = await Promise.all([
+    prisma.conversation.findMany({
+      where,
+      include: {
+        participants: {
+          include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true, vendor_profile: { select: { business_name: true } } } } },
+        },
+        messages: { orderBy: { created_at: 'desc' }, take: 1 },
+      },
+      orderBy: { updated_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.conversation.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+// ---- Moderation (admin) ----
+
+export async function flagMessage(messageId: number, flaggerId: number, reason?: string) {
+  const message = await prisma.chatMessage.findUnique({ where: { id: messageId } });
+  if (!message) throw createError(404, 'NOT_FOUND', 'Message not found');
+  const updated = await prisma.chatMessage.update({
+    where: { id: messageId },
+    data: { moderation_status: 'FLAGGED', flagged_by: flaggerId },
+  });
+  await prisma.auditLog.create({
+    data: {
+      user_id: flaggerId,
+      action_type: 'chat_message_flagged',
+      entity_type: 'chat_message',
+      entity_id: messageId,
+      metadata: { reason },
+    },
+  });
+  return updated;
+}
+
+export async function hideMessage(messageId: number, moderatorId: number) {
+  const message = await prisma.chatMessage.findUnique({ where: { id: messageId } });
+  if (!message) throw createError(404, 'NOT_FOUND', 'Message not found');
+  await prisma.chatMessage.update({
+    where: { id: messageId },
+    data: { moderation_status: 'HIDDEN' },
+  });
+  await prisma.auditLog.create({
+    data: {
+      user_id: moderatorId,
+      action_type: 'chat_message_hidden',
+      entity_type: 'chat_message',
+      entity_id: messageId,
+    },
+  });
+  return { hidden: true };
+}
+
+export async function adminListFlagged(query: { page?: number; limit?: number; status?: ModerationStatus }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = { moderation_status: query.status ?? 'FLAGGED' as ModerationStatus };
+  const [items, total] = await Promise.all([
+    prisma.chatMessage.findMany({
+      where,
+      include: {
+        conversation: { select: { id: true, type: true } },
+        sender: { select: { id: true, email: true, first_name: true, last_name: true } },
+      },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.chatMessage.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}

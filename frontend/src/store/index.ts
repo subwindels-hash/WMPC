@@ -3,6 +3,21 @@ import authReducer from './authSlice';
 import userReducer from './userSlice';
 import walletReducer from './walletSlice';
 import orderReducer from './orderSlice';
+import {
+  productReducer,
+  wishlistReducer,
+  subscriptionReducer,
+  affiliateReducer,
+  eventReducer,
+  notificationReducer,
+  chatReducer,
+  livestreamReducer,
+  shipmentReducer,
+  commissionReducer,
+  searchReducer,
+  reviewReducer,
+  analyticsReducer,
+} from './session3Slices';
 
 export const store = configureStore({
   reducer: {
@@ -10,6 +25,19 @@ export const store = configureStore({
     user: userReducer,
     wallet: walletReducer,
     orders: orderReducer,
+    products: productReducer,
+    wishlist: wishlistReducer,
+    subscriptions: subscriptionReducer,
+    affiliate: affiliateReducer,
+    events: eventReducer,
+    notifications: notificationReducer,
+    chat: chatReducer,
+    live: livestreamReducer,
+    shipments: shipmentReducer,
+    commission: commissionReducer,
+    search: searchReducer,
+    reviews: reviewReducer,
+    analytics: analyticsReducer,
   },
   devTools: process.env.NODE_ENV !== 'production',
 });

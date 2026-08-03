@@ -38,3 +38,9 @@ backend/prisma/*.db
 # Misc
 *.log
 npm-debug.log*
+
+# TS build info
+*.tsbuildinfo
+
+# Uploads
+backend/uploads/

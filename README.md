@@ -55,8 +55,20 @@ SHOP/
 ## Session Progress
 
 - ✅ **Session 1** — Full-Stack Foundation (Steps 1.0–1.7)
-- ⬜ **Session 2** — Payments, Escrow & Wallet
-- ⬜ **Sessions 3–25** — See `SESSION_TRACKER.md`
+- ✅ **Session 2** — Payments, Escrow & Wallet (Steps 6–10)
+- ✅ **Session 3** — Core Platform Services (Steps 11–25): subscriptions, reviews, wishlist, affiliate, events/ticketing, notifications (BullMQ), vendor analytics, 5 payment gateways, real-time chat (Socket.io), live streaming, logistics, commission engine, fraud dashboard API, 2FA security, search + AI voice/image search
+- ⬜ **Sessions 4–25** — See `SESSION_TRACKER.md`
+
+## Session 3 Demo Logins
+
+| Role | Email | Password |
+|------|-------|----------|
+| Vendor | vendor@windels.com | Vendor@2024 |
+| Food vendor | foodvendor@windels.com | Vendor@2024 |
+| Customer | customer@windels.com | Customer@2024 |
+| Delivery | delivery@windels.com | Delivery@2024 |
+
+> Seed includes 5 products, 3 subscription plans, an affiliate program, a demo event with tickets, 3 commission rules, and notification preferences. Requires Postgres + Redis (`docker compose up -d`) and `npm run db:seed`.
 
 ## Documentation
 

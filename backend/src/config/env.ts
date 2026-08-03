@@ -15,6 +15,33 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().email().optional(),
+
+  // Session 3 — Payment gateways (all optional; sandbox keys in dev)
+  PAYSTACK_SECRET_KEY: z.string().optional(),
+  FLUTTERWAVE_SECRET_KEY: z.string().optional(),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  PAYPAL_CLIENT_ID: z.string().optional(),
+  PAYPAL_CLIENT_SECRET: z.string().optional(),
+  PAYPAL_MODE: z.enum(['sandbox', 'live']).default('sandbox'),
+  BLOCKONOMICS_API_KEY: z.string().optional(),
+  BLOCKONOMICS_XPUB: z.string().optional(),
+
+  // Session 3 — SMS provider (abstraction; any HTTP provider)
+  SMS_API_URL: z.string().optional(),
+  SMS_API_KEY: z.string().optional(),
+  SMS_SENDER: z.string().default('WMPC'),
+
+  // Session 3 — Local file uploads (dev storage; S3/R2 adapter in prod)
+  FILE_STORAGE_DIR: z.string().default('./uploads'),
+  PUBLIC_BASE_URL: z.string().default('http://localhost:5000'),
+
+  // Session 3 — Live streaming placeholder (dev); real HLS/RTMP URL in prod
+  STREAM_PLACEHOLDER_URL: z.string().optional(),
+
+  // Session 3 — AI voice search (server-side STT provider, e.g. Whisper)
+  AI_STT_API_URL: z.string().optional(),
+  AI_STT_API_KEY: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

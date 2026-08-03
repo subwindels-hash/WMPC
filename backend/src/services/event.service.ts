@@ -1,0 +1,403 @@
+import { PrismaClient, EventStatus, TicketStatus } from '@prisma/client';
+import crypto from 'crypto';
+import { createError } from '../middleware/errorHandler.js';
+import { generateQrDataUrl, buildTicketPayload } from '../utils/qr.js';
+import { ensureWallet } from './wallet.service.js';
+import { notify } from './notification.service.js';
+import { getEventQueue } from '../queue/queue.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ---- Step 15 — Event management & ticketing ----
+// Events → ticket types (price/capacity) → TicketPurchase (QR code per ticket)
+// → check-in by code → waitlist for sold-out events.
+
+// ---- Events (vendor side) ----
+
+export interface CreateEventInput {
+  vendorId: number;
+  title: string;
+  description?: string;
+  locationName?: string;
+  venueAddress?: string;
+  city?: string;
+  startTime: Date;
+  endTime: Date;
+  capacity?: number;
+  isVirtual?: boolean;
+  streamingUrl?: string;
+  coverImageUrl?: string;
+  isFeatured?: boolean;
+}
+
+function slugify(name: string): string {
+  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80);
+}
+
+async function uniqueSlug(title: string): Promise<string> {
+  const base = slugify(title) || 'event';
+  let slug = base;
+  let i = 1;
+  while (await prisma.event.findUnique({ where: { slug } })) {
+    slug = `${base}-${i++}`;
+  }
+  return slug;
+}
+
+export async function createEvent(input: CreateEventInput) {
+  const vendor = await prisma.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } });
+  if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create events');
+  if (input.endTime <= input.startTime) {
+    throw createError(400, 'INVALID_TIME', 'End time must be after start time');
+  }
+
+  const event = await prisma.event.create({
+    data: {
+      vendor_id: input.vendorId,
+      title: input.title,
+      slug: await uniqueSlug(input.title),
+      description: input.description,
+      location_name: input.locationName,
+      venue_address: input.venueAddress,
+      city: input.city,
+      start_time: input.startTime,
+      end_time: input.endTime,
+      capacity: input.capacity,
+      is_virtual: input.isVirtual ?? false,
+      streaming_url: input.streamingUrl,
+      cover_image_url: input.coverImageUrl,
+      is_featured: input.isFeatured ?? false,
+      status: 'DRAFT',
+    },
+  });
+
+  return event;
+}
+
+export async function updateEvent(eventId: number, vendorId: number, data: Partial<CreateEventInput> & { status?: EventStatus }) {
+  const event = await prisma.event.findUnique({ where: { id: eventId } });
+  if (!event) throw createError(404, 'NOT_FOUND', 'Event not found');
+  if (event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
+
+  return prisma.event.update({
+    where: { id: eventId },
+    data: {
+      ...(data.title ? { title: data.title } : {}),
+      ...(data.description !== undefined ? { description: data.description } : {}),
+      ...(data.locationName !== undefined ? { location_name: data.locationName } : {}),
+      ...(data.venueAddress !== undefined ? { venue_address: data.venueAddress } : {}),
+      ...(data.city !== undefined ? { city: data.city } : {}),
+      ...(data.startTime ? { start_time: data.startTime } : {}),
+      ...(data.endTime ? { end_time: data.endTime } : {}),
+      ...(data.capacity !== undefined ? { capacity: data.capacity } : {}),
+      ...(data.isVirtual !== undefined ? { is_virtual: data.isVirtual } : {}),
+      ...(data.streamingUrl !== undefined ? { streaming_url: data.streamingUrl } : {}),
+      ...(data.coverImageUrl !== undefined ? { cover_image_url: data.coverImageUrl } : {}),
+      ...(data.isFeatured !== undefined ? { is_featured: data.isFeatured } : {}),
+      ...(data.status !== undefined ? { status: data.status } : {}),
+    },
+  });
+}
+
+export async function publishEvent(eventId: number, vendorId: number) {
+  const event = await updateEvent(eventId, vendorId, { status: 'PUBLISHED' });
+  // Schedule reminders 24h and 2h before start
+  const delay24h = event.start_time.getTime() - Date.now() - 24 * 60 * 60 * 1000;
+  const delay2h = event.start_time.getTime() - Date.now() - 2 * 60 * 60 * 1000;
+  if (delay24h > 0) await getEventQueue().add(`remind-${event.id}-24h`, { eventId: event.id, hoursBefore: 24 }, { delay: delay24h });
+  if (delay2h > 0) await getEventQueue().add(`remind-${event.id}-2h`, { eventId: event.id, hoursBefore: 2 }, { delay: delay2h });
+  return event;
+}
+
+// ---- Ticket types ----
+
+export async function createTicketType(eventId: number, vendorId: number, input: {
+  name: string;
+  description?: string;
+  price: number;
+  quantityTotal: number;
+  salesStart?: Date;
+  salesEnd?: Date;
+}) {
+  const event = await prisma.event.findUnique({ where: { id: eventId } });
+  if (!event) throw createError(404, 'NOT_FOUND', 'Event not found');
+  if (event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
+
+  return prisma.eventTicket.create({
+    data: {
+      event_id: eventId,
+      name: input.name,
+      description: input.description,
+      price: input.price,
+      quantity_total: input.quantityTotal,
+      sales_start: input.salesStart,
+      sales_end: input.salesEnd,
+    },
+  });
+}
+
+export async function updateTicketType(ticketId: number, vendorId: number, data: { name?: string; price?: number; quantityTotal?: number }) {
+  const ticket = await prisma.eventTicket.findUnique({ where: { id: ticketId }, include: { event: true } });
+  if (!ticket) throw createError(404, 'NOT_FOUND', 'Ticket type not found');
+  if (ticket.event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
+  return prisma.eventTicket.update({
+    where: { id: ticketId },
+    data: {
+      ...(data.name ? { name: data.name } : {}),
+      ...(data.price !== undefined ? { price: data.price } : {}),
+      ...(data.quantityTotal !== undefined ? { quantity_total: data.quantityTotal } : {}),
+    },
+  });
+}
+
+// ---- Purchase ----
+
+export async function purchaseTickets(userId: number, eventId: number, ticketId: number, quantity: number) {
+  if (quantity < 1 || quantity > 10) {
+    throw createError(400, 'INVALID_QUANTITY', 'Quantity must be between 1 and 10');
+  }
+
+  const event = await prisma.event.findFirst({
+    where: { id: eventId, status: { in: ['PUBLISHED', 'LIVE'] } },
+  });
+  if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
+
+  const ticket = await prisma.eventTicket.findUnique({ where: { id: ticketId } });
+  if (!ticket || ticket.event_id !== eventId) throw createError(404, 'TICKET_NOT_FOUND', 'Ticket type not found');
+
+  const now = new Date();
+  if (ticket.sales_start && now < ticket.sales_start) throw createError(400, 'SALES_NOT_OPEN', 'Ticket sales have not opened');
+  if (ticket.sales_end && now > ticket.sales_end) throw createError(400, 'SALES_CLOSED', 'Ticket sales have closed');
+  if (event.capacity) {
+    const sold = await prisma.ticketPurchase.aggregate({
+      where: { event_id: eventId, status: { in: ['PAID', 'CHECKED_IN'] } },
+      _sum: { quantity: true },
+    });
+    const soldCount = Number(sold._sum.quantity ?? 0);
+    if (soldCount + quantity > event.capacity) {
+      throw createError(400, 'EVENT_SOLD_OUT', 'This event does not have enough remaining capacity');
+    }
+  }
+
+  const remaining = ticket.quantity_total - ticket.quantity_sold;
+  if (quantity > remaining) {
+    throw createError(400, 'TICKETS_SOLD_OUT', `Only ${remaining} ticket(s) of this type remain`);
+  }
+
+  const total = Number(ticket.price) * quantity;
+
+  // Charge the wallet (tickets settle immediately to the vendor wallet, not escrow)
+  const wallet = await ensureWallet(userId);
+  if (wallet.is_frozen) throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
+  const available = Number(wallet.balance) - Number(wallet.frozen_balance);
+  if (total > available) {
+    throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${available}`);
+  }
+
+  const vendorWallet = await ensureWallet(event.vendor_id);
+
+  const purchasedTickets = await prisma.$transaction(async (tx) => {
+    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { decrement: total } } });
+    await tx.walletLedger.create({
+      data: {
+        wallet_id: wallet.id,
+        type: 'DEBIT',
+        category: 'PURCHASE',
+        amount: total,
+        balance_before: wallet.balance,
+        balance_after: Number(wallet.balance) - total,
+        reference: `TIX-${eventId}-${ticketId}-${Date.now()}`,
+        description: `Tickets: ${ticket.name} × ${quantity} (${event.title})`,
+        related_user_id: event.vendor_id,
+        related_entity: 'event',
+        related_entity_id: eventId,
+        status: 'COMPLETED',
+      },
+    });
+
+    await tx.wallet.update({ where: { id: vendorWallet.id }, data: { balance: { increment: total } } });
+    await tx.walletLedger.create({
+      data: {
+        wallet_id: vendorWallet.id,
+        type: 'CREDIT',
+        category: 'SALE',
+        amount: total,
+        balance_before: vendorWallet.balance,
+        balance_after: Number(vendorWallet.balance) + total,
+        reference: `TIX-SALE-${eventId}-${Date.now()}`,
+        description: `Ticket sale: ${ticket.name} × ${quantity} (${event.title})`,
+        related_user_id: userId,
+        related_entity: 'event',
+        related_entity_id: eventId,
+        status: 'COMPLETED',
+      },
+    });
+
+    await tx.eventTicket.update({
+      where: { id: ticketId },
+      data: { quantity_sold: { increment: quantity } },
+    });
+
+    // One TicketPurchase row per attendee (each carries its own QR)
+    const purchases = [];
+    for (let i = 0; i < quantity; i++) {
+      const code = `WMPC-${eventId}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
+      const qr = await generateQrDataUrl(buildTicketPayload(code, eventId));
+      purchases.push(
+        await tx.ticketPurchase.create({
+          data: {
+            event_id: eventId,
+            ticket_id: ticketId,
+            user_id: userId,
+            quantity: 1,
+            unit_price: ticket.price,
+            total_amount: ticket.price,
+            status: 'PAID',
+            ticket_code: code,
+            qr_code: qr,
+          },
+        })
+      );
+    }
+    return purchases;
+  });
+
+  await notify(userId, {
+    type: 'EVENT',
+    title: 'Tickets confirmed 🎟️',
+    body: `${quantity} × ${ticket.name} for ${event.title} — ${event.start_time.toLocaleString()}`,
+    data: { eventId, count: quantity },
+    channels: ['IN_APP', 'EMAIL'],
+  });
+
+  return { purchases: purchasedTickets, event, ticket };
+}
+
+// ---- My tickets & check-in ----
+
+export async function myTickets(userId: number, query: { page?: number; limit?: number }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = { user_id: userId };
+  const [items, total] = await Promise.all([
+    prisma.ticketPurchase.findMany({
+      where,
+      include: { event: true, ticket: { select: { id: true, name: true } } },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.ticketPurchase.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+export async function checkIn(ticketCode: string, checkerId: number) {
+  const purchase = await prisma.ticketPurchase.findUnique({
+    where: { ticket_code: ticketCode },
+    include: { event: true },
+  });
+  if (!purchase) throw createError(404, 'TICKET_NOT_FOUND', 'Invalid ticket code');
+  if (purchase.status === 'CHECKED_IN') throw createError(409, 'ALREADY_CHECKED_IN', 'This ticket was already checked in');
+  if (purchase.status !== 'PAID') throw createError(400, 'TICKET_NOT_VALID', `Ticket status is ${purchase.status}`);
+
+  const updated = await prisma.ticketPurchase.update({
+    where: { id: purchase.id },
+    data: { status: 'CHECKED_IN', checked_in_at: new Date(), check_in_by: checkerId },
+  });
+
+  await prisma.auditLog.create({
+    data: {
+      user_id: checkerId,
+      action_type: 'event_check_in',
+      entity_type: 'ticket_purchase',
+      entity_id: purchase.id,
+      metadata: { event_id: purchase.event_id, ticket_code: ticketCode },
+    },
+  });
+
+  return updated;
+}
+
+// ---- Waitlist ----
+
+export async function joinWaitlist(userId: number, eventId: number) {
+  const event = await prisma.event.findUnique({ where: { id: eventId } });
+  if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
+
+  const existing = await prisma.eventWaitlist.findUnique({
+    where: { event_id_user_id: { event_id: eventId, user_id: userId } },
+  });
+  if (existing) throw createError(409, 'ALREADY_ON_WAITLIST', 'You are already on the waitlist');
+
+  return prisma.eventWaitlist.create({ data: { event_id: eventId, user_id: userId } });
+}
+
+export async function leaveWaitlist(userId: number, eventId: number) {
+  await prisma.eventWaitlist.deleteMany({ where: { event_id: eventId, user_id: userId } });
+  return { removed: true };
+}
+
+// ---- Public list/detail ----
+
+export async function listEvents(query: { page?: number; limit?: number; featuredOnly?: boolean; upcoming?: boolean; city?: string }) {
+  const { page, limit, skip } = getPagination(query);
+  const where: Record<string, unknown> = { status: 'PUBLISHED' };
+  if (query.featuredOnly) where.is_featured = true;
+  if (query.upcoming) where.start_time = { gte: new Date() };
+  if (query.city) where.city = query.city;
+
+  const [items, total] = await Promise.all([
+    prisma.event.findMany({
+      where,
+      include: {
+        vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } },
+        tickets: true,
+        _count: { select: { purchases: true } },
+      },
+      orderBy: [{ is_featured: 'desc' }, { start_time: 'asc' }],
+      skip,
+      take: limit,
+    }),
+    prisma.event.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+export async function getEvent(eventId: number) {
+  const event = await prisma.event.findFirst({
+    where: { id: eventId },
+    include: {
+      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+      tickets: true,
+    },
+  });
+  if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  return event;
+}
+
+export async function vendorEvents(vendorId: number) {
+  return prisma.event.findMany({
+    where: { vendor_id: vendorId },
+    include: { tickets: true, _count: { select: { purchases: true } } },
+    orderBy: { created_at: 'desc' },
+  });
+}
+
+// ---- Admin ----
+
+export async function adminListEvents(query: { page?: number; limit?: number; status?: EventStatus }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = query.status ? { status: query.status } : {};
+  const [items, total] = await Promise.all([
+    prisma.event.findMany({
+      where,
+      include: { vendor: { select: { id: true, email: true, vendor_profile: { select: { business_name: true } } } }, _count: { select: { purchases: true } } },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.event.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}

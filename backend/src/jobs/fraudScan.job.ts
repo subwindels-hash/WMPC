@@ -18,6 +18,7 @@ export async function runFraudScanJob() {
     const multiDeviceUsers = await prisma.deviceFingerprint.groupBy({
       by: ['user_id'],
       having: { user_id: { _count: { gt: 3 } } },
+      orderBy: { user_id: 'desc' },
       take: 100,
     });
 

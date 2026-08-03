@@ -6,6 +6,8 @@ import { logout } from '@/store/authSlice';
 import { ROLE_LABELS, APP_NAME } from '@/lib/constants';
 import { useRouter } from 'next/navigation';
 import { getAccessToken } from '@/lib/api';
+import SearchBar from '@/components/search/SearchBar';
+import NotificationBell from '@/components/notifications/NotificationBell';
 
 export default function Navbar() {
   const dispatch = useDispatch();
@@ -29,10 +31,16 @@ export default function Navbar() {
             <span className="font-bold text-lg text-gray-900">{APP_NAME}</span>
           </div>
 
+          {/* Search (center) */}
+          <div className="flex-1 flex justify-center px-4">
+            {isAuthenticated && <SearchBar />}
+          </div>
+
           {/* Right side */}
           <div className="flex items-center gap-4">
             {isAuthenticated && user ? (
               <>
+              <NotificationBell />
                 <div className="hidden sm:block text-right">
                   <p className="text-sm font-medium text-gray-900">
                     {user.firstName} {user.lastName}

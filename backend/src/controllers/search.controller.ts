@@ -1,0 +1,137 @@
+import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import multer from 'multer';
+import * as searchService from '../services/search.service.js';
+import * as voiceSearchService from '../services/voiceSearch.service.js';
+import * as imageSearchService from '../services/imageSearch.service.js';
+import * as analyticsService from '../services/analytics.service.js';
+import { successResponse } from '../utils/response.js';
+import { createError } from '../middleware/errorHandler.js';
+
+const searchSchema = z.object({
+  q: z.string().max(200).optional(),
+  categoryId: z.coerce.number().int().optional(),
+  minPrice: z.coerce.number().optional(),
+  maxPrice: z.coerce.number().optional(),
+  vendorId: z.coerce.number().int().optional(),
+  tags: z.string().optional(),
+  sort: z.enum(['relevance', 'price_asc', 'price_desc', 'rating', 'newest']).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  lat: z.coerce.number().optional(),
+  lng: z.coerce.number().optional(),
+  radiusKm: z.coerce.number().optional(),
+});
+
+export async function search(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = searchSchema.parse(req.query);
+
+    // Track the search for trending + recommendations (Step 25 pipeline)
+    await analyticsService.trackEvent({
+      userId: req.user?.userId ?? null,
+      eventType: 'SEARCH',
+      metadata: { q: query.q ?? '' },
+      ipAddress: req.ip,
+    }).catch(() => null);
+
+    const result = await searchService.searchProducts({
+      ...query,
+      tags: query.tags?.split(',').filter(Boolean),
+    });
+    successResponse(res, result.items, 200, result.meta);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function autocomplete(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({ q: z.string().max(100) }).parse(req.query);
+    const result = await searchService.autocomplete(data.q);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function trending(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await searchService.trendingSearches();
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ---- AI voice search ----
+
+const voiceSchema = z.object({
+  audioBase64: z.string().optional(),
+  language: z.string().max(10).optional(),
+  webSpeechText: z.string().max(500).optional(),
+});
+
+export async function voiceSearch(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = voiceSchema.parse(req.body);
+    const transcript = await voiceSearchService.transcribeAudio(data);
+
+    // Run the transcribed text through the same search pipeline
+    const result = await searchService.searchProducts({ q: transcript.text, limit: 20 });
+
+    await analyticsService.trackEvent({
+      userId: req.user?.userId ?? null,
+      eventType: 'SEARCH',
+      metadata: { q: transcript.text, mode: 'voice' },
+      ipAddress: req.ip,
+    }).catch(() => null);
+
+    successResponse(res, { transcript, results: result.items });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ---- AI image search ----
+
+// In-memory multer for image uploads (max 8MB)
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) cb(null, true);
+    else cb(new Error('Only image uploads are supported'));
+  },
+});
+
+export const imageSearchUpload = imageUpload.single('image');
+
+export async function imageSearch(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.file) throw createError(400, 'NO_IMAGE', 'Upload an image to search');
+    const result = await imageSearchService.searchByImage(req.file.buffer);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function indexProductImage(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({ productId: z.number().int(), imageUrl: z.string().url() }).parse(req.body);
+    const result = await imageSearchService.indexProductImage(data.productId, data.imageUrl);
+    successResponse(res, result, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function reindexAllImages(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await imageSearchService.reindexAllProductImages();
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}

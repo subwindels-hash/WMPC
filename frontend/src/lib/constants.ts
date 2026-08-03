@@ -32,3 +32,11 @@ export const PAYMENT_METHODS = [
 ] as const;
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+export function formatNaira(amount: number): string {
+  return `₦${amount.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' });
+}

@@ -11,8 +11,10 @@ import api from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/constants';
 import EscrowLedger from '@/components/escrow/EscrowLedger';
 import FraudReviewQueue from '@/components/fraud/FraudReviewQueue';
+import FraudDashboard from '@/components/fraud/FraudDashboard';
+import CommissionReport from '@/components/commission/CommissionReport';
 
-type Tab = 'overview' | 'escrow' | 'fraud';
+type Tab = 'overview' | 'escrow' | 'fraud' | 'commissions';
 
 interface PlatformStats {
   totalUsers: number;
@@ -33,7 +35,13 @@ interface UserRow {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.replace('#', '') as Tab;
+      if (['overview', 'escrow', 'fraud', 'commissions'].includes(hash)) return hash;
+    }
+    return 'overview';
+  });
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,6 +68,7 @@ export default function AdminDashboard() {
     { key: 'overview', label: 'Overview', icon: '📊' },
     { key: 'escrow', label: 'Escrow', icon: '🔒' },
     { key: 'fraud', label: 'Fraud', icon: '🛡️' },
+    { key: 'commissions', label: 'Commissions', icon: '🧾' },
   ];
 
   return (

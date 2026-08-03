@@ -1,0 +1,210 @@
+import { PrismaClient, ReviewStatus } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ---- Step 12 — Review & rating system with verified-purchase validation ----
+
+export interface CreateReviewInput {
+  productId: number;
+  userId: number;
+  rating: number;
+  title?: string;
+  body?: string;
+}
+
+export async function createReview(input: CreateReviewInput) {
+  if (![1, 2, 3, 4, 5].includes(input.rating)) {
+    throw createError(400, 'INVALID_RATING', 'Rating must be between 1 and 5');
+  }
+
+  const product = await prisma.product.findUnique({ where: { id: input.productId } });
+  if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+
+  const existing = await prisma.review.findUnique({
+    where: { product_id_user_id: { product_id: input.productId, user_id: input.userId } },
+  });
+  if (existing) throw createError(409, 'ALREADY_REVIEWED', 'You already reviewed this product');
+
+  // Verified-purchase validation: a completed order containing this product
+  const verifiedOrder = await prisma.order.findFirst({
+    where: {
+      customer_id: input.userId,
+      status: 'COMPLETED',
+      items: { some: { product_id: input.productId } },
+    },
+  });
+
+  const review = await prisma.review.create({
+    data: {
+      product_id: input.productId,
+      user_id: input.userId,
+      order_id: verifiedOrder?.id,
+      rating: input.rating,
+      title: input.title,
+      body: input.body,
+      is_verified_purchase: Boolean(verifiedOrder),
+      status: 'PUBLISHED',
+    },
+  });
+
+  await recalculateProductRating(input.productId);
+
+  await prisma.auditLog.create({
+    data: {
+      user_id: input.userId,
+      action_type: 'review_create',
+      entity_type: 'review',
+      entity_id: review.id,
+      metadata: { product_id: input.productId, rating: input.rating, verified: Boolean(verifiedOrder) },
+    },
+  });
+
+  return review;
+}
+
+async function recalculateProductRating(productId: number) {
+  const agg = await prisma.review.aggregate({
+    where: { product_id: productId, status: 'PUBLISHED' },
+    _avg: { rating: true },
+    _count: { rating: true },
+  });
+  await prisma.product.update({
+    where: { id: productId },
+    data: {
+      average_rating: agg._avg.rating ?? 0,
+      rating_count: agg._count.rating,
+    },
+  });
+}
+
+export async function listProductReviews(productId: number, query: { page?: number; limit?: number }) {
+  const { page, limit, skip } = getPagination(query);
+  const where = { product_id: productId, status: 'PUBLISHED' as ReviewStatus };
+  const [items, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
+      orderBy: [{ is_verified_purchase: 'desc' }, { created_at: 'desc' }],
+      skip,
+      take: limit,
+    }),
+    prisma.review.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+export async function listMyReviews(userId: number) {
+  return prisma.review.findMany({
+    where: { user_id: userId },
+    include: { product: { select: { id: true, name: true, images: true } } },
+    orderBy: { created_at: 'desc' },
+  });
+}
+
+export async function updateReview(reviewId: number, userId: number, data: { rating?: number; title?: string; body?: string }) {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
+  if (review.user_id !== userId) throw createError(403, 'FORBIDDEN', 'You can only edit your own reviews');
+  if (data.rating !== undefined && ![1, 2, 3, 4, 5].includes(data.rating)) {
+    throw createError(400, 'INVALID_RATING', 'Rating must be between 1 and 5');
+  }
+  const updated = await prisma.review.update({
+    where: { id: reviewId },
+    data: {
+      ...(data.rating !== undefined ? { rating: data.rating } : {}),
+      ...(data.title !== undefined ? { title: data.title } : {}),
+      ...(data.body !== undefined ? { body: data.body } : {}),
+    },
+  });
+  await recalculateProductRating(review.product_id);
+  return updated;
+}
+
+export async function deleteReview(reviewId: number, userId: number) {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
+  if (review.user_id !== userId) throw createError(403, 'FORBIDDEN', 'You can only delete your own reviews');
+  await prisma.review.delete({ where: { id: reviewId } });
+  await recalculateProductRating(review.product_id);
+  return { deleted: true };
+}
+
+// ---- Vendor reply ----
+
+export async function replyToReview(reviewId: number, vendorId: number, reply: string) {
+  const review = await prisma.review.findUnique({
+    where: { id: reviewId },
+    include: { product: true },
+  });
+  if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
+  if (review.product.vendor_id !== vendorId) {
+    throw createError(403, 'FORBIDDEN', 'You can only reply to reviews on your own products');
+  }
+  return prisma.review.update({
+    where: { id: reviewId },
+    data: { vendor_reply: reply, vendor_replied_at: new Date() },
+  });
+}
+
+// ---- Helpful votes ----
+
+export async function toggleHelpful(reviewId: number, userId: number, isHelpful = true) {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
+
+  const existing = await prisma.reviewHelpful.findUnique({
+    where: { review_id_user_id: { review_id: reviewId, user_id: userId } },
+  });
+
+  if (existing) {
+    await prisma.reviewHelpful.delete({ where: { id: existing.id } });
+    await prisma.review.update({
+      where: { id: reviewId },
+      data: { helpful_count: { decrement: existing.is_helpful ? 1 : 0 } },
+    });
+    return { helpful: false };
+  }
+
+  await prisma.reviewHelpful.create({
+    data: { review_id: reviewId, user_id: userId, is_helpful: isHelpful },
+  });
+  await prisma.review.update({
+    where: { id: reviewId },
+    data: { helpful_count: { increment: isHelpful ? 1 : 0 } },
+  });
+  return { helpful: isHelpful };
+}
+
+// ---- Admin moderation ----
+
+export async function adminListReviews(query: { page?: number; limit?: number; status?: ReviewStatus; productId?: number }) {
+  const { page, limit, skip } = getPagination(query);
+  const where: Record<string, unknown> = {};
+  if (query.status) where.status = query.status;
+  if (query.productId) where.product_id = query.productId;
+
+  const [items, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      include: {
+        user: { select: { id: true, email: true, first_name: true, last_name: true } },
+        product: { select: { id: true, name: true } },
+      },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.review.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+export async function adminSetReviewStatus(reviewId: number, status: ReviewStatus) {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
+  const updated = await prisma.review.update({ where: { id: reviewId }, data: { status } });
+  await recalculateProductRating(review.product_id);
+  return updated;
+}

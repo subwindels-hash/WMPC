@@ -72,6 +72,34 @@ export async function createOrder(input: CreateOrderInput) {
     },
   });
 
+  // Step 22 — record platform commission at checkout (real-time per spec §16)
+  try {
+    const { recordCommission } = await import('./commission.service.js');
+    const firstItem = input.items[0];
+    const product = firstItem
+      ? await prisma.product.findUnique({ where: { id: firstItem.productId } }).catch(() => null)
+      : null;
+    await recordCommission({
+      orderId: order.id,
+      vendorId: input.vendorId,
+      orderAmount: totalAmount,
+      categoryId: product?.category_id ?? null,
+    });
+  } catch (error) {
+    console.error('[commission] record failed at order creation:', error);
+  }
+
+  // Step 21 — auto-create a shipment record for shippable orders
+  try {
+    const { createShipment } = await import('./shipment.service.js');
+    await createShipment({
+      orderId: order.id,
+      notes: input.notes,
+    });
+  } catch {
+    // Digital/instant orders may not need a shipment; vendor can create one later.
+  }
+
   return order;
 }
 

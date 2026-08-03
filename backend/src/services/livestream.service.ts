@@ -1,0 +1,176 @@
+import { PrismaClient, LiveStreamStatus } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+import { env } from '../config/env.js';
+import { notify } from './notification.service.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
+
+const prisma = new PrismaClient();
+
+// ---- Step 20 — Vendor live streaming ----
+// Streams with scheduling, featured placement, product carousels shown
+// during the stream ("buy during live stream"), and optional recording.
+// In dev the player consumes STREAM_PLACEHOLDER_URL; production wires a
+// real HLS/RTMP ingest URL here.
+
+export interface CreateStreamInput {
+  vendorId: number;
+  title: string;
+  description?: string;
+  scheduledAt?: Date;
+  isFeatured?: boolean;
+  isRecorded?: boolean;
+  productIds?: number[];
+}
+
+export async function createStream(input: CreateStreamInput) {
+  const vendor = await prisma.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } });
+  if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create live streams');
+
+  const stream = await prisma.liveStream.create({
+    data: {
+      vendor_id: input.vendorId,
+      title: input.title,
+      description: input.description,
+      scheduled_at: input.scheduledAt,
+      is_featured: input.isFeatured ?? false,
+      is_recorded: input.isRecorded ?? false,
+      stream_url: env.STREAM_PLACEHOLDER_URL,
+      status: input.scheduledAt && input.scheduledAt > new Date() ? 'SCHEDULED' : 'LIVE',
+      products: input.productIds?.length
+        ? { create: input.productIds.map((productId, i) => ({ product_id: productId, position: i })) }
+        : undefined,
+    },
+    include: { products: { include: { product: true } } },
+  });
+
+  return stream;
+}
+
+export async function updateStream(streamId: number, vendorId: number, data: {
+  title?: string;
+  description?: string;
+  scheduledAt?: Date;
+  isFeatured?: boolean;
+  isRecorded?: boolean;
+  status?: LiveStreamStatus;
+  streamUrl?: string;
+  productIds?: number[];
+}) {
+  const stream = await prisma.liveStream.findUnique({ where: { id: streamId } });
+  if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
+  if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
+
+  const updated = await prisma.liveStream.update({
+    where: { id: streamId },
+    data: {
+      ...(data.title ? { title: data.title } : {}),
+      ...(data.description !== undefined ? { description: data.description } : {}),
+      ...(data.scheduledAt !== undefined ? { scheduled_at: data.scheduledAt } : {}),
+      ...(data.isFeatured !== undefined ? { is_featured: data.isFeatured } : {}),
+      ...(data.isRecorded !== undefined ? { is_recorded: data.isRecorded } : {}),
+      ...(data.status !== undefined ? { status: data.status } : {}),
+      ...(data.streamUrl !== undefined ? { stream_url: data.streamUrl } : {}),
+      ...(data.productIds !== undefined
+        ? {
+            products: {
+              deleteMany: {},
+              create: data.productIds.map((productId, i) => ({ product_id: productId, position: i })),
+            },
+          }
+        : {}),
+    },
+    include: { products: { include: { product: true } } },
+  });
+  return updated;
+}
+
+export async function startStream(streamId: number, vendorId: number) {
+  const stream = await prisma.liveStream.findUnique({ where: { id: streamId } });
+  if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
+  if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
+
+  const updated = await prisma.liveStream.update({
+    where: { id: streamId },
+    data: { status: 'LIVE', started_at: new Date() },
+  });
+
+  // Notify followers/customers with wishlist items of stream products
+  const productIds = (await prisma.liveStreamProduct.findMany({ where: { stream_id: streamId }, select: { product_id: true } })).map((p) => p.product_id);
+  if (productIds.length) {
+    const interested = await prisma.wishlistItem.findMany({
+      where: { product_id: { in: productIds } },
+      distinct: ['user_id'],
+      select: { user_id: true },
+    });
+    for (const w of interested) {
+      await notify(w.user_id, {
+        type: 'PROMOTION',
+        title: `🔴 Live now: ${updated.title}`,
+        body: `A product in your wishlist is being shown live right now.`,
+        data: { streamId: updated.id },
+      });
+    }
+  }
+
+  return updated;
+}
+
+export async function endStream(streamId: number, vendorId: number, recordingUrl?: string) {
+  const stream = await prisma.liveStream.findUnique({ where: { id: streamId } });
+  if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
+  if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
+  return prisma.liveStream.update({
+    where: { id: streamId },
+    data: { status: 'ENDED', ended_at: new Date(), recording_url: recordingUrl },
+  });
+}
+
+export async function listStreams(query: { page?: number; limit?: number; status?: LiveStreamStatus; featuredOnly?: boolean; vendorId?: number }) {
+  const { page, limit, skip } = getPagination(query);
+  const where: Record<string, unknown> = {};
+  if (query.status) where.status = query.status;
+  if (query.featuredOnly) where.is_featured = true;
+  if (query.vendorId) where.vendor_id = query.vendorId;
+
+  const [items, total] = await Promise.all([
+    prisma.liveStream.findMany({
+      where,
+      include: {
+        vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+        products: { include: { product: { include: { category: { select: { id: true, name: true } } } } } },
+      },
+      orderBy: [{ is_featured: 'desc' }, { scheduled_at: 'asc' }],
+      skip,
+      take: limit,
+    }),
+    prisma.liveStream.count({ where }),
+  ]);
+  return { items, meta: paginationMeta(page, limit, total) };
+}
+
+export async function getStream(streamId: number) {
+  const stream = await prisma.liveStream.findFirst({
+    where: { id: streamId },
+    include: {
+      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+      products: { include: { product: true } },
+    },
+  });
+  if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
+  return stream;
+}
+
+export async function incrementViewerCount(streamId: number) {
+  return prisma.liveStream.update({
+    where: { id: streamId },
+    data: { viewer_count: { increment: 1 } },
+  });
+}
+
+export async function vendorStreams(vendorId: number) {
+  return prisma.liveStream.findMany({
+    where: { vendor_id: vendorId },
+    include: { products: { include: { product: { select: { id: true, name: true, price: true } } } } },
+    orderBy: { created_at: 'desc' },
+  });
+}
