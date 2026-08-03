@@ -3445,3 +3445,115 @@ model BusinessRule {
   @@index([priority])
   @@map("business_rules")
 }
+
+// ============================================================
+// Session 18: Enterprise Operations, Governance & Global Commerce (Steps 161–170)
+// Tax Intelligence (161), Financial Crime/AML (162), Procurement (165),
+// Learning & Certification (167). All additive.
+// ============================================================
+
+// ---- Step 161: Tax Intelligence & Compliance Engine ----
+
+model TaxRule {
+  id              Int      @id @default(autoincrement())
+  jurisdiction    String   @map("jurisdiction") // ISO country code or "EU", "US-CA"
+  tax_type        String   @default("VAT") @map("tax_type") // VAT|GST|SALES|DIGITAL|EXCISE|WITHHOLDING
+  rate            Decimal  @db.Decimal(5, 2) // percentage
+  is_inclusive    Boolean  @default(false) @map("is_inclusive") // tax included in display price?
+  min_amount      Decimal  @default("0.00") @db.Decimal(12, 2) @map("min_amount")
+  max_amount      Decimal? @db.Decimal(12, 2) @map("max_amount")
+  is_active       Boolean  @default(true) @map("is_active")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@unique([jurisdiction, tax_type])
+  @@index([jurisdiction, is_active])
+  @@map("tax_rules")
+}
+
+// ---- Step 162: Financial Crime Prevention (AML/KYC) ----
+
+model ComplianceCheck {
+  id            Int      @id @default(autoincrement())
+  user_id       Int      @map("user_id")
+  check_type    String   @map("check_type") // KYC | KYB | AML | SANCTIONS | PEP | ADVERSE_MEDIA
+  status        String   @default("PENDING") // PENDING | IN_PROGRESS | PASSED | FAILED | REVIEW
+  provider      String?  // identity verification provider
+  reference     String?  @unique // external reference
+  result        Json?    @map("result") // provider response, risk score, match details
+  risk_level    String   @default("LOW") @map("risk_level") // LOW | MEDIUM | HIGH | CRITICAL
+  reviewed_by   Int?     @map("reviewed_by")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([user_id, status])
+  @@index([check_type, status])
+  @@map("compliance_checks")
+}
+
+// ---- Step 165: Procurement Platform ----
+
+model Supplier {
+  id            Int      @id @default(autoincrement())
+  name          String
+  email         String?
+  phone         String?
+  category      String?
+  rating        Decimal  @default("0.00") @db.Decimal(3, 2)
+  is_verified   Boolean  @default(false) @map("is_verified")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@map("suppliers")
+}
+
+model ProcurementRequest {
+  id            Int      @id @default(autoincrement())
+  request_type  String   @default("RFQ") @map("request_type") // RFI | RFQ | RFP
+  title         String
+  description   String?
+  supplier_id   Int?     @map("supplier_id")
+  items         Json     @default("[]") @map("items") // [{ name, quantity, specs }]
+  budget        Decimal? @db.Decimal(12, 2)
+  status        String   @default("OPEN") @map("status") // OPEN | QUOTED | AWARDED | CLOSED
+  deadline      DateTime?
+  created_by    Int?     @map("created_by")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("procurement_requests")
+}
+
+// ---- Step 167: Learning & Certification Platform ----
+
+model CertificationProgram {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  description   String?
+  modules       Json     @default("[]") @map("modules") // [{ title, content, duration_min, quiz }]
+  passing_score Int      @default(70) @map("passing_score")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  certificates  Certificate[]
+
+  @@map("certification_programs")
+}
+
+model Certificate {
+  id              Int      @id @default(autoincrement())
+  program_id      Int      @map("program_id")
+  user_id         Int      @map("user_id")
+  certificate_code String   @unique @map("certificate_code")
+  score           Int      @default(0)
+  issued_at       DateTime @default(now()) @map("issued_at")
+  expires_at      DateTime? @map("expires_at")
+
+  program         CertificationProgram @relation(fields: [program_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("certificates")
+}
