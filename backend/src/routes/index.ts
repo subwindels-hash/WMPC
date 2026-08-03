@@ -53,6 +53,7 @@ import { developerPlatformRoutes } from './developerPlatform.routes.js';
 import { enterprisePlatformRoutes } from './enterprisePlatform.routes.js';
 import { ecosystemRoutes } from './ecosystem.routes.js';
 import { operationsRoutes } from './operations.routes.js';
+import { intelligenceRoutes } from './intelligence.routes.js';
 
 export const router = Router();
 
@@ -130,3 +131,5 @@ router.use('/enterprise', enterprisePlatformRoutes);
 router.use('/ecosystem', ecosystemRoutes);
 // Session 18 — Operations, Governance & Global Commerce
 router.use('/operations', operationsRoutes);
+// Session 19 — Intelligence, Governance & Experience
+router.use('/intelligence', intelligenceRoutes);

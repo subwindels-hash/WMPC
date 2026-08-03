@@ -3557,3 +3557,97 @@ model Certificate {
   @@index([user_id])
   @@map("certificates")
 }
+
+// ============================================================
+// Session 19: Enterprise Platform Intelligence, Governance & Experience (Steps 171–180)
+// Scheduling (173), Forms Builder (174), Secrets Management (175),
+// Metadata/Governance Repository (180). All additive.
+// ============================================================
+
+// ---- Step 173: Scheduling & Calendar Platform ----
+
+model CalendarEvent {
+  id            Int       @id @default(autoincrement())
+  owner_id      Int       @map("owner_id")
+  title         String
+  description   String?
+  event_type    String    @default("MEETING") @map("event_type") // MEETING|APPOINTMENT|REMINDER|BLOCK
+  start_time    DateTime  @map("start_time")
+  end_time      DateTime  @map("end_time")
+  timezone      String    @default("Africa/Lagos")
+  attendees     Json      @default("[]") @map("attendees") // [{ userId, status }]
+  status        String    @default("CONFIRMED") // CONFIRMED|TENTATIVE|CANCELLED
+  metadata      Json?
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  @@index([owner_id, start_time])
+  @@map("calendar_events")
+}
+
+// ---- Step 174: Forms & Workflow Builder ----
+
+model DynamicForm {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  description String?
+  fields      Json     @default("[]") @map("fields") // [{ name, type, label, required, options, validation }]
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  submissions FormSubmission[]
+
+  @@map("dynamic_forms")
+}
+
+model FormSubmission {
+  id         Int      @id @default(autoincrement())
+  form_id    Int      @map("form_id")
+  user_id    Int?     @map("user_id")
+  data       Json     @default("{}") @map("data") // { field_name: value }
+  status     String   @default("SUBMITTED") // SUBMITTED | REVIEWED | APPROVED | REJECTED
+  created_at DateTime @default(now()) @map("created_at")
+
+  form       DynamicForm @relation(fields: [form_id], references: [id], onDelete: Cascade)
+
+  @@index([form_id, status])
+  @@map("form_submissions")
+}
+
+// ---- Step 175: Secrets & Key Management Platform ----
+
+model SecretEntry {
+  id            Int       @id @default(autoincrement())
+  key           String    @unique
+  encrypted_value String   @map("encrypted_value") // AES-256 encrypted (in prod via KMS/HSM)
+  description   String?
+  category      String    @default("general") // database|api|payment|oauth|jwt|encryption
+  rotation_days Int?      @map("rotation_days") // auto-rotate interval
+  last_rotated  DateTime? @map("last_rotated")
+  is_active     Boolean   @default(true) @map("is_active")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("secret_entries")
+}
+
+// ---- Step 180: Metadata, Governance & Architecture Repository ----
+
+model ArchitectureDecision {
+  id          Int      @id @default(autoincrement())
+  title       String
+  status      String   @default("PROPOSED") // PROPOSED | ACCEPTED | DEPRECATED | SUPERSEDED
+  context     String   @db.Text
+  decision    String   @db.Text
+  consequences String? @db.Text
+  tags        String[] @default([])
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("architecture_decisions")
+}
