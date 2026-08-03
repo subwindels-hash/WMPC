@@ -1,0 +1,76 @@
+// ---- API Response Types (matching backend envelope) ----
+
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  meta?: {
+    pagination?: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+  error?: {
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+}
+
+// ---- Auth Types ----
+
+export interface User {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  avatarUrl?: string;
+  roleName: RoleName;
+  accountStatus: string;
+  emailVerified?: boolean;
+  twoFactorEnabled?: boolean;
+  lastLoginAt?: string;
+  createdAt?: string;
+  vendorProfile?: VendorProfile | null;
+}
+
+export type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY';
+
+export interface VendorProfile {
+  id: number;
+  vendorType: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
+  businessName: string;
+  whatAreYouSelling: string;
+  isVerified: boolean;
+  logoUrl?: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  roleName: 'CUSTOMER' | 'VENDOR' | 'DELIVERY';
+  vendorType?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
+  businessName?: string;
+  whatAreYouSelling?: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}

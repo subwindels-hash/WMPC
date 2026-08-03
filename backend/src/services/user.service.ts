@@ -1,0 +1,284 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ---- Get User Profile ----
+
+export async function getUserProfile(userId: number) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      role: { select: { name: true } },
+      vendor_profile: true,
+    },
+  });
+
+  if (!user) {
+    throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    phone: user.phone,
+    avatarUrl: user.avatar_url,
+    roleName: user.role.name,
+    accountStatus: user.account_status,
+    emailVerified: user.email_verified,
+    twoFactorEnabled: user.two_factor_enabled,
+    lastLoginAt: user.last_login_at,
+    createdAt: user.created_at,
+    vendorProfile: user.vendor_profile
+      ? {
+          id: user.vendor_profile.id,
+          vendorType: user.vendor_profile.vendor_type,
+          businessName: user.vendor_profile.business_name,
+          whatAreYouSelling: user.vendor_profile.what_are_you_selling,
+          isVerified: user.vendor_profile.is_verified,
+          logoUrl: user.vendor_profile.logo_url,
+        }
+      : null,
+  };
+}
+
+// ---- Update User Profile ----
+
+interface UpdateProfileInput {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  avatarUrl?: string;
+}
+
+export async function updateUserProfile(userId: number, input: UpdateProfileInput) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      ...(input.firstName !== undefined && { first_name: input.firstName }),
+      ...(input.lastName !== undefined && { last_name: input.lastName }),
+      ...(input.phone !== undefined && { phone: input.phone }),
+      ...(input.avatarUrl !== undefined && { avatar_url: input.avatarUrl }),
+    },
+    include: {
+      role: { select: { name: true } },
+    },
+  });
+
+  return {
+    id: updated.id,
+    email: updated.email,
+    firstName: updated.first_name,
+    lastName: updated.last_name,
+    phone: updated.phone,
+    avatarUrl: updated.avatar_url,
+    roleName: updated.role.name,
+    accountStatus: updated.account_status,
+  };
+}
+
+// ---- Change Password ----
+
+export async function changePassword(
+  userId: number,
+  currentPassword: string,
+  newPassword: string
+) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  // Verify current password
+  const bcrypt = await import('bcryptjs');
+  const valid = await bcrypt.compare(currentPassword, user.password_hash);
+  if (!valid) {
+    throw createError(400, 'INVALID_PASSWORD', 'Current password is incorrect');
+  }
+
+  // Hash and update
+  const { hashPassword } = await import('../utils/hash.js');
+  const newHash = await hashPassword(newPassword);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { password_hash: newHash },
+  });
+
+  // Revoke all refresh tokens (force re-login)
+  await prisma.refreshToken.updateMany({
+    where: { user_id: userId },
+    data: { is_revoked: true },
+  });
+}
+
+// ---- List Users (Admin) ----
+
+interface ListUsersInput {
+  page?: number;
+  limit?: number;
+  search?: string;
+  roleName?: string;
+  accountStatus?: string;
+}
+
+export async function listUsers(input: ListUsersInput) {
+  const page = input.page || 1;
+  const limit = Math.min(input.limit || 20, 100);
+  const skip = (page - 1) * limit;
+
+  const where: any = {};
+
+  if (input.search) {
+    where.OR = [
+      { email: { contains: input.search, mode: 'insensitive' } },
+      { first_name: { contains: input.search, mode: 'insensitive' } },
+      { last_name: { contains: input.search, mode: 'insensitive' } },
+    ];
+  }
+
+  if (input.roleName) {
+    where.role = { name: input.roleName };
+  }
+
+  if (input.accountStatus) {
+    where.account_status = input.accountStatus;
+  }
+
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { created_at: 'desc' },
+      include: {
+        role: { select: { name: true } },
+      },
+    }),
+    prisma.user.count({ where }),
+  ]);
+
+  return {
+    users: users.map((u: any) => ({
+      id: u.id,
+      email: u.email,
+      firstName: u.first_name,
+      lastName: u.last_name,
+      phone: u.phone,
+      roleName: u.role.name,
+      accountStatus: u.account_status,
+      emailVerified: u.email_verified,
+      lastLoginAt: u.last_login_at,
+      createdAt: u.created_at,
+    })),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
+
+// ---- Get User By ID (Admin) ----
+
+export async function getUserById(userId: number) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      role: { select: { name: true } },
+      vendor_profile: true,
+      login_activities: {
+        take: 10,
+        orderBy: { created_at: 'desc' },
+      },
+    },
+  });
+
+  if (!user) {
+    throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  return user;
+}
+
+// ---- Update User Status (Admin) ----
+
+export async function updateUserStatus(
+  adminId: number,
+  userId: number,
+  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED',
+  reason?: string
+) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  // Prevent modifying super admins unless by another super admin
+  if (user.role_id === 1) {
+    const admin = await prisma.user.findUnique({ where: { id: adminId } });
+    if (admin?.role_id !== 1) {
+      throw createError(403, 'FORBIDDEN', 'Cannot modify Super Admin accounts');
+    }
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { account_status: status },
+  });
+
+  // Audit log
+  await prisma.auditLog.create({
+    data: {
+      user_id: adminId,
+      action_type: 'update_user_status',
+      entity_type: 'user',
+      entity_id: userId,
+      metadata: { oldStatus: user.account_status, newStatus: status, reason },
+    },
+  });
+
+  return updated;
+}
+
+// ---- Update User Role (Admin) ----
+
+export async function updateUserRole(
+  adminId: number,
+  userId: number,
+  newRoleName: string
+) {
+  const role = await prisma.role.findUnique({ where: { name: newRoleName as any } });
+  if (!role) {
+    throw createError(400, 'INVALID_ROLE', `Role ${newRoleName} does not exist`);
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  const oldRoleId = user.role_id;
+  await prisma.user.update({
+    where: { id: userId },
+    data: { role_id: role.id },
+  });
+
+  // Audit log
+  await prisma.auditLog.create({
+    data: {
+      user_id: adminId,
+      action_type: 'update_user_role',
+      entity_type: 'user',
+      entity_id: userId,
+      metadata: { oldRoleId, newRoleId: role.id, newRoleName },
+    },
+  });
+}

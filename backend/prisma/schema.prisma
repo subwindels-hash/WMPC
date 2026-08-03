@@ -1,0 +1,193 @@
+// ============================================================
+// WINDELS MarketPlace Community — Prisma Schema
+// Session 1: Core auth, users, roles, sessions
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---- Enums ----
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  VENDOR
+  CUSTOMER
+  DELIVERY
+}
+
+enum VendorType {
+  GENERAL
+  FOOD
+  DIGITAL
+  SERVICE
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+  PENDING_VERIFICATION
+}
+
+enum TokenType {
+  REFRESH
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+// ---- Roles & Permissions ----
+
+model Role {
+  id          Int       @id @default(autoincrement())
+  name        RoleName  @unique
+  description String?
+  permissions Permission[]
+  users       User[]
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("roles")
+}
+
+model Permission {
+  id          Int    @id @default(autoincrement())
+  role_id      Int    @map("role_id")
+  resource    String  // e.g. "users", "products", "orders", "admin"
+  action      String  // e.g. "create", "read", "update", "delete", "manage"
+  role        Role    @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@unique([role_id, resource, action])
+  @@map("permissions")
+}
+
+// ---- Users ----
+
+model User {
+  id                  Int              @id @default(autoincrement())
+  email               String           @unique
+  password_hash       String           @map("password_hash")
+  first_name          String           @map("first_name")
+  last_name           String           @map("last_name")
+  phone               String?
+  avatar_url          String?          @map("avatar_url")
+  role_id             Int              @map("role_id")
+  account_status      AccountStatus    @default(ACTIVE) @map("account_status")
+  email_verified      Boolean          @default(false) @map("email_verified")
+  two_factor_enabled  Boolean          @default(false) @map("two_factor_enabled")
+  two_factor_secret   String?          @map("two_factor_secret")
+  last_login_at       DateTime?        @map("last_login_at")
+  created_at          DateTime         @default(now()) @map("created_at")
+  updated_at          DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  role                Role             @relation(fields: [role_id], references: [id])
+  vendor_profile      VendorProfile?
+  refresh_tokens      RefreshToken[]
+  password_resets     PasswordResetToken[]
+  login_activities    LoginActivity[]
+
+  @@index([email])
+  @@index([role_id])
+  @@index([account_status])
+  @@map("users")
+}
+
+// ---- Vendor Profile (extends User) ----
+
+model VendorProfile {
+  id                    Int        @id @default(autoincrement())
+  user_id               Int       @unique @map("user_id")
+  vendor_type           VendorType @default(GENERAL) @map("vendor_type")
+  business_name         String     @map("business_name")
+  what_are_you_selling  String     @map("what_are_you_selling") // Mandatory per spec
+  business_description  String?    @map("business_description")
+  logo_url              String?    @map("logo_url")
+  is_verified           Boolean    @default(false) @map("is_verified")
+  default_country_id    Int?       @map("default_country_id") // For location visibility
+  created_at            DateTime   @default(now()) @map("created_at")
+  updated_at            DateTime   @updatedAt @map("updated_at")
+
+  user                  User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("vendor_profiles")
+}
+
+// ---- Sessions / Tokens ----
+
+model RefreshToken {
+  id          Int        @id @default(autoincrement())
+  user_id     Int        @map("user_id")
+  token_hash  String     @unique @map("token_hash") // hashed refresh token
+  expires_at  DateTime   @map("expires_at")
+  is_revoked  Boolean    @default(false) @map("is_revoked")
+  device_info String?    @map("device_info")
+  ip_address  String?    @map("ip_address") // Only stored for security, not PII
+  created_at  DateTime   @default(now()) @map("created_at")
+
+  user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id          Int        @id @default(autoincrement())
+  user_id     Int        @map("user_id")
+  token_hash  String     @map("token_hash") // hashed reset token
+  expires_at  DateTime   @map("expires_at")
+  is_used     Boolean    @default(false) @map("is_used")
+  created_at  DateTime   @default(now()) @map("created_at")
+
+  user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
+  @@map("password_reset_tokens")
+}
+
+// ---- Login Activity (audit trail) ----
+
+model LoginActivity {
+  id           Int      @id @default(autoincrement())
+  user_id      Int      @map("user_id")
+  action       String   // "login", "logout", "password_reset_request", "password_reset_complete", "failed_login"
+  ip_address   String?  @map("ip_address")
+  device_info  String?  @map("device_info")
+  success      Boolean
+  created_at   DateTime @default(now()) @map("created_at")
+
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([created_at])
+  @@map("login_activity")
+}
+
+// ---- Audit Log (global, additive) ----
+
+model AuditLog {
+  id           Int       @id @default(autoincrement())
+  user_id      Int?      @map("user_id")
+  role         String?
+  action_type  String    @map("action_type")
+  entity_type  String    @map("entity_type")
+  entity_id    Int?      @map("entity_id")
+  metadata     Json?
+  ip_address   String?   @map("ip_address")
+  device_info  String?   @map("device_info")
+  created_at   DateTime  @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@index([entity_type, entity_id])
+  @@index([created_at])
+  @@map("audit_logs")
+}
