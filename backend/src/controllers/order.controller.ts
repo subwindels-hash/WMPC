@@ -78,6 +78,12 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       // Update order to PAID
       await orderService.updateOrderStatus(order.id, 'PAID', req.user.userId, 'Payment via wallet');
 
+      // Session 9 — grant digital access + notify for any digital items (best-effort)
+      try {
+        const { grantAccessForOrder } = await import('../services/digitalProduct.service.js');
+        await grantAccessForOrder(order.id);
+      } catch (e) { console.error('[digital] grant failed:', e); }
+
       // Session 6 follow-up — accrue loyalty points (best-effort, idempotent)
       try {
         const loyalty = await import('../services/loyalty.service.js');

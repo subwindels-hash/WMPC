@@ -161,3 +161,19 @@ This file is the running record of architecture decisions per session, in the fo
 - **Database decisions:** 3 new models (`NigerianServiceCatalog`, `NigerianServiceOrder`, `NigerianServiceLog`) + 3 enums (`NigerianServiceType`, `ServiceOrderStatus`, `ServiceProvider`) → **90 models / 51 enums**; additive; catalog unique on (service_type, provider); order indexed on (user,status) + (service_type,status) + external_ref.
 - **API standards:** new prefix `/ng` (`/ng/services`, `/ng/services/purchase`, `/ng/orders/:id/{poll,logs}`, `/ng/admin/{services,usage}`); all return the standard envelope.
 - **Folder organization:** backend `src/services/nigeria-providers/{types,sandbox.provider,index}.ts` + `nigerianService.service.ts` + controller/route; frontend `app/services/page.tsx`, `app/dashboard/admin/ng-services/page.tsx`.
+
+
+---
+
+## Session 9 — Creator Economy (Steps 101–110)
+
+- **Architectural decisions:**
+  1. **Digital products extend Product 1:1** (`DigitalProduct.product_id` unique) — inherits pricing/media/search/orders/wallet; no parallel digital catalog (per v4.9 Unified Commerce Product Engine). Same pattern as the Session 5 dish.
+  2. **Secure downloads enforce grant + expiry + cap.** `resolveDownload` checks access/revoked/expired/download-limit, increments counters transactionally, returns the file URL (signed/expiring in prod; stored URL in dev).
+  3. **License keys are crypto-random** (`generateLicenseKey`, unit-tested for shape + uniqueness), minted in batches or on demand at access grant; `verifyLicense` checks assignment/revocation.
+  4. **Digital delivery hooks into the paid-order path** (`grantAccessForOrder`) — grants access + notifies the buyer via the existing notification queue. Best-effort, per-item.
+  5. **Course progress is a lightweight precursor** (0–100 + completed flag); the full Hosted Courses engine (lessons/chapters/quizzes) is Step 129 (Session 14).
+  6. **Digital subscriptions reuse the Session 3 engine** (not a parallel billing system); the v4.8 affiliate program already spans creators (no rebuild).
+- **Database decisions:** 5 new models (`DigitalProduct`, `DigitalAccess`, `LicenseKey`, `CreatorOnboarding`, `DigitalCourseProgress`) + 2 enums (`LicenseKeyStatus`, `OnboardingStatus`) → **95 models / 53 enums**; additive; DigitalProduct 1:1 Product, DigitalAccess unique per (user, product), progress unique per (user, product).
+- **API standards:** new prefix `/creator` (digital CRUD, library, download, license verify, progress, onboarding, stats, leaderboard).
+- **Folder organization:** backend `src/services/{digitalProduct,creatorOnboarding,courseProgress,creatorAnalytics}.service.ts`; frontend `app/{creator,library}/page.tsx`.

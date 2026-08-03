@@ -242,6 +242,12 @@ model User {
   // Session 8 batch 2 — Nigerian services
   nigerian_service_orders NigerianServiceOrder[]
 
+  // Session 9 — Creator economy
+  digital_access          DigitalAccess[]
+  creator_onboarding      CreatorOnboarding?
+  course_progress         DigitalCourseProgress[]
+  license_keys            LicenseKey[]                        @relation("LicenseKeyOwner")
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -813,6 +819,9 @@ model Product {
   // Session 8 relations
   product_likes   ProductLike[]
   bundle_items    BundleItem[]
+
+  // Session 9 relation
+  digital_product DigitalProduct?
 
   @@index([vendor_id])
   @@index([category_id])
@@ -2414,4 +2423,122 @@ model NigerianServiceLog {
 
   @@index([order_id, created_at])
   @@map("nigerian_service_logs")
+}
+
+// ============================================================
+// Session 9: Creator Economy (Steps 101–110)
+// Digital product module (1:1 with Product → inherits pricing/media/search/
+// orders/wallet), secure downloads + license keys, creator onboarding, and a
+// lightweight course-progress tracker (precursor to the Step 129 Hosted
+// Courses engine). Digital subscriptions reuse the Session 3 subscription
+// engine; the v4.8 affiliate program already spans creators (no rebuild).
+// ============================================================
+
+enum LicenseKeyStatus {
+  AVAILABLE
+  ASSIGNED
+  REVOKED
+}
+
+enum OnboardingStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+// ---- Digital product extension (Step 101) ----
+
+model DigitalProduct {
+  id                    Int      @id @default(autoincrement())
+  product_id            Int      @unique @map("product_id")
+  file_url              String   @map("file_url") // stored URL (S3/R2 in prod; uploads dir in dev)
+  file_size_bytes       Int?     @map("file_size_bytes")
+  content_type          String?  @map("content_type") // ebook/pdf/video/...
+  version               String?  // e.g. "1.0"
+  license_enabled       Boolean  @default(false) @map("license_enabled")
+  license_format        String?  @map("license_format") // hint for display
+  expiry_days           Int?     @map("expiry_days") // access expiry after grant (null = never)
+  max_downloads         Int?     @map("max_downloads") // per-access cap (null = unlimited)
+  download_count        Int      @default(0) @map("download_count")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  product               Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  access                DigitalAccess[]
+  license_keys          LicenseKey[]
+  course_progress       DigitalCourseProgress[]
+
+  @@map("digital_products")
+}
+
+// ---- Access granted to a buyer (Step 101 download management) ----
+
+model DigitalAccess {
+  id                  Int             @id @default(autoincrement())
+  user_id             Int             @map("user_id")
+  digital_product_id  Int             @map("digital_product_id")
+  granted_by_order_id Int?            @map("granted_by_order_id")
+  downloads_used      Int             @default(0) @map("downloads_used")
+  expires_at          DateTime?       @map("expires_at")
+  license_key         String?         @map("license_key") // snapshot assigned to this user
+  revoked             Boolean         @default(false)
+  created_at          DateTime        @default(now()) @map("created_at")
+
+  user                User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  digital_product     DigitalProduct  @relation(fields: [digital_product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, digital_product_id])
+  @@index([user_id])
+  @@map("digital_access")
+}
+
+// ---- License keys (Step 101 license management) ----
+
+model LicenseKey {
+  id                  Int              @id @default(autoincrement())
+  digital_product_id  Int              @map("digital_product_id")
+  key                 String           @unique
+  status              LicenseKeyStatus @default(AVAILABLE)
+  assigned_to_user_id Int?             @map("assigned_to_user_id")
+  created_at          DateTime         @default(now()) @map("created_at")
+
+  digital_product     DigitalProduct   @relation(fields: [digital_product_id], references: [id], onDelete: Cascade)
+  owner               User?            @relation("LicenseKeyOwner", fields: [assigned_to_user_id], references: [id], onDelete: SetNull)
+
+  @@index([digital_product_id, status])
+  @@map("license_keys")
+}
+
+// ---- Creator onboarding wizard (Step 102) ----
+
+model CreatorOnboarding {
+  id              Int              @id @default(autoincrement())
+  vendor_id       Int              @unique @map("vendor_id")
+  current_step    String           @default("profile") // profile → store → payment → product
+  completed_steps String[]         @default([])
+  status          OnboardingStatus @default(IN_PROGRESS)
+  created_at      DateTime         @default(now()) @map("created_at")
+  updated_at      DateTime         @updatedAt @map("updated_at")
+
+  vendor          User             @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@map("creator_onboarding")
+}
+
+// ---- Course progress tracker (Step 103/110 precursor; Step 129 extends) ----
+
+model DigitalCourseProgress {
+  id                 Int             @id @default(autoincrement())
+  user_id            Int             @map("user_id")
+  digital_product_id Int             @map("digital_product_id")
+  progress_pct       Int             @default(0) // 0–100
+  completed          Boolean         @default(false)
+  last_position      String?         @map("last_position") // opaque marker (lesson key / timestamp)
+  updated_at         DateTime        @updatedAt @map("updated_at")
+
+  user               User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  digital_product    DigitalProduct  @relation(fields: [digital_product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, digital_product_id])
+  @@index([digital_product_id])
+  @@map("digital_course_progress")
 }

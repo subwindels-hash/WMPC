@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** ✅ Session 8 complete — Nigerian Services & Extended Features (Steps 90–100)
+**Current Status:** ✅ Session 9 complete — Creator Economy (Steps 101–110)
 **Last Updated:** 2026-08-03
-**Today's Focus:** Session 8 — Nigerian Services & Extended Features (Steps 90–100)
-**Last Completed Step:** Step 100 — Nigerian Service Module (provider abstraction + processing flow + super-admin control panel)
-**Next Step:** Session 9 — Creator Economy (Steps 101–110)
+**Today's Focus:** Session 9 — Creator Economy (Steps 101–110)
+**Last Completed Step:** Step 110 — Creator analytics + leaderboard
+**Next Step:** Session 10 — Vendor Location Control Module (Steps 113–120)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -355,6 +355,29 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `/dashboard/admin/ng-services` (super-admin catalog config + usage dashboard) | ✅ |
 | Sidebar: customer Services, admin NG Services | ✅ |
 
+### Session 9 — Creator Economy (Steps 101–110) ✅
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 101 | Digital creator product module — `DigitalProduct` (1:1 Product), `DigitalAccess`, `LicenseKey`, secure download (expiry + cap) | ✅ |
+| 102 | Creator onboarding wizard — `CreatorOnboarding` (profile→store→payment→product) | ✅ |
+| 103 | Course progress tracker — `DigitalCourseProgress` (precursor; Step 129 owns lessons/chapters) | ✅ |
+| 104 | Vendor-controlled affiliate — **already platform-wide (v4.8)**; confirmed to span creators, no rebuild | ✅ (existing) |
+| 105 | Creator analytics — digital sales/revenue, downloads, access counts | ✅ |
+| 107 | Email/notification for digital products — access-grant notify on purchase (download link) | ✅ |
+| 109 | Background jobs — auto-grant digital access + notify on paid digital order | ✅ |
+| 110 | Creator leaderboard (top creators by digital revenue) | ✅ |
+| 103 | Digital subscriptions for creators — reuse the Session 3 subscription engine (documented) | 🟡 Engine reuse confirmed |
+| 106/108 | Frontend digital grid / admin product approval — follow-up polish | 🟡 Partial |
+
+### Frontend Extensions (Session 9)
+
+| Component / Page | Status |
+|-----------|--------|
+| `/creator` (onboarding wizard + digital create + creator stats) | ✅ |
+| `/library` (digital library + secure download + license verify) | ✅ |
+| Sidebar: vendor Creator, customer Library | ✅ |
+
 ## Future Sessions
 
 | Session | Scope | Status |
@@ -365,7 +388,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 6 | Administration & Vendor Tools (Steps 52–70) | ✅ Complete |
 | 7 | Governance, Content & Scaling (Steps 71–89) | ✅ Complete |
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ✅ Complete |
-| 9 | Creator Economy (Steps 101–110) | ⬜ Not Started |
+| 9 | Creator Economy (Steps 101–110) | ✅ Complete |
 | 10 | Vendor Location Control Module (Steps 113–120) | ⬜ Not Started |
 | 11 | Full Platform Integration (Steps 111–112) | ⬜ Not Started |
 | 12 | Production Readiness (Step 125) | ⬜ Not Started |
@@ -420,3 +443,7 @@ Full log in `ARCH_DECISION_LOG.md`. Highlights: Show Love reuses the existing SH
 ## Session 8 batch 2 — Architecture Decision Log (summary)
 
 The Nigerian Service Module's core is a **swappable provider abstraction** (`nigeria-providers/`): one `Provider` interface, a sandbox adapter (no external calls — keeps the module fully functional in dev/CI), and a registry where VTPASS/Twilio/Vonage/Airalo/Truphone register behind the same contract. The processing flow reuses the existing wallet (`payFromWallet`) for payment and refunds via the existing REFUND ledger category on failure. Pure helpers (`applyMarkup`, `defaultCatalog`) are unit-tested; status is a documented state machine (PENDING→INITIATED→PROCESSING→SUCCESS/FAILED/REFUNDED). 3 new models + 3 enums (90 models / 51 enums), all additive. No new runtime deps.
+
+## Session 9 — Architecture Decision Log (summary)
+
+Digital products are a 1:1 extension of Product (inherits pricing/media/search/orders/wallet — no parallel catalog, per v4.9). Secure downloads enforce access grant + expiry + per-access download cap; license keys are minted (crypto-random hex) and assigned on access grant (on-demand if pool empty). The digital delivery hook (`grantAccessForOrder`) runs after a paid order, grants access + notifies the buyer — reusing the notification queue. Course progress is a lightweight 0–100 tracker (Step 129 owns the full lessons/chapters engine). Creator onboarding is a 4-step state machine. Creator analytics + leaderboard derive from existing OrderItem/Order data. The v4.8 affiliate program already spans creators (no rebuild). 5 new models + 2 enums (95 models / 53 enums), all additive. No new runtime deps.

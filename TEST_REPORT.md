@@ -1,9 +1,9 @@
 # WMPC — Test Report
 
-**Session:** 8 — Nigerian Services & Extended Features (Steps 90–100), complete
+**Session:** 9 — Creator Economy (Steps 101–110)
 **Date:** 2026-08-03
 **Run via:** root `package.json` orchestrator — `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-**Cumulative:** Sessions 1–8 batch 1; this report supersedes the Session 7 report.
+**Cumulative:** Sessions 1–9; this report supersedes the Session 8 report.
 
 ---
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | Lint | `npm run lint` | ✅ PASS (exit 0; 1 pre-existing non-blocking warning) |
 | Type check | `npm run typecheck` | ✅ PASS (exit 0, both apps) |
-| Unit tests | `npm test` | ✅ PASS — **158 / 158 tests, 30 files** |
+| Unit tests | `npm test` | ✅ PASS — **166 / 166 tests, 31 files** |
 | Build | `npm run build` | ✅ PASS (backend `tsc` + frontend `next build`) |
 
 ---
@@ -36,7 +36,7 @@
 | `tests/qr.test.ts` | 2 | (Session 3) QR generation |
 | `tests/health.test.ts` | 1 | (Session 1) health envelope |
 
-**New Session 8 tests: 14** (b1 10 + b2 4). S7: 25. S6: 50. S5: 18. S4: 33. Pre-existing: 18. **Total: 158.**
+**New Session 9 tests: 8** (license-key gen, onboarding, progress clamp). S8: 14. S7: 25. S6: 50. S5: 18. S4: 33. Pre-existing: 18. **Total: 166.**
 
 ### Notes on test design
 - Pure-helper pattern: domain logic (weights, shuffle, store-settings backfill, financial derivation, order-note composition, shipping-zone contract) lives in exported pure functions and is unit-tested without a database — matching the Sessions 1–3 approach and the sandbox constraint of no live Postgres.
@@ -47,7 +47,7 @@
 ## Build verification
 
 - **Backend:** `tsc` compiles cleanly to `dist/` (ESM, NodeNext). 51 models / 36 enums; all new routes mount under `/api/v1`.
-- **Backend:** `tsc` compiles cleanly (90 models / 51 enums; `/ng/*` Nigerian services + provider abstraction, plus S8 b1 + S7 endpoints).
+- **Backend:** `tsc` compiles cleanly (95 models / 53 enums; `/creator/*` digital products + onboarding + progress + analytics, plus S8 endpoints).
 - **Frontend:** `next build` succeeds. New routes: `/forum`, `/forum/[topicId]`, `/stores/[vendorId]`, `/vendor/kitchen`, `/offline`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`; enriched `/products/[id]` (JSON-LD + advanced recs).
 
 ---

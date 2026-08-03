@@ -40,6 +40,7 @@ import { bundleRoutes } from './bundle.routes.js';
 import { refundRoutes } from './refund.routes.js';
 import { pageBuilderRoutes } from './pageBuilder.routes.js';
 import { nigerianServiceRoutes } from './nigerianService.routes.js';
+import { creatorRoutes } from './creator.routes.js';
 
 export const router = Router();
 
@@ -96,3 +97,5 @@ router.use('/refunds', refundRoutes);
 router.use('/pages', pageBuilderRoutes);
 // Session 8 batch 2 — Nigerian Service Module
 router.use('/ng', nigerianServiceRoutes);
+// Session 9 — Creator economy
+router.use('/creator', creatorRoutes);
