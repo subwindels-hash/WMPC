@@ -41,6 +41,7 @@ import { refundRoutes } from './refund.routes.js';
 import { pageBuilderRoutes } from './pageBuilder.routes.js';
 import { nigerianServiceRoutes } from './nigerianService.routes.js';
 import { creatorRoutes } from './creator.routes.js';
+import { locationRoutes } from './location.routes.js';
 
 export const router = Router();
 
@@ -99,3 +100,5 @@ router.use('/pages', pageBuilderRoutes);
 router.use('/ng', nigerianServiceRoutes);
 // Session 9 — Creator economy
 router.use('/creator', creatorRoutes);
+// Session 10 — Vendor Location Control Module
+router.use('/locations', locationRoutes);

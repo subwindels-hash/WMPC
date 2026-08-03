@@ -110,24 +110,35 @@ export async function getStorefrontFeed(opts: {
   limit?: number;
   categoryId?: number;
   template?: string;
+  customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null;
 } = {}): Promise<{ items: (WeightableProduct & Record<string, unknown>)[]; shuffled: boolean }> {
   const limit = Math.min(48, Math.max(1, opts.limit || 16));
-  const key = cacheKey(limit, opts.categoryId, opts.template);
+  // Geo-filter cache key includes the customer country so different regions get different shuffles.
+  const key = cacheKey(limit, opts.categoryId, opts.template) + `:loc:${opts.customerLocation?.countryId ?? 'all'}`;
 
   const cached = shuffleCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     return { items: cached.orderedIds.map((id) => cached.byId.get(id)!).slice(0, limit), shuffled: true };
   }
 
-  const products = await prisma.product.findMany({
+  let products = await prisma.product.findMany({
     where: { status: 'ACTIVE', ...(opts.categoryId ? { category_id: opts.categoryId } : {}) },
     include: {
       category: { select: { id: true, name: true, slug: true } },
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
     },
-    take: 200, // candidate pool, then shuffle + slice
+    take: 200, // candidate pool
     orderBy: { created_at: 'desc' },
   });
+
+  // Session 10 — geo-filter the candidate pool before shuffle.
+  if (opts.customerLocation && opts.customerLocation.countryId != null && products.length > 0) {
+    try {
+      const { filterByLocation } = await import('./location.service.js');
+      const visibleIds = new Set(await filterByLocation(products.map((p) => p.id), opts.customerLocation));
+      products = products.filter((p) => visibleIds.has(p.id));
+    } catch { /* geo-filter is best-effort; never break the feed */ }
+  }
 
   if (products.length === 0) return { items: [], shuffled: false };
 

@@ -465,6 +465,50 @@ async function main() {
   }
   console.log('  → Homepage templates: 5 (Classic active by default)');
 
+  // ---- Session 10: Location database (subset; full GeoNames in production) ----
+  const countries = [
+    { iso2: 'NG', iso3: 'NGA', name: 'Nigeria', phoneCode: '+234', currency: 'NGN', region: 'Africa', subregion: 'Western Africa' },
+    { iso2: 'GH', iso3: 'GHA', name: 'Ghana', phoneCode: '+233', currency: 'GHS', region: 'Africa', subregion: 'Western Africa' },
+    { iso2: 'KE', iso3: 'KEN', name: 'Kenya', phoneCode: '+254', currency: 'KES', region: 'Africa', subregion: 'Eastern Africa' },
+    { iso2: 'ZA', iso3: 'ZAF', name: 'South Africa', phoneCode: '+27', currency: 'ZAR', region: 'Africa', subregion: 'Southern Africa' },
+    { iso2: 'US', iso3: 'USA', name: 'United States', phoneCode: '+1', currency: 'USD', region: 'Americas', subregion: 'Northern America' },
+    { iso2: 'GB', iso3: 'GBR', name: 'United Kingdom', phoneCode: '+44', currency: 'GBP', region: 'Europe', subregion: 'Northern Europe' },
+    { iso2: 'CA', iso3: 'CAN', name: 'Canada', phoneCode: '+1', currency: 'CAD', region: 'Americas', subregion: 'Northern America' },
+  ];
+  const countryMap: Record<string, number> = {};
+  for (const c of countries) {
+    const existing = await prisma.country.findUnique({ where: { iso2: c.iso2 } });
+    if (existing) { countryMap[c.iso2] = existing.id; continue; }
+    const created = await prisma.country.create({ data: c as never });
+    countryMap[c.iso2] = created.id;
+  }
+  // Nigerian states (subset) + a few cities
+  const ngId = countryMap['NG'];
+  const ngStates = [
+    { code: 'FC', name: 'Federal Capital Territory' }, { code: 'LA', name: 'Lagos' },
+    { code: 'RV', name: 'Rivers' }, { code: 'KD', name: 'Kaduna' }, { code: 'EN', name: 'Enugu' },
+    { code: 'OY', name: 'Oyo' }, { code: 'KT', name: 'Kano' },
+  ];
+  const stateMap: Record<string, number> = {};
+  for (const s of ngStates) {
+    const existing = await prisma.state.findUnique({ where: { country_id_code: { country_id: ngId, code: s.code } } }).catch(() => null);
+    if (existing) { stateMap[s.code] = existing.id; continue; }
+    const created = await prisma.state.create({ data: { country_id: ngId, code: s.code, name: s.name } as never });
+    stateMap[s.code] = created.id;
+  }
+  const ngCities: Array<{ state: string; name: string }> = [
+    { state: 'FC', name: 'Abuja' }, { state: 'LA', name: 'Ikeja' }, { state: 'LA', name: 'Lagos Island' },
+    { state: 'RV', name: 'Port Harcourt' }, { state: 'KD', name: 'Kaduna City' }, { state: 'EN', name: 'Enugu' },
+    { state: 'OY', name: 'Ibadan' }, { state: 'KT', name: 'Kano' },
+  ];
+  for (const c of ngCities) {
+    const sid = stateMap[c.state];
+    if (!sid) continue;
+    const exists = await prisma.city.findFirst({ where: { state_id: sid, name: c.name } });
+    if (!exists) await prisma.city.create({ data: { state_id: sid, country_id: ngId, name: c.name } as never });
+  }
+  console.log(`  → Location DB: ${countries.length} countries, ${ngStates.length} NG states, ${ngCities.length} NG cities`);
+
   console.log('✅ Session 3 seed complete!');
   console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');
 }

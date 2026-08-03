@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** ✅ Session 9 complete — Creator Economy (Steps 101–110)
+**Current Status:** 🟡 Session 10 in progress — Location Control Module batch 1 (schema + engine + APIs) complete; frontend batch 2 next
 **Last Updated:** 2026-08-03
-**Today's Focus:** Session 9 — Creator Economy (Steps 101–110)
-**Last Completed Step:** Step 110 — Creator analytics + leaderboard
-**Next Step:** Session 10 — Vendor Location Control Module (Steps 113–120)
+**Today's Focus:** Session 10 — Vendor Location Control Module (Steps 113–120)
+**Last Completed Step:** Batch 1 — location DB (countries/states/cities) + display/shipping locations + vendor defaults + region pricing + pure filtering engine + Geo-IP + geo-filter wired into storefront feed
+**Next Step:** Session 10 batch 2 — frontend (customer location selector, vendor LocationControlPanel wired, admin location manager + analytics)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -389,7 +389,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 7 | Governance, Content & Scaling (Steps 71–89) | ✅ Complete |
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ✅ Complete |
 | 9 | Creator Economy (Steps 101–110) | ✅ Complete |
-| 10 | Vendor Location Control Module (Steps 113–120) | ⬜ Not Started |
+| 10 | Vendor Location Control Module (Steps 113–120) | 🟡 Batch 1 (schema + engine + APIs); frontend batch 2 |
 | 11 | Full Platform Integration (Steps 111–112) | ⬜ Not Started |
 | 12 | Production Readiness (Step 125) | ⬜ Not Started |
 | 13–25 | Enterprise Platform Expansion (Steps 126–290) | ⬜ Not Started |
@@ -447,3 +447,7 @@ The Nigerian Service Module's core is a **swappable provider abstraction** (`nig
 ## Session 9 — Architecture Decision Log (summary)
 
 Digital products are a 1:1 extension of Product (inherits pricing/media/search/orders/wallet — no parallel catalog, per v4.9). Secure downloads enforce access grant + expiry + per-access download cap; license keys are minted (crypto-random hex) and assigned on access grant (on-demand if pool empty). The digital delivery hook (`grantAccessForOrder`) runs after a paid order, grants access + notifies the buyer — reusing the notification queue. Course progress is a lightweight 0–100 tracker (Step 129 owns the full lessons/chapters engine). Creator onboarding is a 4-step state machine. Creator analytics + leaderboard derive from existing OrderItem/Order data. The v4.8 affiliate program already spans creators (no rebuild). 5 new models + 2 enums (95 models / 53 enums), all additive. No new runtime deps.
+
+## Session 10 batch 1 — Architecture Decision Log (summary)
+
+Full log in `ARCH_DECISION_LOG.md`. The heart is a **pure filtering engine** (`locationEngine.ts`) implementing the spec's exact visibility matrix (worldwide → include/exclude → unknown-location fallback) with resolution priority (product-level → vendor default → worldwide). Region pricing resolves most-specific-match-wins (city > state > country, ties by recency). The Geo-IP service is a MaxMind-ready abstraction with a header/default fallback in the sandbox. The geo-filter is wired into the storefront feed (filters the candidate pool before the weighted shuffle). 8 new models + 2 enums (103 models / 55 enums), all additive, backward-compatible (products with no location data behave worldwide-by-default). No new runtime deps.
