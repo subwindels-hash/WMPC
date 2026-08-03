@@ -42,6 +42,9 @@ import { pageBuilderRoutes } from './pageBuilder.routes.js';
 import { nigerianServiceRoutes } from './nigerianService.routes.js';
 import { creatorRoutes } from './creator.routes.js';
 import { locationRoutes } from './location.routes.js';
+import { securityCommRoutes } from './securityComm.routes.js';
+import { aiSOCRoutes } from './aiSOC.routes.js';
+import { seoIntelligenceRoutes } from './seoIntelligence.routes.js';
 
 export const router = Router();
 
@@ -102,3 +105,7 @@ router.use('/ng', nigerianServiceRoutes);
 router.use('/creator', creatorRoutes);
 // Session 10 — Vendor Location Control Module
 router.use('/locations', locationRoutes);
+// Session 13 — Enterprise AI, Security & Communication
+router.use('/security-comm', securityCommRoutes);
+router.use('/ai-soc', aiSOCRoutes);
+router.use('/seo-intelligence', seoIntelligenceRoutes);
