@@ -24,4 +24,11 @@ export const DASHBOARD_ROUTES: Record<string, string> = {
   DELIVERY: '/dashboard',
 };
 
+export const PAYMENT_METHODS = [
+  { value: 'WALLET', label: 'Wallet', icon: '💰' },
+  { value: 'PAYSTACK', label: 'Paystack', icon: '💳' },
+  { value: 'FLUTTERWAVE', label: 'Flutterwave', icon: '🏦' },
+  { value: 'STRIPE', label: 'Stripe', icon: '💜' },
+] as const;
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';

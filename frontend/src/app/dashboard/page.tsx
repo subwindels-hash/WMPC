@@ -28,19 +28,19 @@ export default function CustomerDashboard() {
           {/* Quick Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: 'Orders', value: '0', icon: '📦', color: 'bg-blue-50' },
+              { label: 'Orders', value: '0', icon: '📦', color: 'bg-blue-50', href: '/orders' },
               { label: 'Wishlist', value: '0', icon: '❤️', color: 'bg-pink-50' },
-              { label: 'Wallet', value: '₦0.00', icon: '💰', color: 'bg-green-50' },
+              { label: 'Wallet', value: '₦0.00', icon: '💰', color: 'bg-green-50', href: '/wallet' },
               { label: 'Reviews', value: '0', icon: '⭐', color: 'bg-yellow-50' },
             ].map((stat) => (
-              <div key={stat.label} className={`${stat.color} rounded-xl p-4`}>
+              <a key={stat.label} href={stat.href || '#'} className={`${stat.color} rounded-xl p-4 block hover:opacity-90 transition-opacity`}>
                 <div className="flex items-center justify-between">
                   <span className="text-2xl">{stat.icon}</span>
                   <Badge variant="info">New</Badge>
                 </div>
                 <p className="mt-2 text-2xl font-bold text-gray-900">{stat.value}</p>
                 <p className="text-sm text-gray-500">{stat.label}</p>
-              </div>
+              </a>
             ))}
           </div>
 

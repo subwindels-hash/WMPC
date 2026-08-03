@@ -232,6 +232,26 @@ async function main() {
   console.log('✅ Seed complete!');
   console.log('  → Roles: SUPER_ADMIN, ADMIN, VENDOR, CUSTOMER, DELIVERY');
   console.log('  → Default Super Admin: superadmin@windels.com / SuperAdmin@2024');
+
+  // ---- Session 2: Fraud Rules ----
+  const fraudRules = [
+    { name: 'multi_account_detection', rule_type: 'MULTI_ACCOUNT', threshold: 50, description: 'Same device/IP used by multiple accounts' },
+    { name: 'suspicious_transaction', rule_type: 'SUSPICIOUS_TRANSACTION', threshold: 60, description: 'High-value or unusual transaction patterns' },
+    { name: 'fake_vendor', rule_type: 'FAKE_VENDOR', threshold: 70, description: 'Vendor with suspicious profile or patterns' },
+    { name: 'gift_card_abuse', rule_type: 'GIFT_CARD_ABUSE', threshold: 55, description: 'Gift card velocity or redemption abuse' },
+    { name: 'velocity_attack', rule_type: 'VELOCITY_ATTACK', threshold: 65, description: 'Rapid successive transactions' },
+    { name: 'high_risk_ip', rule_type: 'HIGH_RISK_IP', threshold: 50, description: 'Login/transaction from known high-risk IP' },
+  ];
+
+  for (const rule of fraudRules) {
+    await prisma.fraudRule.upsert({
+      where: { name: rule.name },
+      update: {},
+      create: rule,
+    });
+  }
+
+  console.log('  → Fraud Rules: 6 default rules seeded');
 }
 
 main()
