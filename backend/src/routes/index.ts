@@ -54,6 +54,7 @@ import { enterprisePlatformRoutes } from './enterprisePlatform.routes.js';
 import { ecosystemRoutes } from './ecosystem.routes.js';
 import { operationsRoutes } from './operations.routes.js';
 import { intelligenceRoutes } from './intelligence.routes.js';
+import { commerceOSRoutes } from './commerceOS.routes.js';
 
 export const router = Router();
 
@@ -133,3 +134,5 @@ router.use('/ecosystem', ecosystemRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);
+// Session 20 — Commerce OS & Enterprise Intelligence
+router.use('/commerce-os', commerceOSRoutes);

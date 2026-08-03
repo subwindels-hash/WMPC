@@ -1,0 +1,72 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+const prisma = new PrismaClient();
+
+// Session 20 — AI Agent OS (181), Digital Identity (182),
+// Contract Lifecycle (184), Command Center (190).
+
+// ---- AI Agent OS (181) ----
+export async function registerAgent(input: { name: string; agentType?: string; description?: string; config?: Record<string, unknown> }) {
+  return prisma.aiAgent.create({ data: { name: input.name, agent_type: input.agentType ?? 'customer_support', description: input.description, config: (input.config ?? {}) as Prisma.InputJsonValue } });
+}
+export async function listAgents(status?: string) { return prisma.aiAgent.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } }); }
+export async function activateAgent(agentId: number) { return prisma.aiAgent.update({ where: { id: agentId }, data: { status: 'ACTIVE' } }); }
+export async function dispatchTask(agentId: number, input: Record<string, unknown>) {
+  const agent = await prisma.aiAgent.findUnique({ where: { id: agentId } });
+  if (!agent) throw createError(404, 'NOT_FOUND', 'Agent not found');
+  if (agent.status !== 'ACTIVE') throw createError(400, 'NOT_ACTIVE', 'Agent is not active');
+  return prisma.aiAgentTask.create({ data: { agent_id: agentId, input: input as Prisma.InputJsonValue } });
+}
+export async function completeTask(taskId: number, output: Record<string, unknown>, costUnits: number) {
+  const updated = await prisma.aiAgentTask.update({ where: { id: taskId }, data: { output: output as Prisma.InputJsonValue, cost_units: costUnits, status: 'COMPLETED', completed_at: new Date() } });
+  await prisma.aiAgent.update({ where: { id: updated.agent_id }, data: { tasks_completed: { increment: 1 } } }).catch(() => undefined);
+  return updated;
+}
+export async function listTasks(agentId?: number, status?: string) {
+  return prisma.aiAgentTask.findMany({ where: { ...(agentId ? { agent_id: agentId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+
+// ---- Digital Identity (182) ----
+export async function createIdentity(userId: number, did: string, input?: { walletAddress?: string; verificationLevel?: string }) {
+  return prisma.digitalIdentity.create({ data: { user_id: userId, did, wallet_address: input?.walletAddress, verification_level: input?.verificationLevel ?? 'BASIC' } });
+}
+export async function listIdentities(userId?: number) {
+  return prisma.digitalIdentity.findMany({ where: userId ? { user_id: userId } : {}, orderBy: { created_at: 'desc' } });
+}
+export async function addCredential(identityId: number, credential: Record<string, unknown>) {
+  const identity = await prisma.digitalIdentity.findUnique({ where: { id: identityId } });
+  if (!identity) throw createError(404, 'NOT_FOUND', 'Identity not found');
+  const creds = [...((identity.credentials as unknown[]) ?? []), credential];
+  return prisma.digitalIdentity.update({ where: { id: identityId }, data: { credentials: creds as Prisma.InputJsonValue } });
+}
+
+// ---- Contract Lifecycle (184) ----
+export async function createContract(input: { title: string; contractType?: string; counterparty: string; value?: number; fileUrl?: string; startDate?: string; endDate?: string; metadata?: Record<string, unknown> }) {
+  return prisma.contract.create({ data: { title: input.title, contract_type: input.contractType ?? 'VENDOR_AGREEMENT', counterparty: input.counterparty, value: input.value, file_url: input.fileUrl, start_date: input.startDate ? new Date(input.startDate) : null, end_date: input.endDate ? new Date(input.endDate) : null, metadata: input.metadata as Prisma.InputJsonValue } });
+}
+export async function listContracts(status?: string, contractType?: string) {
+  return prisma.contract.findMany({ where: { ...(status ? { status } : {}), ...(contractType ? { contract_type: contractType } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+export async function executeContract(contractId: number) { return prisma.contract.update({ where: { id: contractId }, data: { status: 'EXECUTED' } }); }
+/** Check if a contract is expired. Pure (unit-tested). */
+export function isContractExpired(endDate: Date | null, now: Date = new Date()): boolean {
+  return endDate !== null && endDate < now;
+}
+
+// ---- Command Center (190) ----
+export async function createDashboard(input: { name: string; description?: string; widgets?: Array<Record<string, unknown>> }) {
+  return prisma.commandCenterDashboard.create({ data: { name: input.name, description: input.description, widgets: (input.widgets ?? []) as Prisma.InputJsonValue } });
+}
+export async function listDashboards() { return prisma.commandCenterDashboard.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } }); }
+export async function createAlert(input: { severity?: string; source?: string; title: string; description: string; entityType?: string; entityId?: number }) {
+  return prisma.operationalAlert.create({ data: { severity: input.severity ?? 'MEDIUM', source: input.source ?? 'system', title: input.title, description: input.description, entity_type: input.entityType, entity_id: input.entityId } });
+}
+export async function listAlerts(status?: string, severity?: string) {
+  return prisma.operationalAlert.findMany({ where: { ...(status ? { status } : {}), ...(severity ? { severity } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+export async function acknowledgeAlert(alertId: number, userId: number) {
+  return prisma.operationalAlert.update({ where: { id: alertId }, data: { status: 'ACKNOWLEDGED', acknowledged_by: userId } });
+}
+export async function resolveAlert(alertId: number) {
+  return prisma.operationalAlert.update({ where: { id: alertId }, data: { status: 'RESOLVED', resolved_at: new Date() } });
+}

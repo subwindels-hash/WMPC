@@ -3651,3 +3651,112 @@ model ArchitectureDecision {
   @@index([status])
   @@map("architecture_decisions")
 }
+
+// ============================================================
+// Session 20: Commerce OS & Enterprise Intelligence (Steps 181–190)
+// AI Agent OS (181), Digital Identity (182), Contract Lifecycle (184),
+// Command Center (190). All additive.
+// ============================================================
+
+// ---- Step 181: AI Agent Operating System ----
+
+model AiAgent {
+  id            Int      @id @default(autoincrement())
+  name          String
+  agent_type    String   @default("customer_support") @map("agent_type") // marketplace_ops|customer_support|sales|marketing|seo|fraud|accounting|logistics
+  description   String?
+  config        Json     @default("{}") // system prompt, tools, permissions, model_id
+  status        String   @default("REGISTERED") @map("status") // REGISTERED|ACTIVE|PAUSED|RETIRED
+  version       Int      @default(1)
+  tasks_completed Int    @default(0) @map("tasks_completed")
+  is_public     Boolean  @default(false) @map("is_public") // visible in agent marketplace
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("ai_agents")
+}
+
+model AiAgentTask {
+  id          Int      @id @default(autoincrement())
+  agent_id    Int      @map("agent_id")
+  input       Json     @default("{}") @map("input") // task parameters
+  output      Json?    @map("output") // result
+  status      String   @default("PENDING") // PENDING|RUNNING|COMPLETED|FAILED
+  cost_units  Int      @default(0) @map("cost_units") // AI consumption units
+  created_at  DateTime @default(now()) @map("created_at")
+  completed_at DateTime? @map("completed_at")
+
+  @@index([agent_id, status])
+  @@map("ai_agent_tasks")
+}
+
+// ---- Step 182: Digital Identity & Credential Platform ----
+
+model DigitalIdentity {
+  id              Int      @id @default(autoincrement())
+  user_id         Int      @map("user_id")
+  did             String   @unique @map("did") // Decentralized Identifier
+  wallet_address  String?  @unique @map("wallet_address")
+  verification_level String @default("BASIC") @map("verification_level") // BASIC|VERIFIED|PREMIUM
+  credentials     Json     @default("[]") @map("credentials") // verifiable credentials array
+  is_active       Boolean  @default(true) @map("is_active")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@index([user_id])
+  @@map("digital_identities")
+}
+
+// ---- Step 184: Contract Lifecycle Management ----
+
+model Contract {
+  id            Int      @id @default(autoincrement())
+  title         String
+  contract_type String   @default("VENDOR_AGREEMENT") @map("contract_type") // VENDOR|EMPLOYMENT|PARTNERSHIP|NDA|SERVICE
+  counterparty  String   @map("counterparty")
+  status        String   @default("DRAFT") // DRAFT|NEGOTIATING|EXECUTED|EXPIRED|TERMINATED
+  value         Decimal? @db.Decimal(12, 2)
+  file_url      String?  @map("file_url")
+  start_date    DateTime? @map("start_date")
+  end_date      DateTime? @map("end_date")
+  metadata      Json?
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([contract_type])
+  @@map("contracts")
+}
+
+// ---- Step 190: Command Center & Operations Console ----
+
+model CommandCenterDashboard {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  widgets     Json     @default("[]") @map("widgets") // [{ type, title, dataSource, refreshIntervalSec }]
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@map("command_center_dashboards")
+}
+
+model OperationalAlert {
+  id          Int      @id @default(autoincrement())
+  severity    String   @default("MEDIUM") // INFO|LOW|MEDIUM|HIGH|CRITICAL
+  source      String   @default("system") // system|ai|admin|monitor
+  title       String
+  description String
+  entity_type String?  @map("entity_type")
+  entity_id   Int?     @map("entity_id")
+  status      String   @default("ACTIVE") @map("status") // ACTIVE|ACKNOWLEDGED|RESOLVED
+  acknowledged_by Int? @map("acknowledged_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  resolved_at DateTime? @map("resolved_at")
+
+  @@index([status, severity])
+  @@index([created_at])
+  @@map("operational_alerts")
+}
