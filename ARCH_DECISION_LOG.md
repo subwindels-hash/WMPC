@@ -101,3 +101,20 @@ This file is the running record of architecture decisions per session, in the fo
 - **Database decisions:** 4 new models (`FeaturedPlacement`, `BannerAd`, `LoyaltyAccount`, `LoyaltyTransaction`) → **70 models / 39 enums**; all additive; a featured placement is 1:1 with a product; a loyalty account is 1:1 with a user; loyalty transactions FK to the account via `user_id`.
 - **API standards:** new prefixes `/monetization`, `/loyalty`; vendor featured-creation + admin banner CRUD; queue-status + launch-readiness under `/admin`.
 - **Folder organization:** backend `src/services/{monetization,loyalty}.service.ts` + bulk-CSV appended to `product.service.ts`; controllers/routes; frontend `app/dashboard/admin/{monetization,launch-readiness}/page.tsx`, `app/vendor/bulk-upload/page.tsx`, `components/loyalty/LoyaltyWidget.tsx`.
+
+
+---
+
+## Session 7 — Governance, Content & Scaling (Steps 71–89) — code batch + architecture
+
+- **Architectural decisions:**
+  1. **Legal docs are versioned, one active per type.** Publishing deactivates prior active versions in a transaction; `pendingAcceptance(active, accepted)` is a pure helper (unit-tested) driving the acceptance gate.
+  2. **GDPR export is cross-table assembly** (user + orders + reviews + wallet + wishlist + notifications + search history) into one JSON object — no new export store.
+  3. **Disputes are a pure state machine** (`DISPUTE_TRANSITIONS`/`canTransitionDispute`, unit-tested); customers open, admins resolve/escalate, OPEN→…→CLOSED, terminal at CLOSED.
+  4. **Vendor SLA is a pure scorer** (`scoreSla` → GREEN/AMBER/RED over on-time/fulfillment/response vs `VendorSla` targets, unit-tested); metrics are derived from existing orders — no parallel metrics store.
+  5. **Content moderation aggregates existing moderation fields** (review status + chat `moderation_status`) into one admin queue — no new moderation table.
+  6. **Blog is a content precursor** to the Step 142 CMS (rich body, tags, SEO, featured); public pages render Article JSON-LD.
+  7. **Steps 81–89 are documented as target architecture** (ARCHITECTURE.md): the modular monolith already separates Auth/User/Product/Order-Escrow/Wallet/Subscription/Notification domains as modules, so the microservices split is an extraction path, not a rewrite — premature splitting would break the working app.
+- **Database decisions:** 8 new models (`LegalDocument`, `LegalAcceptance`, `DataRequest`, `BlogCategory`, `BlogPost`, `Dispute`, `VendorSla`, + order↔dispute 1:1) → **77 models / 44 enums**; all additive; a dispute is 1:1 with an order; legal acceptance is unique per (user, document).
+- **API standards:** new prefixes `/legal`, `/blog`, `/disputes`, `/vendor-sla`; moderation + financial CSV under `/admin`; GDPR export returns `application/json` with a download header.
+- **Folder organization:** backend `src/services/{legal,blog,dispute,vendorSla,moderation}.service.ts` + controllers/routes; frontend `app/blog/*`, `app/dashboard/admin/{compliance,content-moderation,blog}/page.tsx`, `app/dashboard/legal/page.tsx`; `ARCHITECTURE.md` for Steps 81–89.

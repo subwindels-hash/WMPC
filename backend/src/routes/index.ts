@@ -30,6 +30,10 @@ import { couponRoutes } from './coupon.routes.js';
 import { flashSaleRoutes } from './flashSale.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
 import { loyaltyRoutes } from './loyalty.routes.js';
+import { legalRoutes } from './legal.routes.js';
+import { blogRoutes } from './blog.routes.js';
+import { disputeRoutes } from './dispute.routes.js';
+import { vendorSlaRoutes } from './vendorSla.routes.js';
 
 export const router = Router();
 
@@ -73,3 +77,8 @@ router.use('/coupons', couponRoutes);
 router.use('/flash-sales', flashSaleRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
+// Session 7 routes — governance, content, compliance
+router.use('/legal', legalRoutes);
+router.use('/blog', blogRoutes);
+router.use('/disputes', disputeRoutes);
+router.use('/vendor-sla', vendorSlaRoutes);

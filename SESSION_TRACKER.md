@@ -1,10 +1,10 @@
 # WINDELS MarketPlace Community — Session Tracker
 
-**Current Status:** ✅ Session 6 complete — Administration & Vendor Tools (Steps 52–70)
+**Current Status:** 🟡 Session 7 in progress — Governance, Content & Scaling code batch complete (Steps 71–80) + architecture artifacts (Steps 81–89)
 **Last Updated:** 2026-08-03
-**Today's Focus:** Session 6 — Administration & Vendor Tools (Steps 52–70)
-**Last Completed Step:** Step 70 (final marketplace launch-readiness + DR audit)
-**Next Step:** Session 7 — Governance, Content & Scaling (Steps 71–89)
+**Today's Focus:** Session 7 — Governance, Content & Scaling (Steps 71–89)
+**Last Completed Step:** Code batch — legal/compliance, blog, disputes, vendor SLA, content moderation, data export + ARCHITECTURE.md (Steps 81–89)
+**Next Step:** Session 8 — Nigerian Services & Extended Features (Steps 90–100)
 
 ## Architecture Decisions (Sessions 1–3)
 
@@ -288,6 +288,31 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | — | Variations — deferred to Step 129 (Enterprise Product Catalog, no parallel table) | ⬜ Deferred |
 | — | Vendor growth tools deep (banner creator, boost scheduler) — basic banners via STORE_DESIGN + monetization | 🟡 Partial |
 
+### Session 7 — Governance, Content & Scaling (Steps 71–89) — code batch + architecture 🟡
+
+| Step | Feature | Status |
+|------|---------|--------|
+| 72 | Data export & reporting — GDPR user export + admin financial-summary CSV | ✅ |
+| 73 | Vendor SLA & performance — `VendorSla` + pure `scoreSla` (on-time/fulfillment/response) | ✅ |
+| 74 | Customer trust & safety — `Dispute` workflow (OPEN→…→CLOSED) + endpoints | ✅ |
+| 75 | Content moderation tools — queue aggregating flagged reviews + chat messages + actions | ✅ |
+| 79 | Legal & compliance — `LegalDocument` (versioned ToS/Privacy/Cookie) + `LegalAcceptance` + `DataRequest` (GDPR) | ✅ |
+| 80 | Blog & content system — `BlogCategory` + `BlogPost` (rich body, tags, SEO, featured) + public pages | ✅ |
+| 81–89 | Real DB schema (additive, 77 models) + microservices/scaling/security/deployment architecture + investor diagram + final audit | ✅ (ARCHITECTURE.md) |
+| 71 | Granular permissions view — RBAC already enforced; admin permission viewer (follow-up) | 🟡 Partial |
+| 76 | Automated growth notification campaigns (overlap w/ S15 Promotion Engine) | ⬜ Follow-up |
+| 77 | Advanced analytics viz (retention cohorts) — funnel/conversion exist | ⬜ Follow-up |
+| 78 | API usage monitoring | ⬜ Follow-up |
+
+### Frontend Extensions (Session 7)
+
+| Component / Page | Status |
+|-----------|--------|
+| `/blog` + `/blog/[slug]` (public blog w/ Article JSON-LD) | ✅ |
+| `/dashboard/admin/{compliance,content-moderation,blog}` | ✅ |
+| `/dashboard/legal` (customer policy acceptance + GDPR requests + export) | ✅ |
+| Sidebar: admin Moderation/Compliance/Blog, customer Blog/Privacy | ✅ |
+
 ## Future Sessions
 
 | Session | Scope | Status |
@@ -296,7 +321,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 4 | Marketplace Frontend (Steps 26–35) | ✅ Complete |
 | 5 | Specialized User Interfaces (Steps 36–51) | ✅ Complete |
 | 6 | Administration & Vendor Tools (Steps 52–70) | ✅ Complete |
-| 7 | Governance, Content & Scaling (Steps 71–89) | ⬜ Not Started |
+| 7 | Governance, Content & Scaling (Steps 71–89) | 🟡 Code batch + arch artifacts done; remaining items batched |
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ⬜ Not Started |
 | 9 | Creator Economy (Steps 101–110) | ⬜ Not Started |
 | 10 | Vendor Location Control Module (Steps 113–120) | ⬜ Not Started |
@@ -337,3 +362,7 @@ Full log in `ARCH_DECISION_LOG.md`. Highlights: feature flags use deterministic 
 ## Session 6 follow-up batch — Architecture Decision Log (summary)
 
 Full log in `ARCH_DECISION_LOG.md`. Highlights: bulk CSV uses a pure RFC-4180-ish parser (`splitCsvLines` + `parseProductCsv`) with per-row validation and partial-success reporting; loyalty uses pure `pointsForSpend`/`tierForLifetime` math with idempotent order accrual hooked into the paid-order path; monetization uses a pure `isWindowLive` window check for both featured placements (1:1 with product) and banner ads; the launch-readiness audit reuses existing systems (DB/seed/feature-flags/settings/templates/queue) as gates. 4 new models (70 models / 39 enums), all additive. No new runtime deps.
+
+## Session 7 — Architecture Decision Log (summary)
+
+Full log in `ARCH_DECISION_LOG.md`; full system architecture in `ARCHITECTURE.md`. Highlights: legal docs are versioned with one active per type (publish deactivates prior); GDPR export assembles a user's data cross-table into JSON; disputes are a pure state machine (`DISPUTE_TRANSITIONS`/`canTransitionDispute`); vendor SLA is a pure scorer (`scoreSla` → GREEN/AMBER/RED) over fulfillment metrics derived from existing orders; content moderation aggregates the existing moderation fields on reviews + chat (no new store). 8 new models (77 models / 44 enums), all additive. Steps 81–89 are documented as target architecture (modular monolith → microservices extraction path) in ARCHITECTURE.md rather than a premature rewrite. No new runtime deps.

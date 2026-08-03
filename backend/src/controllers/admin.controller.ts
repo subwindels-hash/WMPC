@@ -305,3 +305,58 @@ export async function getLaunchReadiness(req: Request, res: Response, next: Next
     successResponse(res, { ready: allOk, checks });
   } catch (e) { next(e); }
 }
+
+// ---- Session 7 — content moderation + financial summary CSV ----
+
+import * as moderationService from '../services/moderation.service.js';
+
+export async function moderationQueueHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    successResponse(res, await moderationService.moderationQueue());
+  } catch (e) { next(e); }
+}
+
+const moderateReviewSchema = z.object({ action: z.enum(['PUBLISHED', 'HIDDEN', 'REJECTED']) });
+const moderateMessageSchema = z.object({ action: z.enum(['CLEAN', 'FLAGGED', 'HIDDEN']) });
+
+export async function adminModerateReview(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = moderateReviewSchema.parse(req.body);
+    successResponse(res, await moderationService.moderateReview(Number(req.params.reviewId), data.action));
+  } catch (e) { next(e); }
+}
+
+export async function adminModerateMessage(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const data = moderateMessageSchema.parse(req.body);
+    successResponse(res, await moderationService.moderateMessage(Number(req.params.messageId), data.action, req.user!.userId));
+  } catch (e) { next(e); }
+}
+
+export async function exportFinancialSummaryCsv(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const days = req.query.days ? Number(req.query.days) : 30;
+    const orders = await s6Prisma.order.findMany({
+      where: { status: { notIn: ['CANCELLED'] } },
+      orderBy: { created_at: 'desc' },
+      take: 5000,
+    });
+    const header = ['order_number', 'created_at', 'status', 'currency', 'subtotal', 'discount_amount', 'shipping_fee', 'tax_amount', 'total_amount'];
+    const escape = (v: unknown) => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = orders.map((o) =>
+      [o.order_number, o.created_at.toISOString(), o.status, o.currency, String(o.subtotal), String(o.discount_amount), String(o.shipping_fee), String(o.tax_amount), String(o.total_amount)].map(escape).join(',')
+    );
+    void days;
+    const csv = [header.join(','), ...rows].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="wmpc-financial-summary.csv"');
+    res.send(csv);
+  } catch (e) { next(e); }
+}

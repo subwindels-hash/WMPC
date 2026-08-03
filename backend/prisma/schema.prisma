@@ -222,6 +222,13 @@ model User {
   loyalty_account       LoyaltyAccount?
   banner_ads            BannerAd[]                       @relation("BannerAdOwner")
 
+  // Session 7 relations
+  legal_acceptances     LegalAcceptance[]
+  data_requests         DataRequest[]
+  disputes_opened       Dispute[]                        @relation("DisputeOpener")
+  disputes_resolved     Dispute[]                        @relation("DisputeResolver")
+  blog_posts            BlogPost[]
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -358,6 +365,7 @@ model Order {
   shipment        Shipment?
   commission_records CommissionRecord[]
   kitchen_order   KitchenOrder?
+  dispute         Dispute?
 
   @@index([customer_id])
   @@index([vendor_id])
@@ -1892,4 +1900,177 @@ model LoyaltyTransaction {
 
   @@index([user_id, created_at])
   @@map("loyalty_transactions")
+}
+
+// ============================================================
+// Session 7: Governance, Content & Scaling (Steps 71–80)
+// Legal & compliance (ToS/Privacy/Cookie acceptance, GDPR data requests),
+// blog & content system, customer disputes/trust, vendor SLA, content
+// moderation queue. All additive. (Steps 81–89 are architecture artifacts —
+// see ARCHITECTURE.md.)
+// ============================================================
+
+// ---- Session 7 Enums ----
+
+enum LegalDocumentType {
+  TERMS_OF_SERVICE
+  PRIVACY_POLICY
+  COOKIE_POLICY
+  VENDOR_AGREEMENT
+}
+
+enum DataRequestType {
+  ACCESS // GDPR right of access / data export
+  ERASE  // GDPR right to erasure
+  PORTABLE
+}
+
+enum DataRequestStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  ESCALATED
+  CLOSED
+}
+
+enum BlogPostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ---- Legal & compliance (Step 79) ----
+
+model LegalDocument {
+  id            Int              @id @default(autoincrement())
+  type          LegalDocumentType
+  version       String           // e.g. "2026-08-01"
+  title         String
+  body          String           // markdown/html body
+  effective_at  DateTime         @map("effective_at")
+  is_active     Boolean          @default(true) @map("is_active")
+  updated_by    Int?             @map("updated_by")
+  created_at    DateTime         @default(now()) @map("created_at")
+  updated_at    DateTime         @updatedAt @map("updated_at")
+
+  acceptances   LegalAcceptance[]
+
+  @@unique([type, version])
+  @@index([type, is_active])
+  @@map("legal_documents")
+}
+
+model LegalAcceptance {
+  id           Int       @id @default(autoincrement())
+  user_id      Int       @map("user_id")
+  document_id  Int       @map("document_id")
+  accepted_at  DateTime  @default(now()) @map("accepted_at")
+  ip_address   String?   @map("ip_address")
+
+  user         User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  document     LegalDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, document_id])
+  @@index([user_id])
+  @@map("legal_acceptances")
+}
+
+model DataRequest {
+  id         Int              @id @default(autoincrement())
+  user_id    Int              @map("user_id")
+  type       DataRequestType
+  status     DataRequestStatus @default(PENDING)
+  note       String?
+  result_url String?          @map("result_url") // signed export URL when completed
+  handled_by Int?             @map("handled_by")
+  created_at DateTime         @default(now()) @map("created_at")
+  updated_at DateTime         @updatedAt @map("updated_at")
+
+  user       User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, status])
+  @@map("data_requests")
+}
+
+// ---- Blog & content system (Step 80; precursor to Step 142 CMS) ----
+
+model BlogCategory {
+  id         Int        @id @default(autoincrement())
+  name       String     @unique
+  slug       String     @unique
+  created_at DateTime   @default(now()) @map("created_at")
+
+  posts      BlogPost[]
+
+  @@map("blog_categories")
+}
+
+model BlogPost {
+  id           Int           @id @default(autoincrement())
+  author_id    Int           @map("author_id")
+  category_id  Int?          @map("category_id")
+  title        String
+  slug         String        @unique
+  excerpt      String?
+  body         String
+  tags         String[]      @default([])
+  cover_image_url String?    @map("cover_image_url")
+  status       BlogPostStatus @default(DRAFT)
+  is_featured  Boolean       @default(false) @map("is_featured")
+  seo_title    String?       @map("seo_title")
+  seo_description String?    @map("seo_description")
+  views        Int           @default(0)
+  created_at   DateTime      @default(now()) @map("created_at")
+  updated_at   DateTime      @updatedAt @map("updated_at")
+
+  author       User          @relation(fields: [author_id], references: [id])
+  category     BlogCategory? @relation(fields: [category_id], references: [id], onDelete: SetNull)
+
+  @@index([status, created_at])
+  @@index([category_id])
+  @@index([is_featured])
+  @@map("blog_posts")
+}
+
+// ---- Customer disputes / trust & safety (Step 74; precursor to Step 133) ----
+
+model Dispute {
+  id            Int           @id @default(autoincrement())
+  order_id      Int           @unique @map("order_id")
+  opened_by     Int           @map("opened_by")
+  reason        String
+  details       String?
+  status        DisputeStatus @default(OPEN)
+  resolution    String?
+  resolved_by   Int?          @map("resolved_by")
+  created_at    DateTime      @default(now()) @map("created_at")
+  updated_at    DateTime      @updatedAt @map("updated_at")
+
+  order         Order         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  opener        User          @relation("DisputeOpener", fields: [opened_by], references: [id])
+  resolver      User?         @relation("DisputeResolver", fields: [resolved_by], references: [id])
+
+  @@index([status])
+  @@map("disputes")
+}
+
+// ---- Vendor SLA & performance (Step 73) ----
+// Per-vendor SLA targets; a pure scorer derives a health score from fulfillment.
+
+model VendorSla {
+  id                   Int      @id @default(autoincrement())
+  vendor_id            Int      @unique @map("vendor_id")
+  on_time_target_pct   Decimal  @default("95.00") @db.Decimal(5, 2) @map("on_time_target_pct")
+  fulfillment_target_pct Decimal @default("98.00") @db.Decimal(5, 2) @map("fulfillment_target_pct")
+  max_response_hours   Int      @default(24) @map("max_response_hours")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  @@map("vendor_slas")
 }

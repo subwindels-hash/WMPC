@@ -51,3 +51,9 @@ router.get('/system-health', requireRoles('ADMIN', 'SUPER_ADMIN'), adminControll
 // Session 6 follow-up — queue status + DR/launch-readiness audit
 router.get('/queue-status', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getQueueStatus);
 router.get('/launch-readiness', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getLaunchReadiness);
+
+// Session 7 — content moderation + financial CSV
+router.get('/moderation', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.moderationQueueHandler);
+router.put('/moderation/reviews/:reviewId', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.adminModerateReview);
+router.put('/moderation/messages/:messageId', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.adminModerateMessage);
+router.get('/reports/financial-summary.csv', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.exportFinancialSummaryCsv);

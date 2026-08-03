@@ -28,6 +28,9 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Settings', href: '/dashboard/admin/settings', icon: '⚙️' },
     { label: 'Feature Flags', href: '/dashboard/admin/feature-flags', icon: '🚩' },
     { label: 'Monetization', href: '/dashboard/admin/monetization', icon: '📣' },
+    { label: 'Moderation', href: '/dashboard/admin/content-moderation', icon: '🛡️' },
+    { label: 'Compliance', href: '/dashboard/admin/compliance', icon: '⚖️' },
+    { label: 'Blog', href: '/dashboard/admin/blog', icon: '📝' },
     { label: 'Launch Readiness', href: '/dashboard/admin/launch-readiness', icon: '🚀' },
     { label: 'Users', href: '/dashboard/admin#users', icon: '👥' },
     { label: 'Vendors', href: '/dashboard/admin#vendors', icon: '🏪' },
@@ -71,6 +74,8 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Affiliate', href: '/affiliate', icon: '🔗' },
     { label: 'Messages', href: '/messages', icon: '✉️' },
     { label: 'Security', href: '/security', icon: '🔐' },
+    { label: 'Blog', href: '/blog', icon: '📝' },
+    { label: 'Privacy', href: '/dashboard/legal', icon: '⚖️' },
   ],
   DELIVERY: [
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
