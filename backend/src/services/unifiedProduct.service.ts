@@ -38,6 +38,43 @@ export function extensionTableFor(type: ProductType): string | null {
   return map[type] ?? null;
 }
 
+// ---- Enterprise catalog pure helpers (Session 14) ----
+
+export function bundleSavings(itemsTotal: number, bundlePrice: number): number {
+  return Math.max(0, Math.round((itemsTotal - bundlePrice) * 100) / 100);
+}
+
+export function itemsTotal(items: Array<{ unit_price: number; quantity: number }>): number {
+  return items.reduce((sum, it) => sum + it.unit_price * it.quantity, 0);
+}
+
+export function computeCourseProgress(completed: number, total: number): number {
+  if (total === 0) return 0;
+  return Math.min(100, Math.round((completed / total) * 100));
+}
+
+export function resolveRegionPricing(basePrice: number, regionPrices: Array<{ country_id: number; state_id?: number | null; city_id?: number | null; price: number; is_active: boolean }>, customerLocation?: { country_id?: number; state_id?: number; city_id?: number }): number {
+  if (!customerLocation) return basePrice;
+  // most-specific-match-wins: city > state > country
+  const active = regionPrices.filter(r => r.is_active);
+  const cityMatch = active.find(r => r.city_id && r.city_id === customerLocation.city_id);
+  if (cityMatch) return Number(cityMatch.price);
+  const stateMatch = active.find(r => r.state_id && r.state_id === customerLocation.state_id);
+  if (stateMatch) return Number(stateMatch.price);
+  const countryMatch = active.find(r => r.country_id === customerLocation.country_id);
+  if (countryMatch) return Number(countryMatch.price);
+  return basePrice;
+}
+
+export function seoTitle(productName: string, brandName?: string): string {
+  return `${productName} | ${brandName ? `${brandName} | ` : ''}WMPC Marketplace`.slice(0, 60);
+}
+
+export function shippingRate(base: number, perKg: number, weightKg: number, freeThreshold?: number, cartTotal?: number): number {
+  if (freeThreshold !== undefined && cartTotal !== undefined && cartTotal >= freeThreshold) return 0;
+  return Math.round((base + perKg * weightKg) * 100) / 100;
+}
+
 // ---- Product type management ----
 
 export async function setProductType(vendorId: number, productId: number, type: string) {

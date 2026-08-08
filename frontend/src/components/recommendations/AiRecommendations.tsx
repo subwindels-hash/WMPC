@@ -1,0 +1,26 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+export default function AiRecommendations() {
+  const [forYou, setForYou] = useState<any[]>([]);
+  const [similar, setSimilar] = useState<any[]>([]);
+
+  useEffect(() => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    fetch(`${apiUrl}/api/v1/recommendations/for-you/1?limit=6`).then(r=>r.json()).then(d=>setForYou(d.data??[])).catch(()=>{});
+    fetch(`${apiUrl}/api/v1/recommendations/similar/1?limit=6`).then(r=>r.json()).then(d=>setSimilar(d.data??[])).catch(()=>{});
+  }, []);
+
+  return (
+    <div className="grid md:grid-cols-2 gap-4">
+      <div className="border rounded p-4">
+        <h4 className="font-semibold">Recommended for you — personalized (view history + feedback loop)</h4>
+        <div className="mt-2 space-y-2">{forYou.map((p:any)=><div key={p.id} className="text-sm p-2 bg-gray-50 rounded flex justify-between"><span>{p.name}</span><span className="text-xs">⭐{p.average_rating} • {p.sales_count} sales</span></div>)}{forYou.length===0 && <div className="text-xs text-gray-500">For-you via ProductView category counts + top rated, frequently-bought via OrderItem co-occurrence scoreCoOccurrences pure helper, also-viewed via ProductView, trending near you salesInRegion/distance, new arrivals, assistant via generateAssistantRecommendations query name/tags scoring, feedback downrank via 0.9^negativeCount, pricing/inventory/bundling/cross-sell/upsell/seo/forecast vendor-side.</div>}</div>
+      </div>
+      <div className="border rounded p-4">
+        <h4 className="font-semibold">Similar / Frequently Bought / Trending / Recently Viewed / New Arrivals</h4>
+        <div className="mt-2 space-y-2">{similar.map((p:any)=><div key={p.id} className="text-sm p-2 bg-blue-50 rounded">{p.name} — similar via same category + overlapping tags + high rating</div>)}{similar.length===0 && <div className="text-xs text-gray-500">Similar: same category + hasSome tags + ACTIVE + rating desc. Frequently-bought: orders containing productId then other products same orders. Trending near you: salesInRegion/maxRegionalSales * distanceFactor 1-distance/500. Personalized: userViewsInCategory/total. Feedback downrank baseScore * 0.9^negativeCount.</div>}</div>
+      </div>
+    </div>
+  );
+}

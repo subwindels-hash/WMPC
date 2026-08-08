@@ -38,3 +38,45 @@ export async function advancePickList(vendorId: number, pickListId: number, toSt
   if (!pl || pl.warehouse.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your pick list');
   return prisma.pickList.update({ where: { id: pickListId }, data: { status: toStatus } });
 }
+
+// ---- Enhanced: Transfers, bins, staff, shipping labels (Session 15 Batch 1) ----
+
+export async function createTransfer(vendorId: number, input: { fromWarehouseId: number; toWarehouseId: number; items: Array<{ productId: number; quantity: number }> }) {
+  const from = await prisma.warehouse.findUnique({ where: { id: input.fromWarehouseId } });
+  const to = await prisma.warehouse.findUnique({ where: { id: input.toWarehouseId } });
+  if (!from || from.vendor_id !== vendorId || !to || to.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
+  return prisma.warehouseTransfer.create({ data: { from_warehouse_id: input.fromWarehouseId, to_warehouse_id: input.toWarehouseId, items: input.items as any, status: 'PENDING', created_by: vendorId } });
+}
+
+export async function listTransfers(vendorId: number) {
+  return prisma.warehouseTransfer.findMany({ where: { created_by: vendorId }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+
+export async function addStaff(vendorId: number, warehouseId: number, userId: number, role = 'PICKER') {
+  const wh = await prisma.warehouse.findUnique({ where: { id: warehouseId } });
+  if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
+  return prisma.warehouseStaff.upsert({ where: { warehouse_id_user_id: { warehouse_id: warehouseId, user_id: userId } }, create: { warehouse_id: warehouseId, user_id: userId, role }, update: { role, is_active: true } });
+}
+
+export async function createBin(vendorId: number, warehouseId: number, input: { aisle: string; shelf: string; bin: string; capacity?: number; productId?: number }) {
+  const wh = await prisma.warehouse.findUnique({ where: { id: warehouseId } });
+  if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
+  return prisma.warehouseBin.create({ data: { warehouse_id: warehouseId, aisle: input.aisle, shelf: input.shelf, bin: input.bin, capacity: input.capacity ?? 100, product_id: input.productId } });
+}
+
+export async function listBins(warehouseId: number) {
+  return prisma.warehouseBin.findMany({ where: { warehouse_id: warehouseId }, orderBy: [{ aisle: 'asc' }, { shelf: 'asc' }, { bin: 'asc' }] });
+}
+
+export async function createShippingLabel(vendorId: number, orderId: number, carrier: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order || order.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  const tracking = `WMPC-${orderId}-${Date.now().toString(36).toUpperCase()}`;
+  return prisma.shippingLabel.create({ data: { order_id: orderId, carrier, tracking_number: tracking, label_url: `/labels/${tracking}.pdf` } });
+}
+
+export function forecastStock(currentStock: number, avgDailySales: number, leadTimeDays: number): { reorderPoint: number; needReorder: boolean; daysUntilOut: number } {
+  const reorderPoint = Math.ceil(avgDailySales * leadTimeDays * 1.5);
+  const daysUntilOut = avgDailySales > 0 ? Math.floor(currentStock / avgDailySales) : 999;
+  return { reorderPoint, needReorder: currentStock <= reorderPoint, daysUntilOut };
+}

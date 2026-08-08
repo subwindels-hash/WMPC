@@ -1,0 +1,110 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 16 Step 152 — Unified Notification Center (Global Communication Hub v4.7 merge)
+// Channels: in-app, push, email, SMS, WhatsApp, voice, web push, Slack, Teams, webhooks.
+// Features: inbox, read status, delivery tracking, retry, scheduling, templates, user preferences, quiet hours, priority levels, AI optimization.
+// Communication timeline per entity Customer/Vendor/Order/Ticket/Case/Workflow.
+// ============================================================
+
+export function isQuietHours(now: Date, quietHours: { start: string; end: string }): boolean {
+  if (!quietHours.start || !quietHours.end) return false;
+  const [sh, sm] = quietHours.start.split(':').map(Number);
+  const [eh, em] = quietHours.end.split(':').map(Number);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const startMinutes = sh * 60 + sm;
+  const endMinutes = eh * 60 + em;
+  if (startMinutes <= endMinutes) return nowMinutes >= startMinutes && nowMinutes <= endMinutes;
+  // Overnight quiet hours (e.g. 22:00-07:00)
+  return nowMinutes >= startMinutes || nowMinutes <= endMinutes;
+}
+
+export function shouldDeliverPriority(userThreshold: string, notificationPriority: string): boolean {
+  const levels: Record<string, number> = { LOW: 1, MEDIUM: 2, HIGH: 3, URGENT: 4 };
+  const userLevel = levels[userThreshold] ?? 1;
+  const notifLevel = levels[notificationPriority] ?? 1;
+  return notifLevel >= userLevel;
+}
+
+export function optimalChannel(preferences: Array<{ channel: string; enabled: boolean }>, openRates: Record<string, number>): string {
+  const enabled = preferences.filter(p => p.enabled);
+  if (enabled.length === 0) return 'in_app';
+  let best = enabled[0].channel;
+  let bestRate = openRates[best] ?? 0;
+  for (const p of enabled) {
+    const rate = openRates[p.channel] ?? 0;
+    if (rate > bestRate) { best = p.channel; bestRate = rate; }
+  }
+  return best;
+}
+
+export function deliveryRetryBackoff(attempt: number, baseMs = 1000): number {
+  return Math.round(baseMs * Math.pow(2, attempt) + Math.random() * 500);
+}
+
+export async function createInboxEntry(userId: number, notificationId: number, priority = 'MEDIUM') {
+  return prisma.notificationInbox.upsert({
+    where: { user_id_notification_id: { user_id: userId, notification_id: notificationId } },
+    create: { user_id: userId, notification_id: notificationId, priority, is_read: false },
+    update: { priority },
+  });
+}
+
+export async function markRead(userId: number, notificationId: number) {
+  return prisma.notificationInbox.update({ where: { user_id_notification_id: { user_id: userId, notification_id: notificationId } }, data: { is_read: true, read_at: new Date() } });
+}
+
+export async function listInbox(userId: number, unreadOnly = false) {
+  return prisma.notificationInbox.findMany({ where: { user_id: userId, ...(unreadOnly ? { is_read: false } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+
+export async function recordDelivery(notificationId: number, channel: string, status = 'PENDING') {
+  return prisma.notificationDelivery.create({ data: { notification_id: notificationId, channel, status } });
+}
+
+export async function updateDeliveryStatus(deliveryId: number, status: string, delivered = false) {
+  return prisma.notificationDelivery.update({ where: { id: deliveryId }, data: { status, delivered_at: delivered ? new Date() : undefined, last_attempt_at: new Date(), attempts: { increment: 1 } } });
+}
+
+export async function createTemplate(name: string, channel: string, subject: string | undefined, body: string, variables: string[] = []) {
+  return prisma.notificationTemplate.create({ data: { name, channel, subject, body, variables, is_active: true } });
+}
+
+export async function listTemplates(channel?: string) {
+  return prisma.notificationTemplate.findMany({ where: channel ? { channel, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+}
+
+export async function upsertPreference(userId: number, channel: string, enabled: boolean, quietHours?: { start: string; end: string }, priorityThreshold = 'LOW') {
+  return prisma.notificationPreferenceEnhanced.upsert({
+    where: { user_id_channel: { user_id: userId, channel } },
+    create: { user_id: userId, channel, enabled, quiet_hours: quietHours as any, priority_threshold: priorityThreshold },
+    update: { enabled, quiet_hours: quietHours as any, priority_threshold: priorityThreshold },
+  });
+}
+
+export async function scheduleNotification(notificationId: number, scheduledAt: Date) {
+  return prisma.notificationScheduling.create({ data: { notification_id: notificationId, scheduled_at: scheduledAt, status: 'PENDING' } });
+}
+
+export async function getCommunicationTimeline(entityType: string, entityId: number) {
+  const existing = await prisma.communicationTimeline.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } });
+  return existing?.timeline ?? [];
+}
+
+export async function appendTimeline(entityType: string, entityId: number, entry: { channel: string; sender: string; receiver: string; message: string; status?: string }) {
+  const existing = await prisma.communicationTimeline.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } });
+  const timeline = (existing?.timeline as Array<Record<string, unknown>>) ?? [];
+  timeline.push({ ...entry, timestamp: new Date().toISOString() });
+  if (existing) {
+    return prisma.communicationTimeline.update({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } }, data: { timeline: timeline.slice(-100) as any } });
+  } else {
+    return prisma.communicationTimeline.create({ data: { entity_type: entityType, entity_id: entityId, timeline: timeline as any } });
+  }
+}
+
+export async function aiOptimize(notificationId: number, predictedChannel?: string, optimalTime?: Date, openRate?: number) {
+  return prisma.notificationAiOptimization.create({ data: { notification_id: notificationId, channel: predictedChannel, optimal_time: optimalTime, open_rate_predicted: openRate } });
+}

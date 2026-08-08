@@ -1,0 +1,75 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 17 Step 154 — Marketplace App Store & Extension Platform
+// App types, SDKs, lifecycle, marketplace, billing via Step 157
+// ============================================================
+
+export const APP_TYPES = ['marketplace','payment','shipping','erp','crm','marketing','ai','analytics','security','tax','identity','vendor','customer','mobile','internal'] as const;
+export const APP_LIFECYCLE = ['registration','verification','security_review','digital_signing','versioning','auto_update','rollback','compatibility_validation','permissions','usage_analytics','billing'] as const;
+
+export function validateAppType(type: string): boolean {
+  return (APP_TYPES as readonly string[]).includes(type);
+}
+
+export function calculateAppRating(reviews: Array<{ rating: number }>): number {
+  if (reviews.length===0) return 0;
+  const sum = reviews.reduce((a,b)=>a+b.rating,0);
+  return Math.round((sum/reviews.length)*100)/100;
+}
+
+export function featureApp(rating: number, installCount: number): boolean {
+  return rating >= 4.5 && installCount >= 100;
+}
+
+export function aiRecommendApp(userApps: string[], appType: string): number {
+  // Simple: if user has similar app types, lower score, else higher for discovery
+  const similarCount = userApps.filter(t=>t===appType).length;
+  return Math.max(10, 90 - similarCount*20);
+}
+
+export function verifyApp(checks: { security: boolean; compatibility: boolean; permissions: boolean }): { verified: boolean; reasons: string[] } {
+  const reasons:string[]=[];
+  if(!checks.security) reasons.push('Security review failed');
+  if(!checks.compatibility) reasons.push('Compatibility failed');
+  if(!checks.permissions) reasons.push('Permissions invalid');
+  return { verified: reasons.length===0, reasons };
+}
+
+export function versionApp(current: string, bump: 'major'|'minor'|'patch'='patch'): string {
+  const parts=current.split('.').map(Number);
+  if(bump==='major') return `${parts[0]+1}.0.0`;
+  if(bump==='minor') return `${parts[0]}.${parts[1]+1}.0`;
+  return `${parts[0]}.${parts[1]}.${(parts[2]??0)+1}`;
+}
+
+export async function createApp(input: { name: string; slug: string; appType?: string; developer: string; description?: string; permissions?: string[] }) {
+  if (input.appType && !validateAppType(input.appType)) throw createError(400,'INVALID_TYPE',`App type must be ${APP_TYPES.join(', ')}`);
+  const existing = await prisma.appStoreApp.findUnique({ where: { slug: input.slug } });
+  if (existing) throw createError(409,'EXISTS','Slug exists');
+  return prisma.appStoreApp.create({ data: { name: input.name, slug: input.slug, app_type: input.appType ?? 'marketplace', developer: input.developer, description: input.description, permissions: input.permissions??[] } });
+}
+
+export async function listApps(appType?: string, verifiedOnly=false) {
+  return prisma.appStoreApp.findMany({ where: { ...(appType?{app_type:appType}:{}), ...(verifiedOnly?{is_verified:true}:{}) , is_active:true }, orderBy:{ rating:'desc' }, take:50 });
+}
+
+export async function createVersion(appId: number, version: string, changelog?: string, fileUrl?: string) {
+  return prisma.appStoreVersion.create({ data: { app_id: appId, version, changelog, file_url: fileUrl, is_active:true } });
+}
+
+export async function installApp(appId: number, userId: number, tenantId?: number, config?: Record<string, unknown>) {
+  return prisma.appInstallation.create({ data: { app_id: appId, user_id: userId, tenant_id: tenantId, installed_by: userId, status:'INSTALLED', config: config as any } });
+}
+
+export async function addReview(appId: number, userId: number, rating: number, review?: string) {
+  if (rating<1||rating>5) throw createError(400,'INVALID_RATING','Rating 1-5');
+  const rev = await prisma.appReview.create({ data: { app_id: appId, user_id: userId, rating, review } });
+  const allReviews = await prisma.appReview.findMany({ where:{app_id:appId} });
+  const avg = calculateAppRating(allReviews as any);
+  await prisma.appStoreApp.update({ where:{id:appId}, data:{ rating: avg, install_count:{ increment:0 } } });
+  return rev;
+}

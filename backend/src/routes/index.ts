@@ -46,6 +46,12 @@ import { securityCommRoutes } from './securityComm.routes.js';
 import { aiSOCRoutes } from './aiSOC.routes.js';
 import { seoIntelligenceRoutes } from './seoIntelligence.routes.js';
 import { unifiedProductRoutes } from './unifiedProduct.routes.js';
+import { catalogRoutes } from './catalog.routes.js';
+import { courseRoutes } from './course.routes.js';
+import { appointmentRoutes } from './appointment.routes.js';
+import { communityRoutes } from './community.routes.js';
+import { installmentRoutes } from './installment.routes.js';
+import { streamRoutes } from './stream.routes.js';
 import { warehouseRoutes } from './warehouse.routes.js';
 import { b2bRoutes } from './b2b.routes.js';
 import { workflowRoutes } from './workflow.routes.js';
@@ -55,6 +61,39 @@ import { ecosystemRoutes } from './ecosystem.routes.js';
 import { operationsRoutes } from './operations.routes.js';
 import { intelligenceRoutes } from './intelligence.routes.js';
 import { commerceOSRoutes } from './commerceOS.routes.js';
+import { promotionRoutes } from './promotion.routes.js';
+import { aiRecommendationRoutes } from './aiRecommendation.routes.js';
+import { returnRequestRoutes } from './returnRequest.routes.js';
+import { vendorSuccessRoutes } from './vendorSuccess.routes.js';
+import { aiCopilotRoutes } from './aiCopilot.routes.js';
+import { biReportingRoutes } from './biReporting.routes.js';
+import { omnichannelRoutes } from './omnichannel.routes.js';
+import { cmsRoutes } from './cms.routes.js';
+import { localizationRoutes } from './localization.routes.js';
+import { subscriptionCommerceRoutes } from './subscriptionCommerce.routes.js';
+import { erpIntegrationRoutes } from './erpIntegration.routes.js';
+import { customer360Routes } from './customer360.routes.js';
+import { dataGovernanceRoutes } from './dataGovernance.routes.js';
+import { backupRecoveryRoutes } from './backupRecovery.routes.js';
+import { observabilityRoutes } from './observability.routes.js';
+import { notificationCenterRoutes } from './notificationCenter.routes.js';
+import { featureManagementRoutes } from './featureManagement.routes.js';
+import { appStoreRoutes } from './appStore.routes.js';
+import { themeStudioRoutes } from './themeStudio.routes.js';
+import { marketplaceFederationRoutes } from './marketplaceFederation.routes.js';
+import { saasTenantRoutes } from './saasTenant.routes.js';
+import { businessRuleRoutes } from './businessRule.routes.js';
+import { knowledgeGraphRoutes } from './knowledgeGraph.routes.js';
+import { digitalTwinRoutes } from './digitalTwin.routes.js';
+import { taxIntelligenceRoutes } from './taxIntelligence.routes.js';
+import { financialCrimeRoutes } from './financialCrime.routes.js';
+import { supplyChainRoutes } from './supplyChain.routes.js';
+import { logisticsNetworkRoutes } from './logisticsNetwork.routes.js';
+import { governmentEditionRoutes } from './governmentEdition.routes.js';
+import { learningPlatformRoutes } from './learningPlatform.routes.js';
+import { communityPlatformRoutes } from './communityPlatform.routes.js';
+import { dataPlatformRoutes } from './dataPlatform.routes.js';
+import { integrationGatewayRoutes } from './integrationGateway.routes.js';
 
 export const router = Router();
 
@@ -119,18 +158,57 @@ router.use('/locations', locationRoutes);
 router.use('/security-comm', securityCommRoutes);
 router.use('/ai-soc', aiSOCRoutes);
 router.use('/seo-intelligence', seoIntelligenceRoutes);
-// Session 14 — Unified Commerce Product Engine
+// Session 14 — Unified Commerce Product Engine (Enterprise Catalog + 12 product types)
 router.use('/unified-products', unifiedProductRoutes);
-// Session 15 — Enterprise Commerce Intelligence & Ecosystem
+router.use('/catalog', catalogRoutes);
+router.use('/courses', courseRoutes);
+router.use('/appointments', appointmentRoutes);
+router.use('/communities', communityRoutes);
+router.use('/installments', installmentRoutes);
+router.use('/stream-products', streamRoutes);
+// Session 15 — Enterprise Commerce Intelligence & Ecosystem (Steps 130–143)
+router.use('/promotions', promotionRoutes);
+router.use('/recommendations', aiRecommendationRoutes);
+router.use('/returns', returnRequestRoutes);
+router.use('/vendor-success', vendorSuccessRoutes);
+router.use('/ai-copilot', aiCopilotRoutes);
+router.use('/bi', biReportingRoutes);
+router.use('/omnichannel', omnichannelRoutes);
+router.use('/cms', cmsRoutes);
+router.use('/localization', localizationRoutes);
+router.use('/subscription-commerce', subscriptionCommerceRoutes);
 router.use('/fulfillment', warehouseRoutes);
 router.use('/b2b', b2bRoutes);
 router.use('/workflows', workflowRoutes);
 router.use('/developer', developerPlatformRoutes);
-// Session 16 — Enterprise Platform Services
+// Session 16 — Enterprise Platform Services (Steps 144–153)
+router.use('/erp', erpIntegrationRoutes);
+router.use('/crm', customer360Routes);
+router.use('/data-governance', dataGovernanceRoutes);
+router.use('/backup', backupRecoveryRoutes);
+router.use('/observability', observabilityRoutes);
+router.use('/notification-center', notificationCenterRoutes);
+router.use('/feature-management', featureManagementRoutes);
 router.use('/enterprise', enterprisePlatformRoutes);
-// Session 17 — Ecosystem & Extensibility
+// Session 17 — Ecosystem & Extensibility (Steps 154–160) + Global Branding Footer (v4.8)
+router.use('/app-store', appStoreRoutes);
+router.use('/themes', themeStudioRoutes);
+router.use('/marketplaces', marketplaceFederationRoutes);
+router.use('/tenants', saasTenantRoutes);
+router.use('/business-rules', businessRuleRoutes);
+router.use('/knowledge-graph', knowledgeGraphRoutes);
+router.use('/digital-twin', digitalTwinRoutes);
 router.use('/ecosystem', ecosystemRoutes);
-// Session 18 — Operations, Governance & Global Commerce
+// Session 18 — Operations, Governance & Global Commerce (Steps 161–170)
+router.use('/tax', taxIntelligenceRoutes);
+router.use('/financial-crime', financialCrimeRoutes);
+router.use('/supply-chain', supplyChainRoutes);
+router.use('/logistics', logisticsNetworkRoutes);
+router.use('/government', governmentEditionRoutes);
+router.use('/learning', learningPlatformRoutes);
+router.use('/community-platform', communityPlatformRoutes);
+router.use('/data-platform', dataPlatformRoutes);
+router.use('/integration-gateway', integrationGatewayRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);
