@@ -41,3 +41,41 @@ export async function createWebhook(userId: number, input: { url: string; events
 export async function listWebhooks(userId: number) { return prisma.webhookEndpoint.findMany({ where: { user_id: userId }, select: { id: true, url: true, events: true, is_active: true, created_at: true }, orderBy: { created_at: 'desc' } }); }
 /** Sign a webhook payload with HMAC-SHA256. Pure (unit-tested). */
 export function signWebhook(payload: string, secret: string): string { return crypto.createHmac('sha256', secret).update(payload).digest('hex'); }
+
+// ---- Enhanced: OAuth Apps, SDKs, Plugins, Extension Marketplace (Session 15 Batch 1) ----
+
+export async function createOAuthApp(userId: number, input: { name: string; redirectUris: string[]; scopes?: string[] }) {
+  const clientId = `wmpc_${crypto.randomBytes(16).toString('hex')}`;
+  const clientSecret = crypto.randomBytes(32).toString('hex');
+  const secretHash = hashApiKey(clientSecret);
+  const app = await prisma.oAuthApp.create({ data: { user_id: userId, name: input.name, client_id: clientId, client_secret_hash: secretHash, redirect_uris: input.redirectUris, scopes: input.scopes ?? [] } });
+  return { app, clientSecret };
+}
+
+export async function listOAuthApps(userId: number) {
+  return prisma.oAuthApp.findMany({ where: { user_id: userId }, select: { id: true, name: true, client_id: true, redirect_uris: true, scopes: true, is_active: true, created_at: true }, orderBy: { created_at: 'desc' } });
+}
+
+export async function listSdks() {
+  return prisma.developerSdk.findMany({ where: { is_active: true }, orderBy: { language: 'asc' } });
+}
+
+export async function createSdk(input: { language: string; version: string; downloadUrl?: string; docsUrl?: string }) {
+  return prisma.developerSdk.create({ data: { language: input.language, version: input.version, download_url: input.downloadUrl, docs_url: input.docsUrl } });
+}
+
+export async function listPlugins(type?: string) {
+  return prisma.plugin.findMany({ where: { is_active: true, ...(type ? { type } : {}) }, orderBy: { name: 'asc' } });
+}
+
+export async function createPlugin(input: { name: string; slug: string; type: string; config?: Record<string, unknown>; version?: string }) {
+  return prisma.plugin.create({ data: { name: input.name, slug: input.slug, type: input.type, config: (input.config ?? {}) as any, version: input.version ?? '1.0.0' } });
+}
+
+export async function listExtensionMarketplace(type?: string) {
+  return prisma.extensionMarketplaceItem.findMany({ where: { is_active: true, ...(type ? { type } : {}) }, orderBy: { install_count: 'desc' }, take: 50 });
+}
+
+export function sdkLanguageValid(lang: string): boolean {
+  return ['js', 'ts', 'php', 'python', 'java', '.net', 'cli'].includes(lang);
+}

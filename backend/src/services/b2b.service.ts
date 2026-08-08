@@ -27,3 +27,37 @@ export function validateCredit(usedCredit: number, poTotal: number, creditLimit:
   const remaining = creditLimit - usedCredit - poTotal;
   return { ok: remaining >= 0, remaining: Math.max(0, remaining) };
 }
+
+// ---- Enhanced: Teams, Quotes (Session 15 Batch 1) ----
+
+export async function createTeam(accountId: number, name: string, members: Array<{ userId: number; role: string; department?: string }>) {
+  return prisma.b2BTeam.create({ data: { account_id: accountId, name, members: members as any } });
+}
+
+export async function listTeams(accountId: number) {
+  return prisma.b2BTeam.findMany({ where: { account_id: accountId }, orderBy: { created_at: 'desc' } });
+}
+
+export async function createQuote(accountId: number, vendorId: number, input: { items: Array<{ productId: number; quantity: number; specs?: string }>; notes?: string; quotedPrice?: number; validUntil?: string }) {
+  const quoteNumber = `QT-${Date.now().toString(36).toUpperCase()}`;
+  return prisma.b2BQuote.create({
+    data: {
+      quote_number: quoteNumber,
+      account_id: accountId,
+      vendor_id: vendorId,
+      items: input.items as any,
+      notes: input.notes,
+      quoted_price: input.quotedPrice,
+      valid_until: input.validUntil ? new Date(input.validUntil) : undefined,
+      status: 'SENT',
+    },
+  });
+}
+
+export async function listQuotes(opts: { accountId?: number; vendorId?: number; status?: string } = {}) {
+  return prisma.b2BQuote.findMany({ where: { ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.vendorId ? { vendor_id: opts.vendorId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+
+export async function acceptQuote(quoteId: number) {
+  return prisma.b2BQuote.update({ where: { id: quoteId }, data: { status: 'ACCEPTED' } });
+}

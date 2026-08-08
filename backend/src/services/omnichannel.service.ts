@@ -1,0 +1,60 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 15 Step 140 — Omnichannel Commerce Platform
+// Facebook/Instagram/TikTok Shop, WhatsApp Business, POS, mobile/web, marketplace APIs, social/live/QR commerce — centralized inventory, pricing, order sync, customer mgmt, analytics across channels.
+// ============================================================
+
+export const CHANNEL_TYPES = ['facebook', 'instagram', 'tiktok', 'whatsapp', 'pos', 'mobile', 'web', 'api', 'social', 'live', 'qr'] as const;
+
+export function isValidChannelType(type: string): boolean {
+  return (CHANNEL_TYPES as readonly string[]).includes(type);
+}
+
+export function channelSyncStatus(lastSyncAt: Date | null, thresholdMinutes = 60): 'SYNCED' | 'STALE' | 'NEVER' {
+  if (!lastSyncAt) return 'NEVER';
+  const diff = Date.now() - new Date(lastSyncAt).getTime();
+  return diff < thresholdMinutes * 60_000 ? 'SYNCED' : 'STALE';
+}
+
+export function mergeInventory(centralQty: number, channelQtys: Array<{ channel_id: number; quantity: number }>): number {
+  // Central is source of truth, but subtract reserved across channels
+  const totalReserved = channelQtys.reduce((sum, c) => sum + c.quantity, 0);
+  return Math.max(0, centralQty - totalReserved);
+}
+
+export async function createChannel(input: { name: string; displayName: string; config?: Record<string, unknown> }) {
+  if (!isValidChannelType(input.name)) throw createError(400, 'INVALID_CHANNEL', `Channel must be ${CHANNEL_TYPES.join(', ')}`);
+  const existing = await prisma.omnichannelChannel.findUnique({ where: { name: input.name } });
+  if (existing) throw createError(409, 'EXISTS', 'Channel already exists');
+  return prisma.omnichannelChannel.create({ data: { name: input.name, display_name: input.displayName, config: (input.config ?? {}) as any } });
+}
+
+export async function listChannels() {
+  return prisma.omnichannelChannel.findMany({ orderBy: { name: 'asc' } });
+}
+
+export async function syncInventory(channelId: number, productId: number, quantity: number, price?: number) {
+  const channel = await prisma.omnichannelChannel.findUnique({ where: { id: channelId } });
+  if (!channel) throw createError(404, 'NOT_FOUND', 'Channel not found');
+  return prisma.channelInventorySync.upsert({
+    where: { channel_id_product_id: { channel_id: channelId, product_id: productId } },
+    create: { channel_id: channelId, product_id: productId, quantity, price, last_sync_at: new Date(), status: 'SYNCED' },
+    update: { quantity, price, last_sync_at: new Date(), status: 'SYNCED' },
+  });
+}
+
+export async function recordChannelOrder(channelId: number, externalOrderId: string, data: Record<string, unknown>) {
+  return prisma.channelOrder.upsert({
+    where: { channel_id_external_order_id: { channel_id: channelId, external_order_id: externalOrderId } },
+    create: { channel_id: channelId, external_order_id: externalOrderId, data: data as any, status: 'PENDING' },
+    update: { data: data as any, status: 'PENDING' },
+  });
+}
+
+export async function listChannelOrders(channelId?: number) {
+  return prisma.channelOrder.findMany({ where: channelId ? { channel_id: channelId } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+}

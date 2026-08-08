@@ -1,0 +1,67 @@
+import { PrismaClient, ProductStatus } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 14 Step 129 — Approval Workflow
+// Draft → Pending Review → Approved → Published → Featured → Archived / Rejected
+// Also supports ACTIVE (legacy) and INACTIVE. Pure state machine.
+// ============================================================
+
+export const APPROVAL_TRANSITIONS: Record<string, string[]> = {
+  DRAFT: ['PENDING_REVIEW', 'ARCHIVED'],
+  PENDING_REVIEW: ['APPROVED', 'REJECTED', 'DRAFT'],
+  APPROVED: ['PUBLISHED', 'REJECTED', 'ARCHIVED'],
+  PUBLISHED: ['FEATURED', 'ARCHIVED', 'ACTIVE', 'INACTIVE', 'DRAFT'],
+  ACTIVE: ['PUBLISHED', 'FEATURED', 'ARCHIVED', 'INACTIVE'],
+  FEATURED: ['PUBLISHED', 'ACTIVE', 'ARCHIVED'],
+  REJECTED: ['DRAFT', 'PENDING_REVIEW'],
+  INACTIVE: ['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'PUBLISHED'],
+  OUT_OF_STOCK: ['ACTIVE', 'INACTIVE', 'ARCHIVED'],
+  ARCHIVED: ['DRAFT'],
+};
+
+export function canTransitionStatus(from: string, to: string): boolean {
+  if (from === to) return true;
+  const allowed = APPROVAL_TRANSITIONS[from];
+  if (!allowed) return false;
+  return allowed.includes(to);
+}
+
+export async function transitionProductStatus(vendorId: number, productId: number, toStatus: string, actorId?: number, note?: string) {
+  const to = toStatus.toUpperCase();
+  if (!Object.values(ProductStatus).includes(to as ProductStatus)) throw createError(400, 'INVALID_STATUS', `Invalid status ${to}`);
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
+  const from = product.status;
+  if (!canTransitionStatus(from, to)) throw createError(400, 'INVALID_TRANSITION', `Cannot transition ${from} → ${to}`);
+  const [updated, _history] = await Promise.all([
+    prisma.product.update({ where: { id: productId }, data: { status: to as ProductStatus } }),
+    prisma.productStatusHistory.create({
+      data: { product_id: productId, from_status: from, to_status: to as ProductStatus, changed_by: actorId, note },
+    }),
+  ]);
+  return updated;
+}
+
+export async function adminApprove(productId: number, adminId: number, approve: boolean, note?: string) {
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
+  const from = product.status;
+  const to = approve ? 'APPROVED' : 'REJECTED';
+  if (!canTransitionStatus(from, to)) throw createError(400, 'INVALID_TRANSITION', `Cannot transition ${from} → ${to}`);
+  const [updated, _history] = await Promise.all([
+    prisma.product.update({ where: { id: productId }, data: { status: to as ProductStatus } }),
+    prisma.productStatusHistory.create({ data: { product_id: productId, from_status: from, to_status: to as ProductStatus, changed_by: adminId, note } }),
+  ]);
+  return updated;
+}
+
+export async function statusHistory(productId: number) {
+  return prisma.productStatusHistory.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });
+}
+
+export async function pendingReviewList() {
+  return prisma.product.findMany({ where: { status: 'PENDING_REVIEW' }, orderBy: { updated_at: 'asc' }, take: 100, include: { vendor: { select: { id: true, first_name: true, last_name: true } } } });
+}

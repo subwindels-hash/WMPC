@@ -616,6 +616,9 @@ enum ProductStatus {
   OUT_OF_STOCK
   PENDING_REVIEW
   REJECTED
+  PUBLISHED
+  FEATURED
+  ARCHIVED
 }
 
 enum SubscriptionStatus {
@@ -857,6 +860,48 @@ model Product {
   membership_extension MembershipProduct?
   stream_extension     StreamProduct?
   community_extension  CommunityProduct?
+
+  // Session 14 enterprise catalog — brands/tags/collections/media/inventory/shipping/SEO/pricing
+  brand_id             Int?                 @map("brand_id")
+  brand                ProductBrand?        @relation(fields: [brand_id], references: [id])
+  tags_map             ProductTagMap[]
+  inventory            ProductInventory?
+  inventory_transactions ProductInventoryTransaction[]
+  serial_numbers       ProductSerialNumber[]
+  batches              ProductBatch[]
+  media                ProductMedia[]
+  videos               ProductVideo[]
+  documents            ProductDocument[]
+  images_360           Product360Image[]
+  models_3d            Product3DModel[]
+  ar_assets            ProductArAsset[]
+  ai_assets            ProductAiAsset[]
+  shipping_profile     ProductShippingProfile?
+  shipping_rules       ProductShippingRule[]
+  seo                  ProductSeo?
+  price_history        ProductPriceHistory[]
+  pricing_rules        ProductPricingRule[]
+  discount_rules       ProductDiscountRule[]
+  collections          ProductCollectionMap[]
+  favorites            ProductFavorite[]
+  compare_items        ProductCompare[]
+  questions            ProductQuestion[]
+  analytics            ProductAnalytics?
+  search_index         ProductSearchIndex?
+  status_history       ProductStatusHistory[]
+  capture_sessions     Product360CaptureSession[]
+
+  // Session 14 product-type deep extensions
+  service_intake_forms ServiceIntakeForm[]
+  service_milestones   ServiceMilestone[]
+  course_chapters      CourseChapter[]
+  course_lessons       CourseLesson[]
+  appointments         Appointment[]
+  stream_sessions      StreamSession[]
+  playback_events      PlaybackEvent[]
+  community_members    CommunityMember[]
+  community_posts      CommunityPost[]
+  installment_plans    InstallmentPlan[]
 
   @@index([vendor_id])
   @@index([category_id])
@@ -1760,6 +1805,9 @@ model FeatureFlag {
   updated_by         Int?     @map("updated_by")
   created_at         DateTime @default(now()) @map("created_at")
   updated_at         DateTime @updatedAt @map("updated_at")
+
+  rollouts           FeatureRollout[]
+  kill_switches      KillSwitch[]
 
   @@index([enabled])
   @@map("feature_flags")
@@ -2996,6 +3044,7 @@ model ProductVariation {
   updated_at      DateTime @updatedAt @map("updated_at")
 
   product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  options         ProductVariationOption[]
 
   @@index([product_id])
   @@map("product_variations")
@@ -3089,6 +3138,741 @@ model CommunityProduct {
 
   product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
   @@map("community_products")
+}
+
+// ============================================================
+// Session 14 Expanded — Enterprise Product Catalog & Merchandising Engine (Step 129)
+// Full enterprise tables per spec 20.1: brands, tags, inventory, media (360/3D/AR),
+// shipping profiles, SEO, price history, pricing/discount rules, collections,
+// favorites/compare/Q&A, analytics, search index, ai assets, status history,
+// capture sessions, plus deep extensions for Service/Course/Booking/Membership/
+// Stream/Community/Installment.
+// ============================================================
+
+// ---- Brands ----
+model ProductBrand {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  logo_url    String?  @map("logo_url")
+  description String?
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  products    Product[]
+  categories  ProductBrandCategory[]
+
+  @@index([is_active])
+  @@map("product_brands")
+}
+
+model ProductBrandCategory {
+  id           Int      @id @default(autoincrement())
+  brand_id     Int      @map("brand_id")
+  category_id  Int      @map("category_id")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  brand        ProductBrand @relation(fields: [brand_id], references: [id], onDelete: Cascade)
+
+  @@unique([brand_id, category_id])
+  @@map("product_brand_categories")
+}
+
+// ---- Tags ----
+model ProductTag {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  slug       String   @unique
+  created_at DateTime @default(now()) @map("created_at")
+
+  products   ProductTagMap[]
+
+  @@map("product_tags")
+}
+
+model ProductTagMap {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  tag_id     Int      @map("tag_id")
+
+  product    Product    @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  tag        ProductTag @relation(fields: [tag_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, tag_id])
+  @@index([tag_id])
+  @@map("product_tag_map")
+}
+
+// ---- Attribute values library (global) ----
+model ProductAttributeValue {
+  id            Int      @id @default(autoincrement())
+  attribute_name String  @map("attribute_name") // e.g. Brand, Material
+  value         String
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@unique([attribute_name, value])
+  @@index([attribute_name])
+  @@map("product_attribute_values")
+}
+
+// ---- Variation options (for filtering/sorting variations) ----
+model ProductVariationOption {
+  id           Int      @id @default(autoincrement())
+  variation_id Int      @map("variation_id")
+  name         String   // e.g. color, size
+  value        String
+  created_at   DateTime @default(now()) @map("created_at")
+
+  variation    ProductVariation @relation(fields: [variation_id], references: [id], onDelete: Cascade)
+
+  @@index([variation_id])
+  @@map("product_variation_options")
+}
+
+// ---- Inventory engine ----
+model ProductInventory {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @unique @map("product_id")
+  quantity        Int      @default(0)
+  reserved        Int      @default(0)
+  available       Int      @default(0) // computed: quantity - reserved
+  incoming        Int      @default(0)
+  damaged         Int      @default(0)
+  returned        Int      @default(0)
+  safety_stock    Int      @default(0) @map("safety_stock")
+  low_stock_threshold Int  @default(5) @map("low_stock_threshold")
+  restock_threshold Int    @default(10) @map("restock_threshold")
+  min_quantity    Int      @default(0) @map("min_quantity")
+  max_quantity    Int?     @map("max_quantity")
+  warehouse_id    Int?     @map("warehouse_id")
+  bin_location    String?  @map("bin_location")
+  fifo_enabled    Boolean  @default(true) @map("fifo_enabled")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_inventory")
+}
+
+model ProductInventoryTransaction {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @map("product_id")
+  type            String   // IN, OUT, ADJUSTMENT, RETURN, DAMAGED, RESERVED, UNRESERVED
+  quantity        Int
+  balance_before  Int      @map("balance_before")
+  balance_after   Int      @map("balance_after")
+  reference       String?  // order_id or manual ref
+  note            String?
+  created_at      DateTime @default(now()) @map("created_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, created_at])
+  @@map("product_inventory_transactions")
+}
+
+model ProductSerialNumber {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  serial     String   @unique
+  batch_id   Int?     @map("batch_id")
+  status     String   @default("AVAILABLE") // AVAILABLE | SOLD | RESERVED | DAMAGED
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  batch      ProductBatch? @relation(fields: [batch_id], references: [id])
+
+  @@index([product_id])
+  @@map("product_serial_numbers")
+}
+
+model ProductBatch {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  batch_code  String   @unique @map("batch_code")
+  quantity    Int
+  expiry_date DateTime? @map("expiry_date")
+  manufacture_date DateTime? @map("manufacture_date")
+  supplier    String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  serials     ProductSerialNumber[]
+
+  @@index([product_id])
+  @@map("product_batches")
+}
+
+// ---- Media management ----
+model ProductMedia {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  url        String
+  type       String   @default("image") // image | video | audio | doc | pdf | manual
+  alt        String?
+  position   Int      @default(0)
+  size_bytes Int?     @map("size_bytes")
+  is_primary Boolean  @default(false) @map("is_primary")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, position])
+  @@map("product_media")
+}
+
+model ProductVideo {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  url        String
+  thumbnail  String?
+  duration_sec Int?   @map("duration_sec")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@map("product_videos")
+}
+
+model ProductDocument {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  url        String
+  name       String
+  doc_type   String   @default("manual") @map("doc_type") // manual | spec | warranty | guide
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_documents")
+}
+
+model Product360Image {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  url        String
+  position   Int      @default(0) // 0-35 for 36-frame spin
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, position])
+  @@map("product_360_images")
+}
+
+model Product3DModel {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  url        String
+  format     String   @default("glb") // glb | gltf | usdz | obj | fbx
+  size_bytes Int?     @map("size_bytes")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_3d_models")
+}
+
+model ProductArAsset {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  url        String
+  platform   String   @default("both") // ios | android | both
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_ar_assets")
+}
+
+model ProductAiAsset {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  type       String   // lifestyle | background_removed | enhanced | mockup | banner
+  url        String
+  prompt     String?
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, type])
+  @@map("product_ai_assets")
+}
+
+model Product360CaptureSession {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @map("product_id")
+  status          String   @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED
+  captures        Json     @default("[]") // [{ position: front, url, processed }]
+  generated_assets Json?   @map("generated_assets") // { spin_url, model_url, thumbnail }
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, status])
+  @@map("product_360_capture_sessions")
+}
+
+// ---- Shipping ----
+model ProductShippingProfile {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @unique @map("product_id")
+  weight_grams Int?    @map("weight_grams")
+  length_cm   Decimal? @db.Decimal(8, 2) @map("length_cm")
+  width_cm    Decimal? @db.Decimal(8, 2) @map("width_cm")
+  height_cm   Decimal? @db.Decimal(8, 2) @map("height_cm")
+  ship_class  String?  @map("ship_class") // standard | fragile | hazmat | cold_chain
+  package_type String? @map("package_type")
+  hazmat      Boolean  @default(false)
+  temperature_sensitive Boolean @default(false) @map("temperature_sensitive")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_shipping_profiles")
+}
+
+model ProductShippingRule {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @map("product_id")
+  zone            String   // local | regional | national | international
+  base_rate       Decimal  @db.Decimal(12,2) @map("base_rate")
+  per_kg_rate     Decimal  @default("0.00") @db.Decimal(12,2) @map("per_kg_rate")
+  free_threshold  Decimal? @db.Decimal(12,2) @map("free_threshold")
+  delivery_min    Int?     @map("delivery_min")
+  delivery_max    Int?     @map("delivery_max")
+  is_active       Boolean  @default(true) @map("is_active")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, zone])
+  @@map("product_shipping_rules")
+}
+
+// ---- SEO ----
+model ProductSeo {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @unique @map("product_id")
+  seo_title       String?  @map("seo_title")
+  seo_description String?  @map("seo_description")
+  slug            String?  @unique
+  canonical_url   String?  @map("canonical_url")
+  meta_keywords   String[] @default([]) @map("meta_keywords")
+  og_title        String?  @map("og_title")
+  og_description  String?  @map("og_description")
+  og_image        String?  @map("og_image")
+  twitter_card    String?  @map("twitter_card")
+  structured_data Json?    @map("structured_data") // Product/Review/FAQ schema
+  ai_keywords     String[] @default([]) @map("ai_keywords")
+  seo_score       Int      @default(0) @map("seo_score")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_seo")
+}
+
+// ---- Pricing ----
+model ProductPriceHistory {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  old_price  Decimal  @db.Decimal(12,2) @map("old_price")
+  new_price  Decimal  @db.Decimal(12,2) @map("new_price")
+  reason     String?
+  changed_by Int?     @map("changed_by")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, created_at])
+  @@map("product_price_history")
+}
+
+model ProductPricingRule {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  rule_type   String   @map("rule_type") // tier | quantity | wholesale | vip | member | schedule | dynamic
+  min_qty     Int      @default(1) @map("min_qty")
+  max_qty     Int?     @map("max_qty")
+  price       Decimal  @db.Decimal(12,2)
+  currency    String   @default("NGN") @db.Char(3)
+  valid_from  DateTime? @map("valid_from")
+  valid_until DateTime? @map("valid_until")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, rule_type])
+  @@map("product_pricing_rules")
+}
+
+model ProductDiscountRule {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  discount_type String @map("discount_type") // percentage | fixed
+  value       Decimal  @db.Decimal(12,2)
+  min_purchase Decimal? @db.Decimal(12,2) @map("min_purchase")
+  max_discount Decimal? @db.Decimal(12,2) @map("max_discount")
+  starts_at   DateTime? @map("starts_at")
+  ends_at     DateTime? @map("ends_at")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_discount_rules")
+}
+
+// ---- Collections ----
+model ProductCollection {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  is_featured Boolean  @default(false) @map("is_featured")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  products    ProductCollectionMap[]
+
+  @@map("product_collections")
+}
+
+model ProductCollectionMap {
+  id            Int      @id @default(autoincrement())
+  collection_id Int      @map("collection_id")
+  product_id    Int      @map("product_id")
+  position      Int      @default(0)
+
+  collection    ProductCollection @relation(fields: [collection_id], references: [id], onDelete: Cascade)
+  product       Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([collection_id, product_id])
+  @@index([product_id])
+  @@map("product_collection_map")
+}
+
+// ---- Engagement: favorites, compare, Q&A ----
+model ProductFavorite {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  user_id    Int      @map("user_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, user_id])
+  @@index([user_id])
+  @@map("product_favorites")
+}
+
+model ProductCompare {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  user_id    Int      @map("user_id")
+  session_id String?  @map("session_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, user_id])
+  @@map("product_compare")
+}
+
+model ProductQuestion {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  user_id    Int      @map("user_id")
+  question   String
+  is_answered Boolean @default(false) @map("is_answered")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  answers    ProductAnswer[]
+
+  @@index([product_id])
+  @@map("product_questions")
+}
+
+model ProductAnswer {
+  id          Int      @id @default(autoincrement())
+  question_id Int      @map("question_id")
+  user_id     Int      @map("user_id")
+  answer      String
+  is_vendor   Boolean  @default(false) @map("is_vendor")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  question    ProductQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+
+  @@index([question_id])
+  @@map("product_answers")
+}
+
+// ---- Analytics & Search ----
+model ProductAnalytics {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @unique @map("product_id")
+  views           Int      @default(0)
+  clicks          Int      @default(0)
+  add_to_cart     Int      @default(0) @map("add_to_cart")
+  purchases       Int      @default(0)
+  revenue         Decimal  @default("0.00") @db.Decimal(12,2)
+  conversion_rate Decimal  @default("0.00") @db.Decimal(5,2) @map("conversion_rate")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_analytics")
+}
+
+model ProductSearchIndex {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @unique @map("product_id")
+  searchable_text String @db.Text @map("searchable_text") // concatenated name+description+tags+attributes+brand
+  keywords   String[] @default([]) // AI keywords
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([searchable_text])
+  @@map("product_search_index")
+}
+
+model ProductStatusHistory {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  from_status ProductStatus? @map("from_status")
+  to_status   ProductStatus @map("to_status")
+  changed_by  Int?     @map("changed_by")
+  note        String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, created_at])
+  @@map("product_status_history")
+}
+
+// ---- Deep extensions for 12 product types (thin tables reusing existing systems) ----
+
+model ServiceIntakeForm {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  field_name String   @map("field_name")
+  field_type String   @default("text") @map("field_type") // text | textarea | select | file | checkbox
+  label      String
+  required   Boolean  @default(false)
+  options    Json?    // for select
+  position   Int      @default(0)
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@map("service_intake_forms")
+}
+
+model ServiceMilestone {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  title       String
+  description String?
+  position    Int      @default(0)
+  due_days    Int?     @map("due_days") // days after order
+  is_completed Boolean @default(false) @map("is_completed")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@map("service_milestones")
+}
+
+model CourseChapter {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  title       String
+  position    Int      @default(0)
+  description String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  lessons     CourseLesson[]
+
+  @@index([product_id, position])
+  @@map("course_chapters")
+}
+
+model CourseLesson {
+  id          Int      @id @default(autoincrement())
+  product_id  Int      @map("product_id")
+  chapter_id  Int?     @map("chapter_id")
+  title       String
+  body        String?  @db.Text
+  video_url   String?  @map("video_url")
+  audio_url   String?  @map("audio_url")
+  duration_min Int     @default(0) @map("duration_min")
+  position    Int      @default(0)
+  is_locked   Boolean  @default(false) @map("is_locked")
+  quiz        Json?    // { questions: [{ q, options, answer }] }
+  assignment  Json?    // { title, description }
+  created_at  DateTime @default(now()) @map("created_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  chapter     CourseChapter? @relation(fields: [chapter_id], references: [id], onDelete: SetNull)
+
+  @@index([product_id, position])
+  @@map("course_lessons")
+}
+
+model CourseEnrollment {
+  id           Int      @id @default(autoincrement())
+  product_id   Int      @map("product_id")
+  user_id      Int      @map("user_id")
+  progress_pct Int      @default(0) @map("progress_pct")
+  completed_lessons Int @default(0) @map("completed_lessons")
+  is_completed Boolean  @default(false) @map("is_completed")
+  certificate_url String? @map("certificate_url") // reuses certification logic from Step 167
+  enrolled_at  DateTime @default(now()) @map("enrolled_at")
+  completed_at DateTime? @map("completed_at")
+
+  @@unique([product_id, user_id])
+  @@index([user_id])
+  @@map("course_enrollments")
+}
+
+model Appointment {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @map("product_id")
+  vendor_id       Int      @map("vendor_id")
+  customer_id     Int      @map("customer_id")
+  slot_start      DateTime @map("slot_start")
+  slot_end        DateTime @map("slot_end")
+  timezone        String   @default("Africa/Lagos")
+  status          String   @default("CONFIRMED") // CONFIRMED | CANCELLED | RESCHEDULED | COMPLETED | NO_SHOW
+  meeting_url     String?  @map("meeting_url") // Zoom/Meet/Teams link — reuses calendar platform
+  notes           String?
+  reminder_sent   Boolean  @default(false) @map("reminder_sent")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, slot_start])
+  @@index([vendor_id, slot_start])
+  @@index([customer_id])
+  @@map("appointments")
+}
+
+model StreamSession {
+  id           Int      @id @default(autoincrement())
+  product_id   Int      @map("product_id")
+  stream_id    Int?     @map("stream_id") // FK to LiveStream (reuses Step 20)
+  title        String?
+  scheduled_at DateTime? @map("scheduled_at")
+  started_at   DateTime? @map("started_at")
+  ended_at     DateTime? @map("ended_at")
+  replay_url   String?  @map("replay_url")
+  drm_enabled  Boolean  @default(false) @map("drm_enabled")
+  viewer_count Int      @default(0) @map("viewer_count")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@map("stream_sessions")
+}
+
+model PlaybackEvent {
+  id           Int      @id @default(autoincrement())
+  product_id   Int      @map("product_id")
+  user_id      Int      @map("user_id")
+  session_id   Int?     @map("session_id")
+  event_type   String   @map("event_type") // start | pause | resume | seek | complete | buffer
+  position_sec Int      @default(0) @map("position_sec")
+  duration_sec Int?     @map("duration_sec")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, user_id])
+  @@map("playback_events")
+}
+
+model CommunityMember {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  user_id    Int      @map("user_id")
+  role       String   @default("MEMBER") // OWNER | ADMIN | MODERATOR | MEMBER
+  joined_at  DateTime @default(now()) @map("joined_at")
+  is_banned  Boolean  @default(false) @map("is_banned")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, user_id])
+  @@index([user_id])
+  @@map("community_members")
+}
+
+model CommunityPost {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  author_id  Int      @map("author_id")
+  title      String?
+  body       String   @db.Text
+  is_pinned  Boolean  @default(false) @map("is_pinned")
+  is_locked  Boolean  @default(false) @map("is_locked")
+  likes      Int      @default(0)
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, created_at])
+  @@map("community_posts")
+}
+
+model InstallmentPlan {
+  id              Int      @id @default(autoincrement())
+  product_id      Int      @map("product_id")
+  order_id        Int?     @map("order_id") // linked once order is created
+  customer_id     Int      @map("customer_id")
+  total_amount    Decimal  @db.Decimal(12,2) @map("total_amount")
+  deposit_amount  Decimal  @default("0.00") @db.Decimal(12,2) @map("deposit_amount")
+  installments    Int      @default(3) // number of remaining installments
+  interval_days   Int      @default(30) @map("interval_days")
+  status          String   @default("ACTIVE") // ACTIVE | COMPLETED | DEFAULTED | CANCELLED
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  schedules       InstallmentSchedule[]
+
+  @@index([customer_id, status])
+  @@index([order_id])
+  @@map("installment_plans")
+}
+
+model InstallmentSchedule {
+  id            Int      @id @default(autoincrement())
+  plan_id       Int      @map("plan_id")
+  due_date      DateTime @map("due_date")
+  amount        Decimal  @db.Decimal(12,2)
+  is_paid       Boolean  @default(false) @map("is_paid")
+  paid_at       DateTime? @map("paid_at")
+  wallet_ref    String?  @unique @map("wallet_ref") // ledger ref when paid via wallet double-entry
+  reminder_sent Boolean  @default(false) @map("reminder_sent")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  plan          InstallmentPlan @relation(fields: [plan_id], references: [id], onDelete: Cascade)
+
+  @@index([plan_id, due_date])
+  @@map("installment_schedules")
 }
 
 // ============================================================
@@ -3216,6 +4000,8 @@ model Workflow {
   updated_at  DateTime         @updatedAt @map("updated_at")
 
   runs        WorkflowRun[]
+  versions    WorkflowVersion[]
+  audit_logs  WorkflowAuditLog[]
 
   @@index([trigger, is_active])
   @@map("workflows")
@@ -3270,10 +4056,1387 @@ model WebhookEndpoint {
 }
 
 // ============================================================
-// Session 16: Enterprise Platform Services (Steps 144–153)
-// Batch: AI Model Management (150), Document & DAM (151),
-// Enterprise IAM/SSO (146), CRM Customer 360 (145). All additive.
+// Session 15 Expanded: Enterprise Commerce Intelligence & Ecosystem (Steps 130–143)
+// Full enterprise tables per spec 20.2: promotion engine, AI recs, warehouse transfers/bins/staff/labels,
+// RMA returns, subscription boxes/usage, B2B teams/quotes, vendor success, AI copilot, BI reports,
+// workflow versions/audit, omnichannel, OAuth/SDK/plugin/marketplace, CMS landing/help/FAQ/KB/popup/AB,
+// localization languages/currencies/FX/tax/holidays/restrictions.
+// All additive, no FK from existing tables to new.
 // ============================================================
+
+// ---- Step 130: Promotion & Marketing Engine ----
+
+model Promotion {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  type        String   @default("PERCENTAGE") @map("type") // % / fixed / BOGO / mix_match / bundle / volume / tiered / category / brand / vendor / customer_group / happy_hour / holiday / birthday / anniversary / first_purchase / referral / cashback / free_shipping / free_gift
+  discount_type String @default("PERCENTAGE") @map("discount_type") // PERCENTAGE | FIXED | BOGO | FREE_SHIPPING | FREE_GIFT
+  discount_value Decimal @db.Decimal(12,2) @map("discount_value")
+  scope       String   @default("GLOBAL") // GLOBAL | CATEGORY | BRAND | VENDOR | CUSTOMER_GROUP | PRODUCT
+  scope_id    Int?     @map("scope_id")
+  conditions  Json     @default("{}") // { min_spend, min_qty, customer_group, brand_id, category_id, bundle_ids, happy_hour: { start, end }, holiday: { name, date } }
+  starts_at   DateTime? @map("starts_at")
+  ends_at     DateTime? @map("ends_at")
+  usage_limit Int?     @map("usage_limit")
+  used_count  Int      @default(0) @map("used_count")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_by  Int?     @map("created_by")
+  // AI fields
+  predicted_performance Decimal? @db.Decimal(5,2) @map("predicted_performance") // 0-100
+  roi         Decimal? @db.Decimal(5,2)
+  abuse_score Int      @default(0) @map("abuse_score") // 0-100, higher = more abuse detected
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  rules       PromotionRule[]
+  usages      PromotionUsage[]
+
+  @@index([type, is_active])
+  @@index([scope, scope_id])
+  @@map("promotions")
+}
+
+model PromotionRule {
+  id           Int      @id @default(autoincrement())
+  promotion_id Int      @map("promotion_id")
+  rule_type    String   @map("rule_type") // min_spend | min_qty | customer_group | brand | category | bundle | product | time
+  config       Json     @default("{}") // { value, operator, etc. }
+  created_at   DateTime @default(now()) @map("created_at")
+
+  promotion    Promotion @relation(fields: [promotion_id], references: [id], onDelete: Cascade)
+
+  @@index([promotion_id])
+  @@map("promotion_rules")
+}
+
+model PromotionUsage {
+  id              Int      @id @default(autoincrement())
+  promotion_id    Int      @map("promotion_id")
+  user_id         Int      @map("user_id")
+  order_id        Int?     @map("order_id")
+  discount_applied Decimal @db.Decimal(12,2) @map("discount_applied")
+  metadata        Json?
+  created_at      DateTime @default(now()) @map("created_at")
+
+  promotion       Promotion @relation(fields: [promotion_id], references: [id], onDelete: Cascade)
+
+  @@index([promotion_id, user_id])
+  @@index([order_id])
+  @@map("promotion_usages")
+}
+
+// ---- Step 131: AI Recommendation Engine (deepened) ----
+
+model AiRecommendation {
+  id         Int      @id @default(autoincrement())
+  user_id    Int?     @map("user_id")
+  product_id Int      @map("product_id")
+  type       String   @default("recommended_for_you") @map("type") // recommended_for_you | similar | frequently_bought | trending_near_you | recently_viewed | new_arrivals | assistant | pricing | inventory | bundling | cross_sell | upsell | seo | forecast
+  score      Decimal  @default("0.00") @db.Decimal(5,2) // 0-100 relevance
+  reason     String?  // e.g. "Frequently bought with X"
+  metadata   Json?    // { co_occurrence, view_history, geo, etc. }
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, type])
+  @@index([product_id, type])
+  @@index([score])
+  @@map("ai_recommendations")
+}
+
+model RecommendationSession {
+  id         Int      @id @default(autoincrement())
+  user_id    Int?     @map("user_id")
+  session_id String   @map("session_id")
+  context    Json     @default("{}") // { location, cart, viewed_products, etc. }
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@index([session_id])
+  @@map("recommendation_sessions")
+}
+
+// ---- Step 132: Warehouse & Fulfillment (enhanced) ----
+
+model WarehouseTransfer {
+  id                Int      @id @default(autoincrement())
+  from_warehouse_id Int      @map("from_warehouse_id")
+  to_warehouse_id   Int      @map("to_warehouse_id")
+  status            String   @default("PENDING") // PENDING | IN_TRANSIT | COMPLETED | CANCELLED
+  items             Json     @default("[]") // [{ productId, quantity }]
+  created_by        Int?     @map("created_by")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([from_warehouse_id, status])
+  @@map("warehouse_transfers")
+}
+
+model WarehouseStaff {
+  id           Int      @id @default(autoincrement())
+  warehouse_id Int      @map("warehouse_id")
+  user_id      Int      @map("user_id")
+  role         String   @default("PICKER") // MANAGER | PICKER | PACKER | QC | DRIVER
+  is_active    Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@unique([warehouse_id, user_id])
+  @@map("warehouse_staff")
+}
+
+model WarehouseBin {
+  id           Int      @id @default(autoincrement())
+  warehouse_id Int      @map("warehouse_id")
+  aisle        String
+  shelf        String
+  bin          String
+  product_id   Int?     @map("product_id")
+  capacity     Int      @default(100)
+  current_qty  Int      @default(0) @map("current_qty")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@unique([warehouse_id, aisle, shelf, bin])
+  @@index([product_id])
+  @@map("warehouse_bins")
+}
+
+model ShippingLabel {
+  id              Int      @id @default(autoincrement())
+  order_id        Int      @map("order_id")
+  warehouse_id    Int?     @map("warehouse_id")
+  carrier         String   // DHL | FEDEX | UPS | LOCAL | etc.
+  tracking_number String   @unique @map("tracking_number")
+  label_url       String?  @map("label_url")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([order_id])
+  @@map("shipping_labels")
+}
+
+// ---- Step 133: Returns, Refunds & Dispute Resolution (RMA) ----
+
+model ReturnRequest {
+  id              Int      @id @default(autoincrement())
+  order_id        Int      @map("order_id")
+  user_id         Int      @map("user_id")
+  type            String   @default("RETURN") // RETURN | EXCHANGE
+  reason          String
+  status          String   @default("REQUESTED") // REQUESTED | APPROVED | RECEIVED | INSPECTED | REFUNDED | REJECTED | EXCHANGED
+  inspection_result String? @map("inspection_result")
+  refund_amount   Decimal? @db.Decimal(12,2) @map("refund_amount")
+  return_label_url String? @map("return_label_url")
+  tracking_number String?  @map("tracking_number")
+  evidence        Json?    // { images, videos, description }
+  audit_history   Json     @default("[]") @map("audit_history") // [{ action, actor, timestamp, note }]
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  items           ReturnItem[]
+  inspections     ReturnInspection[]
+
+  @@index([order_id, status])
+  @@index([user_id, status])
+  @@map("return_requests")
+}
+
+model ReturnItem {
+  id            Int      @id @default(autoincrement())
+  return_id     Int      @map("return_id")
+  order_item_id Int?     @map("order_item_id")
+  product_id    Int      @map("product_id")
+  quantity      Int
+  reason        String?
+
+  return_request ReturnRequest @relation(fields: [return_id], references: [id], onDelete: Cascade)
+
+  @@index([return_id])
+  @@map("return_items")
+}
+
+model ReturnInspection {
+  id           Int      @id @default(autoincrement())
+  return_id    Int      @map("return_id")
+  inspector_id Int?     @map("inspector_id")
+  condition    String   // NEW | USED | DAMAGED | DEFECTIVE
+  notes        String?
+  images       Json?    @default("[]")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  return_request ReturnRequest @relation(fields: [return_id], references: [id], onDelete: Cascade)
+
+  @@index([return_id])
+  @@map("return_inspections")
+}
+
+// ---- Step 134: Subscription Commerce Engine (enhanced) ----
+
+model SubscriptionBox {
+  id          Int      @id @default(autoincrement())
+  plan_id     Int      @map("plan_id")
+  name        String
+  description String?
+  items       Json     @default("[]") // [{ productId, quantity }]
+  price       Decimal  @db.Decimal(12,2)
+  billing_cycle String @default("MONTHLY") @map("billing_cycle") // WEEKLY | MONTHLY | QUARTERLY | ANNUAL | CUSTOM
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([plan_id, is_active])
+  @@map("subscription_boxes")
+}
+
+model SubscriptionUsageRecord {
+  id              Int      @id @default(autoincrement())
+  subscription_id Int      @map("subscription_id")
+  metric          String   // e.g. api_calls | storage_gb | deliveries
+  quantity        Int
+  recorded_at     DateTime @default(now()) @map("recorded_at")
+
+  @@index([subscription_id, metric])
+  @@map("subscription_usage_records")
+}
+
+// ---- Step 135: B2B Marketplace (enhanced) ----
+
+model B2BTeam {
+  id         Int      @id @default(autoincrement())
+  account_id Int      @map("account_id")
+  name       String
+  members    Json     @default("[]") // [{ userId, role, department }]
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([account_id])
+  @@map("b2b_teams")
+}
+
+model B2BQuote {
+  id           Int      @id @default(autoincrement())
+  quote_number String   @unique @map("quote_number")
+  account_id   Int      @map("account_id")
+  vendor_id    Int      @map("vendor_id")
+  items        Json     @default("[]") // [{ productId, quantity, specs }]
+  status       String   @default("DRAFT") // DRAFT | SENT | NEGOTIATING | ACCEPTED | REJECTED
+  quoted_price Decimal? @db.Decimal(12,2) @map("quoted_price")
+  valid_until  DateTime? @map("valid_until")
+  notes        String?
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@index([account_id, status])
+  @@index([vendor_id, status])
+  @@map("b2b_quotes")
+}
+
+// ---- Step 136: Vendor Success Center ----
+
+model VendorPerformance {
+  id               Int      @id @default(autoincrement())
+  vendor_id        Int      @map("vendor_id")
+  period           String   // 2026-08 | 2026-W32 | 2026-Q3
+  revenue          Decimal  @default("0.00") @db.Decimal(12,2)
+  orders           Int      @default(0)
+  rating           Decimal  @default("0.00") @db.Decimal(3,2)
+  fulfillment_rate Decimal  @default("0.00") @db.Decimal(5,2) @map("fulfillment_rate")
+  response_time_hours Decimal @default("0.00") @db.Decimal(5,2) @map("response_time_hours")
+  score            Int      @default(0) // 0-100
+  benchmarking     Json?    // { vs_avg, percentile, rank }
+  created_at       DateTime @default(now()) @map("created_at")
+
+  @@unique([vendor_id, period])
+  @@index([vendor_id])
+  @@map("vendor_performances")
+}
+
+model VendorHealthScore {
+  id            Int      @id @default(autoincrement())
+  vendor_id     Int      @unique @map("vendor_id")
+  overall_score Int      @default(0) @map("overall_score") // 0-100
+  factors       Json     @default("{}") // { sla, on_time, fulfillment, response, satisfaction, revenue_trend }
+  level         String   @default("HEALTHY") // HEALTHY | AT_RISK | CRITICAL
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@map("vendor_health_scores")
+}
+
+model VendorLearningProgress {
+  id          Int      @id @default(autoincrement())
+  vendor_id   Int      @map("vendor_id")
+  program_id  Int      @map("program_id")
+  progress_pct Int     @default(0) @map("progress_pct")
+  completed   Boolean  @default(false)
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@unique([vendor_id, program_id])
+  @@map("vendor_learning_progress")
+}
+
+// ---- Step 137: AI Commerce Copilot ----
+
+model AiCopilotSession {
+  id           Int      @id @default(autoincrement())
+  user_id      Int      @map("user_id")
+  role         String   @default("CUSTOMER") // CUSTOMER | VENDOR | ADMIN
+  context_type String   @default("shopping_assistant") @map("context_type") // shopping_assistant | product_discovery | gift_finder | size_fit | order_return | product_writer | seo_optimizer | pricing_advisor | executive_report | fraud_summary | security_insights | compliance
+  status       String   @default("ACTIVE") // ACTIVE | CLOSED
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  messages     AiCopilotMessage[]
+
+  @@index([user_id, role])
+  @@map("ai_copilot_sessions")
+}
+
+model AiCopilotMessage {
+  id          Int      @id @default(autoincrement())
+  session_id  Int      @map("session_id")
+  sender      String   // user | ai | system
+  message     String   @db.Text
+  intent      String?  // e.g. product_search, order_status, pricing_advice
+  tools_used  Json?    @map("tools_used") // ["search","inventory","pricing"]
+  created_at  DateTime @default(now()) @map("created_at")
+
+  session     AiCopilotSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([session_id, created_at])
+  @@map("ai_copilot_messages")
+}
+
+// ---- Step 138: BI & Executive Dashboard ----
+
+model BiReport {
+  id           Int      @id @default(autoincrement())
+  name         String
+  type         String   // revenue_forecast | profit_analysis | clv | churn | vendor_profitability | inventory | sales_forecast | marketplace_health | heatmap | geo | fraud | kpi | executive_summary | board
+  data         Json     @default("{}")
+  generated_at DateTime @default(now()) @map("generated_at")
+  created_by   Int?     @map("created_by")
+
+  @@index([type, generated_at])
+  @@map("bi_reports")
+}
+
+model RevenueForecast {
+  id                Int      @id @default(autoincrement())
+  period            String   // 2026-08 | 2026-Q3 | 2026
+  predicted_revenue Decimal  @db.Decimal(12,2) @map("predicted_revenue")
+  confidence        Decimal  @default("0.00") @db.Decimal(5,2) // 0-100
+  factors           Json?    // { seasonality, trend, promo_impact }
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@unique([period])
+  @@map("revenue_forecasts")
+}
+
+model MarketplaceHealth {
+  id                    Int      @id @default(autoincrement())
+  date                  DateTime @default(now()) @db.Date
+  overall_score         Int      @default(0) @map("overall_score") // 0-100
+  vendor_health_avg     Decimal  @default("0.00") @db.Decimal(5,2) @map("vendor_health_avg")
+  inventory_health      Decimal  @default("0.00") @db.Decimal(5,2) @map("inventory_health")
+  order_fulfillment_rate Decimal @default("0.00") @db.Decimal(5,2) @map("order_fulfillment_rate")
+  fraud_rate            Decimal  @default("0.00") @db.Decimal(5,2) @map("fraud_rate")
+  operational_kpi       Json?    @map("operational_kpi") // { uptime, api_latency, error_rate }
+
+  @@unique([date])
+  @@map("marketplace_health")
+}
+
+model ScheduledReport {
+  id            Int      @id @default(autoincrement())
+  name          String
+  report_type   String   @map("report_type") // revenue_forecast | vendor_profitability | sales_heatmap | etc.
+  schedule      String   @default("DAILY") // DAILY | WEEKLY | MONTHLY
+  recipients    String[] @default([]) // emails
+  last_run_at   DateTime? @map("last_run_at")
+  next_run_at   DateTime? @map("next_run_at")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([schedule, is_active])
+  @@map("scheduled_reports")
+}
+
+model SalesHeatmap {
+  id          Int      @id @default(autoincrement())
+  region      String   // e.g. Lagos, Abuja, or lat/lng bucket
+  product_id  Int?     @map("product_id")
+  sales_count Int      @default(0) @map("sales_count")
+  revenue     Decimal  @default("0.00") @db.Decimal(12,2)
+  lat         Decimal? @db.Decimal(9,6)
+  lng         Decimal? @db.Decimal(9,6)
+  date        DateTime @default(now()) @db.Date
+
+  @@index([region, date])
+  @@index([product_id])
+  @@map("sales_heatmaps")
+}
+
+// ---- Step 139: Workflow Automation Platform (BPMN-inspired enhancement) ----
+
+model WorkflowVersion {
+  id          Int      @id @default(autoincrement())
+  workflow_id Int      @map("workflow_id")
+  version     Int
+  nodes       Json     @default("[]") // snapshot of nodes [{ type, config, next }] — types: conditional | event | ai_decision | human_approval | timer | scheduled | retry | rollback
+  changelog   String?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  workflow    Workflow @relation(fields: [workflow_id], references: [id], onDelete: Cascade)
+
+  @@unique([workflow_id, version])
+  @@map("workflow_versions")
+}
+
+model WorkflowAuditLog {
+  id          Int      @id @default(autoincrement())
+  workflow_id Int      @map("workflow_id")
+  run_id      Int?     @map("run_id")
+  node_id     String?  @map("node_id")
+  action      String   // STARTED | NODE_COMPLETED | APPROVED | REJECTED | RETRIED | ROLLED_BACK | FAILED | COMPLETED
+  actor       String?  // system | ai | user:123 | admin:456
+  timestamp   DateTime @default(now())
+  metadata    Json?
+
+  workflow    Workflow @relation(fields: [workflow_id], references: [id], onDelete: Cascade)
+
+  @@index([workflow_id, timestamp])
+  @@index([run_id])
+  @@map("workflow_audit_logs")
+}
+
+// ---- Step 140: Omnichannel Commerce Platform ----
+
+model OmnichannelChannel {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique // facebook | instagram | tiktok | whatsapp | pos | mobile | web | api | social | live | qr
+  display_name String  @map("display_name")
+  config      Json     @default("{}") // { api_key, page_id, webhook_url, etc. }
+  is_active   Boolean  @default(true) @map("is_active")
+  sync_status String   @default("IDLE") @map("sync_status") // IDLE | SYNCING | ERROR | PAUSED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  inventory_syncs ChannelInventorySync[]
+  orders          ChannelOrder[]
+
+  @@index([is_active, sync_status])
+  @@map("omnichannel_channels")
+}
+
+model ChannelInventorySync {
+  id          Int      @id @default(autoincrement())
+  channel_id  Int      @map("channel_id")
+  product_id  Int      @map("product_id")
+  quantity    Int      @default(0)
+  price       Decimal? @db.Decimal(12,2)
+  last_sync_at DateTime? @map("last_sync_at")
+  status      String   @default("PENDING") // PENDING | SYNCED | ERROR
+
+  channel     OmnichannelChannel @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+
+  @@unique([channel_id, product_id])
+  @@index([product_id])
+  @@map("channel_inventory_syncs")
+}
+
+model ChannelOrder {
+  id                Int      @id @default(autoincrement())
+  channel_id        Int      @map("channel_id")
+  external_order_id String   @map("external_order_id")
+  order_id          Int?     @map("order_id") // internal WMPC order id if mapped
+  data              Json     @default("{}") // raw external order payload
+  status            String   @default("PENDING") // PENDING | MAPPED | FULFILLED | CANCELLED | ERROR
+  created_at        DateTime @default(now()) @map("created_at")
+
+  channel           OmnichannelChannel @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+
+  @@unique([channel_id, external_order_id])
+  @@index([order_id])
+  @@map("channel_orders")
+}
+
+// ---- Step 141: Headless Commerce & Developer Platform (enhanced) ----
+
+model OAuthApp {
+  id                 Int      @id @default(autoincrement())
+  user_id            Int      @map("user_id")
+  name               String
+  client_id          String   @unique @map("client_id")
+  client_secret_hash String   @map("client_secret_hash")
+  redirect_uris      String[] @default([]) @map("redirect_uris")
+  scopes             String[] @default([]) // ["products:read","orders:write"]
+  is_active          Boolean  @default(true) @map("is_active")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@map("oauth_apps")
+}
+
+model DeveloperSdk {
+  id          Int      @id @default(autoincrement())
+  language    String   // js | ts | php | python | java | .net | cli
+  version     String
+  download_url String? @map("download_url")
+  docs_url    String?  @map("docs_url")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([language, version])
+  @@map("developer_sdks")
+}
+
+model Plugin {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  type        String   // payment | shipping | erp | crm | marketing | ai | analytics | security | tax | theme
+  config      Json     @default("{}")
+  version     String   @default("1.0.0")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([type, is_active])
+  @@map("plugins")
+}
+
+model ExtensionMarketplaceItem {
+  id            Int      @id @default(autoincrement())
+  name          String
+  slug          String   @unique
+  type          String   // app | extension | theme | workflow | dashboard | report | ai_agent | prompt | automation | connector
+  description   String?
+  price         Decimal  @default("0.00") @db.Decimal(12,2)
+  version       String   @default("1.0.0")
+  rating        Decimal  @default("0.00") @db.Decimal(3,2)
+  install_count Int      @default(0) @map("install_count")
+  is_verified   Boolean  @default(false) @map("is_verified")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([type, is_active])
+  @@map("extension_marketplace_items")
+}
+
+// ---- Step 142: Enterprise CMS & Experience Builder (enhanced) ----
+
+model LandingPage {
+  id         Int      @id @default(autoincrement())
+  slug       String   @unique
+  title      String
+  blocks     Json     @default("[]") // [{ type: hero/product_grid/testimonials/cta/text/image/video/faq, config, position }]
+  template   String?  @default("DEFAULT")
+  status     String   @default("DRAFT") // DRAFT | PUBLISHED
+  seo        Json?    // { title, description, keywords, og }
+  ab_test_id Int?     @map("ab_test_id")
+  created_by Int?     @map("created_by")
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("landing_pages")
+}
+
+model HelpArticle {
+  id           Int      @id @default(autoincrement())
+  slug         String   @unique
+  title        String
+  body         String   @db.Text
+  category     String?  // e.g. shipping, payments, returns
+  order        Int      @default(0)
+  is_published Boolean  @default(false) @map("is_published")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([category, order])
+  @@map("help_articles")
+}
+
+model FaqItem {
+  id           Int      @id @default(autoincrement())
+  question     String
+  answer       String   @db.Text
+  category     String?  // e.g. general, vendor, customer
+  order        Int      @default(0)
+  is_published Boolean  @default(false) @map("is_published")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([category, order])
+  @@map("faq_items")
+}
+
+model KnowledgeBaseArticle {
+  id         Int      @id @default(autoincrement())
+  slug       String   @unique
+  title      String
+  body       String   @db.Text
+  tags       String[] @default([])
+  views      Int      @default(0)
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([tags])
+  @@map("knowledge_base_articles")
+}
+
+model Popup {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  trigger    String   @default("time_on_page") // exit_intent | time_on_page | scroll
+  content    Json     @default("{}") // { title, body, cta, image, form_fields }
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("popups")
+}
+
+model AbTest {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  page_id        Int?     @map("page_id") // landing_page_id
+  variants       Json     @default("[]") // [{ name, blocks, weight }]
+  traffic_split  Json?    @map("traffic_split") // { control: 50, variant: 50 }
+  status         String   @default("DRAFT") // DRAFT | RUNNING | COMPLETED | PAUSED
+  winner_variant String?  @map("winner_variant")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("ab_tests")
+}
+
+// ---- Step 143: Localization & Global Commerce ----
+
+model Language {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique // en | fr | ar | ha | ig | yo | etc.
+  name       String   // English, French, Arabic, Hausa, Igbo, Yoruba
+  native_name String? @map("native_name")
+  is_rtl     Boolean  @default(false) @map("is_rtl")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("languages")
+}
+
+model Currency {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique @db.Char(3) // NGN | USD | EUR | GBP | GHS | KES | ZAR | etc.
+  name       String
+  symbol     String
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("currencies")
+}
+
+model FxRate {
+  id            Int      @id @default(autoincrement())
+  from_currency String   @db.Char(3) @map("from_currency")
+  to_currency   String   @db.Char(3) @map("to_currency")
+  rate          Decimal  @db.Decimal(12,6)
+  source        String   @default("manual") // manual | api | bank
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@unique([from_currency, to_currency])
+  @@index([from_currency, to_currency])
+  @@map("fx_rates")
+}
+
+model TaxJurisdiction {
+  id           Int      @id @default(autoincrement())
+  country_code String   @db.Char(2) @map("country_code")
+  state_code   String?  @map("state_code")
+  city         String?
+  tax_type     String   @default("VAT") @map("tax_type") // VAT | GST | SALES | DIGITAL | EXCISE | WITHHOLDING | CUSTOMS | IMPORT | EXPORT
+  rate         Decimal  @db.Decimal(5,2)
+  is_active    Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@unique([country_code, state_code, city, tax_type])
+  @@index([country_code, is_active])
+  @@map("tax_jurisdictions")
+}
+
+model LocalHoliday {
+  id           Int      @id @default(autoincrement())
+  country_code String   @db.Char(2) @map("country_code")
+  date         DateTime @db.Date
+  name         String
+
+  @@unique([country_code, date])
+  @@map("local_holidays")
+}
+
+model CountryRestriction {
+  id               Int      @id @default(autoincrement())
+  country_code     String   @db.Char(2) @map("country_code")
+  restriction_type String   @map("restriction_type") // shipping | payment | product | login
+  is_blocked       Boolean  @default(false) @map("is_blocked")
+  reason           String?
+  created_at       DateTime @default(now()) @map("created_at")
+
+  @@unique([country_code, restriction_type])
+  @@map("country_restrictions")
+}
+
+// ============================================================
+// Session 16: Enterprise Platform Services (Steps 144–153)
+// Batch 1: Full core engine — ERP hub, CRM Customer 360, IAM ABAC/PBAC/SSO/MFA/Device Trust/Session/Risk-Adaptive, Data Governance, Backup/DR, Observability/AIOps, AI MLOps, DAM, Notification Center, Feature Mgmt/Accessibility/Sustainability. All additive.
+// ============================================================
+
+// ---- Step 144: ERP Integration Hub ----
+
+model ErpIntegration {
+  id              Int      @id @default(autoincrement())
+  name            String
+  type            String   // sap | oracle | netsuite | dynamics | custom
+  connection_type String   @default("REST") @map("connection_type") // REST | SOAP | GraphQL
+  config          Json     @default("{}") // { endpoint, auth, timeout }
+  status          String   @default("ACTIVE") // ACTIVE | INACTIVE | ERROR
+  last_sync_at    DateTime? @map("last_sync_at")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  sync_logs       ErpSyncLog[]
+  mapping_rules   ErpMappingRule[]
+  conflicts       ErpConflict[]
+
+  @@index([type, status])
+  @@map("erp_integrations")
+}
+
+model ErpSyncLog {
+  id              Int      @id @default(autoincrement())
+  integration_id  Int      @map("integration_id")
+  entity_type     String   @map("entity_type") // po | inventory | warehouse | financial | hr | supplier | manufacturing
+  entity_id       Int?     @map("entity_id")
+  direction       String   @default("outbound") // inbound | outbound
+  status          String   @default("SUCCESS") // SUCCESS | FAILED | RETRYING
+  payload         Json?
+  error           String?
+  retries         Int      @default(0)
+  created_at      DateTime @default(now()) @map("created_at")
+
+  integration     ErpIntegration @relation(fields: [integration_id], references: [id], onDelete: Cascade)
+
+  @@index([integration_id, entity_type, status])
+  @@map("erp_sync_logs")
+}
+
+model ErpMappingRule {
+  id              Int      @id @default(autoincrement())
+  integration_id  Int      @map("integration_id")
+  source_field    String   @map("source_field")
+  target_field    String   @map("target_field")
+  transformation  Json?    // { type, formula }
+  validation      Json?    // { required, pattern }
+  created_at      DateTime @default(now()) @map("created_at")
+
+  integration     ErpIntegration @relation(fields: [integration_id], references: [id], onDelete: Cascade)
+
+  @@index([integration_id])
+  @@map("erp_mapping_rules")
+}
+
+model ErpConflict {
+  id                  Int      @id @default(autoincrement())
+  integration_id      Int      @map("integration_id")
+  entity_type         String   @map("entity_type")
+  entity_id           Int?     @map("entity_id")
+  local_data          Json?    @map("local_data")
+  remote_data         Json?    @map("remote_data")
+  resolution_strategy String   @default("manual") @map("resolution_strategy") // local_wins | remote_wins | manual
+  resolved_by         Int?     @map("resolved_by")
+  resolved_at         DateTime? @map("resolved_at")
+  status              String   @default("PENDING") // PENDING | RESOLVED
+  created_at          DateTime @default(now()) @map("created_at")
+
+  integration         ErpIntegration @relation(fields: [integration_id], references: [id], onDelete: Cascade)
+
+  @@index([integration_id, status])
+  @@map("erp_conflicts")
+}
+
+// ---- Step 145: CRM & Customer 360 ----
+
+model CustomerSegment {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  description   String?
+  rules         Json     @default("{}") @map("rules") // { minOrders, minSpend, tags, churnRisk }
+  member_count  Int      @default(0) @map("member_count")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@map("customer_segments")
+}
+
+model Customer360Profile {
+  id                      Int      @id @default(autoincrement())
+  user_id                 Int      @unique @map("user_id")
+  purchase_history        Json     @default("[]") @map("purchase_history") // [{ order_id, total, date }]
+  browsing_history        Json     @default("[]") @map("browsing_history") // [{ product_id, viewed_at }]
+  wishlist                Json     @default("[]") // product_ids
+  cart                    Json     @default("{}") // current cart snapshot
+  communication_timeline  Json     @default("[]") @map("communication_timeline") // [{ type, date, channel, summary }]
+  support_tickets_count   Int      @default(0) @map("support_tickets_count")
+  refunds_returns_count   Int      @default(0) @map("refunds_returns_count")
+  loyalty_points          Int      @default(0) @map("loyalty_points")
+  rewards                 Json     @default("[]")
+  ltv                     Decimal  @default("0.00") @db.Decimal(12,2)
+  churn_risk              Int      @default(0) @map("churn_risk") // 0-100
+  churn_level             String   @default("LOW") @map("churn_level") // LOW | MED | HIGH
+  segments                String[] @default([])
+  campaign_history        Json     @default("[]") @map("campaign_history")
+  preferred_channels      String[] @default([]) @map("preferred_channels") // email | sms | whatsapp | push
+  ai_customer_score       Int      @default(0) @map("ai_customer_score") // 0-100
+  updated_at              DateTime @updatedAt @map("updated_at")
+
+  @@index([churn_risk])
+  @@index([ai_customer_score])
+  @@map("customer_360_profiles")
+}
+
+model CustomerInteraction {
+  id              Int      @id @default(autoincrement())
+  user_id         Int      @map("user_id")
+  interaction_type String  @map("interaction_type") // purchase | view | cart | wishlist | support | refund | loyalty
+  entity_type     String?  @map("entity_type")
+  entity_id       Int?     @map("entity_id")
+  metadata        Json?
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, interaction_type])
+  @@index([created_at])
+  @@map("customer_interactions")
+}
+
+model SupportTicket {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  subject     String
+  description String   @db.Text
+  status      String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  priority    String   @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  assigned_to Int?     @map("assigned_to")
+  created_at  DateTime @default(now()) @map("created_at")
+  resolved_at DateTime? @map("resolved_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([user_id, status])
+  @@index([status, priority])
+  @@map("support_tickets")
+}
+
+model CustomerChurnPrediction {
+  id                   Int      @id @default(autoincrement())
+  user_id              Int      @unique @map("user_id")
+  churn_risk           Int      @map("churn_risk") // 0-100
+  churn_level          String   @map("churn_level") // LOW | MEDIUM | HIGH
+  factors              Json     @default("{}") // { daysSinceLastOrder, avgDaysBetween, ltv, satisfaction }
+  predicted_churn_date DateTime? @map("predicted_churn_date")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  @@index([churn_risk])
+  @@map("customer_churn_predictions")
+}
+
+// ---- Step 146: Enterprise IAM — SSO/OIDC + ABAC/PBAC + Device Trust + Elevation + Federation + MFA + Session + Risk-Adaptive ----
+
+model SsoConfig {
+  id              Int      @id @default(autoincrement())
+  provider        String   @unique // google | microsoft | okta | auth0 | custom
+  display_name    String   @map("display_name")
+  client_id       String   @map("client_id")
+  client_secret_hash String @map("client_secret_hash")
+  scopes          String[] @default(["openid", "profile", "email"])
+  redirect_url    String   @map("redirect_url")
+  is_enabled      Boolean  @default(false) @map("is_enabled")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@map("sso_configs")
+}
+
+model AbacPolicy {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  resource    String   // e.g. products, orders, users
+  action      String   // create, read, update, delete, manage
+  conditions  Json     @default("{}") // { attributes: { user: { role, department }, resource: { owner }, environment: { time, ip }, time: { hour } } }
+  effect      String   @default("ALLOW") // ALLOW | DENY
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([resource, action, is_active])
+  @@map("abac_policies")
+}
+
+model PbacPolicy {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  permissions Json     @default("[]") // [{ resource, action }]
+  conditions  Json     @default("{}")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("pbac_policies")
+}
+
+model DeviceTrust {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  fingerprint String   @map("fingerprint")
+  device_name String?  @map("device_name")
+  trust_level String   @default("LOW") @map("trust_level") // LOW | MEDIUM | HIGH | TRUSTED
+  last_seen   DateTime @default(now()) @map("last_seen")
+  is_trusted  Boolean  @default(false) @map("is_trusted")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([user_id, fingerprint])
+  @@index([fingerprint])
+  @@map("device_trusts")
+}
+
+model TemporaryElevation {
+  id            Int      @id @default(autoincrement())
+  user_id       Int      @map("user_id")
+  requested_role String  @map("requested_role")
+  reason        String
+  status        String   @default("PENDING") // PENDING | APPROVED | REJECTED | EXPIRED
+  requested_by  Int      @map("requested_by")
+  approved_by   Int?     @map("approved_by")
+  expires_at    DateTime? @map("expires_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, status])
+  @@map("temporary_elevations")
+}
+
+model IdentityFederation {
+  id          Int      @id @default(autoincrement())
+  provider    String   // google | microsoft | okta | auth0 | custom
+  user_id     Int      @map("user_id")
+  external_id String   @map("external_id")
+  email       String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([provider, external_id])
+  @@index([user_id])
+  @@map("identity_federations")
+}
+
+model MfaPolicy {
+  id                  Int      @id @default(autoincrement())
+  name                String   @unique
+  required_for_roles  String[] @default([]) @map("required_for_roles")
+  methods             String[] @default(["TOTP"]) // SMS | TOTP | EMAIL | PUSH
+  is_enforced         Boolean  @default(false) @map("is_enforced")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@map("mfa_policies")
+}
+
+model SessionManagement {
+  id                Int      @id @default(autoincrement())
+  user_id           Int      @map("user_id")
+  session_id        String   @unique @map("session_id")
+  device_fingerprint String? @map("device_fingerprint")
+  ip                String?
+  location          Json?    // { country, city, lat, lng }
+  is_active         Boolean  @default(true) @map("is_active")
+  last_active       DateTime @default(now()) @map("last_active")
+  expires_at        DateTime? @map("expires_at")
+  risk_score        Int      @default(0) @map("risk_score") // 0-100
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, is_active])
+  @@map("session_managements")
+}
+
+model RiskAdaptiveAuth {
+  id            Int      @id @default(autoincrement())
+  user_id       Int      @map("user_id")
+  risk_factors  Json     @default("{}") @map("risk_factors") // { new_device, new_location, velocity, failed_attempts }
+  risk_score    Int      @map("risk_score") // 0-100
+  action        String   // ALLOW | REQUIRE_MFA | BLOCK
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, risk_score])
+  @@map("risk_adaptive_auths")
+}
+
+// ---- Step 147: Data Governance & Privacy ----
+
+model DataCatalog {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  type        String   // table | column | file | api
+  location    String   // e.g. schema.table or s3 path
+  owner       String?
+  classification String @default("internal") // public | internal | confidential | restricted
+  pii_fields  String[] @default([]) @map("pii_fields")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  classifications DataClassification[]
+  lineage_sources DataLineage[] @relation("LineageSource")
+  lineage_targets DataLineage[] @relation("LineageTarget")
+
+  @@index([classification])
+  @@map("data_catalogs")
+}
+
+model DataClassification {
+  id              Int      @id @default(autoincrement())
+  data_catalog_id Int      @map("data_catalog_id")
+  field_name      String   @map("field_name")
+  classification  String   // public | internal | confidential | restricted
+  pii_type        String?  @map("pii_type") // email | phone | address | financial | health | etc.
+  confidence      Decimal  @default("0.00") @db.Decimal(5,2)
+  created_at      DateTime @default(now()) @map("created_at")
+
+  catalog         DataCatalog @relation(fields: [data_catalog_id], references: [id], onDelete: Cascade)
+
+  @@index([data_catalog_id])
+  @@map("data_classifications")
+}
+
+model DataLineage {
+  id          Int      @id @default(autoincrement())
+  source_id   Int      @map("source_id")
+  source_type String   @map("source_type")
+  target_id   Int      @map("target_id")
+  target_type String   @map("target_type")
+  transformation Json? // { type, formula }
+  created_at  DateTime @default(now()) @map("created_at")
+
+  source      DataCatalog @relation("LineageSource", fields: [source_id], references: [id], onDelete: Cascade)
+  target      DataCatalog @relation("LineageTarget", fields: [target_id], references: [id], onDelete: Cascade)
+
+  @@index([source_id])
+  @@index([target_id])
+  @@map("data_lineages")
+}
+
+model RetentionPolicy {
+  id             Int      @id @default(autoincrement())
+  entity_type    String   @map("entity_type")
+  retention_days Int      @map("retention_days")
+  action         String   // archive | delete | anonymize
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, is_active])
+  @@map("retention_policies")
+}
+
+model DataResidency {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type")
+  region      String
+  country_code String  @db.Char(2) @map("country_code")
+  is_allowed  Boolean  @default(true) @map("is_allowed")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, country_code])
+  @@map("data_residencies")
+}
+
+model DataMaskingRule {
+  id           Int      @id @default(autoincrement())
+  field_name   String   @map("field_name")
+  masking_type String   @map("masking_type") // full | partial | hash
+  pattern      String?  // e.g. ***-**-1234
+  is_active    Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@map("data_masking_rules")
+}
+
+model DataAnonymizationLog {
+  id            Int      @id @default(autoincrement())
+  entity_type   String   @map("entity_type")
+  entity_id     Int      @map("entity_id")
+  original_hash String   @map("original_hash")
+  anonymized_at DateTime @default(now()) @map("anonymized_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, entity_id])
+  @@map("data_anonymization_logs")
+}
+
+model DataQualityReport {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type")
+  metric      String   // completeness | accuracy | consistency | timeliness
+  score       Int      // 0-100
+  issues      Json?    // [{ field, issue, count }]
+  generated_at DateTime @default(now()) @map("generated_at")
+
+  @@index([entity_type, metric])
+  @@map("data_quality_reports")
+}
+
+model ComplianceReport {
+  id          Int      @id @default(autoincrement())
+  regulation  String   // GDPR | CCPA | LGPD | HIPAA | PSD2 | SOC2 | ISO27001
+  status      String   @default("PENDING") // COMPLIANT | NON_COMPLIANT | PENDING
+  findings    Json?    // [{ control, status, evidence }]
+  generated_at DateTime @default(now()) @map("generated_at")
+  created_by  Int?     @map("created_by")
+
+  @@index([regulation, status])
+  @@map("compliance_reports")
+}
+
+// ---- Step 148: Backup & Disaster Recovery ----
+
+model BackupRecord {
+  id          Int      @id @default(autoincrement())
+  type        String   // full | incremental | snapshot
+  entity_type String   @map("entity_type") // database | files | warehouse | config
+  location    String   // s3 path or region
+  size_bytes  Int?     @map("size_bytes")
+  encryption  String   @default("AES-256-GCM")
+  checksum    String?
+  status      String   @default("SUCCESS") // SUCCESS | FAILED | VERIFYING
+  verified_at DateTime? @map("verified_at")
+  created_at  DateTime @default(now()) @map("created_at")
+  expires_at  DateTime? @map("expires_at")
+  rpo_target  Int?     @map("rpo_target") // minutes
+  rto_target  Int?     @map("rto_target") // minutes
+
+  restore_tests RestoreTest[]
+
+  @@index([entity_type, status])
+  @@map("backup_records")
+}
+
+model RestoreTest {
+  id          Int      @id @default(autoincrement())
+  backup_id   Int      @map("backup_id")
+  status      String   @default("SUCCESS") // SUCCESS | FAILED
+  duration_ms Int?     @map("duration_ms")
+  verified    Boolean  @default(false)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  backup      BackupRecord @relation(fields: [backup_id], references: [id], onDelete: Cascade)
+
+  @@index([backup_id])
+  @@map("restore_tests")
+}
+
+model DrDrill {
+  id          Int      @id @default(autoincrement())
+  type        String   // failover | failback | recovery
+  status      String   @default("PLANNED") // PLANNED | RUNNING | COMPLETED | FAILED
+  started_at  DateTime? @map("started_at")
+  completed_at DateTime? @map("completed_at")
+  report      Json?    // { steps, duration, issues }
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([type, status])
+  @@map("dr_drills")
+}
+
+model FailoverEvent {
+  id           Int      @id @default(autoincrement())
+  from_region  String   @map("from_region")
+  to_region    String   @map("to_region")
+  reason       String
+  status       String   @default("INITIATED") // INITIATED | IN_PROGRESS | COMPLETED | FAILED
+  initiated_by Int?     @map("initiated_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  completed_at DateTime? @map("completed_at")
+
+  @@index([status])
+  @@map("failover_events")
+}
+
+model DisasterRecoveryPlan {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  description    String?
+  rpo_minutes    Int      @map("rpo_minutes")
+  rto_minutes    Int      @map("rto_minutes")
+  steps          Json     @default("[]") // [{ order, action, responsible, timeout }]
+  is_active      Boolean  @default(true) @map("is_active")
+  last_tested_at DateTime? @map("last_tested_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@map("disaster_recovery_plans")
+}
+
+model HaStatus {
+  id           Int      @id @default(autoincrement())
+  service_name String   @map("service_name")
+  region       String
+  status       String   @default("HEALTHY") // HEALTHY | DEGRADED | DOWN
+  latency_ms   Int?     @map("latency_ms")
+  uptime_pct   Decimal  @default("99.9") @db.Decimal(5,2) @map("uptime_pct")
+  last_check_at DateTime @default(now()) @map("last_check_at")
+
+  @@unique([service_name, region])
+  @@map("ha_statuses")
+}
+
+// ---- Step 149: Observability & Monitoring Platform ----
+
+model LogEntry {
+  id         Int      @id @default(autoincrement())
+  service    String
+  level      String   // INFO | WARN | ERROR | DEBUG
+  message    String   @db.Text
+  metadata   Json?
+  trace_id   String?  @map("trace_id")
+  span_id    String?  @map("span_id")
+  timestamp  DateTime @default(now())
+
+  @@index([service, level])
+  @@index([trace_id])
+  @@index([timestamp])
+  @@map("log_entries")
+}
+
+model MetricEntry {
+  id          Int      @id @default(autoincrement())
+  service     String
+  metric_name String   @map("metric_name") // cpu | memory | latency | throughput | error_rate | api_latency | db_latency | queue_depth
+  value       Decimal  @db.Decimal(12,2)
+  labels      Json?    // { region, endpoint, method }
+  timestamp   DateTime @default(now())
+
+  @@index([service, metric_name])
+  @@index([timestamp])
+  @@map("metric_entries")
+}
+
+model TraceEntry {
+  id            Int      @id @default(autoincrement())
+  trace_id      String   @map("trace_id")
+  span_id       String   @unique @map("span_id")
+  parent_span_id String? @map("parent_span_id")
+  service       String
+  operation     String
+  duration_ms   Int      @map("duration_ms")
+  status        String   @default("OK") // OK | ERROR
+  tags          Json?
+  started_at    DateTime @default(now()) @map("started_at")
+
+  @@index([trace_id])
+  @@index([service])
+  @@map("trace_entries")
+}
+
+model ServiceDependency {
+  id           Int      @id @default(autoincrement())
+  from_service String   @map("from_service")
+  to_service   String   @map("to_service")
+  call_count   Int      @default(0) @map("call_count")
+  avg_latency  Int?     @map("avg_latency")
+  error_rate   Decimal  @default("0.00") @db.Decimal(5,2) @map("error_rate")
+  last_seen    DateTime @default(now()) @map("last_seen")
+
+  @@unique([from_service, to_service])
+  @@map("service_dependencies")
+}
+
+model HealthCheck {
+  id           Int      @id @default(autoincrement())
+  service      String
+  endpoint     String
+  status       String   @default("UP") // UP | DOWN | DEGRADED
+  latency_ms   Int?     @map("latency_ms")
+  last_check_at DateTime @default(now()) @map("last_check_at")
+  details      Json?
+
+  @@unique([service, endpoint])
+  @@map("health_checks")
+}
+
+model PerformanceMetric {
+  id         Int      @id @default(autoincrement())
+  endpoint   String
+  p50        Int?
+  p95        Int?
+  p99        Int?
+  avg        Int?
+  rps        Int?     // requests per second
+  error_rate Decimal  @default("0.00") @db.Decimal(5,2) @map("error_rate")
+  timestamp  DateTime @default(now())
+
+  @@index([endpoint, timestamp])
+  @@map("performance_metrics")
+}
+
+model ErrorLog {
+  id         Int      @id @default(autoincrement())
+  service    String
+  error_type String   @map("error_type")
+  message    String   @db.Text
+  stack      String?  @db.Text
+  count      Int      @default(1)
+  first_seen DateTime @default(now()) @map("first_seen")
+  last_seen  DateTime @default(now()) @map("last_seen")
+  status     String   @default("OPEN") // OPEN | RESOLVED
+
+  @@index([service, error_type])
+  @@index([status])
+  @@map("error_logs")
+}
+
+model RumEvent {
+  id         Int      @id @default(autoincrement())
+  session_id String   @map("session_id")
+  event_type String   @map("event_type") // page_view | click | error | performance
+  url        String?
+  data       Json?    // { duration, element, error, etc. }
+  timestamp  DateTime @default(now())
+
+  @@index([session_id])
+  @@index([event_type])
+  @@map("rum_events")
+}
+
+model SyntheticCheck {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  type        String   // ping | http | api
+  target      String   // url or endpoint
+  status      String   @default("UP") // UP | DOWN
+  latency_ms  Int?     @map("latency_ms")
+  last_run_at DateTime @default(now()) @map("last_run_at")
+
+  @@map("synthetic_checks")
+}
+
+model AnomalyDetection {
+  id              Int      @id @default(autoincrement())
+  metric_name     String   @map("metric_name")
+  expected_value  Decimal  @db.Decimal(12,2) @map("expected_value")
+  actual_value    Decimal  @db.Decimal(12,2) @map("actual_value")
+  deviation_pct   Decimal  @db.Decimal(5,2) @map("deviation_pct")
+  severity        String   @default("LOW") // LOW | MEDIUM | HIGH | CRITICAL
+  detected_at     DateTime @default(now()) @map("detected_at")
+  status          String   @default("OPEN") // OPEN | ACKNOWLEDGED | RESOLVED
+
+  @@index([metric_name, severity])
+  @@map("anomaly_detections")
+}
+
+model IncidentCorrelation {
+  id                     Int      @id @default(autoincrement())
+  incident_ids           Int[]    @map("incident_ids")
+  correlation_score      Decimal  @default("0.00") @db.Decimal(5,2) @map("correlation_score")
+  root_cause             String?  @map("root_cause")
+  suggested_remediation  String?  @map("suggested_remediation")
+  created_at             DateTime @default(now()) @map("created_at")
+
+  @@map("incident_correlations")
+}
 
 // ---- Step 150: AI Model Management (MLOps) ----
 
@@ -3292,6 +5455,14 @@ model AiModel {
   updated_at    DateTime @updatedAt @map("updated_at")
 
   prompts       AiPrompt[]
+  versions      AiModelVersion[]
+  deployments   ModelDeployment[]
+  drifts        ModelDrift[]
+  guardrail_logs ModelGuardrailLog[]
+  human_reviews  HumanReview[]
+  cost_tracking  ModelCostTracking[]
+  audit_logs     AiAuditLog[]
+  explainability_reports ExplainabilityReport[]
 
   @@index([status])
   @@map("ai_models")
@@ -3309,9 +5480,163 @@ model AiPrompt {
   updated_at  DateTime @updatedAt @map("updated_at")
 
   model       AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+  versions    PromptVersion[]
 
   @@index([model_id, is_active])
   @@map("ai_prompts")
+}
+
+model AiModelVersion {
+  id                Int      @id @default(autoincrement())
+  model_id          Int      @map("model_id")
+  version           String
+  config            Json     @default("{}")
+  training_metadata Json?    @map("training_metadata") // { dataset, epochs, accuracy, loss }
+  eval_metrics      Json?    @map("eval_metrics")
+  changelog         String?
+  created_by        Int?     @map("created_by")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  model             AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@unique([model_id, version])
+  @@map("ai_model_versions")
+}
+
+model TrainingMetadata {
+  id            Int      @id @default(autoincrement())
+  model_id      Int      @map("model_id")
+  dataset_name  String   @map("dataset_name")
+  dataset_size  Int?     @map("dataset_size")
+  epochs        Int?
+  accuracy      Decimal? @db.Decimal(5,2)
+  loss          Decimal? @db.Decimal(8,4)
+  hyperparameters Json?  @map("hyperparameters")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([model_id])
+  @@map("training_metadata")
+}
+
+model ModelDeployment {
+  id              Int      @id @default(autoincrement())
+  model_id        Int      @map("model_id")
+  environment     String   // dev | staging | prod
+  version         String
+  status          String   @default("DEPLOYING") // DEPLOYING | DEPLOYED | FAILED | ROLLED_BACK
+  deployed_at     DateTime? @map("deployed_at")
+  rollback_version String? @map("rollback_version")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  model           AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id, environment])
+  @@map("model_deployments")
+}
+
+model ModelDrift {
+  id          Int      @id @default(autoincrement())
+  model_id    Int      @map("model_id")
+  drift_type  String   @map("drift_type") // data | concept
+  drift_score Decimal  @db.Decimal(5,2) @map("drift_score")
+  threshold   Decimal  @db.Decimal(5,2)
+  detected_at DateTime @default(now()) @map("detected_at")
+  status      String   @default("OPEN") // OPEN | ACKNOWLEDGED | RESOLVED
+
+  model       AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id, drift_type])
+  @@map("model_drifts")
+}
+
+model ModelGuardrailLog {
+  id              Int      @id @default(autoincrement())
+  model_id        Int      @map("model_id")
+  guardrail_type  String   @map("guardrail_type") // max_output | content_filter | pii_filter
+  input           String?  @db.Text
+  output          String?  @db.Text
+  blocked         Boolean  @default(false)
+  reason          String?
+  created_at      DateTime @default(now()) @map("created_at")
+
+  model           AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id, guardrail_type])
+  @@map("model_guardrail_logs")
+}
+
+model HumanReview {
+  id          Int      @id @default(autoincrement())
+  model_id    Int      @map("model_id")
+  prompt_id   Int?     @map("prompt_id")
+  input       String   @db.Text
+  output      String   @db.Text
+  reviewer_id Int?     @map("reviewer_id")
+  decision    String   // APPROVED | REJECTED | NEEDS_EDIT
+  feedback    String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  model       AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id, decision])
+  @@map("human_reviews")
+}
+
+model ModelCostTracking {
+  id          Int      @id @default(autoincrement())
+  model_id    Int      @map("model_id")
+  tokens_used Int      @map("tokens_used")
+  cost        Decimal  @db.Decimal(12,4)
+  date        DateTime @default(now()) @db.Date
+
+  model       AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id, date])
+  @@map("model_cost_tracking")
+}
+
+model AiAuditLog {
+  id         Int      @id @default(autoincrement())
+  model_id   Int      @map("model_id")
+  action     String   // prompt_version | model_deploy | eval | guardrail_block | human_review
+  actor      String?
+  metadata   Json?
+  timestamp  DateTime @default(now())
+
+  model      AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id, action])
+  @@map("ai_audit_logs")
+}
+
+model ExplainabilityReport {
+  id          Int      @id @default(autoincrement())
+  model_id    Int      @map("model_id")
+  input       String   @db.Text
+  output      String   @db.Text
+  explanation Json     // { feature_importance, reasoning }
+  created_at  DateTime @default(now()) @map("created_at")
+
+  model       AiModel  @relation(fields: [model_id], references: [id], onDelete: Cascade)
+
+  @@index([model_id])
+  @@map("explainability_reports")
+}
+
+model PromptVersion {
+  id          Int      @id @default(autoincrement())
+  prompt_id   Int      @map("prompt_id")
+  version     Int
+  template    String   @db.Text
+  variables   String[] @default([])
+  changelog   String?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  prompt      AiPrompt @relation(fields: [prompt_id], references: [id], onDelete: Cascade)
+
+  @@unique([prompt_id, version])
+  @@map("prompt_versions")
 }
 
 // ---- Step 151: Document & Digital Asset Management ----
@@ -3331,55 +5656,344 @@ model ManagedDocument {
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
+  versions      DocumentVersion[]
+  ocr           DocumentOcr?
+  classification DocumentAiClassification?
+  access_logs   DocumentAccessLog[]
+  approvals     DocumentApproval[]
+  retention     DocumentRetention?
+  sharings      DocumentSharing[]
+
   @@index([doc_type])
   @@index([access_level])
   @@map("managed_documents")
 }
 
-// ---- Step 146: Enterprise IAM — SSO/OIDC config ----
+model DocumentVersion {
+  id          Int      @id @default(autoincrement())
+  document_id Int      @map("document_id")
+  version     Int
+  file_url    String   @map("file_url")
+  changes     Json?    // { added, removed, modified }
+  uploaded_by Int?     @map("uploaded_by")
+  created_at  DateTime @default(now()) @map("created_at")
 
-model SsoConfig {
-  id              Int      @id @default(autoincrement())
-  provider        String   @unique // google | microsoft | okta | auth0 | custom
-  display_name    String   @map("display_name")
-  client_id       String   @map("client_id")
-  client_secret_hash String @map("client_secret_hash")
-  scopes          String[] @default(["openid", "profile", "email"])
-  redirect_url    String   @map("redirect_url")
-  is_enabled      Boolean  @default(false) @map("is_enabled")
-  created_at      DateTime @default(now()) @map("created_at")
-  updated_at      DateTime @updatedAt @map("updated_at")
+  document    ManagedDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
 
-  @@map("sso_configs")
+  @@unique([document_id, version])
+  @@map("document_versions")
 }
 
-// ---- Step 145: CRM Customer 360 — segments ----
+model DocumentOcr {
+  id          Int      @id @default(autoincrement())
+  document_id Int      @unique @map("document_id")
+  ocr_text    String   @db.Text @map("ocr_text")
+  confidence  Decimal  @default("0.00") @db.Decimal(5,2)
+  created_at  DateTime @default(now()) @map("created_at")
 
-model CustomerSegment {
-  id            Int      @id @default(autoincrement())
-  name          String   @unique
-  description   String?
-  rules         Json     @default("{}") @map("rules") // { minOrders, minSpend, tags, churnRisk }
-  member_count  Int      @default(0) @map("member_count")
-  is_active     Boolean  @default(true) @map("is_active")
-  created_at    DateTime @default(now()) @map("created_at")
-  updated_at    DateTime @updatedAt @map("updated_at")
+  document    ManagedDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
 
-  @@map("customer_segments")
+  @@map("document_ocrs")
+}
+
+model DocumentAiClassification {
+  id              Int      @id @default(autoincrement())
+  document_id     Int      @unique @map("document_id")
+  classification  String   // contract | invoice | kyc | policy | report | manual
+  confidence      Decimal  @default("0.00") @db.Decimal(5,2)
+  extracted_fields Json?   @map("extracted_fields")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  document        ManagedDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@map("document_ai_classifications")
+}
+
+model DocumentAccessLog {
+  id          Int      @id @default(autoincrement())
+  document_id Int      @map("document_id")
+  user_id     Int      @map("user_id")
+  action      String   // view | download | share | edit
+  created_at  DateTime @default(now()) @map("created_at")
+
+  document    ManagedDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@index([document_id, user_id])
+  @@map("document_access_logs")
+}
+
+model DocumentApproval {
+  id          Int      @id @default(autoincrement())
+  document_id Int      @map("document_id")
+  approver_id Int      @map("approver_id")
+  status      String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  comments    String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  document    ManagedDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@index([document_id, status])
+  @@map("document_approvals")
+}
+
+model DocumentRetention {
+  id           Int      @id @default(autoincrement())
+  document_id  Int      @unique @map("document_id")
+  retain_until DateTime @map("retain_until")
+  action       String   // archive | delete
+  is_active    Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  document     ManagedDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@map("document_retentions")
+}
+
+model DocumentSharing {
+  id                 Int      @id @default(autoincrement())
+  document_id        Int      @map("document_id")
+  shared_with_user_id Int     @map("shared_with_user_id")
+  shared_by          Int      @map("shared_by")
+  permission         String   @default("view") // view | edit
+  expires_at         DateTime? @map("expires_at")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  document           ManagedDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@index([document_id, shared_with_user_id])
+  @@map("document_sharings")
+}
+
+model DigitalAsset {
+  id           Int      @id @default(autoincrement())
+  name         String
+  type         String   // image | video | audio | doc
+  url          String
+  tags         String[] @default([])
+  metadata     Json?
+  access_level String   @default("internal") @map("access_level")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([type])
+  @@map("digital_assets")
+}
+
+// ---- Step 152: Unified Notification Center (Global Communication Hub) ----
+
+model NotificationInbox {
+  id              Int      @id @default(autoincrement())
+  user_id         Int      @map("user_id")
+  notification_id Int      @map("notification_id")
+  is_read         Boolean  @default(false) @map("is_read")
+  read_at         DateTime? @map("read_at")
+  priority        String   @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@unique([user_id, notification_id])
+  @@index([user_id, is_read])
+  @@map("notification_inboxes")
+}
+
+model NotificationDelivery {
+  id              Int      @id @default(autoincrement())
+  notification_id Int      @map("notification_id")
+  channel         String   // in_app | push | email | sms | whatsapp | voice | web_push | slack | teams | webhook
+  status          String   @default("PENDING") // PENDING | SENT | DELIVERED | FAILED
+  attempts        Int      @default(0)
+  last_attempt_at DateTime? @map("last_attempt_at")
+  delivered_at    DateTime? @map("delivered_at")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  retry_logs      NotificationRetryLog[]
+
+  @@index([notification_id, channel, status])
+  @@map("notification_deliveries")
+}
+
+model NotificationRetryLog {
+  id          Int      @id @default(autoincrement())
+  delivery_id Int      @map("delivery_id")
+  attempt     Int
+  error       String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  delivery    NotificationDelivery @relation(fields: [delivery_id], references: [id], onDelete: Cascade)
+
+  @@index([delivery_id])
+  @@map("notification_retry_logs")
+}
+
+model NotificationTemplate {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  channel    String   // email | sms | push | whatsapp | in_app
+  subject    String?
+  body       String   @db.Text
+  variables  String[] @default([])
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([channel, is_active])
+  @@map("notification_templates")
+}
+
+model NotificationPreferenceEnhanced {
+  id                Int      @id @default(autoincrement())
+  user_id           Int      @map("user_id")
+  channel           String   // in_app | push | email | sms | whatsapp | voice | web_push | slack | teams | webhook
+  enabled           Boolean  @default(true)
+  quiet_hours       Json?    @map("quiet_hours") // { start: "22:00", end: "07:00" }
+  priority_threshold String  @default("LOW") @map("priority_threshold") // LOW | MEDIUM | HIGH | URGENT
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, channel])
+  @@index([user_id])
+  @@map("notification_preferences_enhanced")
+}
+
+model NotificationScheduling {
+  id              Int      @id @default(autoincrement())
+  notification_id Int      @map("notification_id")
+  scheduled_at    DateTime @map("scheduled_at")
+  status          String   @default("PENDING") // PENDING | SENT | CANCELLED
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([scheduled_at, status])
+  @@map("notification_schedulings")
+}
+
+model NotificationAiOptimization {
+  id                  Int      @id @default(autoincrement())
+  notification_id     Int      @map("notification_id")
+  optimal_time        DateTime? @map("optimal_time")
+  channel             String?  // predicted best channel
+  open_rate_predicted Decimal? @db.Decimal(5,2) @map("open_rate_predicted")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([notification_id])
+  @@map("notification_ai_optimizations")
+}
+
+model CommunicationTimeline {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type") // Customer | Vendor | Order | Ticket | Case | Workflow
+  entity_id   Int      @map("entity_id")
+  timeline    Json     @default("[]") // [{ channel, sender, receiver, message, timestamp, status }]
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@unique([entity_type, entity_id])
+  @@index([entity_type, entity_id])
+  @@map("communication_timelines")
+}
+
+// ---- Step 153: Feature Management, Accessibility & Sustainability ----
+
+model FeatureRollout {
+  id          Int      @id @default(autoincrement())
+  flag_id     Int      @map("flag_id")
+  strategy    String   // canary | blue_green | percentage | tenant_specific
+  config      Json     @default("{}") // { percentage, tenants, regions }
+  status      String   @default("DRAFT") // DRAFT | RUNNING | COMPLETED | ROLLED_BACK
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  flag        FeatureFlag @relation(fields: [flag_id], references: [id], onDelete: Cascade)
+
+  @@index([flag_id, status])
+  @@map("feature_rollouts")
+}
+
+model KillSwitch {
+  id           Int      @id @default(autoincrement())
+  flag_id      Int      @map("flag_id")
+  reason       String
+  triggered_by Int?     @map("triggered_by")
+  triggered_at DateTime @default(now()) @map("triggered_at")
+  is_active    Boolean  @default(true) @map("is_active")
+
+  flag         FeatureFlag @relation(fields: [flag_id], references: [id], onDelete: Cascade)
+
+  @@index([flag_id, is_active])
+  @@map("kill_switches")
+}
+
+model AccessibilityAudit {
+  id           Int      @id @default(autoincrement())
+  url          String
+  wcag_version String   @default("2.2") @map("wcag_version")
+  level        String   @default("AA") // A | AA | AAA
+  status       String   @default("FAIL") // PASS | FAIL
+  issues       Json?    // [{ rule, impact, description }]
+  score        Int      @default(0) // 0-100
+  generated_at DateTime @default(now()) @map("generated_at")
+
+  @@index([url, level])
+  @@map("accessibility_audits")
+}
+
+model SustainabilityMetric {
+  id          Int      @id @default(autoincrement())
+  metric_type String   @map("metric_type") // carbon_footprint | energy_consumption | packaging | green_shipping | esg
+  value       Decimal  @db.Decimal(12,2)
+  unit        String   // kg | kWh | %
+  period      String   // 2026-08 | 2026-Q3 | 2026
+  region      String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([metric_type, period])
+  @@map("sustainability_metrics")
+}
+
+model CarbonFootprint {
+  id         Int      @id @default(autoincrement())
+  scope      String   // scope1 | scope2 | scope3
+  source     String   // infra | shipping | packaging
+  co2e_kg    Decimal  @db.Decimal(12,2) @map("co2e_kg")
+  period     String   // 2026-08 | 2026-Q3
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([scope, period])
+  @@map("carbon_footprints")
+}
+
+model EsgReport {
+  id                  Int      @id @default(autoincrement())
+  period              String   @unique // 2026-08 | 2026-Q3 | 2026
+  environmental_score Int      @map("environmental_score") // 0-100
+  social_score        Int      @map("social_score")
+  governance_score    Int      @map("governance_score")
+  overall_score       Int      @map("overall_score")
+  data                Json?    // { carbon, energy, diversity, compliance, etc. }
+  generated_at        DateTime @default(now()) @map("generated_at")
+
+  @@map("esg_reports")
+}
+
+model SustainablePackaging {
+  id              Int      @id @default(autoincrement())
+  order_id        Int      @map("order_id")
+  material        String   // recycled | biodegradable | compostable | reusable
+  is_recyclable   Boolean  @default(true) @map("is_recyclable")
+  carbon_saved_kg Decimal  @default("0.00") @db.Decimal(8,2) @map("carbon_saved_kg")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([order_id])
+  @@map("sustainable_packagings")
 }
 
 // ============================================================
 // Session 17: Enterprise Platform Ecosystem & Extensibility (Steps 154–160)
-// App Store (154), Theme Studio (155), SaaS/Tenant (157), Business Rules (158).
+// Batch 1: App Store + Theme Studio + Marketplace Federation + SaaS/Tenant + Business Rules + Knowledge Graph + Digital Twin + Global Branding Footer (v4.8). All additive.
 // ============================================================
 
-// ---- Step 154: Marketplace App Store ----
+// ---- Step 154: Marketplace App Store & Extension Platform ----
 
 model AppStoreApp {
   id            Int      @id @default(autoincrement())
   name          String
   slug          String   @unique
-  app_type      String   @default("marketplace") @map("app_type") // marketplace|payment|shipping|erp|crm|marketing|ai|analytics|security|tax
+  app_type      String   @default("marketplace") @map("app_type") // marketplace|payment|shipping|erp|crm/marketing/ai/analytics/security/tax
   developer     String
   version       String   @default("1.0.0")
   description   String?
@@ -3392,11 +6006,141 @@ model AppStoreApp {
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
+  versions      AppStoreVersion[]
+  app_permissions AppPermission[]
+  installations AppInstallation[]
+  reviews       AppReview[]
+
   @@index([app_type, is_active])
   @@map("app_store_apps")
 }
 
-// ---- Step 155: Theme Studio ----
+model AppStoreVersion {
+  id         Int      @id @default(autoincrement())
+  app_id     Int      @map("app_id")
+  version    String
+  changelog  String?
+  file_url   String?  @map("file_url")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  app        AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@unique([app_id, version])
+  @@index([app_id])
+  @@map("app_store_versions")
+}
+
+model AppPermission {
+  id          Int      @id @default(autoincrement())
+  app_id      Int      @map("app_id")
+  permission  String   // e.g. products:read
+  description String?
+
+  app         AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@unique([app_id, permission])
+  @@map("app_permissions")
+}
+
+model AppInstallation {
+  id           Int      @id @default(autoincrement())
+  app_id       Int      @map("app_id")
+  tenant_id    Int?     @map("tenant_id")
+  user_id      Int?     @map("user_id")
+  installed_by Int?     @map("installed_by")
+  status       String   @default("INSTALLED") // INSTALLED | ACTIVE | SUSPENDED | UNINSTALLED
+  config       Json     @default("{}")
+  installed_at DateTime @default(now()) @map("installed_at")
+
+  app          AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@index([app_id, status])
+  @@index([tenant_id])
+  @@map("app_installations")
+}
+
+model AppReview {
+  id         Int      @id @default(autoincrement())
+  app_id     Int      @map("app_id")
+  user_id    Int      @map("user_id")
+  rating     Int      // 1-5
+  review     String?
+  created_at DateTime @default(now()) @map("created_at")
+
+  app        AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@index([app_id, rating])
+  @@map("app_reviews")
+}
+
+model DeveloperAccount {
+  id                 Int      @id @default(autoincrement())
+  user_id            Int      @unique @map("user_id")
+  organization_name  String?  @map("organization_name")
+  verified           Boolean  @default(false)
+  api_keys_count     Int      @default(0) @map("api_keys_count")
+  apps_count         Int      @default(0) @map("apps_count")
+  revenue_share      Decimal  @default("0.70") @db.Decimal(3,2) @map("revenue_share") // 70% to dev
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@map("developer_accounts")
+}
+
+model DeveloperOrganization {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  owner_id   Int      @map("owner_id")
+  members    Json     @default("[]") // [{ userId, role }]
+  verified   Boolean  @default(false)
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("developer_organizations")
+}
+
+model PlatformExtension {
+  id         Int      @id @default(autoincrement())
+  name       String
+  slug       String   @unique
+  type       String   // app | extension | plugin | theme | workflow
+  version    String   @default("1.0.0")
+  config     Json     @default("{}")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([type, is_active])
+  @@map("platform_extensions")
+}
+
+model PlatformPlugin {
+  id         Int      @id @default(autoincrement())
+  name       String
+  slug       String   @unique
+  type       String   // payment | shipping | erp | crm | marketing | ai | analytics | security | tax | theme
+  config     Json     @default("{}")
+  version    String   @default("1.0.0")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  permissions PluginPermission[]
+
+  @@index([type, is_active])
+  @@map("platform_plugins")
+}
+
+model PluginPermission {
+  id          Int      @id @default(autoincrement())
+  plugin_id   Int      @map("plugin_id")
+  permission  String
+  description String?
+
+  plugin      PlatformPlugin @relation(fields: [plugin_id], references: [id], onDelete: Cascade)
+
+  @@unique([plugin_id, permission])
+  @@map("plugin_permissions")
+}
+
+// ---- Step 155: Theme Studio & Experience Builder + Global Branding Footer (v4.8) ----
 
 model Theme {
   id          Int      @id @default(autoincrement())
@@ -3407,7 +6151,104 @@ model Theme {
   created_at  DateTime @default(now()) @map("created_at")
   updated_at  DateTime @updatedAt @map("updated_at")
 
+  packages    ThemePackage[]
+
   @@map("themes")
+}
+
+model ThemePackage {
+  id          Int      @id @default(autoincrement())
+  theme_id    Int?     @map("theme_id")
+  name        String
+  slug        String   @unique
+  description String?
+  config      Json     @default("{}") // { primaryColor, font, layout, darkMode, variables }
+  is_active   Boolean  @default(true) @map("is_active")
+  is_default  Boolean  @default(false) @map("is_default")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  theme       Theme?   @relation(fields: [theme_id], references: [id], onDelete: SetNull)
+  assets      ThemeAsset[]
+  templates   ThemeTemplate[]
+
+  @@index([is_active, is_default])
+  @@map("theme_packages")
+}
+
+model ThemeAsset {
+  id         Int      @id @default(autoincrement())
+  package_id Int      @map("package_id")
+  type       String   // css | js | image | font
+  url        String
+  created_at DateTime @default(now()) @map("created_at")
+
+  package    ThemePackage @relation(fields: [package_id], references: [id], onDelete: Cascade)
+
+  @@index([package_id, type])
+  @@map("theme_assets")
+}
+
+model ThemeTemplate {
+  id            Int      @id @default(autoincrement())
+  package_id    Int      @map("package_id")
+  template_type String   @map("template_type") // homepage | landing | storefront | checkout | product | category | dashboard | email | invoice | receipt | certificate
+  name          String
+  blocks        Json     @default("[]") // [{ type, config, position }]
+  config        Json     @default("{}")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  package       ThemePackage @relation(fields: [package_id], references: [id], onDelete: Cascade)
+
+  @@index([package_id, template_type])
+  @@map("theme_templates")
+}
+
+// ---- Step 156: Marketplace Federation & Global Operations ----
+
+model Marketplace {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  type        String   @default("global") @map("type") // global | regional | country | brand | industry | franchise | government
+  description String?
+  settings    Json     @default("{}") // { shared_services, isolation_config }
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  regions     MarketplaceRegion[]
+  marketplace_settings MarketplaceSetting[]
+
+  @@index([type, is_active])
+  @@map("marketplaces")
+}
+
+model MarketplaceRegion {
+  id             Int      @id @default(autoincrement())
+  marketplace_id Int      @map("marketplace_id")
+  region_code    String   @map("region_code")
+  country_code   String?  @map("country_code") @db.Char(2)
+  is_active      Boolean  @default(true) @map("is_active")
+  config         Json     @default("{}")
+
+  marketplace    Marketplace @relation(fields: [marketplace_id], references: [id], onDelete: Cascade)
+
+  @@index([marketplace_id, is_active])
+  @@map("marketplace_regions")
+}
+
+model MarketplaceSetting {
+  id             Int      @id @default(autoincrement())
+  marketplace_id Int      @map("marketplace_id")
+  key            String
+  value          Json
+  category       String   @default("general")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  marketplace    Marketplace @relation(fields: [marketplace_id], references: [id], onDelete: Cascade)
+
+  @@unique([marketplace_id, key])
+  @@map("marketplace_settings")
 }
 
 // ---- Step 157: SaaS & Tenant Management ----
@@ -3423,8 +6264,60 @@ model Tenant {
   created_at  DateTime @default(now()) @map("created_at")
   updated_at  DateTime @updatedAt @map("updated_at")
 
+  subscriptions TenantSubscription[]
+  usages        TenantUsage[]
+  billings      TenantBilling[]
+
   @@index([status])
   @@map("tenants")
+}
+
+model TenantSubscription {
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int      @map("tenant_id")
+  plan                 String   @default("STARTER") // FREE|STARTER|PROFESSIONAL|ENTERPRISE|GOVERNMENT|CUSTOM
+  status               String   @default("ACTIVE") // ACTIVE|SUSPENDED|CANCELLED
+  billing_cycle        String   @default("MONTHLY") @map("billing_cycle") // MONTHLY | ANNUAL
+  current_period_start DateTime @default(now()) @map("current_period_start")
+  current_period_end   DateTime? @map("current_period_end")
+  auto_renew           Boolean  @default(true) @map("auto_renew")
+  created_at           DateTime @default(now()) @map("created_at")
+
+  tenant               Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, status])
+  @@map("tenant_subscriptions")
+}
+
+model TenantUsage {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int      @map("tenant_id")
+  metric      String   // api_calls | storage_gb | ai_tokens | users | seats
+  quantity    Int
+  period      String   // 2026-08 | 2026-Q3 | 2026
+  recorded_at DateTime @default(now()) @map("recorded_at")
+
+  tenant      Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, metric, period])
+  @@map("tenant_usages")
+}
+
+model TenantBilling {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int      @map("tenant_id")
+  invoice_number String   @unique @map("invoice_number")
+  amount         Decimal  @db.Decimal(12,2)
+  currency       String   @default("NGN") @db.Char(3)
+  status         String   @default("PENDING") // PENDING | PAID | FAILED
+  billing_period String?  @map("billing_period") // 2026-08
+  created_at     DateTime @default(now()) @map("created_at")
+  paid_at        DateTime? @map("paid_at")
+
+  tenant         Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, status])
+  @@map("tenant_billings")
 }
 
 // ---- Step 158: Business Rule Engine ----
@@ -3441,25 +6334,218 @@ model BusinessRule {
   created_at  DateTime @default(now()) @map("created_at")
   updated_at  DateTime @updatedAt @map("updated_at")
 
+  versions    BusinessRuleVersion[]
+  executions  BusinessRuleExecution[]
+
   @@index([domain, is_active])
   @@index([priority])
   @@map("business_rules")
 }
 
+model BusinessRuleVersion {
+  id          Int      @id @default(autoincrement())
+  rule_id     Int      @map("rule_id")
+  version     Int
+  condition   Json     @default("{}")
+  action      Json     @default("{}")
+  changelog   String?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  rule        BusinessRule @relation(fields: [rule_id], references: [id], onDelete: Cascade)
+
+  @@unique([rule_id, version])
+  @@map("business_rule_versions")
+}
+
+model BusinessRuleExecution {
+  id          Int      @id @default(autoincrement())
+  rule_id     Int      @map("rule_id")
+  entity_type String?  @map("entity_type")
+  entity_id   Int?     @map("entity_id")
+  input       Json?    // input data
+  output      Json?    // output result
+  matched     Boolean  @default(false)
+  executed_at DateTime @default(now()) @map("executed_at")
+  status      String   @default("SUCCESS") // SUCCESS | FAILED
+  duration_ms Int?     @map("duration_ms")
+
+  rule        BusinessRule @relation(fields: [rule_id], references: [id], onDelete: Cascade)
+
+  @@index([rule_id, executed_at])
+  @@map("business_rule_executions")
+}
+
+model BusinessRuleTemplate {
+  id                 Int      @id @default(autoincrement())
+  name               String   @unique
+  domain             String
+  condition_template Json     @map("condition_template")
+  action_template    Json     @map("action_template")
+  description        String?
+  is_public          Boolean  @default(false) @map("is_public")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([domain, is_public])
+  @@map("business_rule_templates")
+}
+
+// ---- Step 159: Knowledge Graph & Semantic Intelligence ----
+
+model KnowledgeGraphNode {
+  id          Int      @id @default(autoincrement())
+  node_type   String   @map("node_type") // product | vendor | customer | order | category | brand | location | warehouse | campaign | payment | security_event | ai_model | document
+  entity_type String?  @map("entity_type")
+  entity_id   Int?     @map("entity_id")
+  properties  Json     @default("{}") // { name, description, etc. }
+  embeddings_id Int?   @map("embeddings_id")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  edges_from  KnowledgeGraphEdge[] @relation("EdgeFrom")
+  edges_to    KnowledgeGraphEdge[] @relation("EdgeTo")
+
+  @@index([node_type, entity_type, entity_id])
+  @@map("knowledge_graph_nodes")
+}
+
+model KnowledgeGraphEdge {
+  id          Int      @id @default(autoincrement())
+  from_node_id Int     @map("from_node_id")
+  to_node_id   Int     @map("to_node_id")
+  edge_type   String   @map("edge_type") // belongs_to | purchased | viewed | related | similar | supplied_by
+  properties  Json     @default("{}")
+  weight      Decimal  @default("1.00") @db.Decimal(3,2) // 0-1
+  created_at  DateTime @default(now()) @map("created_at")
+
+  from_node   KnowledgeGraphNode @relation("EdgeFrom", fields: [from_node_id], references: [id], onDelete: Cascade)
+  to_node     KnowledgeGraphNode @relation("EdgeTo", fields: [to_node_id], references: [id], onDelete: Cascade)
+
+  @@index([from_node_id, edge_type])
+  @@index([to_node_id, edge_type])
+  @@map("knowledge_graph_edges")
+}
+
+model SemanticEmbedding {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type")
+  entity_id   Int      @map("entity_id")
+  embedding   Json     // vector as JSON array
+  model_id    Int?     @map("model_id")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([entity_type, entity_id])
+  @@index([entity_type])
+  @@map("semantic_embeddings")
+}
+
+model SemanticSearchIndex {
+  id         Int      @id @default(autoincrement())
+  query      String
+  results    Json     @default("[]") // [{ entity_type, entity_id, score }]
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([query])
+  @@map("semantic_search_index")
+}
+
+model KnowledgeGraphInsight {
+  id           Int      @id @default(autoincrement())
+  insight_type String   @map("insight_type") // fraud_pattern | relationship_analysis | recommendation_reasoning
+  description  String   @db.Text
+  nodes        Int[]    @default([]) // involved node ids
+  confidence   Decimal  @default("0.00") @db.Decimal(5,2)
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([insight_type, confidence])
+  @@map("knowledge_graph_insights")
+}
+
+// ---- Step 160: Digital Twin & Operations Center ----
+
+model DigitalTwinAsset {
+  id           Int      @id @default(autoincrement())
+  asset_type   String   @map("asset_type") // marketplace | warehouse | logistics | infrastructure | financial | customer_journey | vendor_ops | security_ops | ai_ops | network
+  name         String
+  properties   Json     @default("{}") // { location, capacity, etc. }
+  status       String   @default("HEALTHY") // HEALTHY | DEGRADED | DOWN
+  last_sync_at DateTime? @map("last_sync_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  events       DigitalTwinEvent[]
+  metrics      DigitalTwinMetric[]
+  simulations  DigitalTwinSimulation[]
+
+  @@index([asset_type, status])
+  @@map("digital_twin_assets")
+}
+
+model DigitalTwinEvent {
+  id         Int      @id @default(autoincrement())
+  asset_id   Int      @map("asset_id")
+  event_type String   @map("event_type") // status_change | capacity_alert | failure_prediction | maintenance
+  data       Json     @default("{}")
+  created_at DateTime @default(now()) @map("created_at")
+
+  asset      DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  @@index([asset_id, event_type])
+  @@map("digital_twin_events")
+}
+
+model DigitalTwinMetric {
+  id          Int      @id @default(autoincrement())
+  asset_id    Int      @map("asset_id")
+  metric_name String   @map("metric_name") // cpu | memory | latency | throughput | capacity | utilization
+  value       Decimal  @db.Decimal(12,2)
+  timestamp   DateTime @default(now())
+
+  asset       DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  @@index([asset_id, metric_name, timestamp])
+  @@map("digital_twin_metrics")
+}
+
+model DigitalTwinSimulation {
+  id              Int      @id @default(autoincrement())
+  asset_id        Int      @map("asset_id")
+  simulation_type String   @map("simulation_type") // capacity | failure | maintenance
+  input           Json     @default("{}")
+  result          Json?    // { predicted, confidence, recommendations }
+  created_at      DateTime @default(now()) @map("created_at")
+
+  asset           DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  @@index([asset_id, simulation_type])
+  @@map("digital_twin_simulations")
+}
+
+// ---- Step 155 v4.8 — Global Branding Footer (config via PlatformSetting, not new table, but we store template for completeness) ----
+model BrandingFooterTemplate {
+  id         Int      @id @default(autoincrement())
+  left_text  String   @default("Proudly Powered by WIL.®") @map("left_text")
+  right_text String   @default("© {YEAR} WINDELS GROUP") @map("right_text")
+  year       Int      @default(2026) // dynamic: new Date().getFullYear() in frontend, never hardcoded in component? But we store year for audit, frontend computes dynamic
+  layout     String   @default("horizontal") // horizontal | stacked | responsive
+  themes     String[] @default(["light", "dark", "system"]) // light/dark/system + any existing theme variant
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("branding_footer_templates")
+}
+
 // ============================================================
 // Session 18: Enterprise Operations, Governance & Global Commerce (Steps 161–170)
-// Tax Intelligence (161), Financial Crime/AML (162), Procurement (165),
-// Learning & Certification (167). All additive.
+// Batch 1: Full core engine — Tax Intelligence, Financial Crime, Supply Chain, Logistics, Procurement, Government, Learning, Community, Data Platform, Integration Gateway & Operational Governance. All additive.
 // ============================================================
 
 // ---- Step 161: Tax Intelligence & Compliance Engine ----
 
 model TaxRule {
   id              Int      @id @default(autoincrement())
-  jurisdiction    String   @map("jurisdiction") // ISO country code or "EU", "US-CA"
-  tax_type        String   @default("VAT") @map("tax_type") // VAT|GST|SALES|DIGITAL|EXCISE|WITHHOLDING
-  rate            Decimal  @db.Decimal(5, 2) // percentage
-  is_inclusive    Boolean  @default(false) @map("is_inclusive") // tax included in display price?
+  jurisdiction    String   @map("jurisdiction")
+  tax_type        String   @default("VAT") @map("tax_type")
+  rate            Decimal  @db.Decimal(5, 2)
+  is_inclusive    Boolean  @default(false) @map("is_inclusive")
   min_amount      Decimal  @default("0.00") @db.Decimal(12, 2) @map("min_amount")
   max_amount      Decimal? @db.Decimal(12, 2) @map("max_amount")
   is_active       Boolean  @default(true) @map("is_active")
@@ -3471,17 +6557,102 @@ model TaxRule {
   @@map("tax_rules")
 }
 
-// ---- Step 162: Financial Crime Prevention (AML/KYC) ----
+model TaxExemption {
+  id                 Int      @id @default(autoincrement())
+  user_id            Int?     @map("user_id")
+  vendor_id          Int?     @map("vendor_id")
+  exemption_type     String   @map("exemption_type")
+  certificate_number String   @unique @map("certificate_number")
+  valid_from         DateTime @map("valid_from")
+  valid_until        DateTime? @map("valid_until")
+  is_active          Boolean  @default(true) @map("is_active")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, is_active])
+  @@map("tax_exemptions")
+}
+
+model TaxInvoice {
+  id             Int      @id @default(autoincrement())
+  order_id       Int      @map("order_id")
+  invoice_number String   @unique @map("invoice_number")
+  tax_type       String   @map("tax_type")
+  amount         Decimal  @db.Decimal(12,2)
+  rate           Decimal  @db.Decimal(5,2)
+  jurisdiction_id Int?    @map("jurisdiction_id")
+  issued_at      DateTime? @map("issued_at")
+  status         String   @default("DRAFT")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  credit_notes   TaxCreditNote[]
+
+  @@index([order_id, status])
+  @@map("tax_invoices")
+}
+
+model TaxCreditNote {
+  id         Int      @id @default(autoincrement())
+  invoice_id Int      @map("invoice_id")
+  amount     Decimal  @db.Decimal(12,2)
+  reason     String?
+  issued_at  DateTime? @map("issued_at")
+  created_at DateTime @default(now()) @map("created_at")
+
+  invoice    TaxInvoice @relation(fields: [invoice_id], references: [id], onDelete: Cascade)
+
+  @@index([invoice_id])
+  @@map("tax_credit_notes")
+}
+
+model TaxReport {
+  id          Int      @id @default(autoincrement())
+  period      String
+  jurisdiction String
+  total_tax   Decimal  @db.Decimal(12,2) @map("total_tax")
+  status      String   @default("DRAFT")
+  generated_at DateTime @default(now()) @map("generated_at")
+
+  @@index([period, jurisdiction])
+  @@map("tax_reports")
+}
+
+model TaxAuditLog {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type")
+  entity_id   Int      @map("entity_id")
+  action      String
+  actor       String?
+  old_rate    Decimal? @db.Decimal(5,2) @map("old_rate")
+  new_rate    Decimal? @db.Decimal(5,2) @map("new_rate")
+  timestamp   DateTime @default(now())
+
+  @@index([entity_type, entity_id])
+  @@map("tax_audit_logs")
+}
+
+model TaxAiRecommendation {
+  id            Int      @id @default(autoincrement())
+  jurisdiction  String
+  suggested_rate Decimal @db.Decimal(5,2) @map("suggested_rate")
+  reason        String?
+  confidence    Decimal  @default("0.00") @db.Decimal(5,2)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([jurisdiction])
+  @@map("tax_ai_recommendations")
+}
+
+// ---- Step 162: Financial Crime Prevention Platform ----
 
 model ComplianceCheck {
   id            Int      @id @default(autoincrement())
   user_id       Int      @map("user_id")
-  check_type    String   @map("check_type") // KYC | KYB | AML | SANCTIONS | PEP | ADVERSE_MEDIA
-  status        String   @default("PENDING") // PENDING | IN_PROGRESS | PASSED | FAILED | REVIEW
-  provider      String?  // identity verification provider
-  reference     String?  @unique // external reference
-  result        Json?    @map("result") // provider response, risk score, match details
-  risk_level    String   @default("LOW") @map("risk_level") // LOW | MEDIUM | HIGH | CRITICAL
+  check_type    String   @map("check_type")
+  status        String   @default("PENDING")
+  provider      String?
+  reference     String?  @unique
+  result        Json?    @map("result")
+  risk_level    String   @default("LOW") @map("risk_level")
   reviewed_by   Int?     @map("reviewed_by")
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
@@ -3491,7 +6662,85 @@ model ComplianceCheck {
   @@map("compliance_checks")
 }
 
-// ---- Step 165: Procurement Platform ----
+model AmlTransactionMonitoring {
+  id             Int      @id @default(autoincrement())
+  user_id        Int      @map("user_id")
+  transaction_id Int?     @map("transaction_id")
+  amount         Decimal  @db.Decimal(12,2)
+  currency       String   @default("NGN") @db.Char(3)
+  risk_score     Int      @default(0) @map("risk_score")
+  status         String   @default("FLAGGED")
+  detected_at    DateTime @default(now()) @map("detected_at")
+
+  @@index([user_id, risk_score])
+  @@map("aml_transaction_monitorings")
+}
+
+model SuspiciousActivityReport {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  type        String
+  description String   @db.Text
+  status      String   @default("OPEN")
+  risk_level  String   @default("MEDIUM") @map("risk_level")
+  assigned_to Int?     @map("assigned_to")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([type, status])
+  @@map("suspicious_activity_reports")
+}
+
+model FinancialCrimeCase {
+  id          Int      @id @default(autoincrement())
+  case_number String   @unique @map("case_number")
+  check_id    Int?     @map("check_id")
+  status      String   @default("OPEN")
+  priority    String   @default("MEDIUM")
+  assigned_to Int?     @map("assigned_to")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([status, priority])
+  @@map("financial_crime_cases")
+}
+
+model RiskScoring {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique @map("user_id")
+  score      Int
+  factors    Json     @default("{}")
+  level      String   @default("LOW")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  @@index([score])
+  @@map("risk_scorings")
+}
+
+model NetworkAnalysis {
+  id                Int      @id @default(autoincrement())
+  user_id           Int      @map("user_id")
+  related_user_ids  Int[]    @default([]) @map("related_user_ids")
+  relationship_type String   @map("relationship_type")
+  risk_score        Int      @default(0) @map("risk_score")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@map("network_analyses")
+}
+
+model FraudRingDetection {
+  id              Int      @id @default(autoincrement())
+  ring_id         String   @map("ring_id")
+  member_user_ids Int[]    @default([]) @map("member_user_ids")
+  pattern         String?
+  confidence      Decimal  @default("0.00") @db.Decimal(5,2)
+  detected_at     DateTime @default(now()) @map("detected_at")
+
+  @@index([ring_id])
+  @@map("fraud_ring_detections")
+}
+
+// ---- Step 163: Supply Chain Management ----
 
 model Supplier {
   id            Int      @id @default(autoincrement())
@@ -3504,19 +6753,364 @@ model Supplier {
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
+  contracts     SupplierContract[]
+  scorecards    VendorScorecard[]
+
   @@index([name])
   @@map("suppliers")
 }
 
+model SupplierContract {
+  id              Int      @id @default(autoincrement())
+  supplier_id     Int      @map("supplier_id")
+  contract_number String   @unique @map("contract_number")
+  start_date      DateTime @map("start_date")
+  end_date        DateTime? @map("end_date")
+  terms           Json     @default("{}")
+  status          String   @default("ACTIVE")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  supplier        Supplier @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@index([supplier_id, status])
+  @@map("supplier_contracts")
+}
+
+model ProcurementPlan {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  items       Json     @default("[]")
+  status      String   @default("DRAFT")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("procurement_plans")
+}
+
+model ManufacturingOrder {
+  id         Int      @id @default(autoincrement())
+  product_id Int      @map("product_id")
+  quantity   Int
+  status     String   @default("PLANNED")
+  start_date DateTime? @map("start_date")
+  end_date   DateTime? @map("end_date")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([product_id, status])
+  @@map("manufacturing_orders")
+}
+
+model SupplyForecast {
+  id               Int      @id @default(autoincrement())
+  product_id       Int      @map("product_id")
+  period           String
+  predicted_demand Int      @map("predicted_demand")
+  confidence       Decimal  @default("0.00") @db.Decimal(5,2)
+  factors          Json?
+  created_at       DateTime @default(now()) @map("created_at")
+
+  @@index([product_id, period])
+  @@map("supply_forecasts")
+}
+
+model InventoryOptimization {
+  id                  Int      @id @default(autoincrement())
+  product_id          Int      @map("product_id")
+  current_stock       Int      @map("current_stock")
+  optimal_stock       Int      @map("optimal_stock")
+  reorder_point       Int      @map("reorder_point")
+  suggested_order_qty Int      @map("suggested_order_qty")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([product_id])
+  @@map("inventory_optimizations")
+}
+
+model VendorScorecard {
+  id            Int      @id @default(autoincrement())
+  vendor_id     Int?     @map("vendor_id")
+  supplier_id   Int?     @map("supplier_id")
+  period        String
+  quality_score Int      @default(0) @map("quality_score")
+  delivery_score Int     @default(0) @map("delivery_score")
+  cost_score    Int      @default(0) @map("cost_score")
+  overall_score Int      @default(0) @map("overall_score")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  supplier      Supplier? @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@index([supplier_id, period])
+  @@map("vendor_scorecards")
+}
+
+// ---- Step 164: Logistics Network ----
+
+model CourierIntegration {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  config     Json     @default("{}")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("courier_integrations")
+}
+
+model Fleet {
+  id            Int      @id @default(autoincrement())
+  name          String
+  vehicle_type  String   @map("vehicle_type")
+  capacity_kg   Int      @default(1000) @map("capacity_kg")
+  status        String   @default("ACTIVE")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  drivers       Driver[]
+  routes        DeliveryRoute[]
+
+  @@map("fleets")
+}
+
+model Driver {
+  id             Int      @id @default(autoincrement())
+  user_id        Int?     @map("user_id")
+  fleet_id       Int?     @map("fleet_id")
+  license_number String?  @map("license_number")
+  status         String   @default("ACTIVE")
+  rating         Decimal  @default("0.00") @db.Decimal(3,2)
+  created_at     DateTime @default(now()) @map("created_at")
+
+  fleet          Fleet?   @relation(fields: [fleet_id], references: [id], onDelete: SetNull)
+
+  @@index([fleet_id, status])
+  @@map("drivers")
+}
+
+model DeliveryRoute {
+  id          Int      @id @default(autoincrement())
+  fleet_id    Int?     @map("fleet_id")
+  name        String?
+  waypoints   Json     @default("[]")
+  distance_km Decimal? @db.Decimal(8,2) @map("distance_km")
+  duration_min Int?    @map("duration_min")
+  optimized   Boolean  @default(false)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  fleet       Fleet?   @relation(fields: [fleet_id], references: [id], onDelete: SetNull)
+
+  @@map("delivery_routes")
+}
+
+model DeliverySchedule {
+  id           Int      @id @default(autoincrement())
+  order_id     Int      @map("order_id")
+  driver_id    Int?     @map("driver_id")
+  fleet_id     Int?     @map("fleet_id")
+  scheduled_at DateTime @map("scheduled_at")
+  status       String   @default("SCHEDULED")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([driver_id, scheduled_at])
+  @@map("delivery_schedules")
+}
+
+model DeliveryTracking {
+  id         Int      @id @default(autoincrement())
+  order_id   Int?     @map("order_id")
+  shipment_id Int?    @map("shipment_id")
+  lat        Decimal? @db.Decimal(9,6)
+  lng        Decimal? @db.Decimal(9,6)
+  status     String?
+  timestamp  DateTime @default(now())
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([order_id, timestamp])
+  @@map("delivery_trackings")
+}
+
+model ColdChainLog {
+  id           Int      @id @default(autoincrement())
+  shipment_id  Int      @map("shipment_id")
+  temperature_c Decimal @db.Decimal(4,1) @map("temperature_c")
+  humidity     Decimal? @db.Decimal(4,1)
+  timestamp    DateTime @default(now())
+  is_alert     Boolean  @default(false) @map("is_alert")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([shipment_id, timestamp])
+  @@map("cold_chain_logs")
+}
+
+model CrossBorderShipment {
+  id                 Int      @id @default(autoincrement())
+  order_id           Int      @map("order_id")
+  origin_country     String   @db.Char(2) @map("origin_country")
+  destination_country String  @db.Char(2) @map("destination_country")
+  customs_status     String   @default("PENDING") @map("customs_status")
+  duties             Decimal? @db.Decimal(12,2)
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([origin_country, destination_country, customs_status])
+  @@map("cross_border_shipments")
+}
+
+model ReverseLogistics {
+  id                Int      @id @default(autoincrement())
+  order_id          Int      @map("order_id")
+  return_request_id Int?     @map("return_request_id")
+  reason            String?
+  status            String   @default("REQUESTED")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([order_id, status])
+  @@map("reverse_logistics")
+}
+
+model DeliveryAnalytics {
+  id                Int      @id @default(autoincrement())
+  driver_id         Int?     @map("driver_id")
+  period            String
+  deliveries_count  Int      @default(0) @map("deliveries_count")
+  on_time_rate      Decimal  @default("0.00") @db.Decimal(5,2) @map("on_time_rate")
+  avg_delivery_time Int?     @map("avg_delivery_time")
+  rating            Decimal  @default("0.00") @db.Decimal(3,2)
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([driver_id, period])
+  @@map("delivery_analytics")
+}
+
+// ---- Step 165: Procurement Platform ----
+
+model SupplierRegistration {
+  id           Int      @id @default(autoincrement())
+  company_name String   @map("company_name")
+  contact_email String  @map("contact_email")
+  contact_phone String?  @map("contact_phone")
+  category     String?
+  documents    Json     @default("[]")
+  status       String   @default("PENDING")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("supplier_registrations")
+}
+
+model Tender {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?  @db.Text
+  type        String   @default("open")
+  status      String   @default("DRAFT")
+  deadline    DateTime?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  bids        Bid[]
+
+  @@index([type, status])
+  @@map("tenders")
+}
+
+model Bid {
+  id          Int      @id @default(autoincrement())
+  tender_id   Int      @map("tender_id")
+  supplier_id Int      @map("supplier_id")
+  amount      Decimal  @db.Decimal(12,2)
+  proposal    Json?
+  status      String   @default("SUBMITTED")
+  submitted_at DateTime @default(now()) @map("submitted_at")
+
+  tender      Tender   @relation(fields: [tender_id], references: [id], onDelete: Cascade)
+  evaluations BidEvaluation[]
+
+  @@index([tender_id, status])
+  @@map("bids")
+}
+
+model BidEvaluation {
+  id           Int      @id @default(autoincrement())
+  bid_id       Int      @map("bid_id")
+  evaluator_id Int      @map("evaluator_id")
+  score        Int
+  criteria     Json?
+  comments     String?
+  created_at   DateTime @default(now()) @map("created_at")
+
+  bid          Bid      @relation(fields: [bid_id], references: [id], onDelete: Cascade)
+
+  @@index([bid_id, score])
+  @@map("bid_evaluations")
+}
+
+model PurchaseApproval {
+  id                 Int      @id @default(autoincrement())
+  purchase_order_id  Int?     @map("purchase_order_id")
+  request_id         Int?     @map("request_id")
+  approver_id        Int      @map("approver_id")
+  level              Int      @default(1)
+  status             String   @default("PENDING")
+  comments           String?
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([purchase_order_id, status])
+  @@map("purchase_approvals")
+}
+
+model ContractManagement {
+  id              Int      @id @default(autoincrement())
+  supplier_id     Int      @map("supplier_id")
+  contract_number String   @unique @map("contract_number")
+  title           String
+  type            String   @default("service")
+  start_date      DateTime @map("start_date")
+  end_date        DateTime? @map("end_date")
+  value           Decimal? @db.Decimal(12,2)
+  status          String   @default("DRAFT")
+  file_url        String?  @map("file_url")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([supplier_id, status])
+  @@map("contract_managements")
+}
+
+model SupplierPerformance {
+  id             Int      @id @default(autoincrement())
+  supplier_id    Int      @map("supplier_id")
+  period         String
+  quality        Int      @default(0)
+  delivery       Int      @default(0)
+  cost           Int      @default(0)
+  responsiveness Int      @default(0)
+  overall        Int      @default(0)
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@unique([supplier_id, period])
+  @@map("supplier_performances")
+}
+
+model ProcurementDashboard {
+  id             Int      @id @default(autoincrement())
+  period         String   @unique
+  total_spend    Decimal  @default("0.00") @db.Decimal(12,2) @map("total_spend")
+  savings        Decimal  @default("0.00") @db.Decimal(12,2)
+  supplier_count Int      @default(0) @map("supplier_count")
+  po_count       Int      @default(0) @map("po_count")
+  avg_lead_time  Int?     @map("avg_lead_time")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@map("procurement_dashboards")
+}
+
 model ProcurementRequest {
   id            Int      @id @default(autoincrement())
-  request_type  String   @default("RFQ") @map("request_type") // RFI | RFQ | RFP
+  request_type  String   @default("RFQ") @map("request_type")
   title         String
   description   String?
   supplier_id   Int?     @map("supplier_id")
-  items         Json     @default("[]") @map("items") // [{ name, quantity, specs }]
+  items         Json     @default("[]") @map("items")
   budget        Decimal? @db.Decimal(12, 2)
-  status        String   @default("OPEN") @map("status") // OPEN | QUOTED | AWARDED | CLOSED
+  status        String   @default("OPEN") @map("status")
   deadline      DateTime?
   created_by    Int?     @map("created_by")
   created_at    DateTime @default(now()) @map("created_at")
@@ -3526,19 +7120,154 @@ model ProcurementRequest {
   @@map("procurement_requests")
 }
 
+// ---- Step 166: Government & Regulated Industry Edition ----
+
+model GovernmentProcurement {
+  id               Int      @id @default(autoincrement())
+  title            String
+  agency           String
+  procurement_type String   @map("procurement_type")
+  value            Decimal? @db.Decimal(12,2)
+  deadline         DateTime?
+  status           String   @default("DRAFT")
+  created_at       DateTime @default(now()) @map("created_at")
+
+  @@index([agency, status])
+  @@map("government_procurements")
+}
+
+model PublicTender {
+  id            Int      @id @default(autoincrement())
+  tender_number String   @unique @map("tender_number")
+  title         String
+  agency        String
+  description   String?  @db.Text
+  value         Decimal? @db.Decimal(12,2)
+  deadline      DateTime?
+  status        String   @default("OPEN")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([agency, status])
+  @@map("public_tenders")
+}
+
+model MultiAgencyWorkflow {
+  id         Int      @id @default(autoincrement())
+  name       String
+  agencies   String[] @default([])
+  steps      Json     @default("[]")
+  status     String   @default("DRAFT")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("multi_agency_workflows")
+}
+
+model RegulatoryReport {
+  id           Int      @id @default(autoincrement())
+  regulation   String
+  agency       String
+  period       String
+  data         Json     @default("{}")
+  status       String   @default("DRAFT")
+  submitted_at DateTime? @map("submitted_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([regulation, agency, status])
+  @@map("regulatory_reports")
+}
+
+model PublicRecord {
+  id              Int      @id @default(autoincrement())
+  record_type     String   @map("record_type")
+  title           String
+  content         String   @db.Text
+  retention_until DateTime? @map("retention_until")
+  is_public       Boolean  @default(false) @map("is_public")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([record_type, is_public])
+  @@map("public_records")
+}
+
+model AccessibilityCompliance {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type")
+  entity_id   Int      @map("entity_id")
+  wcag_version String  @default("2.2") @map("wcag_version")
+  level       String   @default("AA")
+  status      String   @default("FAIL")
+  issues      Json?
+  checked_at  DateTime @default(now()) @map("checked_at")
+
+  @@index([entity_type, entity_id, level])
+  @@map("accessibility_compliances")
+}
+
+model DigitalEvidence {
+  id               Int      @id @default(autoincrement())
+  case_id          String   @map("case_id")
+  evidence_type    String   @map("evidence_type")
+  file_url         String   @map("file_url")
+  hash             String
+  preserved_at     DateTime @default(now()) @map("preserved_at")
+  chain_of_custody Json?    @map("chain_of_custody")
+
+  @@index([case_id])
+  @@map("digital_evidences")
+}
+
+model RegulatoryAuditTrail {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type")
+  entity_id   Int      @map("entity_id")
+  action      String
+  actor       String?
+  details     Json?
+  timestamp   DateTime @default(now())
+
+  @@index([entity_type, entity_id])
+  @@map("regulatory_audit_trails")
+}
+
+model ComplianceProfile {
+  id           Int      @id @default(autoincrement())
+  sector       String
+  regulations  String[] @default([])
+  requirements Json     @default("{}")
+  is_active    Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([sector, is_active])
+  @@map("compliance_profiles")
+}
+
+model PublicSectorDashboard {
+  id                  Int      @id @default(autoincrement())
+  period              String   @unique
+  procurement_count   Int      @default(0) @map("procurement_count")
+  tender_count        Int      @default(0) @map("tender_count")
+  compliance_score    Int      @default(0) @map("compliance_score")
+  accessibility_score Int      @default(0) @map("accessibility_score")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@map("public_sector_dashboards")
+}
+
 // ---- Step 167: Learning & Certification Platform ----
 
 model CertificationProgram {
   id            Int      @id @default(autoincrement())
   name          String   @unique
   description   String?
-  modules       Json     @default("[]") @map("modules") // [{ title, content, duration_min, quiz }]
+  modules       Json     @default("[]") @map("modules")
   passing_score Int      @default(70) @map("passing_score")
   is_active     Boolean  @default(true) @map("is_active")
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
   certificates  Certificate[]
+  assessments   Assessment[]
+  progress      LearningProgress[]
 
   @@map("certification_programs")
 }
@@ -3558,7 +7287,702 @@ model Certificate {
   @@map("certificates")
 }
 
-// ============================================================
+model LearningPath {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  courses     Json     @default("[]")
+  duration_hours Int   @default(0) @map("duration_hours")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("learning_paths")
+}
+
+model LearningProgress {
+  id               Int      @id @default(autoincrement())
+  user_id          Int      @map("user_id")
+  program_id       Int?     @map("program_id")
+  course_id        Int?     @map("course_id")
+  progress_pct     Int      @default(0) @map("progress_pct")
+  completed_lessons Int     @default(0) @map("completed_lessons")
+  is_completed     Boolean  @default(false) @map("is_completed")
+  last_position    String?  @map("last_position")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  program          CertificationProgram? @relation(fields: [program_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, program_id])
+  @@index([user_id, is_completed])
+  @@map("learning_progresses")
+}
+
+model Assessment {
+  id            Int      @id @default(autoincrement())
+  program_id    Int      @map("program_id")
+  title         String
+  questions     Json     @default("[]")
+  passing_score Int      @default(70) @map("passing_score")
+  duration_min  Int      @default(60) @map("duration_min")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  program       CertificationProgram @relation(fields: [program_id], references: [id], onDelete: Cascade)
+  results       AssessmentResult[]
+
+  @@index([program_id])
+  @@map("assessments")
+}
+
+model AssessmentResult {
+  id            Int      @id @default(autoincrement())
+  assessment_id Int      @map("assessment_id")
+  user_id       Int      @map("user_id")
+  score         Int
+  passed        Boolean
+  answers       Json     @default("{}")
+  submitted_at  DateTime @default(now()) @map("submitted_at")
+
+  assessment    Assessment @relation(fields: [assessment_id], references: [id], onDelete: Cascade)
+
+  @@unique([assessment_id, user_id])
+  @@map("assessment_results")
+}
+
+model DigitalCertificate {
+  id               Int      @id @default(autoincrement())
+  program_id       Int      @map("program_id")
+  user_id          Int      @map("user_id")
+  certificate_code String   @unique @map("certificate_code")
+  score            Int      @default(0)
+  issued_at        DateTime @default(now()) @map("issued_at")
+  expires_at       DateTime? @map("expires_at")
+  template_url     String?  @map("template_url")
+
+  @@index([user_id])
+  @@map("digital_certificates")
+}
+
+model CeCredit {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @map("user_id")
+  program_id Int      @map("program_id")
+  credits    Int
+  issued_at  DateTime @default(now()) @map("issued_at")
+  expires_at DateTime? @map("expires_at")
+
+  @@index([user_id, program_id])
+  @@map("ce_credits")
+}
+
+model VendorAcademy {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  modules     Json     @default("[]")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("vendor_academies")
+}
+
+model CustomerLearningCenter {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  articles    Json     @default("[]")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("customer_learning_centers")
+}
+
+model StaffTraining {
+  id                 Int      @id @default(autoincrement())
+  title              String
+  description        String?
+  department         String?
+  required_for_roles String[] @default([]) @map("required_for_roles")
+  is_mandatory       Boolean  @default(false) @map("is_mandatory")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@map("staff_trainings")
+}
+
+model AiLearningAssistant {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @map("user_id")
+  query      String   @db.Text
+  response   String   @db.Text
+  context    Json?
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@map("ai_learning_assistants")
+}
+
+model LearningAnalytics {
+  id                    Int      @id @default(autoincrement())
+  program_id            Int?     @map("program_id")
+  enrollments           Int      @default(0)
+  completions           Int      @default(0)
+  avg_score             Decimal  @default("0.00") @db.Decimal(5,2) @map("avg_score")
+  avg_time_to_complete  Int?     @map("avg_time_to_complete")
+  satisfaction          Decimal  @default("0.00") @db.Decimal(3,2)
+  period                String?
+  created_at            DateTime @default(now()) @map("created_at")
+
+  @@index([program_id, period])
+  @@map("learning_analytics")
+}
+
+// ---- Step 168: Community & Collaboration Platform ----
+
+model CommunityGroup {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  description String?
+  type        String   @default("general")
+  is_private  Boolean  @default(false) @map("is_private")
+  member_count Int     @default(0) @map("member_count")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  events      CommunityEvent[]
+
+  @@index([type, is_private])
+  @@map("community_groups")
+}
+
+model CommunityEvent {
+  id          Int      @id @default(autoincrement())
+  group_id    Int?     @map("group_id")
+  title       String
+  description String?
+  event_type  String   @default("discussion") @map("event_type")
+  start_time  DateTime @map("start_time")
+  end_time    DateTime? @map("end_time")
+  location    String?
+  is_virtual  Boolean  @default(false) @map("is_virtual")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  group       CommunityGroup? @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  webinars    CommunityWebinar[]
+
+  @@index([group_id, start_time])
+  @@map("community_events")
+}
+
+model CommunityWebinar {
+  id              Int      @id @default(autoincrement())
+  event_id        Int      @map("event_id")
+  host_id         Int      @map("host_id")
+  meeting_url     String?  @map("meeting_url")
+  recording_url   String?  @map("recording_url")
+  attendees_count Int      @default(0) @map("attendees_count")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  event           CommunityEvent @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+  @@index([event_id])
+  @@map("community_webinars")
+}
+
+model ReputationScore {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique @map("user_id")
+  score      Int      @default(0)
+  level      String   @default("NEWBIE")
+  badges     String[] @default([])
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  @@index([score])
+  @@map("reputation_scores")
+}
+
+model Badge {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon_url    String?  @map("icon_url")
+  criteria    Json     @default("{}")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  user_badges UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id        Int      @id @default(autoincrement())
+  user_id   Int      @map("user_id")
+  badge_id  Int      @map("badge_id")
+  earned_at DateTime @default(now()) @map("earned_at")
+
+  badge     Badge    @relation(fields: [badge_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, badge_id])
+  @@map("user_badges")
+}
+
+model CommunityModeration {
+  id           Int      @id @default(autoincrement())
+  target_type  String   @map("target_type")
+  target_id    Int      @map("target_id")
+  action       String
+  moderator_id Int      @map("moderator_id")
+  reason       String?
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([target_type, target_id])
+  @@map("community_moderations")
+}
+
+model AiCommunityAssistant {
+  id         Int      @id @default(autoincrement())
+  query      String   @db.Text
+  response   String   @db.Text
+  context    Json?
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("ai_community_assistants")
+}
+
+model QaItem {
+  id          Int      @id @default(autoincrement())
+  question    String   @db.Text
+  answer      String   @db.Text
+  category    String?
+  is_answered Boolean  @default(false) @map("is_answered")
+  views       Int      @default(0)
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([category, is_answered])
+  @@map("qa_items")
+}
+
+// ---- Step 169: Data Platform & Analytics Lake ----
+
+model DataLake {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  type       String
+  location   String
+  config     Json     @default("{}")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("data_lakes")
+}
+
+model DataWarehouse {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  type       String
+  connection Json     @default("{}")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("data_warehouses")
+}
+
+model EtlJob {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  type         String
+  source       String
+  destination  String
+  schedule     String?
+  status       String   @default("IDLE")
+  last_run_at  DateTime? @map("last_run_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([type, status])
+  @@map("etl_jobs")
+}
+
+model DataPipeline {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  steps      Json     @default("[]")
+  status     String   @default("ACTIVE")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("data_pipelines")
+}
+
+model StreamingJob {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  source      String
+  destination String
+  status      String   @default("ACTIVE")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("streaming_jobs")
+}
+
+model BatchJob {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  schedule    String?
+  status      String   @default("IDLE")
+  last_run_at DateTime? @map("last_run_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("batch_jobs")
+}
+
+model AiTrainingDataset {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  description String?
+  source     String
+  size_bytes Int?     @map("size_bytes")
+  format     String?
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("ai_training_datasets")
+}
+
+model SelfServiceAnalytics {
+  id                  Int      @id @default(autoincrement())
+  name                String
+  query               String   @db.Text
+  visualization_type  String   @default("table") @map("visualization_type")
+  config              Json     @default("{}")
+  created_by          Int?     @map("created_by")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@map("self_service_analytics")
+}
+
+model DataCatalogSharing {
+  id                   Int      @id @default(autoincrement())
+  catalog_id           Int      @map("catalog_id")
+  shared_with_user_id  Int?     @map("shared_with_user_id")
+  shared_with_tenant_id Int?    @map("shared_with_tenant_id")
+  permission           String   @default("view")
+  expires_at           DateTime? @map("expires_at")
+  created_at           DateTime @default(now()) @map("created_at")
+
+  @@index([catalog_id])
+  @@map("data_catalog_sharings")
+}
+
+model EnterpriseReport {
+  id           Int      @id @default(autoincrement())
+  name         String
+  type         String
+  data         Json     @default("{}")
+  generated_at DateTime @default(now()) @map("generated_at")
+  created_by   Int?     @map("created_by")
+
+  @@index([type, generated_at])
+  @@map("enterprise_reports")
+}
+
+// ---- Step 170: Integration Gateway & Operational Governance ----
+
+model ApiGateway {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  endpoint       String
+  target_service String   @map("target_service")
+  config         Json     @default("{}")
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  lifecycles     ApiLifecycle[]
+  marketplace    ApiMarketplace?
+  analytics      ApiAnalytics[]
+  monetization   ApiMonetization?
+
+  @@index([target_service, is_active])
+  @@map("api_gateways")
+}
+
+model ApiLifecycle {
+  id           Int      @id @default(autoincrement())
+  api_id       Int      @map("api_id")
+  version      String
+  stage        String
+  status       String   @default("DRAFT")
+  published_at DateTime? @map("published_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  gateway      ApiGateway @relation(fields: [api_id], references: [id], onDelete: Cascade)
+
+  @@unique([api_id, version])
+  @@map("api_lifecycles")
+}
+
+model ApiMarketplace {
+  id          Int      @id @default(autoincrement())
+  api_id      Int      @unique @map("api_id")
+  name        String
+  description String?
+  pricing     Json     @default("{}")
+  is_public   Boolean  @default(true) @map("is_public")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  gateway     ApiGateway @relation(fields: [api_id], references: [id], onDelete: Cascade)
+
+  @@map("api_marketplaces")
+}
+
+model ApiAnalytics {
+  id           Int      @id @default(autoincrement())
+  api_id       Int      @map("api_id")
+  period       String
+  calls_count  Int      @default(0) @map("calls_count")
+  avg_latency  Int?     @map("avg_latency")
+  error_rate   Decimal  @default("0.00") @db.Decimal(5,2) @map("error_rate")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  gateway      ApiGateway @relation(fields: [api_id], references: [id], onDelete: Cascade)
+
+  @@index([api_id, period])
+  @@map("api_analytics")
+}
+
+model ApiMonetization {
+  id            Int      @id @default(autoincrement())
+  api_id        Int      @unique @map("api_id")
+  pricing_model String   @default("free") @map("pricing_model")
+  price         Decimal? @db.Decimal(12,2)
+  currency      String   @default("NGN") @db.Char(3)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  gateway       ApiGateway @relation(fields: [api_id], references: [id], onDelete: Cascade)
+
+  @@map("api_monetizations")
+}
+
+model WebhookGateway {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  url        String
+  events     String[] @default([])
+  secret     String   @unique
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("webhook_gateways")
+}
+
+model EventStreaming {
+  id             Int      @id @default(autoincrement())
+  topic          String   @unique
+  type           String
+  partitions     Int      @default(1)
+  retention_days Int      @default(7) @map("retention_days")
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@map("event_streamings")
+}
+
+model ServiceMesh {
+  id           Int      @id @default(autoincrement())
+  service_name String   @unique @map("service_name")
+  mesh_config  Json     @default("{}") @map("mesh_config")
+  is_active    Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@map("service_meshes")
+}
+
+model MessageBroker {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  type       String
+  config     Json     @default("{}")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("message_brokers")
+}
+
+model IntegrationDesigner {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  flow       Json     @default("[]")
+  status     String   @default("DRAFT")
+  created_by Int?     @map("created_by")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("integration_designers")
+}
+
+model PartnerPortal {
+  id         Int      @id @default(autoincrement())
+  partner_id Int      @map("partner_id")
+  name       String
+  apis       String[] @default([])
+  status     String   @default("ACTIVE")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([partner_id, status])
+  @@map("partner_portals")
+}
+
+model FutureCryptography {
+  id              Int      @id @default(autoincrement())
+  algorithm       String   @unique
+  type            String
+  status          String   @default("ACTIVE")
+  migration_plan  Json?    @map("migration_plan")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@map("future_cryptographies")
+}
+
+model Adr {
+  id             Int      @id @default(autoincrement())
+  title          String   @unique
+  context        String   @db.Text
+  decision       String   @db.Text
+  consequences   String?  @db.Text
+  status         String   @default("PROPOSED")
+  tags           String[] @default([])
+  created_by     Int?     @map("created_by")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("adrs")
+}
+
+model SecureDevelopmentLifecycle {
+  id         Int      @id @default(autoincrement())
+  phase      String   @unique
+  practices  Json     @default("[]")
+  checklist  Json     @default("[]")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@map("secure_development_lifecycles")
+}
+
+model ThreatModel {
+  id          Int      @id @default(autoincrement())
+  system      String
+  diagram_url String?  @map("diagram_url")
+  threats     Json     @default("[]")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("threat_models")
+}
+
+model ChangeManagement {
+  id           Int      @id @default(autoincrement())
+  title        String
+  type         String
+  description  String?  @db.Text
+  status       String   @default("DRAFT")
+  requested_by Int?     @map("requested_by")
+  approved_by  Int?     @map("approved_by")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([type, status])
+  @@map("change_managements")
+}
+
+model ReleaseManagement {
+  id          Int      @id @default(autoincrement())
+  version     String   @unique
+  notes       String?  @db.Text
+  status      String   @default("DRAFT")
+  deployed_at DateTime? @map("deployed_at")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@map("release_managements")
+}
+
+model IncidentResponsePlaybook {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  incident_type String   @map("incident_type")
+  steps         Json     @default("[]")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@map("incident_response_playbooks")
+}
+
+model BusinessContinuityPlan {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  description    String?
+  rto_minutes    Int      @map("rto_minutes")
+  rpo_minutes    Int      @map("rpo_minutes")
+  steps          Json     @default("[]")
+  is_active      Boolean  @default(true) @map("is_active")
+  last_tested_at DateTime? @map("last_tested_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@map("business_continuity_plans")
+}
+
+model CapacityPlanning {
+  id                Int      @id @default(autoincrement())
+  service           String
+  current_capacity  Int      @map("current_capacity")
+  predicted_capacity Int     @map("predicted_capacity")
+  growth_rate       Decimal  @default("0.00") @db.Decimal(5,2) @map("growth_rate")
+  period            String
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([service, period])
+  @@map("capacity_plannings")
+}
+
+model SloSliSla {
+  id         Int      @id @default(autoincrement())
+  service    String
+  slo_type   String   @map("slo_type")
+  target     Decimal  @db.Decimal(5,2)
+  current    Decimal? @db.Decimal(5,2)
+  period     String?
+  status     String   @default("MEETING")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([service, slo_type, period])
+  @@map("slo_sli_slas")
+}
+
+model Runbook {
+  id         Int      @id @default(autoincrement())
+  title      String   @unique
+  category   String
+  steps      Json     @default("[]")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([category, is_active])
+  @@map("runbooks")
+}
+
+model ProductionReadinessReview {
+  id          Int      @id @default(autoincrement())
+  service     String
+  checklist   Json     @default("{}")
+  status      String   @default("PENDING")
+  reviewer_id Int?     @map("reviewer_id")
+  reviewed_at DateTime? @map("reviewed_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([service, status])
+  @@map("production_readiness_reviews")
+}
+
+
+
 // Session 19: Enterprise Platform Intelligence, Governance & Experience (Steps 171–180)
 // Scheduling (173), Forms Builder (174), Secrets Management (175),
 // Metadata/Governance Repository (180). All additive.

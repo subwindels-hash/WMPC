@@ -1,0 +1,76 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 15 Step 142 — Enterprise CMS & Experience Builder
+// No-code drag-drop builder for landing pages, blog, help center, FAQ, knowledge base, dynamic content, forms/popups/banners, email template builder, content scheduling, personalization, A/B testing.
+// Reuses Page/PageBlock/BlogPost/DynamicForm/EmailTemplate.
+// ============================================================
+
+export function calculateAbTestWinner(variants: Array<{ name: string; conversions: number; views: number }>): { winner: string; conversionRates: Array<{ name: string; rate: number }> } {
+  const rates = variants.map(v => ({ name: v.name, rate: v.views ? (v.conversions / v.views) * 100 : 0 }));
+  const winner = rates.sort((a, b) => b.rate - a.rate)[0];
+  return { winner: winner?.name ?? variants[0]?.name, conversionRates: rates };
+}
+
+export function personalizationScore(userSegments: string[], targetSegments: string[]): number {
+  if (targetSegments.length === 0) return 100;
+  const matched = targetSegments.filter(s => userSegments.includes(s)).length;
+  return Math.round((matched / targetSegments.length) * 100);
+}
+
+export async function createLandingPage(input: { slug: string; title: string; blocks?: Array<Record<string, unknown>>; template?: string; seo?: Record<string, unknown>; abTestId?: number; createdBy?: number }) {
+  const existing = await prisma.landingPage.findUnique({ where: { slug: input.slug } });
+  if (existing) throw createError(409, 'EXISTS', 'Slug already exists');
+  return prisma.landingPage.create({
+    data: {
+      slug: input.slug,
+      title: input.title,
+      blocks: (input.blocks ?? []) as any,
+      template: input.template ?? 'DEFAULT',
+      seo: input.seo as any,
+      ab_test_id: input.abTestId,
+      created_by: input.createdBy,
+      status: 'DRAFT',
+    },
+  });
+}
+
+export async function listLandingPages(status?: string) {
+  return prisma.landingPage.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } });
+}
+
+export async function publishLandingPage(id: number) {
+  return prisma.landingPage.update({ where: { id }, data: { status: 'PUBLISHED' } });
+}
+
+export async function createHelpArticle(input: { slug: string; title: string; body: string; category?: string; order?: number }) {
+  return prisma.helpArticle.create({ data: { slug: input.slug, title: input.title, body: input.body, category: input.category, order: input.order ?? 0, is_published: false } });
+}
+
+export async function createFaq(input: { question: string; answer: string; category?: string; order?: number }) {
+  return prisma.faqItem.create({ data: { question: input.question, answer: input.answer, category: input.category, order: input.order ?? 0, is_published: true } });
+}
+
+export async function listFaq(category?: string) {
+  return prisma.faqItem.findMany({ where: { is_published: true, ...(category ? { category } : {}) }, orderBy: { order: 'asc' } });
+}
+
+export async function createAbTest(input: { name: string; pageId?: number; variants: Array<{ name: string; blocks?: unknown; weight: number }>; trafficSplit?: Record<string, number> }) {
+  return prisma.abTest.create({
+    data: {
+      name: input.name,
+      page_id: input.pageId,
+      variants: input.variants as any,
+      traffic_split: input.trafficSplit as any,
+      status: 'DRAFT',
+    },
+  });
+}
+
+export async function runAbTestWinnerCalc(abTestId: number, results: Array<{ name: string; conversions: number; views: number }>) {
+  const calc = calculateAbTestWinner(results);
+  return prisma.abTest.update({ where: { id: abTestId }, data: { winner_variant: calc.winner, status: 'COMPLETED' } });
+}

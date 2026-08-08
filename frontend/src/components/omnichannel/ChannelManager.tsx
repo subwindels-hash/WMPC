@@ -1,0 +1,16 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+export default function ChannelManager() {
+  const [channels, setChannels] = useState<any[]>([]);
+
+  useEffect(()=>{ const token=localStorage.getItem('wmpc_access_token'); fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/omnichannel/channels`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setChannels(d.data??[])); },[]);
+
+  return (
+    <div className="border rounded p-4 space-y-3">
+      <h3 className="font-semibold">Omnichannel — facebook/instagram/tiktok/whatsapp/pos/mobile/web/api/social/live/qr</h3>
+      <div className="grid md:grid-cols-3 gap-2">{['facebook','instagram','tiktok','whatsapp','pos','mobile','web','api','social','live','qr'].map(name=>{ const ch=channels.find((c:any)=>c.name===name); return <div key={name} className={`p-3 rounded border ${ch?'bg-green-50':'bg-gray-50'}`}><div className="text-sm font-medium">{name}</div><div className="text-xs text-gray-500">{ch?`Active — sync ${ch.sync_status} — config ${JSON.stringify(ch.config).slice(0,40)}`:'Not connected — create via API config api_key/page_id/webhook + centralized inventory/pricing/order sync via ProductInventory/Pricing/Order + pure channelSyncStatus + mergeInventory'}</div></div>; })}</div>
+      <div className="text-xs text-gray-500">Inventory sync: channel_id/product_id/quantity/price/last_sync/status PENDING/SYNCED/ERROR. Orders: channel/external_order_id/order_id nullable/data/status PENDING/MAPPED/FULFILLED/CANCELLED/ERROR. Central truth mergeInventory.</div>
+    </div>
+  );
+}
