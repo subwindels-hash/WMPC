@@ -1386,3 +1386,15 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** repairs in `paymentIntentEngine.service.ts` (tenant_id), `financialEventConsumers.ts` (replay dedupe + exported template), new untracked `.github/workflows/release-gate.yml`; tests `backend/tests/session32Deep.test.ts` (5 pure/invariant tests); records `SESSION_32_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
 
 - **Future considerations:** a maintainer commits the workflow file as-is (or the Arena GitHub app is reconnected with `workflows` permission) — the gate itself is fully self-contained; Session 33 = Final Master Report (25 sections) + program close.
+
+---
+
+## Session 33 — Final Master Report & Program Close — Decision Log (2026-08-09)
+
+- **Deliverable:** `FINAL_MASTER_REPORT.md` — 25 sections, one per spec roadmap session (Sessions 1–25 of `CLAUDE (1).md` §5), each citing its certification commit (`36ce6a2` … `5afae78`), audit doc, and test delta; plus program extension sessions 26–32 (appendix), the spec-gap/carried-limitation register, and a closing statement. Reporting session — no code or schema changes.
+
+- **Program totals (recomputed at close, not inherited):** 32 certified sessions · **1003/1003 tests / 93 files** · **652 models · 68 enums · 5,424 columns · 328 unique indexes · 644 indexes · 266 FKs** (baseline drift-checked) · 176 services · 150 route mounts · **1,064 route handlers** · **158 static pages** · **release gate 12/12** · 32 audit docs · 30+ money-doctrine violations closed.
+
+- **Closing decisions:** spec gaps remain gaps (Part XVI 191–200, Part XXI 271–280 undefined; Steps 251–260 reserved — never invented, flagged to the product owner); the carried limitations register is carried verbatim into the report (workflow file untracked — push-block verified; docketed scheduler/wiring evolutions; env-owner items); further builds require product-owner scope decisions or new spec material (feature-freeze recommendation preserved).
+
+- **Verification:** the Session 32 release gate stays green (12/12) over the result — the final certification runs the gate last, as every session before it.

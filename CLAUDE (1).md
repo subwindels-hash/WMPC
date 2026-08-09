@@ -1547,3 +1547,13 @@ Session 32 (Production Hardening Pack — provider execution, Financial Event Bu
 4. **The gate is the contract; the workflow is just CI glue around it.** `npm run gate` runs identically locally and in CI; the untracked workflow only triggers the same command. The release-gate criteria 9/12 require the current session's literal name in tracker + decision log — that's why "Session 32" strings are preserved verbatim in the ADL.
 5. **Registry completeness is testable: no DEAD routes, no orphan handlers.** Importing the side-effect consumers in a test and diffing the registered set against the static routing matrix locks the bus contract — a matrix entry without a registered handler would silently drop financial notifications forever.
 
+
+## Certification Addendum — Session 33 (2026-08-09) — PROGRAM CLOSE
+
+Session 33 (Final Master Report, 25 sections + program close) certified 🟢 per `FINAL_MASTER_REPORT.md` + `SESSION_33_AUDIT.md` + `SESSION_TRACKER.md`. The Deep Audit Program is **COMPLETE**: 32 certified sessions, each ending with the 12-criteria release gate green, 30+ money-doctrine violations closed, 1003 tests / 93 files, 652 models / 68 enums (drift-checked baseline), 158 static pages. Final lessons, recorded for any continuation:
+
+1. **The report's 25 sections are the spec's 25 sessions** — each cites its certification commit, audit doc, and test delta; nothing is asserted without a repo-verified artifact behind it. A final report is itself a spec surface and gets the same audit treatment.
+2. **Counts are claims until re-verified.** Final totals (1003/93 tests, 652/68 schema, 158 pages, 1,064 route handlers) were recomputed from the repository at close, not inherited from the last session's doc.
+3. **The program's durable assets are the doctrine + the gate.** Guarded conditional claims (409 retry), immutable ledgers in one transaction, deterministic unique references, fail-closed eligibility, extend-don't-duplicate, and a 12-criteria gate run last after every session — these are what made 32 consecutive certifications reproducible.
+4. **Spec gaps stay gaps.** Part XVI (191–200) and Part XXI (271–280) remain undefined and Steps 251–260 reserved — flagged to the product owner, never invented. Further builds require product-owner scope decisions or new spec material (feature-freeze recommendation carried).
+
