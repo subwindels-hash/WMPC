@@ -1451,3 +1451,14 @@ Session 23 (Enterprise Platform Innovation & Digital Ecosystem, Steps 241–260,
 4. **Innovation stages are a guarded state machine.** `stageGate` (IDEA→PROTOTYPE→BETA→GA→SHELVED) is wired into `advanceStage` — the S2 conditional-transition pattern applied to an innovation pipeline, not a free-for-all status flip.
 5. **"Batch 2 deep-polish panels" = verified FE components.** All 10 Part XIX managers have their panel components present and wired (page canvas, connector health, twin node grid, scenario compare, beta capacity, cert expiry, install permissions, org tree, assessment runner, verdict history) — the tracker's deep-polish claim was real, verified by the FE component list, not by the tracker's word.
 
+
+## Certification Addendum — Session 24 (2026-08-09)
+
+Session 24 (Enterprise Platform Governance, Global Readiness & Cross-Cutting Standards, Steps 261–270, Part XX) audited and certified 🟢 per `SESSION_24_AUDIT.md` + `SESSION_TRACKER.md`. All 10 Part XX modules + the Global Readiness Center verified real (models, pure helpers, routes, FE); the only finding was tracker count drift. Session-owned lessons, recorded for later sessions:
+
+1. **A cross-cutting gate is only as good as its weakest dimension — and that's the point.** `weakestLinkGate` fails the release on any Part XX dimension below 70 — the "global readiness" of a platform is its weakest dimension, not its average. The gate complements (does not replace) the 12-criteria release gate; both run at certification.
+2. **The 16-volume documentation library is a registry, and that's the deliverable.** `DOC_VOLUMES` (exact spec titles, volume 1–16) + `volumeForTopic` + `docCoverage` are the Part XX requirement; deep per-volume page authoring is a docs follow-up, not a code gap. Verify the registry matches the spec's volume list verbatim.
+3. **Governance routing is a pure decision table.** `approvalRequired(change)` maps the change surface (architecture/AI/security/data/compliance) to bodies + quorum (CAB + quorum 2 when ≥3 bodies touch) — the S23 reserved-standards gate and the S24 charter routing share the same pattern: a change's approval path is computable, not discretionary.
+4. **Maturity is L1→L5 with gap plans, not a score alone.** `levelName`/`overallMaturity`/`gapAnalysis` produce the improvement plan per dimension — the assessment entries + gap plans are the live surface (self-assessment UI), matching the spec's "measurable assessment criteria + continuous improvement plans".
+5. **UNDEFINED steps stay flagged, never invented.** Steps 271–280 are a spec gap (like 191–200) — Session 24 does not build them; the audit flags the range and stops. The same discipline applies to every gap in the roadmap.
+

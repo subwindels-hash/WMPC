@@ -1169,3 +1169,28 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session23Deep.test.ts` (8 pure tests); records `SESSION_23_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** marketplace wallet-debit-on-install + revenue-share settlement docketed; connector OAuth handshake execution docketed; low-code runtime engine docketed (metadata CRUD live); simulation sandbox execution docketed; Steps 251–260 stay RESERVED per spec; Steps 261–270 owned by Session 24.
+
+## Session 24 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Governance, Global Readiness & Cross-Cutting Standards (Steps 261–270, Part XX). Verified the tracker's "✅ Complete" claim: all 10 Part XX modules + the Global Readiness Center — models, pure helpers, routes, FE — real. One tracker-count drift repaired.
+
+- **Architectural decisions**
+  1. **Global readiness = weakest dimension.** `weakestLinkGate` (min 70/dimension) is the cross-cutting production gate complementing the 12-criteria release gate; `globalReadinessScore` (READY ≥90 / PARTIAL ≥70) + `globalCoverage` (12 languages / 54 countries / 5 gateways) form the center.
+  2. **Governance routing is a pure decision table.** `approvalRequired(change)` → bodies + quorum (CAB + quorum 2 when ≥3 surfaces touched) — computable approval paths, shared pattern with S23's reserved-standards gate.
+  3. **The 16-volume library is a registry.** `DOC_VOLUMES` (verbatim spec titles) + `volumeForTopic`/`docCoverage`; deep authoring is a docs follow-up.
+  4. **Maturity = L1→L5 + gap plans.** `overallMaturity`/`gapAnalysis`/`improvementPlan` over 12 dimensions; assessment entries + gap plans live.
+  5. **UNDEFINED steps (271–280) stay flagged, never built.**
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** weakest-link gates; pure decision-table routing; registry-as-deliverable; gap-plan maturity; extend-don't-duplicate (gate complements, docs registry not parallel).
+
+- **Security decisions:** governance approval routing ties change surfaces to review bodies; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session24Deep.test.ts` (9 pure tests); records `SESSION_24_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** per-volume deep docs authoring; model-backed translation; automated browser accessibility auditing; external ESG data ingestion; charter workflow execution; Steps 271–280 remain UNDEFINED (flagged); Steps 281–290 owned by Session 25.
