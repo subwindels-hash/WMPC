@@ -12,7 +12,6 @@ export function optimizeRoute(waypoints: Array<{ lat: number; lng: number; order
   if (waypoints.length <= 1) return { optimized: waypoints, distanceKm: 0, durationMin: 0 };
   const visited = new Set<number>();
   const optimized: Array<{ lat: number; lng: number; order_id?: number; eta?: string }> = [];
-  let currentIdx = 0;
   visited.add(0);
   optimized.push({ ...waypoints[0], eta: new Date().toISOString() });
   let totalDist = 0;

@@ -94,6 +94,7 @@ import { learningPlatformRoutes } from './learningPlatform.routes.js';
 import { communityPlatformRoutes } from './communityPlatform.routes.js';
 import { dataPlatformRoutes } from './dataPlatform.routes.js';
 import { integrationGatewayRoutes } from './integrationGateway.routes.js';
+import { procurementRoutes } from './procurement.routes.js';
 
 export const router = Router();
 
@@ -209,6 +210,7 @@ router.use('/learning', learningPlatformRoutes);
 router.use('/community-platform', communityPlatformRoutes);
 router.use('/data-platform', dataPlatformRoutes);
 router.use('/integration-gateway', integrationGatewayRoutes);
+router.use('/procurement', procurementRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);
