@@ -33,6 +33,112 @@ export function effectivePrice(basePrice: number, sale: { sale_price: Prisma.Dec
   return salePrice < basePrice ? salePrice : basePrice;
 }
 
+// ---- Deep Batch 2 (Session 6): checkout wiring ----
+// `resolveFlashPrice` is the single pricing decision consumed by
+// order.service's resolveOrderPricing; the claim/release helpers run inside
+// the order transaction as raw conditional SQL (column-vs-column guards are
+// beyond Prisma's updateMany, and S2 doctrine forbids read→compute→write).
+
+export interface FlashSaleRowLike extends FlashSaleWindow {
+  product_id: number;
+  sale_price: Prisma.Decimal | number | string;
+}
+
+export interface FlashPriceDecision {
+  /** Sale actually applies to this purchase right now. */
+  applies: boolean;
+  /** Active + within window, but the claimed-stock cap is reached (hard-fail at checkout). */
+  exhausted: boolean;
+  /** Unit price to charge (kobo-rounded). */
+  unitPrice: number;
+  /** True when the applying sale has a stock cap → caller must claim atomically. */
+  requiresClaim: boolean;
+}
+
+/**
+ * Decide the flash-sale effect on one product line. Pure (unit-tested).
+ * - No sale / not started / expired / inactive → base price, no claim.
+ * - Live sale whose price is below base → sale price (+claim when capped).
+ * - Sale price >= base (self-defeating config) → base price, no claim.
+ * - In-window active sale with exhausted cap → `exhausted` (checkout hard-fails
+ *   with FLASH_STOCK_EXHAUSTED instead of silently charging the base price —
+ *   the customer was shown the flash price).
+ */
+export function resolveFlashPrice(
+  basePrice: number,
+  sale: FlashSaleRowLike | null | undefined,
+  now: Date
+): FlashPriceDecision {
+  const base = { unitPrice: basePrice, applies: false, exhausted: false, requiresClaim: false };
+  if (!sale || !sale.is_active) return base;
+  if (now < sale.starts_at || now > sale.ends_at) return base;
+  const capped = sale.stock_limit !== null && sale.claimed_count >= sale.stock_limit;
+  if (capped) return { ...base, exhausted: true };
+  const salePrice = Number(sale.sale_price);
+  if (!(salePrice > 0) || salePrice >= basePrice) return base;
+  const unitPrice = Math.round(salePrice * 100) / 100;
+  return { unitPrice, applies: true, exhausted: false, requiresClaim: sale.stock_limit !== null };
+}
+
+/** Stock still claimable for `quantity` units under this sale right now? Pure. */
+export function flashStockAvailable(sale: FlashSaleRowLike, quantity: number, now: Date): boolean {
+  if (!sale.is_active || now < sale.starts_at || now > sale.ends_at) return false;
+  if (sale.stock_limit === null) return true;
+  return sale.claimed_count + quantity <= sale.stock_limit;
+}
+
+/**
+ * Atomically claim `quantity` units of a flash sale's stock cap.
+ * Runs inside the caller's transaction. Returns true when the claim landed;
+ * false when the window/stock guard rejected it (caller decides: 409).
+ */
+export async function claimFlashStock(
+  tx: { $executeRaw: (query: TemplateStringsArray, ...values: unknown[]) => Promise<number> },
+  productId: number,
+  quantity: number
+): Promise<boolean> {
+  const n = await tx.$executeRaw`
+    UPDATE "flash_sales"
+    SET "claimed_count" = "claimed_count" + ${quantity}, "updated_at" = NOW()
+    WHERE "product_id" = ${productId}
+      AND "is_active" = true
+      AND "starts_at" <= NOW()
+      AND "ends_at" >= NOW()
+      AND "stock_limit" IS NOT NULL
+      AND "claimed_count" + ${quantity} <= "stock_limit"`;
+  return n === 1;
+}
+
+/**
+ * Release a previously landed claim (order cancelled). GREATEST-guarded so a
+ * duplicated release path can never drive the counter negative.
+ */
+export async function releaseFlashStock(
+  tx: { $executeRaw: (query: TemplateStringsArray, ...values: unknown[]) => Promise<number> },
+  productId: number,
+  quantity: number
+): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE "flash_sales"
+    SET "claimed_count" = GREATEST("claimed_count" - ${quantity}, 0)
+    WHERE "product_id" = ${productId} AND "stock_limit" IS NOT NULL`;
+}
+
+/** Which flash sales from a set are live right now (for display enrichment). */
+export function liveFlashBadge(
+  sale: FlashSaleRowLike | null | undefined,
+  now: Date
+): { price: number; ends_at: Date; stock_remaining: number | null } | null {
+  if (!sale || !isLive(sale, now)) return null;
+  const price = Number(sale.sale_price);
+  if (!(price > 0)) return null;
+  return {
+    price: Math.round(price * 100) / 100,
+    ends_at: sale.ends_at,
+    stock_remaining: sale.stock_limit === null ? null : Math.max(0, sale.stock_limit - sale.claimed_count),
+  };
+}
+
 // ---- CRUD ----
 
 export async function listFlashSales(opts: { vendorId?: number; activeOnly?: boolean } = {}) {

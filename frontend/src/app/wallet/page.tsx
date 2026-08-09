@@ -1,14 +1,48 @@
 'use client';
 
+import { Suspense, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
+import { useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import WalletBalance from '@/components/wallet/WalletBalance';
 import WalletFund from '@/components/wallet/WalletFund';
 import WalletTransactions from '@/components/wallet/WalletTransactions';
 import Card from '@/components/ui/Card';
+import toast from 'react-hot-toast';
+import { fetchWallet, fetchTransactions, verifyTopUp } from '@/store/walletSlice';
+
+// Complete a gateway top-up when redirected back with ?reference=…
+// (Session 5 Deep Batch 2 — verify triggers the Session-3 settle chain,
+// which credits the wallet idempotently).
+function TopUpReturnHandler() {
+  const params = useSearchParams();
+  const dispatch = useDispatch<any>();
+  const reference = params.get('reference');
+
+  useEffect(() => {
+    if (!reference) return;
+    (async () => {
+      const result = await dispatch(verifyTopUp(reference));
+      if (result.meta?.requestStatus === 'fulfilled') {
+        toast.success('Top-up confirmed — wallet credited ✅');
+      } else {
+        toast.error(result.payload || 'Top-up is not confirmed yet');
+      }
+      dispatch(fetchWallet());
+      dispatch(fetchTransactions());
+    })();
+  }, [dispatch, reference]);
+
+  return null;
+}
 
 export default function WalletPage() {
   return (
+    <>
+      <Suspense fallback={null}>
+        <TopUpReturnHandler />
+      </Suspense>
     <ProtectedRoute>
       <DashboardLayout>
         <div className="space-y-6">
@@ -27,5 +61,6 @@ export default function WalletPage() {
         </div>
       </DashboardLayout>
     </ProtectedRoute>
+    </>
   );
 }

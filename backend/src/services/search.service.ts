@@ -23,6 +23,11 @@ export interface SearchQuery {
   country?: string;
   state?: string;
   city?: string;
+  // Session 6 Deep Batch 2 (Step 55): resolved-ID location filters, same
+  // contract as /storefront/feed.
+  countryId?: number | null;
+  stateId?: number | null;
+  cityId?: number | null;
   lat?: number;
   lng?: number;
   radiusKm?: number;
@@ -59,11 +64,22 @@ export async function searchProducts(query: SearchQuery) {
   }
   if (query.tags?.length) where.tags = { hasEvery: query.tags };
 
-  // Geo-filter hook: Session 10 supplies the location tables + radius query.
-  // The seam is ready: callers pass lat/lng/radiusKm and this module will
-  // join vendor shipping zones once those tables exist.
-  void [query.country, query.state, query.city, query.lat, query.lng, query.radiusKm];
-
+  // Session 6 Deep Batch 2 (Step 55) — location filter. EXTENDS, never
+  // duplicates: the resolution + visibility decision reuse the Session 10
+  // location engine (location.service.filterByLocation) exactly as the
+  // storefront feed does. Name filters (state/city strings) resolve to IDs
+  // via the State/City tables (case-insensitive, best-effort).
+  let customerLocation: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null = null;
+  {
+    let stateId = query.stateId ?? null;
+    let cityId = query.cityId ?? null;
+    const countryId = query.countryId ?? (query.country?.trim() ? await countryIdByName(query.country.trim()) : null);
+    if (!stateId && query.state?.trim()) stateId = await stateIdByName(query.state.trim(), countryId);
+    if (!cityId && query.city?.trim()) cityId = await cityIdByName(query.city.trim(), stateId);
+    if (countryId != null || stateId != null || cityId != null) {
+      customerLocation = { countryId, stateId, cityId };
+    }
+  }
   let orderBy: Record<string, unknown>[] = [{ sales_count: 'desc' as const }, { created_at: 'desc' as const }];
   switch (query.sort) {
     case 'price_asc':
@@ -87,6 +103,47 @@ export async function searchProducts(query: SearchQuery) {
         { created_at: 'desc' },
       ];
       break;
+  }
+
+  let geoFiltered = false;
+  if (customerLocation) {
+    // Candidate-pool strategy (same as the storefront feed): fetch a bounded
+    // pool, filter by the location engine, then paginate the visible set so
+    // `total` reflects what the customer can actually buy, not invisible rows.
+    const CANDIDATE_POOL = 200;
+    let pool = await prisma.product.findMany({
+      where,
+      include: {
+        category: { select: { id: true, name: true, slug: true } },
+        vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+      },
+      orderBy: orderBy as never,
+      take: CANDIDATE_POOL,
+    });
+    try {
+      const { filterByLocation } = await import('./location.service.js');
+      const visibleIds = new Set(await filterByLocation(pool.map((p) => p.id), customerLocation));
+      pool = pool.filter((p) => visibleIds.has(p.id));
+      geoFiltered = true;
+    } catch { /* geo-filter best-effort: a location-engine outage never breaks search */ }
+
+    // Client-side relevance boost (same rule as the non-geo path)
+    if (q && query.sort !== 'price_asc' && query.sort !== 'price_desc' && query.sort !== 'newest') {
+      const lower = q.toLowerCase();
+      pool.sort((a, b) => {
+        const aName = a.name.toLowerCase();
+        const bName = b.name.toLowerCase();
+        const aStarts = aName.startsWith(lower) ? 2 : aName.includes(lower) ? 1 : 0;
+        const bStarts = bName.startsWith(lower) ? 2 : bName.includes(lower) ? 1 : 0;
+        return bStarts - aStarts;
+      });
+    }
+
+    const total = pool.length;
+    // Session 6 Deep Batch 2 — flash-price coherence with the product page.
+    const { enrichWithFlashSales } = await import('./storefront.service.js');
+    const items = await enrichWithFlashSales(pool.slice(skip, skip + limit) as unknown as Record<string, unknown>[]);
+    return { items, meta: { ...paginationMeta(page, limit, total), geoFiltered }, query: q ?? '' };
   }
 
   const [items, total] = await Promise.all([
@@ -115,7 +172,42 @@ export async function searchProducts(query: SearchQuery) {
     });
   }
 
-  return { items, meta: paginationMeta(page, limit, total), query: q ?? '' };
+  // Session 6 Deep Batch 2 — flash-price coherence with the product page.
+  const { enrichWithFlashSales } = await import('./storefront.service.js');
+  const enriched = await enrichWithFlashSales(items as unknown as Record<string, unknown>[]);
+  return { items: enriched, meta: { ...paginationMeta(page, limit, total), geoFiltered: false }, query: q ?? '' };
+}
+
+// ---- Location resolvers (name → ID, case-insensitive, best-effort) ----
+
+async function countryIdByName(name: string): Promise<number | null> {
+  const row = await prisma.country.findFirst({
+    where: { name: { equals: name, mode: 'insensitive' } },
+    select: { id: true },
+  });
+  return row?.id ?? null;
+}
+
+async function stateIdByName(name: string, countryId: number | null): Promise<number | null> {
+  const row = await prisma.state.findFirst({
+    where: {
+      name: { equals: name, mode: 'insensitive' },
+      ...(countryId != null ? { country_id: countryId } : {}),
+    },
+    select: { id: true },
+  });
+  return row?.id ?? null;
+}
+
+async function cityIdByName(name: string, stateId: number | null): Promise<number | null> {
+  const row = await prisma.city.findFirst({
+    where: {
+      name: { equals: name, mode: 'insensitive' },
+      ...(stateId != null ? { state_id: stateId } : {}),
+    },
+    select: { id: true },
+  });
+  return row?.id ?? null;
 }
 
 // ---- Autocomplete (prefix + tag suggestions) ----

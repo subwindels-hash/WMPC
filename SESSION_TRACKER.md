@@ -520,3 +520,200 @@ Full log in `ARCH_DECISION_LOG.md`. The heart is a **pure filtering engine** (`l
 ## Session 10 batch 2 — Architecture Decision Log (summary)
 
 Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state→city dropdowns (real hierarchical data from the Session 10 location DB, stored client-side — no IP). Admin `/dashboard/admin/locations` with country enable/disable + analytics (products with display/shipping rules, region pricing entries, vendor defaults count). Storefront feed controller resolves the customer location from Geo-IP headers + passes it to `getStorefrontFeed({ customerLocation })` so the geo-filter applies on the server. The spec's visibility matrix (Session 4 LocationIndicator seam → Session 10 real data) and region pricing are now fully wired end-to-end.
+
+## Session 32 — Production Hardening Pack (Summary)
+
+**Scope (product-owner approved):** all four optional polish items delivered as one vertical session on `arena/019fe484-shop` — (32.1) real provider execution for the Session 30 engine, (32.2) Financial Event Bus wiring Revenue Guardian ↔ Payment Intent ↔ Vendor Settlement, (32.3) baseline DB migration for the full schema, (32.4) CI release-gate pipeline codifying the 12 enterprise criteria. Structure first in SESSION_32_FOLDER_STRUCTURE.md; schema 637 → 638 models (63 enums); tests 654 → 680 (+26); routes +6 (execution/webhook/financial-events mounts); frontend +1 page (/financial-events, 159 → 160). See ARCH_DECISION_LOG.md (Session 32 entry) for the full §7 decision record.
+
+**Delivered:** `paymentExecution.service.ts` (LIVE/SANDBOX execution modes, capability catalog, geo→score→failover provider picking via engine helpers, idempotent attempts, execute/confirm orchestration, signature-verified engine webhook gateway with event-id/hash dedupe) · `financialEvents.service.ts` + `financialEventConsumers.ts` (23-type catalog, static routing matrix, pure reaction planners with AI-safety invariant, durable FinancialDomainEvent with deliveries audit, replay/DLQ, opt-in BullMQ async worker) · bus emissions across engine + settlement services (never-throw hooks, deterministic keys) · latent raw-body webhook bug fixed globally (express.json verify) · `baselineDdl.ts` + `db:migrate:baseline` generator → deterministic `000000000000_baseline` (63 enums · 638 tables · 5,291 columns · 320 uniques · 623 indexes · 264 FKs) with drift-tested regeneration · `scripts/release-gate.mjs` (12-criteria gate) + `.github/workflows/release-gate.yml` · docs FINANCIAL_EVENT_BUS.md / RELEASE_GATE.md + engine-doc addenda.
+
+**Validation:** `tsc --noEmit` 0 errors both apps · eslint 0 errors · vitest **680 passed (60 files)** · backend build + frontend `next build` (160 pages) green · **release gate 12/12 PASS** (`npm run gate`).
+
+## Session 1 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full session audit per `SESSION_1_AUDIT.md` (CLAUDE §Session 1, Steps 1.0–1.7, verified against the repository only — no spec assumptions). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 executed and closed).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 1.0 | Infrastructure & Configuration | 🟢 (CI became real in Session 32; workflow pending `workflows`-permission commit) |
+| 1.1 | Backend Architecture & Core API | 🟢 |
+| 1.2 | Database, Migrations & Seeders | 🟢 (baseline migration in VCS) |
+| 1.3 | Frontend Architecture & Shared Components | 🟢 |
+| 1.4 | Authentication (Register/Login/Logout/Reset) | 🟢 after Deep Batch 2 (email delivery wired) |
+| 1.5 | User Management | 🟢 |
+| 1.6 | Administrator Management | 🟢 |
+| 1.7 | Dashboards (User/Admin/Super Admin) | 🟢 |
+
+**Findings repaired (Deep Batch 2, Session-1-owned):** ① Step 1.4 reset flow now **emails** the reset link via the existing Session 3/6 email capability (`sendEmail` + seeded `password_reset` template; FRONTEND_URL link; re-request revokes prior unused tokens; graceful dev-console fallback) — file `auth.service.ts`; ② tautological `health.test.ts` replaced with a real test of the extracted `healthPayload()` builder used by the live `/health`, plus new `tests/authFoundation.test.ts` (token sign/verify + tamper/cross-secret rejection, password hash/verify + salt uniqueness, register RBAC role-guard rejecting ADMIN/SUPER_ADMIN, schema guards) — **680 → 690 tests (61 files)**; ③ certification records (this entry + `CLAUDE (1).md` addendum + `SESSION_1_AUDIT.md`).
+
+**No duplicates / no mixed-up modules / no missing dependencies found.** Security verified: bounded register role-enum, DB-verified RBAC with unauthorized-attempt audit logging, hashed+rotated refresh tokens with reuse detection, single-use 1h reset tokens with force-re-login, per-endpoint rate limits (global 200/15m, auth 20/15m, reset 5/1h), helmet/CORS, zod-validated secrets.
+
+**Validation:** `tsc --noEmit` 0 errors · `eslint` 0 errors · **690/690 tests (61 files)** · backend build + frontend build (160 pages) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** register email auto-verify in sandbox (owner: email-infra production wiring); staging deploy attestation is environment-level (owner: ops); CI workflow file pending manual commit (owner: repo admin).
+
+**Next Session:** Session 2 — Payments, Escrow & Wallet (Steps 6–10).
+
+## Platform Feature Control System — Super Admin Global Feature Control ✅ (2026-08-08)
+
+**Scope:** user-directed delivery of the WMPC Super Admin Global Feature Control System (§11 of the audit doctrine, ordered directly): one centralized Enable/Disable governance service for every module/feature/function/integration/AI capability/payment method/workflow, with hierarchy, dependencies, schedules, environments, financial safeguards, RBAC and immutable audit. **Status:** 🟢 COMPLETE.
+
+| Directive section | Delivered |
+|---|---|
+| §1–§5 Global/feature/function-level control | ✅ 132-capability typed catalog (33 modules, 4-level hierarchy + integrations), one central service (`platformFeatureControl.service.ts`), no per-module toggle systems |
+| §6 Payment control | ✅ Providers (Paystack/Flutterwave/Stripe/PayPal/Crypto), methods (Card/Bank Transfer/USSD/Wallet/Gift Card), 8 engine capabilities — gated at `executePaymentIntent` (new usage only; webhooks/confirmations of in-flight payments ungated → existing transactions uncorrupted) |
+| §7 Settlement controls | ✅ Food T+1 / Digital T+1 / Physical T+7 schedules, automatic bank transfer, reconciliation — gated at `createTransferInstruction` with safe HOLD (payables preserved, never marked paid, ledger untouched, idempotent resume) |
+| §8–§15 AI / workflow / communication / commerce types / 360°-3D / affiliate / gift-card / developer-platform controls | ✅ All registered as independent keys with dependency wiring; single consumption API `featureEnabled` / `assertFeatureEnabled` for current + future seams |
+| §16–§17 Statuses + scheduling | ✅ 7 statuses (SCHEDULED derived), UTC enable/disable windows, lazy evaluation + 60s materializer with `SCHEDULER_*` audit rows |
+| §18–§20 Dependencies, safe-disable, financial safety | ✅ Acyclic dependency DAG, enable-blocked / dependents-confirmed flows, state-only writes (no data mutation possible by construction), financial tier requires reason + explicit confirmation |
+| §21–§23 RBAC, audit, API | ✅ `platform_features:{view|enable|disable|schedule|override|audit}` (production mutations also need `:override`), append-only `PlatformFeatureAudit` (admin, IP, device, reason, notes, ticket ref), routes at `/admin/features` on the existing API framework |
+| §24–§27 App-code flags, UI, environments, multi-tenant | ✅ Typed `FEATURE_KEYS` + mappers; Super Admin UI at `/dashboard/admin/platform-features` (search/filter/stats/schedule/restore/audit drawer/dependency warnings); independent dev/staging/prod states (prod guarded); platform-vs-vendor boundary documented |
+| §28–§29 Audit-first + testing | ✅ Existing flag/settings systems audited and preserved (decision logged in ARCH_DECISION_LOG); 32 pure-helper tests covering catalog integrity, schedules, dependencies, cascade, financial guards, statuses, environments, recovery semantics |
+
+**Artifacts:** `FEATURE_CONTROL_SYSTEM.md` · schema +2 enums / +3 models (641 models / 65 enums) · baseline migration regenerated (65 enums · 641 tables · 5,331 cols · 322 uniques · 628 indexes · 266 FKs) · enforcement seams in `paymentExecution.service.ts` + `vendorSettlement.service.ts` · boot registry sync + schedule materializer in `index.ts`.
+
+**Validation:** backend+frontend `tsc` 0 errors · ESLint 0 errors · **722/722 tests (62 files)** · backend build ✅ · frontend build ✅ (**161 pages**) · baseline drift check ✅ · **release gate 12/12 PASS**.
+
+**Known boundaries (owned):** enforcement seams currently wired at the two flagship money-movement points (payments execution, settlement transfer); remaining capability surfaces (gift-card external API, developer-platform access, AI agent entries, workflow dispatcher, communication senders) consume the same service as their owning sessions are audited/extended — Session 2+ audits will verify per-session. Session-1-next pointer unchanged: Session 2 audit begins on command.
+
+## Session 2 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_2_AUDIT.md` (CLAUDE §Session 2, Steps 6–10: escrow system + payment protection + order settlement, digital wallet + double-entry ledger + reconciliation, fraud detection engine). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 6–7 | Escrow System + Payment Protection + Order Settlement | 🔴→🟢 after Deep Batch 2 (double-pay/refund races fixed, paid-precondition enforced, atomicity, unfreeze recovery, scheduler + failed-delivery trigger **were dead code** — now registered) |
+| 8–9 | Digital Wallet + Double-Entry Ledger | 🔴→🟢 after Deep Batch 2 (atomic guarded mutations, idempotent references, reconciliation, contra-leg convention) |
+| 10 | Fraud Detection Engine | 🟡→🟢 after Deep Batch 2 (scheduler registered, open-alert dedup, gift-card abuse + fake-vendor detectors added, pure scoring extracted) |
+| §22 Testing | Financial-core unit coverage | 🔴→🟢 (was **zero direct tests** for wallet/escrow/fraud/order — now 24 pure-helper tests) |
+
+**Findings repaired (Session-2-owned):** ① **Double-pay/double-refund races**: `releaseEscrow`/`refundEscrow` rewrote to one guarded `$transaction` each (conditional status flip inside → concurrent calls 409, crashes roll back); ② **Non-atomic wallet ops**: `fundWallet`/`withdrawFromWallet`/`payFromWallet` now conditional guarded updates + ledger row in one tx (no stale-read math → no double-spend); ③ **Orphan-money checkout**: controller's 3-step debit→hold→PAID replaced by atomic `payOrderWithWallet` unit; ④ **Escrow paid-precondition** (was comment-only) + `unfreezeEscrow` recovery path (SUPER_ADMIN) — frozen funds no longer lockable forever; ⑤ **Dead jobs registered**: escrow lifecycle worker (release scheduler + **failed-delivery refund trigger** — conservative freeze+event+audit for admin review, refund execution remains Session 8's surface) + fraud scan worker into `startWorkers()`; ⑥ **Fraud completion**: 24h open-alert dedup, `scanGiftCardAbuse` (velocity/failures/value over Session 25 redemptions), `scanFakeVendors` (new-vendor GMV-spike/identity signals), DB scoring delegated to pure `scoreFromSignals`; ⑦ **§20 idempotency**: `orders.idempotency_key` unique + controller `Idempotency-Key` header/body support (retry-safe order creation), wallet `reference` replays return 200 with the original tx, high-entropy order numbers; ⑧ **Balance reconciliation**: `reconcileWallet` drift report (never auto-mutates) + admin `GET /wallet/:userId/reconcile`; ⑨ **Ledger integrity kit**: pure helpers (`toAmount` kobo-safe half-up, `ledgerNet`, `reconciliationReport`, state machines) with contra-leg metadata convention (`contra: escrow_payable|escrow_payable_settled|...`) documented as Session 2's double-entry representation: wallet↔wallet movements write both legs (escrow release), platform-liability legs are the EscrowLedger rows consumed by Sessions 30/31.
+
+**Validation:** `tsc` 0 errors (both apps) · ESLint 0 errors · **746/746 tests (63 files, +24)** · backend build ✅ · frontend typecheck ✅ · baseline migration regenerated + drift check ✅ (Order +1 column) · **release gate 12/12 PASS**.
+
+**No duplicates created** — Session 30/31 engines remain the deeper roadmap evolution consuming these primitives (§26 early-valid rule preserved). Commission Step 22 seam untouched.
+
+**Known limitations (owned):** BALANCE_RACE/ESCROW_STATE_CHANGED surface as 409-retry signals (clients should retry — documented); failed-delivery trigger freezes for human review rather than auto-refunding gateway payments (deliberate financial safety posture; Session 8 owns refund execution); ledger `balance_before/after` chain verified structurally (pure `reconciliationReport` math), live-chain DB assertions belong with staging DB testing (Session 1-owned limitation carried); drift-report endpoint is per-user — platform-wide sweep intended for Session 26/31 reconciliation modules.
+
+**Next Session:** Session 3 — Core Platform Services (Steps 11–25).
+
+## Session 3 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_3_AUDIT.md` (CLAUDE §Session 3, Steps 11–25: subscriptions & Prime-style billing, reviews/ratings/Q&A, wishlist, affiliate system, events & ticketing, notifications, analytics, payment gateway integrations (5 adapters), chat/messaging, livestreaming, delivery/fulfillment logistics, commission engine, fraud dashboard, two-factor security, AI voice/image search). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 11 | Subscriptions & Prime-Style Billing System | 🟡→🟢 after Deep Batch 2 (renewal double-charge race + wallet TOCTOU fixed; deterministic idempotent renewal references; renewal job registered) |
+| 12 | Product Reviews, Ratings & Q&A | 🟢 verified (verified-purchase gating, helpful votes, vendor replies, moderation) |
+| 13 | Wishlist & Favorites | 🟢 verified |
+| 14 | Affiliate System | 🟡→🟢 after Deep Batch 2 (admin-approval double-credit race fixed: one atomic condition-claim + credit + ledger) |
+| 15 | Event Management & Ticketing | 🟡→🟢 after Deep Batch 2 (oversell + overdraw races fixed: conditional capacity claim first, guarded debit, post-state chains, QR per ticket) |
+| 16 | Notification Engine | 🟢 verified (BullMQ worker registered, channels + preferences, Socket.io bridge) |
+| 17 | Payment Gateway Integrations | 🔴→🟢 after Deep Batch 2 (**gateway settle never created escrow holds** for gateway-paid orders and **never credited wallet top-ups** — both chains now closed idempotently; conditional PENDING→PAID kills verify+webhook duplicate side-effects) |
+| 18 | Analytics & Reporting Engine | 🟢 verified |
+| 19 | Chat & Messaging System | 🟢 verified |
+| 20 | Livestreaming Commerce | 🟢 verified |
+| 21 | Delivery & Fulfillment Logistics | 🟡→🟢 after Deep Batch 2 (delivery-wallet double-credit race fixed: conditional shipment from-state claim; stale ledger chain fixed; deterministic `DEL-{orderId}` reference) |
+| 22 | Commission Engine | 🟡→🟢 after Deep Batch 2 (settle double-debit race fixed: conditional PENDING→PAID claim before wallet movement; pure `pickCommissionRule` preserves GLOBAL→CATEGORY→VENDOR specificity) |
+| 23 | Fraud Detection Dashboard | 🟢 verified (surface over Session 2 hardened engine — no duplicate fraud systems) |
+| 24 | Two-Factor Authentication & Security | 🟢 verified (enforced in auth login flow, backup codes, trust devices) |
+| 25 | AI Search (Voice + Image) | 🟡→🟢 after Deep Batch 2 (**frontend rendered zero visual-search results** — SearchBar now hands matches to `/search` via sessionStorage and the page renders the visual-matches grid) |
+
+**Findings repaired (Session-3-owned):** ① **Commission settle double-debit race** — record claimed with conditional `updateMany` PENDING→PAID inside the tx before any wallet movement (loser skips), tx-client wallet upsert + post-state ledger chain, deterministic ref `COMM-{record}-{order}` with contra metadata; ② **Affiliate approve double-credit race** — approval wrapped in ONE `$transaction`: conditional PENDING→APPROVED claim (0 → 409 `REFERRAL_ALREADY_RESOLVED`), wallet upsert+increment, ledger row, ref `AFF-{referral}`; ③ **Subscription renewal double-charge + TOCTOU** — `chargeFromWallet` re-hardened (tx-client only, guarded conditional debit vs balance+frozen, 409 `BALANCE_RACE`, post-state chain), `renewSubscription` claims the period conditionally (`RENEWAL_ALREADY_PROCESSED` → `{renewed:false, reason:'already_processed'}` — no PAST_DUE on idempotent retry), deterministic `renewalReferenceFor(sub, periodStart)=SUB-{id}-{YYYY-MM-DD}`; ④ **Event ticket oversell + overdraw** — capacity claimed FIRST with conditional `quantity_sold` increment (409 `TICKETS_SOLD_OUT`), guarded buyer debit (409 `BALANCE_RACE`), post-state chains on both legs, high-entropy `TIX-*` refs; ⑤ **Delivery earning stale chain** — tx-client wallet + post-state before/after + `DEL-{orderId}` ref; ⑥ **Shipment delivery double-credit** — shipment status flip is now a conditional from-state claim (409 `SHIPMENT_STATE_CHANGED`), so the DELIVERED effects (order flip, wallet credit, notifications) execute exactly once; ⑦ **Gateway settle chain gaps** — conditional order PENDING→PAID (only the race winner writes history + notify), idempotent `holdInEscrow` for gateway-paid orders (only `ESCROW_EXISTS` swallowed), order-less tx = wallet top-up via `fundWallet(reference)` (idempotent replay skips duplicate notify); ⑧ **Image search rendered nothing** — `/search?image=1` now renders the visual-matches grid (sessionStorage handoff `wmpc:imageMatches`), previously a dead navigation; ⑨ **Coverage** — extracted pure helpers (`pickCommissionRule`, `renewalReferenceFor`, `ticketsRemaining`, `purchaseTotal`, `canSellTickets`, `normalizeGatewayStatus`, `isWalletTopUp`) + 12 new pure tests.
+
+**No duplicates created** — all repairs extend the Session-2-certified primitives (guarded `updateMany` claims, tx-client ledger chains, unique-reference idempotency, 409 retry signals); commission specificity semantics and all existing surfaces preserved verbatim; Session 30/31 engines remain the roadmap evolution consuming these seams.
+
+**Validation:** `tsc --noEmit` 0 errors (backend + frontend) · ESLint 0 errors on touched files · **758/758 tests (64 files, +12)** · backend build ✅ · frontend build ✅ · baseline migration drift-check ✅ (no schema change this session) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** 409 race-signals are deliberate retry contracts (BALANCE_RACE / RENEWAL_ALREADY_PROCESSED / TICKETS_SOLD_OUT / SHIPMENT_STATE_CHANGED / REFERRAL_ALREADY_RESOLVED — documented); gateway-failure refund execution remains Session 8's owned surface (escrow freeze-for-review posture preserved); live-chain DB assertions (ledger before/after under real concurrency) belong to staging-DB testing (Session 1-carried limitation); image-match ordering uses the server-supplied similarity ranking; `subscriptionInvoice` has no unique `(user_subscription_id, period_start)` DB constraint — the conditional period claim provides the idempotency guarantee structurally instead.
+
+**Next Session:** Session 4 — Marketplace Frontend: Storefront & Vendor Experience (Steps 26–35).
+
+## Session 4 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_4_AUDIT.md` (CLAUDE §Session 4, Steps 26–35: multi-homepage template system, storefront homepage + weighted shuffle, product listing/detail, cart & checkout UI, vendor dashboard (12 store-settings + location panel), Admin/Super-Admin enrichment). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 27 | Multi-homepage system (5 templates, admin switch) | 🟢 verified (single-active tx switch, ADMIN-gated, `HomepageManager` UI) |
+| 29 | Storefront homepage (Amazon-inspired) | 🟢 verified (`/store` — hero/rail/variants, live feed) |
+| — | Weighted shuffle + strict grid | 🟢 verified (`computeWeight`/`weightedShuffle` pure + 30s cache; `grid-cols-2 lg:grid-cols-4`) |
+| 30 | Product listing + detail | 🟢 verified (sort/price/pagination/category; gallery/reviews/recs/food seam/location indicator/view tracking) |
+| 31 | Cart & checkout | 🔴→🟢 after Deep Batch 2 (**client-quoted prices accepted**, **client-quoted discounts accepted**, no idempotency keys, partial multi-vendor retry duplicates — all closed) |
+| 32–33 | Vendor dashboard (12 settings + location panel) | 🟢 verified (RBAC + ownership + audit-logged merges; `LocationControlPanel`) |
+| 34–35 | Admin/Super-Admin enrichment | 🟢 verified (`/admin/financial-overview` RBAC-guarded + widgets mounted on both dashboards) |
+| Real-data rule | Live APIs everywhere | 🟢 verified (no mock fixtures found in any Session-4 surface) |
+
+**Findings repaired (Session-4-owned):** ① **🔴 Price tampering** — `createOrder` trusted request `unitPrice`/`productName`; now `resolveOrderPricing` resolves every line against the Product table (existence, `ACTIVE`, vendor ownership, physical `stock` guard, kobo-safe totals) — client quotes are ignored entirely; ② **🔴 Discount tampering** — `createOrder` accepted any client `discount`; now the coupon engine re-validates against the SERVER subtotal (`resolveServerDiscount`, fail-closed 400) and the redemption record stores the server amount — no coupon ⇒ zero discount, always; ③ **Duplicate orders on retry** — checkout now derives one stable idempotency key per checkout attempt (`checkoutSignature` of groups+coupon+method, persisted in `sessionStorage`) and deterministic per-group keys (`{key}-v{vendorId}`) honored by the Session-2 `orders.idempotency_key` contract — a retry after partial multi-vendor failure *replays* paid groups instead of re-charging them; ④ **Buy-Now bypass** — previously created addressless, keyless wallet-paid orders; now routes through the hardened checkout (server pricing + zones + idempotency) with zero new seams; ⑤ Cosmetic — insufficient-wallet hint shows the discounted total; ⑥ **Coverage** — 12 new pure tests of the money boundary (`session4.test.ts`).
+
+**No duplicates created** — pricing leverages the existing Product model; discounts reuse the Session 6 coupon engine as-is; idempotency consumes the Session-2 contract; checkout stays on Session 2's atomic `payOrderWithWallet` and Session 3's gateway settle chain.
+
+**Validation:** `tsc` 0 errors (backend + frontend) · ESLint 0 errors on touched files · **770/770 tests (65 files, +12)** · backend build ✅ · frontend build ✅ (157 static pages, 87.3 kB shared JS) · baseline drift-check ✅ (no schema change) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** checkout-request `unitPrice`/`productName` fields remain in the zod schema for backward compatibility but are server-ignored (documented hardening); coupons apply to the first vendor group's order (per-order coupon semantics — preview and charge now agree exactly; multi-group coupon pooling would be a Session 6 design change); stock is *guarded* not *decremented* (inventory lifecycle + out-of-stock automation is Step 91/Session 8-owned); `activateHomepage` concurrent-switch race is cosmetic and `findFirst`-tolerated; checkout-key persistence degrades to in-memory when `sessionStorage` is unavailable (server idempotency column still protects while the page lives); `resolveCheckoutKey` regenerates on any cart/coupon/method change — a materially changed checkout never replays old orders (documented semantics).
+
+**Next Session:** Session 5 — Specialized User Interfaces (Steps 36–51).
+
+## Session 5 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_5_AUDIT.md` (CLAUDE §Session 5, Steps 36–51: delivery/wallet/subscription/event/store UIs, food-vendor operational system, advanced recommendations, live streaming, forum, i18n, SEO, performance, PWA, notifications, production prep). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 36–40 | Food vendor ops (menus/dishes/kitchen) | 🔴→🟢 after Deep Batch 2 (**kitchen pipeline was dead code** — paid orders never entered the queue; radius guard was decorative — both wired; transition race closed) |
+| 36–40 | Wallet UI | 🔴→🟢 after Deep Batch 2 (**`/wallet/fund` was an open money printer** — any user could credit themselves any amount; now reference-proofed + UI routed through the gateway) |
+| 36–40 | Delivery/subscription/event/store UIs | 🟡→🟢 (event page now hydrates purchased tickets/QR; others verified real) |
+| 41–45 | Advanced recommendations | 🟢 verified (co-occurrence, also-viewed, personalized, feedback loop — all live + mounted) |
+| 41–45 | Live streaming UI | 🟡→🟢 after Deep Batch 2 (**chat panel added** — stream-linked GROUP conversation, open-join, socket+poll transport; viewer count now live via join-increment + 30s refresh; product showcase verified present) |
+| 41–45 | Forum UI | 🟢 verified |
+| 41–45 | Affiliate dashboard UI | 🟢 verified |
+| 41–45 | Currency/language switcher | 🟢 verified (Navbar-mounted) |
+| 46 | SEO layer | 🟢 verified (server layout, robots, sitemap, manifest, JSON-LD) |
+| 47 | Performance | 🟢 verified (next/image, skeleton loaders) |
+| 48 | PWA | 🟢 verified (sw.js network-first/SWR, /offline, manifest) |
+| 49–51 | Notifications/prep/build | 🟢 verified (bell mounted; builds + gate green) |
+
+**Findings repaired (Session-5-owned):** ① **🔴 unbacked wallet credits** — `POST /wallet/fund` now requires a SUCCESS order-less PaymentTransaction owned by the caller under the posted reference (`TOPUP_REFERENCE_REQUIRED` otherwise); crediting stays idempotent via the Session-2 reference contract; `WalletFund` routes through `POST /payments/initialize` → gateway redirect; `/wallet` auto-verifies `?reference=` returns through the Session-3 settle chain; the client-amount minting thunk removed; ② **🔴 dead kitchen pipeline** — `ensureKitchenOrderForPaidOrder` wired into BOTH paid paths (wallet checkout post-commit + gateway settle post-PAID), FOOD-vendor-only, idempotent by `order_id`, best-effort (never blocks settlement); ③ **decorative radius guard** — `assertFoodOrderWithinRadius` now fires in `createOrder`: haversine distance between vendor origin (Session-10 default shipping city/state coordinates) and customer address coordinates, LOCAL_ONLY radius enforced → 400 `FOOD_RADIUS_DENIED`; permissive `distance_unknown` when coordinates absent (documented); ④ **transition race** — `advanceKitchenOrder` uses a conditional from-state claim (409 `KITCHEN_STATE_CHANGED`); ⑤ **stream chat missing** — additive `conversations.stream_id` (unique, 1:1 room per stream), `getOrCreateStreamConversation`/`joinStreamChat` (lazy create, open-join participant upsert, P2002-safe), routes `/livestreams/:id/chat[/join]`, UI `StreamChatPanel` (socket-first + REST history + 12s poll) — reuses the existing chat engine end-to-end; ⑥ **static viewer count** — join increments once per browser session (`POST /livestreams/:id/view`, LIVE-only, clean 404), player refreshes every 30s; ⑦ **ticket/QR starvation** — event detail dispatches `fetchMyTickets` and filters per event; ⑧ **coverage** — pure `haversineKm`/`radiusDecision`/`streamChatTitle`/`streamChatJoinDecision` + 9 tests.
+
+**No duplicates created** — stream chat is ONE GROUP conversation reusing the chat engine's messages/sockets/unread counters; kitchen hooks consume the existing KitchenOrder model; top-up crediting consumes the Session-2/3 primitives; radius math is pure with existing Session-10 coordinates.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors on touched files · **779/779 tests (66 files, +9)** · backend build ✅ · frontend build ✅ (157 static pages, 87.3 kB shared JS) · baseline migration regenerated (641 tables · 5,333 columns · 324 uniques — one additive column) + drift-check ✅ · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** viewer_count semantics = lifetime join-count (per-session dedup, not concurrent presence — true presence needs socket-based disconnect tracking, a later-session observability concern); food radius guard activates when vendor origin coordinates are configured (VendorDefaultLocation shipping city/state) AND the customer address carries coordinates — otherwise permissive `distance_unknown` (documented; full geocoding is Session 10's deepening); kitchen queue does not push real-time updates (vendor refreshes; socket push is a notification-layer enhancement); stream chat has no per-stream moderation UI yet (vendor/platform moderation reuses the existing message-flag surface); gateway-redirect top-up requires a configured gateway env (unconfigured → clear 4xx from initialize, no partial state).
+
+**Next Session:** Session 6 — Administration & Vendor Tools (Steps 52–70).
+
+## Session 6 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full session audit per `SESSION_6_AUDIT.md` (CLAUDE §Session 6, Steps 52–70: vendor product tools incl. coupons/flash sales/bulk CSV, admin financial reporting, platform settings + feature flags, search, fraud/health monitoring, CDN image layer, email templates, admin audit log, DB/cache, queue UIs, vendor growth tools, customer engagement, platform monetization, DR/launch readiness). Tracker's own Session-6 rows (core batch 🟡 + follow-up ✅) were treated as claims and re-verified against the repository. **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 52 | Coupons | 🔴→🟢 after Deep Batch 2 (replay inflated `used_count`; best-effort out-of-tx claim raced; now claim-in-order-tx, create-first, replay no-op, conflict 409) |
+| 52 | Flash sales | 🔴→🟢 after Deep Batch 2 (**dead end-to-end**: checkout never read the sale; now server-repriced lines + atomic stock claim/release + storefront/product/search display) |
+| 52 | Bulk CSV upload | 🟢 verified (parse + per-row validation + vendor UI) |
+| 52 | Variations | ⬜ spec-docketed deferral to Step 129 (no parallel table) |
+| 53 | Platform settings + flags | 🟢 verified (KV + defaults; flags experimentation-only per house rule) |
+| 54 | Admin financial reporting | 🟢 verified (revenue/payouts/tax series + recharts + escrow tab) |
+| 55 | Search | 🟡→🟢 after Deep Batch 2 (history existed; **location filter was a void'd placeholder** — now reuses the Session-10 `filterByLocation` engine; FE passes stored location, `geoFiltered` flag) |
+| 56 | System health/activity | 🟢 verified (DB+Redis latency; queue status via BullMQ) |
+| 57 | Fraud dashboard UI | 🟢 verified (Fraud tab → `/fraud/*` APIs) |
+| 58 | Email templates | 🟡→🟢 after Deep Batch 2 (only password_reset was wired; worker now renders `order_confirmation` for ORDER + `payout_processed` for payouts — withdrawal notify added — graceful fallback) |
+| 59 | CDN image optimization | 🔴→🟢 after Deep Batch 2 (0 `next/image` usages; config layer added AVIF/WebP/breakpoints/24h optimizer cache; storefront card + product gallery converted) |
+| 61 | Admin action audit log | 🟡→🟢 after Deep Batch 2 (viewer+CSV existed; **settings/templates/flags/sweeps/banners wrote nothing** — audit helper now records old→new values; banner DELETE is now reversible deactivation) |
+| 62 | DB optimization/pagination | 🟢 verified (pagination util + indexes; in-memory cache patterns w/ write-invalidation documented; Redis stays queue-only as optional infra) |
+| 63 | Queue UI hooks | 🟢 verified |
+| 65 | Logistics tracking viz | 🟢 verified (`TrackOrder`/`OrderTracking` per-order shipment timelines, live data) |
+| 66 | Loyalty/recently-viewed | 🔴→🟢 after Deep Batch 2 (**redeem double-spend + accrual double-credit races closed**; `loyalty_idem_key` unique; accrual now also fires for gateway-paid orders) |
+| 67 | Platform monetization | 🔴→🟢 after Deep Batch 2 (**featured "purchase" charged nobody** — now server rate-card pricing → guarded wallet debit + ledger in ONE tx, idempotent deterministic reference; vendor Boost panel added) |
+| 68–70 | DR prep/launch readiness | 🟢 verified (checklist endpoint + page gates DB/seed/flags/settings/templates/health) |
+
+**Findings repaired (Session-6-owned):** ① **🔴 coupon replay inflation + TOCTOU** — the controller's post-create "non-fatal" redeem ran on every idempotent replay (`used_count` +N) and could never reject a second parallel checkout; the claim now lives INSIDE the order transaction as `claimCouponUsage` (pure `couponClaimDecision`: CLAIM/REPLAY/CONFLICT — CLAIM inserts + increments once, REPLAY no-ops, CONFLICT 409 rolls back the whole order; unique key remains final arbiter, P2002→409); ② **🔴 flash sales dead end-to-end** — `resolveOrderPricing` now reprices live-sale lines server-side (fail-closed `FLASH_STOCK_EXHAUSTED` when an in-window capped sale sells out — never silently charge an unadvertised base price), claims land inside the same tx via guarded raw SQL (`flash_sales` column-vs-column cap), cancels release exactly once via `OrderItem.flash_claimed` + the new conditional `updateOrderStatus` claim (409 `ORDER_STATE_CHANGED`), and storefront/product/search responses carry additive `flash_sale`/`display_price` fields rendered by the UI; ③ **🔴 loyalty double-spend/double-credit** — `redeem` is now a guarded conditional debit (409 `LOYALTY_BALANCE_RACE`), accrual carries the `loyalty_idem_key` unique `(user_id, order_id, reason)` + P2002 replay, `ensureAccount` upserts; ④ **🔴 uncharged featured placements + fabricated `paid_amount`** — server rate card (`featured_placement_daily_rate` setting, ₦1,000/day default) × window days, guarded wallet debit + `PLATFORM_FEE` ledger row + placement upsert in ONE transaction, deterministic `FEATURED-{product}-{start}-{end}` reference (idempotent replay → no second charge), vendor Boost panel consumes `/monetization/featured[/quote]`; ⑤ **🟡 audit gaps** — `recordAdminAudit` covers settings (old→new snapshot), email templates, auto-delete, both sweeps, feature flags, banners; banner delete→reversible deactivate; ⑥ **🟡 gateway loyalty gap** — `settleSuccessfulPayment` now accrues best-effort (unique key makes verify+webhook races safe); ⑦ **🟡 search location filter void** — name→ID resolvers + candidate-pool visibility filtering reusing `location.service.filterByLocation`; ⑧ **coverage** — 23 new pure tests (`session6.test.ts`).
+
+**No duplicates created** — pricing extends `resolveOrderPricing` (single checkout pricing authority); claims use the existing `coupon_usages`/`flash_sales` tables; loyalty keeps one engine; the featured charge mirrors the S3-certified guard pattern against the SAME wallet/ledger tables (category `PLATFORM_FEE`, contra `platform_service_revenue`); search visibility reuses the Session-10 location engine; templating rides the existing notification worker + `renderTemplate`; audit writes go to the same `audit_logs` table/readers.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors · **802/802 tests (67 files, +23)** · backend build ✅ · frontend build ✅ (159 static pages, 87.3 kB shared JS) · baseline migration regenerated (641 tables · 5,334 columns · 325 uniques — one additive column + one additive unique + one enum value) + drift-check ✅ · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** `per_user_limit > 1` previews as allowed but claims once per (coupon, user) at the DB seam (one claimed order per user — multi-order coupons are Session-15 Promotion-Engine-owned; CONFLICT is explicit 409, never silent); a flash claim is held from order creation (unpaid PENDING gateway orders hold capacity until cancelled — release hook is the cancel path; window expiry naturally resets on the next sale cycle); cart-side flash prices are display values — the server reprices at checkout (S4 doctrine) so an expired sale between add-to-cart and payment charges the base price honestly; shuffle-cache TTL (30s) can briefly lag a flash-window boundary (bounded, best-effort display only — checkout is the truth); search geo filter uses a bounded candidate pool (200) exactly like the storefront feed; `redeemCoupon` remains exported as a legacy shim with the new non-inflating semantics; Redis-backed read caching stays optional-by-design (in-memory TTL patterns documented); payout notify fires on direct wallet withdrawals (settlement-batch payout notification is Session-10/§10-owned).
+
+**Next Session:** Session 7 — Governance, Content & Scaling (Steps 71–89).

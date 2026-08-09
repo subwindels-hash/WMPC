@@ -162,3 +162,12 @@ Full-stack WMPC: **586 models / 63 enums**, **565 tests (49 files)**, **156 API 
 
 - Models: 586 (63 enums) • Services: 160+ • Controllers/Routes: 150+ • Frontend pages: 146 • Tests: 565
 - Sessions 1–21 complete; remaining spec ranges (191–200, 271–280) are gaps requiring product-owner scope confirmation before any build.
+
+---
+
+## Session 32 update — Production Hardening Pack (2026-08-09)
+
+- **Scale:** 638 models / 63 enums · 680 tests (60 files) · 160 frontend pages · 149 route mounts (+6 endpoints: provider execution + engine webhook gateway + financial-events) · baseline migration generated (63 enum types · 638 tables · 5,291 columns · 320 unique + 623 plain indexes · 264 FKs).
+- **New guarantees:** real Step 17 provider adapters execute end-to-end through the Session 30 engine (LIVE/SANDBOX env-derived modes, idempotent attempts, failover never retries SUCCEEDED); Revenue Guardian ↔ Payment Intent ↔ Vendor Settlement now exchange durable, deduped, replayable financial events with AI-safety invariant (AI never mutates financial records); latent webhook raw-body defect fixed globally (HMAC verification now works end-to-end for JSON webhooks).
+- **Release process:** the 12 enterprise criteria are codified in `scripts/release-gate.mjs` and enforced per-PR by `.github/workflows/release-gate.yml` — **12/12 PASS** at session close (see RELEASE_GATE.md).
+- Known spec gaps unchanged (191–200, 271–280 — awaiting product-owner scope).

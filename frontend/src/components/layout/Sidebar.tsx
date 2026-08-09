@@ -27,6 +27,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Reports', href: '/dashboard/admin/reports', icon: '📈' },
     { label: 'Settings', href: '/dashboard/admin/settings', icon: '⚙️' },
     { label: 'Feature Flags', href: '/dashboard/admin/feature-flags', icon: '🚩' },
+    { label: 'Platform Controls', href: '/dashboard/admin/platform-features', icon: '🎛️' },
     { label: 'Monetization', href: '/dashboard/admin/monetization', icon: '📣' },
     { label: 'Moderation', href: '/dashboard/admin/content-moderation', icon: '🛡️' },
     { label: 'Compliance', href: '/dashboard/admin/compliance', icon: '⚖️' },

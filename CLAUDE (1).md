@@ -1174,3 +1174,88 @@ Requested via `THIS.txt`. Same discipline as Sections 20.13–20.14: before any 
 11. When implementing any of the 4 v4.8 merged capabilities (Section 20.14 — affiliate program, branding footer, external gift card payments, AI Customer Care workforce), build them inside Session 9 (Steps 101–105), Session 17 (Step 155), Session 20 (Step 181), or Session 25 (Step 290) as documented — never as a new session or Part number, and never as a second affiliate/settlement/agent-orchestration/search system running alongside the one that already exists.
 12. **Finish a session before starting the next one — this is not optional.** A session is only "done" when every step in it has been built end-to-end (backend + frontend, per the vertical-step rule in Section 2), tested, deployed, entered in `SESSION_TRACKER.md` as ✅ Complete, and confirmed by the product owner. Do not begin Session N+1's folder structure or code — not even to "get ahead" — while any step in Session N is still ⬜/🟡/🔴. If something in the current session is blocked, say so and stop; don't paper over it by starting the next session's work.
 13. When implementing the v4.9 Unified Commerce Product Engine (Section 20.15), build all twelve `product_type`s as sub-modules of **Session 14 / Step 129 only**. Before writing any code for a given product type, re-read the merge table row for that type and confirm which existing systems it must reuse (e.g. Appointment Bookings reuses Step 174's calendar engine, not a new one) — never scaffold a second billing, calendar, streaming, messaging, or certificate system alongside one that already exists elsewhere in this file.
+
+---
+
+## Certification Addendum — Session 1 (2026-08-09)
+
+Session 1 (Steps 1.0–1.7) has been audited against the live repository and certified per the §13 final checklist and this document's Session-1 definition-of-done. Single authoritative implementation record: `SESSION_TRACKER.md` (certification entry) + `SESSION_1_AUDIT.md` (findings + Deep Batch 2). Two repairs were applied during certification and are now part of the architecture: (1) the Step 1.4 password-reset flow delivers the reset link by email through the Session 3/6 email service (`sendEmail` + `password_reset` template, `${FRONTEND_URL}/reset-password?token=…`, prior unused tokens revoked on re-request); (2) auth-foundation test coverage (`tests/authFoundation.test.ts` + real `healthPayload()` test) guards the token/RBAC contracts, including the rule that self-registration can never mint ADMIN/SUPER_ADMIN accounts. Step 1.0's CI pipeline is realized by the Session 32 release gate (12 criteria; workflow file pending `workflows`-permission commit). No duplicate auth/RBAC/audit/email systems exist; later 2FA/device hardening (Session 3) layered correctly on top of Step 1.4 as the spec allows.
+
+---
+
+## Delivery Addendum — Platform Feature Control System (2026-08-08)
+
+The **WMPC Super Admin Global Feature Control System** is now the platform's single centralized feature-governance layer (Super Admin → Platform Controls → Features & Functions). Rules for all future sessions, standing on the same authority as rules 10–13 above:
+
+1. **No new toggle systems.** Feature availability is governed ONLY by `platformFeatureControl.service.ts` (`featureEnabled` / `assertFeatureEnabled` / typed `FEATURE_KEYS`). Session 6 `FeatureFlag` stays experimentation-only (A/B, % rollouts); Session 16 `featureManagement` stays deployment-strategy-only; `PlatformSetting` stays key-value config. Never build a fourth variant.
+2. **Controlling a capability = a catalog entry + an enforcement seam.** Add one `CatalogEntry` to `platformFeatureControl.catalog.ts` (validator enforces unique keys / existing parents / acyclic dependencies), then gate the owning seam with `assertFeatureEnabled(key)`. Money-movement seams must gate NEW usage only and follow the settlement HOLD pattern (`createTransferInstruction`): preserve payables, never mark paid, never touch the ledger, idempotent resume, audit the hold.
+3. **Financial-tier rules are mandatory** (reason + explicit confirmation + immutable audit; production mutations need `platform_features:override`). Environments are independent (dev/staging/prod); schedules are server-side UTC.
+4. Registry coverage: 132 capabilities across 33 modules (payments/settlement/escrow/wallet/ledger/AI/workflows/communications/360°-3D/affiliates/gift-cards/developer-platform/commerce types included). Evidence + seam map: `FEATURE_CONTROL_SYSTEM.md`; decision record: `ARCH_DECISION_LOG.md` → "Platform Feature Control System".
+
+---
+
+## Certification Addendum — Session 2 (2026-08-08)
+
+Session 2 (Steps 6–10: escrow + payment protection + order settlement, wallet + ledger + reconciliation, fraud engine) has been audited against the live repository and certified. Single authoritative record: `SESSION_TRACKER.md` (certification entry) + `SESSION_2_AUDIT.md` (findings + Deep Batch 2). The audit found the financial core functional but **concurrency-unsafe, partially unwired, and untested**; Deep Batch 2 (Session-2-owned) repaired it and its rules now stand as architecture:
+
+1. **Financial mutations are atomic and race-proof.** Money movement happens as conditional guarded updates (`updateMany` with the preconditions in the WHERE clause) + immutable ledger rows inside ONE `$transaction`. No service may read a balance, compute in JS, and write it back (TOCTOU/double-spend). Escrow release/refund flip status conditionally inside the transaction — double-pay and double-refund are structurally impossible; mid-sequence crashes roll back.
+2. **Idempotency is contractual.** `orders.idempotency_key` (unique) + `Idempotency-Key` header/body; wallet ledger `reference` is the idempotency key — replays return the original transaction (200), cross-wallet reuse is 409.
+3. **Wallet checkout is one unit.** `payOrderWithWallet` = guarded debit → order PAID → escrow hold, all-or-nothing. Never reintroduce the sequential debit→hold→status flow.
+4. **Escrow holds require a proven-paid order** (`ESCROW_PAID_ORDER_STATES`); FROZEN escrows are recoverable via `unfreezeEscrow` (SUPER_ADMIN); the failed-delivery path freezes for human refund review — it never auto-refunds gateway payments.
+5. **Schedulers are architecture.** Escrow lifecycle (release + failed-delivery trigger) and fraud scan workers register in `startWorkers()` — a job file that is not wired there is a defect, not a feature.
+6. **Fraud detection** includes open-alert dedup (24h, per user+type), gift-card-abuse and fake-vendor detectors; scoring math lives in pure, unit-tested helpers (`scoreFromSignals`, verdicts).
+7. **Reconciliation exists and never auto-mutates**: `reconciliationReport` compares Σ(immutable ledger) with recorded balance+escrow-hold; drift is reported, never "fixed" in code.
+8. Double-entry convention: wallet↔wallet transfers write both legs; platform liability legs are the EscrowLedger rows (contra metadata links them); Sessions 30/31 build their engines on these primitives — no parallel wallet/ledger/escrow systems may be created.
+
+---
+
+## Certification Addendum — Session 3 (2026-08-08)
+
+Session 3 (Steps 11–25: subscriptions, reviews, wishlist, affiliates, events/ticketing, notifications, analytics, gateway integrations, chat, livestreaming, logistics, commissions, fraud dashboard, 2FA, AI voice/image search) has been audited against the live repository and certified. Single authoritative record: `SESSION_TRACKER.md` (certification entry) + `SESSION_3_AUDIT.md` (findings + Deep Batch 2). The audit found every Step surface present, but six money seams carried the Session-2 defect class and the gateway settlement chain had two open holes; Deep Batch 2 (Session-3-owned) repaired them and these rules now stand as architecture:
+
+1. **The conditional-claim pattern is the platform-wide money standard.** Every balance/inventory/status mutation that money depends on is claimed FIRST with a conditional `updateMany` (preconditions in the WHERE clause) inside ONE `$transaction`; losers receive a documented 409 retry signal (`BALANCE_RACE`, `TICKETS_SOLD_OUT`, `SHIPMENT_STATE_CHANGED`, `REFERRAL_ALREADY_RESOLVED`, `RENEWAL_ALREADY_PROCESSED`). No Session may reintroduce read→compute→write wallet math or unclaimed status flips.
+2. **Capacity is claimed before money moves** on inventory-bound sales (event tickets): the conditional capacity increment precedes the guarded wallet debit, so oversell rolls back before both legs of a transfer execute.
+3. **Idempotency references are deterministic business identities**, not `Date.now()` tails: `SUB-{id}-{periodStart}`, `COMM-{record}-{order}`, `AFF-{referral}`, `DEL-{order}`. Retries and job replays produce byte-identical requests.
+4. **The gateway settlement chain is closed.** A confirmed gateway payment (verify OR webhook) conditionally flips its order PENDING→PAID (exactly one winner — no duplicate history/notify), then creates the Session 2 escrow hold idempotently, and credits order-less successes to the wallet via `fundWallet(gatewayReference)` (replay → 200 + suppressed notification). No payment rail may return "success" without its funds landing in escrow or wallet.
+5. **State transitions that trigger money effects claim their from-state inside the transaction** (shipment DELIVERED flip) so the attached credit/notify effects execute exactly once even under concurrent operator/vendor/admin actions.
+6. **Ledger rows are written from post-state reads** (`balance_after` from the row returned by the atomic update; `balance_before` derived), never from pre-transaction snapshots — stale chains are a defect class.
+7. **Extend, never duplicate** (§26): commission specificity, affiliate payout, escrow, wallet, notification, fraud and search systems were extended in place; no parallel subscription/ticketing/settlement implementations were created, and Sessions 30/31 remain the owners of the intent-based settlement evolution.
+8. **Frontend gaps count as Missing.** A backend capability whose UI never renders its results (image search, pre-repair) is an audit finding, fixed at the owning seam — verified by hand against the components, not assumed from the spec.
+
+---
+
+## Certification Addendum — Session 4 (2026-08-08)
+
+Session 4 (Steps 26–35: multi-homepage templates, storefront, listing/detail, cart & checkout, vendor dashboard, admin enrichment) has been audited against the live repository and certified. Single authoritative record: `SESSION_TRACKER.md` (certification entry) + `SESSION_4_AUDIT.md` (findings + Deep Batch 2). The audit found every Step surface present, but the **checkout money boundary trusted client-quoted prices and discounts with no idempotency propagation** — the worst integrity class (invisible to reconciliation). Deep Batch 2 (Session-4-owned) repaired it; these rules now stand as architecture:
+
+1. **Server-authoritative pricing is mandatory.** Any order/money computation MUST resolve amounts from the database (`resolveOrderPricing` in `order.service.ts`): product must exist, be `ACTIVE`, belong to the order's vendor, pass the physical stock guard; client-quoted `unitPrice`/`productName` are accepted for backward compatibility and IGNORED. No service may ever compute a charge from request-body prices.
+2. **Server-authoritative discounts.** Discounts exist ONLY through the coupon engine re-validated against the server subtotal (`resolveServerDiscount`, fail-closed 400); the request's `discount` field is untrusted noise; redemption records store the server amount.
+3. **Checkout idempotency is a UI contract too.** Order-creating UIs MUST send idempotency keys (Session-2 `orders.idempotency_key`): one stable key per checkout attempt (`checkoutSignature` of groups+coupon+method, `sessionStorage`-persisted), deterministic per-vendor-group derivatives (`{key}-v{vendorId}`). Retries replay; they never duplicate. Cart clears only after every group succeeds.
+4. **All money paths funnel through the hardened seams.** Buy Now routes through `/checkout` (address capture + shipping-zone validation + idempotency + server pricing) — no parallel quick-buy order creation. New purchase UIs must do the same.
+5. Extend-don't-duplicate held: pricing on the Product model, discounts on the Session-6 coupon engine, payment on Session-2 atomic wallet checkout and Session-3 gateway settle; frontend grids keep the strict 2-col mobile / 4-col desktop rule with the weighted-shuffle feed.
+6. Session-4 testing rule: every money-boundary decision ships as a pure helper with DB-free tests (`resolveOrderPricing`, `resolveServerDiscount` — 12 tests).
+
+---
+
+## Certification Addendum — Session 5 (2026-08-08)
+
+Session 5 (Steps 36–51: delivery/wallet/subscription/event/store UIs, food ops, advanced recs, live streaming, forum, i18n, SEO/perf/PWA, notifications) has been audited against the live repository and certified. Single authoritative record: `SESSION_TRACKER.md` (certification entry) + `SESSION_5_AUDIT.md` (findings + Deep Batch 2). The audit found every Step surface present, but it also caught **the most severe defect of the program so far (`/wallet/fund` = an open, unverified credit endpoint)** plus a completely dead kitchen pipeline; Deep Batch 2 (Session-5-owned) repaired them. These rules now stand as architecture:
+
+1. **No endpoint may credit money without proof of payment.** Every balance-crediting surface requires a gateway-verified reference (SUCCESS, order-less, owner-checked PaymentTransaction) or is admin-internal; crediting is always idempotent on that reference. Client-submitted amounts are never authoritative anywhere — the wallet UI starts a gateway payment and *returns*; verification + webhooks do the crediting (Session 3 chain).
+2. **Pipeline hooks are architecture, not decoration.** A capability function with no registered caller is a defect, not an "integration seam" — `createKitchenOrder`, `checkFoodDeliveryRadius`, and viewer-count increments are now wired at the exact committing points (both payment paths; `createOrder`'s validation block; the player mount). Future sessions must grep for callers of every hook they ship.
+3. **Guards that cannot compute are permissive, documented unknowns** (`distance_unknown`) — but the moment their inputs exist (vendor origin coordinates, address coordinates), they enforce. Never leave a guard silently unable to fire when its data exists.
+4. **Live chat is one conversation, not a subsystem.** Stream rooms are GROUP conversations (`conversations.stream_id`, 1:1) with open-join participant upserts; messages, sockets, unread counters, and reads all flow through the existing chat engine. No parallel realtime/messaging system may be introduced.
+5. **UI data hydration is part of the contract.** A section whose fetch is never dispatched (purchased tickets/QR) or whose value never updates (viewer count) is a Missing finding, fixed at the owning page — verified by reading the page's dispatch graph, not the component's existence.
+6. State-machine transitions on operational queues claim their from-state conditionally (409 retry contract) — the Session-2 standard now extends to kitchen orders.
+
+## Certification Addendum — Session 6 (2026-08-09)
+
+Session 6 (Administration & Vendor Tools, Steps 52–70) audited, repaired and certified 🟢 per `SESSION_6_AUDIT.md` + `SESSION_TRACKER.md`. Session-owned lessons, recorded for later sessions:
+
+1. **One claim, one transaction, one truth.** Any "record the consumption of a limited thing" (coupon usage, flash-stock capacity, loyalty accrual) must live INSIDE the order's transaction, enforced by a unique key, with create-first semantics. Post-create "best-effort" recording blocks are how discount abuse and counter drift enter a system (this session's coupon `used_count` inflation + over-redemption TOCTOU are the canonical example).
+2. **An unwired engine is a broken feature, not a shipped one.** FlashSale had models, CRUD, UI and pure tests — and zero effect at checkout. Certification requires tracing the capability to the money path (`resolveOrderPricing` → settle chain), not to the test file.
+3. **Guarded conditional writes at every redeemable-value seam** (S2 doctrine, now extended): loyalty redeem/accrue use `updateMany`-guarded transitions + a unique idempotency key; `updateOrderStatus` uses a conditional from-state claim so exactly-once side effects (flash release) fire exactly once (409 `ORDER_STATE_CHANGED` on a lost race).
+4. **Platform monetization is a charge, not a label.** Any self-declared `paid_amount` without a matching guarded wallet debit + immutable ledger row in the same transaction is a fabricated record. Server reads the rate card (PlatformSetting), computes the price, and debits — the client only chooses product + window. Additive category: `PLATFORM_FEE`.
+5. **Admin mutations are only real when audited.** Step 61's "who/what/timestamp, reversible where applicable" means every settings/flag/template/sweep/banner write carries an `audit_logs` row with the old→new snapshot, and destructive deletes become reversible deactivations.
+6. **Display price = checkout price.** Any surface that names a price (storefront card, product page, search result, cart) must show the same effective price the order engine computes (`flash_sale`/`display_price` enrichment, additive response fields; the server remains authoritative at checkout per Session 4).
+7. **Fail-closed pricing windows.** When a limited-time price cannot be honored (cap reached, race lost), checkout returns an explicit coded error (`FLASH_STOCK_EXHAUSTED`, `FLASH_STOCK_CHANGED`) — never silently charge a price the customer was not shown.

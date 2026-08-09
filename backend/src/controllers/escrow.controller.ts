@@ -67,3 +67,21 @@ export async function freezeEscrow(req: Request, res: Response, next: NextFuncti
     next(error);
   }
 }
+
+// ---- Unfreeze escrow (admin recovery — Deep Batch 2) ----
+
+export async function unfreezeEscrow(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const escrowId = parseInt(req.params.id);
+    if (isNaN(escrowId)) throw createError(400, 'INVALID_INPUT', 'Invalid escrow ID');
+
+    const { reason } = req.body;
+    if (!reason) throw createError(400, 'MISSING_REASON', 'A reason is required to unfreeze escrow');
+
+    const result = await escrowService.unfreezeEscrow(escrowId, req.user.userId, reason);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}

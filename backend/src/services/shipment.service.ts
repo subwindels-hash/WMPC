@@ -1,7 +1,6 @@
 import { PrismaClient, ShipmentStatus } from '@prisma/client';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
-import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -87,13 +86,20 @@ export async function updateShipmentStatus(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const result = await tx.shipment.update({
-      where: { id: shipmentId },
+    // Deep Batch 2 — conditional from-state claim: two concurrent transitions
+    // from the same observed state cannot both succeed, so the DELIVERED
+    // effects (order flip, delivery-wallet credit) can never occur twice.
+    const claim = await tx.shipment.updateMany({
+      where: { id: shipmentId, status: shipment.status },
       data: {
         status,
         ...(status === 'DELIVERED' ? { delivered_at: new Date(), delivered_by: actorId } : {}),
       },
     });
+    if (claim.count === 0) {
+      throw createError(409, 'SHIPMENT_STATE_CHANGED', 'Shipment state changed concurrently — retry to see the current state');
+    }
+    const result = await tx.shipment.findUniqueOrThrow({ where: { id: shipmentId } });
     await tx.shipmentStatusHistory.create({
       data: { shipment_id: shipmentId, status, changed_by: actorId, note },
     });
@@ -131,17 +137,22 @@ export async function updateShipmentStatus(
 }
 
 async function creditDeliveryEarning(tx: any, driverId: number, orderId: number, amount: number) {
-  const wallet = await ensureWallet(driverId);
-  await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: amount } } });
+  // Deep Batch 2 — tx-client wallet + post-state chain (no stale reads).
+  const wallet = await tx.wallet.upsert({
+    where: { user_id: driverId },
+    update: {},
+    create: { user_id: driverId },
+  });
+  const updated = await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: amount } } });
   await tx.walletLedger.create({
     data: {
       wallet_id: wallet.id,
       type: 'CREDIT',
       category: 'DELIVERY_EARNING',
       amount,
-      balance_before: wallet.balance,
-      balance_after: Number(wallet.balance) + amount,
-      reference: `DEL-${orderId}-${Date.now()}`,
+      balance_before: Math.round((Number(updated.balance) - amount) * 100) / 100,
+      balance_after: Number(updated.balance),
+      reference: `DEL-${orderId}`,
       description: `Delivery earning for order #${orderId}`,
       related_entity: 'shipment',
       related_entity_id: orderId,

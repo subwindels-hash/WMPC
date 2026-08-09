@@ -23,6 +23,9 @@ export function defaultPlatformSettings(): PlatformSettingEntry[] {
     { key: 'maintenance_mode', value: { enabled: false, message: '' }, category: 'operations' },
     { key: 'max_coupon_value', value: { amount: 50000, currency: 'NGN' }, category: 'commerce' },
     { key: 'tax_inclusive_pricing', value: { enabled: false }, category: 'finance' },
+    // Session 6 Deep Batch 2 — server-side rate card for featured placement
+    // purchases (₦/day). monetization.service reads this; admins reprice here.
+    { key: 'featured_placement_daily_rate', value: { rate: 1000, currency: 'NGN' }, category: 'commerce' },
   ];
 }
 

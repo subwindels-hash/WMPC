@@ -28,14 +28,18 @@ export const fetchWallet = createAsyncThunk(
   }
 );
 
-export const fundWallet = createAsyncThunk(
-  'wallet/fund',
-  async (amount: number, { rejectWithValue }) => {
+// Session 5 Deep Batch 2 — top-ups settle through the gateway verify chain
+// (Session 3): calling verify on a returned reference completes the wallet
+// credit server-side. The old client-amount /wallet/fund call is gone (that
+// endpoint now requires a SUCCESS top-up reference proof).
+export const verifyTopUp = createAsyncThunk(
+  'wallet/verifyTopUp',
+  async (reference: string, { rejectWithValue }) => {
     try {
-      const res = await api.post('/wallet/fund', { amount });
+      const res = await api.get('/payments/verify', { params: { reference } });
       return res.data.data;
     } catch (err: any) {
-      return rejectWithValue(err.response?.data?.error?.message || 'Funding failed');
+      return rejectWithValue(err.response?.data?.error?.message || 'Could not verify the top-up');
     }
   }
 );
@@ -61,8 +65,7 @@ const walletSlice = createSlice({
       .addCase(fetchWallet.pending, (state) => { state.isLoading = true; state.error = null; })
       .addCase(fetchWallet.fulfilled, (state, action) => { state.isLoading = false; state.wallet = action.payload; })
       .addCase(fetchWallet.rejected, (state, action) => { state.isLoading = false; state.error = action.payload as string; })
-      .addCase(fetchTransactions.fulfilled, (state, action) => { state.transactions = action.payload; })
-      .addCase(fundWallet.fulfilled, (state, action) => { state.wallet = action.payload.wallet; });
+      .addCase(fetchTransactions.fulfilled, (state, action) => { state.transactions = action.payload; });
   },
 });
 

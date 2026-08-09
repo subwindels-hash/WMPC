@@ -35,5 +35,10 @@ router.post(
   requireRoles('SUPER_ADMIN'),
   escrowController.freezeEscrow
 );
+router.post(
+  '/:id/unfreeze',
+  requireRoles('SUPER_ADMIN'),
+  escrowController.unfreezeEscrow
+);
 
 export { router as escrowRoutes };

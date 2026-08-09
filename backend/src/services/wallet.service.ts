@@ -4,6 +4,79 @@ import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
 
+// ============================================================
+// Session 2 (Steps 8–9) — Digital wallet + ledger integrity.
+// Deep Batch 2 hardening:
+//  • Atomic mutations: every balance change is a guarded conditional
+//    update + ledger row inside ONE $transaction (no stale-read math,
+//    no double-spend, no orphaned ledger rows).
+//  • Idempotency: unique `reference` = idempotency key; caller-supplied
+//    references replay 200 with the original transaction.
+//  • Double-entry convention: every movement names its contra leg
+//    (metadata.contra + related_*); where the counterpart is a wallet,
+//    both legs are written (escrow release); where it is the platform
+//    escrow payable, the EscrowLedger row IS the contra record.
+//  • Reconciliation: reconcileWallet() recomputes balance from the
+//    immutable ledger and reports drift — never auto-mutates.
+// ============================================================
+
+// ---- Pure helpers (unit-tested, no DB) ----
+
+/** Money math at 2dp (₦ kobo precision), float-safe half-up at the boundary. */
+export function toAmount(n: number): number {
+  // +1e-9 corrects binary representation error at exact .005 boundaries
+  // (e.g. 10000.005 * 100 = 1000000.4999999… → must round up to the kobo).
+  return Math.round(n * 100 + 1e-9) / 100;
+}
+
+export function availableBalanceOf(balance: number, frozen: number): number {
+  return toAmount(balance - frozen);
+}
+
+export function assertPositiveAmount(amount: number): void {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
+  }
+}
+
+export function assertSufficientFunds(available: number, amount: number): void {
+  if (amount > available) {
+    throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${available}`);
+  }
+}
+
+/** Unique ledger reference (idempotency key) — cryptographically random. */
+export function ledgerReferenceFor(prefix: string): string {
+  return `${prefix}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+}
+
+/** Net of a ledger entry list (COMPLETED rows only): credits − debits. Pure. */
+export function ledgerNet(entries: Array<{ type: string; amount: number | string | { toString(): string }; status?: string }>): number {
+  let net = 0;
+  for (const e of entries) {
+    if (e.status && e.status !== 'COMPLETED') continue;
+    const amt = Number(e.amount);
+    net += e.type === 'CREDIT' ? amt : -amt;
+  }
+  return toAmount(net);
+}
+
+/**
+ * Reconciliation report: recorded wallet total (balance + pending/escrow
+ * sub-account) vs. Σ(immutable ledger). Frozen is a hold overlay, not money
+ * movement. Drift beyond ₦0.005 is a defect signal. Pure.
+ */
+export function reconciliationReport(input: {
+  ledgerNet: number;
+  recordedBalance: number;
+  recordedPending: number;
+}): { computedTotal: number; recordedTotal: number; drift: number; balanced: boolean } {
+  const computedTotal = toAmount(input.ledgerNet);
+  const recordedTotal = toAmount(input.recordedBalance + input.recordedPending);
+  const drift = toAmount(recordedTotal - computedTotal);
+  return { computedTotal, recordedTotal, drift, balanced: Math.abs(drift) < 0.005 };
+}
+
 // ---- Ensure Wallet Exists ----
 
 export async function ensureWallet(userId: number) {
@@ -33,7 +106,7 @@ export async function getWallet(userId: number) {
   };
 }
 
-// ---- Fund Wallet (deposit) ----
+// ---- Fund Wallet (deposit) — atomic + idempotent ----
 
 export async function fundWallet(
   userId: number,
@@ -41,36 +114,45 @@ export async function fundWallet(
   reference?: string,
   description?: string
 ) {
+  assertPositiveAmount(amount);
   const wallet = await ensureWallet(userId);
+  const txReference = reference || ledgerReferenceFor('FUND');
 
-  if (amount <= 0) {
-    throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
+  // Idempotent replay: same reference + same wallet → original result (200).
+  if (reference) {
+    const existing = await prisma.walletLedger.findUnique({ where: { reference } });
+    if (existing) {
+      if (existing.wallet_id !== wallet.id) {
+        throw createError(409, 'REFERENCE_CONFLICT', 'reference already used by another wallet transaction');
+      }
+      return { wallet: await prisma.wallet.findUnique({ where: { id: wallet.id } }), transaction: existing, idempotentReplay: true };
+    }
   }
 
-  const balanceBefore = wallet.balance;
-  const balanceAfter = Number(balanceBefore) + amount;
-  const txReference = reference || `FUND-${crypto.randomUUID().slice(0, 12)}`;
-
-  const transaction = await prisma.walletLedger.create({
-    data: {
-      wallet_id: wallet.id,
-      type: 'CREDIT',
-      category: 'DEPOSIT',
-      amount,
-      balance_before: balanceBefore,
-      balance_after: balanceAfter,
-      reference: txReference,
-      description: description || 'Wallet funding',
-      status: 'COMPLETED',
-    },
+  const { transaction, updatedWallet } = await prisma.$transaction(async (tx) => {
+    // Atomic increment — no stale-read math.
+    const updatedWallet = await tx.wallet.update({
+      where: { id: wallet.id },
+      data: { balance: { increment: amount } },
+    });
+    const balanceAfter = Number(updatedWallet.balance);
+    const transaction = await tx.walletLedger.create({
+      data: {
+        wallet_id: wallet.id,
+        type: 'CREDIT',
+        category: 'DEPOSIT',
+        amount,
+        balance_before: toAmount(balanceAfter - amount),
+        balance_after: balanceAfter,
+        reference: txReference,
+        description: description || 'Wallet funding',
+        status: 'COMPLETED',
+        metadata: { contra: 'external_funding_source' },
+      },
+    });
+    return { transaction, updatedWallet };
   });
 
-  await prisma.wallet.update({
-    where: { id: wallet.id },
-    data: { balance: balanceAfter },
-  });
-
-  // Audit log
   await prisma.auditLog.create({
     data: {
       user_id: userId,
@@ -81,10 +163,10 @@ export async function fundWallet(
     },
   });
 
-  return { wallet: { ...wallet, balance: balanceAfter }, transaction };
+  return { wallet: updatedWallet, transaction };
 }
 
-// ---- Withdraw from Wallet ----
+// ---- Withdraw from Wallet — atomic + guarded ----
 
 export async function withdrawFromWallet(
   userId: number,
@@ -92,49 +174,81 @@ export async function withdrawFromWallet(
   destination: string,
   reference?: string
 ) {
+  assertPositiveAmount(amount);
   const wallet = await ensureWallet(userId);
 
   if (wallet.is_frozen) {
     throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen, withdrawals not allowed');
   }
+  assertSufficientFunds(availableBalanceOf(Number(wallet.balance), Number(wallet.frozen_balance)), amount);
+  const txReference = reference || ledgerReferenceFor('WDR');
 
-  const availableBalance = Number(wallet.balance) - Number(wallet.frozen_balance);
-  if (amount > availableBalance) {
-    throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${availableBalance}`);
+  if (reference) {
+    const existing = await prisma.walletLedger.findUnique({ where: { reference } });
+    if (existing) {
+      if (existing.wallet_id !== wallet.id) {
+        throw createError(409, 'REFERENCE_CONFLICT', 'reference already used by another wallet transaction');
+      }
+      return { wallet: await prisma.wallet.findUnique({ where: { id: wallet.id } }), transaction: existing, idempotentReplay: true };
+    }
   }
 
-  if (amount <= 0) {
-    throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
+  const { transaction, updatedWallet } = await prisma.$transaction(async (tx) => {
+    // Guarded conditional debit: available = balance − frozen ≥ amount, enforced
+    // in the WHERE clause — a concurrent change loses the race atomically.
+    const guard = await tx.wallet.updateMany({
+      where: {
+        id: wallet.id,
+        is_frozen: false,
+        balance: { gte: toAmount(amount + Number(wallet.frozen_balance)) },
+      },
+      data: { balance: { decrement: amount } },
+    });
+    if (guard.count === 0) {
+      throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently or became insufficient — retry the request');
+    }
+    const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
+    const balanceAfter = Number(refreshed.balance);
+    const transaction = await tx.walletLedger.create({
+      data: {
+        wallet_id: wallet.id,
+        type: 'DEBIT',
+        category: 'WITHDRAWAL',
+        amount,
+        balance_before: toAmount(balanceAfter + amount),
+        balance_after: balanceAfter,
+        reference: txReference,
+        description: `Withdrawal to ${destination}`,
+        status: 'COMPLETED',
+        metadata: { destination, contra: 'external_withdrawal_destination' },
+      },
+    });
+    return { transaction, updatedWallet: refreshed };
+  });
+
+  // Deep Batch 2 (Session 6) — payout notification (rendered through the
+  // payout_processed email template by the notification worker; the in-app
+  // copy is the raw message). Best-effort, post-commit: the ledger row is the
+  // money truth; the notification is courtesy.
+  try {
+    const { notify } = await import('./notification.service.js');
+    await notify(userId, {
+      type: 'WALLET',
+      title: 'Payout processed ✅',
+      body: `Your payout of ₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })} to ${destination} has been processed.`,
+      data: { kind: 'payout', amount: `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`, destination, reference: txReference },
+      channels: ['IN_APP', 'EMAIL'],
+    });
+  } catch (err) {
+    console.error('[wallet] payout notify failed:', (err as Error).message);
   }
 
-  const balanceBefore = wallet.balance;
-  const balanceAfter = Number(balanceBefore) - amount;
-  const txReference = reference || `WDR-${crypto.randomUUID().slice(0, 12)}`;
-
-  const transaction = await prisma.walletLedger.create({
-    data: {
-      wallet_id: wallet.id,
-      type: 'DEBIT',
-      category: 'WITHDRAWAL',
-      amount,
-      balance_before: balanceBefore,
-      balance_after: balanceAfter,
-      reference: txReference,
-      description: `Withdrawal to ${destination}`,
-      status: 'COMPLETED',
-      metadata: { destination },
-    },
-  });
-
-  await prisma.wallet.update({
-    where: { id: wallet.id },
-    data: { balance: balanceAfter },
-  });
-
-  return { wallet: { ...wallet, balance: balanceAfter }, transaction };
+  return { wallet: updatedWallet, transaction };
 }
 
-// ---- Pay from Wallet (for order) ----
+// ---- Pay from Wallet (for order) — atomic + guarded ----
+// Contra leg: the platform escrow payable (EscrowLedger row created by the
+// caller within the same checkout unit), recorded in metadata.contra.
 
 export async function payFromWallet(
   customerId: number,
@@ -142,50 +256,69 @@ export async function payFromWallet(
   orderId: number,
   amount: number
 ) {
+  assertPositiveAmount(amount);
   const wallet = await ensureWallet(customerId);
 
   if (wallet.is_frozen) {
     throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
   }
+  assertSufficientFunds(availableBalanceOf(Number(wallet.balance), Number(wallet.frozen_balance)), amount);
 
-  const availableBalance = Number(wallet.balance) - Number(wallet.frozen_balance);
-  if (amount > availableBalance) {
-    throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${availableBalance}`);
-  }
-
-  // Debit customer wallet
-  const customerBalanceBefore = wallet.balance;
-  const customerBalanceAfter = Number(wallet.balance) - amount;
-
-        await prisma.$transaction(async (tx: any) => {
-    // Debit customer
-    await tx.wallet.update({
-      where: { id: wallet.id },
+  const { newBalance } = await prisma.$transaction(async (tx) => {
+    // Guarded conditional debit + escrow sub-account hold, atomically.
+    const guard = await tx.wallet.updateMany({
+      where: {
+        id: wallet.id,
+        is_frozen: false,
+        balance: { gte: toAmount(amount + Number(wallet.frozen_balance)) },
+      },
       data: {
-        balance: customerBalanceAfter,
-        pending_balance: Number(wallet.pending_balance) + amount, // In escrow
+        balance: { decrement: amount },
+        pending_balance: { increment: amount }, // In escrow
       },
     });
-
+    if (guard.count === 0) {
+      throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently or became insufficient — retry the request');
+    }
+    const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
+    const balanceAfter = Number(refreshed.balance);
     await tx.walletLedger.create({
       data: {
         wallet_id: wallet.id,
         type: 'DEBIT',
         category: 'PURCHASE',
         amount,
-        balance_before: customerBalanceBefore,
-        balance_after: customerBalanceAfter,
-        reference: `PAY-${orderId}-${Date.now()}`,
+        balance_before: toAmount(balanceAfter + amount),
+        balance_after: balanceAfter,
+        reference: `PAY-${orderId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
         description: `Payment for order #${orderId}`,
         related_user_id: vendorId,
         related_entity: 'order',
         related_entity_id: orderId,
         status: 'COMPLETED',
+        metadata: { contra: 'escrow_payable', escrow_order_id: orderId },
       },
     });
+    return { newBalance: balanceAfter };
   });
 
-  return { success: true, newBalance: customerBalanceAfter };
+  return { success: true, newBalance };
+}
+
+// ---- Reconciliation (Steps 8–9) — drift report, never auto-mutates ----
+
+export async function reconcileWallet(userId: number) {
+  const wallet = await ensureWallet(userId);
+  const entries = await prisma.walletLedger.findMany({
+    where: { wallet_id: wallet.id },
+    select: { type: true, amount: true, status: true },
+  });
+  const computed = ledgerNet(entries as never);
+  return reconciliationReport({
+    ledgerNet: computed,
+    recordedBalance: Number(wallet.balance),
+    recordedPending: Number(wallet.pending_balance),
+  });
 }
 
 // ---- Get Transaction History ----

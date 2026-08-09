@@ -1,10 +1,18 @@
 import { PrismaClient } from '@prisma/client';
+import { releaseEscrow } from '../services/escrow.service.js';
 
 const prisma = new PrismaClient();
 
 /**
- * Escrow Release Job
- * Runs periodically to auto-release escrow for delivered orders past the auto_release_at date.
+ * Escrow Lifecycle Job (Session 2, Steps 6–7 — Deep Batch 2)
+ * Runs every `intervalMs` (default 10 min):
+ *  • ESCROW RELEASE SCHEDULER — delivered/completed orders past
+ *    auto_release_at are released via the hardened, atomic
+ *    `releaseEscrow` service (single source of truth for releases).
+ *  • FAILED-DELIVERY REFUND TRIGGER — escrows past auto_release_at whose
+ *    orders were never delivered are frozen for admin refund review
+ *    (conservative: no auto-refund of gateway payments; the Session 8
+ *    refund surface executes after human review).
  */
 export async function runEscrowReleaseJob() {
   console.log('[EscrowReleaseJob] Running...');
@@ -20,74 +28,91 @@ export async function runEscrowReleaseJob() {
   });
 
   let released = 0;
-  let errors = 0;
+  let blocked = 0;
+  let refundTriggers = 0;
 
   for (const escrow of readyToRelease) {
     try {
       if (escrow.order.status === 'DELIVERED' || escrow.order.status === 'COMPLETED') {
-        const amountToRelease = Number(escrow.amount_held) - Number(escrow.amount_released);
-
-        const vendorWallet = await prisma.wallet.findUnique({
-          where: { user_id: escrow.order.vendor_id },
-        });
-
-        if (vendorWallet) {
-          const balanceBefore = vendorWallet.balance;
-          const balanceAfter = Number(balanceBefore) + amountToRelease;
-
-          await prisma.$transaction(async (tx: any) => {
-            await tx.escrowLedger.update({
-              where: { id: escrow.id },
-              data: {
-                amount_released: escrow.amount_held,
-                status: 'RELEASED',
-                release_reason: 'Auto-released after delivery confirmation period',
-                released_at: now,
-                events: {
-                  create: {
-                    event_type: 'release',
-                    amount: amountToRelease,
-                    performed_by: 0,
-                    note: 'Auto-released by escrow release job',
-                  },
-                },
+        await releaseEscrow(escrow.id, 0, 'Auto-released after delivery confirmation period');
+        // Auto-release completes the order lifecycle when still on DELIVERED
+        if (escrow.order.status === 'DELIVERED') {
+          await prisma.order.update({
+            where: { id: escrow.order_id },
+            data: {
+              status: 'COMPLETED',
+              status_history: {
+                create: { status: 'COMPLETED', changed_by: 0, note: 'Auto-completed on escrow release' },
               },
-            });
-
-            await tx.wallet.update({
-              where: { id: vendorWallet.id },
-              data: { balance: balanceAfter },
-            });
-
-            await tx.walletLedger.create({
-              data: {
-                wallet_id: vendorWallet.id,
-                type: 'CREDIT',
-                category: 'ESCROW_RELEASE',
-                amount: amountToRelease,
-                balance_before: balanceBefore,
-                balance_after: balanceAfter,
-                description: `Auto-released escrow for order #${escrow.order.order_number}`,
-                related_entity: 'order',
-                related_entity_id: escrow.order_id,
-              },
-            });
-
-            await tx.order.update({
-              where: { id: escrow.order_id },
-              data: { status: 'COMPLETED' },
-            });
-          });
-
-          released++;
+            },
+          }).catch(() => null); // order may already be COMPLETED concurrently
         }
+        released++;
+      } else {
+        // Failed-delivery refund trigger: freeze + event + audit (admin reviews)
+        const guard = await prisma.escrowLedger.updateMany({
+          where: { id: escrow.id, status: 'HELD' },
+          data: { status: 'FROZEN', frozen_by: 0, frozen_at: now },
+        });
+        if (guard.count === 0) continue; // raced by a concurrent handler
+        await prisma.escrowEvent.create({
+          data: {
+            escrow_id: escrow.id,
+            event_type: 'refund_trigger',
+            performed_by: 0,
+            note: `Failed-delivery refund trigger: order #${escrow.order.order_number} is ${escrow.order.status} past auto-release — frozen for admin refund review`,
+          },
+        });
+        await prisma.auditLog.create({
+          data: {
+            user_id: 0,
+            action_type: 'escrow_failed_delivery_trigger',
+            entity_type: 'escrow',
+            entity_id: escrow.id,
+            metadata: { orderId: escrow.order_id, orderStatus: escrow.order.status, orderNumber: escrow.order.order_number },
+          },
+        });
+        refundTriggers++;
       }
     } catch (err) {
-      console.error(`[EscrowReleaseJob] Error releasing escrow ${escrow.id}:`, err);
-      errors++;
+      // Stranded-funds visibility (was silent before Deep Batch 2)
+      blocked++;
+      console.error(`[EscrowReleaseJob] Error processing escrow ${escrow.id}:`, (err as Error).message);
+      await prisma.escrowEvent
+        .create({
+          data: {
+            escrow_id: escrow.id,
+            event_type: 'release_blocked',
+            performed_by: 0,
+            note: `Auto-release blocked: ${(err as Error).message}`,
+          },
+        })
+        .catch(() => null);
     }
   }
 
-  console.log(`[EscrowReleaseJob] Done. Released: ${released}, Errors: ${errors}`);
-  return { released, errors, checked: readyToRelease.length };
+  console.log(`[EscrowReleaseJob] Done. Released: ${released}, Refund triggers: ${refundTriggers}, Blocked: ${blocked}, Checked: ${readyToRelease.length}`);
+  return { released, refundTriggers, blocked, checked: readyToRelease.length };
+}
+
+// ---- Scheduler registration (Deep Batch 2 — the job was dead code before) ----
+
+let running = false;
+let timer: NodeJS.Timeout | null = null;
+
+export function startEscrowReleaseWorker(intervalMs = 10 * 60 * 1000): void {
+  if (timer) return; // already scheduled
+  console.log(`[EscrowReleaseJob] Scheduler started (every ${Math.round(intervalMs / 60000)} min)`);
+  timer = setInterval(async () => {
+    if (running) return; // overlap guard
+    running = true;
+    try {
+      await runEscrowReleaseJob();
+    } catch (err) {
+      console.error('[EscrowReleaseJob] Tick failed:', (err as Error).message);
+    } finally {
+      running = false;
+    }
+  }, intervalMs);
+  timer.unref();
 }

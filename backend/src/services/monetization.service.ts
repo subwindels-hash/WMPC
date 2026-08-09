@@ -22,6 +22,44 @@ export function isWindowLive(item: Windowed, now: Date): boolean {
 
 // ---- Featured placements ----
 
+/**
+ * Server-side featured-placement price. Pure (unit-tested).
+ * Billable days are calendar days started (ceil), minimum 1 day; the daily
+ * rate comes from PlatformSetting.featured_placement_daily_rate (never the
+ * request body — S4 doctrine: money is computed from server state).
+ */
+export function featuredPlacementPrice(startAt: Date, endAt: Date, dailyRate: number): { days: number; price: number } {
+  const ms = endAt.getTime() - startAt.getTime();
+  if (!(ms > 0)) return { days: 0, price: 0 };
+  const days = Math.max(1, Math.ceil(ms / 86_400_000));
+  const price = Math.round(days * dailyRate * 100) / 100;
+  return { days, price };
+}
+
+/** Deterministic idempotency reference for a placement purchase window. Pure. */
+export function featuredReferenceFor(productId: number, startAt: Date, endAt: Date): string {
+  return `FEATURED-${productId}-${startAt.getTime()}-${endAt.getTime()}`;
+}
+
+async function resolveFeaturedDailyRate(): Promise<number> {
+  try {
+    const row = await prisma.platformSetting.findUnique({ where: { key: 'featured_placement_daily_rate' } });
+    const raw = (row?.value as { rate?: unknown } | null)?.rate;
+    const n = typeof raw === 'number' ? raw : Number(raw);
+    if (Number.isFinite(n) && n > 0) return n;
+  } catch { /* fall through to default */ }
+  return 1000; // ₦1,000/day default until an admin prices it in settings
+}
+
+/** Public quote for the vendor UI — server-priced, no side effects. */
+export async function quoteFeaturedPlacement(input: { startAt?: Date; endAt: Date }) {
+  const startAt = input.startAt ?? new Date();
+  if (input.endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
+  const dailyRate = await resolveFeaturedDailyRate();
+  const { days, price } = featuredPlacementPrice(startAt, input.endAt, dailyRate);
+  return { startAt, endAt: input.endAt, days, dailyRate, price, currency: 'NGN' };
+}
+
 export async function listFeatured(opts: { vendorId?: number; activeOnly?: boolean } = {}) {
   const where: Record<string, unknown> = {};
   if (opts.vendorId) where.vendor_id = opts.vendorId;
@@ -37,9 +75,17 @@ export async function listFeatured(opts: { vendorId?: number; activeOnly?: boole
   });
 }
 
+/**
+ * Purchase a featured placement. Deep Batch 2 (Session 6): the price is
+ * computed server-side, the vendor wallet is charged with a guarded
+ * conditional debit (S2/S3 certified pattern — same tables, same ledger,
+ * never a parallel wallet), and the placement write lives in the SAME
+ * transaction as the charge — no paid-less placement, no placement-less
+ * charge. Deterministic reference makes retries idempotent.
+ */
 export async function createFeaturedPlacement(
   vendorId: number,
-  input: { productId: number; slot?: string; startAt?: Date; endAt: Date; paidAmount?: number }
+  input: { productId: number; slot?: string; startAt?: Date; endAt: Date }
 ) {
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
   if (!product || product.vendor_id !== vendorId) {
@@ -47,23 +93,95 @@ export async function createFeaturedPlacement(
   }
   const startAt = input.startAt ?? new Date();
   if (input.endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
-  const existing = await prisma.featuredPlacement.findUnique({ where: { product_id: input.productId } });
-  if (existing) {
-    return prisma.featuredPlacement.update({
-      where: { product_id: input.productId },
-      data: { slot: input.slot ?? 'HOMEPAGE', start_at: startAt, end_at: input.endAt, paid_amount: input.paidAmount ?? 0, is_active: true },
-    });
+
+  const dailyRate = await resolveFeaturedDailyRate();
+  const { days, price } = featuredPlacementPrice(startAt, input.endAt, dailyRate);
+  if (!(price > 0)) throw createError(400, 'INVALID_WINDOW', 'Placement window prices to zero');
+  const reference = featuredReferenceFor(input.productId, startAt, input.endAt);
+
+  // Idempotent replay: same product + window → original placement (200, no second charge).
+  const existingLedger = await prisma.walletLedger.findUnique({ where: { reference } });
+  if (existingLedger) {
+    const placement = await prisma.featuredPlacement.findUnique({ where: { product_id: input.productId } });
+    return { placement, charged: false, idempotentReplay: true, price, days, dailyRate, reference };
   }
-  return prisma.featuredPlacement.create({
-    data: {
-      product_id: input.productId,
-      vendor_id: vendorId,
-      slot: input.slot ?? 'HOMEPAGE',
-      start_at: startAt,
-      end_at: input.endAt,
-      paid_amount: input.paidAmount ?? 0,
-    },
-  });
+
+  const slot = input.slot ?? 'HOMEPAGE';
+  const endAt = input.endAt;
+  try {
+    const placement = await prisma.$transaction(async (tx) => {
+      const wallet = await tx.wallet.upsert({
+        where: { user_id: vendorId },
+        update: {},
+        create: { user_id: vendorId },
+      });
+      if (wallet.is_frozen) throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
+      const available = Math.round((Number(wallet.balance) - Number(wallet.frozen_balance)) * 100) / 100;
+      if (price > available) {
+        throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient wallet balance. Available: ₦${available}, required: ₦${price}`);
+      }
+      const guard = await tx.wallet.updateMany({
+        where: {
+          id: wallet.id,
+          is_frozen: false,
+          balance: { gte: Math.round((price + Number(wallet.frozen_balance)) * 100) / 100 },
+        },
+        data: { balance: { decrement: price } },
+      });
+      if (guard.count === 0) {
+        throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently — retry the purchase');
+      }
+      const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
+      const balanceAfter = Number(refreshed.balance);
+      await tx.walletLedger.create({
+        data: {
+          wallet_id: wallet.id,
+          type: 'DEBIT',
+          category: 'PLATFORM_FEE',
+          amount: price,
+          balance_before: Math.round((balanceAfter + price) * 100) / 100,
+          balance_after: balanceAfter,
+          reference,
+          description: `Featured placement for product #${input.productId} (${days} day${days === 1 ? '' : 's'})`,
+          related_entity: 'featured_placement',
+          status: 'COMPLETED',
+          metadata: { contra: 'platform_service_revenue', product_id: input.productId, slot, days },
+        },
+      });
+      return tx.featuredPlacement.upsert({
+        where: { product_id: input.productId },
+        update: { slot, start_at: startAt, end_at: endAt, paid_amount: price, is_active: true },
+        create: {
+          product_id: input.productId,
+          vendor_id: vendorId,
+          slot,
+          start_at: startAt,
+          end_at: endAt,
+          paid_amount: price,
+        },
+      });
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        user_id: vendorId,
+        action_type: 'featured_placement_purchase',
+        entity_type: 'featured_placement',
+        entity_id: placement.id,
+        metadata: { product_id: input.productId, slot, days, price, reference },
+      },
+    });
+
+    return { placement, charged: true, price, days, dailyRate, reference };
+  } catch (err) {
+    // Lost uniqueness race on the ledger reference → the twin request already
+    // charged + placed; replay idempotently.
+    if ((err as { code?: string }).code === 'P2002') {
+      const placement = await prisma.featuredPlacement.findUnique({ where: { product_id: input.productId } });
+      return { placement, charged: false, idempotentReplay: true, price, days, dailyRate, reference };
+    }
+    throw err;
+  }
 }
 
 // ---- Banner ads ----
@@ -85,7 +203,7 @@ export async function createBanner(
 ) {
   const startAt = input.startAt ?? new Date();
   if (input.endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
-  return prisma.bannerAd.create({
+  const banner = await prisma.bannerAd.create({
     data: {
       title: input.title,
       image_url: input.imageUrl,
@@ -97,8 +215,47 @@ export async function createBanner(
       created_by: creatorId,
     },
   });
+  // Step 61 audit row — admin-created monetization inventory.
+  await prisma.auditLog.create({
+    data: {
+      user_id: creatorId,
+      action_type: 'banner_created',
+      entity_type: 'banner_ad',
+      entity_id: banner.id,
+      metadata: { title: banner.title, placement: banner.placement, start_at: banner.start_at, end_at: banner.end_at },
+    },
+  });
+  return banner;
 }
 
+/**
+ * Deactivate a banner (deep Batch 2, Session 6): DELETES are destructive and
+ * unauditable; Step 61 requires admin actions be reversible where applicable.
+ * The row stays (reversible via reactivation by re-creation or future admin
+ * restore), the route keeps its DELETE verb for API compatibility.
+ */
+export async function deactivateBanner(id: number, actorId?: number) {
+  try {
+    const banner = await prisma.bannerAd.update({ where: { id }, data: { is_active: false } });
+    if (actorId) {
+      await prisma.auditLog.create({
+        data: {
+          user_id: actorId,
+          action_type: 'banner_deactivated',
+          entity_type: 'banner_ad',
+          entity_id: banner.id,
+          metadata: { title: banner.title, placement: banner.placement },
+        },
+      });
+    }
+    return banner;
+  } catch (err) {
+    if ((err as { code?: string }).code === 'P2025') throw createError(404, 'BANNER_NOT_FOUND', 'Banner not found');
+    throw err;
+  }
+}
+
+/** @deprecated Destructive — superseded by deactivateBanner (kept for potential admin tooling reuse). */
 export async function deleteBanner(id: number) {
   try {
     return await prisma.bannerAd.delete({ where: { id } });

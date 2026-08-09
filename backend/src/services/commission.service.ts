@@ -1,6 +1,5 @@
 import { PrismaClient, CommissionScope, CommissionStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -20,6 +19,19 @@ export interface CommissionResult {
 
 // ---- Rule resolution ----
 
+/** Specificity: vendor beats category beats global; within scope lowest priority number wins. Pure (unit-tested). */
+export function pickCommissionRule(
+  vendorRules: Array<{ id: number; rate: unknown; scope: string }>,
+  categoryRules: Array<{ id: number; rate: unknown; scope: string }>,
+  globalRules: Array<{ id: number; rate: unknown; scope: string }>,
+  orderAmount: number
+): CommissionResult {
+  const rule = vendorRules[0] ?? categoryRules[0] ?? globalRules[0] ?? null;
+  const rate = rule ? Number(rule.rate) : 5; // default 5% platform commission
+  const amount = Math.round(rate * orderAmount) / 100;
+  return { rate, amount, ruleId: rule?.id ?? null, scope: (rule?.scope as CommissionResult['scope']) ?? null };
+}
+
 export async function resolveCommissionRate(input: { vendorId: number; categoryId?: number | null; orderAmount: number }): Promise<CommissionResult> {
   const [globalRules, categoryRules, vendorRules] = await Promise.all([
     prisma.commissionRule.findMany({ where: { scope: 'GLOBAL', is_active: true }, orderBy: { priority: 'asc' } }),
@@ -28,18 +40,7 @@ export async function resolveCommissionRate(input: { vendorId: number; categoryI
       : [],
     prisma.commissionRule.findMany({ where: { scope: 'VENDOR', vendor_id: input.vendorId, is_active: true }, orderBy: { priority: 'asc' } }),
   ]);
-
-  // Specificity: vendor beats category beats global; within scope lowest priority number wins
-  const rule = vendorRules[0] ?? categoryRules[0] ?? globalRules[0] ?? null;
-  const rate = rule ? Number(rule.rate) : 5; // default 5% platform commission
-  const amount = Math.round(rate * input.orderAmount) / 100;
-
-  return {
-    rate,
-    amount,
-    ruleId: rule?.id ?? null,
-    scope: rule?.scope ?? null,
-  };
+  return pickCommissionRule(vendorRules as never, categoryRules as never, globalRules as never, input.orderAmount);
 }
 
 // ---- Record at checkout ----
@@ -64,40 +65,55 @@ export async function recordCommission(input: { orderId: number; vendorId: numbe
   });
 }
 
-// ---- Settlement (called when escrow releases a vendor payment) ----
+// ---- Settlement (called when escrow releases a vendor payment) — Deep Batch 2 hardened ----
+// Double-settle is structurally impossible: each record is first claimed
+// with a conditional PENDING→PAID flip inside the transaction; the loser of
+// a concurrent race gets count=0 and skips the wallet movement.
 
 export async function settleCommissionForOrder(orderId: number) {
   const records = await prisma.commissionRecord.findMany({ where: { order_id: orderId, status: 'PENDING' } });
   const settled: number[] = [];
 
   for (const record of records) {
-    await prisma.$transaction(async (tx) => {
-      const wallet = await ensureWallet(record.vendor_id);
-      await tx.wallet.update({
+    const result = await prisma.$transaction(async (tx) => {
+      // 1. Conditional claim (atomic) — concurrent settles lose here.
+      const claim = await tx.commissionRecord.updateMany({
+        where: { id: record.id, status: 'PENDING' },
+        data: { status: 'PAID', paid_at: new Date() },
+      });
+      if (claim.count === 0) return false;
+
+      // 2. Debit the vendor wallet (atomic decrement) via the TX client.
+      const wallet = await tx.wallet.upsert({
+        where: { user_id: record.vendor_id },
+        update: {},
+        create: { user_id: record.vendor_id },
+      });
+      const updated = await tx.wallet.update({
         where: { id: wallet.id },
         data: { balance: { decrement: record.commission_amount } },
       });
+      const balanceAfter = Number(updated.balance);
+
       await tx.walletLedger.create({
         data: {
           wallet_id: wallet.id,
           type: 'DEBIT',
           category: 'COMMISSION',
           amount: record.commission_amount,
-          balance_before: wallet.balance,
-          balance_after: Number(wallet.balance) - Number(record.commission_amount),
-          reference: `COMM-${record.id}-${Date.now()}`,
+          balance_before: Math.round((balanceAfter + Number(record.commission_amount)) * 100) / 100,
+          balance_after: balanceAfter,
+          reference: `COMM-${record.id}-${orderId}`,
           description: `Platform commission on order #${orderId} (${record.commission_rate}%)`,
           related_entity: 'order',
           related_entity_id: orderId,
           status: 'COMPLETED',
+          metadata: { contra: 'platform_commission_revenue' },
         },
       });
-      await tx.commissionRecord.update({
-        where: { id: record.id },
-        data: { status: 'PAID', paid_at: new Date() },
-      });
+      return true;
     });
-    settled.push(record.id);
+    if (result) settled.push(record.id);
   }
 
   return { settled };

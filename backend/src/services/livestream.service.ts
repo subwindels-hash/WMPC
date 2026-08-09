@@ -161,10 +161,21 @@ export async function getStream(streamId: number) {
 }
 
 export async function incrementViewerCount(streamId: number) {
-  return prisma.liveStream.update({
-    where: { id: streamId },
+  // Deep Batch 2 (Session 5) — count only LIVE-stream joins; missing streams
+  // 404 cleanly (unconditional update previously 500'd via P2025).
+  const updated = await prisma.liveStream.updateMany({
+    where: { id: streamId, status: 'LIVE' },
     data: { viewer_count: { increment: 1 } },
   });
+  if (updated.count === 0) {
+    const stream = await prisma.liveStream.findUnique({
+      where: { id: streamId },
+      select: { id: true, viewer_count: true },
+    });
+    if (!stream) throw createError(404, 'STREAM_NOT_FOUND', 'Live stream not found');
+    return stream; // not LIVE — presence not counted
+  }
+  return prisma.liveStream.findUniqueOrThrow({ where: { id: streamId } });
 }
 
 export async function vendorStreams(vendorId: number) {

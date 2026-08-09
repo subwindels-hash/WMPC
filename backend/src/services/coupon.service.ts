@@ -138,14 +138,86 @@ export async function validateCouponForUser(code: string, subtotal: number, user
   return { coupon, result };
 }
 
-/** Record a redemption (called after a successful discounted order). Idempotent per user+coupon. */
+// ---- Deep Batch 2 (Session 6): atomic coupon claim ----
+// The claim seam owns the truth about "who consumed this coupon". The old
+// upsert-based redeem inflator is replaced by create-first semantics with a
+// pure decision table, called INSIDE the order-creation transaction.
+
+export type CouponClaim = 'CLAIM' | 'REPLAY' | 'CONFLICT';
+
+/**
+ * Decide what to do with an existing (coupon_id, user_id) usage row when a
+ * checkout wants to claim. Pure (unit-tested).
+ * - No row → CLAIM (fresh redemption).
+ * - Row for the SAME order → REPLAY (idempotent retry; never re-increment).
+ * - Row for a different order → CONFLICT (the unique row design grants one
+ *   claimed order per user; per_user_limit controls the validation preview,
+ *   the claimed-row seam enforces the one-order claim — see SESSION_6_AUDIT).
+ */
+export function couponClaimDecision(
+  existing: { order_id: number | null } | null | undefined,
+  orderId: number | null
+): CouponClaim {
+  if (!existing) return 'CLAIM';
+  if (orderId !== null && existing.order_id === orderId) return 'REPLAY';
+  return 'CONFLICT';
+}
+
+/**
+ * Claim a coupon for a user+order INSIDE the caller's transaction.
+ * - CLAIM: insert usage row + increment used_count atomically (same tx).
+ * - REPLAY: no-op (idempotent replay of the same order).
+ * - CONFLICT: throw 409 COUPON_ALREADY_USED — rolls the caller's transaction
+ *   back so no discounted order can exist without its claim row.
+ * The unique key remains the final arbiter under concurrency; a P2002 must
+ * be mapped by the caller to this same 409 (tx aborts, order rolls back).
+ */
+export async function claimCouponUsage(
+  tx: {
+    couponUsage: {
+      findUnique: (args: unknown) => Promise<{ order_id: number | null } | null>;
+      create: (args: unknown) => Promise<unknown>;
+    };
+    coupon: { update: (args: unknown) => Promise<unknown> };
+  },
+  couponId: number,
+  userId: number,
+  orderId: number,
+  amount: number
+) {
+  const existing = await tx.couponUsage.findUnique({
+    where: { coupon_id_user_id: { coupon_id: couponId, user_id: userId } },
+  });
+  const decision = couponClaimDecision(existing, orderId);
+  if (decision === 'REPLAY') return { decision };
+  if (decision === 'CONFLICT') {
+    throw createError(409, 'COUPON_ALREADY_USED', 'You have already claimed this coupon on another order');
+  }
+  await tx.couponUsage.create({
+    data: { coupon_id: couponId, user_id: userId, order_id: orderId, amount },
+  });
+  await tx.coupon.update({ where: { id: couponId }, data: { used_count: { increment: 1 } } });
+  return { decision };
+}
+
+/**
+ * Legacy shim — kept for any out-of-band caller, now with non-inflating
+ * semantics: fresh claim increments once; replay is a no-op; conflict 409s.
+ */
 export async function redeemCoupon(couponId: number, userId: number, orderId: number | null, amount: number) {
-  await prisma.$transaction([
-    prisma.couponUsage.upsert({
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.couponUsage.findUnique({
       where: { coupon_id_user_id: { coupon_id: couponId, user_id: userId } },
-      update: { order_id: orderId },
-      create: { coupon_id: couponId, user_id: userId, order_id: orderId, amount },
-    }),
-    prisma.coupon.update({ where: { id: couponId }, data: { used_count: { increment: 1 } } }),
-  ]);
+    });
+    const decision = couponClaimDecision(existing, orderId);
+    if (decision === 'REPLAY') return { decision };
+    if (decision === 'CONFLICT') {
+      throw createError(409, 'COUPON_ALREADY_USED', 'You have already claimed this coupon on another order');
+    }
+    await tx.couponUsage.create({
+      data: { coupon_id: couponId, user_id: userId, order_id: orderId, amount },
+    });
+    await tx.coupon.update({ where: { id: couponId }, data: { used_count: { increment: 1 } } });
+    return { decision };
+  });
 }

@@ -1,12 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { formatNaira } from '@/lib/constants';
+import { setActiveStream } from '@/store/session3Slices';
+import StreamChatPanel from '@/components/live/StreamChatPanel';
+import api from '@/lib/api';
 import Link from 'next/link';
 
 export default function LiveStreamPlayer() {
+  const dispatch = useDispatch();
   const { active: stream } = useSelector((state: RootState) => state.live);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -15,6 +19,35 @@ export default function LiveStreamPlayer() {
       videoRef.current.load();
     }
   }, [stream?.id, stream?.stream_url]);
+
+  // Deep Batch 2 (Session 5) — dynamic viewer count: count THIS join once
+  // (per browser session), then refresh the stream (count/status) every 30s.
+  useEffect(() => {
+    if (!stream?.id) return;
+    try {
+      const flag = `wmpc:streamViewed:${stream.id}`;
+      if (!sessionStorage.getItem(flag)) {
+        sessionStorage.setItem(flag, '1');
+        api.post(`/livestreams/${stream.id}/view`).catch(() => undefined);
+      }
+    } catch {
+      api.post(`/livestreams/${stream.id}/view`).catch(() => undefined);
+    }
+  }, [stream?.id]);
+
+  useEffect(() => {
+    if (!stream?.id || stream.status !== 'LIVE') return;
+    const poll = setInterval(() => {
+      api
+        .get(`/livestreams/${stream.id}`)
+        .then((res) => {
+          const fresh = res.data?.data;
+          if (fresh) dispatch(setActiveStream(fresh));
+        })
+        .catch(() => undefined);
+    }, 30_000);
+    return () => clearInterval(poll);
+  }, [dispatch, stream?.id, stream?.status]);
 
   if (!stream) return null;
 
@@ -41,6 +74,9 @@ export default function LiveStreamPlayer() {
         <h1 className="text-xl font-bold text-gray-900">{stream.title}</h1>
         <p className="text-sm text-gray-500">{stream.vendor?.vendor_profile?.business_name} · {stream.viewer_count} watching</p>
         {stream.description && <p className="mt-2 text-gray-700 text-sm">{stream.description}</p>}
+
+        {/* Live chat (Step 43) — public room linked to this stream */}
+        {isLive && <StreamChatPanel streamId={stream.id} />}
 
         {/* Buy during live stream */}
         {(stream.products ?? []).length > 0 && (

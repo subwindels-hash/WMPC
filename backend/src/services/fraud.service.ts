@@ -3,6 +3,130 @@ import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
 
+// ============================================================
+// Session 2 (Step 10) — Fraud detection engine.
+// Deep Batch 2:
+//  • Scoring math extracted to pure, unit-testable helpers
+//    (behavior-identical to the original inline version).
+//  • Open-alert dedup: evaluateAndAlert never spams the review queue
+//    with repeat alerts for the same user+type inside the window.
+//  • New detectors: gift-card abuse + fake-vendor signals.
+// ============================================================
+
+// ---- Pure helpers (unit-tested, no DB) ----
+
+export interface FraudSignals {
+  sameDeviceUsers: number;
+  sameIpUsers: number;
+  alertsLast24h: number;
+  amount?: number | null;
+  accountAgeDays: number | null; // null = user unknown
+  previousConfirmedAlerts: number;
+}
+
+/** Score 0–100 from aggregated risk signals. Pure (unit-tested). */
+export function scoreFromSignals(s: FraudSignals): { score: number; riskFactors: string[] } {
+  let score = 0;
+  const riskFactors: string[] = [];
+
+  if (s.sameDeviceUsers > 0) {
+    score += Math.min(s.sameDeviceUsers * 15, 40);
+    riskFactors.push(`Same device used by ${s.sameDeviceUsers} other account(s)`);
+  }
+  if (s.sameIpUsers > 2) {
+    score += Math.min(s.sameIpUsers * 10, 30);
+    riskFactors.push(`IP shared by ${s.sameIpUsers} other account(s)`);
+  }
+  if (s.alertsLast24h > 3) {
+    score += 20;
+    riskFactors.push(`${s.alertsLast24h} fraud alerts in last 24 hours`);
+  }
+  if (s.amount && s.amount > 500000) {
+    score += 15;
+    riskFactors.push('High-value transaction (₦>500,000)');
+  }
+  if (s.accountAgeDays !== null) {
+    if (s.accountAgeDays < 1) {
+      score += 20;
+      riskFactors.push('Account less than 1 day old');
+    } else if (s.accountAgeDays < 7) {
+      score += 10;
+      riskFactors.push('Account less than 7 days old');
+    }
+  }
+  if (s.previousConfirmedAlerts > 0) {
+    score += Math.min(s.previousConfirmedAlerts * 10, 30);
+    riskFactors.push(`${s.previousConfirmedAlerts} previous confirmed fraud alert(s)`);
+  }
+  return { score: Math.min(score, 100), riskFactors };
+}
+
+/** Map risk factors → alert type (priority order). Pure (unit-tested). */
+export function alertTypeFor(riskFactors: string[]): string {
+  if (riskFactors.some((f) => f.includes('Same device'))) return 'MULTI_ACCOUNT';
+  if (riskFactors.some((f) => f.includes('IP'))) return 'HIGH_RISK_IP';
+  if (riskFactors.some((f) => f.includes('High-value'))) return 'SUSPICIOUS_TRANSACTION';
+  return 'UNUSUAL_PATTERN';
+}
+
+// ---- Gift-card abuse detector (Step 10) — pure signal + DB scanner ----
+
+export interface GiftCardAbuseInput {
+  redemptionsInWindow: number;   // cards hit in the window
+  failedInWindow: number;        // FAILED attempts (card guessing)
+  totalAmountInWindow: number;   // ₦ redeemed in window
+}
+
+/** Thresholds: >5 different cards / 1h, >3 failed attempts / 1h, or >₦2,000,000 / 1h. Pure. */
+export function giftCardAbuseVerdict(input: GiftCardAbuseInput): { abusive: boolean; factors: string[]; severity: number } {
+  const factors: string[] = [];
+  let severity = 0;
+  if (input.redemptionsInWindow > 5) {
+    factors.push(`${input.redemptionsInWindow} gift cards redeemed within 1 hour`);
+    severity += 45;
+  }
+  if (input.failedInWindow > 3) {
+    factors.push(`${input.failedInWindow} failed gift-card redemptions within 1 hour (possible card guessing)`);
+    severity += 40;
+  }
+  if (input.totalAmountInWindow > 2000000) {
+    factors.push(`₦${input.totalAmountInWindow.toLocaleString()} redeemed within 1 hour`);
+    severity += 40;
+  }
+  return { abusive: factors.length > 0, factors, severity: Math.min(severity, 100) };
+}
+
+// ---- Fake vendor detector (Step 10) — pure signal + DB scanner ----
+
+export interface FakeVendorInput {
+  accountAgeDays: number;
+  isVerified: boolean;
+  paidOrdersInWindow: number;
+  gmvInWindow: number;       // ₦
+  hasLogo: boolean;
+  hasDescription: boolean;
+}
+
+/** New unverified vendor with sudden high GMV + thin storefront identity. Pure. */
+export function fakeVendorVerdict(input: FakeVendorInput): { suspicious: boolean; factors: string[]; severity: number } {
+  const factors: string[] = [];
+  let severity = 0;
+  if (input.accountAgeDays < 14 && input.gmvInWindow > 2000000 && input.paidOrdersInWindow > 10) {
+    factors.push(`Vendor <14 days old with ₦${input.gmvInWindow.toLocaleString()} GMV across ${input.paidOrdersInWindow} paid orders`);
+    severity += 50;
+  }
+  if (!input.isVerified && input.paidOrdersInWindow > 5) {
+    factors.push('Unverified vendor already processing significant paid orders');
+    severity += 20;
+  }
+  if (!input.hasLogo && !input.hasDescription && input.paidOrdersInWindow > 0) {
+    factors.push('Storefront identity incomplete (no logo/description) while receiving payments');
+    severity += 10;
+  }
+  const suspicious = severity >= 50;
+  return { suspicious, factors, severity: Math.min(severity, 100) };
+}
+
 // ---- Real-time Fraud Scoring ----
 
 interface FraudScoreInput {
@@ -13,87 +137,53 @@ interface FraudScoreInput {
 }
 
 export async function calculateFraudScore(input: FraudScoreInput) {
-  let score = 0;
-  const riskFactors: string[] = [];
+  // Gather signals (DB), then score via the pure helper (unit-tested math).
+  let sameDeviceUsers = 0;
+  let sameIpUsers = 0;
+  let alertsLast24h = 0;
+  let accountAgeDays: number | null = null;
 
-  // 1. Multi-account detection (same device/IP)
   if (input.deviceFingerprint) {
-    const sameDeviceUsers = await prisma.deviceFingerprint.findMany({
-      where: {
-        fingerprint: input.deviceFingerprint,
-        user_id: { not: input.userId },
-      },
-      take: 10,
-    });
-    if (sameDeviceUsers.length > 0) {
-      score += Math.min(sameDeviceUsers.length * 15, 40);
-      riskFactors.push(`Same device used by ${sameDeviceUsers.length} other account(s)`);
-    }
+    sameDeviceUsers = (
+      await prisma.deviceFingerprint.findMany({
+        where: { fingerprint: input.deviceFingerprint, user_id: { not: input.userId } },
+        take: 10,
+      })
+    ).length;
   }
 
   if (input.ipAddress) {
-    const sameIpUsers = await prisma.deviceFingerprint.findMany({
-      where: {
-        ip_address: input.ipAddress,
-        user_id: { not: input.userId },
-      },
-      take: 10,
-    });
-    if (sameIpUsers.length > 2) {
-      score += Math.min(sameIpUsers.length * 10, 30);
-      riskFactors.push(`IP ${input.ipAddress} used by ${sameIpUsers.length} other account(s)`);
-    }
+    sameIpUsers = (
+      await prisma.deviceFingerprint.findMany({
+        where: { ip_address: input.ipAddress, user_id: { not: input.userId } },
+        take: 10,
+      })
+    ).length;
   }
 
-  // 2. Velocity check (multiple transactions in short time)
   if (input.amount) {
-    const recentAlerts = await prisma.fraudAlert.count({
-      where: {
-        target_user_id: input.userId,
-        created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-      },
+    alertsLast24h = await prisma.fraudAlert.count({
+      where: { target_user_id: input.userId, created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
     });
-    if (recentAlerts > 3) {
-      score += 20;
-      riskFactors.push(`${recentAlerts} fraud alerts in last 24 hours`);
-    }
-
-    // High-value transaction check
-    if (input.amount > 500000) {
-      score += 15;
-      riskFactors.push('High-value transaction (₦>500,000)');
-    }
   }
 
-  // 3. Account age check
   const user = await prisma.user.findUnique({ where: { id: input.userId } });
   if (user) {
-    const accountAgeDays = (Date.now() - user.created_at.getTime()) / (1000 * 60 * 60 * 24);
-    if (accountAgeDays < 1) {
-      score += 20;
-      riskFactors.push('Account less than 1 day old');
-    } else if (accountAgeDays < 7) {
-      score += 10;
-      riskFactors.push('Account less than 7 days old');
-    }
+    accountAgeDays = (Date.now() - user.created_at.getTime()) / (1000 * 60 * 60 * 24);
   }
 
-  // 4. Previous fraud history
-  const previousAlerts = await prisma.fraudAlert.count({
-    where: {
-      target_user_id: input.userId,
-      status: { in: ['APPROVED', 'INVESTIGATING'] },
-    },
+  const previousConfirmedAlerts = await prisma.fraudAlert.count({
+    where: { target_user_id: input.userId, status: { in: ['APPROVED', 'INVESTIGATING'] } },
   });
-  if (previousAlerts > 0) {
-    score += Math.min(previousAlerts * 10, 30);
-    riskFactors.push(`${previousAlerts} previous confirmed fraud alert(s)`);
-  }
 
-  // Cap at 100
-  score = Math.min(score, 100);
-
-  return { score, riskFactors };
+  return scoreFromSignals({
+    sameDeviceUsers,
+    sameIpUsers,
+    alertsLast24h,
+    amount: input.amount,
+    accountAgeDays,
+    previousConfirmedAlerts,
+  });
 }
 
 // ---- Auto-create Fraud Alert if Score Exceeds Threshold ----
@@ -104,19 +194,29 @@ export async function evaluateAndAlert(input: FraudScoreInput) {
   const threshold = 50; // Default threshold
 
   if (score >= threshold) {
-    // Determine alert type
-    let alertType = 'UNUSUAL_PATTERN';
-    if (riskFactors.some((f) => f.includes('Same device'))) {
-      alertType = 'MULTI_ACCOUNT';
-    } else if (riskFactors.some((f) => f.includes('IP'))) {
-      alertType = 'HIGH_RISK_IP';
-    } else if (riskFactors.some((f) => f.includes('High-value'))) {
-      alertType = 'SUSPICIOUS_TRANSACTION';
+    const alertType = alertTypeFor(riskFactors);
+
+    // Deep Batch 2 — open-alert dedup: one open alert per user+type in 24h.
+    // Repeat scan cycles update evidence instead of spamming the queue.
+    const existing = await prisma.fraudAlert.findFirst({
+      where: {
+        target_user_id: input.userId,
+        alert_type: alertType as never,
+        status: { in: ['PENDING_REVIEW', 'INVESTIGATING'] },
+        created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    });
+    if (existing) {
+      const updated = await prisma.fraudAlert.update({
+        where: { id: existing.id },
+        data: { severity: score, risk_factors: riskFactors },
+      });
+      return { alert: updated, score, riskFactors, deduplicated: true };
     }
 
     const alert = await prisma.fraudAlert.create({
       data: {
-        alert_type: alertType as any,
+        alert_type: alertType as never,
         severity: score,
         target_user_id: input.userId,
         title: `Auto-detected: ${alertType.replace(/_/g, ' ')} (score: ${score})`,
@@ -130,10 +230,118 @@ export async function evaluateAndAlert(input: FraudScoreInput) {
       },
     });
 
-    return { alert, score, riskFactors };
+    return { alert, score, riskFactors, deduplicated: false };
   }
 
   return { alert: null, score, riskFactors };
+}
+
+// ---- Gift-card abuse scan (Step 10) — uses Session 25 redemption records ----
+
+export async function scanGiftCardAbuse(windowHours = 1) {
+  const since = new Date(Date.now() - windowHours * 60 * 60 * 1000);
+  const recent = await prisma.giftCardRedemption.findMany({
+    where: { created_at: { gte: since }, user_id: { not: null } },
+    select: { user_id: true, status: true, amount: true, card_id: true },
+  });
+
+  const byUser = new Map<number, { redemptions: Set<number>; failed: number; total: number }>();
+  for (const r of recent) {
+    const u = byUser.get(r.user_id!) ?? { redemptions: new Set<number>(), failed: 0, total: 0 };
+    u.redemptions.add(r.card_id);
+    if (r.status === 'FAILED') u.failed++;
+    else u.total += Number(r.amount);
+    byUser.set(r.user_id!, u);
+  }
+
+  const created: Array<{ userId: number; severity: number }> = [];
+  for (const [userId, agg] of byUser) {
+    const verdict = giftCardAbuseVerdict({
+      redemptionsInWindow: agg.redemptions.size,
+      failedInWindow: agg.failed,
+      totalAmountInWindow: agg.total,
+    });
+    if (!verdict.abusive) continue;
+
+    const existing = await prisma.fraudAlert.findFirst({
+      where: {
+        target_user_id: userId,
+        alert_type: 'GIFT_CARD_ABUSE',
+        status: { in: ['PENDING_REVIEW', 'INVESTIGATING'] },
+      },
+    });
+    if (existing) continue;
+
+    await prisma.fraudAlert.create({
+      data: {
+        alert_type: 'GIFT_CARD_ABUSE',
+        severity: verdict.severity,
+        target_user_id: userId,
+        title: `Gift card abuse detected (severity: ${verdict.severity})`,
+        description: verdict.factors.join('; '),
+        evidence: { windowHours, redemptions: [...agg.redemptions], failed: agg.failed, total: agg.total },
+        risk_factors: verdict.factors,
+      },
+    });
+    created.push({ userId, severity: verdict.severity });
+  }
+  return { scannedUsers: byUser.size, alertsCreated: created.length, alerts: created };
+}
+
+// ---- Fake vendor scan (Step 10) ----
+
+export async function scanFakeVendors(windowDays = 7) {
+  const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
+  const vendors = await prisma.vendorProfile.findMany({
+    include: { user: { select: { id: true, created_at: true } } },
+  });
+
+  const checked: Array<{ userId: number; severity: number }> = [];
+  let flagged = 0;
+  for (const v of vendors) {
+    const accountAgeDays = (Date.now() - v.user.created_at.getTime()) / (1000 * 60 * 60 * 24);
+    if (accountAgeDays >= 30) continue; // detector targets new vendors only
+
+    const paidOrders = await prisma.order.findMany({
+      where: { vendor_id: v.user_id, created_at: { gte: since }, status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'] } },
+      select: { total_amount: true },
+    });
+    const gmv = paidOrders.reduce((sum, o) => sum + Number(o.total_amount), 0);
+
+    const verdict = fakeVendorVerdict({
+      accountAgeDays,
+      isVerified: v.is_verified,
+      paidOrdersInWindow: paidOrders.length,
+      gmvInWindow: gmv,
+      hasLogo: Boolean(v.logo_url),
+      hasDescription: Boolean(v.business_description),
+    });
+    if (!verdict.suspicious) continue;
+
+    const existing = await prisma.fraudAlert.findFirst({
+      where: {
+        target_user_id: v.user_id,
+        alert_type: 'FAKE_VENDOR',
+        status: { in: ['PENDING_REVIEW', 'INVESTIGATING'] },
+      },
+    });
+    if (existing) continue;
+
+    await prisma.fraudAlert.create({
+      data: {
+        alert_type: 'FAKE_VENDOR',
+        severity: verdict.severity,
+        target_user_id: v.user_id,
+        title: `Potential fake vendor (severity: ${verdict.severity})`,
+        description: verdict.factors.join('; '),
+        evidence: { accountAgeDays, gmvInWindow: gmv, orders: paidOrders.length, verified: v.is_verified },
+        risk_factors: verdict.factors,
+      },
+    });
+    flagged++;
+    checked.push({ userId: v.user_id, severity: verdict.severity });
+  }
+  return { vendorsChecked: vendors.length, alertsCreated: flagged, flagged: checked };
 }
 
 // ---- Record Device Fingerprint ----

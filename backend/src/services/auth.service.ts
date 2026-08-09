@@ -9,6 +9,9 @@ import {
 } from '../utils/token.js';
 import { hashPassword, verifyPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
+import { sendEmail } from '../utils/email.js';
+import { renderNamedTemplate } from './emailTemplate.service.js';
+import { env } from '../config/env.js';
 
 const prisma = new PrismaClient();
 
@@ -403,10 +406,31 @@ export async function requestPasswordReset(email: string): Promise<string> {
     },
   });
 
-  // TODO: Send email with reset link (Session 3 adds email service)
-  // For now, return the token in dev only
-  if (process.env.NODE_ENV === 'development') {
-    console.log(`📧 Password reset token for ${email}: ${rawToken}`);
+  // Session 1 Deep Batch 2 — only one live reset token per account:
+  // requesting a new link revokes all previously-issued unused tokens.
+  await prisma.passwordResetToken.updateMany({
+    where: { user_id: user.id, is_used: false, token_hash: { not: tokenHash } },
+    data: { is_used: true },
+  });
+
+  // Session 1 Deep Batch 2 — complete Step 1.4's "emailed token" half using
+  // the existing Session 3/6 email capability (sendEmail + seeded
+  // password_reset template). Email failure never breaks the flow: the token
+  // stays valid and falls back to the dev console.
+  const resetLink = `${env.FRONTEND_URL}/reset-password?token=${rawToken}`;
+  try {
+    const rendered = await renderNamedTemplate('password_reset', {
+      first_name: user.first_name,
+      reset_link: resetLink,
+    });
+    await sendEmail({
+      to: user.email,
+      subject: rendered.subject,
+      text: rendered.body,
+    });
+    console.log(`📧 Password reset email sent to ${user.email}`);
+  } catch (err) {
+    console.warn(`📧 Password reset email failed for ${user.email} (${err instanceof Error ? err.message : err}) — token remains valid`, process.env.NODE_ENV === 'development' ? `link: ${resetLink}` : '');
   }
 
   return 'If an account with that email exists, a reset link has been sent';

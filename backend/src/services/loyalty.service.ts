@@ -33,11 +33,13 @@ export function tierForLifetime(lifetimePoints: number): string {
 }
 
 async function ensureAccount(userId: number) {
-  let account = await prisma.loyaltyAccount.findUnique({ where: { user_id: userId } });
-  if (!account) {
-    account = await prisma.loyaltyAccount.create({ data: { user_id: userId } });
-  }
-  return account;
+  // Deep Batch 2 (Session 6): upsert — two first-time writers can no longer
+  // race-create (the old find-then-create threw P2002 on the loser).
+  return prisma.loyaltyAccount.upsert({
+    where: { user_id: userId },
+    update: {},
+    create: { user_id: userId },
+  });
 }
 
 export async function getAccount(userId: number) {
@@ -50,30 +52,54 @@ export async function getAccount(userId: number) {
   return account;
 }
 
-/** Accrue points for a paid order. Idempotent: skips if a PURCHASE tx for the order already exists. */
+function isUniqueViolation(err: unknown): boolean {
+  return (err as { code?: string }).code === 'P2002';
+}
+
+/**
+ * Accrue points for a paid order. Deep Batch 2 (Session 6): the idempotency
+ * contract is enforced by the DB, not a racy read — loyalty_idem_key makes
+ * the second concurrent credit roll back and replay as "already accrued".
+ * Called from wallet checkout AND the gateway settle chain (winner-only via
+ * the conditional PENDING→PAID transition), so each paid order accrues once.
+ */
 export async function accrueForOrder(userId: number, orderId: number, amount: number) {
   const existing = await prisma.loyaltyTransaction.findFirst({ where: { user_id: userId, order_id: orderId, reason: 'PURCHASE' } });
-  if (existing) return existing; // idempotent
+  if (existing) return existing; // fast-path replay
 
   const points = pointsForSpend(amount);
   if (points <= 0) return null;
 
-  const account = await ensureAccount(userId);
-  const newBalance = account.points_balance + points;
-  const newLifetime = account.lifetime_points + points;
-  const newTier = tierForLifetime(newLifetime);
-
-  await prisma.$transaction([
-    prisma.loyaltyAccount.update({
-      where: { user_id: userId },
-      data: { points_balance: newBalance, lifetime_points: newLifetime, tier: newTier },
-    }),
-    prisma.loyaltyTransaction.create({
-      data: { user_id: userId, points, reason: 'PURCHASE', order_id: orderId, balance_after: newBalance },
-    }),
-  ]);
-
-  return { points, balanceAfter: newBalance, tier: newTier };
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.loyaltyAccount.upsert({
+        where: { user_id: userId },
+        update: {},
+        create: { user_id: userId },
+      });
+      // Atomic increment — no stale-read math; tier chains from post-state.
+      const updated = await tx.loyaltyAccount.update({
+        where: { user_id: userId },
+        data: { points_balance: { increment: points }, lifetime_points: { increment: points } },
+      });
+      const newBalance = updated.points_balance;
+      const newLifetime = updated.lifetime_points;
+      const newTier = tierForLifetime(newLifetime);
+      if (newTier !== updated.tier) {
+        await tx.loyaltyAccount.update({ where: { user_id: userId }, data: { tier: newTier } });
+      }
+      await tx.loyaltyTransaction.create({
+        data: { user_id: userId, points, reason: 'PURCHASE', order_id: orderId, balance_after: newBalance },
+      });
+      return { points, balanceAfter: newBalance, tier: newTier };
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      // Exactly-once: a concurrent accrual for this order already landed.
+      return prisma.loyaltyTransaction.findFirst({ where: { user_id: userId, order_id: orderId, reason: 'PURCHASE' } });
+    }
+    throw err;
+  }
 }
 
 export async function listTransactions(userId: number, limit = 20) {
@@ -84,15 +110,29 @@ export async function listTransactions(userId: number, limit = 20) {
   });
 }
 
-/** Redeem points (debit). Throws if insufficient balance. */
+/**
+ * Redeem points (debit). Deep Batch 2 (Session 6): S2-pattern guarded
+ * conditional debit — the balance invariant lives in the WHERE clause, so
+ * two concurrent redeems cannot both pass (no more double-spend). A lost
+ * race is a documented 409 retry signal.
+ */
 export async function redeem(userId: number, points: number, reason = 'REDEMPTION') {
   const account = await ensureAccount(userId);
   if (points <= 0) throw createError(400, 'INVALID_POINTS', 'Points must be positive');
   if (account.points_balance < points) throw createError(400, 'INSUFFICIENT_POINTS', 'Not enough loyalty points');
-  const newBalance = account.points_balance - points;
-  await prisma.$transaction([
-    prisma.loyaltyAccount.update({ where: { user_id: userId }, data: { points_balance: newBalance } }),
-    prisma.loyaltyTransaction.create({ data: { user_id: userId, points: -points, reason, balance_after: newBalance } }),
-  ]);
-  return { balanceAfter: newBalance };
+
+  return prisma.$transaction(async (tx) => {
+    const guard = await tx.loyaltyAccount.updateMany({
+      where: { user_id: userId, points_balance: { gte: points } },
+      data: { points_balance: { decrement: points } },
+    });
+    if (guard.count === 0) {
+      throw createError(409, 'LOYALTY_BALANCE_RACE', 'Loyalty balance changed concurrently — retry the redemption');
+    }
+    const refreshed = await tx.loyaltyAccount.findUniqueOrThrow({ where: { user_id: userId } });
+    await tx.loyaltyTransaction.create({
+      data: { user_id: userId, points: -points, reason, balance_after: refreshed.points_balance },
+    });
+    return { balanceAfter: refreshed.points_balance };
+  });
 }

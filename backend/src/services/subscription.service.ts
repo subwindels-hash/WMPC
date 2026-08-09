@@ -22,6 +22,12 @@ export function cycleMonths(cycle: BillingCycle): number {
   }
 }
 
+/** Deterministic renewal reference — one per subscription+period, so job
+ * retries/replays are idempotent (Deep Batch 2). Pure (unit-tested). */
+export function renewalReferenceFor(subscriptionId: number, periodStart: Date): string {
+  return `SUB-${subscriptionId}-${periodStart.toISOString().slice(0, 10)}`;
+}
+
 // ---- Plans ----
 
 export async function listPlans(includeInactive = false) {
@@ -148,33 +154,51 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
 }
 
 // Wallet debit with double-entry ledger (category: SUBSCRIPTION_RENEWAL)
+// Deep Batch 2: tx-client only, guarded conditional debit (concurrent
+// charges lose at the WHERE clause), chain from post-state, deterministic
+// caller-supplied references (renewal job retries are idempotent).
 async function chargeFromWallet(
   tx: any,
   userId: number,
   subscriptionId: number,
   amount: number,
-  description: string
+  description: string,
+  reference?: string
 ): Promise<void> {
-  const wallet = await ensureWallet(userId);
+  const wallet = await tx.wallet.upsert({
+    where: { user_id: userId },
+    update: {},
+    create: { user_id: userId },
+  });
   if (wallet.is_frozen) throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
   const available = Number(wallet.balance) - Number(wallet.frozen_balance);
   if (amount > available) {
     throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient wallet balance. Available: ₦${available}`);
   }
 
-  await tx.wallet.update({
-    where: { id: wallet.id },
+  const guard = await tx.wallet.updateMany({
+    where: {
+      id: wallet.id,
+      is_frozen: false,
+      balance: { gte: Math.round((amount + Number(wallet.frozen_balance)) * 100) / 100 },
+    },
     data: { balance: { decrement: amount } },
   });
+  if (guard.count === 0) {
+    throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently — renewal will be retried by the scheduler');
+  }
+
+  const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
+  const balanceAfter = Number(refreshed.balance);
   await tx.walletLedger.create({
     data: {
       wallet_id: wallet.id,
       type: 'DEBIT',
       category: 'SUBSCRIPTION_RENEWAL',
       amount,
-      balance_before: wallet.balance,
-      balance_after: Number(wallet.balance) - amount,
-      reference: `SUB-${subscriptionId}-${Date.now()}`,
+      balance_before: Math.round((balanceAfter + amount) * 100) / 100,
+      balance_after: balanceAfter,
+      reference: reference ?? `SUB-${subscriptionId}-${Date.now()}`,
       description,
       related_entity: 'subscription',
       related_entity_id: subscriptionId,
@@ -409,8 +433,21 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
   nextPeriodEnd.setMonth(nextPeriodEnd.getMonth() + cycleMonths(sub.plan.billing_cycle));
 
   try {
+    const renewalRef = renewalReferenceFor(sub.id, nextPeriodStart);
     await prisma.$transaction(async (tx) => {
-      await tx.subscriptionInvoice.create({
+      // Deep Batch 2 — conditional period claim: a duplicate/retried renewal
+      // (e.g. from a re-added job) loses this guard before any invoice or
+      // wallet movement is created.
+      const claim = await tx.userSubscription.updateMany({
+        where: { id: sub.id, status: 'ACTIVE', current_period_end: sub.current_period_end },
+        data: {
+          current_period_start: nextPeriodStart,
+          current_period_end: nextPeriodEnd,
+          next_billing_date: nextPeriodEnd,
+        },
+      });
+      if (claim.count === 0) throw createError(409, 'RENEWAL_ALREADY_PROCESSED', 'Renewal already processed for this period');
+      const invoice = await tx.subscriptionInvoice.create({
         data: {
           user_subscription_id: sub.id,
           amount: sub.plan.price,
@@ -419,21 +456,13 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
           period_end: nextPeriodEnd,
         },
       });
-      await chargeFromWallet(tx, sub.user_id, sub.id, Number(sub.plan.price), `Renewal: ${sub.plan.name}`);
-      await tx.subscriptionInvoice.updateMany({
-        where: { user_subscription_id: sub.id, status: 'PENDING' },
+      await chargeFromWallet(tx, sub.user_id, sub.id, Number(sub.plan.price), `Renewal: ${sub.plan.name}`, renewalRef);
+      await tx.subscriptionInvoice.update({
+        where: { id: invoice.id },
         data: {
           status: 'PAID',
           paid_at: now,
-          payment_reference: `SUB-RENEW-${sub.id}-${Date.now()}`,
-        },
-      });
-      await tx.userSubscription.update({
-        where: { id: sub.id },
-        data: {
-          current_period_start: nextPeriodStart,
-          current_period_end: nextPeriodEnd,
-          next_billing_date: nextPeriodEnd,
+          payment_reference: renewalRef,
         },
       });
     });
@@ -446,6 +475,9 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
     });
     return { renewed: true };
   } catch (error: any) {
+    if (error?.code === 'RENEWAL_ALREADY_PROCESSED') {
+      return { renewed: false, reason: 'already_processed' };
+    }
     // Mark PAST_DUE — the job reschedules with backoff; after grace period it cancels.
     await prisma.userSubscription.update({
       where: { id: sub.id },

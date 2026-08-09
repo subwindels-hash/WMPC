@@ -8,6 +8,7 @@ import { blockonomicsGateway } from './gateways/blockonomics.gateway.js';
 import { GatewayAdapter, VerifyResult } from './gateways/types.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
+import { holdInEscrow } from './escrow.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
 const prisma = new PrismaClient();
@@ -32,6 +33,18 @@ export function listConfiguredGateways(): GatewayName[] {
 
 export function newReference(prefix = 'WMPC'): string {
   return `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+/** Normalize a gateway verify result into our transaction status. Pure (unit-tested). */
+export function normalizeGatewayStatus(status: string): 'SUCCESS' | 'PENDING' | 'FAILED' {
+  if (status === 'SUCCESS') return 'SUCCESS';
+  if (status === 'PENDING') return 'PENDING';
+  return 'FAILED';
+}
+
+/** Order-less successful payment transactions are wallet top-ups (Step 17 × Steps 8–9). Pure (unit-tested). */
+export function isWalletTopUp(tx: { order_id: number | null }): boolean {
+  return tx.order_id === null || tx.order_id === undefined;
 }
 
 // ---- Initialize ----
@@ -108,18 +121,23 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
   if (!result) return { handled: false }; // non-payment event
 
   if (result.status === 'SUCCESS' && result.reference) {
-    await settleSuccessfulPayment(0, gateway, result.reference, true);
+    await settleSuccessfulPayment(0, gateway, result.reference);
     return { handled: true };
   }
   return { handled: false };
 }
 
-// ---- Settlement ----
-// On confirmed payment: mark the PaymentTransaction SUCCESS and update the
-// linked order to PAID. Escrow hold is created by the order flow (Session 2)
-// via the same reference — the escrow release job picks it up from there.
+// ---- Settlement (Deep Batch 2 hardened) ----
+// On confirmed payment: mark the PaymentTransaction SUCCESS and flip the
+// linked order PENDING→PAID CONDITIONALLY (verify + webhook races produce
+// exactly one history row / one notification). Deep Batch 2 closes the
+// chain right here:
+//  • orders: the Session 2 escrow hold is created for gateway-paid orders
+//    (idempotent — previously only wallet payments ever entered escrow);
+//  • order-less transactions are wallet top-ups: the wallet is credited via
+//    fundWallet with the gateway reference (idempotent replay-proof).
 
-async function settleSuccessfulPayment(userId: number, gateway: GatewayName, reference: string, fromWebhook = false) {
+async function settleSuccessfulPayment(userId: number, gateway: GatewayName, reference: string) {
   const tx = await prisma.paymentTransaction.findUnique({
     where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
   });
@@ -144,27 +162,69 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
 
   if (tx?.order_id) {
     const order = await prisma.order.findUnique({ where: { id: tx.order_id } });
-    if (order && order.status === 'PENDING') {
-      await prisma.order.update({
-        where: { id: order.id },
+    if (order) {
+      // Conditional transition — exactly one winner across verify+webhook races
+      const transitioned = await prisma.order.updateMany({
+        where: { id: order.id, status: 'PENDING' },
         data: { status: 'PAID', paid_at: new Date(), payment_reference: reference },
       });
-      await prisma.orderStatusHistory.create({
-        data: { order_id: order.id, status: 'PAID', changed_by: tx.user_id },
-      });
-      await notify(tx.user_id, {
-        type: 'ORDER',
-        title: 'Payment received ✅',
-        body: `Your payment of ₦${tx.amount} for order #${order.order_number} was confirmed via ${gateway}.`,
-        data: { orderId: order.id },
-      });
+      if (transitioned.count > 0) {
+        await prisma.orderStatusHistory.create({
+          data: { order_id: order.id, status: 'PAID', changed_by: tx.user_id },
+        });
+        await notify(tx.user_id, {
+          type: 'ORDER',
+          title: 'Payment received ✅',
+          body: `Your payment of ₦${tx.amount} for order #${order.order_number} was confirmed via ${gateway}.`,
+          data: { orderId: order.id },
+        });
+      }
+      // Session 2 escrow chain for gateway-paid orders (idempotent; never blocks settlement)
+      try {
+        await holdInEscrow(order.id, Number(tx.amount), `Gateway payment received (${gateway}), funds held until delivery confirmation`);
+      } catch (err) {
+        const code = (err as { code?: string }).code;
+        if (code !== 'ESCROW_EXISTS') {
+          console.error(`[payment] escrow hold failed for order ${order.id}:`, (err as Error).message);
+        }
+      }
+      // Deep Batch 2 (Session 5) — kitchen pipeline hook for gateway-paid
+      // FOOD orders (idempotent by order_id, best-effort).
+      try {
+        const { ensureKitchenOrderForPaidOrder } = await import('./food.service.js');
+        await ensureKitchenOrderForPaidOrder(order.id);
+      } catch (err) {
+        console.error(`[kitchen] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
+      }
+      // Deep Batch 2 (Session 6) — loyalty accrual for gateway-paid orders
+      // (previously only WALLET checkout accrued). Exactly-once via the
+      // loyalty_idem_key unique constraint; best-effort, never blocks settle.
+      try {
+        const { accrueForOrder } = await import('./loyalty.service.js');
+        await accrueForOrder(order.customer_id, order.id, Number(tx.amount));
+      } catch (err) {
+        console.error(`[loyalty] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
+      }
     }
-  } else if (fromWebhook && tx?.user_id) {
-    await notify(tx.user_id, {
-      type: 'WALLET',
-      title: 'Payment confirmed',
-      body: `Payment of ₦${tx.amount} via ${gateway} confirmed.`,
-    });
+  } else if (tx?.user_id) {
+    // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;
+    // verify+webhook races replay idempotently on the gateway reference.
+    try {
+      const { fundWallet } = await import('./wallet.service.js');
+      const result = await fundWallet(tx.user_id, Number(tx.amount), reference, `Wallet top-up via ${gateway}`);
+      if (!result.idempotentReplay) {
+        await notify(tx.user_id, {
+          type: 'WALLET',
+          title: 'Wallet topped up ✅',
+          body: `Payment of ₦${tx.amount} via ${gateway} confirmed and credited to your wallet.`,
+        });
+      }
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code !== 'REFERENCE_CONFLICT') {
+        console.error(`[payment] wallet top-up credit failed for ${reference}:`, (err as Error).message);
+      }
+    }
   }
 }
 

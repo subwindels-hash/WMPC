@@ -81,6 +81,11 @@ export default function SearchBar() {
       const res = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } });
       const matches = res.data.data.matches ?? [];
       if (matches.length > 0) {
+        // Hand the server-computed visual matches to the results page
+        // (Deep Batch 2: the page now renders them — previously dropped).
+        try {
+          sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
+        } catch { /* storage unavailable — page shows the empty state hint */ }
         router.push(`/search?image=1&match=${matches[0].product.id}`);
       } else {
         alert('No similar products found. Try another photo.');

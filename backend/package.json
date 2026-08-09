@@ -11,6 +11,8 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:migrate:baseline": "tsx scripts/generate-baseline-migration.ts",
+    "db:migrate:baseline:check": "tsx scripts/generate-baseline-migration.ts --check",
     "db:studio": "prisma studio",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -21,6 +21,15 @@ const searchSchema = z.object({
   lat: z.coerce.number().optional(),
   lng: z.coerce.number().optional(),
   radiusKm: z.coerce.number().optional(),
+  // Session 6 Deep Batch 2 (Step 55) — location filter by resolved location
+  // IDs (same contract as /storefront/feed; frontend passes the IDs stored by
+  // the location selector, never raw coordinates of the device).
+  countryId: z.coerce.number().int().optional(),
+  stateId: z.coerce.number().int().optional(),
+  cityId: z.coerce.number().int().optional(),
+  country: z.string().max(100).optional(),
+  state: z.string().max(100).optional(),
+  city: z.string().max(100).optional(),
 });
 
 export async function search(req: Request, res: Response, next: NextFunction) {

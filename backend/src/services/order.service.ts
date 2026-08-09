@@ -1,7 +1,31 @@
 import { PrismaClient } from '@prisma/client';
+import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
+import { resolveFlashPrice, claimFlashStock, releaseFlashStock } from './flashSale.service.js';
 
 const prisma = new PrismaClient();
+
+// ---- Order status machine — pure, unit-tested (Deep Batch 2 extraction) ----
+
+export const ORDER_TRANSITIONS: Record<string, string[]> = {
+  PENDING: ['PAID', 'CANCELLED'],
+  PAID: ['PROCESSING', 'CANCELLED', 'REFUNDED'],
+  PROCESSING: ['SHIPPED', 'CANCELLED'],
+  SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED'],
+  OUT_FOR_DELIVERY: ['DELIVERED'],
+  DELIVERED: ['COMPLETED'],
+  COMPLETED: ['REFUNDED'],
+};
+
+export function orderTransitionAllowed(from: string, to: string): boolean {
+  return (ORDER_TRANSITIONS[from] ?? []).includes(to);
+}
+
+/** High-entropy order number suffix (16.7M/day space) — replaces 4-digit random. Pure shape. */
+export function newOrderNumber(date = new Date()): string {
+  const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
+  return `WMPC-${dateStr}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+}
 
 // ---- Create Order ----
 
@@ -21,6 +45,172 @@ export function composeOrderNotes(
   if (giftCardCode && giftCardCode.trim()) parts.push(`gift_card_code=${giftCardCode.trim()}`);
   if (customerLocation && customerLocation.trim()) parts.push(`customer_location=${customerLocation.trim()}`);
   return parts.length ? parts.join(' | ') : null;
+}
+
+// ============================================================
+// Deep Batch 2 (Session 4) — server-authoritative checkout pricing
+// The request body's productName/unitPrice/discount are NEVER trusted:
+// items resolve against the real Product rows and discounts recompute
+// from the coupon engine against the SERVER subtotal. A tampered client
+// therefore cannot mint cheap orders or invent discounts.
+// Pure decision helpers (unit-tested, no DB).
+// ============================================================
+
+export interface OrderPricingRequestItem {
+  productId: number;
+  quantity: number;
+}
+
+export interface OrderPricingProduct {
+  id: number;
+  vendor_id: number;
+  name: string;
+  price: unknown; // Prisma Decimal | number | string
+  stock: number;
+  status: string;
+  product_type: string;
+}
+
+export interface PricedOrderLine {
+  productId: number;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  /** Session 6 Deep Batch 2 — line was priced by a live flash sale (claim owed when capped). */
+  flashApplied?: boolean;
+  flashClaimRequired?: boolean;
+}
+
+/** Minimal flash-sale shape the pricing engine consults (loaded per checkout). */
+export interface OrderPricingFlashSale {
+  product_id: number;
+  sale_price: unknown;
+  starts_at: Date;
+  ends_at: Date;
+  is_active: boolean;
+  stock_limit: number | null;
+  claimed_count: number;
+}
+
+/**
+ * Resolve requested items to DB-authoritative order lines.
+ * Throws coded 4xx errors (fail-closed): unknown product, unavailable
+ * (non-ACTIVE), cross-vendor item, physical oversell. Pure (unit-tested).
+ *
+ * Deep Batch 2 (Session 6): when `flashSales` is supplied, a live flash sale
+ * reprices its line (server-side; the client never quotes prices). An
+ * in-window sale whose stock cap is exhausted hard-fails with
+ * FLASH_STOCK_EXHAUSTED — never silently charge the base price a customer
+ * was not shown. Omitting `flashSales` preserves the Session-4 behaviour
+ * exactly (base price for every line) for existing callers/tests.
+ */
+export function resolveOrderPricing(
+  items: OrderPricingRequestItem[],
+  products: OrderPricingProduct[],
+  vendorId: number,
+  flashSales?: Map<number, OrderPricingFlashSale> | null,
+  now: Date = new Date()
+): { lines: PricedOrderLine[]; subtotal: number; flashClaims: { productId: number; quantity: number }[] } {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const lines: PricedOrderLine[] = [];
+  const flashClaims: { productId: number; quantity: number }[] = [];
+
+  for (const item of items) {
+    const product = byId.get(item.productId);
+    if (!product) {
+      throw createError(404, 'PRODUCT_NOT_FOUND', `Product #${item.productId} not found`);
+    }
+    if (product.status !== 'ACTIVE') {
+      throw createError(400, 'PRODUCT_UNAVAILABLE', `“${product.name}” is not available for purchase`);
+    }
+    if (product.vendor_id !== vendorId) {
+      throw createError(400, 'ITEM_VENDOR_MISMATCH', `“${product.name}” does not belong to this vendor — split orders per vendor`);
+    }
+    if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+      throw createError(400, 'INVALID_QUANTITY', 'Quantity must be a positive integer');
+    }
+    // Stock guard: physical goods cannot oversell (inventory lifecycle /
+    // decrement + out-of-stock automation belongs to Session 8, Step 91).
+    if (product.product_type === 'PHYSICAL' && item.quantity > product.stock) {
+      throw createError(400, 'INSUFFICIENT_STOCK', `Only ${product.stock} of “${product.name}” in stock`);
+    }
+
+    const basePrice = Math.round(Number(product.price) * 100) / 100;
+    if (!(basePrice > 0)) {
+      throw createError(400, 'INVALID_PRICE', `“${product.name}” has no purchasable price`);
+    }
+
+    // Session 6 Deep Batch 2 — flash-sale pricing (server-authoritative).
+    let unitPrice = basePrice;
+    let flashApplied = false;
+    let flashClaimRequired = false;
+    if (flashSales) {
+      const sale = flashSales.get(product.id) ?? null;
+      if (sale) {
+        const decision = resolveFlashPrice(
+          basePrice,
+          sale as unknown as {
+            product_id: number;
+            sale_price: never;
+            starts_at: Date;
+            ends_at: Date;
+            is_active: boolean;
+            stock_limit: number | null;
+            claimed_count: number;
+          },
+          now
+        );
+        if (decision.exhausted) {
+          throw createError(
+            400,
+            'FLASH_STOCK_EXHAUSTED',
+            `The flash sale for “${product.name}” is sold out — remove the item or wait for a new sale`
+          );
+        }
+        if (decision.applies) {
+          unitPrice = decision.unitPrice;
+          flashApplied = true;
+          flashClaimRequired = decision.requiresClaim;
+        }
+      }
+    }
+
+    lines.push({
+      productId: product.id,
+      productName: product.name,
+      quantity: item.quantity,
+      unitPrice,
+      lineTotal: Math.round(unitPrice * item.quantity * 100) / 100,
+      ...(flashApplied ? { flashApplied, flashClaimRequired } : {}),
+    });
+    if (flashApplied && flashClaimRequired) {
+      flashClaims.push({ productId: product.id, quantity: item.quantity });
+    }
+  }
+
+  const subtotal = Math.round(lines.reduce((sum, l) => sum + l.lineTotal, 0) * 100) / 100;
+  return { lines, subtotal, flashClaims };
+}
+
+/**
+ * Coupon decision for checkout: with no coupon there is NO discount (the
+ * request body's discount field is untrusted and ignored); with one, the
+ * engine's own validation result decides. Fail-closed. Pure (unit-tested).
+ */
+export function resolveServerDiscount(
+  validation: { ok: boolean; reason?: string; discountAmount?: number } | null,
+  serverSubtotal: number
+): number {
+  if (validation === null) return 0; // no coupon code supplied → zero discount, always
+  if (!validation.ok) {
+    throw createError(400, 'COUPON_INVALID', validation.reason || 'Coupon is not valid for this order');
+  }
+  const amount = Number(validation.discountAmount ?? 0);
+  if (!(amount > 0)) {
+    throw createError(400, 'COUPON_INVALID', 'Coupon yields no discount for this order');
+  }
+  return Math.min(Math.round(amount * 100) / 100, serverSubtotal);
 }
 
 interface CreateOrderInput {
@@ -48,19 +238,51 @@ interface CreateOrderInput {
   // CouponUsage redemption record (idempotent per user+coupon).
   discount?: number;
   couponCode?: string;
+  // Deep Batch 2 — §20 idempotency: client-supplied key makes retries safe
+  // (retry after a timeout returns the original order instead of duplicating).
+  idempotencyKey?: string;
 }
 
 export async function createOrder(input: CreateOrderInput) {
-  // Calculate totals
-  const subtotal = input.items.reduce(
-    (sum, item) => sum + item.quantity * item.unitPrice,
-    0
+  // Idempotent replay: the same key returns the original order.
+  if (input.idempotencyKey) {
+    const existing = await prisma.order.findUnique({
+      where: { idempotency_key: input.idempotencyKey },
+      include: { items: true, status_history: true },
+    });
+    if (existing) return existing;
+  }
+  // Deep Batch 2 (Session 4) — calculate totals from the DATABASE, never
+  // from client-quoted names/prices/discounts (price/discount tampering fix).
+  const productIds = input.items.map((i) => i.productId);
+  const products = await prisma.product.findMany({ where: { id: { in: productIds } } });
+  // Deep Batch 2 (Session 6) — flash sales reprice lines server-side. An
+  // in-window, active-but-exhausted sale hard-fails checkout (never charge an
+  // un-advertised base price); live sales with caps are claimed atomically
+  // inside the order transaction below.
+  const flashSales = await prisma.flashSale.findMany({
+    where: { product_id: { in: productIds }, is_active: true },
+  });
+  const flashMap = new Map(flashSales.map((s) => [s.product_id, s]));
+  const priced = resolveOrderPricing(
+    input.items,
+    products as unknown as OrderPricingProduct[],
+    input.vendorId,
+    flashMap as unknown as Map<number, OrderPricingFlashSale>
   );
+
+  const subtotal = priced.subtotal;
   const shippingFee = 0; // TODO: shipping zone calculation (Session 10)
   const taxAmount = 0; // TODO: tax engine (Session 7)
-  // Session 6 — coupon discount (floor at 0, never below subtotal)
-  const discount = Math.min(Math.max(0, input.discount ?? 0), subtotal);
-  const totalAmount = Math.max(0, subtotal + shippingFee + taxAmount - discount);
+  // Coupon discount recomputed server-side from the coupon engine against
+  // the SERVER subtotal (client discount ignored; ineligible → 400).
+  let discount = 0;
+  if (input.couponCode) {
+    const { validateCouponForUser } = await import('./coupon.service.js');
+    const { result } = await validateCouponForUser(input.couponCode, subtotal, input.customerId);
+    discount = resolveServerDiscount(result, subtotal);
+  }
+  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount) * 100) / 100);
 
   // Step 21 seam (Session 4 wiring): validate the shipping address against the
   // vendor's shipping zone. The full Location Control Module (Session 10) plugs
@@ -72,50 +294,103 @@ export async function createOrder(input: CreateOrderInput) {
     if (!zone.allowed) {
       throw createError(400, 'SHIPPING_ZONE_DENIED', zone.note || 'Address is outside the vendor shipping zone');
     }
+
+    // Deep Batch 2 (Session 5) — food LOCAL_ONLY radius guard now actually
+    // fires at checkout (it previously existed but was never called).
+    const { assertFoodOrderWithinRadius } = await import('./food.service.js');
+    await assertFoodOrderWithinRadius(input.vendorId, input.shippingAddress);
   }
 
-  // Generate order number
-  const date = new Date();
-  const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
-  const randomSuffix = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
-  const orderNumber = `WMPC-${dateStr}-${randomSuffix}`;
-
-  const order = await prisma.order.create({
-    data: {
-      order_number: orderNumber,
-      customer_id: input.customerId,
-      vendor_id: input.vendorId,
-      subtotal,
-      total_amount: totalAmount,
-      shipping_fee: shippingFee,
-      tax_amount: taxAmount,
-      currency: input.currency || 'NGN',
-      payment_method: input.paymentMethod as any,
-      shipping_address: input.shippingAddress || null,
-      discount_amount: discount,
-      notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
-      items: {
-        create: input.items.map((item) => ({
-          product_id: item.productId,
-          product_name: item.productName,
-          quantity: item.quantity,
-          unit_price: item.unitPrice,
-          total_price: item.quantity * item.unitPrice,
-        })),
-      },
-      status_history: {
-        create: {
-          status: 'PENDING',
-          changed_by: input.customerId,
-          note: 'Order created',
+  // Deep Batch 2 (Session 6) — ONE atomic unit: order + items + first status
+  // + coupon claim + flash-stock claims. If any claim conflicts (coupon race,
+  // flash-stock race), the whole order rolls back — a discounted order cannot
+  // exist without its claim row, and a flash-priced order cannot exist
+  // without its stock claim.
+  let order;
+  try {
+    order = await prisma.$transaction(async (tx) => {
+      const created = await tx.order.create({
+        data: {
+          order_number: newOrderNumber(),
+          idempotency_key: input.idempotencyKey ?? null,
+          customer_id: input.customerId,
+          vendor_id: input.vendorId,
+          subtotal,
+          total_amount: totalAmount,
+          shipping_fee: shippingFee,
+          tax_amount: taxAmount,
+          currency: input.currency || 'NGN',
+          payment_method: input.paymentMethod as any,
+          shipping_address: input.shippingAddress || null,
+          discount_amount: discount,
+          notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
+          items: {
+            create: priced.lines.map((line) => ({
+              product_id: line.productId,
+              product_name: line.productName,
+              quantity: line.quantity,
+              unit_price: line.unitPrice,
+              total_price: line.lineTotal,
+              flash_claimed: Boolean(line.flashApplied && line.flashClaimRequired),
+            })),
+          },
+          status_history: {
+            create: {
+              status: 'PENDING',
+              changed_by: input.customerId,
+              note: 'Order created',
+            },
+          },
         },
-      },
-    },
-    include: {
-      items: true,
-      status_history: true,
-    },
-  });
+        include: {
+          items: true,
+          status_history: true,
+        },
+      });
+
+      // Coupon claim (Session 6): moved INSIDE the transaction from the
+      // controller's post-create "non-fatal" block. Conflict → 409 rolls back
+      // the order; replay of the SAME order is a no-op.
+      if (input.couponCode) {
+        const { claimCouponUsage, normalizeCode: normalizeCouponCode } = await import('./coupon.service.js');
+        const couponRow = await tx.coupon.findUnique({ where: { code: normalizeCouponCode(input.couponCode) } });
+        if (!couponRow) {
+          throw createError(404, 'COUPON_NOT_FOUND', 'Coupon not found');
+        }
+        await claimCouponUsage(tx as never, couponRow.id, input.customerId, created.id, discount);
+      }
+
+      // Flash-stock claims (Session 6): conditional raw-SQL guard — a lost
+      // race (cap filled between pricing and claim) fails the WHOLE order
+      // with a documented retry signal instead of overselling the sale.
+      for (const claim of priced.flashClaims) {
+        const claimed = await claimFlashStock(tx as never, claim.productId, claim.quantity);
+        if (!claimed) {
+          throw createError(409, 'FLASH_STOCK_CHANGED', 'Flash sale capacity changed while checking out — retry the order');
+        }
+      }
+
+      return created;
+    });
+  } catch (err) {
+    // Map the final-arbiter unique-key outcomes to documented retry signals.
+    const code = (err as { code?: string }).code;
+    if (code === 'P2002') {
+      const target = String((err as { meta?: { target?: unknown } }).meta?.target ?? '');
+      if (target.includes('idempotency_key')) {
+        // Concurrent twin of this request won — return its order (true replay).
+        const existing = await prisma.order.findUnique({
+          where: { idempotency_key: input.idempotencyKey! },
+          include: { items: true, status_history: true },
+        });
+        if (existing) return existing;
+      }
+      if (target.includes('coupon_id') || target.includes('coupon_usages')) {
+        throw createError(409, 'COUPON_ALREADY_USED', 'You have already claimed this coupon on another order');
+      }
+    }
+    throw err;
+  }
 
   // Step 22 — record platform commission at checkout (real-time per spec §16)
   try {
@@ -146,6 +421,125 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   return order;
+}
+
+// ---- Atomic wallet checkout (Deep Batch 2, Steps 6–9) ----
+// One all-or-nothing unit: guarded wallet debit (balance → escrow hold),
+// order PENDING → PAID, immutable ledger DEBIT row, escrow hold + event.
+// Replaces the old two-step controller flow that debited the customer first
+// and could orphan money when the escrow insert failed (and vice versa).
+
+export async function payOrderWithWallet(input: {
+  customerId: number;
+  vendorId: number;
+  orderId: number;
+  amount: number;
+  autoReleaseAfterDays?: number;
+}) {
+  const amount = input.amount;
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
+  }
+  const wallet = await prisma.wallet.upsert({
+    where: { user_id: input.customerId },
+    update: {},
+    create: { user_id: input.customerId },
+  });
+  if (wallet.is_frozen) {
+    throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
+  }
+  const available = Math.round((Number(wallet.balance) - Number(wallet.frozen_balance)) * 100) / 100;
+  if (amount > available) {
+    throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${available}`);
+  }
+
+  const completed = await prisma.$transaction(async (tx) => {
+    // 1. Guarded conditional debit (concurrency-safe, no stale-read math)
+    const guard = await tx.wallet.updateMany({
+      where: {
+        id: wallet.id,
+        is_frozen: false,
+        balance: { gte: Math.round((amount + Number(wallet.frozen_balance)) * 100) / 100 },
+      },
+      data: {
+        balance: { decrement: amount },
+        pending_balance: { increment: amount }, // escrow sub-account
+      },
+    });
+    if (guard.count === 0) {
+      throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently or became insufficient — retry the request');
+    }
+
+    // 2. Order PENDING → PAID (conditional — a duplicate checkout loses the race)
+    const paidAt = new Date();
+    const orderGuard = await tx.order.updateMany({
+      where: { id: input.orderId, status: 'PENDING' },
+      data: { status: 'PAID', paid_at: paidAt },
+    });
+    if (orderGuard.count === 0) {
+      throw createError(409, 'ORDER_STATE_CHANGED', 'Order is not pending payment — no funds were moved');
+    }
+    await tx.orderStatusHistory.create({
+      data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' },
+    });
+
+    // 3. Immutable ledger DEBIT row (contra: platform escrow payable)
+    const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
+    const balanceAfter = Number(refreshed.balance);
+    await tx.walletLedger.create({
+      data: {
+        wallet_id: wallet.id,
+        type: 'DEBIT',
+        category: 'PURCHASE',
+        amount,
+        balance_before: Math.round((balanceAfter + amount) * 100) / 100,
+        balance_after: balanceAfter,
+        reference: `PAY-${input.orderId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+        description: `Payment for order #${input.orderId}`,
+        related_user_id: input.vendorId,
+        related_entity: 'order',
+        related_entity_id: input.orderId,
+        status: 'COMPLETED',
+        metadata: { contra: 'escrow_payable', escrow_order_id: input.orderId },
+      },
+    });
+
+    // 4. Escrow hold (unique order_id → duplicate holds roll everything back)
+    const autoReleaseDays = input.autoReleaseAfterDays ?? 7;
+    const autoReleaseAt = new Date(paidAt);
+    autoReleaseAt.setDate(autoReleaseAt.getDate() + autoReleaseDays + 7);
+    return tx.escrowLedger.create({
+      data: {
+        order_id: input.orderId,
+        amount_held: amount,
+        status: 'HELD',
+        hold_reason: 'Wallet payment received, funds held until delivery confirmation',
+        auto_release_at: autoReleaseAt,
+        events: {
+          create: {
+            event_type: 'hold',
+            amount,
+            performed_by: input.customerId,
+            note: `₦${amount} held in escrow for order ${input.orderId}`,
+            metadata: { autoReleaseAfterDays: autoReleaseDays },
+          },
+        },
+      },
+      include: { events: true },
+    });
+  });
+
+  // Deep Batch 2 (Session 5) — kitchen pipeline hook: paid FOOD orders enter
+  // the vendor kitchen queue (idempotent by order_id, best-effort — kitchen
+  // availability must never block or roll back a settled payment).
+  try {
+    const { ensureKitchenOrderForPaidOrder } = await import('./food.service.js');
+    await ensureKitchenOrderForPaidOrder(input.orderId);
+  } catch (e) {
+    console.error('[kitchen] post-payment hook failed:', e);
+  }
+
+  return completed;
 }
 
 // ---- Get Order ----
@@ -244,19 +638,8 @@ export async function updateOrderStatus(
     throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
   }
 
-  // Validate status transition
-  const validTransitions: Record<string, string[]> = {
-    PENDING: ['PAID', 'CANCELLED'],
-    PAID: ['PROCESSING', 'CANCELLED', 'REFUNDED'],
-    PROCESSING: ['SHIPPED', 'CANCELLED'],
-    SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED'],
-    OUT_FOR_DELIVERY: ['DELIVERED'],
-    DELIVERED: ['COMPLETED'],
-    COMPLETED: ['REFUNDED'],
-  };
-
-  const allowed = validTransitions[order.status as string] || [];
-  if (!allowed.includes(newStatus)) {
+  // Validate status transition (pure machine — Deep Batch 2)
+  if (!orderTransitionAllowed(order.status as string, newStatus)) {
     throw createError(400, 'INVALID_STATUS_TRANSITION', `Cannot go from ${order.status} to ${newStatus}`);
   }
 
@@ -265,18 +648,46 @@ export async function updateOrderStatus(
   if (newStatus === 'DELIVERED') statusUpdates.delivered_at = new Date();
   if (newStatus === 'CANCELLED') statusUpdates.cancelled_at = new Date();
 
-  const updated = await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      ...statusUpdates,
-      status_history: {
-        create: {
-          status: newStatus as any,
-          changed_by: changedBy,
-          note: note || `Status changed to ${newStatus}`,
-        },
+  // Deep Batch 2 (Session 6) — conditional from-state claim: exactly one
+  // winner when two transitions race (documented 409 retry signal), so
+  // exactly-once side effects (flash-stock release below) fire once.
+  const historyNote = note || `Status changed to ${newStatus}`;
+  const updated = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.order.updateMany({
+      where: { id: orderId, status: order.status as never },
+      data: statusUpdates,
+    });
+    if (claimed.count === 0) {
+      throw createError(409, 'ORDER_STATE_CHANGED', 'Order status changed concurrently — refresh and retry');
+    }
+    await tx.orderStatusHistory.create({
+      data: {
+        order_id: orderId,
+        status: newStatus as never,
+        changed_by: changedBy,
+        note: historyNote,
       },
-    },
+    });
+
+    // Flash-stock release (Session 6): cancelling releases the claimed sale
+    // capacity once. Only lines flagged flash_claimed release; the flag is
+    // cleared in the same transaction so no second path can double-release.
+    if (newStatus === 'CANCELLED') {
+      const flagged = await tx.orderItem.findMany({
+        where: { order_id: orderId, flash_claimed: true },
+      });
+      for (const item of flagged) {
+        await releaseFlashStock(tx as never, item.product_id, item.quantity);
+      }
+      if (flagged.length > 0) {
+        await tx.orderItem.updateMany({
+          where: { order_id: orderId, flash_claimed: true },
+          data: { flash_claimed: false },
+        });
+      }
+    }
+
+    return tx.order.findUniqueOrThrow({ where: { id: orderId } });
   });
 
   // Audit log

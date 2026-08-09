@@ -1,6 +1,7 @@
 import { PrismaClient, ProductStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { enrichWithFlashSales } from './storefront.service.js';
 
 const prisma = new PrismaClient();
 
@@ -106,7 +107,10 @@ export async function getProduct(productId: number, includeInactive = false) {
     },
   });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
-  return product;
+  // Session 6 Deep Batch 2 — additive live flash-sale fields (display_price is
+  // exactly what checkout charges; base `price` untouched for existing UIs).
+  const [enriched] = await enrichWithFlashSales([product as unknown as Record<string, unknown>]);
+  return enriched;
 }
 
 export async function listProducts(query: {
@@ -141,7 +145,7 @@ export async function listProducts(query: {
     where.tags = { hasEvery: query.tags };
   }
 
-  const [items, total] = await Promise.all([
+  const [rawItems, total] = await Promise.all([
     prisma.product.findMany({
       where,
       include: {
@@ -155,6 +159,8 @@ export async function listProducts(query: {
     prisma.product.count({ where }),
   ]);
 
+  // Session 6 Deep Batch 2 — flash-price coherence across list pages.
+  const items = await enrichWithFlashSales(rawItems as unknown as Record<string, unknown>[]);
   return { items, meta: paginationMeta(page, limit, total) };
 }
 

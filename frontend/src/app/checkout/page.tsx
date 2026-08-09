@@ -14,6 +14,7 @@ import { RootState } from '@/store';
 import { groupCartByVendor, selectCartTotal, clearCart } from '@/store/cartSlice';
 import { fetchWallet } from '@/store/walletSlice';
 import { formatNaira } from '@/lib/constants';
+import { checkoutSignature, groupOrderKey, resolveCheckoutKey, clearCheckoutKey } from '@/lib/checkout';
 
 type PaymentMethod = 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE';
 
@@ -50,7 +51,12 @@ function Checkout() {
     setApplyingCoupon(true);
     setCouponMsg('');
     try {
-      const res = await api.post('/coupons/validate', { code: couponCode.trim(), subtotal: total });
+      // Deep Batch 2 (Session 4): the server applies the coupon to the FIRST
+      // vendor group's order (coupons are per-order; client-quoted discounts
+      // are never trusted). Preview against the same subtotal so preview and
+      // charge agree exactly.
+      const previewSubtotal = groups[0]?.subtotal ?? total;
+      const res = await api.post('/coupons/validate', { code: couponCode.trim(), subtotal: previewSubtotal });
       const r = res.data?.data;
       if (r?.ok) {
         setDiscount(Number(r.discountAmount ?? 0));
@@ -87,18 +93,17 @@ function Checkout() {
     try {
       // Multi-vendor cart splitting: one order per vendor group, reusing the
       // existing POST /orders endpoint (which handles wallet payment + escrow).
-      // Session 6 — distribute the coupon discount proportionally across groups.
+      //
+      // Deep Batch 2 (Session 4) — retry-safe idempotent checkout:
+      // one stable key per checkout attempt (same cart+coupon+method), one
+      // derived key per vendor group. If an earlier attempt paid for group 1
+      // and failed on group 2, this retry REPLAYS group 1 (server returns the
+      // original order) instead of creating and charging a duplicate.
+      // Prices/discounts are resolved server-side; the UI sends cart content
+      // and identifiers only.
       const results: string[] = [];
       const coupon = couponCode.trim();
-      groups.forEach((group, idx) => {
-        let share = 0;
-        if (discount > 0 && total > 0) {
-          // proportional share, last group gets the rounding remainder
-          const raw = (group.subtotal / total) * discount;
-          share = idx === groups.length - 1 ? Math.round((discount - groups.slice(0, -1).reduce((s, g) => s + (g.subtotal / total) * discount, 0)) * 100) / 100 : Math.round(raw * 100) / 100;
-        }
-        group.discountShare = Math.max(0, Math.min(share, group.subtotal));
-      });
+      const key = resolveCheckoutKey(checkoutSignature(groups, coupon, paymentMethod));
       for (let idx = 0; idx < groups.length; idx++) {
         const group = groups[idx];
         const res = await api.post('/orders', {
@@ -114,12 +119,13 @@ function Checkout() {
           giftCardCode: giftCardCode.trim() || undefined,
           customerLocation: `${shipping.city}, ${shipping.country}`,
           notes: `Customer: ${shipping.fullName || 'n/a'}${coupon ? ' | coupon=' + coupon : ''}`,
-          discount: group.discountShare,
           couponCode: coupon && idx === 0 ? coupon : undefined,
+          idempotencyKey: groupOrderKey(key, group.vendorId),
         });
         results.push(res.data?.data?.order_number ?? `vendor-${group.vendorId}`);
       }
 
+      clearCheckoutKey();
       dispatch(clearCart());
       toast.success(`${results.length} order(s) placed 🎉`);
       router.push('/orders');
@@ -207,7 +213,7 @@ function Checkout() {
 
             {insufficientWallet && (
               <p className="mt-3 text-sm text-rose-600">
-                Wallet balance is {formatNaira(walletBalance)} — you need {formatNaira(total)}.{' '}
+                Wallet balance is {formatNaira(walletBalance)} — you need {formatNaira(grandTotal)}.{' '}
                 <button className="underline" onClick={() => router.push('/wallet')}>
                   Top up
                 </button>

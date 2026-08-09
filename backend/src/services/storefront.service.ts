@@ -142,6 +142,12 @@ export async function getStorefrontFeed(opts: {
 
   if (products.length === 0) return { items: [], shuffled: false };
 
+  // Session 6 Deep Batch 2 — live flash-sale pricing on the feed. Additive
+  // fields only: `flash_sale` (price/ends_at/stock_remaining) + `display_price`
+  // (what checkout will actually charge — the same effective price the order
+  // engine computes). Base `price` is preserved untouched for existing UIs.
+  products = await enrichWithFlashSales(products as unknown as Array<Record<string, unknown>>) as unknown as typeof products;
+
   const shuffled = weightedShuffle(products as unknown as WeightableProduct[]).slice(0, limit);
   const byId = new Map<number, WeightableProduct & Record<string, unknown>>();
   for (const p of shuffled) byId.set((p as { id: number }).id, p as WeightableProduct & Record<string, unknown>);
@@ -161,6 +167,41 @@ export async function getStorefrontFeed(opts: {
  */
 export function invalidateShuffleCache(): void {
   shuffleCache.clear();
+}
+
+// ---- Deep Batch 2 (Session 6): flash-sale display enrichment ----
+
+/**
+ * Attach live flash-sale info to product-shaped rows. Load once per pool,
+ * never N+1. A product with no live sale keeps `flash_sale: null` and
+ * `display_price: null` (callers fall back to `price`).
+ */
+export async function enrichWithFlashSales<T extends Record<string, unknown>>(
+  rows: T[]
+): Promise<T[]> {
+  if (rows.length === 0) return rows;
+  const ids = rows.map((r) => Number(r.id)).filter((n) => Number.isFinite(n));
+  if (ids.length === 0) return rows;
+  try {
+    const { liveFlashBadge } = await import('./flashSale.service.js');
+    const sales = await prisma.flashSale.findMany({
+      where: { product_id: { in: ids }, is_active: true },
+    });
+    const byProduct = new Map(sales.map((s) => [s.product_id, s]));
+    const now = new Date();
+    return rows.map((row) => {
+      const badge = liveFlashBadge(byProduct.get(Number(row.id)) as never, now);
+      if (!badge) return { ...row, flash_sale: null, display_price: null };
+      const base = Number(row.price);
+      return {
+        ...row,
+        flash_sale: badge.price < base ? badge : null,
+        display_price: badge.price < base ? badge.price : null,
+      };
+    });
+  } catch {
+    return rows; // flash enrich is best-effort; never break the feed
+  }
 }
 
 // ---- Product recommendations (Step 30 — product detail page) ----

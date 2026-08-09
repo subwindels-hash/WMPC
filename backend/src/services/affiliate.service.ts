@@ -1,7 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
-import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -253,36 +252,47 @@ export async function adminApproveReferral(referralId: number) {
   });
   if (!referral) throw createError(404, 'NOT_FOUND', 'Referral not found');
 
-  const updated = await prisma.affiliateReferral.update({
-    where: { id: referralId },
-    data: { status: 'APPROVED', approved_at: new Date() },
-  });
+  // Deep Batch 2 — ONE atomic unit: conditional PENDING→APPROVED claim +
+  // wallet credit + ledger row. Concurrent approvals lose at the claim —
+  // the affiliate can never be double-credited.
+  return prisma.$transaction(async (tx) => {
+    const claim = await tx.affiliateReferral.updateMany({
+      where: { id: referralId, status: 'PENDING' },
+      data: { status: 'APPROVED', approved_at: new Date() },
+    });
+    if (claim.count === 0) {
+      throw createError(409, 'REFERRAL_ALREADY_RESOLVED', `Referral is already ${referral.status} — no credit moved`);
+    }
 
-  // Credit the affiliate's wallet immediately on approval (ledger category AFFILIATE_PAYOUT)
-  const wallet = await ensureWallet(referral.link.affiliate_id).catch(() => null);
-  if (wallet) {
-    await prisma.walletLedger.create({
+    const wallet = await tx.wallet.upsert({
+      where: { user_id: referral.link.affiliate_id },
+      update: {},
+      create: { user_id: referral.link.affiliate_id },
+    });
+    const updatedWallet = await tx.wallet.update({
+      where: { id: wallet.id },
+      data: { balance: { increment: referral.commission_amount } },
+    });
+    const balanceAfter = Number(updatedWallet.balance);
+    await tx.walletLedger.create({
       data: {
         wallet_id: wallet.id,
         type: 'CREDIT',
         category: 'AFFILIATE_PAYOUT',
         amount: referral.commission_amount,
-        balance_before: wallet.balance,
-        balance_after: Number(wallet.balance) + Number(referral.commission_amount),
-        reference: `AFF-${referral.id}-${Date.now()}`,
+        balance_before: Math.round((balanceAfter - Number(referral.commission_amount)) * 100) / 100,
+        balance_after: balanceAfter,
+        reference: `AFF-${referral.id}`,
         description: 'Affiliate commission (approved referral)',
         related_entity: 'affiliate_referral',
         related_entity_id: referral.id,
         status: 'COMPLETED',
+        metadata: { contra: 'platform_affiliate_liability' },
       },
     });
-    await prisma.wallet.update({
-      where: { id: wallet.id },
-      data: { balance: { increment: referral.commission_amount } },
-    });
-  }
 
-  return updated;
+    return tx.affiliateReferral.findUniqueOrThrow({ where: { id: referralId } });
+  });
 }
 
 export async function adminRejectReferral(referralId: number, reason: string) {

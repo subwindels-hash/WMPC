@@ -192,3 +192,81 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 155 static pages |
 | Tests | ✅ **654 passing / 59 files** (+11: session31Expanded — default settlement rules Food/Digital T+1 + Physical T+7 + product-type overrides + custom, due-date math, 12-gate eligibility, net-from-ledger incl. refund adjustments, transfer idempotency never double-pay + reversed review + failed retry, 11-state settlement machine, funds sufficiency + explicit FX, 9 risk-hold reasons, retry policy, multi-provider bank routing) |
+
+---
+
+# SESSION 32 TEST APPEND (2026-08-09)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 160 static pages (+1: `/financial-events`) |
+| Tests | ✅ **680 passing / 60 files** (+26: session32 — provider execution modes + capability coverage of all 5 Step 17 adapters, geo→score→failover provider picking incl. never-retry-SUCCEEDED double-charge protection, sandbox determinism, webhook reference/event-id extraction + hash dedupe; event bus key determinism + routing matrix + guardian/settlement reaction planners + AI-safety invariant across all 23 event types + delivery aggregation; baseline DDL unit mapping + full-schema generation + checked-in migration drift guard) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate` — schema/migrations/security/AI-safety/builds/bundle budget 87.3 kB ≤ 250 / docs/compliance/runbooks/attestation) |
+
+# PLATFORM FEATURE CONTROL SYSTEM TEST APPEND (2026-08-08)
+
+Super Admin Global Feature Control System delivery (FEATURE_CONTROL_SYSTEM.md). Count lineage: 680/60 (Session 32) → 690/61 (Session 1 certification) → **722/62**.
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors (backend + frontend) |
+| Frontend build | ✅ 161 static pages (+1: `/dashboard/admin/platform-features`) |
+| Tests | ✅ **722 passing / 62 files** (+32: `platformFeatureControl.test.ts` — catalog integrity (unique keys/parents/acyclic deps/132 capabilities/module coverage), provider+method+settlement-category key mapping, status model (safe-disable usable-only ENABLED/BETA, SCHEDULED derived), environments (dev/staging/prod, test→dev), scheduled enable/disable windows (past-event-wins, earliest-future-pending, spec T-off example), dependency closure/cascade (`blockedBy`), dependents-confirmation, financial safeguard gate (reason+confirmation, schedule-disable equally guarded), financial integrity invariants (all money-moving gate keys exist + financial-tier)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (65 enums · 641 tables · 5,331 columns · 322 uniques · 628 indexes · 266 FKs) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 2 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 722/62 (Feature Control) → **746/63** (+24: `session2.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors |
+| Tests | ✅ **746 passing / 63 files** (+24: Session 2 financial-core pure helpers — kobo-safe money math + half-up boundary, sufficiency/positivity guards, idempotency reference format+uniqueness, ledgerNet over COMPLETED-only, reconciliation drift both directions + never-auto-fix invariant, escrow action machine (release/refund/freeze/unfreeze + terminal-state impossibility), escrow paid-precondition states, full order lifecycle incl. illegal-jump rejection + terminal states, high-entropy order numbers, fraud scoring caps/clamps/factor→type mapping, gift-card abuse verdicts (velocity/failures/value + normal-usage pass), fake-vendor verdicts (GMV-spike flag + false-positive guards)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (Order +1 unique nullable column `idempotency_key`) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 3 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 746/63 (Session 2) → **758/64** (+12: `session3.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **758 passing / 64 files** (+12: Session 3 money-seam pure helpers — deterministic renewal references `SUB-{id}-{period}` (exact string + no cross-subscription/period collisions), ticket capacity math (remaining clamps at 0, kobo-safe purchase totals incl. the 0.1+0.1+0.1 float trap, per-order cap + oversell rejection), commission rule specificity (vendor > category > global hierarchy, 5% platform default, kobo-safe percentage rounding e.g. 7.5% of ₦9,999 = ₦749.93), gateway settle classification (fail-closed status normalization — unexpected upstream strings map to FAILED; order-less transactions identified as wallet top-ups)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`, 152s) |
+
+# SESSION 4 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 758/64 (Session 3) → **770/65** (+12: `session4.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend; 157 static pages) |
+| Tests | ✅ **770 passing / 65 files** (+12: Session 4 checkout money-boundary pure helpers — DB-authoritative price/name resolution (client quotes ignored), kobo-safe line+subtotal math incl. float-trap, fail-closed unknown/inactive/cross-vendor/unpriced/invalid-quantity rejection, physical stock guard (digital goods skip), fail-closed coupon decisions (no-coupon ⇒ zero discount always, ineligible ⇒ 400, clamped at server subtotal, kobo-rounded)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 5 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 770/65 (Session 4) → **779/66** (+9: `session5.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend; 157 static pages) |
+| Tests | ✅ **779 passing / 66 files** (+9: Session 5 pure helpers — haversine great-circle distance (Lagos→Abuja ~526 km, symmetric, city-scale), radius allow/deny matrix (LOCAL_ONLY-only denial, inclusive boundary, permissive unknowns), stream chat title builder (🔴 prefix, fallback, length cap), stream chat join decision (create_and_join/join/already_member)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (641 tables · 5,333 columns · 324 uniques — one additive column: `conversations.stream_id`) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 6 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 779/66 (Session 5) → **802/67** (+23: `session6.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend; 159 static pages, 87.3 kB shared JS) |
+| Tests | ✅ **802 passing / 67 files** (+23: Session 6 pure helpers — `resolveFlashPrice` decision matrix (inactive/outside-window/exhausted/self-defeating price/kobo-rounding), `flashStockAvailable` cap math, `liveFlashBadge` display fields, `resolveOrderPricing × flash sales` (repricing + claim flags, exhausted hard-fail, null-map backward compat), `couponClaimDecision` CLAIM/REPLAY/CONFLICT table incl. no-inflation invariant, `featuredPlacementPrice` ceil-days/min-1/kobo-rounding/zero-window, `featuredReferenceFor` determinism) |
+| Baseline migration | ✅ regenerated + drift-check PASS (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs — one additive column `order_items.flash_claimed`, one additive unique `loyalty_idem_key`, one additive enum value `PLATFORM_FEE`) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

@@ -1,20 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { PrismaClient } from '@prisma/client';
 import * as walletService from '../services/wallet.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const fundSchema = z.object({
-  amount: z.number().positive(),
-  reference: z.string().optional(),
-  description: z.string().optional(),
-});
-
-const withdrawSchema = z.object({
-  amount: z.number().positive(),
-  destination: z.string().min(1),
-  reference: z.string().optional(),
-});
+const prisma = new PrismaClient();
 
 // ---- Get Own Wallet ----
 
@@ -29,22 +20,63 @@ export async function getMyWallet(req: Request, res: Response, next: NextFunctio
 }
 
 // ---- Fund Own Wallet ----
+// Deep Batch 2 (Session 5) — this endpoint NEVER mints unbacked money.
+// Funding a wallet requires proof of payment: a gateway reference for an
+// order-less PaymentTransaction owned by the caller that is already settled
+// SUCCESS (Session 3 chain). Unproven amounts are rejected 400; re-posting a
+// proven reference replays idempotently via the Session-2 reference contract.
+// New top-ups start at POST /payments/initialize (gateway redirect).
+
+const fundSchema = z.object({
+  amount: z.number().positive().optional(),
+  reference: z.string().min(6),
+  description: z.string().optional(),
+});
 
 export async function fundMyWallet(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = fundSchema.parse(req.body);
+
+    // Proof of payment: the caller must own a SUCCESSFUL order-less
+    // transaction under this reference (top-up), verified with the gateway.
+    const proof = await prisma.paymentTransaction.findFirst({
+      where: {
+        gateway_reference: data.reference,
+        user_id: req.user.userId,
+        order_id: null,
+        status: 'SUCCESS',
+      },
+    });
+    if (!proof) {
+      throw createError(
+        400,
+        'TOPUP_REFERENCE_REQUIRED',
+        'Wallet funding requires a completed payment reference. Start a top-up via Payments (POST /payments/initialize) and return here after the gateway confirms.'
+      );
+    }
+    if (data.amount !== undefined && Math.abs(Number(data.amount) - Number(proof.amount)) > 0.005) {
+      throw createError(400, 'TOPUP_AMOUNT_MISMATCH', 'Amount does not match the verified payment');
+    }
+
+    // Idempotent credit: same reference replays the original ledger row.
     const result = await walletService.fundWallet(
       req.user.userId,
-      data.amount,
+      Number(proof.amount),
       data.reference,
-      data.description
+      data.description ?? `Wallet top-up (verified reference ${data.reference})`
     );
     successResponse(res, result);
   } catch (error) {
     next(error);
   }
 }
+
+const withdrawSchema = z.object({
+  amount: z.number().positive(),
+  destination: z.string().min(1),
+  reference: z.string().optional(),
+});
 
 // ---- Withdraw ----
 
@@ -134,6 +166,19 @@ export async function getWalletStats(req: Request, res: Response, next: NextFunc
   try {
     const stats = await walletService.getWalletStats();
     successResponse(res, stats);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ---- Admin: Reconcile a user's wallet against the immutable ledger (drift report) ----
+
+export async function reconcileUserWallet(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) throw createError(400, 'INVALID_INPUT', 'Invalid user ID');
+    const report = await walletService.reconcileWallet(userId);
+    successResponse(res, { userId, ...report });
   } catch (error) {
     next(error);
   }
