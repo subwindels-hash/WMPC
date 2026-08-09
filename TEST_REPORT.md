@@ -523,3 +523,14 @@ Count lineage: 963/89 (Session 28) → **974/90** (+11: `session29Deep.test.ts`)
 | Tests | ✅ **974 passing / 90 files** (+11: Session 29 pure helpers — AI-safety permission guard (`AI_MUST_NOT` money actions hard-blocked + needsHumanApproval, `AI_MAY` allowed with approval semantics, human/system allowed), aging buckets (6), explainable risk scoring, promise status decision, bounded recovery estimates, recovery rate, leakage severity (type-aware), contact frequency limit, recommendation bounds — locking the guarded promise-monitor repair + the AI-reads/human-executes boundary) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 30 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 974/90 (Session 29) → **988/91** (+14: `session30Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **988 passing / 91 files** (+14: Session 30 pure helpers — `payment.settlement_failure` bus registration + AI-safe guardian reaction (recommendation, never a money mutation) + every event type keeps an AI-safe plan, Blockonomics callback secret binding + ref parsing (hash-vs-reference fix), PayPal signature-header presence (unsigned webhooks rejected), intent retry semantics (CREATED-only advance, PENDING retries valid), failover never-retries SUCCEEDED/FAILED/PENDING (double-charge protection regression), `mergeHealthIntoAccounts` latest-period health → routing (dead-seam closure), provider eligibility + webhook normalization regression) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { debitWalletInTx } from './wallet.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
 import { featureEnabled, FEATURE_KEYS } from './platformFeatureControl.service.js';
@@ -305,10 +306,46 @@ export async function submitTransfer(transferId: number, providerTransferId: str
 export async function completeTransfer(transferId: number) {
   const t = await prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
   if (!t) throw createError(404, 'NOT_FOUND', 'Transfer not found');
-  await prisma.bankTransferInstruction.update({ where: { id: transferId }, data: { status: 'COMPLETED', completed_at: new Date() } });
-  await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id }, data: { status: 'COMPLETED', paid_at: new Date() } });
-  await prisma.walletLedger.create({ data: { wallet_id: 0, type: 'DEBIT', category: 'MERCHANT_SETTLEMENT', amount: t.amount, balance_before: 0, balance_after: 0, reference: `PAY-${t.transfer_ref}`, description: `vendor ${t.vendor_id} settlement payout ${t.transfer_ref}`, metadata: { settlement_id: t.settlement_id } } as any }).catch(() => undefined);
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted` } });
+
+  // Session 30 Deep Batch 2 — honest payout posting: guarded state claims +
+  // real wallet debit + immutable ledger row in ONE transaction. Previously
+  // this wrote a fabricated ledger DEBIT to wallet_id 0 (balance_before/after
+  // 0) with a swallowed .catch() — the payout appeared in the books without
+  // any wallet balance change, and a double-call could post it twice.
+  await prisma.$transaction(async (tx) => {
+    // Guarded claim — a SUBMITTED transfer completes exactly once (never double-pay)
+    const transferClaim = await tx.bankTransferInstruction.updateMany({
+      where: { id: transferId, status: 'SUBMITTED' },
+      data: { status: 'COMPLETED', completed_at: new Date() },
+    });
+    if (transferClaim.count === 0) {
+      throw createError(409, 'TRANSFER_STATE_CHANGED', `transfer ${t.transfer_ref} is no longer SUBMITTED — concurrent completion or failed state; retry semantics apply`);
+    }
+    // Guarded claim — settlement PROCESSING → COMPLETED exactly once
+    const settlementClaim = await tx.vendorSettlement.updateMany({
+      where: { id: t.settlement_id, status: 'PROCESSING' },
+      data: { status: 'COMPLETED', paid_at: new Date() },
+    });
+    if (settlementClaim.count === 0) {
+      throw createError(409, 'SETTLEMENT_STATE_CHANGED', `settlement ${t.settlement_id} is no longer PROCESSING — concurrent completion or failed state`);
+    }
+    // Real money — guarded wallet debit (canonical primitive: conditional
+    // balance claim + immutable ledger row with actual before/after)
+    const wallet = await tx.wallet.findUnique({ where: { user_id: t.vendor_id } });
+    if (!wallet) {
+      throw createError(422, 'VENDOR_WALLET_MISSING', `vendor wallet not found for user ${t.vendor_id} — completion aborted, transfer remains SUBMITTED`);
+    }
+    await debitWalletInTx(tx, wallet.id, Number(t.amount), `PAY-${t.transfer_ref}`, {
+      category: 'MERCHANT_SETTLEMENT',
+      description: `vendor ${t.vendor_id} settlement payout ${t.transfer_ref}`,
+      relatedUserId: t.vendor_id,
+      relatedEntity: 'vendor_settlement',
+      relatedEntityId: t.settlement_id,
+      metadata: { settlement_id: t.settlement_id, transfer_ref: t.transfer_ref, contra: 'bank_transfer_payout' },
+    });
+    await tx.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted (wallet ${wallet.id})` } });
+  });
+
   const settlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
   await emitSettlementEvent({
     eventKey: `trf:${t.transfer_ref}:completed`,

@@ -23,6 +23,9 @@ export const FINANCIAL_EVENT_TYPES = [
   // Payment Intent Engine (S30)
   'payment_intent.succeeded', 'payment_intent.failed', 'payment_intent.disputed', 'payment_intent.refunded',
   'payment.reconciliation_mismatch', 'payment.webhook_failure',
+  // Session 30 DB2 — LIVE intent succeeded at the provider but funds did not
+  // land in WMPC books (settle chain failure) → Revenue Guardian review.
+  'payment.settlement_failure',
   // Vendor Settlement Engine (S31)
   'settlement.created', 'settlement.eligible', 'settlement.approved', 'settlement.held', 'settlement.released',
   'settlement.completed', 'settlement.failed', 'settlement.reversed', 'settlement.batch_completed',
@@ -47,6 +50,7 @@ export const FINANCIAL_EVENT_CONSUMERS: Record<FinancialEventType, string[]> = {
   'payment_intent.refunded': ['revenue-guardian'],
   'payment.reconciliation_mismatch': ['revenue-guardian'],
   'payment.webhook_failure': ['revenue-guardian'],
+  'payment.settlement_failure': ['revenue-guardian'],
   'settlement.created': ['vendor-notifier'],
   'settlement.eligible': [],
   'settlement.approved': ['vendor-notifier'],
@@ -107,6 +111,8 @@ export function guardianReaction(type: string, payload: Record<string, unknown>)
       return { action: 'leakage_alert', alertType: 'RECONCILIATION_MISMATCH', detail: `reconciliation mismatch (${ref}) — discrepancy ₦${payload.discrepancy ?? 'unknown'}; investigation case opened` };
     case 'payment.webhook_failure':
       return { action: 'leakage_alert', alertType: 'WEBHOOK_FAILURE', detail: `provider webhook failed (${ref}) — settlement timing at risk` };
+    case 'payment.settlement_failure':
+      return { action: 'recommendation', title: 'Investigate unlanded payment', priority: 'HIGH', detail: `LIVE payment ${ref} succeeded at the provider but funds did not land in WMPC books (${payload.error ?? 'settle chain failed'}) — a human must reconcile with the provider; AI never creates ledger entries` };
     case 'payment_intent.succeeded':
       return payload.recovery_case_id
         ? { action: 'recovery_activity', detail: `payment of ₦${amount} recovered against case ${payload.recovery_case_id} (${ref})` }

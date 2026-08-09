@@ -6,9 +6,12 @@ const router = Router();
 router.use(authenticate);
 router.post('/intents', c.createIntent);
 router.get('/intents', c.listIntents);
-router.patch('/intents/:id/status', c.updateStatus);
+// Session 30 DB2 — admin control center: status flips schedule real settlements
+// (payment_intent.succeeded → vendor settlement) and gate money landing, so the
+// manual-override and audit-trail mutations are ADMIN/SUPER_ADMIN only.
+router.patch('/intents/:id/status', requireRoles('ADMIN', 'SUPER_ADMIN'), c.updateStatus);
 router.post('/intents/:id/provider', requireRoles('ADMIN', 'SUPER_ADMIN'), c.selectProvider);
-router.post('/attempts', c.recordAttempt);
+router.post('/attempts', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordAttempt);
 router.get('/attempts', c.listAttempts);
 router.post('/providers', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertProvider);
 router.get('/providers', c.listProviders);
@@ -21,10 +24,11 @@ router.get('/reconciliation', c.listReconciliations);
 router.post('/reconciliation-cases', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createReconCase);
 router.get('/reconciliation-cases', c.listReconCases);
 router.post('/reconciliation-cases/:id/resolve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.resolveReconCase);
-router.post('/disputes', c.createDispute);
+router.post('/disputes', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createDispute);
 router.get('/disputes', c.listDisputes);
 router.post('/disputes/:id/resolve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.resolveDispute);
-router.post('/webhooks', c.ingestWebhook);
+// Manual webhook ingest writes VERIFIED audit rows — admin-only (Session 30 DB2)
+router.post('/webhooks', requireRoles('ADMIN', 'SUPER_ADMIN'), c.ingestWebhook);
 router.get('/webhooks', c.listWebhooks);
 router.post('/webhooks/:id/processed', requireRoles('ADMIN', 'SUPER_ADMIN'), c.markWebhookProcessed);
 router.post('/currencies', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertCurrency);

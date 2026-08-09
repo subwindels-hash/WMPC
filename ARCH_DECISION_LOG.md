@@ -1310,3 +1310,31 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `revenueGuardian.service.ts` (guarded promise monitor); tests `backend/tests/session29Deep.test.ts` (11 pure tests); records `SESSION_29_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** promise-monitor scheduler cadence docketed; real contact-channel dispatch rides the notification engine; recovery-action execution remains human-gated.
+
+---
+
+## Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine — Deep Batch 2 Addendum (2026-08-09)
+
+- **Audit verdict:** the S30-era engine + Session 32.1/32 wiring were verified real (11 models, 5 adapters, geo→score→failover routing, guarded webhook gateway, reconciliation, financial event bus). Six repairs executed; the Session 32 release gate stays green (12/12) over the result.
+
+- **Repair 1 — LIVE money landing (money-in-the-air closed).** A LIVE SUCCEEDED intent captured real provider funds but recorded no PaymentTransaction/order/escrow/wallet effect — the S3 "funds must land" doctrine was violated on the engine's own surface. `settleIntentMoney` (LIVE-only; sandbox stays money-free) creates the PaymentTransaction with deterministic `gateway_reference = intent_key` (unique (gateway, reference) → replays are exact) and delegates to the **exported** canonical chain `settleGatewayPaymentSuccess` (tx SUCCESS → order PENDING→PAID conditional claim → escrow hold → stock/digital/loyalty hooks → wallet top-up). Settlement failure never reverts the intent (never retry may-have-succeeded); it emits `payment.settlement_failure` (new bus type, routed to revenue-guardian as a HIGH human-review recommendation) for reconciliation.
+
+- **Repair 2 — fabricated settlement ledger removed.** `completeTransfer` posted a DEBIT ledger row to `wallet_id: 0` (`balance_before/after 0`) inside a swallowed `.catch(() => undefined)` and was double-callable. Now one `$transaction`: guarded claims (transfer SUBMITTED→COMPLETED; settlement PROCESSING→COMPLETED — 409 retry on losers) + canonical `debitWalletInTx` (conditional balance claim + immutable ledger row with real before/after, `PAY-{transfer_ref}` unique reference, `MERCHANT_SETTLEMENT` category) + audit entry. Wallet missing/insufficient/frozen aborts with 409/422 — the transfer stays SUBMITTED, no fabricated row.
+
+- **Repair 3 — PayPal webhook signature verification.** Previously shape-only (unsigned forgery could flip intents). Now verifies via `/v1/notifications/verify-webhook-signature` (auth_algo/cert_url/transmission_id/sig/time + `PAYPAL_WEBHOOK_ID`); missing id → 503, bad signature → 401 — per the Session 32 security decision that unsigned provider webhooks are never accepted.
+
+- **Repair 4 — Blockonomics callback reference binding.** Callbacks carried only `secret = sha256(ref)[0..16]` (a hash — the engine could never resolve the intent). Callbacks now carry `ref` (the deterministic intent key) bound to the secret (mismatch → 401), and engine-executed intents route callbacks to the engine webhook gateway via metadata-driven `callbackPath` (Step 17 flow keeps its legacy route).
+
+- **Repair 5 — health telemetry feeds routing (dead seam closed).** `ProviderHealthMetric` was recorded but never consumed — scoring always used 95/99 defaults. `mergeHealthIntoAccounts` (pure, latest-period-wins) folds live health into `smartProviderScore` at execution time.
+
+- **Repair 6 — retry + authorization hardening.** `executePaymentIntent` advanced CREATED→PENDING only (PENDING retries no longer self-transition); `updateIntentStatus` is a guarded conditional `updateMany` claim (409 `INTENT_STATE_CHANGED` on race); the manual-override mutations (`PATCH /intents/:id/status`, `POST /attempts`, `POST /webhooks` ingest, `POST /disputes`) are ADMIN/SUPER_ADMIN-gated (status flips schedule real settlements via the bus).
+
+- **No-duplicate discipline held:** the engine stays the orchestration layer over the Step 17 adapters; money lands through the certified settle chain (one chain for every rail); the payout repair uses the canonical wallet debit primitive; no new gateway/payment/wallet/ledger/webhook system.
+
+- **Database decisions:** none — code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged envelope/zod; new bus event type `payment.settlement_failure` (additive); new env `PAYPAL_WEBHOOK_ID` (optional — 503 until configured, per the Session 32 unsigned-webhook decision).
+
+- **Folder organization:** repairs in `paymentExecution.service.ts`, `paymentIntentEngine.service.ts`, `paymentGateway.service.ts` (export), `gateways/{paypal,blockonomics}.gateway.ts`, `vendorSettlement.service.ts`, `financialEvents.service.ts`, `paymentIntentEngine.routes.ts`, `config/env.ts`; tests `backend/tests/session30Deep.test.ts` (14 pure tests); records `SESSION_30_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
+
+- **Future considerations:** wiring the legacy checkout through the intent engine is a roadmap evolution (docketed, not a defect — the engine is now money-complete); periodic health-rollup job docketed; the Session 31 audit owns the vendor wallet-withdrawal vs settlement double-payout design question.

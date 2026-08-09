@@ -127,6 +127,17 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
   return { handled: false };
 }
 
+/**
+ * Canonical confirmed-payment settlement chain (exported for the Session 30/32.1
+ * intent engine — a LIVE-intent success lands funds through this same guarded,
+ * idempotent chain: PaymentTransaction SUCCESS → order PENDING→PAID claim →
+ * escrow hold → stock/digital/loyalty hooks → wallet top-up). One settle chain
+ * for every payment rail — the intent engine never re-implements it.
+ */
+export async function settleGatewayPaymentSuccess(userId: number, gateway: GatewayName, reference: string) {
+  return settleSuccessfulPayment(userId, gateway, reference);
+}
+
 // ---- Settlement (Deep Batch 2 hardened) ----
 // On confirmed payment: mark the PaymentTransaction SUCCESS and flip the
 // linked order PENDING→PAID CONDITIONALLY (verify + webhook races produce

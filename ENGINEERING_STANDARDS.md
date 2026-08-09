@@ -27,7 +27,7 @@ The "how to build it" part of the WMPC spec — standards/repositories rather th
 
 ## Quality gate status (current)
 
-- Backend: `tsc` ✅ • `vitest` 910/910 ✅ • `eslint` 0 errors ✅
-- Frontend: `tsc --noEmit` ✅ • `next build` 146 static pages ✅ • `eslint` 0 errors ✅
+- Backend: `tsc` ✅ • `vitest` 988/988 ✅ • `eslint` 0 errors ✅
+- Frontend: `tsc --noEmit` ✅ • `next build` 158 static pages ✅ • `eslint` 0 errors ✅
 - Schema: 652 models / 68 enums, WASM-validated ✅, Prisma client generated offline ✅
 - Coverage gates: qualityGateCheck (no blockers), releaseGateStatus (releasable), complianceCoverage (all mapped)

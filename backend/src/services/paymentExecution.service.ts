@@ -1,7 +1,7 @@
 import { PrismaClient, GatewayName, PaymentIntent, PaymentAttempt } from '@prisma/client';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
-import { gateways } from './paymentGateway.service.js';
+import { gateways, settleGatewayPaymentSuccess } from './paymentGateway.service.js';
 import {
   smartProviderScore,
   geoBillingDecide,
@@ -14,6 +14,7 @@ import {
   listProviderAccounts,
   listAttempts,
   listGeoRules,
+  listHealth,
   ingestWebhook,
   markWebhookProcessed,
 } from './paymentIntentEngine.service.js';
@@ -104,6 +105,29 @@ export function webhookEventIdFor(rawBody: string, parsed: Record<string, unknow
 }
 
 /**
+ * Fold the LATEST ProviderHealthMetric per provider into the ProviderAccount
+ * rows consumed by smartProviderScore (pure). Before this, recorded health was
+ * a dead seam — routing always scored the 95/99 defaults. First row per
+ * provider wins because listHealth orders by period DESC (latest first).
+ */
+export function mergeHealthIntoAccounts<T extends { provider: string }>(
+  accounts: T[],
+  healthRows: Array<{ provider: string; success_rate: unknown; availability: unknown; avg_latency_ms: number | null }>
+): Array<T & { success_rate?: number; availability?: number; avg_latency_ms?: number | null }> {
+  const latest = new Map<string, { success_rate: number; availability: number; avg_latency_ms: number | null }>();
+  for (const h of healthRows) {
+    if (!latest.has(h.provider)) {
+      latest.set(h.provider, { success_rate: Number(h.success_rate), availability: Number(h.availability), avg_latency_ms: h.avg_latency_ms });
+    }
+  }
+  return accounts.map((a) => {
+    const m = latest.get(a.provider);
+    if (!m) return { ...a };
+    return { ...a, success_rate: m.success_rate, availability: m.availability, avg_latency_ms: m.avg_latency_ms ?? null };
+  });
+}
+
+/**
  * Pick the execution provider for an intent: geo-billing rule first (engine
  * helper), then smart score, then engine failover semantics (FAILED/PENDING/
  * SUCCEEDED attempts are never retried — double-charge protection).
@@ -191,6 +215,85 @@ export function executionModeMatrix() {
   return Object.keys(PROVIDER_CAPABILITIES).map((provider) => ({ provider, ...executionMode(provider), capabilities: PROVIDER_CAPABILITIES[provider] }));
 }
 
+/**
+ * LIVE-mode money landing for a SUCCEEDED intent (Session 30 Deep Batch 2).
+ * The provider has captured real funds; the canonical Step 17 settle chain
+ * must record them (PaymentTransaction SUCCESS → order PENDING→PAID claim →
+ * escrow hold → stock/digital/loyalty hooks → wallet top-up) or the money is
+ * in the air. Deterministic gateway_reference = intent_key makes confirm/webhook
+ * replays exact replays (unique (gateway, reference)). SANDBOX intents NEVER
+ * touch money (sandboxIsolation contract). A settlement failure never reverts
+ * the intent (provider money may already be captured — never retry
+ * may-have-succeeded); it is surfaced as a financial event for reconciliation
+ * + Revenue Guardian review.
+ */
+export async function settleIntentMoney(intent: {
+  id: number;
+  intent_key: string;
+  customer_id: number | null;
+  merchant_id: number | null;
+  order_id: number | null;
+  amount: unknown;
+  currency: string | null;
+  tenant_id: number | null;
+}, provider: string): Promise<{ settled: boolean; reason: string }> {
+  if (executionMode(provider).mode !== 'LIVE') {
+    return { settled: false, reason: 'sandbox — no real funds moved, nothing to settle' };
+  }
+  const userId = intent.customer_id ?? intent.merchant_id ?? null;
+  if (!userId) {
+    await emitFinancialEvent({
+      eventKey: `settle:${intent.intent_key}:unattributable`,
+      eventType: 'payment.settlement_failure',
+      aggregateType: 'payment_intent',
+      aggregateId: intent.id,
+      tenantId: intent.tenant_id,
+      payload: { reference: intent.intent_key, intent_id: intent.id, amount: Number(intent.amount), error: 'no attributable user (customer_id/merchant_id null) — manual reconciliation required' },
+      emittedBy: 'PAYMENT_ENGINE',
+    }).catch(() => undefined);
+    return { settled: false, reason: 'no attributable user — flagged for reconciliation' };
+  }
+  // Deterministic reference = intent_key → exactly one PaymentTransaction per intent
+  const existing = await prisma.paymentTransaction.findUnique({
+    where: { gateway_gateway_reference: { gateway: provider as GatewayName, gateway_reference: intent.intent_key } },
+  });
+  if (!existing) {
+    try {
+      await prisma.paymentTransaction.create({
+        data: {
+          user_id: userId,
+          order_id: intent.order_id,
+          gateway: provider as GatewayName,
+          gateway_reference: intent.intent_key,
+          amount: Number(intent.amount),
+          currency: intent.currency ?? 'NGN',
+          status: 'INITIATED',
+          metadata: { source: 'payment_intent', intent_id: intent.id, intent_key: intent.intent_key },
+        },
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code !== 'P2002') throw err; // P2002 = concurrent creation — treat as existing
+    }
+  }
+  try {
+    await settleGatewayPaymentSuccess(userId, provider as GatewayName, intent.intent_key);
+    return { settled: true, reason: 'funds landed via canonical settle chain' };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await emitFinancialEvent({
+      eventKey: `settle:${intent.intent_key}:failed`,
+      eventType: 'payment.settlement_failure',
+      aggregateType: 'payment_intent',
+      aggregateId: intent.id,
+      tenantId: intent.tenant_id,
+      payload: { reference: intent.intent_key, intent_id: intent.id, customer_id: intent.customer_id, order_id: intent.order_id, amount: Number(intent.amount), currency: intent.currency ?? 'NGN', error: message, provider },
+      emittedBy: 'PAYMENT_ENGINE',
+    }).catch(() => undefined);
+    console.error(`[payment-execution] intent ${intent.intent_key} succeeded but settlement failed:`, message);
+    return { settled: false, reason: message };
+  }
+}
+
 // ---- Orchestration ----
 
 function ensureExecutable(intent: PaymentIntent) {
@@ -226,8 +329,13 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
   const geoRules = await listGeoRules(intent.tenant_id ?? undefined);
   const attempts = await listAttempts(intentId);
 
+  // Live health (ProviderHealthMetric) feeds smartProviderScore — the recorded
+  // health seam is real, not decorative (latest period per provider wins).
+  const healthRows = await listHealth();
+  const accountsWithHealth = mergeHealthIntoAccounts(accounts, healthRows);
+
   const pick = pickExecutionProvider({
-    accounts,
+    accounts: accountsWithHealth,
     geoRules,
     ctx: {
       country: intent.customer_country ?? 'NG',
@@ -265,8 +373,9 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
   const mode = executionMode(pick.provider);
   const email = opts.email;
 
-  // CREATED/PENDING → REQUIRES_ACTION (customer must act) or PROCESSING (sandbox auto-finalize)
-  if (intent.status === 'CREATED' || intent.status === 'PENDING') {
+  // CREATED → PENDING (already-PENDING intents are valid retries — never
+  // self-transition; a retry after e.g. EMAIL_REQUIRED must not throw)
+  if (intent.status === 'CREATED') {
     await updateIntentStatus(intentId, 'PENDING');
   }
 
@@ -281,7 +390,7 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
       currency: intent.currency,
       reference: intent.intent_key,
       email,
-      metadata: { intentId: intent.id, attemptId: attempt.id, attemptNumber, idempotencyKey: idemKey },
+      metadata: { intentId: intent.id, attemptId: attempt.id, attemptNumber, idempotencyKey: idemKey, callbackPath: '/api/v1/payment-intent-engine/webhooks/blockonomics' },
     });
     await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'PROCESSING', provider_transaction_id: result.reference } });
     await updateIntentStatus(intentId, 'REQUIRES_ACTION');
@@ -340,6 +449,9 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
   }
   if (succeeded) {
     await updateIntentStatus(intentId, 'SUCCEEDED');
+    // LIVE: provider captured real funds — land them via the canonical settle
+    // chain (PaymentTransaction/order/escrow/wallet). SANDBOX: no-op.
+    await settleIntentMoney(intent, provider);
   } else {
     const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intentId, status: 'FAILED' } });
     await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: failedCount + 1 });
@@ -408,6 +520,11 @@ export async function processEngineWebhook(provider: string, headers: Record<str
         }
         await updateIntentStatus(intent.id, 'SUCCEEDED');
       }
+      // LIVE webhook = real captured funds — land them through the canonical
+      // settle chain (idempotent by (gateway, intent_key)); sandbox webhooks
+      // never fire (they require provider secrets) and this is a LIVE no-op
+      // guard anyway.
+      await settleIntentMoney(intent, provider);
       return finishProcessed({ stateChange: true, intentStatus: 'SUCCEEDED' });
     }
     if (result.status === 'FAILED') {
