@@ -51,19 +51,12 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       idempotencyKey,
     });
 
-    // Session 6 — record coupon redemption (idempotent per user+coupon).
-    // Deep Batch 2 (Session 4): the redeemed amount is the SERVER-computed
-    // discount persisted on the order — never the request's discount field.
-    if (data.couponCode) {
-      try {
-        const couponSvc = await import('../services/coupon.service.js');
-        const { coupon } = await couponSvc.validateCouponForUser(data.couponCode, Number(order.subtotal), req.user.userId);
-        await couponSvc.redeemCoupon(coupon.id, req.user.userId, order.id, Number(order.discount_amount ?? 0));
-      } catch (e) {
-        // Non-fatal: the discount was already applied to total_amount; just log.
-        console.error('[coupon] redemption record failed:', e);
-      }
-    }
+    // Session 6 Deep Batch 2 — coupon redemption moved INSIDE createOrder's
+    // transaction (claimCouponUsage): an idempotent replay returns the
+    // original order without re-claiming, a conflict on a second parallel
+    // checkout rolls back the whole order with 409 COUPON_ALREADY_USED, and
+    // used_count increments exactly once per claimed order. No order can
+    // carry a discount without its claim row.
 
     // If paying with wallet, process the payment — ONE atomic unit
     // (Deep Batch 2): guarded debit + order PAID + escrow hold,

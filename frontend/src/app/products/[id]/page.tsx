@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
@@ -51,6 +52,10 @@ export default function ProductDetailPage() {
   const images = (product.images as { images?: string[] } | null)?.images ?? [];
   const foodAttrs = product.food_attributes as Record<string, unknown> | null;
   const vendorName = detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor';
+  // Session 6 Deep Batch 2 — flash-sale display. display_price is the exact
+  // price checkout charges server-side; cart carries it for price coherence.
+  const flash = product.flash_sale ?? null;
+  const unitPrice = Number(product.display_price ?? product.price);
 
   // Deep Batch 2 (Session 4): Buy Now routes through the checkout flow —
   // inherits server-authoritative pricing, idempotency keys, shipping
@@ -69,7 +74,7 @@ export default function ProductDetailPage() {
         vendorName,
         name: product.name,
         slug: product.slug,
-        price: Number(product.price),
+        price: unitPrice,
         image: images[0],
         maxStock: product.stock,
         quantity: qty,
@@ -93,7 +98,7 @@ export default function ProductDetailPage() {
             offers: {
               '@type': 'Offer',
               priceCurrency: product.currency || 'NGN',
-              price: Number(product.price),
+              price: unitPrice,
               availability: product.stock > 0
                 ? 'https://schema.org/InStock'
                 : 'https://schema.org/OutOfStock',
@@ -113,10 +118,16 @@ export default function ProductDetailPage() {
           {/* Gallery */}
           <div className="space-y-3">
             <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <div className="aspect-square bg-gray-100">
+              <div className="aspect-square bg-gray-100 relative">
                 {images[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={images[0]} alt={product.name} className="w-full h-full object-cover" />
+                  <Image
+                    src={images[0]}
+                    alt={product.name}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover"
+                  />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-6xl">🛍️</div>
                 )}
@@ -125,9 +136,8 @@ export default function ProductDetailPage() {
             {images.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
                 {images.map((src, i) => (
-                  <div key={i} className="h-20 w-20 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt={`${product.name} ${i + 1}`} className="w-full h-full object-cover" />
+                  <div key={i} className="h-20 w-20 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 relative">
+                    <Image src={src} alt={`${product.name} ${i + 1}`} fill sizes="80px" className="object-cover" />
                   </div>
                 ))}
               </div>
@@ -141,8 +151,19 @@ export default function ProductDetailPage() {
               <p className="text-sm text-gray-500">{vendorName}</p>
             </div>
             <LocationIndicator vendorName={vendorName} />
-            <div className="flex items-center gap-3">
-              <span className="text-3xl font-bold text-primary-700">{formatNaira(Number(product.price))}</span>
+            <div className="flex items-center gap-3 flex-wrap">
+              {flash && product.display_price != null ? (
+                <>
+                  <span className="text-3xl font-bold text-red-600">{formatNaira(unitPrice)}</span>
+                  <span className="text-lg text-gray-400 line-through">{formatNaira(Number(product.price))}</span>
+                  <span className="text-xs font-semibold bg-red-100 text-red-700 px-2 py-1 rounded-full">
+                    ⚡ Flash sale ends {new Date(flash.ends_at).toLocaleString()}
+                    {flash.stock_remaining !== null ? ` · ${flash.stock_remaining} left` : ''}
+                  </span>
+                </>
+              ) : (
+                <span className="text-3xl font-bold text-primary-700">{formatNaira(Number(product.price))}</span>
+              )}
               <span className="text-sm text-gray-500">
                 ⭐ {product.average_rating} ({product.rating_count} reviews)
               </span>
@@ -203,7 +224,7 @@ export default function ProductDetailPage() {
             </div>
             <div className="flex gap-3">
               <Button onClick={buyNow} disabled={product.stock === 0}>
-                Buy now · {formatNaira(Number(product.price) * qty)}
+                Buy now · {formatNaira(unitPrice * qty)}
               </Button>
               <WishlistButton productId={product.id} />
             </div>

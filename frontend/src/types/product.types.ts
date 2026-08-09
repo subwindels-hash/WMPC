@@ -30,5 +30,9 @@ export interface Product {
   food_attributes?: Record<string, unknown> | null;
   category?: ProductCategory | null;
   vendor?: ProductVendor;
+  // Session 6 Deep Batch 2 — additive flash-sale display fields (server
+  // enriched; display_price is exactly what checkout charges for the item).
+  flash_sale?: { price: number; ends_at: string; stock_remaining: number | null } | null;
+  display_price?: number | null;
   created_at: string;
 }

@@ -10,6 +10,7 @@ router.get('/banners', monetizationController.listBanners);
 router.get('/featured', monetizationController.listFeatured);
 
 // Vendor: feature own product
+router.post('/featured/quote', authenticate, requireRoles('VENDOR', 'SUPER_ADMIN'), monetizationController.quoteFeatured);
 router.post('/featured', authenticate, requireRoles('VENDOR', 'SUPER_ADMIN'), monetizationController.createFeatured);
 
 // Admin: banner management

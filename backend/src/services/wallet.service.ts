@@ -226,6 +226,23 @@ export async function withdrawFromWallet(
     return { transaction, updatedWallet: refreshed };
   });
 
+  // Deep Batch 2 (Session 6) — payout notification (rendered through the
+  // payout_processed email template by the notification worker; the in-app
+  // copy is the raw message). Best-effort, post-commit: the ledger row is the
+  // money truth; the notification is courtesy.
+  try {
+    const { notify } = await import('./notification.service.js');
+    await notify(userId, {
+      type: 'WALLET',
+      title: 'Payout processed ✅',
+      body: `Your payout of ₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })} to ${destination} has been processed.`,
+      data: { kind: 'payout', amount: `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`, destination, reference: txReference },
+      channels: ['IN_APP', 'EMAIL'],
+    });
+  } catch (err) {
+    console.error('[wallet] payout notify failed:', (err as Error).message);
+  }
+
   return { wallet: updatedWallet, transaction };
 }
 

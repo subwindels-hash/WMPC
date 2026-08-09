@@ -89,12 +89,45 @@ export function startNotificationWorker(): void {
         results.push('in-app');
       }
 
-      // 2. Email
+      // 2. Email — Deep Batch 2 (Session 6): render through the DB-backed
+      // EmailTemplate system for the transactional templates it defines
+      // (order_confirmation / payout_processed), falling back to the raw
+      // title/body when a template is absent, mismatched, or fails.
       if (requested.includes('EMAIL') && prefs.email) {
+        let subject = title;
+        let text = body || title;
+        try {
+          const { renderNamedTemplate } = await import('../services/emailTemplate.service.js');
+          const payload = (data ?? {}) as Record<string, unknown>;
+          if (type === 'ORDER' && typeof payload.orderId === 'number') {
+            const order = await prisma.order.findUnique({
+              where: { id: payload.orderId as number },
+              select: { order_number: true, total_amount: true },
+            });
+            if (order) {
+              const rendered = await renderNamedTemplate('order_confirmation', {
+                first_name: user.first_name ?? 'Customer',
+                order_number: order.order_number,
+                total: `₦${Number(order.total_amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`,
+              });
+              subject = rendered.subject;
+              text = rendered.body;
+            }
+          } else if (type === 'WALLET' && payload.kind === 'payout') {
+            const rendered = await renderNamedTemplate('payout_processed', {
+              first_name: user.first_name ?? 'Vendor',
+              amount: String(payload.amount ?? ''),
+            });
+            subject = rendered.subject;
+            text = rendered.body;
+          }
+        } catch (tplErr) {
+          console.error('[notify-worker] template render failed, sending raw body:', (tplErr as Error).message);
+        }
         const ok = await sendEmail({
           to: user.email,
-          subject: title,
-          text: body || title,
+          subject,
+          text,
         });
         if (ok) results.push('email');
       }

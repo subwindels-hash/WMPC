@@ -32,7 +32,7 @@ CREATE TYPE "WalletTransactionType" AS ENUM ('CREDIT', 'DEBIT');
 CREATE TYPE "WalletTransactionStatus" AS ENUM ('PENDING', 'COMPLETED', 'FAILED', 'REVERSED');
 
 -- Enum: WalletTransactionCategory
-CREATE TYPE "WalletTransactionCategory" AS ENUM ('DEPOSIT', 'WITHDRAWAL', 'PURCHASE', 'SALE', 'REFUND', 'ESCROW_HOLD', 'ESCROW_RELEASE', 'COMMISSION', 'AFFILIATE_PAYOUT', 'SHOW_LOVE', 'GIFT_CARD_REDEMPTION', 'EXTERNAL_GIFT_CARD', 'MERCHANT_SETTLEMENT', 'SUBSCRIPTION_RENEWAL', 'DELIVERY_EARNING', 'ADJUSTMENT');
+CREATE TYPE "WalletTransactionCategory" AS ENUM ('DEPOSIT', 'WITHDRAWAL', 'PURCHASE', 'SALE', 'REFUND', 'ESCROW_HOLD', 'ESCROW_RELEASE', 'COMMISSION', 'AFFILIATE_PAYOUT', 'SHOW_LOVE', 'GIFT_CARD_REDEMPTION', 'EXTERNAL_GIFT_CARD', 'MERCHANT_SETTLEMENT', 'SUBSCRIPTION_RENEWAL', 'DELIVERY_EARNING', 'ADJUSTMENT', 'PLATFORM_FEE');
 
 -- Enum: FraudAlertStatus
 CREATE TYPE "FraudAlertStatus" AS ENUM ('PENDING_REVIEW', 'APPROVED', 'REJECTED', 'INVESTIGATING', 'ESCALATED', 'RESOLVED');
@@ -340,6 +340,7 @@ CREATE TABLE "order_items" (
   "quantity" INTEGER NOT NULL,
   "unit_price" DECIMAL(12, 2) NOT NULL,
   "total_price" DECIMAL(12, 2) NOT NULL,
+  "flash_claimed" BOOLEAN NOT NULL DEFAULT false,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "order_items_pkey" PRIMARY KEY ("id")
@@ -9090,6 +9091,8 @@ CREATE INDEX "featured_placements_slot_is_active_idx" ON "featured_placements" (
 CREATE INDEX "banner_ads_placement_is_active_idx" ON "banner_ads" ("placement", "is_active");
 
 CREATE UNIQUE INDEX "loyalty_accounts_user_id_key" ON "loyalty_accounts" ("user_id");
+
+CREATE UNIQUE INDEX "loyalty_transactions_user_id_order_id_reason_key" ON "loyalty_transactions" ("user_id", "order_id", "reason");
 
 CREATE INDEX "loyalty_transactions_user_id_created_at_idx" ON "loyalty_transactions" ("user_id", "created_at");
 

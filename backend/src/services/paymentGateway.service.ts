@@ -196,6 +196,15 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       } catch (err) {
         console.error(`[kitchen] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
       }
+      // Deep Batch 2 (Session 6) — loyalty accrual for gateway-paid orders
+      // (previously only WALLET checkout accrued). Exactly-once via the
+      // loyalty_idem_key unique constraint; best-effort, never blocks settle.
+      try {
+        const { accrueForOrder } = await import('./loyalty.service.js');
+        await accrueForOrder(order.customer_id, order.id, Number(tx.amount));
+      } catch (err) {
+        console.error(`[loyalty] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
+      }
     }
   } else if (tx?.user_id) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;

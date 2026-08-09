@@ -88,6 +88,7 @@ export async function getFinancialOverview(req: Request, res: Response, next: Ne
 import * as platformSettingService from '../services/platformSetting.service.js';
 import * as emailTemplateService from '../services/emailTemplate.service.js';
 import * as adminReportingService from '../services/adminReporting.service.js';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { PrismaClient } from '@prisma/client';
 const s6Prisma = new PrismaClient();
 
@@ -112,7 +113,15 @@ export async function upsertSetting(req: Request, res: Response, next: NextFunct
   try {
     requireAdmin(req);
     const data = settingSchema.parse(req.body);
+    // Step 61 audit: capture the previous value so the change is reviewable.
+    const previous = await platformSettingService.getSetting(req.params.key);
     const setting = await platformSettingService.upsertSetting(req.user!.userId, req.params.key, data.value, data.category);
+    await recordAdminAudit(req.user!.userId, 'platform_setting_upsert', 'platform_setting', null, {
+      key: req.params.key,
+      previousValue: previous?.value ?? null,
+      newValue: data.value,
+      category: data.category,
+    });
     successResponse(res, setting, 201);
   } catch (e) { next(e); }
 }
@@ -130,7 +139,14 @@ export async function upsertEmailTemplate(req: Request, res: Response, next: Nex
   try {
     requireAdmin(req);
     const data = templateSchema.parse(req.body);
+    // Step 61 audit: capture prior template subject for review.
+    const previous = await s6Prisma.emailTemplate.findUnique({ where: { name: req.params.name } });
     const tpl = await emailTemplateService.upsertTemplate(req.user!.userId, req.params.name, data.subject, data.body, data.description);
+    await recordAdminAudit(req.user!.userId, 'email_template_upsert', 'email_template', tpl.id ?? null, {
+      name: req.params.name,
+      previousSubject: previous?.subject ?? null,
+      newSubject: data.subject,
+    });
     successResponse(res, tpl, 201);
   } catch (e) { next(e); }
 }
@@ -402,7 +418,9 @@ export async function setAutoDeleteSetting(req: Request, res: Response, next: Ne
     requireAdmin(req);
     const { days } = autoDeleteSchema.parse(req.body);
     const { setSweepDays } = await import('../services/autoDelete.service.js');
-    successResponse(res, await setSweepDays(req.user!.userId, days));
+    const result = await setSweepDays(req.user!.userId, days);
+    await recordAdminAudit(req.user!.userId, 'auto_delete_setting_update', 'platform_setting', null, { days });
+    successResponse(res, result);
   } catch (e) { next(e); }
 }
 
@@ -410,7 +428,9 @@ export async function sweepOutOfStock(req: Request, res: Response, next: NextFun
   try {
     requireAdmin(req);
     const { sweepOutOfStock } = await import('../services/autoDelete.service.js');
-    successResponse(res, await sweepOutOfStock());
+    const result = (await sweepOutOfStock()) as Record<string, unknown>;
+    await recordAdminAudit(req.user!.userId, 'sweep_out_of_stock', 'product', null, { result });
+    successResponse(res, result);
   } catch (e) { next(e); }
 }
 
@@ -418,6 +438,8 @@ export async function sweepAbandonedCarts(req: Request, res: Response, next: Nex
   try {
     requireAdmin(req);
     const { sweepAbandonedCarts } = await import('../services/cartRecovery.service.js');
-    successResponse(res, await sweepAbandonedCarts());
+    const result = (await sweepAbandonedCarts()) as Record<string, unknown>;
+    await recordAdminAudit(req.user!.userId, 'sweep_abandoned_carts', 'cart_session', null, { result });
+    successResponse(res, result);
   } catch (e) { next(e); }
 }

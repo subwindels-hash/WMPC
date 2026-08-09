@@ -20,12 +20,14 @@ export async function listFeatured(req: Request, res: Response, next: NextFuncti
   } catch (e) { next(e); }
 }
 
-// Vendor: feature a product
+// Vendor: feature a product (Deep Batch 2: server-priced wallet purchase)
 const createFeaturedSchema = z.object({
   productId: z.number().int().positive(),
   slot: z.string().max(40).optional(),
   startAt: z.string().datetime().optional(),
   endAt: z.string().datetime(),
+  // Tolerated for backward compatibility but IGNORED — the server prices the
+  // window from platform settings and charges the vendor wallet (S4 doctrine).
   paidAmount: z.number().min(0).optional(),
 });
 
@@ -33,12 +35,31 @@ export async function createFeatured(req: Request, res: Response, next: NextFunc
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = createFeaturedSchema.parse(req.body);
-    const fp = await monetizationService.createFeaturedPlacement(req.user.userId, {
-      ...data,
+    const result = await monetizationService.createFeaturedPlacement(req.user.userId, {
+      productId: data.productId,
+      slot: data.slot,
       startAt: data.startAt ? new Date(data.startAt) : undefined,
       endAt: new Date(data.endAt),
     });
-    successResponse(res, fp, 201);
+    successResponse(res, result, 201);
+  } catch (e) { next(e); }
+}
+
+// Vendor: price quote for a window (server-priced, no side effects)
+const quoteFeaturedSchema = z.object({
+  startAt: z.string().datetime().optional(),
+  endAt: z.string().datetime(),
+});
+
+export async function quoteFeatured(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = quoteFeaturedSchema.parse(req.body);
+    const quote = await monetizationService.quoteFeaturedPlacement({
+      startAt: data.startAt ? new Date(data.startAt) : undefined,
+      endAt: new Date(data.endAt),
+    });
+    successResponse(res, quote);
   } catch (e) { next(e); }
 }
 
@@ -75,7 +96,9 @@ export async function createBanner(req: Request, res: Response, next: NextFuncti
 export async function deleteBanner(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const banner = await monetizationService.deleteBanner(Number(req.params.id));
+    // Deep Batch 2 (Session 6): reversible deactivation instead of a hard
+    // delete, with an admin audit row (Step 61: reversible where applicable).
+    const banner = await monetizationService.deactivateBanner(Number(req.params.id), req.user.userId);
     successResponse(res, banner);
   } catch (e) { next(e); }
 }

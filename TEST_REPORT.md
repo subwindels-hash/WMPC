@@ -259,3 +259,14 @@ Count lineage: 770/65 (Session 4) → **779/66** (+9: `session5.test.ts`).
 | Tests | ✅ **779 passing / 66 files** (+9: Session 5 pure helpers — haversine great-circle distance (Lagos→Abuja ~526 km, symmetric, city-scale), radius allow/deny matrix (LOCAL_ONLY-only denial, inclusive boundary, permissive unknowns), stream chat title builder (🔴 prefix, fallback, length cap), stream chat join decision (create_and_join/join/already_member)) |
 | Baseline migration | ✅ regenerated + drift-check PASS (641 tables · 5,333 columns · 324 uniques — one additive column: `conversations.stream_id`) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 6 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 779/66 (Session 5) → **802/67** (+23: `session6.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend; 159 static pages, 87.3 kB shared JS) |
+| Tests | ✅ **802 passing / 67 files** (+23: Session 6 pure helpers — `resolveFlashPrice` decision matrix (inactive/outside-window/exhausted/self-defeating price/kobo-rounding), `flashStockAvailable` cap math, `liveFlashBadge` display fields, `resolveOrderPricing × flash sales` (repricing + claim flags, exhausted hard-fail, null-map backward compat), `couponClaimDecision` CLAIM/REPLAY/CONFLICT table incl. no-inflation invariant, `featuredPlacementPrice` ceil-days/min-1/kobo-rounding/zero-window, `featuredReferenceFor` determinism) |
+| Baseline migration | ✅ regenerated + drift-check PASS (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs — one additive column `order_items.flash_claimed`, one additive unique `loyalty_idem_key`, one additive enum value `PLATFORM_FEE`) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

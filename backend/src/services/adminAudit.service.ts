@@ -1,0 +1,34 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 6 Deep Batch 2 — Step 61 admin action audit helper.
+// EXTENDS the existing AuditLog system (same table, same viewer +
+// CSV export); this is a thin convention layer so every admin
+// mutation records who / what / when with a replayable metadata
+// snapshot. Never a parallel audit store.
+// ============================================================
+
+/** Best-effort: auditing must never fail the mutation it records. */
+export async function recordAdminAudit(
+  actorId: number | null | undefined,
+  action: string,
+  entityType: string,
+  entityId: number | null | undefined,
+  metadata?: Record<string, unknown>
+): Promise<void> {
+  try {
+    await prisma.auditLog.create({
+      data: {
+        user_id: actorId ?? null,
+        action_type: action,
+        entity_type: entityType,
+        entity_id: entityId ?? undefined,
+        metadata: (metadata ?? {}) as Prisma.InputJsonValue,
+      },
+    });
+  } catch (err) {
+    console.error('[admin-audit] failed to record', action, (err as Error).message);
+  }
+}

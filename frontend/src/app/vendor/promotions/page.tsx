@@ -1,5 +1,6 @@
 'use client';
 import PromotionBuilder from '@/components/promotions/PromotionBuilder';
+import BoostProductPanel from '@/components/monetization/BoostProductPanel';
 import { useEffect, useState } from 'react';
 
 export default function VendorPromotionsPage() {
@@ -11,6 +12,11 @@ export default function VendorPromotionsPage() {
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
+      {/* Session 6 Deep Batch 2 (Step 67) — vendor growth tools: featured
+          placement purchase (server-priced, wallet-charged). Rides above the
+          Step 130 Promotion Engine shell below — that future surface is
+          intentionally untouched. */}
+      <BoostProductPanel />
       <h1 className="text-2xl font-bold">Promotion & Marketing Engine — Step 130 (Batch 2 deep)</h1>
       <PromotionBuilder onCreated={(p)=>setPromos([p,...promos])} />
       <div className="grid md:grid-cols-2 gap-3">

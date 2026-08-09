@@ -103,6 +103,9 @@ enum WalletTransactionCategory {
   SUBSCRIPTION_RENEWAL
   DELIVERY_EARNING
   ADJUSTMENT
+  // Session 6 Deep Batch 2 — platform-side charges (featured placements,
+  // boost purchases): vendor DEBIT, contra = platform service revenue.
+  PLATFORM_FEE
 }
 
 enum FraudAlertStatus {
@@ -408,6 +411,11 @@ model OrderItem {
   quantity      Int
   unit_price    Decimal @db.Decimal(12, 2) @map("unit_price")
   total_price   Decimal @db.Decimal(12, 2) @map("total_price") // quantity * unit_price
+  // Session 6 Deep Batch 2 — true when this line was priced by a live flash
+  // sale AND claimed `quantity` units of the flash stock cap inside the order
+  // transaction. Cancel/return paths release the claim exactly once (flag +
+  // conditional status claim). Never set for base-priced lines.
+  flash_claimed Boolean @default(false) @map("flash_claimed")
   notes         String?
   created_at    DateTime @default(now()) @map("created_at")
 
@@ -2117,6 +2125,10 @@ model LoyaltyTransaction {
 
   account       LoyaltyAccount @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 
+  // Session 6 Deep Batch 2 — idempotency key for accrual: at most one
+  // transaction row per (user, order, reason). Postgres treats NULL order_id
+  // as distinct, so non-order rows (REDEMPTION/ADJUSTMENT) are unaffected.
+  @@unique([user_id, order_id, reason], name: "loyalty_idem_key")
   @@index([user_id, created_at])
   @@map("loyalty_transactions")
 }
