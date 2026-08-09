@@ -62,6 +62,16 @@ export default function DigitalTwinPlatform() {
           <div className="text-gray-500 text-xs mt-1">Replays: {replays.length} — replayWindow validates ≤90-day windows; failureProbability thresholds; historical replay + operational dashboards feed Step 190 Command Center.</div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Node Status Grid &amp; Failure Probability</h4>
+        <div className="mt-2 grid grid-cols-3 gap-1 text-xs">
+          {[{ n: 'orders', s: 'HEALTHY' }, { n: 'payments', s: 'HEALTHY' }, { n: 'logistics', s: 'DEGRADED' }].map(x => (
+            <div key={x.n} className={`p-2 rounded ${x.s === 'HEALTHY' ? 'bg-green-100 dark:bg-green-900/30' : 'bg-amber-100 dark:bg-amber-900/30'}`}>{x.n}<div className="text-gray-500">{x.s}</div></div>
+          ))}
+        </div>
+        <div className="text-xs mt-2">failureProbability: 1 of 3 metrics over threshold → <b>{Math.min(95, Math.round((1 / 3) * 80 + 1 * 5))}%</b> (atRisk) — aiTwinRecommendation escalates. TwinReplay supports HISTORICAL|SCENARIO|INCIDENT windows ≤90 days; predictive analytics feed Step 190 Command Center.</div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

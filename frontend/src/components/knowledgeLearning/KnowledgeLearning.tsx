@@ -56,6 +56,15 @@ export default function KnowledgeLearning() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Assessment Runner &amp; Skill Gaps</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Skill assessment demo: 12 attempts / 5 passes → <b>{as.passRate}%</b> {as.needsReview ? '⚠ needs review' : '✓ ok'} (assessmentStats — review when &gt;10 attempts and &lt;60% pass)</div>
+          <div>skillGap({'{'}api: 60, payments: 40{'}'} vs {'{'}api: 90, payments: 80{'}'}) → api +30, payments +40 — prioritized learning paths</div>
+          <div className="text-gray-500">Academies per audience (developer/vendor/admin); certification reuse Step 167; AI learning assistant via Step 181 agent; documentation portal + training videos from Step 187 content.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

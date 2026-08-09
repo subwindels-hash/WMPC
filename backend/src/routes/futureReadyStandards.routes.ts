@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/futureReadyStandards.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/seed', requireRoles('ADMIN', 'SUPER_ADMIN'), c.seedStandards);
+router.get('/', c.listStandards);
+router.patch('/:id/status', requireRoles('ADMIN', 'SUPER_ADMIN'), c.updateStatus);
+router.patch('/:id/notes', requireRoles('ADMIN', 'SUPER_ADMIN'), c.updateNotes);
+export { router as futureReadyStandardsRoutes };

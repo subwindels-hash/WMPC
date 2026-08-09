@@ -56,6 +56,15 @@ export default function InnovationLab() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Beta Programs &amp; Feedback Analytics</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Beta capacity demo: 80/100 → <b>80%</b> (20 spots left) — betaCapacity; isFull at 100%.</div>
+          <div>Feedback [5,4,5,3] → avg <b>{fb.avg}</b>, <b>{fb.positivePct}%</b> positive (feedbackSentiment)</div>
+          <div className="text-gray-500">governanceApprovalRequired: payments → Security Review Board, AI → AI Governance Council, GA → CAB. Controlled rollouts reuse Feature Flags Step 153 + Experimentation Step 179; AI model sandbox via AiModelManager Step 149.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

@@ -70,6 +70,15 @@ export default function BusinessSimulation() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Scenario Comparison &amp; Impact Analysis</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Scenario A: ₦100k revenue / risk 5 • Scenario B: ₦80k / risk 1 → best <b>A</b>, safest <b>B</b> (scenarioCompare)</div>
+          <div>Rollback plan: promo price ✓ revert path; tax rate ✗ no steps → <b>{rp.ready ? 'ready' : `missing ${rp.missing.join(', ')}`}</b> (rollbackPlan)</div>
+          <div className="text-gray-500">SimulationRun outcomes per scenario; impact analysis + AI recommendations; executive reports. Domains: pricing/promotions/tax/inventory/supply/logistics/fraud/security/AI/marketplace/financial forecast.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

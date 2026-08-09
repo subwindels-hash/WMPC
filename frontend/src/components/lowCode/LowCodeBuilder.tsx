@@ -61,6 +61,14 @@ export default function LowCodeBuilder() {
           <div className="text-xs text-gray-500 mt-1">API: POST /low-code/apps|objects|pages|endpoints. pageBlockCount/endpointMethodValid helpers gate the builder.</div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Live Page Canvas &amp; Data Builder</h4>
+        <div className="text-xs mt-2 grid md:grid-cols-3 gap-2">
+          {blocks.map((b, i) => <div key={i} className="p-2 bg-white/70 dark:bg-gray-800 rounded"><b>{b.type}</b><div className="text-gray-500">{JSON.stringify(b.config)}</div></div>)}
+        </div>
+        <div className="text-xs text-gray-500 mt-2">LowCodeObject custom tables (fields JSON), LowCodePage route/blocks, LowCodeEndpoint REST/GraphQL generators — drag-drop pages render from blocks; AI UI generator extends from the prompt. API: POST /low-code/objects|pages|endpoints.</div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

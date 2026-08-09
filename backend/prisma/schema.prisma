@@ -10280,3 +10280,28 @@ model EvolutionReview {
   @@index([review_type, period])
   @@map("evolution_reviews")
 }
+
+// ============================================================
+// Session 23 — Part XIX Batch 2: Future-Ready Platform Standards
+// (Steps 251–260, reserved + governance-gated per spec §20.10)
+// These 10 slots are explicitly RESERVED — never built
+// speculatively. This registry documents each slot, its domain,
+// and the governance bodies whose approval unlocks building it.
+// ============================================================
+
+model FutureReadyStandard {
+  id                Int      @id @default(autoincrement())
+  step              Int      @unique // 251-260
+  name              String
+  domain            String   // quantum_crypto|post_quantum_migration|tokenization|autonomous_ai_governance|esg_reporting|carbon_analytics|smart_city|industrial_iot|emerging_regulatory|next_gen_commerce
+  description       String?
+  governance_bodies Json     @default("[]") // bodies whose approval unlocks this standard
+  status            String   @default("RESERVED") // RESERVED|APPROVED|IN_PROGRESS|REJECTED
+  owner             String?
+  notes             String?
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([domain, status])
+  @@map("future_ready_standards")
+}

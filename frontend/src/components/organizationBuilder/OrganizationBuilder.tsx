@@ -45,6 +45,15 @@ export default function OrganizationBuilder() {
           {orgs.length === 0 && <div className="text-gray-500">Organization (parent_id hierarchy) + OrganizationUnit department|division|cost_center|business_unit|subsidiary|region|branch + OrganizationMember roles incl. DELEGATED_ADMIN. delegatedAdmin(DELEGATED_ADMIN, manage_members) → {String(da)}. Brand hierarchy required: {String(bs.requiresBrandHierarchy)}. Franchise networks + delegated administration supported.</div>}
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Org Tree &amp; Delegated Admin Matrix</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Hierarchy: WINDELS Group → Subsidiary → Division → Department → Cost Center (orgDepth = parent chain + 1; OrganizationUnit parent_id)</div>
+          <div>DELEGATED_ADMIN can manage_members + view_reports but not edit_org — <b>{String(da)}</b> for manage_members (delegatedAdmin)</div>
+          <div className="text-gray-500">Multi-brand: GROUP + is_multi_brand → requiresBrandHierarchy true; franchise networks health via franchiseHealth active/inactive/pct; multi-country structures + delegated administration.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

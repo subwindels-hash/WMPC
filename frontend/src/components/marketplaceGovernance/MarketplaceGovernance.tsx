@@ -55,6 +55,15 @@ export default function MarketplaceGovernance() {
           {cases.length === 0 && <div className="text-gray-500">Extension approval workflow, security review, code signing, malware scanning, license compliance, moderation, policy enforcement, revenue settlement, dispute resolution. Live: 1 high + 1 low finding → <b>{rv.verdict}</b> (score {rv.score}); 4 reports medium severity → <b>{md}</b> (moderationDecision). settlementRun computes platform vs publisher shares.</div>}
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Verdict History &amp; Settlement</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Verdict engine: 1 high + 1 low finding → <b>{rv.verdict}</b> (score {rv.score}); critical → FAILED; &gt;2 high → ESCALATED</div>
+          <div>settlementRun: ₦100 × 10 installs @ 20% → platform <b>₦200</b>, publishers <b>₦800</b>; policyEnforcement gates listing compliance</div>
+          <div className="text-gray-500">MarketplaceReviewCase security|code_signing|malware|license|moderation|policy with resolved_at + reviewed_by audit; dispute resolution via Step 5 disputes; moderationDecision BAN/REMOVE/WARN/APPROVE.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

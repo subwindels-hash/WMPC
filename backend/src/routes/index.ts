@@ -138,6 +138,7 @@ import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
 import { giftCardPlatformRoutes } from './giftCardPlatform.routes.js';
 import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
+import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 
 export const router = Router();
 
@@ -301,6 +302,7 @@ router.use('/governance-charter', governanceCharterRoutes);
 router.use('/gift-cards', giftCardPlatformRoutes);
 // Session 22 — Part XVIII: Enterprise Delivery Framework & Reference Implementation (Steps 221–240)
 router.use('/delivery-framework', deliveryFrameworkRoutes);
+router.use('/reserved-standards', futureReadyStandardsRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

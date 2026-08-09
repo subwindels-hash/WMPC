@@ -62,6 +62,14 @@ export default function IntegrationMarketplace() {
           {connectors.length === 0 && <div className="text-gray-500">Certified connectors for ERP/CRM/accounting/payment/banking/logistics/shipping/marketing/email/SMS/AI/identity/cloud-storage/analytics/government — one-click install, OAuth config, versioning, health monitoring, ratings, revenue sharing, sandbox testing. Installations: {installations.length} — {h.healthy} healthy ({h.pct}%) — connectorHealth.</div>}
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Health Monitoring &amp; Rating Trend</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Installations: <b>{h.healthy} healthy / {h.degraded} degraded ({h.pct}%)</b> — connectorHealth checks last_checked_at &gt;24h as degraded; sandboxTest gates un-certified connectors; connectorRating blends new ratings (e.g. 4.0×9 + 5.0 → {connectorRating(4.0, 5.0, 9)}).</div>
+          <div className="text-gray-500">Health monitoring per installation with last_checked_at; usage analytics per connector; auto-update + sandbox testing via oauthConfigValid (https enforced). API: GET /integration-marketplace/installations.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );
