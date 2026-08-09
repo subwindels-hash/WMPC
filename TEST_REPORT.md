@@ -303,3 +303,14 @@ Count lineage: 820/69 (Session 8) → **828/70** (+8: `session9.test.ts`).
 | Tests | ✅ **828 passing / 70 files** (+8: Session 9 Deep Batch 2 pure helpers — license-key claimability (`licenseClaimable` AVAILABLE-only), download-cap admission (`downloadAllowed` under-cap/at-cap/unlimited), creator-revenue eligibility (`revenueEligible` excludes CANCELLED/REFUNDED), plus re-verified course-progress clamp contract and onboarding step/progress machine) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 10 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 828/70 (Session 9) → **843/71** (+15: `session10.test.ts`; `shippingZone.test.ts` rewritten from the stub contract to the real engine).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **843 passing / 71 files** (+15: Session 10 Deep Batch 2 pure helpers — shipping visibility matrix (`isShippingAllowed`: no-config worldwide, include/exclude, worldwide override, unknown-address permissive, product-rules-over-vendor-default, vendor-default fallback), vendor shipping default conversion (`vendorShippingDefaultToRules`), zone-rate fee resolution (`resolveShippingRate`: state+country > country > global specificity, ties by lowest rate, null when none applies); `shippingZone.test.ts` seam tests rewritten to the real contract — unresolvable address → permissive `unknown_location`, no more "Session 10 stub" assertion) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

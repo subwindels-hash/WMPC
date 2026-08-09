@@ -272,7 +272,7 @@ export async function createOrder(input: CreateOrderInput) {
   );
 
   const subtotal = priced.subtotal;
-  const shippingFee = 0; // TODO: shipping zone calculation (Session 10)
+  let shippingFee = 0;
   const taxAmount = 0; // TODO: tax engine (Session 7)
   // Coupon discount recomputed server-side from the coupon engine against
   // the SERVER subtotal (client discount ignored; ineligible → 400).
@@ -285,15 +285,21 @@ export async function createOrder(input: CreateOrderInput) {
   const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount) * 100) / 100);
 
   // Step 21 seam (Session 4 wiring): validate the shipping address against the
-  // vendor's shipping zone. The full Location Control Module (Session 10) plugs
-  // into this single function. A non-shippable address blocks checkout with a
-  // clear error rather than silently creating an undeliverable order.
+  // vendor's shipping zone. Deep Batch 2 (Session 10): the seam now enforces
+  // the product/vendor shipping-location rules from the Location Control
+  // Module — a non-shippable address blocks checkout with a clear error rather
+  // than silently creating an undeliverable order.
   if (input.shippingAddress) {
-    const { validateShippingZone } = await import('./shipment.service.js');
-    const zone = await validateShippingZone(input.vendorId, input.shippingAddress);
+    const { validateShippingZone, resolveOrderShippingFee } = await import('./shipment.service.js');
+    const zone = await validateShippingZone(input.vendorId, input.shippingAddress, input.items.map((i) => i.productId));
     if (!zone.allowed) {
       throw createError(400, 'SHIPPING_ZONE_DENIED', zone.note || 'Address is outside the vendor shipping zone');
     }
+    // Deep Batch 2 (Session 10): real shipping fee from the vendor's
+    // ShippingZoneRate rows for this order's products at the delivery address.
+    // Falls back to 0 when no rate applies (vendors without zone config keep
+    // their previous 0-fee behavior).
+    shippingFee = await resolveOrderShippingFee(input.vendorId, input.shippingAddress, input.items.map((i) => i.productId));
 
     // Deep Batch 2 (Session 5) — food LOCAL_ONLY radius guard now actually
     // fires at checkout (it previously existed but was never called).

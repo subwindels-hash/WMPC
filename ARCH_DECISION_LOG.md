@@ -838,3 +838,27 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `digitalProduct.service.ts` (guarded grant + guarded download + pure `licenseClaimable`/`downloadAllowed`), `paymentGateway.service.ts` (digital hook), `creatorAnalytics.service.ts` (status+domain filters + pure `revenueEligible`); tests `backend/tests/session9.test.ts` (8 pure tests); records `SESSION_9_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** Step 106 storefront digital grid + Step 108 digital-specific admin approval remain tracked follow-up (general `productApproval` exists); signed S3/R2 download URLs are a production-media-layer concern (stored URL today); BullMQ wrapper for auto-grant is a scalability nicety (inline best-effort is correct at both paths); creator-facing subscription product-type wiring is Step 129-owned; full lessons/chapters engine is Step 129-owned per the documented precursor boundary.
+
+## Session 10 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Vendor Location Control Module (Steps 113–120) — the v3.0 flagship. The display half (Feature 1), location DB, Geo-IP, filtering engine, vendor/admin frontends and region pricing were re-verified real; Deep Batch 2 implemented the flagship's **shipping half (Feature 2)**, which was a stub at checkout (`validateShippingZone` returned allowed:true unconditionally; `shippingFee = 0 // TODO: Session 10`).
+
+- **Architectural decisions**
+  1. **One visibility matrix for display AND shipping.** `locationEngine.ts` now exposes `isShippingAllowed` (mirror of `isProductVisible`: product rules → vendor default → worldwide; include/exclude; unknown → permissive) + `vendorShippingDefaultToRules`, so the two features share one pure decision table — no parallel geography system.
+  2. **Checkout enforces at the seam.** `validateShippingZone(vendorId, address, productIds)` now resolves the address (country by ISO2/name; state/city by name within parent) and denies with a coded `SHIPPING_ZONE_DENIED` when ANY order product is not shippable to the address. Backward compatible (productIds optional → vendor-default-only check; unresolvable country → `unknown_location` permissive, documented).
+  3. **Shipping fees come from zone rates.** `resolveOrderShippingFee` picks the most specific applicable `ShippingZoneRate` per product (pure `resolveShippingRate`: state+country > country > global, ties by lowest base rate) and charges the highest applicable base rate; 0 fallback preserves existing vendors' free-shipping behavior. The `ShippingZoneRate` table is no longer dead.
+  4. **Permissive unknowns stay documented.** Addresses that cannot be resolved keep the display matrix's "unknown → no filtering" rule (`unknown_location` allowed) per the S5 addendum — enforcement fires the moment the inputs resolve.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** extend-the-decision-table (shipping reuses the display matrix); enforcement at the single checkout seam; most-specific-match-wins resolution shared by region pricing and zone rates; DB-backed resolution + pure decision (testable without DB); permissive documented unknowns.
+
+- **Security decisions:** checkout can no longer create undeliverable orders (shipping restrictions enforced); ownership checks unchanged (vendor-only product location writes); no new anonymous surfaces; no IP storage (Geo-IP resolves to country IDs only).
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** no route changes; `validateShippingZone`'s seam signature extended additively (optional `productIds`); new coded behavior `SHIPPING_ZONE_DENIED` (400) now reachable; order responses now carry a real `shipping_fee` when zone rates apply. Envelope unchanged.
+
+- **Folder organization:** `locationEngine.ts` (shipping matrix + zone-rate resolution), `shipment.service.ts` (wired seam + fee resolver + address resolution), `order.service.ts` (passes product ids, computes fee); tests `backend/tests/session10.test.ts` (15 pure tests) + `shippingZone.test.ts` rewritten to the real contract; records `SESSION_10_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** spec API extras (bulk apply-locations, admin states/cities CRUD, vendor location-override) docketed as management-convenience follow-ups; recommendations widgets should adopt `filterByLocation` (storefront feed + search already do); full GeoNames import (249 countries / ~4k states / ~150k cities) with the admin CRUD to manage it; Redis/CDN cache layers + ES nested-mapping pushdown remain documented production targets; MaxMind GeoIP2 DB adapter is a config-time swap; region-price integration at checkout line pricing docketed with Step 129 pricing.
