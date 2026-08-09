@@ -237,3 +237,14 @@ Count lineage: 746/63 (Session 2) → **758/64** (+12: `session3.test.ts`).
 | Tests | ✅ **758 passing / 64 files** (+12: Session 3 money-seam pure helpers — deterministic renewal references `SUB-{id}-{period}` (exact string + no cross-subscription/period collisions), ticket capacity math (remaining clamps at 0, kobo-safe purchase totals incl. the 0.1+0.1+0.1 float trap, per-order cap + oversell rejection), commission rule specificity (vendor > category > global hierarchy, 5% platform default, kobo-safe percentage rounding e.g. 7.5% of ₦9,999 = ₦749.93), gateway settle classification (fail-closed status normalization — unexpected upstream strings map to FAILED; order-less transactions identified as wallet top-ups)) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`, 152s) |
+
+# SESSION 4 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 758/64 (Session 3) → **770/65** (+12: `session4.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend; 157 static pages) |
+| Tests | ✅ **770 passing / 65 files** (+12: Session 4 checkout money-boundary pure helpers — DB-authoritative price/name resolution (client quotes ignored), kobo-safe line+subtotal math incl. float-trap, fail-closed unknown/inactive/cross-vendor/unpriced/invalid-quantity rejection, physical stock guard (digital goods skip), fail-closed coupon decisions (no-coupon ⇒ zero discount always, ineligible ⇒ 400, clamped at server subtotal, kobo-rounded)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

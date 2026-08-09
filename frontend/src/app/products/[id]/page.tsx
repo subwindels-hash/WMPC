@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
@@ -22,6 +22,7 @@ import toast from 'react-hot-toast';
 
 export default function ProductDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const productId = Number(params.id);
   const dispatch = useDispatch<any>();
   const { detail } = useSelector((state: RootState) => state.products);
@@ -51,17 +52,13 @@ export default function ProductDetailPage() {
   const foodAttrs = product.food_attributes as Record<string, unknown> | null;
   const vendorName = detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor';
 
-  async function buyNow() {
-    try {
-      const res = await api.post('/orders', {
-        vendorId: product.vendor_id,
-        items: [{ productId: product.id, productName: product.name, quantity: qty, unitPrice: Number(product.price) }],
-        paymentMethod: 'WALLET',
-      });
-      toast.success(`Order placed: ${res.data.data.order_number} 🎉`);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || 'Order failed');
-    }
+  // Deep Batch 2 (Session 4): Buy Now routes through the checkout flow —
+  // inherits server-authoritative pricing, idempotency keys, shipping
+  // address capture and shipping-zone validation (the previous direct
+  // POST /orders created addressless, keyless orders that could duplicate).
+  function buyNow() {
+    addCart();
+    router.push('/checkout');
   }
 
   function addCart() {

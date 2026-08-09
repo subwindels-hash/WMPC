@@ -46,6 +46,108 @@ export function composeOrderNotes(
   return parts.length ? parts.join(' | ') : null;
 }
 
+// ============================================================
+// Deep Batch 2 (Session 4) — server-authoritative checkout pricing
+// The request body's productName/unitPrice/discount are NEVER trusted:
+// items resolve against the real Product rows and discounts recompute
+// from the coupon engine against the SERVER subtotal. A tampered client
+// therefore cannot mint cheap orders or invent discounts.
+// Pure decision helpers (unit-tested, no DB).
+// ============================================================
+
+export interface OrderPricingRequestItem {
+  productId: number;
+  quantity: number;
+}
+
+export interface OrderPricingProduct {
+  id: number;
+  vendor_id: number;
+  name: string;
+  price: unknown; // Prisma Decimal | number | string
+  stock: number;
+  status: string;
+  product_type: string;
+}
+
+export interface PricedOrderLine {
+  productId: number;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+/**
+ * Resolve requested items to DB-authoritative order lines.
+ * Throws coded 4xx errors (fail-closed): unknown product, unavailable
+ * (non-ACTIVE), cross-vendor item, physical oversell. Pure (unit-tested).
+ */
+export function resolveOrderPricing(
+  items: OrderPricingRequestItem[],
+  products: OrderPricingProduct[],
+  vendorId: number
+): { lines: PricedOrderLine[]; subtotal: number } {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const lines: PricedOrderLine[] = [];
+
+  for (const item of items) {
+    const product = byId.get(item.productId);
+    if (!product) {
+      throw createError(404, 'PRODUCT_NOT_FOUND', `Product #${item.productId} not found`);
+    }
+    if (product.status !== 'ACTIVE') {
+      throw createError(400, 'PRODUCT_UNAVAILABLE', `“${product.name}” is not available for purchase`);
+    }
+    if (product.vendor_id !== vendorId) {
+      throw createError(400, 'ITEM_VENDOR_MISMATCH', `“${product.name}” does not belong to this vendor — split orders per vendor`);
+    }
+    if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+      throw createError(400, 'INVALID_QUANTITY', 'Quantity must be a positive integer');
+    }
+    // Stock guard: physical goods cannot oversell (inventory lifecycle /
+    // decrement + out-of-stock automation belongs to Session 8, Step 91).
+    if (product.product_type === 'PHYSICAL' && item.quantity > product.stock) {
+      throw createError(400, 'INSUFFICIENT_STOCK', `Only ${product.stock} of “${product.name}” in stock`);
+    }
+
+    const unitPrice = Math.round(Number(product.price) * 100) / 100;
+    if (!(unitPrice > 0)) {
+      throw createError(400, 'INVALID_PRICE', `“${product.name}” has no purchasable price`);
+    }
+    lines.push({
+      productId: product.id,
+      productName: product.name,
+      quantity: item.quantity,
+      unitPrice,
+      lineTotal: Math.round(unitPrice * item.quantity * 100) / 100,
+    });
+  }
+
+  const subtotal = Math.round(lines.reduce((sum, l) => sum + l.lineTotal, 0) * 100) / 100;
+  return { lines, subtotal };
+}
+
+/**
+ * Coupon decision for checkout: with no coupon there is NO discount (the
+ * request body's discount field is untrusted and ignored); with one, the
+ * engine's own validation result decides. Fail-closed. Pure (unit-tested).
+ */
+export function resolveServerDiscount(
+  validation: { ok: boolean; reason?: string; discountAmount?: number } | null,
+  serverSubtotal: number
+): number {
+  if (validation === null) return 0; // no coupon code supplied → zero discount, always
+  if (!validation.ok) {
+    throw createError(400, 'COUPON_INVALID', validation.reason || 'Coupon is not valid for this order');
+  }
+  const amount = Number(validation.discountAmount ?? 0);
+  if (!(amount > 0)) {
+    throw createError(400, 'COUPON_INVALID', 'Coupon yields no discount for this order');
+  }
+  return Math.min(Math.round(amount * 100) / 100, serverSubtotal);
+}
+
 interface CreateOrderInput {
   customerId: number;
   vendorId: number;
@@ -85,16 +187,24 @@ export async function createOrder(input: CreateOrderInput) {
     });
     if (existing) return existing;
   }
-  // Calculate totals
-  const subtotal = input.items.reduce(
-    (sum, item) => sum + item.quantity * item.unitPrice,
-    0
-  );
+  // Deep Batch 2 (Session 4) — calculate totals from the DATABASE, never
+  // from client-quoted names/prices/discounts (price/discount tampering fix).
+  const productIds = input.items.map((i) => i.productId);
+  const products = await prisma.product.findMany({ where: { id: { in: productIds } } });
+  const priced = resolveOrderPricing(input.items, products as unknown as OrderPricingProduct[], input.vendorId);
+
+  const subtotal = priced.subtotal;
   const shippingFee = 0; // TODO: shipping zone calculation (Session 10)
   const taxAmount = 0; // TODO: tax engine (Session 7)
-  // Session 6 — coupon discount (floor at 0, never below subtotal)
-  const discount = Math.min(Math.max(0, input.discount ?? 0), subtotal);
-  const totalAmount = Math.max(0, subtotal + shippingFee + taxAmount - discount);
+  // Coupon discount recomputed server-side from the coupon engine against
+  // the SERVER subtotal (client discount ignored; ineligible → 400).
+  let discount = 0;
+  if (input.couponCode) {
+    const { validateCouponForUser } = await import('./coupon.service.js');
+    const { result } = await validateCouponForUser(input.couponCode, subtotal, input.customerId);
+    discount = resolveServerDiscount(result, subtotal);
+  }
+  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount) * 100) / 100);
 
   // Step 21 seam (Session 4 wiring): validate the shipping address against the
   // vendor's shipping zone. The full Location Control Module (Session 10) plugs
@@ -124,12 +234,12 @@ export async function createOrder(input: CreateOrderInput) {
       discount_amount: discount,
       notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
       items: {
-        create: input.items.map((item) => ({
-          product_id: item.productId,
-          product_name: item.productName,
-          quantity: item.quantity,
-          unit_price: item.unitPrice,
-          total_price: item.quantity * item.unitPrice,
+        create: priced.lines.map((line) => ({
+          product_id: line.productId,
+          product_name: line.productName,
+          quantity: line.quantity,
+          unit_price: line.unitPrice,
+          total_price: line.lineTotal,
         })),
       },
       status_history: {

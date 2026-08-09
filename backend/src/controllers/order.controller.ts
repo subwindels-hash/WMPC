@@ -51,12 +51,14 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       idempotencyKey,
     });
 
-    // Session 6 — record coupon redemption (idempotent per user+coupon)
+    // Session 6 — record coupon redemption (idempotent per user+coupon).
+    // Deep Batch 2 (Session 4): the redeemed amount is the SERVER-computed
+    // discount persisted on the order — never the request's discount field.
     if (data.couponCode) {
       try {
         const couponSvc = await import('../services/coupon.service.js');
         const { coupon } = await couponSvc.validateCouponForUser(data.couponCode, Number(order.subtotal), req.user.userId);
-        await couponSvc.redeemCoupon(coupon.id, req.user.userId, order.id, data.discount ?? 0);
+        await couponSvc.redeemCoupon(coupon.id, req.user.userId, order.id, Number(order.discount_amount ?? 0));
       } catch (e) {
         // Non-fatal: the discount was already applied to total_amount; just log.
         console.error('[coupon] redemption record failed:', e);

@@ -628,3 +628,28 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** 409 race-signals are deliberate retry contracts (BALANCE_RACE / RENEWAL_ALREADY_PROCESSED / TICKETS_SOLD_OUT / SHIPMENT_STATE_CHANGED / REFERRAL_ALREADY_RESOLVED — documented); gateway-failure refund execution remains Session 8's owned surface (escrow freeze-for-review posture preserved); live-chain DB assertions (ledger before/after under real concurrency) belong to staging-DB testing (Session 1-carried limitation); image-match ordering uses the server-supplied similarity ranking; `subscriptionInvoice` has no unique `(user_subscription_id, period_start)` DB constraint — the conditional period claim provides the idempotency guarantee structurally instead.
 
 **Next Session:** Session 4 — Marketplace Frontend: Storefront & Vendor Experience (Steps 26–35).
+
+## Session 4 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_4_AUDIT.md` (CLAUDE §Session 4, Steps 26–35: multi-homepage template system, storefront homepage + weighted shuffle, product listing/detail, cart & checkout UI, vendor dashboard (12 store-settings + location panel), Admin/Super-Admin enrichment). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 27 | Multi-homepage system (5 templates, admin switch) | 🟢 verified (single-active tx switch, ADMIN-gated, `HomepageManager` UI) |
+| 29 | Storefront homepage (Amazon-inspired) | 🟢 verified (`/store` — hero/rail/variants, live feed) |
+| — | Weighted shuffle + strict grid | 🟢 verified (`computeWeight`/`weightedShuffle` pure + 30s cache; `grid-cols-2 lg:grid-cols-4`) |
+| 30 | Product listing + detail | 🟢 verified (sort/price/pagination/category; gallery/reviews/recs/food seam/location indicator/view tracking) |
+| 31 | Cart & checkout | 🔴→🟢 after Deep Batch 2 (**client-quoted prices accepted**, **client-quoted discounts accepted**, no idempotency keys, partial multi-vendor retry duplicates — all closed) |
+| 32–33 | Vendor dashboard (12 settings + location panel) | 🟢 verified (RBAC + ownership + audit-logged merges; `LocationControlPanel`) |
+| 34–35 | Admin/Super-Admin enrichment | 🟢 verified (`/admin/financial-overview` RBAC-guarded + widgets mounted on both dashboards) |
+| Real-data rule | Live APIs everywhere | 🟢 verified (no mock fixtures found in any Session-4 surface) |
+
+**Findings repaired (Session-4-owned):** ① **🔴 Price tampering** — `createOrder` trusted request `unitPrice`/`productName`; now `resolveOrderPricing` resolves every line against the Product table (existence, `ACTIVE`, vendor ownership, physical `stock` guard, kobo-safe totals) — client quotes are ignored entirely; ② **🔴 Discount tampering** — `createOrder` accepted any client `discount`; now the coupon engine re-validates against the SERVER subtotal (`resolveServerDiscount`, fail-closed 400) and the redemption record stores the server amount — no coupon ⇒ zero discount, always; ③ **Duplicate orders on retry** — checkout now derives one stable idempotency key per checkout attempt (`checkoutSignature` of groups+coupon+method, persisted in `sessionStorage`) and deterministic per-group keys (`{key}-v{vendorId}`) honored by the Session-2 `orders.idempotency_key` contract — a retry after partial multi-vendor failure *replays* paid groups instead of re-charging them; ④ **Buy-Now bypass** — previously created addressless, keyless wallet-paid orders; now routes through the hardened checkout (server pricing + zones + idempotency) with zero new seams; ⑤ Cosmetic — insufficient-wallet hint shows the discounted total; ⑥ **Coverage** — 12 new pure tests of the money boundary (`session4.test.ts`).
+
+**No duplicates created** — pricing leverages the existing Product model; discounts reuse the Session 6 coupon engine as-is; idempotency consumes the Session-2 contract; checkout stays on Session 2's atomic `payOrderWithWallet` and Session 3's gateway settle chain.
+
+**Validation:** `tsc` 0 errors (backend + frontend) · ESLint 0 errors on touched files · **770/770 tests (65 files, +12)** · backend build ✅ · frontend build ✅ (157 static pages, 87.3 kB shared JS) · baseline drift-check ✅ (no schema change) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** checkout-request `unitPrice`/`productName` fields remain in the zod schema for backward compatibility but are server-ignored (documented hardening); coupons apply to the first vendor group's order (per-order coupon semantics — preview and charge now agree exactly; multi-group coupon pooling would be a Session 6 design change); stock is *guarded* not *decremented* (inventory lifecycle + out-of-stock automation is Step 91/Session 8-owned); `activateHomepage` concurrent-switch race is cosmetic and `findFirst`-tolerated; checkout-key persistence degrades to in-memory when `sessionStorage` is unavailable (server idempotency column still protects while the page lives); `resolveCheckoutKey` regenerates on any cart/coupon/method change — a materially changed checkout never replays old orders (documented semantics).
+
+**Next Session:** Session 5 — Specialized User Interfaces (Steps 36–51).

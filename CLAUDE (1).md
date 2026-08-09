@@ -1221,3 +1221,16 @@ Session 3 (Steps 11–25: subscriptions, reviews, wishlist, affiliates, events/t
 6. **Ledger rows are written from post-state reads** (`balance_after` from the row returned by the atomic update; `balance_before` derived), never from pre-transaction snapshots — stale chains are a defect class.
 7. **Extend, never duplicate** (§26): commission specificity, affiliate payout, escrow, wallet, notification, fraud and search systems were extended in place; no parallel subscription/ticketing/settlement implementations were created, and Sessions 30/31 remain the owners of the intent-based settlement evolution.
 8. **Frontend gaps count as Missing.** A backend capability whose UI never renders its results (image search, pre-repair) is an audit finding, fixed at the owning seam — verified by hand against the components, not assumed from the spec.
+
+---
+
+## Certification Addendum — Session 4 (2026-08-08)
+
+Session 4 (Steps 26–35: multi-homepage templates, storefront, listing/detail, cart & checkout, vendor dashboard, admin enrichment) has been audited against the live repository and certified. Single authoritative record: `SESSION_TRACKER.md` (certification entry) + `SESSION_4_AUDIT.md` (findings + Deep Batch 2). The audit found every Step surface present, but the **checkout money boundary trusted client-quoted prices and discounts with no idempotency propagation** — the worst integrity class (invisible to reconciliation). Deep Batch 2 (Session-4-owned) repaired it; these rules now stand as architecture:
+
+1. **Server-authoritative pricing is mandatory.** Any order/money computation MUST resolve amounts from the database (`resolveOrderPricing` in `order.service.ts`): product must exist, be `ACTIVE`, belong to the order's vendor, pass the physical stock guard; client-quoted `unitPrice`/`productName` are accepted for backward compatibility and IGNORED. No service may ever compute a charge from request-body prices.
+2. **Server-authoritative discounts.** Discounts exist ONLY through the coupon engine re-validated against the server subtotal (`resolveServerDiscount`, fail-closed 400); the request's `discount` field is untrusted noise; redemption records store the server amount.
+3. **Checkout idempotency is a UI contract too.** Order-creating UIs MUST send idempotency keys (Session-2 `orders.idempotency_key`): one stable key per checkout attempt (`checkoutSignature` of groups+coupon+method, `sessionStorage`-persisted), deterministic per-vendor-group derivatives (`{key}-v{vendorId}`). Retries replay; they never duplicate. Cart clears only after every group succeeds.
+4. **All money paths funnel through the hardened seams.** Buy Now routes through `/checkout` (address capture + shipping-zone validation + idempotency + server pricing) — no parallel quick-buy order creation. New purchase UIs must do the same.
+5. Extend-don't-duplicate held: pricing on the Product model, discounts on the Session-6 coupon engine, payment on Session-2 atomic wallet checkout and Session-3 gateway settle; frontend grids keep the strict 2-col mobile / 4-col desktop rule with the weighted-shuffle feed.
+6. Session-4 testing rule: every money-boundary decision ships as a pure helper with DB-free tests (`resolveOrderPricing`, `resolveServerDiscount` — 12 tests).
