@@ -1005,3 +1005,27 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `enterpriseIAM.service.ts` (elevation lifecycle), `enterprisePlatform.controller.ts`/`.routes.ts` (elevation routes), `notification.service.ts` (timeline producer), `jobs/sweeps.job.ts` (hourly expiry); tests `backend/tests/session16Deep.test.ts` (5 pure tests); records `SESSION_16_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** SAML/OIDC handshake flows (config present; auth-code/assertion exchange docketed); ABAC/PBAC middleware enforcement integration with `requireRoles`/`requirePermission` docketed; ERP outbound HTTP execution docketed; MLOps inference rides the AI Agent OS; document OCR pipeline = production wiring; observability exporter = production wiring; a follow-up pass to pass `entityType`/`entityId` on high-value notification callsites docketed.
+
+## Session 17 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Ecosystem & Extensibility (Steps 154–160, Part XII). Seven modules + v4.8 GlobalBrandingFooter re-verified real. Deep Batch 2 removed a genuine duplicate engine: the `/ecosystem` mount re-implemented the App Store, Tenant and Business Rule modules against the same tables with divergent behavior (untracked installs, no plan validation, divergent existence checks).
+
+- **Architectural decisions**
+  1. **One canonical owner per shared table.** `appStore.service` / `saasTenant.service` / `businessRule.service` are the owners of `app_store_apps` / `tenants` / `business_rules`. `/ecosystem` (a backward-compatible alias) now delegates to them — no divergent logic survives.
+  2. **Installs are records, not counters.** The canonical `installApp` creates an `AppInstallation` (who/when/tenant/config); the ecosystem alias now routes there and passes the authenticated user.
+  3. **Complementary tables stay distinct.** `Theme` (parent + activation) and `ThemePackage` (versioned packages) are a hierarchy — verified not a duplicate; `evaluateCondition` remains the ecosystem's pure operator-set helper (test contract).
+  4. **Aliases preserve their surface.** `/ecosystem` keeps its routes/verbs/envelope; only the implementation becomes canonical.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** canonical-owner delegation; alias-with-contract; complementary-vs-duplicate verification (same-table + divergent-logic check); extend-don't-duplicate applied in reverse (removal of a duplicate).
+
+- **Security decisions:** installs now attribute to the acting user (AppInstallation row); tenant plan changes validated against the plan enum; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** `/ecosystem` routes unchanged (delegation is invisible to consumers); `/ecosystem/apps/:id/install` now requires authentication (it did already — the controller previously ignored the user; now it passes `req.user.userId`); envelope unchanged.
+
+- **Folder organization:** `ecosystem.service.ts` (delegation rewrite), `ecosystem.controller.ts` (install passes user), `saasTenant.service.ts` (canonical `updateTenantPlan`); tests `backend/tests/session17Deep.test.ts` (6 pure tests); records `SESSION_17_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** app-store paid-app purchase flow + revenue-sharing billing docketed (rides Step 157); knowledge-graph auto-population from order events docketed; digital-twin real-time telemetry ingestion = production wiring; marketplace-federation isolation enforcement docketed; business-rule runtime wiring into order/payment paths docketed (same pattern as S15 promotions); downloadable SDK/CLI packages docketed.

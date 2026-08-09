@@ -1376,3 +1376,14 @@ Session 16 (Enterprise Platform Services, Steps 144–153, Part XI) audited, rep
 4. **"Configuration present" ≠ "flow implemented".** SSO configs (hashed secrets, providers) exist; the actual SAML/OIDC handshake is docketed. The doc's honesty boundary (config vs flow) must be explicit — the same rule as MaxMind/ES/WebRTC in earlier sessions.
 5. **Entity-scoped notifications are the timeline's input contract.** `notify()` appends to the entity timeline when `data.entityType`+`data.entityId` are supplied; high-value callsites should pass them. This is the S5 "pipeline hooks are architecture" rule applied to a read-model: the writer is only as good as the producers' discipline.
 
+
+## Certification Addendum — Session 17 (2026-08-09)
+
+Session 17 (Enterprise Platform Ecosystem & Extensibility, Steps 154–160, Part XII) audited, repaired and certified 🟢 per `SESSION_17_AUDIT.md` + `SESSION_TRACKER.md`. All seven modules + the v4.8 GlobalBrandingFooter were verified real; Deep Batch 2 removed a genuine duplicate engine. Session-owned lessons, recorded for later sessions:
+
+1. **The no-duplicate doctrine applies in reverse: a second mount of the same feature is a defect even when both "work".** `/ecosystem` re-implemented the App Store, Tenant and Business Rule modules against the SAME tables with divergent behavior (its `installApp` never created an `AppInstallation`; its tenant creation skipped plan validation). Two code paths over one table is how behavior drifts — the repair is delegation to one canonical engine, keeping the alias mount for backward compatibility.
+2. **"install_count" is not an installation.** The duplicate's `installApp` incremented a counter and called it an install; the canonical path creates an `AppInstallation` row (who/when/tenant/config). Any "recorded" action that can't answer *who* and *when* is a counter, not a record.
+3. **A shared table needs one owner service.** When two services write `appStore_apps`/`tenants`/`business_rules`, every divergence (slug rules, existence checks, validation) is a latent bug for the other. Name the canonical owner (appStore/saasTenant/businessRule) and make every other surface delegate.
+4. **Complementary tables are not duplicates.** `Theme` (parent, activation) + `ThemePackage` (versioned packages with assets/templates) are a hierarchy, not a duplicate — the check is whether they share a table with divergent logic, not whether their names overlap.
+5. **An alias must preserve its contract.** `/ecosystem` stays mounted as a public surface; the delegation keeps the same routes/verbs/envelope while the behavior becomes canonical. Removing a duplicate must not remove a consumer's surface — replace the implementation, not the endpoint.
+

@@ -53,6 +53,12 @@ export async function listTenants(status?:string) {
   return prisma.tenant.findMany({ where: status?{ status }: {}, orderBy:{ name:'asc' } });
 }
 
+/** Update a tenant's plan (canonical — the /ecosystem alias delegates here). */
+export async function updateTenantPlan(tenantId:number, plan:string) {
+  if (!(TENANT_PLANS as readonly string[]).includes(plan)) throw createError(400,'INVALID_PLAN',`Plan must be ${TENANT_PLANS.join(', ')}`);
+  return prisma.tenant.update({ where:{ id:tenantId }, data:{ plan } });
+}
+
 export async function createSubscription(tenantId:number, plan:string, billingCycle='MONTHLY') {
   return prisma.tenantSubscription.create({ data: { tenant_id:tenantId, plan, status:'ACTIVE', billing_cycle:billingCycle, current_period_start:new Date(), current_period_end: new Date(Date.now()+30*24*60*60*1000), auto_renew:true } });
 }
