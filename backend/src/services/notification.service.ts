@@ -26,6 +26,25 @@ export async function notify(
     channels: input.channels,
   };
   await getNotificationQueue().add(`notify-${userId}-${Date.now()}`, payload);
+
+  // Session 16 Deep Batch 2 (Step 152 v4.7): every notification is attached to
+  // its owning entity's unified communication timeline (Customer/Vendor/Order/
+  // Ticket/Case/Workflow). Previously appendTimeline existed with no producers
+  // — the timeline was always empty. Best-effort; never blocks delivery.
+  try {
+    const entityType = input.data?.entityType as string | undefined;
+    const entityId = input.data?.entityId != null ? Number(input.data.entityId) : undefined;
+    if (entityType && entityId != null && Number.isFinite(entityId)) {
+      const { appendTimeline } = await import('./notificationCenter.service.js');
+      await appendTimeline(entityType, entityId, {
+        channel: (input.channels?.[0] ?? 'IN_APP').toLowerCase(),
+        sender: 'system',
+        receiver: String(userId),
+        message: input.title,
+        status: 'SENT',
+      });
+    }
+  } catch { /* non-fatal */ }
 }
 
 // ---- In-app notification center ----

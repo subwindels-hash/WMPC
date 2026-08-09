@@ -982,3 +982,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `promotion.service.ts` (pure `promotionApplies`), `order.service.ts` (`resolveOrderPromotionDiscount` + persistence), `biReporting.service.ts` (`dispatchDueReports`), `jobs/sweeps.job.ts` (15m report scheduler); tests `backend/tests/session15Deep.test.ts` (7 pure tests); records `SESSION_15_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** promotion stacking/personalized selection docketed; `PromotionUsage` recording at checkout docketed (used_count remains admin-driven); full rendered report attachments docketed; B2B PO wallet/gateway payment docketed; workflow example auto-wiring to the event bus docketed; AI copilot tool execution rides the Agent OS.
+
+## Session 16 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Services (Steps 144–153, Part XI). The 10 modules (75 models, pure helpers, UIs) re-verified real. Deep Batch 2 closed two dead seams in the session's own headline surfaces: IAM temporary privilege elevation (table with zero usage) and the v4.7 unified communication timeline (reader + writer with no producers).
+
+- **Architectural decisions**
+  1. **IAM elevation is a guarded, audited lifecycle.** `requestElevation`/`decideElevation` (guarded PENDING→APPROVED/REJECTED via updateMany, 409 `ELEVATION_STATE_CHANGED`)/`listElevations`/`expireOverdueElevations`; pure `canTransitionElevation` + `elevationEffective` (APPROVED + within expiry); every request/decision writes the unified `audit_logs`; an hourly scheduler auto-expires overdue elevations.
+  2. **The unified communication timeline gets a producer.** `notify()` now appends entity-scoped notifications (`data.entityType`+`data.entityId`) to their owning entity's `CommunicationTimeline` via the existing `appendTimeline` — best-effort, never blocks delivery. The v4.7 "one unified timeline per entity" is no longer always-empty.
+  3. **Table-exists ≠ feature-live.** The verification for every S16 surface was models present + helpers tested + UI wired + **callers exist** — the two defects were caller-grep failures.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded state claims + audit for security controls; producer-wired read-models; extend-don't-duplicate (existing TemporaryElevation/CommunicationTimeline/audit_logs tables, no new stores); scheduler-driven expiry (setInterval loop over a guarded updateMany).
+
+- **Security decisions:** elevation requests/decisions are admin-gated and audit-logged; elevation effectiveness is time-boxed (auto-expiry); no new anonymous surfaces; SSO secrets stored hashed.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** additive — `/enterprise/elevations` (POST/GET admin, PUT :id/decide SUPER_ADMIN); new coded errors `ELEVATION_STATE_CHANGED` (409), `INVALID_ELEVATION_TRANSITION` (400); envelope unchanged.
+
+- **Folder organization:** `enterpriseIAM.service.ts` (elevation lifecycle), `enterprisePlatform.controller.ts`/`.routes.ts` (elevation routes), `notification.service.ts` (timeline producer), `jobs/sweeps.job.ts` (hourly expiry); tests `backend/tests/session16Deep.test.ts` (5 pure tests); records `SESSION_16_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** SAML/OIDC handshake flows (config present; auth-code/assertion exchange docketed); ABAC/PBAC middleware enforcement integration with `requireRoles`/`requirePermission` docketed; ERP outbound HTTP execution docketed; MLOps inference rides the AI Agent OS; document OCR pipeline = production wiring; observability exporter = production wiring; a follow-up pass to pass `entityType`/`entityId` on high-value notification callsites docketed.

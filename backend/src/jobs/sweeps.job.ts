@@ -40,5 +40,15 @@ export function startSweepSchedulers(): void {
     );
   }, 15 * 60 * 1000).unref();
 
-  console.log('[SweepSchedulers] cart-recovery (30m) + auto-delete (60m) + scheduled-reports (15m) loops started');
+  // Session 16 Deep Batch 2 — auto-expire APPROVED temporary elevations past
+  // their expiry (Step 146). Hourly; guarded updateMany (idempotent).
+  setInterval(() => {
+    import('../services/enterpriseIAM.service.js').then(({ expireOverdueElevations }) =>
+      expireOverdueElevations().catch((err: Error) =>
+        console.error('[sweep] elevation expiry failed:', err.message)
+      )
+    ).catch(() => undefined);
+  }, 60 * 60 * 1000).unref();
+
+  console.log('[SweepSchedulers] cart-recovery (30m) + auto-delete (60m) + scheduled-reports (15m) + elevation-expiry (60m) loops started');
 }
