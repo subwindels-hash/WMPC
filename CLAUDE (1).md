@@ -1420,3 +1420,13 @@ Session 20 (Commerce Operating System & Enterprise Intelligence, Steps 181–190
 4. **A command center that records intent is a dispatch log, not an executor.** `executeCommand` parses 17 phrases and records the routed endpoint — the actual invocation of the target module is docketed. Be explicit about "records the routing" vs "executes the action" — the tracker's "routeIntent → existing module endpoints" is the route MAP, which is live; the execution is the follow-up.
 5. **An embedding-supplied API is the right seam.** The visual-discovery route takes the image embedding as input (the image→embedding inference rides the existing vector-search/media pipeline) — the same "production wiring vs production code" boundary as MaxMind/ES/WebRTC. Never build a second image pipeline.
 
+
+## Certification Addendum — Session 21 (2026-08-09)
+
+Session 21 (Enterprise Engineering Blueprint & Delivery Standards, Steps 201–220, Part XVII) audited and certified 🟢 per `SESSION_21_AUDIT.md` + `SESSION_TRACKER.md`. The blueprint registry, its four pure gates, and the Delivery Framework release gate were verified real and correctly integrated (the release-gate script itself requires the `releaseReadiness` helper); the only finding was stale documentation counts. Session-owned lessons, recorded for later sessions:
+
+1. **A standards document is a repo artifact — keep its counts honest.** ENGINEERING_STANDARDS.md (the session's own blueprint) quoted 565 tests / 586 models / 156 routes long after the repo had 910 / 652 / 796+. When a doc states a number, the audit must diff it against the repo — a standards doc with stale counts undermines the very "quality gate" it describes.
+2. **The release gate is the delivery framework, not a parallel system.** `release-gate.mjs` criterion 12 greps for `releaseReadiness` in `deliveryFramework.service.ts` — the operationalized §13 checklist IS the Session 22 helper. One gate, one helper, verified by the ceremony every session.
+3. **"How to build it" sessions are verified by their gates, not their features.** Steps 201–220 produce standards/repositories: the verification is (a) the registry has all 20 categories, (b) each category's gate helper is pure + tested, (c) the doc matches the repo, (d) the release gate consumes them. No new money/entitlement seams to trace — but the doc-vs-repo diff still matters.
+4. **Bundled tracker rows need slice audits.** The tracker bundles S21–S25 into one row; this audit took the Steps 201–220 slice explicitly and left 221–290 to their own sessions. A bundled claim is auditable per-slice.
+

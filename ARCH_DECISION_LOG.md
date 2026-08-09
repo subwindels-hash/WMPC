@@ -1099,3 +1099,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `aiAgentOs.controller.ts`/`.routes.ts` (visual discovery + candidate loader), `customerCareWorkforce.controller.ts`/`.routes.ts` (conversational variant); tests `backend/tests/session20Deep.test.ts` (9 pure tests); records `SESSION_20_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** image→embedding inference (rides Step 171/129 pipeline — production wiring); command-center execution of target module calls docketed; 200-agent workforce auto-seed on platform init docketed; edge/offline sync + collaboration WebRTC/CRDT transport = production wiring; MDM merge auto-promotion docketed.
+
+## Session 21 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Engineering Blueprint & Delivery Standards (Steps 201–220, Part XVII). Verified the tracker's bundled S21–S25 claim for the Steps 201–220 slice: the `EngineeringStandard` registry (20 categories), four pure gate helpers, the Delivery Framework (`releaseReadiness` — required by the release-gate script), routes, FE and 42 tests were all real. One documentation-drift finding repaired.
+
+- **Architectural decisions**
+  1. **Standards docs are repo artifacts — counts must match the repo.** ENGINEERING_STANDARDS.md refreshed (565→910 tests, 586→652 models, 156→796+ routes).
+  2. **The release gate IS the delivery framework.** Criterion 12 consumes `releaseReadiness` from `deliveryFramework.service` — one gate, no parallel checklist.
+  3. **"How to build it" sessions are verified by gates, not features** — registry completeness + pure tested gate helpers + doc-vs-repo diff + release-gate consumption.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** registry + pure gate helpers; doc-vs-repo truth; single release gate; per-slice audit of bundled tracker rows.
+
+- **Security decisions:** none new (engineering-standards surface; no anonymous routes; admin-gated writes).
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `ENGINEERING_STANDARDS.md` (count refresh); tests `backend/tests/session21Deep.test.ts` (6 pure tests); records `SESSION_21_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** Steps 221–290 (low-code, integration marketplace, digital twin platform, business simulation, innovation lab, partner ecosystem, agent marketplace, org builder, knowledge/learning, marketplace governance, data mesh, reliability, accessibility, i18n, ESG, decision mgmt, documentation, certification, maturity, governance charter, gift cards) each owned by S22–S25 audits; IaC beyond docker-compose documented not applied; 16-volume docs portal Step 267-owned.

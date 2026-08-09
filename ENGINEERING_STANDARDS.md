@@ -4,14 +4,14 @@ The "how to build it" part of the WMPC spec — standards/repositories rather th
 
 | Step | Standard | Summary & current status |
 |---|---|---|
-| 201 | **API Specification** | One REST contract, kebab-case `/api/v1/<resource>`, `{ success, data, meta }` envelope, zod-validated controllers, HMAC-verified webhooks. All 156 routes across Sessions 1–21 conform. |
+| 201 | **API Specification** | One REST contract, kebab-case `/api/v1/<resource>`, `{ success, data, meta }` envelope, zod-validated controllers, HMAC-verified webhooks. All 796+ resolved routes across Sessions 1–20 conform. |
 | 202 | **Event Catalog** | Domain events (order.placed, payment.captured, escrow.released, agent.task.completed…) flow through EventStreaming (Step 170) topics; catalog documented per bounded context. |
-| 203 | **Database Architecture** | PostgreSQL 15+ single source of truth via Prisma (586 models / 63 enums, additive migrations only, ON DELETE CASCADE on product/order/user FKs, read-replica ready). |
+| 203 | **Database Architecture** | PostgreSQL 15+ single source of truth via Prisma (652 models / 68 enums, additive migrations only, ON DELETE CASCADE on product/order/user FKs, read-replica ready). |
 | 204 | **Microservice Boundary Specification** | Modular monolith with explicit extraction paths (ARCHITECTURE.md Session 7); boundaries by domain (catalog, fintech, AI, governance, gift cards). |
 | 205 | **Reference Architecture (C4/DDD)** | C4 context/container/component levels documented in ARCHITECTURE.md + ARCH_DECISION_LOG.md; DDD bounded contexts per module. |
 | 206 | **Infrastructure as Code** | docker-compose dev stack (postgres/redis); production IaC targets Terraform modules for ECS/EKS + RDS + ElastiCache + CloudFront/S3 (documented, not applied in sandbox). |
 | 207 | **CI/CD & DevSecOps** | `npm run typecheck && lint && test && build` pipeline; quality gates enforced in CI (qualityGateCheck). |
-| 208 | **Testing Framework** | Vitest pure-helper suites (565 tests, 49 files, no DB) + Next build verification; integration seams tested with stubs. |
+| 208 | **Testing Framework** | Vitest pure-helper suites (910 tests, 81 files, no DB) + Next build verification; integration seams tested with stubs. |
 | 209 | **Security Engineering** | JWT+refresh, RBAC (requireRoles), 2FA TOTP, secrets AES-256-GCM, rate limiting, helmet, fraud engine thresholds (Step 10), security review cases (Step 250). |
 | 210 | **AI Engineering Standards** | AI Agent OS (Step 181) governance: permission-scoped agents, always-labeled AI, supervisor review, hallucination guardrails, audit trails; AI models behind AiModelManager (Step 149). |
 | 211 | **UI/UX Design System** | Tailwind design tokens + GlobalBrandingFooter (Proudly Powered by WIL.® / © YEAR WINDELS GROUP) + Theme Studio (Step 155); WCAG 2.2 AA framework (Step 263). |
@@ -27,7 +27,7 @@ The "how to build it" part of the WMPC spec — standards/repositories rather th
 
 ## Quality gate status (current)
 
-- Backend: `tsc` ✅ • `vitest` 565/565 ✅ • `eslint` 0 errors ✅
+- Backend: `tsc` ✅ • `vitest` 910/910 ✅ • `eslint` 0 errors ✅
 - Frontend: `tsc --noEmit` ✅ • `next build` 146 static pages ✅ • `eslint` 0 errors ✅
-- Schema: 586 models / 63 enums, WASM-validated ✅, Prisma client generated offline ✅
+- Schema: 652 models / 68 enums, WASM-validated ✅, Prisma client generated offline ✅
 - Coverage gates: qualityGateCheck (no blockers), releaseGateStatus (releasable), complianceCoverage (all mapped)
