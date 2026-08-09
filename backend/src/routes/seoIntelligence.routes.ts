@@ -1,5 +1,12 @@
 import { Router } from 'express';
 import * as c from '../controllers/seoIntelligence.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+
 const router = Router();
 router.get('/products/:productId', c.getProductSeo);
+// Session 13 Deep Batch 2 — Security Configuration Center + sitemap (admin-gated)
+router.get('/sitemap', c.sitemap);
+router.get('/security-config', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), c.getSecurityConfig);
+router.put('/security-config', authenticate, requireRoles('SUPER_ADMIN'), c.updateSecurityConfig);
 export { router as seoIntelligenceRoutes };

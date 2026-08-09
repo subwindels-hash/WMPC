@@ -185,16 +185,25 @@ CREATE TYPE "ReportReason" AS ENUM ('SCAM', 'FAKE_PRODUCT', 'FAKE_PAYMENT', 'FRA
 CREATE TYPE "ReportStatus" AS ENUM ('PENDING', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED');
 
 -- Enum: ModeratorActionType
-CREATE TYPE "ModeratorActionType" AS ENUM ('WARN', 'REMOVE_PARTICIPANT', 'MUTE', 'LOCK_CONVERSATION', 'SUSPEND_ACCOUNT', 'REQUEST_KYC', 'ESCALATE');
+CREATE TYPE "ModeratorActionType" AS ENUM ('WARN', 'REMOVE_PARTICIPANT', 'MUTE', 'LOCK_CONVERSATION', 'SUSPEND_ACCOUNT', 'REQUEST_KYC', 'ESCALATE', 'JOIN_VOICE_CALL', 'JOIN_VIDEO_CALL', 'SEND_WARNING', 'REQUEST_IDENTITY_VERIFICATION', 'FREEZE_WALLET', 'FREEZE_ESCROW', 'SILENT_MONITOR');
 
 -- Enum: SecurityDomain
-CREATE TYPE "SecurityDomain" AS ENUM ('IDENTITY', 'AUTHENTICATION', 'BEHAVIOR', 'FRAUD', 'WALLET', 'ESCROW', 'PAYMENT', 'VENDOR', 'CUSTOMER', 'DEVICE', 'API', 'DATABASE', 'APPLICATION', 'COMPLIANCE');
+CREATE TYPE "SecurityDomain" AS ENUM ('IDENTITY', 'AUTHENTICATION', 'BEHAVIOR', 'FRAUD', 'WALLET', 'ESCROW', 'PAYMENT', 'VENDOR', 'CUSTOMER', 'DEVICE', 'API', 'DATABASE', 'CLOUD', 'CONTAINER', 'KUBERNETES', 'EMAIL', 'DNS', 'CERTIFICATE', 'BOT', 'DDOS', 'MALWARE', 'RANSOMWARE', 'SUPPLY_CHAIN', 'INSIDER_THREAT', 'NETWORK', 'MOBILE', 'APPLICATION', 'COMPLIANCE');
 
 -- Enum: SecurityEventSeverity
 CREATE TYPE "SecurityEventSeverity" AS ENUM ('INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
 
 -- Enum: IncidentStatus
 CREATE TYPE "IncidentStatus" AS ENUM ('OPEN', 'INVESTIGATING', 'RESOLVED', 'CLOSED');
+
+-- Enum: CallStatus
+CREATE TYPE "CallStatus" AS ENUM ('RINGING', 'ACTIVE', 'ENDED', 'MISSED', 'REJECTED');
+
+-- Enum: AgentStatus
+CREATE TYPE "AgentStatus" AS ENUM ('SPAWNED', 'ACTIVE', 'RETIRED');
+
+-- Enum: ThreatFeedStatus
+CREATE TYPE "ThreatFeedStatus" AS ENUM ('ACTIVE', 'PAUSED', 'ERROR');
 
 -- Enum: WorkflowTrigger
 CREATE TYPE "WorkflowTrigger" AS ENUM ('ORDER_CREATED', 'ORDER_PAID', 'ORDER_DELIVERED', 'PRODUCT_CREATED', 'USER_REGISTERED', 'FRAUD_DETECTED', 'MANUAL', 'SCHEDULED');
@@ -1821,6 +1830,150 @@ CREATE TABLE "risk_scores" (
   "factors" JSONB,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "risk_scores_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ChatAttachment
+CREATE TABLE "chat_attachments" (
+  "id" SERIAL NOT NULL,
+  "conversation_id" INTEGER NOT NULL,
+  "message_id" INTEGER,
+  "uploader_id" INTEGER NOT NULL,
+  "kind" TEXT NOT NULL,
+  "url" TEXT NOT NULL,
+  "mime_type" TEXT,
+  "size_bytes" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "chat_attachments_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VoiceCall
+CREATE TABLE "voice_calls" (
+  "id" SERIAL NOT NULL,
+  "conversation_id" INTEGER NOT NULL,
+  "caller_id" INTEGER NOT NULL,
+  "callee_id" INTEGER NOT NULL,
+  "status" "CallStatus" NOT NULL DEFAULT 'RINGING',
+  "started_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "ended_at" TIMESTAMP(3),
+  "recorded" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "voice_calls_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VideoCall
+CREATE TABLE "video_calls" (
+  "id" SERIAL NOT NULL,
+  "conversation_id" INTEGER NOT NULL,
+  "caller_id" INTEGER NOT NULL,
+  "callee_id" INTEGER NOT NULL,
+  "status" "CallStatus" NOT NULL DEFAULT 'RINGING',
+  "started_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "ended_at" TIMESTAMP(3),
+  "recorded" BOOLEAN NOT NULL DEFAULT false,
+  "group_call" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "video_calls_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: CallRecording
+CREATE TABLE "call_recordings" (
+  "id" SERIAL NOT NULL,
+  "call_id" INTEGER NOT NULL,
+  "call_kind" TEXT NOT NULL,
+  "url" TEXT NOT NULL,
+  "duration_seconds" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "call_recordings_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ChatAuditLog
+CREATE TABLE "chat_audit_logs" (
+  "id" SERIAL NOT NULL,
+  "conversation_id" INTEGER NOT NULL,
+  "actor_id" INTEGER NOT NULL,
+  "action" TEXT NOT NULL,
+  "metadata" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "chat_audit_logs_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SecurityAgent
+CREATE TABLE "security_agents" (
+  "id" SERIAL NOT NULL,
+  "name" TEXT NOT NULL,
+  "domain" "SecurityDomain" NOT NULL,
+  "status" "AgentStatus" NOT NULL DEFAULT 'SPAWNED',
+  "last_action_at" TIMESTAMP(3),
+  "spawned_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "retired_at" TIMESTAMP(3),
+  "metadata" JSONB,
+  CONSTRAINT "security_agents_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ThreatFeed
+CREATE TABLE "threat_feeds" (
+  "id" SERIAL NOT NULL,
+  "name" TEXT NOT NULL,
+  "source_type" TEXT NOT NULL,
+  "status" "ThreatFeedStatus" NOT NULL DEFAULT 'ACTIVE',
+  "last_update_at" TIMESTAMP(3),
+  "last_summary" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "threat_feeds_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: AttackPrediction
+CREATE TABLE "attack_predictions" (
+  "id" SERIAL NOT NULL,
+  "domain" "SecurityDomain" NOT NULL,
+  "target_entity_type" TEXT NOT NULL,
+  "target_entity_id" INTEGER,
+  "attack_probability" INTEGER NOT NULL,
+  "risk_score" INTEGER NOT NULL,
+  "confidence" INTEGER NOT NULL,
+  "severity" "SecurityEventSeverity" NOT NULL DEFAULT 'MEDIUM',
+  "business_impact" TEXT,
+  "recommended_response" TEXT,
+  "expected_timeline" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'OPEN',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "attack_predictions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BehaviorProfile
+CREATE TABLE "behavior_profiles" (
+  "id" SERIAL NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "profile_type" TEXT NOT NULL,
+  "baseline" JSONB,
+  "anomaly_count" INTEGER NOT NULL DEFAULT 0,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "behavior_profiles_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: DeviceProfile
+CREATE TABLE "device_profiles" (
+  "id" SERIAL NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "fingerprint" TEXT NOT NULL,
+  "risk_score" INTEGER NOT NULL DEFAULT 0,
+  "is_trusted" BOOLEAN NOT NULL DEFAULT false,
+  "is_blocked" BOOLEAN NOT NULL DEFAULT false,
+  "first_seen" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "last_seen" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "device_profiles_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SecurityReport
+CREATE TABLE "security_reports" (
+  "id" SERIAL NOT NULL,
+  "report_type" TEXT NOT NULL,
+  "period_start" TIMESTAMP(3) NOT NULL,
+  "period_end" TIMESTAMP(3) NOT NULL,
+  "summary" JSONB,
+  "generated_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "security_reports_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: ProductVariation
@@ -9241,6 +9394,44 @@ CREATE UNIQUE INDEX "risk_scores_entity_type_entity_id_domain_key" ON "risk_scor
 CREATE INDEX "risk_scores_entity_type_entity_id_idx" ON "risk_scores" ("entity_type", "entity_id");
 
 CREATE INDEX "risk_scores_score_idx" ON "risk_scores" ("score");
+
+CREATE INDEX "chat_attachments_conversation_id_idx" ON "chat_attachments" ("conversation_id");
+
+CREATE INDEX "voice_calls_conversation_id_idx" ON "voice_calls" ("conversation_id");
+
+CREATE INDEX "voice_calls_caller_id_idx" ON "voice_calls" ("caller_id");
+
+CREATE INDEX "voice_calls_status_idx" ON "voice_calls" ("status");
+
+CREATE INDEX "video_calls_conversation_id_idx" ON "video_calls" ("conversation_id");
+
+CREATE INDEX "video_calls_status_idx" ON "video_calls" ("status");
+
+CREATE INDEX "call_recordings_call_id_idx" ON "call_recordings" ("call_id");
+
+CREATE INDEX "chat_audit_logs_conversation_id_idx" ON "chat_audit_logs" ("conversation_id");
+
+CREATE INDEX "chat_audit_logs_actor_id_idx" ON "chat_audit_logs" ("actor_id");
+
+CREATE INDEX "security_agents_domain_status_idx" ON "security_agents" ("domain", "status");
+
+CREATE UNIQUE INDEX "threat_feeds_name_key" ON "threat_feeds" ("name");
+
+CREATE INDEX "threat_feeds_status_idx" ON "threat_feeds" ("status");
+
+CREATE INDEX "attack_predictions_domain_status_idx" ON "attack_predictions" ("domain", "status");
+
+CREATE INDEX "attack_predictions_target_entity_type_target_entity_id_idx" ON "attack_predictions" ("target_entity_type", "target_entity_id");
+
+CREATE UNIQUE INDEX "behavior_profiles_user_id_profile_type_key" ON "behavior_profiles" ("user_id", "profile_type");
+
+CREATE INDEX "behavior_profiles_user_id_idx" ON "behavior_profiles" ("user_id");
+
+CREATE UNIQUE INDEX "device_profiles_user_id_fingerprint_key" ON "device_profiles" ("user_id", "fingerprint");
+
+CREATE INDEX "device_profiles_user_id_idx" ON "device_profiles" ("user_id");
+
+CREATE INDEX "security_reports_report_type_created_at_idx" ON "security_reports" ("report_type", "created_at");
 
 CREATE UNIQUE INDEX "product_variations_sku_key" ON "product_variations" ("sku");
 

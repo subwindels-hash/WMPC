@@ -336,3 +336,14 @@ Count lineage: 850/72 (Session 11) → **857/73** (+7: `session12.test.ts`).
 | Tests | ✅ **857 passing / 73 files** (+7: Session 12 production-readiness pure helpers — Step-125 launch-gate decision `locationModuleReady` (seeded ≥1 country + all 4 location migration flags; missing flags/country → not ready; degenerate inputs), plus re-verified §12 invariants locked for production (unknown-location permissive default, region-price base fallback)) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 13 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 857/73 (Session 12) → **869/74** (+12: `session13Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **869 passing / 74 files** (+12: Session 13 Deep Batch 2 pure helpers — Step 126 call lifecycle state machine (`canTransitionCall` RINGING→ACTIVE/ENDED/MISSED/REJECTED, terminal states), Step 127 AI-SOC agent lifecycle (`canTransitionAgent` spawn→active→retired, no backwards), attack-prediction scoring (`predictAttackScore` clean→LOW, escalation→HIGH, caps at 100/95, no negatives), Step 128 security-config gate (`validateSecurityConfig` booleans/positive numbers only, unknown keys rejected) + sitemap URL builder (base/static/product URLs, dedupe/trailing-slash)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (**+11 tables, +3 enums, SecurityDomain 14→28 values, ModeratorActionType +7** — 652 tables · 68 enums · 5,423 columns · 328 uniques · 644 indexes · 266 FKs) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
