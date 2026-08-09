@@ -309,6 +309,7 @@ CREATE TABLE "audit_logs" (
 CREATE TABLE "orders" (
   "id" SERIAL NOT NULL,
   "order_number" TEXT NOT NULL,
+  "idempotency_key" TEXT,
   "customer_id" INTEGER NOT NULL,
   "vendor_id" INTEGER NOT NULL,
   "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
@@ -8768,6 +8769,8 @@ CREATE INDEX "audit_logs_entity_type_entity_id_idx" ON "audit_logs" ("entity_typ
 CREATE INDEX "audit_logs_created_at_idx" ON "audit_logs" ("created_at");
 
 CREATE UNIQUE INDEX "orders_order_number_key" ON "orders" ("order_number");
+
+CREATE UNIQUE INDEX "orders_idempotency_key_key" ON "orders" ("idempotency_key");
 
 CREATE INDEX "orders_customer_id_idx" ON "orders" ("customer_id");
 

@@ -138,3 +138,16 @@ export async function getWalletStats(req: Request, res: Response, next: NextFunc
     next(error);
   }
 }
+
+// ---- Admin: Reconcile a user's wallet against the immutable ledger (drift report) ----
+
+export async function reconcileUserWallet(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) throw createError(400, 'INVALID_INPUT', 'Invalid user ID');
+    const report = await walletService.reconcileWallet(userId);
+    successResponse(res, { userId, ...report });
+  } catch (error) {
+    next(error);
+  }
+}

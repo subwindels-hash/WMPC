@@ -149,4 +149,16 @@ export function startWorkers(): void {
   }).catch((err) => {
     console.warn('[queue] event worker failed to start:', err.message);
   });
+  // Session 2 Deep Batch 2 — escrow lifecycle (release + failed-delivery
+  // refund trigger) and fraud scan schedulers; previously dead code.
+  import('../jobs/escrowRelease.job.js').then(({ startEscrowReleaseWorker }) => {
+    startEscrowReleaseWorker();
+  }).catch((err) => {
+    console.warn('[queue] escrow-release worker failed to start:', err.message);
+  });
+  import('../jobs/fraudScan.job.js').then(({ startFraudScanWorker }) => {
+    startFraudScanWorker();
+  }).catch((err) => {
+    console.warn('[queue] fraud-scan worker failed to start:', err.message);
+  });
 }

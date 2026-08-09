@@ -1191,3 +1191,18 @@ The **WMPC Super Admin Global Feature Control System** is now the platform's sin
 2. **Controlling a capability = a catalog entry + an enforcement seam.** Add one `CatalogEntry` to `platformFeatureControl.catalog.ts` (validator enforces unique keys / existing parents / acyclic dependencies), then gate the owning seam with `assertFeatureEnabled(key)`. Money-movement seams must gate NEW usage only and follow the settlement HOLD pattern (`createTransferInstruction`): preserve payables, never mark paid, never touch the ledger, idempotent resume, audit the hold.
 3. **Financial-tier rules are mandatory** (reason + explicit confirmation + immutable audit; production mutations need `platform_features:override`). Environments are independent (dev/staging/prod); schedules are server-side UTC.
 4. Registry coverage: 132 capabilities across 33 modules (payments/settlement/escrow/wallet/ledger/AI/workflows/communications/360°-3D/affiliates/gift-cards/developer-platform/commerce types included). Evidence + seam map: `FEATURE_CONTROL_SYSTEM.md`; decision record: `ARCH_DECISION_LOG.md` → "Platform Feature Control System".
+
+---
+
+## Certification Addendum — Session 2 (2026-08-08)
+
+Session 2 (Steps 6–10: escrow + payment protection + order settlement, wallet + ledger + reconciliation, fraud engine) has been audited against the live repository and certified. Single authoritative record: `SESSION_TRACKER.md` (certification entry) + `SESSION_2_AUDIT.md` (findings + Deep Batch 2). The audit found the financial core functional but **concurrency-unsafe, partially unwired, and untested**; Deep Batch 2 (Session-2-owned) repaired it and its rules now stand as architecture:
+
+1. **Financial mutations are atomic and race-proof.** Money movement happens as conditional guarded updates (`updateMany` with the preconditions in the WHERE clause) + immutable ledger rows inside ONE `$transaction`. No service may read a balance, compute in JS, and write it back (TOCTOU/double-spend). Escrow release/refund flip status conditionally inside the transaction — double-pay and double-refund are structurally impossible; mid-sequence crashes roll back.
+2. **Idempotency is contractual.** `orders.idempotency_key` (unique) + `Idempotency-Key` header/body; wallet ledger `reference` is the idempotency key — replays return the original transaction (200), cross-wallet reuse is 409.
+3. **Wallet checkout is one unit.** `payOrderWithWallet` = guarded debit → order PAID → escrow hold, all-or-nothing. Never reintroduce the sequential debit→hold→status flow.
+4. **Escrow holds require a proven-paid order** (`ESCROW_PAID_ORDER_STATES`); FROZEN escrows are recoverable via `unfreezeEscrow` (SUPER_ADMIN); the failed-delivery path freezes for human refund review — it never auto-refunds gateway payments.
+5. **Schedulers are architecture.** Escrow lifecycle (release + failed-delivery trigger) and fraud scan workers register in `startWorkers()` — a job file that is not wired there is a defect, not a feature.
+6. **Fraud detection** includes open-alert dedup (24h, per user+type), gift-card-abuse and fake-vendor detectors; scoring math lives in pure, unit-tested helpers (`scoreFromSignals`, verdicts).
+7. **Reconciliation exists and never auto-mutates**: `reconciliationReport` compares Σ(immutable ledger) with recorded balance+escrow-hold; drift is reported, never "fixed" in code.
+8. Double-entry convention: wallet↔wallet transfers write both legs; platform liability legs are the EscrowLedger rows (contra metadata links them); Sessions 30/31 build their engines on these primitives — no parallel wallet/ledger/escrow systems may be created.

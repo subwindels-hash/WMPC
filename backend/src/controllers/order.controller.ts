@@ -1,8 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as orderService from '../services/order.service.js';
-import * as escrowService from '../services/escrow.service.js';
-import * as walletService from '../services/wallet.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -20,6 +18,7 @@ const createOrderSchema = z.object({
   currency: z.string().length(3).optional(),
   discount: z.number().min(0).optional(),
   couponCode: z.string().optional(),
+  idempotencyKey: z.string().min(8).max(128).optional(),
 });
 
 const listOrdersQuerySchema = z.object({
@@ -38,6 +37,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = createOrderSchema.parse(req.body);
 
+    const idempotencyKey = (req.headers['idempotency-key'] as string | undefined) ?? data.idempotencyKey;
     const order = await orderService.createOrder({
       customerId: req.user.userId,
       vendorId: data.vendorId,
@@ -48,6 +48,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       currency: data.currency,
       discount: data.discount,
       couponCode: data.couponCode,
+      idempotencyKey,
     });
 
     // Session 6 — record coupon redemption (idempotent per user+coupon)
@@ -62,21 +63,21 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       }
     }
 
-    // If paying with wallet, process the payment
+    // If paying with wallet, process the payment — ONE atomic unit
+    // (Deep Batch 2): guarded debit + order PAID + escrow hold,
+    // all-or-nothing; never an orphaned debit or hold.
     if (data.paymentMethod === 'WALLET') {
       const totalAmount = Number(order.total_amount);
-      await walletService.payFromWallet(
-        req.user.userId,
-        data.vendorId,
-        order.id,
-        totalAmount
-      );
-
-      // Hold funds in escrow
-      await escrowService.holdInEscrow(order.id, totalAmount);
-
-      // Update order to PAID
-      await orderService.updateOrderStatus(order.id, 'PAID', req.user.userId, 'Payment via wallet');
+      // Skip when this is an idempotent replay of an already-paid order
+      const replayedPaid = (order as { idempotency_key?: string | null }).idempotency_key && order.status !== 'PENDING';
+      if (!replayedPaid) {
+        await orderService.payOrderWithWallet({
+          customerId: req.user.userId,
+          vendorId: data.vendorId,
+          orderId: order.id,
+          amount: totalAmount,
+        });
+      }
 
       // Session 9 — grant digital access + notify for any digital items (best-effort)
       try {

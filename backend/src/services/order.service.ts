@@ -1,7 +1,30 @@
 import { PrismaClient } from '@prisma/client';
+import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ---- Order status machine — pure, unit-tested (Deep Batch 2 extraction) ----
+
+export const ORDER_TRANSITIONS: Record<string, string[]> = {
+  PENDING: ['PAID', 'CANCELLED'],
+  PAID: ['PROCESSING', 'CANCELLED', 'REFUNDED'],
+  PROCESSING: ['SHIPPED', 'CANCELLED'],
+  SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED'],
+  OUT_FOR_DELIVERY: ['DELIVERED'],
+  DELIVERED: ['COMPLETED'],
+  COMPLETED: ['REFUNDED'],
+};
+
+export function orderTransitionAllowed(from: string, to: string): boolean {
+  return (ORDER_TRANSITIONS[from] ?? []).includes(to);
+}
+
+/** High-entropy order number suffix (16.7M/day space) — replaces 4-digit random. Pure shape. */
+export function newOrderNumber(date = new Date()): string {
+  const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
+  return `WMPC-${dateStr}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+}
 
 // ---- Create Order ----
 
@@ -48,9 +71,20 @@ interface CreateOrderInput {
   // CouponUsage redemption record (idempotent per user+coupon).
   discount?: number;
   couponCode?: string;
+  // Deep Batch 2 — §20 idempotency: client-supplied key makes retries safe
+  // (retry after a timeout returns the original order instead of duplicating).
+  idempotencyKey?: string;
 }
 
 export async function createOrder(input: CreateOrderInput) {
+  // Idempotent replay: the same key returns the original order.
+  if (input.idempotencyKey) {
+    const existing = await prisma.order.findUnique({
+      where: { idempotency_key: input.idempotencyKey },
+      include: { items: true, status_history: true },
+    });
+    if (existing) return existing;
+  }
   // Calculate totals
   const subtotal = input.items.reduce(
     (sum, item) => sum + item.quantity * item.unitPrice,
@@ -74,15 +108,10 @@ export async function createOrder(input: CreateOrderInput) {
     }
   }
 
-  // Generate order number
-  const date = new Date();
-  const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
-  const randomSuffix = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
-  const orderNumber = `WMPC-${dateStr}-${randomSuffix}`;
-
   const order = await prisma.order.create({
     data: {
-      order_number: orderNumber,
+      order_number: newOrderNumber(),
+      idempotency_key: input.idempotencyKey ?? null,
       customer_id: input.customerId,
       vendor_id: input.vendorId,
       subtotal,
@@ -146,6 +175,113 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   return order;
+}
+
+// ---- Atomic wallet checkout (Deep Batch 2, Steps 6–9) ----
+// One all-or-nothing unit: guarded wallet debit (balance → escrow hold),
+// order PENDING → PAID, immutable ledger DEBIT row, escrow hold + event.
+// Replaces the old two-step controller flow that debited the customer first
+// and could orphan money when the escrow insert failed (and vice versa).
+
+export async function payOrderWithWallet(input: {
+  customerId: number;
+  vendorId: number;
+  orderId: number;
+  amount: number;
+  autoReleaseAfterDays?: number;
+}) {
+  const amount = input.amount;
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
+  }
+  const wallet = await prisma.wallet.upsert({
+    where: { user_id: input.customerId },
+    update: {},
+    create: { user_id: input.customerId },
+  });
+  if (wallet.is_frozen) {
+    throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
+  }
+  const available = Math.round((Number(wallet.balance) - Number(wallet.frozen_balance)) * 100) / 100;
+  if (amount > available) {
+    throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${available}`);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    // 1. Guarded conditional debit (concurrency-safe, no stale-read math)
+    const guard = await tx.wallet.updateMany({
+      where: {
+        id: wallet.id,
+        is_frozen: false,
+        balance: { gte: Math.round((amount + Number(wallet.frozen_balance)) * 100) / 100 },
+      },
+      data: {
+        balance: { decrement: amount },
+        pending_balance: { increment: amount }, // escrow sub-account
+      },
+    });
+    if (guard.count === 0) {
+      throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently or became insufficient — retry the request');
+    }
+
+    // 2. Order PENDING → PAID (conditional — a duplicate checkout loses the race)
+    const paidAt = new Date();
+    const orderGuard = await tx.order.updateMany({
+      where: { id: input.orderId, status: 'PENDING' },
+      data: { status: 'PAID', paid_at: paidAt },
+    });
+    if (orderGuard.count === 0) {
+      throw createError(409, 'ORDER_STATE_CHANGED', 'Order is not pending payment — no funds were moved');
+    }
+    await tx.orderStatusHistory.create({
+      data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' },
+    });
+
+    // 3. Immutable ledger DEBIT row (contra: platform escrow payable)
+    const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
+    const balanceAfter = Number(refreshed.balance);
+    await tx.walletLedger.create({
+      data: {
+        wallet_id: wallet.id,
+        type: 'DEBIT',
+        category: 'PURCHASE',
+        amount,
+        balance_before: Math.round((balanceAfter + amount) * 100) / 100,
+        balance_after: balanceAfter,
+        reference: `PAY-${input.orderId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+        description: `Payment for order #${input.orderId}`,
+        related_user_id: input.vendorId,
+        related_entity: 'order',
+        related_entity_id: input.orderId,
+        status: 'COMPLETED',
+        metadata: { contra: 'escrow_payable', escrow_order_id: input.orderId },
+      },
+    });
+
+    // 4. Escrow hold (unique order_id → duplicate holds roll everything back)
+    const autoReleaseDays = input.autoReleaseAfterDays ?? 7;
+    const autoReleaseAt = new Date(paidAt);
+    autoReleaseAt.setDate(autoReleaseAt.getDate() + autoReleaseDays + 7);
+    return tx.escrowLedger.create({
+      data: {
+        order_id: input.orderId,
+        amount_held: amount,
+        status: 'HELD',
+        hold_reason: 'Wallet payment received, funds held until delivery confirmation',
+        auto_release_at: autoReleaseAt,
+        events: {
+          create: {
+            event_type: 'hold',
+            amount,
+            performed_by: input.customerId,
+            note: `₦${amount} held in escrow for order ${input.orderId}`,
+            metadata: { autoReleaseAfterDays: autoReleaseDays },
+          },
+        },
+      },
+      include: { events: true },
+    });
+  });
 }
 
 // ---- Get Order ----
@@ -244,19 +380,8 @@ export async function updateOrderStatus(
     throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
   }
 
-  // Validate status transition
-  const validTransitions: Record<string, string[]> = {
-    PENDING: ['PAID', 'CANCELLED'],
-    PAID: ['PROCESSING', 'CANCELLED', 'REFUNDED'],
-    PROCESSING: ['SHIPPED', 'CANCELLED'],
-    SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED'],
-    OUT_FOR_DELIVERY: ['DELIVERED'],
-    DELIVERED: ['COMPLETED'],
-    COMPLETED: ['REFUNDED'],
-  };
-
-  const allowed = validTransitions[order.status as string] || [];
-  if (!allowed.includes(newStatus)) {
+  // Validate status transition (pure machine — Deep Batch 2)
+  if (!orderTransitionAllowed(order.status as string, newStatus)) {
     throw createError(400, 'INVALID_STATUS_TRANSITION', `Cannot go from ${order.status} to ${newStatus}`);
   }
 

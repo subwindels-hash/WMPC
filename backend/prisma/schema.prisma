@@ -361,6 +361,7 @@ model AuditLog {
 model Order {
   id              Int          @id @default(autoincrement())
   order_number    String       @unique @map("order_number") // Human-readable: WMPC-20260803-0001
+  idempotency_key String?      @unique @map("idempotency_key") // Session 2 Deep Batch 2 — client-supplied duplicate-order guard
   customer_id     Int          @map("customer_id")
   vendor_id       Int          @map("vendor_id")
   status          OrderStatus  @default(PENDING)

@@ -34,5 +34,11 @@ router.post(
   requireRoles('ADMIN', 'SUPER_ADMIN'),
   walletController.unfreezeWallet
 );
+// Session 2 Deep Batch 2 — balance reconciliation (drift report, read-only)
+router.get(
+  '/:userId/reconcile',
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  walletController.reconcileUserWallet
+);
 
 export { router as walletRoutes };

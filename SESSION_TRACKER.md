@@ -575,3 +575,24 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Validation:** backend+frontend `tsc` 0 errors · ESLint 0 errors · **722/722 tests (62 files)** · backend build ✅ · frontend build ✅ (**161 pages**) · baseline drift check ✅ · **release gate 12/12 PASS**.
 
 **Known boundaries (owned):** enforcement seams currently wired at the two flagship money-movement points (payments execution, settlement transfer); remaining capability surfaces (gift-card external API, developer-platform access, AI agent entries, workflow dispatcher, communication senders) consume the same service as their owning sessions are audited/extended — Session 2+ audits will verify per-session. Session-1-next pointer unchanged: Session 2 audit begins on command.
+
+## Session 2 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_2_AUDIT.md` (CLAUDE §Session 2, Steps 6–10: escrow system + payment protection + order settlement, digital wallet + double-entry ledger + reconciliation, fraud detection engine). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 6–7 | Escrow System + Payment Protection + Order Settlement | 🔴→🟢 after Deep Batch 2 (double-pay/refund races fixed, paid-precondition enforced, atomicity, unfreeze recovery, scheduler + failed-delivery trigger **were dead code** — now registered) |
+| 8–9 | Digital Wallet + Double-Entry Ledger | 🔴→🟢 after Deep Batch 2 (atomic guarded mutations, idempotent references, reconciliation, contra-leg convention) |
+| 10 | Fraud Detection Engine | 🟡→🟢 after Deep Batch 2 (scheduler registered, open-alert dedup, gift-card abuse + fake-vendor detectors added, pure scoring extracted) |
+| §22 Testing | Financial-core unit coverage | 🔴→🟢 (was **zero direct tests** for wallet/escrow/fraud/order — now 24 pure-helper tests) |
+
+**Findings repaired (Session-2-owned):** ① **Double-pay/double-refund races**: `releaseEscrow`/`refundEscrow` rewrote to one guarded `$transaction` each (conditional status flip inside → concurrent calls 409, crashes roll back); ② **Non-atomic wallet ops**: `fundWallet`/`withdrawFromWallet`/`payFromWallet` now conditional guarded updates + ledger row in one tx (no stale-read math → no double-spend); ③ **Orphan-money checkout**: controller's 3-step debit→hold→PAID replaced by atomic `payOrderWithWallet` unit; ④ **Escrow paid-precondition** (was comment-only) + `unfreezeEscrow` recovery path (SUPER_ADMIN) — frozen funds no longer lockable forever; ⑤ **Dead jobs registered**: escrow lifecycle worker (release scheduler + **failed-delivery refund trigger** — conservative freeze+event+audit for admin review, refund execution remains Session 8's surface) + fraud scan worker into `startWorkers()`; ⑥ **Fraud completion**: 24h open-alert dedup, `scanGiftCardAbuse` (velocity/failures/value over Session 25 redemptions), `scanFakeVendors` (new-vendor GMV-spike/identity signals), DB scoring delegated to pure `scoreFromSignals`; ⑦ **§20 idempotency**: `orders.idempotency_key` unique + controller `Idempotency-Key` header/body support (retry-safe order creation), wallet `reference` replays return 200 with the original tx, high-entropy order numbers; ⑧ **Balance reconciliation**: `reconcileWallet` drift report (never auto-mutates) + admin `GET /wallet/:userId/reconcile`; ⑨ **Ledger integrity kit**: pure helpers (`toAmount` kobo-safe half-up, `ledgerNet`, `reconciliationReport`, state machines) with contra-leg metadata convention (`contra: escrow_payable|escrow_payable_settled|...`) documented as Session 2's double-entry representation: wallet↔wallet movements write both legs (escrow release), platform-liability legs are the EscrowLedger rows consumed by Sessions 30/31.
+
+**Validation:** `tsc` 0 errors (both apps) · ESLint 0 errors · **746/746 tests (63 files, +24)** · backend build ✅ · frontend typecheck ✅ · baseline migration regenerated + drift check ✅ (Order +1 column) · **release gate 12/12 PASS**.
+
+**No duplicates created** — Session 30/31 engines remain the deeper roadmap evolution consuming these primitives (§26 early-valid rule preserved). Commission Step 22 seam untouched.
+
+**Known limitations (owned):** BALANCE_RACE/ESCROW_STATE_CHANGED surface as 409-retry signals (clients should retry — documented); failed-delivery trigger freezes for human review rather than auto-refunding gateway payments (deliberate financial safety posture; Session 8 owns refund execution); ledger `balance_before/after` chain verified structurally (pure `reconciliationReport` math), live-chain DB assertions belong with staging DB testing (Session 1-owned limitation carried); drift-report endpoint is per-user — platform-wide sweep intended for Session 26/31 reconciliation modules.
+
+**Next Session:** Session 3 — Core Platform Services (Steps 11–25).

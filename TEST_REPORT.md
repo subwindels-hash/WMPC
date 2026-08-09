@@ -215,3 +215,14 @@ Super Admin Global Feature Control System delivery (FEATURE_CONTROL_SYSTEM.md). 
 | Tests | ✅ **722 passing / 62 files** (+32: `platformFeatureControl.test.ts` — catalog integrity (unique keys/parents/acyclic deps/132 capabilities/module coverage), provider+method+settlement-category key mapping, status model (safe-disable usable-only ENABLED/BETA, SCHEDULED derived), environments (dev/staging/prod, test→dev), scheduled enable/disable windows (past-event-wins, earliest-future-pending, spec T-off example), dependency closure/cascade (`blockedBy`), dependents-confirmation, financial safeguard gate (reason+confirmation, schedule-disable equally guarded), financial integrity invariants (all money-moving gate keys exist + financial-tier)) |
 | Baseline migration | ✅ regenerated + drift-check PASS (65 enums · 641 tables · 5,331 columns · 322 uniques · 628 indexes · 266 FKs) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 2 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 722/62 (Feature Control) → **746/63** (+24: `session2.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors |
+| Tests | ✅ **746 passing / 63 files** (+24: Session 2 financial-core pure helpers — kobo-safe money math + half-up boundary, sufficiency/positivity guards, idempotency reference format+uniqueness, ledgerNet over COMPLETED-only, reconciliation drift both directions + never-auto-fix invariant, escrow action machine (release/refund/freeze/unfreeze + terminal-state impossibility), escrow paid-precondition states, full order lifecycle incl. illegal-jump rejection + terminal states, high-entropy order numbers, fraud scoring caps/clamps/factor→type mapping, gift-card abuse verdicts (velocity/failures/value + normal-usage pass), fake-vendor verdicts (GMV-spike flag + false-positive guards)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (Order +1 unique nullable column `idempotency_key`) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

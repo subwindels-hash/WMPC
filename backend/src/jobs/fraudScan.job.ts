@@ -87,6 +87,47 @@ export async function runFraudScanJob() {
     console.error('[FraudScanJob] Error:', err);
   }
 
-  console.log(`[FraudScanJob] Done. Scanned: ${scanned}, Alerts created: ${alertsCreated}`);
-  return { scanned, alertsCreated };
+  // 4. Deep Batch 2 — gift-card abuse detection (Step 10)
+  let giftCardAlerts = 0;
+  try {
+    const gift = await fraudService.scanGiftCardAbuse(1);
+    giftCardAlerts = gift.alertsCreated;
+  } catch (err) {
+    console.error('[FraudScanJob] Gift-card abuse scan failed:', (err as Error).message);
+  }
+
+  // 5. Deep Batch 2 — fake vendor detection (Step 10)
+  let fakeVendorAlerts = 0;
+  try {
+    const fake = await fraudService.scanFakeVendors(7);
+    fakeVendorAlerts = fake.alertsCreated;
+  } catch (err) {
+    console.error('[FraudScanJob] Fake-vendor scan failed:', (err as Error).message);
+  }
+
+  const totalAlerts = alertsCreated + giftCardAlerts + fakeVendorAlerts;
+  console.log(`[FraudScanJob] Done. Scanned: ${scanned}, Alerts created: ${totalAlerts} (signals: ${alertsCreated}, gift-cards: ${giftCardAlerts}, vendors: ${fakeVendorAlerts})`);
+  return { scanned, alertsCreated: totalAlerts, giftCardAlerts, fakeVendorAlerts };
+}
+
+// ---- Scheduler registration (Deep Batch 2 — the job was dead code before) ----
+
+let running = false;
+let timer: NodeJS.Timeout | null = null;
+
+export function startFraudScanWorker(intervalMs = 6 * 60 * 60 * 1000): void {
+  if (timer) return;
+  console.log(`[FraudScanJob] Scheduler started (every ${Math.round(intervalMs / 3600000)}h)`);
+  timer = setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      await runFraudScanJob();
+    } catch (err) {
+      console.error('[FraudScanJob] Tick failed:', (err as Error).message);
+    } finally {
+      running = false;
+    }
+  }, intervalMs);
+  timer.unref();
 }
