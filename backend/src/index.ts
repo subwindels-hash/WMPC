@@ -17,6 +17,7 @@ import { router } from './routes/index.js';
 // Payment Intent Engine ↔ Vendor Settlement). Side-effect import: registers
 // handlers on the bus registry; no export surface.
 import './services/financialEventConsumers.js';
+import { healthPayload } from './utils/health.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
 import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
@@ -59,12 +60,7 @@ app.use(apiUsageMonitor); // Session 7 — API usage monitoring (in-memory windo
 app.get('/health', (_req, res) => {
   res.json({
     success: true,
-    data: {
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      environment: env.NODE_ENV,
-      version: '1.0.0',
-    },
+    data: healthPayload(),
   });
 });
 

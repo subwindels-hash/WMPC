@@ -5,8 +5,10 @@ import { successResponse, errorResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 // ---- Validation Schemas ----
+// Exported for the Session-1 foundation test suite (role-guard is a
+// security-critical contract — self-registration must never mint staff).
 
-const registerSchema = z.object({
+export const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   firstName: z.string().min(1, 'First name is required').max(100),
@@ -27,7 +29,7 @@ const registerSchema = z.object({
   { message: 'Vendor accounts require businessName and whatAreYouSelling', path: ['roleName'] }
 );
 
-const loginSchema = z.object({
+export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
 });
@@ -36,11 +38,11 @@ const refreshTokenSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
-const requestResetSchema = z.object({
+export const requestResetSchema = z.object({
   email: z.string().email(),
 });
 
-const resetPasswordSchema = z.object({
+export const resetPasswordSchema = z.object({
   token: z.string().min(1),
   newPassword: z.string().min(8, 'Password must be at least 8 characters'),
 });

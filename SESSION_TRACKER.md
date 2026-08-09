@@ -528,3 +528,28 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Delivered:** `paymentExecution.service.ts` (LIVE/SANDBOX execution modes, capability catalog, geo→score→failover provider picking via engine helpers, idempotent attempts, execute/confirm orchestration, signature-verified engine webhook gateway with event-id/hash dedupe) · `financialEvents.service.ts` + `financialEventConsumers.ts` (23-type catalog, static routing matrix, pure reaction planners with AI-safety invariant, durable FinancialDomainEvent with deliveries audit, replay/DLQ, opt-in BullMQ async worker) · bus emissions across engine + settlement services (never-throw hooks, deterministic keys) · latent raw-body webhook bug fixed globally (express.json verify) · `baselineDdl.ts` + `db:migrate:baseline` generator → deterministic `000000000000_baseline` (63 enums · 638 tables · 5,291 columns · 320 uniques · 623 indexes · 264 FKs) with drift-tested regeneration · `scripts/release-gate.mjs` (12-criteria gate) + `.github/workflows/release-gate.yml` · docs FINANCIAL_EVENT_BUS.md / RELEASE_GATE.md + engine-doc addenda.
 
 **Validation:** `tsc --noEmit` 0 errors both apps · eslint 0 errors · vitest **680 passed (60 files)** · backend build + frontend `next build` (160 pages) green · **release gate 12/12 PASS** (`npm run gate`).
+
+## Session 1 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full session audit per `SESSION_1_AUDIT.md` (CLAUDE §Session 1, Steps 1.0–1.7, verified against the repository only — no spec assumptions). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 executed and closed).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 1.0 | Infrastructure & Configuration | 🟢 (CI became real in Session 32; workflow pending `workflows`-permission commit) |
+| 1.1 | Backend Architecture & Core API | 🟢 |
+| 1.2 | Database, Migrations & Seeders | 🟢 (baseline migration in VCS) |
+| 1.3 | Frontend Architecture & Shared Components | 🟢 |
+| 1.4 | Authentication (Register/Login/Logout/Reset) | 🟢 after Deep Batch 2 (email delivery wired) |
+| 1.5 | User Management | 🟢 |
+| 1.6 | Administrator Management | 🟢 |
+| 1.7 | Dashboards (User/Admin/Super Admin) | 🟢 |
+
+**Findings repaired (Deep Batch 2, Session-1-owned):** ① Step 1.4 reset flow now **emails** the reset link via the existing Session 3/6 email capability (`sendEmail` + seeded `password_reset` template; FRONTEND_URL link; re-request revokes prior unused tokens; graceful dev-console fallback) — file `auth.service.ts`; ② tautological `health.test.ts` replaced with a real test of the extracted `healthPayload()` builder used by the live `/health`, plus new `tests/authFoundation.test.ts` (token sign/verify + tamper/cross-secret rejection, password hash/verify + salt uniqueness, register RBAC role-guard rejecting ADMIN/SUPER_ADMIN, schema guards) — **680 → 690 tests (61 files)**; ③ certification records (this entry + `CLAUDE (1).md` addendum + `SESSION_1_AUDIT.md`).
+
+**No duplicates / no mixed-up modules / no missing dependencies found.** Security verified: bounded register role-enum, DB-verified RBAC with unauthorized-attempt audit logging, hashed+rotated refresh tokens with reuse detection, single-use 1h reset tokens with force-re-login, per-endpoint rate limits (global 200/15m, auth 20/15m, reset 5/1h), helmet/CORS, zod-validated secrets.
+
+**Validation:** `tsc --noEmit` 0 errors · `eslint` 0 errors · **690/690 tests (61 files)** · backend build + frontend build (160 pages) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** register email auto-verify in sandbox (owner: email-infra production wiring); staging deploy attestation is environment-level (owner: ops); CI workflow file pending manual commit (owner: repo admin).
+
+**Next Session:** Session 2 — Payments, Escrow & Wallet (Steps 6–10).
