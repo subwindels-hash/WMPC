@@ -29,6 +29,8 @@ Exit code `0` = all 12 pass · `1` = any failure (release blocked) · `2` = boot
 
 ## CI wiring (`.github/workflows/release-gate.yml`)
 
+> **Commit note (Session 32):** the Arena GitHub app token lacks the `workflows` permission, so this workflow file ships in the workspace but is intentionally left untracked — a maintainer can commit it as-is (or reconnect the Arena GitHub app with the `workflows` permission and push). The gate itself is fully self-contained: `npm run gate` works with or without CI.
+
 - Triggers: every pull request + pushes to `main` and `arena/**`.
 - Steps: checkout → Node 20 (npm cache) → `npm ci` both apps → **Prisma client via the offline fallback** (stub-engine mirror, same as sandbox — binaries.prisma.sh may be unreachable from CI egress) → `node scripts/release-gate.mjs`.
 - Typical duration ≈ 5–7 minutes (lint, typecheck, full vitest suite via criterion 4/6-stages, both builds, migration regeneration check).
