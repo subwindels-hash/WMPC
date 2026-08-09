@@ -141,6 +141,7 @@ import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
 import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
+import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 
 export const router = Router();
 
@@ -308,6 +309,8 @@ router.use('/reserved-standards', futureReadyStandardsRoutes);
 router.use('/global-readiness', globalReadinessRoutes);
 // Session 26 — External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion)
 router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
+// Session 27 — 200 AI Customer Care Agent Workforce & Visual Product Recommendation System (v4.8 Step 181)
+router.use('/customer-care', customerCareWorkforceRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

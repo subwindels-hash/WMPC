@@ -142,3 +142,13 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 150 static pages |
 | Tests | ✅ **597 passing / 54 files** (+13: session26Expanded — 10-state payment machine, 7-state settlement machine, net settlement math incl. refund/chargeback adjustments, merchant fee uplifts, settlement schedules, idempotency guard, hold reasons, refund eligibility full/partial, sandbox/production separation, currency conversion, 5 double-entry ledger legs, webhook HMAC sign/verify + tamper) |
+
+---
+
+# SESSION 27 TEST APPEND (2026-08-08)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 151 static pages |
+| Tests | ✅ **609 passing / 55 files** (+12: session27Expanded — 200 unique/diverse profiles + deterministic avatars, intent routing to 9 departments, language preference + load balancing + overflow, NL filter parsing, visual discovery ranking + match types + narration, escalation payloads + recommended actions, supervisor hallucination/policy/repeated-failure detection, conversation continuity, performance metrics) |

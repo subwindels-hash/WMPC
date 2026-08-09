@@ -10498,3 +10498,108 @@ model ExternalChargeback {
   @@index([session_id, status])
   @@map("external_chargebacks")
 }
+
+// ============================================================
+// Session 27 — 200 AI Customer Care Agent Workforce & Visual
+// Product Recommendation System (v4.8 Step 181 specialization).
+// Structured agent identity profiles, multi-signal routing,
+// conversational visual product discovery, human escalation,
+// supervision layer, performance analytics. Reuses AiAgent OS
+// (registry/memory/sessions/handoff), Conversation/ChatMessage
+// (human handoff bridge), Search (hybridScore/rankResults),
+// Recommendation Engine, ProductMedia — no duplicate stacks.
+// All additive.
+// ============================================================
+
+model AiAgentProfile {
+  id                 Int      @id @default(autoincrement())
+  agent_id           Int      @unique @map("agent_id")
+  display_name       String   @map("display_name")
+  avatar_seed        String   @unique @map("avatar_seed")
+  gender_presentation String? @map("gender_presentation") // feminine|masculine|neutral
+  personality        String   @map("personality")
+  communication_style String  @map("communication_style")
+  languages          String[] @default([])
+  expertise          String?
+  greeting           String?
+  model_config       Json     @default("{}") @map("model_config")
+  is_ai_labeled      Boolean  @default(true) @map("is_ai_labeled")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([agent_id, is_ai_labeled])
+  @@map("ai_agent_profiles")
+}
+
+model CustomerCareConversation {
+  id             Int      @id @default(autoincrement())
+  session_key    String   @unique @map("session_key")
+  customer_user_id Int?   @map("customer_user_id")
+  current_agent_id Int?   @map("current_agent_id")
+  department     String?
+  status         String   @default("OPEN") // OPEN|HANDED_OFF|ESCALATED|CLOSED
+  language       String   @default("en")
+  region         String?
+  priority       String   @default("NORMAL") // NORMAL|HIGH|URGENT
+  satisfaction   Int?     // 1-5
+  context_summary String? @map("context_summary")
+  messages       Json     @default("[]") // [{ from, agent_id, text, ts, intent, attachments }]
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([customer_user_id, status])
+  @@index([current_agent_id, status])
+  @@map("customer_care_conversations")
+}
+
+model EscalationCase {
+  id                 Int      @id @default(autoincrement())
+  conversation_id    Int?     @map("conversation_id")
+  reason             String   // HUMAN_REQUESTED|LOW_CONFIDENCE|FINANCIAL_DISPUTE|FRAUD_SUSPECTED|LEGAL_COMPLIANCE|SENSITIVE_ACTION|HIGH_DISSATISFACTION
+  conversation_history Json  @default("[]") @map("conversation_history")
+  customer_info      Json     @default("{}") @map("customer_info")
+  references         Json     @default("{}") // order/payment/refund ids
+  ai_analysis        Json     @default("{}") @map("ai_analysis")
+  recommended_action String?  @map("recommended_action")
+  status             String   @default("OPEN") // OPEN|ASSIGNED|RESOLVED
+  assigned_to        Int?     @map("assigned_to")
+  created_at         DateTime @default(now()) @map("created_at")
+  resolved_at        DateTime? @map("resolved_at")
+
+  @@index([status])
+  @@map("escalation_cases")
+}
+
+model CustomerCareAnalytics {
+  id                     Int      @id @default(autoincrement())
+  agent_id               Int      @map("agent_id")
+  period                 String
+  conversations          Int      @default(0)
+  resolution_rate        Decimal  @db.Decimal(5,2) @default(0) @map("resolution_rate")
+  escalation_rate        Decimal  @db.Decimal(5,2) @default(0) @map("escalation_rate")
+  csat                   Decimal  @db.Decimal(3,2) @default(0)
+  avg_response_ms        Int?     @map("avg_response_ms")
+  recommendation_conversion Decimal @db.Decimal(5,2) @default(0) @map("recommendation_conversion")
+  click_through          Decimal  @db.Decimal(5,2) @default(0) @map("click_through")
+  purchase_conversion    Decimal  @db.Decimal(5,2) @default(0) @map("purchase_conversion")
+  refund_resolution      Decimal  @db.Decimal(5,2) @default(0) @map("refund_resolution")
+  accuracy               Decimal  @db.Decimal(5,2) @default(0)
+  created_at             DateTime @default(now()) @map("created_at")
+
+  @@unique([agent_id, period])
+  @@index([period])
+  @@map("customer_care_analytics")
+}
+
+model AgentSupervisionEvent {
+  id          Int      @id @default(autoincrement())
+  agent_id    Int?     @map("agent_id")
+  event       String   // MISROUTE|QUALITY_VIOLATION|HALLUCINATION|REPEATED_FAILURE|REASSIGNED|IMPROVEMENT
+  detail      String?
+  severity    String   @default("LOW") // LOW|MEDIUM|HIGH|CRITICAL
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([agent_id, event])
+  @@index([created_at])
+  @@map("agent_supervision_events")
+}

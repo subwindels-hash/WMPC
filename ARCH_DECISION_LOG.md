@@ -478,3 +478,19 @@ This file is the running record of architecture decisions per session, in the fo
 - **Verification:** backend tsc ✅, frontend next build ✅ (**150 static pages** incl. `/external-gift-card-payments`), root typecheck ✅, lint ✅ (0 errors), **597 tests passing (54 files, +13 new)**.
 
 - **Roadmap:** Sessions 1–26 complete — 600 models / 63 enums, 180+ services, 180+ API routes, 150 pages, 597 tests, 26 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner; platform production-ready per §13 final checklist.
+
+---
+
+## Session 27 — 200 AI Customer Care Agent Workforce & Visual Product Recommendation System (v4.8 Step 181 specialization) — Decision Log
+
+- **Schema (additive):** 5 new models (600 → 605) / 63 enums: `AiAgentProfile` (structured identity — agent_id unique, avatar_seed unique, gender_presentation, personality, communication_style, languages, expertise, greeting, model_config, is_ai_labeled), `CustomerCareConversation` (transcript JSON + status OPEN/HANDED_OFF/ESCALATED/CLOSED + language/region/priority/satisfaction/context_summary), `EscalationCase` (7 reasons + history/references/AI analysis/recommended action + OPEN/ASSIGNED/RESOLVED), `CustomerCareAnalytics` (10 metrics per agent+period), `AgentSupervisionEvent` (MISROUTE/QUALITY_VIOLATION/HALLUCINATION/REPEATED_FAILURE/REASSIGNED/IMPROVEMENT + severity). Schema valid via WASM parser ✅, client generated via stub-engine.
+
+- **No-duplicate discipline:** the workforce is a specialization on the existing AI Agent OS (Step 181) — `buildAgentIdentities` maps onto the existing 200 `AiAgent` records (agent_type=customer_care) with profile rows; routing/memory/handoff reuse AiAgentDepartment/AiAgentMemory/AiAgentSession; human escalation bridges to the existing Conversation/ChatMessage system (chat.service) rather than a new support store; visual discovery runs cosine similarity over the existing Step 171 embeddings + Step 129 product media — no new vector database or search stack; recommendations reuse the existing Recommendation Engine semantics.
+
+- **Transparency & safety:** every agent is labeled "NAME — AI Customer Care Specialist" (`is_ai_labeled` always true); `supervisorMonitor` blocks false human claims (hallucination detection), banned terms (quality violations), and repeated failures; supervisor reassigns conversations but never bypasses authorization.
+
+- **Pure-helper pattern:** 12 new tests in `session27Expanded.test.ts` (identity diversity/determinism, intent+language+load routing, NL filter parsing, visual discovery ranking + match types + narration, escalation payloads, supervision detection, continuity, performance aggregation). Client-side mirrors 1:1 in the manager.
+
+- **Verification:** backend tsc ✅, frontend next build ✅ (**151 static pages** incl. `/customer-care`), root typecheck ✅, lint ✅ (0 errors), **609 tests passing (55 files, +12 new)**.
+
+- **Roadmap:** Sessions 1–27 complete — 605 models / 63 enums, 190+ services, 190+ API routes, 151 pages, 609 tests, 27 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.
