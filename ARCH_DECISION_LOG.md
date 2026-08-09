@@ -494,3 +494,21 @@ This file is the running record of architecture decisions per session, in the fo
 - **Verification:** backend tsc ✅, frontend next build ✅ (**151 static pages** incl. `/customer-care`), root typecheck ✅, lint ✅ (0 errors), **609 tests passing (55 files, +12 new)**.
 
 - **Roadmap:** Sessions 1–27 complete — 605 models / 63 enums, 190+ services, 190+ API routes, 151 pages, 609 tests, 27 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.
+
+---
+
+## Session 28 — Unified Commerce Product Engine (Step 129 / v4.9 deep polish) — Decision Log
+
+- **Schema (additive):** 3 new models (605 → 608) / 63 enums: `ProductTypeCapability` (capability matrix per product type — shared_capabilities 17 services, specialized_features, ai_features, affiliate_eligible), `VendorCommerceConfig` (vendor_id + product_type unique — is_enabled, affiliate_enabled, affiliate_commission_pct, affiliate_fixed_commission), `CommerceEngineInsight` (period + product_type unique — product_count, orders, gmv). Schema valid via WASM parser ✅, client generated via stub-engine.
+
+- **No-duplicate discipline:** the 12 product types + extension tables (DigitalProduct/EventTicket/ServiceProduct/SubscriptionPlan/CourseProduct/BookingProduct/BundleItem/MembershipProduct/StreamProduct/InstallmentPlan/CommunityProduct) and `unifiedProduct.service` (setProductType/getWithType/extensionTableFor) were already shipped in Session 14 — this session layered the capability registry + vendor configuration + insights on top, documenting that every type shares the single Product row + the 17-service foundation (Vendor/Catalog/Categories/Orders/Wallet/Ledger/Escrow/Payments/Taxes/Coupons/Affiliate/AI Search/Analytics/Notifications/Reviews/Permissions/Audit Logs) and reuses the core financial infrastructure (Payments/Wallet/Ledger/Escrow/Settlement/Refund/Chargeback) — no type implements its own financial logic.
+
+- **Affiliate integration:** `affiliateEligible` gates per type (INSTALLMENT + COMMUNITY excluded); `VendorCommerceConfig` gives vendors per-type enable/disable + % or fixed commission, consistent across Digital/Physical/Courses/Tickets/Memberships per the spec.
+
+- **AI commerce features:** the 11-item AI list (search, recommendations, pricing insights, descriptions, translation, customer-care/sales/marketing agents, fraud detection, BI, visual similarity search) applies automatically to every type — reusing the Session 27 visual discovery + Step 171 embeddings rather than a new AI layer.
+
+- **Pure-helper pattern:** 8 new tests in `session28Expanded.test.ts` (12-type registry, 17-service shared foundation for every type, specialized features per type, affiliate eligibility incl. exclusions, distribution pct math, coverage, GMV share). Client-side mirrors 1:1 in the manager.
+
+- **Verification:** backend tsc ✅, frontend next build ✅ (**152 static pages** incl. `/commerce-engine`), root typecheck ✅, lint ✅ (0 errors), **617 tests passing (56 files, +8 new)**.
+
+- **Roadmap:** Sessions 1–28 complete — 608 models / 63 enums, 200+ services, 200+ API routes, 152 pages, 617 tests, 28 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.

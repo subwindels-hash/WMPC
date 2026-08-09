@@ -152,3 +152,13 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 151 static pages |
 | Tests | ✅ **609 passing / 55 files** (+12: session27Expanded — 200 unique/diverse profiles + deterministic avatars, intent routing to 9 departments, language preference + load balancing + overflow, NL filter parsing, visual discovery ranking + match types + narration, escalation payloads + recommended actions, supervisor hallucination/policy/repeated-failure detection, conversation continuity, performance metrics) |
+
+---
+
+# SESSION 28 TEST APPEND (2026-08-08)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 152 static pages |
+| Tests | ✅ **617 passing / 56 files** (+8: session28Expanded — 12 product types registered, 17-service shared foundation for every type, specialized features per type, affiliate eligibility incl. INSTALLMENT/COMMUNITY exclusions + fixed commission, capabilityMatrix validation, distribution pct math, shared foundation coverage, GMV share) |

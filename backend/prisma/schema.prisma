@@ -10603,3 +10603,60 @@ model AgentSupervisionEvent {
   @@index([created_at])
   @@map("agent_supervision_events")
 }
+
+// ============================================================
+// Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
+// Capability registry + vendor configuration on top of the
+// existing unified product architecture (12 product types share
+// the Product table + extension tables already shipped in
+// Session 14). Documents the shared foundation (14 services) and
+// specialized capabilities per type, affiliate eligibility, and
+// product-type insights. No duplicate commerce systems.
+// ============================================================
+
+model ProductTypeCapability {
+  id                 Int      @id @default(autoincrement())
+  product_type       String   @unique // PHYSICAL|DIGITAL|EVENT_TICKET|SUBSCRIPTION|SERVICE|COURSE|BOOKING|BUNDLE|MEMBERSHIP|STREAM|INSTALLMENT|COMMUNITY
+  display_name       String   @map("display_name")
+  description        String?
+  shared_capabilities Json   @default("[]") @map("shared_capabilities")
+  specialized_features Json @default("[]") @map("specialized_features")
+  ai_features        Json     @default("[]")
+  affiliate_eligible Boolean  @default(true) @map("affiliate_eligible")
+  is_active          Boolean  @default(true) @map("is_active")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([product_type, is_active])
+  @@map("product_type_capabilities")
+}
+
+model VendorCommerceConfig {
+  id                Int      @id @default(autoincrement())
+  vendor_id         Int      @map("vendor_id")
+  product_type      String   @map("product_type")
+  is_enabled        Boolean  @default(true) @map("is_enabled")
+  affiliate_enabled Boolean  @default(false) @map("affiliate_enabled")
+  affiliate_commission_pct Decimal @db.Decimal(5,2) @default(5) @map("affiliate_commission_pct")
+  affiliate_fixed_commission Decimal? @db.Decimal(12,2) @map("affiliate_fixed_commission")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@unique([vendor_id, product_type])
+  @@index([vendor_id, is_enabled])
+  @@map("vendor_commerce_configs")
+}
+
+model CommerceEngineInsight {
+  id          Int      @id @default(autoincrement())
+  period      String
+  product_type String  @map("product_type")
+  product_count Int    @default(0) @map("product_count")
+  orders      Int      @default(0)
+  gmv         Decimal  @db.Decimal(14,2) @default(0)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([period, product_type])
+  @@index([period])
+  @@map("commerce_engine_insights")
+}
