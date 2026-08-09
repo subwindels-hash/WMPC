@@ -60,6 +60,15 @@ export default function EsgIntelligence() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Carbon Goals &amp; Supplier ESG</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Goal: 800t target vs 950t current → <b>{gs}</b> (goalStatus; &gt;20% over → BEHIND)</div>
+          <div>Carbon trend 1200→950kg → <b>{ct.deltaPct}%</b> ({ct.improving ? 'improving ✓' : 'increasing'}) (carbonTrend)</div>
+          <div className="text-gray-500">supplierEsg: avg score + high-risk count (&lt;50) flags suppliers for review; CarbonGoal year/target/baseline; regulatory reporting (NDPR/GHG Protocol/CSRD); reuses CarbonFootprint/SustainabilityMetric (Session 16). API: POST /esg/carbon-goals.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

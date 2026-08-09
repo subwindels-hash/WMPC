@@ -54,6 +54,15 @@ export default function CertificationFramework() {
           {certs.length === 0 && <div className="text-gray-500">2/3 checklist items → score <b>{cr.score}</b>, gate for {name}: min {gate.minScore} → {gate.passed ? '✓' : '✗ not yet'} (certificationResult + certificationGate). evidenceSufficiency requires URLs for every item. Architecture/security/performance/accessibility/AI-governance/compliance/DR/scalability/marketplace/payment/mobile per release.</div>}
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Certification Checklist &amp; Evidence</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Gate: 2/3 items → score <b>{cr.score}</b>, {name} min {gate.minScore} → {gate.passed ? '✓' : '✗ not yet'} (certificationResult + certificationGate)</div>
+          <div>evidenceSufficiency: every checklist item needs evidence_url (DAM/S3) — missing items block certify</div>
+          <div className="text-gray-500">11 per-release certs: architecture/security/performance/accessibility/ai_governance/compliance/dr/scalability/marketplace/payment/mobile — CertificationChecklist item + passed + evidence_url; certified_at recorded.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

@@ -436,3 +436,17 @@ This file is the running record of architecture decisions per session, in the fo
 - **Verification:** backend tsc ✅, frontend next build ✅ (**148 static pages** incl. `/reserved-standards`), root typecheck ✅, lint ✅ (0 errors), **576 tests passing (51 files, +5 new)**.
 
 - **Roadmap state:** Sessions 23–25 scope fully delivered across S21 (241–250, 261–270, 281–290), S22 (221–240), S23 (251–260 reserved registry). Remaining spec gaps (191–200, 271–280) flagged to product owner — platform production-ready per §13 final checklist.
+
+---
+
+## Session 24 — Part XX Batch 2: Global Readiness Center + Part XX Deep Polish (Steps 261–270) — Decision Log
+
+- **Schema (additive):** 1 new model (591 → 592) / 63 enums: `GlobalReadinessScore` — period unique, dimension_scores JSON (the 10 Part XX dimensions), overall Decimal, status READY/PARTIAL/NOT_READY, computed_at. Schema valid via WASM parser ✅, client generated via stub-engine.
+
+- **Global Readiness cross-cutting center (the "Global Readiness" in the Part XX title):** `globalReadinessScore` combines the ten Part XX dimension scores (data_mesh 261, reliability 262, accessibility 263, i18n 264, esg 265, decision_mgmt 266, documentation 267, certification 268, maturity 269, governance 270) into one overall with READY≥90/PARTIAL≥70/NOT_READY status + weakest/strongest; `weakestLinkGate` blocks production releases on any dimension <70 (production target ≥90); `globalCoverage` tracks multi-country readiness (12 languages incl. RTL, 54 countries tax/shipping/payment jurisdictions, 5 payment gateways); `crossCuttingGap` + `certificationReadiness` complete the gate. Documented in `GLOBAL_READINESS.md`; persisted via `/global-readiness` API for trend history.
+
+- **Part XX Batch 2 deep polish:** all 10 managers gained focused panels (data product catalog + contract compliance; RCA table + budget consumption; WCAG rule checklist + color-blind contrast; translation memory match + job progress; carbon goals + supplier ESG; decision tree walk + 12-domain coverage; 16-volume coverage + topic router; certification checklist + evidence sufficiency; maturity dimension levels + gap plan; governance bodies table + quorum demo) — client-side mirrors 1:1 with backend services.
+
+- **Verification:** backend tsc ✅, frontend next build ✅ (**149 static pages** incl. `/global-readiness`), root typecheck ✅, lint ✅ (0 errors), **580 tests passing (52 files, +4 new)**.
+
+- **Roadmap state:** Sessions 23–25 scope fully delivered across S21–S24 (all Parts XV–XXII except the two undefined gaps). Remaining spec gaps (191–200, 271–280) flagged to product owner — platform production-ready per §13 final checklist.

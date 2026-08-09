@@ -63,6 +63,15 @@ export default function ReliabilityPlatform() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — RCA Table &amp; Budget Consumption</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>SLO {sloTarget}% vs observed {observed}% → consumed <b>{bc.consumedPct}%</b>, remaining <b>{bc.remainingPct}%</b> — <b>{errorBudgetStatus(bc.remainingPct)}</b> (budgetConsumption)</div>
+          <div>Predictive failure: series [42,48,55,61,70] → next <b>{pf.nextValue}</b> {pf.predicted ? '⚠ breach predicted' : '(ok)'} (predictiveFailure)</div>
+          <div className="text-gray-500">RCAs: {rcas.length} — RootCauseAnalysis incident_id/service/symptoms/root_cause/fix/status OPEN→IDENTIFIED→FIXED→VERIFIED; rcaHypothesis ranks dependency likelihood; alert correlation via Step 148.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

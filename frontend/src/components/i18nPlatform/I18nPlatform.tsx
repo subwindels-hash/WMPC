@@ -54,6 +54,15 @@ export default function I18nPlatform() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Translation Memory Match &amp; Job Progress</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>translationMatch: exact → 100% • fuzzy ≥80% Jaccard → match with pct • else null — memory grows with hits</div>
+          <div>Completeness: <b>{lc.pct}%</b> ({lc.missing} keys missing) for {target} (localeCompleteness)</div>
+          <div className="text-gray-500">Jobs: {jobs.length} — TranslationJob AI|HUMAN|MT|REVIEW status QUEUED→IN_PROGRESS→REVIEW→DONE; multi-language search via Step 171; localized CMS content; regional compliance + country-specific business logic (Step 153 holidays/restrictions).</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

@@ -48,6 +48,15 @@ export default function MaturityModel() {
           {assessments.length === 0 && <div className="text-gray-500">12 dimensions across architecture/security/AI/data governance/observability/operations/DX/marketplace ops/customer experience/vendor success/compliance/reliability. Current {JSON.stringify(current)} → gaps: {gaps.map(g => `${g.dimension} +${g.gap}`).join(', ')}. Overall now <b>{overall}/5</b> ({levelName(3)}). improvementPlan per dimension + gapAnalysis drive the continuous-improvement roadmap. Registered dimensions: {dimensions.length}.</div>}
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Dimension Levels &amp; Gap Plan</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Current {JSON.stringify(current)} vs target {JSON.stringify(target)} → gaps: {gaps.map(g => `${g.dimension} +${g.gap}`).join(', ') || 'none'} (gapAnalysis)</div>
+          <div>Overall now <b>{overall}/5</b> ({levelName(3)}) — 12 dimensions across the Part XX stack</div>
+          <div className="text-gray-500">improvementPlan(dimension, level) returns concrete steps; maturityAssessment period/dimensions/overall; Level 5 = Optimized; continuous-improvement roadmap fed to Step 240 EvolutionReview.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

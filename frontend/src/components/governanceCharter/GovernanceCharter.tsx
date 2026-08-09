@@ -50,6 +50,15 @@ export default function GovernanceCharter() {
           {bodies.length === 0 && <div className="text-gray-500">8 governance bodies (EAB, AI Governance Council, Security Review Board, Data Governance Council, Compliance Committee, Platform Engineering Council, Product Steering, CAB). AI + architecture + security change → requires <b>{ar.bodies.join(', ')}</b> (quorum {ar.quorum}). Deprecation: 24 months at 8% usage → <b>{dd}</b> (deprecationDecision). riskAcceptance + quorumMet gate approvals; CharterMember CHAIR/VICE_CHAIR/MEMBER/OBSERVER.</div>}
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Bodies Table &amp; Quorum Demo</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>{bodies.length} body/bodies registered — 8 types: EAB, AI Governance Council, Security Review Board, Data Governance Council, Compliance Committee, Platform Engineering Council, Product Steering, CAB</div>
+          <div>Quorum: 3-member body with 2 attendees → <b>✓ met</b> (quorumMet ceil(members/2)); riskAcceptance gates auto-approve</div>
+          <div className="text-gray-500">approvalRequired: architecture+AI+security → {ar.bodies.join(', ')} (quorum {ar.quorum}); CharterMember CHAIR/VICE_CHAIR/MEMBER/OBSERVER; deprecation: 24mo @ 8% → {dd}.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

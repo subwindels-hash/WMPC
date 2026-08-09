@@ -50,6 +50,15 @@ export default function DataMesh() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Data Product Catalog &amp; Contract Compliance</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Catalog: {products.length} data product(s) — schema JSON + quality + owner per product (domain-owned, data mesh)</div>
+          <div>Contract guarantees demo: availability ≥ 99.5% observed 99.1% → <b>1 violation</b> (contractCompliance)</div>
+          <div className="text-gray-500">domainOwnership detects orphaned domains; PII classification email/name → tagged; data contracts (consumer/schema_version/guarantees) per product; AI + regulatory data governance overlay. API: POST /data-mesh/contracts.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

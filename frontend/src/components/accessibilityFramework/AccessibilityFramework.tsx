@@ -51,6 +51,15 @@ export default function AccessibilityFramework() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — WCAG Rule Checklist &amp; Color-Blind Check</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>AA rules: 1.1.1 Non-text Content • 1.4.3 Contrast • 2.1.1 Keyboard • 2.4.7 Focus Visible • 3.1.1 Language (wcagRuleList)</div>
+          <div>Color contrast demo: primary 4.2 vs 4.5 minimum → <b>✗ failing</b> (colorBlindSafe)</div>
+          <div className="text-gray-500">aiAccessibilityAssistant emits remediation per violation; audits cover page/component/form/chart/document; automated testing hooks into CI quality gates (Step 218). API: POST /accessibility/audits.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

@@ -46,6 +46,15 @@ export default function DocumentationArchitecture() {
         </div>
         <div className="text-xs text-gray-500 mt-2">DocumentationVolume + DocumentationPage (slug/content) per volume; docCoverage pct; pages seeded for each module as built (129–290).</div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Volume Coverage &amp; Topic Router</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>16 volumes — {created.some((c: any) => c.volume) ? 'seeded volumes shown in green' : 'none seeded yet'} — docCoverage populated/total/pct</div>
+          <div>Topic router: &quot;{topic}&quot; → <b>Volume {volumeForTopic(topic) ?? '?'}</b> (volumeForTopic)</div>
+          <div className="text-gray-500">DocumentationPage per volume (slug/content); every module shipped (Sessions 1–23) has a volume home; ENGINEERING_STANDARDS.md + SESSION_*_STRUCTURE docs feed volumes 9/10/11/12/14.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

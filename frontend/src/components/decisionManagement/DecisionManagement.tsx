@@ -68,6 +68,15 @@ export default function DecisionManagement() {
           </div>
         </div>
       </div>
+      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <h4 className="font-semibold text-sm">Batch 2 — Decision Tree Walk &amp; Domain Coverage</h4>
+        <div className="text-xs mt-2 space-y-1">
+          <div>Table result: order ₦{orderValue} → <b>{res.action ? `${res.action.label} (fee ₦${res.action.fee})` : 'no match'}</b> — row {res.matchedRow} (evaluateDecisionTable)</div>
+          <div>Tree walk: risk {'>'}70 → high-risk branch → action block (evaluateDecisionTree path tracking)</div>
+          <div className="text-gray-500">12 rule domains: pricing/promotions/policy/tax/commission/shipping/fraud/escrow/payment routing/wallet limits/KYC/AI governance — decisionCoverage lists active domains; ruleVersionBump major/minor/patch; audit trail per evaluation.</div>
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

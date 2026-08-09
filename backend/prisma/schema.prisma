@@ -10305,3 +10305,24 @@ model FutureReadyStandard {
   @@index([domain, status])
   @@map("future_ready_standards")
 }
+
+// ============================================================
+// Session 24 — Part XX Batch 2: Global Readiness Center
+// (Steps 261–270 cross-cutting completion). Persists the combined
+// global-readiness score computed from the ten Part XX dimensions
+// (data mesh, reliability, accessibility, i18n, ESG, decision mgmt,
+// documentation, certification, maturity, governance) + multi-country
+// coverage. Additive.
+// ============================================================
+
+model GlobalReadinessScore {
+  id              Int      @id @default(autoincrement())
+  period          String   @unique
+  dimension_scores Json    @default("{}") @map("dimension_scores") // { data_mesh, reliability, accessibility, i18n, esg, decision_mgmt, documentation, certification, maturity, governance }
+  overall         Decimal  @db.Decimal(5,2) @map("overall")
+  status          String   @default("NOT_READY") // READY|PARTIAL|NOT_READY
+  computed_at     DateTime @default(now()) @map("computed_at")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@map("global_readiness_scores")
+}
