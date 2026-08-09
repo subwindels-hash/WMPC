@@ -1145,3 +1145,27 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `DELIVERY_FRAMEWORK.md` (count refresh); tests `backend/tests/session22Deep.test.ts` (6 pure tests); records `SESSION_22_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** full reference builds per artifact (backend/frontend/mobile/AI-agent/gateway/auth/payment/…) docketed; Terraform/Helm/K8s/SBOM + load/stress profiles are documented production targets (repos 226/231/236); Steps 241–260 owned by Session 23.
+
+## Session 23 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Innovation & Digital Ecosystem (Steps 241–260, Part XIX). Verified the tracker's "✅ Complete" claim: all 10 Part XIX modules (low-code, integration marketplace, digital twin platform, business simulation, innovation lab, partner ecosystem, agent marketplace, org builder, knowledge/learning, marketplace governance) + the 10 reserved standards (251–260) — models, pure helpers, routes, FE panels — all real. One tracker-count drift repaired.
+
+- **Architectural decisions**
+  1. **Reserved slots are governance-gated registries.** `FutureReadyStandard` (10 slots, RESERVED status) + `approvalEligible` (RESERVED + quorum + no legal hold) + `backwardCompatibility` (no parallel stack over shared systems) + `RESERVED_STANDARDS.md` — the gate is the deliverable; never build speculatively.
+  2. **Marketplace installs are records; charging is a documented follow-up.** `installListing` creates real `agentInstallation` rows; `revenueShare`/`settlementRun`/`revenueShareDue` are pure split math; wallet debit + settlement wiring docketed (S17 paid-app boundary).
+  3. **Innovation stages are a guarded state machine.** `stageGate` wired into `advanceStage` — conditional transitions, not free status flips.
+  4. **Tracker counts are repo artifacts.** S23's row refreshed 576→930 tests (the S21/S22 doc-vs-repo duty applied to the tracker).
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** governance-gated reserved registries; pure money-split math + recorded installs + documented charge follow-up; guarded stage machines; doc-vs-repo refresh duty.
+
+- **Security decisions:** marketplace governance review cases admin-gated; reserved-standard status/notes writes admin-gated; agent installs record granted permissions; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session23Deep.test.ts` (8 pure tests); records `SESSION_23_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** marketplace wallet-debit-on-install + revenue-share settlement docketed; connector OAuth handshake execution docketed; low-code runtime engine docketed (metadata CRUD live); simulation sandbox execution docketed; Steps 251–260 stay RESERVED per spec; Steps 261–270 owned by Session 24.

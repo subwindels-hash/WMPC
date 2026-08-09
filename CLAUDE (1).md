@@ -1440,3 +1440,14 @@ Session 22 (Enterprise Delivery Framework & Reference Implementation, Steps 221�
 3. **Doc counts drift the same way every session.** DELIVERY_FRAMEWORK.md quoted 590/565/156 four sessions late — the same stale-number defect S21 found in ENGINEERING_STANDARDS.md. Both blueprint docs now carry a "refresh counts at every certification" duty.
 4. **`evolutionCadence` counts COMPLETED, not done-by-any-name.** The helper's contract is `status === 'COMPLETED'` — a test that assumed a different status name caught the boundary. When re-verifying a helper, assert the exact enum, not the concept.
 
+
+## Certification Addendum — Session 23 (2026-08-09)
+
+Session 23 (Enterprise Platform Innovation & Digital Ecosystem, Steps 241–260, Part XIX) audited and certified 🟢 per `SESSION_23_AUDIT.md` + `SESSION_TRACKER.md`. All 10 Part XIX modules + the 10 reserved standards were verified real (models, pure helpers, routes, FE); the only finding was stale tracker counts. Session-owned lessons, recorded for later sessions:
+
+1. **Reserved slots are a deliverable, not an absence.** Steps 251–260 are RESERVED per §20.10 — the registry with governance gates (`approvalEligible` = RESERVED + quorum met + no legal hold), `backwardCompatibility` (no parallel stack over wallet/ledger/search/etc.), and `RESERVED_STANDARDS.md` is the COMPLETE deliverable. Never "fill" a reserved slot to look complete; the gate is the feature.
+2. **The doc-vs-repo duty extends to the tracker itself.** S21 fixed ENGINEERING_STANDARDS.md, S22 fixed DELIVERY_FRAMEWORK.md, S23 fixed the tracker's own "576 tests" total — every artifact that states a count must be diffed at certification. The tracker is the most-read doc; its numbers drift the hardest.
+3. **Marketplace installs are records, charging is docketed — and that's honest.** Step 247 `installListing` creates real `agentInstallation` rows (who/when/permissions) and `revenueShare` is pure; the wallet debit on install is docketed (same as S17's paid-app flow). A pure split + a record + a documented charge-follow-up is a clean boundary, not a gap.
+4. **Innovation stages are a guarded state machine.** `stageGate` (IDEA→PROTOTYPE→BETA→GA→SHELVED) is wired into `advanceStage` — the S2 conditional-transition pattern applied to an innovation pipeline, not a free-for-all status flip.
+5. **"Batch 2 deep-polish panels" = verified FE components.** All 10 Part XIX managers have their panel components present and wired (page canvas, connector health, twin node grid, scenario compare, beta capacity, cert expiry, install permissions, org tree, assessment runner, verdict history) — the tracker's deep-polish claim was real, verified by the FE component list, not by the tracker's word.
+

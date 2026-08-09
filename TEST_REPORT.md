@@ -446,3 +446,14 @@ Count lineage: 916/82 (Session 21) → **922/83** (+6: `session22Deep.test.ts`).
 | Tests | ✅ **922 passing / 83 files** (+6: Session 22 pure helpers — delivery framework gates re-verified (`repoCoverage` populated/draft/stale pct, `devsecopsGate` blockers, `complianceEvidence` insufficient regulations, `dxReadiness` all-axes, `evolutionCadence` COMPLETED-only + missing reviews, `referencePatternsValid` documented pattern set) — the exact helpers DELIVERY_FRAMEWORK.md and the release-gate script depend on) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 23 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 922/83 (Session 22) → **930/84** (+8: `session23Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **930 passing / 84 files** (+8: Session 23 pure helpers — agent-marketplace revenue split (`revenueShare` gross/platform/publisher balance), listing approval gate, license compliance (case-insensitive license vs allowed list); marketplace governance settlement split (`settlementRun` platform/publishers), review verdict (critical→FAILED, >2 high→ESCALATED), moderation decision matrix (reports+severity → APPROVE/WARN/REMOVE/BAN); reserved-standards approval gate (`approvalEligible` RESERVED+quorum+no-legal-hold) + backward-compatibility no-parallel-stack gate) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
