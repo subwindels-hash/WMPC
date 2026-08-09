@@ -1194,3 +1194,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session24Deep.test.ts` (9 pure tests); records `SESSION_24_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** per-volume deep docs authoring; model-backed translation; automated browser accessibility auditing; external ESG data ingestion; charter workflow execution; Steps 271–280 remain UNDEFINED (flagged); Steps 281–290 owned by Session 25.
+
+## Session 25 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Gift Card Generation & Management Platform (Steps 281–290, Part XXII + v4.8 external gift-card payment integration). The lifecycle/marketplace/distribution/corporate/onboarding surfaces were re-verified real; Deep Batch 2 closed two 🔴 money defects in the v4.8 external payment path (capture TOCTOU + fake refund restoration).
+
+- **Architectural decisions**
+  1. **Capture is a guarded SQL balance claim.** `capturePayment` now claims the card with a conditional update (available balance `amount - SUM(completed redemptions) >= capture`, status ACTIVE) inside the same transaction as the redemption/lifecycle/authorization/ledger writes; a lost race → 409 `GIFT_CARD_BALANCE_RACE`. Concurrent captures cannot overspend.
+  2. **Refunds restore real spendable balance.** `requestRefund` increments `gift_cards.amount` (guarded updateMany, status→ACTIVE, 409 `GIFT_CARD_STATE_CHANGED`) + writes a real settlement-pool ledger reversal in one transaction — the refunded value is actually spendable again.
+  3. **Ledger legs carry real balances.** The settlement pool is a real wallet row (user_id -1, platform-internal) with actual before/after balance tracking — no more fabricated `wallet_id:0`/`balance_before:0` rows.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded SQL balance claims (updateMany-style, 409 on races); real-balance ledger legs; single-transaction money movements; extend-don't-duplicate (existing GiftCard/WalletLedger tables, one settlement pool).
+
+- **Security decisions:** external merchants cannot overspend a card (guarded capture); refunds restore genuine value (guarded update); webhook HMAC verify unchanged; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** new coded errors `GIFT_CARD_BALANCE_RACE` (409), `GIFT_CARD_STATE_CHANGED` (409); routes unchanged; envelope unchanged.
+
+- **Folder organization:** `externalGiftCardPayment.service.ts` (guarded capture + real refund restoration + pure `restoredCardState`); tests `backend/tests/session25Deep.test.ts` (7 pure tests); records `SESSION_25_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** real merchant settlement transfers ride the S31 vendor-settlement engine (docketed); wallet credit on redemption ties into the S2/S14 checkout flow (docketed); hosted-page token rendering = production wiring; AI gift-card recommendations heuristic; named `platform_settlement` ledger account docketed enhancement.

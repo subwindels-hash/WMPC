@@ -468,3 +468,14 @@ Count lineage: 930/84 (Session 23) → **939/85** (+9: `session24Deep.test.ts`).
 | Tests | ✅ **939 passing / 85 files** (+9: Session 24 pure helpers — Global Readiness gates (`globalReadinessScore` average+status bands+weakest/strongest, `weakestLinkGate` min-70 production gate, `globalCoverage` supported/missing, `certificationReadiness` all-certified), governance charter approval routing (`approvalRequired` change→bodies+quorum incl. CAB at ≥3 surfaces), maturity model (`levelName` L1 Initial→L5 Optimized, `overallMaturity`, `gapAnalysis` per-dimension gaps)) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 25 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 939/85 (Session 24) → **946/86** (+7: `session25Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **946 passing / 86 files** (+7: Session 25 Deep Batch 2 pure helpers — gift-card redemption balance (completed/partial sum, exhausted/inactive rejection), lifecycle state machine, external payment capture/refund state machines (`paymentSessionState` AUTHORIZED→CAPTURED only, `refundEligibility` FULL/PARTIAL/not-eligible, `idempotencyGuard` duplicate rejection), refund restoration contract (`restoredCardState` amount+refund → ACTIVE) — locking the guarded capture + real-refund repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
