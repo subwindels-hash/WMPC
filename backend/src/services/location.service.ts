@@ -116,6 +116,18 @@ export async function getRegionPricing(productId: number) {
   return prisma.productRegionPricing.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });
 }
 
+/**
+ * Session 12 — Step 125 readiness gate (pure, unit-tested): the location
+ * module is production-ready when the hierarchy is seeded (>=1 country) and
+ * the four migration feature flags (location_control_v1 / geo_filtering_v1 /
+ * geo_ip_detection_v1 / region_pricing_v1) are present so rollback is
+ * possible. Zone-rate count is informational, not a gate (0 = vendors simply
+ * haven't configured rates).
+ */
+export function locationModuleReady(countryCount: number, locationFlagCount: number): boolean {
+  return countryCount >= 1 && locationFlagCount >= 4;
+}
+
 /** Resolve the effective price for a product at a location (region price or base). */
 export async function effectivePrice(productId: number, customer: CustomerLocation | null) {
   const base = await prisma.product.findUnique({ where: { id: productId }, select: { price: true } });
@@ -124,6 +136,39 @@ export async function effectivePrice(productId: number, customer: CustomerLocati
   const rows = await prisma.productRegionPricing.findMany({ where: { product_id: productId, is_active: true } });
   const region = resolveRegionPrice(rows.map((r) => ({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, price: Number(r.price), isActive: r.is_active, validUntil: r.valid_until, createdAt: r.created_at })) as RegionPrice[], customer);
   return region ?? Number(base.price);
+}
+
+/**
+ * Session 11 — surface region pricing on product payloads ("location-based
+ * pricing display", Mega Prompt). Additive: attaches a `region_price` field
+ * (effective region price at the customer's location, or null when no region
+ * price applies / location unknown) to each product in a batch. The base
+ * `price` is preserved untouched — the same additive pattern as Session 6's
+ * flash `display_price`. One batched query per call.
+ */
+export async function enrichWithRegionPricing<T extends { id: number; price: unknown }>(
+  products: T[],
+  customer: CustomerLocation | null | undefined
+): Promise<Array<T & { region_price: number | null }>> {
+  if (!customer || customer.countryId == null || products.length === 0) {
+    return products.map((p) => ({ ...p, region_price: null }));
+  }
+  const ids = products.map((p) => p.id);
+  const rows = await prisma.productRegionPricing.findMany({
+    where: { product_id: { in: ids }, is_active: true },
+  });
+  const byProduct = new Map<number, RegionPrice[]>();
+  for (const r of rows) {
+    const arr = byProduct.get(r.product_id) ?? [];
+    arr.push({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, price: Number(r.price), isActive: r.is_active, validUntil: r.valid_until, createdAt: r.created_at });
+    byProduct.set(r.product_id, arr);
+  }
+  return products.map((p) => {
+    const pricings = byProduct.get(p.id) ?? [];
+    if (pricings.length === 0) return { ...p, region_price: null };
+    const resolved = resolveRegionPrice(pricings, customer);
+    return { ...p, region_price: resolved };
+  });
 }
 
 // ---- Admin CRUD ----

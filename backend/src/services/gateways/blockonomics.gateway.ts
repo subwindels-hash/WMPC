@@ -9,6 +9,17 @@ import { createError } from '../../middleware/errorHandler.js';
 
 const BASE = 'https://www.blockonomics.co/api';
 
+/** Deterministic callback secret binding for a reference (sha256(ref)[0..16]) — pure. */
+export function blockonomicsCallbackSecret(reference: string): string {
+  return crypto.createHash('sha256').update(reference).digest('hex').slice(0, 16);
+}
+
+/** Parse the callback URL params we set at initialize (secret binding + ref) — pure. */
+export function blockonomicsCallbackRef(callbackUrl: string): { secret: string | null; ref: string | null } {
+  const params = new URLSearchParams(callbackUrl.includes('?') ? callbackUrl.slice(callbackUrl.indexOf('?') + 1) : callbackUrl);
+  return { secret: params.get('secret'), ref: params.get('ref') };
+}
+
 export const blockonomicsGateway: GatewayAdapter = {
   name: 'BLOCKONOMICS',
 
@@ -29,7 +40,13 @@ export const blockonomicsGateway: GatewayAdapter = {
       },
       body: JSON.stringify({
         addr: `${env.BLOCKONOMICS_XPUB}/${index}`,
-        callback: `${env.PUBLIC_BASE_URL}/api/v1/payments/webhook/blockonomics?secret=${crypto.createHash('sha256').update(input.reference).digest('hex').slice(0, 16)}`,
+        // callback carries BOTH a secret binding (sha256(ref)[0..16]) and the
+        // actual intent reference — the engine settles by intent_key, so the
+        // callback must be able to resolve it (Session 30 Deep Batch 2: the
+        // secret alone is a hash and can never resolve the intent). The route
+        // is metadata-driven: engine-executed intents route callbacks to the
+        // engine webhook gateway; the Step 17 flow keeps the legacy route.
+        callback: `${env.PUBLIC_BASE_URL}${input.metadata?.callbackPath ?? '/api/v1/payments/webhook/blockonomics'}?secret=${blockonomicsCallbackSecret(input.reference)}&ref=${encodeURIComponent(input.reference)}`,
       }),
     });
     const addrJson = await addrRes.json() as any;
@@ -69,12 +86,15 @@ export const blockonomicsGateway: GatewayAdapter = {
   async verifyWebhook(headers: Record<string, string | undefined>, rawBody: string): Promise<VerifyResult | null> {
     if (!this.isConfigured()) throw createError(503, 'GATEWAY_NOT_CONFIGURED', 'Blockonomics is not configured');
     const signature = headers['x-altcoin-header'];
-    const secret = new URLSearchParams(headers['x-callback-url'] ?? '').get('secret');
+    const { secret, ref } = blockonomicsCallbackRef(headers['x-callback-url'] ?? '');
     if (!secret) throw createError(400, 'INVALID_WEBHOOK', 'Missing callback secret');
-    // The callback URL secret matches the reference hash we set at init
+    if (!ref) throw createError(400, 'INVALID_WEBHOOK', 'Missing callback reference — callbacks must carry the intent reference (ref)');
+    // The secret must bind to the reference exactly as set at initialize
+    // (sha256(ref)[0..16]) — a mismatched secret/reference pair is rejected.
+    if (secret !== blockonomicsCallbackSecret(ref)) throw createError(401, 'INVALID_SIGNATURE', 'Blockonomics callback secret does not bind to the reference');
     const event = JSON.parse(rawBody) as any;
     if (event.status === 2) {
-      return { status: 'SUCCESS', reference: secret, raw: event };
+      return { status: 'SUCCESS', reference: ref, raw: event };
     }
     return null;
   },

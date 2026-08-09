@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
 const prisma = new PrismaClient();
 
@@ -31,24 +32,178 @@ export function resolveRefundSource(orderStatus: string, escrowStatus: string): 
   return 'gateway';
 }
 
+/** A refund row can be claimed for approval only from PENDING. Pure (unit-tested). */
+export function canClaimRefund(status: string): boolean {
+  return status === 'PENDING';
+}
+
+/**
+ * Approve a refund — exactly-once money movement.
+ *
+ * Deep Batch 2 (Session 8): the previous implementation (a) checked PENDING
+ * outside any claim (two concurrent approves could both proceed), (b) silently
+ * "completed" COMPLETED/DELIVERED orders WITHOUT refunding anyone (the
+ * vendor_wallet source resolveRefundSource returned was never implemented),
+ * and (c) updated order/refund rows unconditionally. Now:
+ *   1. claim  PENDING → PROCESSING via updateMany (409 REFUND_STATE_CHANGED on a lost race)
+ *   2. escrow source       → existing guarded refundEscrow (idempotent recovery if already REFUNDED)
+ *   3. vendor_wallet source → ONE transaction: guarded vendor debit + atomic customer
+ *      credit + REFUND ledger legs + conditional order claim + restock + COMPLETED
+ *   4. gateway source      → FAILS CLOSED (400 GATEWAY_REFUND_REQUIRED) — no gateway-refund
+ *      adapter exists, so never silently "complete"; claim is reverted (no money moved)
+ */
 export async function approveRefund(refundId: number, adminId: number) {
-  const refund = await prisma.refund.findUnique({ where: { id: refundId }, include: { order: { include: { escrow: true } } } });
+  const refund = await prisma.refund.findUnique({
+    where: { id: refundId },
+    include: { order: { include: { escrow: true } } },
+  });
   if (!refund) throw createError(404, 'REFUND_NOT_FOUND', 'Refund not found');
-  if (refund.status !== 'PENDING') throw createError(400, 'INVALID_STATUS', `Refund is ${refund.status}`);
+  if (!canClaimRefund(refund.status)) throw createError(400, 'INVALID_STATUS', `Refund is ${refund.status}`);
+
   const order = refund.order;
-  // Route the refund through the existing escrow refund path when funds are held.
-  if (order.escrow && (order.escrow.status === 'HELD' || order.escrow.status === 'PARTIALLY_RELEASED')) {
-    const { refundEscrow } = await import('./escrow.service.js');
-    await refundEscrow(order.escrow.id, adminId, `Approved refund #${refund.id}`);
+
+  // 1. Claim — exactly one winner across concurrent approvals.
+  const claimed = await prisma.refund.updateMany({
+    where: { id: refundId, status: 'PENDING' },
+    data: { status: 'PROCESSING', processed_by: adminId },
+  });
+  if (claimed.count === 0) {
+    throw createError(409, 'REFUND_STATE_CHANGED', 'Refund was already processed — refresh and retry');
   }
-  // Update order status to REFUNDED.
-  await prisma.order.update({ where: { id: order.id }, data: { status: 'REFUNDED' } });
-  return prisma.refund.update({ where: { id: refundId }, data: { status: 'COMPLETED', processed_by: adminId } });
+
+  const source = resolveRefundSource(order.status, order.escrow?.status ?? 'RELEASED');
+
+  // 2. Route by source. Fail-closed gateway first (before any money mutation).
+  if (source === 'gateway') {
+    await prisma.refund.updateMany({
+      where: { id: refundId, status: 'PROCESSING' },
+      data: { status: 'PENDING' },
+    });
+    throw createError(400, 'GATEWAY_REFUND_REQUIRED', 'This order was paid via a gateway after escrow release — a gateway refund must be initiated externally; no funds were moved');
+  }
+
+  try {
+    if (source === 'escrow' && order.escrow) {
+      await approveFromEscrow(order, refund, adminId);
+    } else {
+      await approveFromVendorWallet(order, refund, adminId);
+    }
+  } catch (err) {
+    // Money moved → keep PROCESSING for admin review (recovery path re-completes
+    // idempotently); no money moved (vendor-wallet tx rolled back) → revert claim.
+    if (source === 'vendor_wallet') {
+      const mayRevert = await prisma.refund.updateMany({
+        where: { id: refundId, status: 'PROCESSING' },
+        data: { status: 'PENDING' },
+      });
+      if (mayRevert.count > 0) throw err;
+    }
+    throw err;
+  }
+
+  return prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
+}
+
+async function approveFromEscrow(
+  order: { id: number; status: string; customer_id: number },
+  refund: { id: number; amount: unknown; order_id: number },
+  adminId: number
+) {
+  // Existing guarded escrow refund (its own transaction; escrow status claim
+  // makes double-refund impossible). Idempotent recovery: an earlier attempt
+  // that refunded escrow but crashed before completing → escrow already
+  // REFUNDED → continue to complete the refund row.
+  const escrow = await prisma.escrowLedger.findUnique({ where: { order_id: order.id } });
+  if (escrow && escrow.status !== 'REFUNDED') {
+    const { refundEscrow } = await import('./escrow.service.js');
+    await refundEscrow(escrow.id, adminId, `Approved refund #${refund.id}`);
+  }
+  await completeRefundRecord(order.id, refund.id);
+}
+
+async function approveFromVendorWallet(
+  order: { id: number; status: string; customer_id: number; vendor_id: number },
+  refund: { id: number; amount: unknown; order_id: number },
+  adminId: number
+) {
+  // ONE transaction: guarded vendor debit + atomic customer credit + REFUND
+  // ledger legs + conditional order claim + restock. Any failure rolls back —
+  // the caller reverts the PROCESSING claim so the admin can retry.
+  const amount = Number(refund.amount);
+  const reference = `RFND-${refund.id}`;
+  await prisma.$transaction(async (tx) => {
+    const vendorWallet = await tx.wallet.upsert({
+      where: { user_id: order.vendor_id },
+      update: {},
+      create: { user_id: order.vendor_id },
+    });
+    await debitWalletInTx(tx, vendorWallet.id, amount, reference, {
+      category: 'REFUND',
+      description: `Refund #${refund.id} to customer for order #${order.id}`,
+      relatedUserId: order.customer_id,
+      relatedEntity: 'order',
+      relatedEntityId: order.id,
+      metadata: { contra: 'refund_payable', approved_by: adminId },
+    });
+    const customerWallet = await tx.wallet.upsert({
+      where: { user_id: order.customer_id },
+      update: {},
+      create: { user_id: order.customer_id },
+    });
+    await creditWalletInTx(tx, customerWallet.id, amount, `${reference}-in`, {
+      category: 'REFUND',
+      description: `Refund #${refund.id} for order #${order.id}`,
+      relatedUserId: order.vendor_id,
+      relatedEntity: 'order',
+      relatedEntityId: order.id,
+      metadata: { contra: 'refund_receivable', approved_by: adminId },
+    });
+    // Conditional order claim — the order must not already be REFUNDED/CANCELLED.
+    const orderClaim = await tx.order.updateMany({
+      where: { id: order.id, status: { notIn: ['REFUNDED', 'CANCELLED'] } },
+      data: { status: 'REFUNDED' },
+    });
+    if (orderClaim.count === 0) {
+      throw createError(409, 'ORDER_STATE_CHANGED', 'Order is already refunded or cancelled — no funds were moved');
+    }
+    // Restock PHYSICAL items (order was paid; refund returns inventory).
+    const { restockOrder } = await import('./productInventory.service.js');
+    await restockOrder(tx as never, order.id);
+    const done = await tx.refund.updateMany({
+      where: { id: refund.id, status: 'PROCESSING' },
+      data: { status: 'COMPLETED', processed_by: adminId },
+    });
+    if (done.count === 0) throw createError(409, 'REFUND_STATE_CHANGED', 'Refund state changed concurrently');
+  });
+}
+
+async function completeRefundRecord(orderId: number, refundId: number) {
+  // Completion tx for the escrow path (money already moved via refundEscrow):
+  // conditional order claim + restock + refund COMPLETED. If this fails the
+  // refund stays PROCESSING and the recovery path re-completes idempotently.
+  await prisma.$transaction(async (tx) => {
+    await tx.order.updateMany({
+      where: { id: orderId, status: { notIn: ['REFUNDED', 'CANCELLED'] } },
+      data: { status: 'REFUNDED' },
+    });
+    const { restockOrder } = await import('./productInventory.service.js');
+    await restockOrder(tx as never, orderId);
+    const done = await tx.refund.updateMany({
+      where: { id: refundId, status: 'PROCESSING' },
+      data: { status: 'COMPLETED' },
+    });
+    if (done.count === 0) throw createError(409, 'REFUND_STATE_CHANGED', 'Refund state changed concurrently');
+  });
 }
 
 export async function rejectRefund(refundId: number, adminId: number) {
   const refund = await prisma.refund.findUnique({ where: { id: refundId } });
   if (!refund) throw createError(404, 'REFUND_NOT_FOUND', 'Refund not found');
-  if (refund.status !== 'PENDING') throw createError(400, 'INVALID_STATUS', `Refund is ${refund.status}`);
-  return prisma.refund.update({ where: { id: refundId }, data: { status: 'REJECTED', processed_by: adminId } });
+  if (!canClaimRefund(refund.status)) throw createError(400, 'INVALID_STATUS', `Refund is ${refund.status}`);
+  const rejected = await prisma.refund.updateMany({
+    where: { id: refundId, status: 'PENDING' },
+    data: { status: 'REJECTED', processed_by: adminId },
+  });
+  if (rejected.count === 0) throw createError(409, 'REFUND_STATE_CHANGED', 'Refund state changed concurrently');
+  return prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
 }

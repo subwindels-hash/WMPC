@@ -8,6 +8,15 @@ const prisma = new PrismaClient();
 
 const SETTING_KEY = 'auto_delete_out_of_stock_days';
 
+/**
+ * Cutoff instant for the out-of-stock sweep: products not updated within the
+ * last `days` days are deactivated. Pure (unit-tested).
+ */
+export function sweepCutoff(now: Date, days: number): Date {
+  const safe = Number.isFinite(days) && days > 0 ? days : 0;
+  return new Date(now.getTime() - safe * 24 * 60 * 60 * 1000);
+}
+
 export async function getSweepDays(): Promise<number> {
   const setting = await prisma.platformSetting.findUnique({ where: { key: SETTING_KEY } });
   const days = Number((setting?.value as { days?: number } | undefined)?.days);
@@ -26,7 +35,7 @@ export async function setSweepDays(adminId: number, days: number) {
 export async function sweepOutOfStock(now = new Date()) {
   const days = await getSweepDays();
   if (days <= 0) return { enabled: false, deactivated: 0 };
-  const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  const cutoff = sweepCutoff(now, days);
   const result = await prisma.product.updateMany({
     where: { status: 'OUT_OF_STOCK', updated_at: { lt: cutoff } },
     data: { status: 'INACTIVE' },

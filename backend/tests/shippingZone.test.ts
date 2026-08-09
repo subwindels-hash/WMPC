@@ -2,23 +2,22 @@ import { describe, it, expect } from 'vitest';
 import { validateShippingZone } from '../src/services/shipment.service.js';
 import { composeOrderNotes } from '../src/services/order.service.js';
 
-describe('shipping-zone validation seam (Step 21 / Session 4 checkout wiring)', () => {
+describe('shipping-zone validation seam (Step 21 / Session 10 Deep Batch 2)', () => {
   it('returns an { allowed, reason, note } contract', async () => {
-    const result = await validateShippingZone(1, { country: 'NG', city: 'Lagos' });
+    const result = await validateShippingZone(1, {});
     expect(result).toHaveProperty('allowed');
     expect(result).toHaveProperty('reason');
     expect(result).toHaveProperty('note');
     expect(typeof result.allowed).toBe('boolean');
   });
 
-  it('optimistically allows until the Session 10 zone engine lands', async () => {
+  it('is permissive for an unresolvable address (no country) — documented unknown', async () => {
     const result = await validateShippingZone(7, { lat: 6.5, lng: 3.4 });
     expect(result.allowed).toBe(true);
-    expect(result.note).toMatch(/Session 10/i);
+    expect(result.reason).toBe('unknown_location');
   });
 
-  it('is the single seam checkout calls (no parallel validator)', async () => {
-    // Absent coordinates should still resolve cleanly (driver confirms at pickup).
+  it('is permissive for an address with no country string', async () => {
     const result = await validateShippingZone(1, {});
     expect(result.allowed).toBe(true);
   });

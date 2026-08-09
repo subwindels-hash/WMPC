@@ -33,6 +33,63 @@ export async function openSession(req: Request, res: Response, next: NextFunctio
     successResponse(res, await svc.openSession(agentId, sessionKey, participants, context), 201);
   } catch (e) { next(e); }
 }
+
+/**
+ * Session 20 Deep Batch 2 (v4.8 Visual Product Discovery): the pure
+ * `visualProductDiscovery`/`cosineSimilarity` helpers existed with zero
+ * callers — the feature was dead. This route exposes image-embedding →
+ * ranked lookalike/cheaper/premium/different-color discovery over the
+ * existing product embedding/media pipeline (the caller supplies the image
+ * embedding from the Step 171 vector search / Step 129 media pipeline).
+ */
+export async function visualDiscovery(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({
+      embedding: z.array(z.number()),
+      candidates: z.array(z.object({
+        product_id: z.number(),
+        name: z.string(),
+        embedding: z.array(z.number()),
+        price: z.number(),
+        color: z.string().optional(),
+      })).optional(),
+      maxPrice: z.number().optional(),
+      minPrice: z.number().optional(),
+      color: z.string().optional(),
+      location: z.string().optional(),
+      limit: z.number().int().optional(),
+    }).parse(req.body);
+    const candidates = data.candidates ?? await loadProductEmbeddingCandidates();
+    successResponse(res, svc.visualProductDiscovery(data.embedding, candidates, {
+      maxPrice: data.maxPrice, minPrice: data.minPrice, color: data.color, location: data.location, limit: data.limit,
+    }));
+  } catch (e) { next(e); }
+}
+
+/** Load candidate product embeddings from the existing SearchIndex (Step 171). */
+async function loadProductEmbeddingCandidates() {
+  const { PrismaClient } = await import('@prisma/client');
+  const prisma = new PrismaClient();
+  const rows = await prisma.searchIndex.findMany({
+    where: { entity_type: 'product' },
+    select: { entity_id: true, content: true, embedding: true },
+    take: 200,
+  });
+  const products = await prisma.product.findMany({
+    where: { id: { in: rows.map((r) => r.entity_id) }, status: 'ACTIVE' },
+    select: { id: true, name: true, price: true },
+    take: 200,
+  });
+  return rows.map((r) => {
+    const p = products.find((pr) => pr.id === r.entity_id);
+    return {
+      product_id: r.entity_id,
+      name: p?.name ?? `Product #${r.entity_id}`,
+      embedding: (r.embedding as number[] | null) ?? [],
+      price: Number(p?.price ?? 0),
+    };
+  }).filter((c) => c.embedding.length > 0);
+}
 export async function handoff(req: Request, res: Response, next: NextFunction) {
   try {
     const { toAgentId } = z.object({ toAgentId: z.number() }).parse(req.body);

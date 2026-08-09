@@ -103,6 +103,25 @@ export async function listPromotions(activeOnly = false) {
   return prisma.promotion.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
+/**
+ * Session 15 Deep Batch 2 — decide whether a promotion applies at checkout.
+ * Pure (unit-tested): an in-window, active promotion whose scope matches the
+ * order is applied ONCE — deterministic promotion codes are preferred, and a
+ * promotion that is exhausted/inactive/out-of-window is skipped (never fails
+ * the order — promotions are incentives, not constraints; coupons remain the
+ * hard-fail discount surface).
+ */
+export function promotionApplies(
+  promo: { is_active: boolean; starts_at?: Date | null; ends_at?: Date | null; usage_limit?: number | null; used_count: number },
+  now = new Date()
+): { applies: boolean; reason?: string } {
+  if (!promo.is_active) return { applies: false, reason: 'inactive' };
+  if (promo.starts_at && new Date(promo.starts_at) > now) return { applies: false, reason: 'not_started' };
+  if (promo.ends_at && new Date(promo.ends_at) < now) return { applies: false, reason: 'expired' };
+  if (promo.usage_limit != null && promo.used_count >= promo.usage_limit) return { applies: false, reason: 'exhausted' };
+  return { applies: true };
+}
+
 export async function validateAndApply(promotionId: number, userId: number, baseAmount: number, quantity = 1) {
   const promo = await prisma.promotion.findUnique({ where: { id: promotionId } });
   if (!promo) throw createError(404, 'NOT_FOUND', 'Promotion not found');

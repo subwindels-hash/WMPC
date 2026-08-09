@@ -127,6 +127,17 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
   return { handled: false };
 }
 
+/**
+ * Canonical confirmed-payment settlement chain (exported for the Session 30/32.1
+ * intent engine — a LIVE-intent success lands funds through this same guarded,
+ * idempotent chain: PaymentTransaction SUCCESS → order PENDING→PAID claim →
+ * escrow hold → stock/digital/loyalty hooks → wallet top-up). One settle chain
+ * for every payment rail — the intent engine never re-implements it.
+ */
+export async function settleGatewayPaymentSuccess(userId: number, gateway: GatewayName, reference: string) {
+  return settleSuccessfulPayment(userId, gateway, reference);
+}
+
 // ---- Settlement (Deep Batch 2 hardened) ----
 // On confirmed payment: mark the PaymentTransaction SUCCESS and flip the
 // linked order PENDING→PAID CONDITIONALLY (verify + webhook races produce
@@ -178,6 +189,28 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
           body: `Your payment of ₦${tx.amount} for order #${order.order_number} was confirmed via ${gateway}.`,
           data: { orderId: order.id },
         });
+        // Stock decrement (Session 8 Deep Batch 2 — Step 91): PHYSICAL lines
+        // decrement once (guarded by the PENDING→PAID claim above). A lost
+        // guard race cannot roll back an external payment, so it is surfaced
+        // as an audit row + alert for manual review (the checkout oversell
+        // guard remains the primary control).
+        try {
+          const { decrementOrderStock } = await import('./productInventory.service.js');
+          await prisma.$transaction(async (ptx) => {
+            await decrementOrderStock(ptx as never, order.id);
+          });
+        } catch (err) {
+          console.error(`[stock] gateway settle decrement failed for order ${order.id}:`, (err as Error).message);
+          await prisma.auditLog.create({
+            data: {
+              user_id: tx.user_id,
+              action_type: 'stock_decrement_failed',
+              entity_type: 'order',
+              entity_id: order.id,
+              metadata: { gateway, error: (err as Error).message } as never,
+            },
+          }).catch(() => undefined);
+        }
       }
       // Session 2 escrow chain for gateway-paid orders (idempotent; never blocks settlement)
       try {
@@ -195,6 +228,17 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
         await ensureKitchenOrderForPaidOrder(order.id);
       } catch (err) {
         console.error(`[kitchen] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
+      }
+      // Deep Batch 2 (Session 9) — grant digital access + notify for
+      // gateway-paid DIGITAL orders. Previously this hook only existed on the
+      // wallet path, so gateway-paid digital purchases never granted access
+      // (S5 doctrine: pipeline hooks wire at BOTH payment paths). Idempotent
+      // per (user, digital product); best-effort, never blocks settlement.
+      try {
+        const { grantAccessForOrder } = await import('./digitalProduct.service.js');
+        await grantAccessForOrder(order.id);
+      } catch (err) {
+        console.error(`[digital] gateway settle grant failed for order ${order.id}:`, (err as Error).message);
       }
       // Deep Batch 2 (Session 6) — loyalty accrual for gateway-paid orders
       // (previously only WALLET checkout accrued). Exactly-once via the

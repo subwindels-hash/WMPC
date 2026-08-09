@@ -45,16 +45,27 @@ export function buildCustomerCareRoster(): Array<{ name: string; department: str
   const roster: Array<{ name: string; department: string; specialization: string; languages: string[]; escalation: string }> = [];
   const deps = CUSTOMER_CARE_DEPARTMENTS;
   const names = [...CUSTOMER_CARE_NAMES];
+  const usedNames = new Set<string>();
   let idx = 0;
   for (let round = 0; round < 2 && roster.length < 200; round++) {
     for (const dept of deps) {
       for (let i = 0; i < 12; i++) {
         if (roster.length >= 200) break;
-        const name = names[idx % names.length];
+        const base = names[idx % names.length];
         idx++;
+        // Deep Batch 2 (Session 27 audit): the previous dedup only suffixed
+        // ` ${round+1}` when the base name was ALREADY in the roster at push
+        // time — round 1 pushed the same first-8 names before the check ever
+        // saw them, yielding 200 rows but only 192 unique identities. The
+        // v4.8 invariant is "200 specialized (not identical) agents with a
+        // fixed name — identity never changes"; enforce uniqueness here.
+        let name: string = base;
+        let suffix = 2;
+        while (usedNames.has(name)) name = `${base} ${suffix++}`;
+        usedNames.add(name);
         const langs = i % 4 === 0 ? ['en','ha'] : i % 4 === 1 ? ['en','yo'] : i % 4 === 2 ? ['en','ig'] : ['en'];
         roster.push({
-          name: `${name}${roster.some(r => r.name === `${name}`) && round === 1 ? ` ${round + 1}` : ''}`,
+          name,
           department: dept.name,
           specialization: dept.intents[0] ?? 'general',
           languages: langs,

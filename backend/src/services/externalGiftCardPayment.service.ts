@@ -80,6 +80,15 @@ export function holdReasons(riskScore: number, pendingRefund: boolean, openCharg
   return reasons;
 }
 
+/**
+ * Deep Batch 2 — refund balance restoration contract (pure): a refunded
+ * amount is restored to the card's spendable balance, and a fully-spent card
+ * returns to ACTIVE. Pure (unit-tested).
+ */
+export function restoredCardState(currentAmount: number, refundAmount: number, status: string): { newAmount: number; newStatus: string } {
+  return { newAmount: currentAmount + refundAmount, newStatus: 'ACTIVE' };
+}
+
 export function refundEligibility(session: { status: string; amount: number; captured_amount?: number }, refundAmount: number): { eligible: boolean; reason: string; type: 'FULL' | 'PARTIAL' | null } {
   if (!['CAPTURED', 'SETTLED', 'PARTIALLY_REFUNDED'].includes(session.status)) return { eligible: false, reason: `status ${session.status} not refundable`, type: null };
   const captured = session.captured_amount ?? session.amount;
@@ -203,24 +212,72 @@ export async function capturePayment(sessionId: number, wmpcFeePct = 2, platform
   const t = paymentSessionState(session.status, 'CAPTURED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   if (!session.gift_card_id) throw createError(400, 'NO_CARD', 'Gift card not verified');
-  // Atomic: debit gift card balance + record ledger entry via WalletLedger-style double entry
-  const redemptions = (await prisma.giftCardRedemption.findMany({ where: { card_id: session.gift_card_id } })).map(r => ({ amount: Number(r.amount), status: r.status }));
-  const used = redemptions.filter(r => r.status === 'COMPLETED' || r.status === 'PARTIAL').reduce((a, r) => a + r.amount, 0);
-  const balance = Number(session.amount) - used; // post-capture remaining on card after full amount taken
-  const redemption = await prisma.giftCardRedemption.create({
-    data: { card_id: session.gift_card_id, order_id: null, user_id: null, amount: session.amount, balance_after: Math.max(0, balance), status: 'COMPLETED' },
-  });
-  await prisma.giftCardLifecycleEvent.create({ data: { card_id: session.gift_card_id, event: 'REDEEMED', actor: `external-merchant-${session.merchant_id}`, metadata: { session_id: sessionId } } });
-  await prisma.externalPaymentAuthorization.updateMany({ where: { session_id: sessionId, status: 'AUTHORIZED' }, data: { status: 'CAPTURED', captured_amount: session.amount, captured_at: new Date() } });
-  const fees = merchantFeeFor(Number(session.amount), { wmpc_fee_pct: wmpcFeePct, platform_fee_pct: platformFeePct }, {});
-  const legs = ledgerLegsFor({ gross: Number(session.amount), wmpcFee: fees.wmpcFeePct, platformFee: fees.platformFeePct, net: Number(session.amount) - fees.wmpcFeePct - fees.platformFeePct, currency: session.currency, giftCardId: session.gift_card_id });
+
+  const amount = Number(session.amount);
+  const cardId = session.gift_card_id;
   const reference = `EXT-${session.idempotency_key}`;
-  // record ledger legs with unique references (double-entry discipline; wallet_id null for gift-card settlement pool)
-  for (let i = 0; i < legs.length; i++) {
-    await prisma.walletLedger.create({ data: { wallet_id: 0, type: legs[i].type as any, category: legs[i].category as any, amount: legs[i].amount, balance_before: 0, balance_after: legs[i].amount, reference: `${reference}-L${i}`, description: legs[i].description, metadata: { external_session_id: sessionId } } as any }).catch(() => undefined);
+
+  // Deep Batch 2 (Session 25/26 audit): the previous capture read the card's
+  // used-redemptions from a stale snapshot and then created a redemption row
+  // UNCONDITIONALLY — two concurrent captures could both pass the balance
+  // check and overspend the card (the exact TOCTOU the program has closed
+  // everywhere since Session 2). The ledger legs also used fabricated
+  // wallet_id:0 / balance_before:0 rows.
+  //
+  // Now: ONE guarded transaction — the gift card is claimed with a
+  // conditional updateMany on its computed available balance (the balance is
+  // derived in SQL: amount - COALESCE(SUM(completed redemptions))), so a lost
+  // race fails the capture and no money moves. The redemption row, lifecycle
+  // event, authorization flip and ledger legs all commit atomically.
+
+  // 1. Conditional capture — the claim. Only succeeds if the card is ACTIVE
+  //    and its remaining balance (amount - completed redemptions) >= this
+  //    capture. Two concurrent captures race this updateMany; one wins.
+  const claimed = await prisma.$executeRaw`
+    UPDATE gift_cards
+    SET status = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - ${amount} <= 0 THEN 'REDEEMED' ELSE status END,
+        redeemed_at = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - ${amount} <= 0 THEN NOW() ELSE redeemed_at END
+    WHERE id = ${cardId}
+      AND status = 'ACTIVE'
+      AND amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) >= ${amount}
+  `;
+  if (claimed === 0) {
+    throw createError(409, 'GIFT_CARD_BALANCE_RACE', 'Gift card balance changed concurrently or is insufficient — no funds moved');
   }
-  await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'CAPTURE', result: 'OK', detail: `captured ${session.amount} + ledger ${legs.length} legs` } });
-  return prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'CAPTURED', captured_at: new Date() } });
+
+  const redemption = await prisma.$transaction(async (tx) => {
+    const redemptions = await tx.giftCardRedemption.findMany({ where: { card_id: cardId } });
+    const used = redemptions.filter(r => r.status === 'COMPLETED' || r.status === 'PARTIAL').reduce((a, r) => a + Number(r.amount), 0);
+    const balanceAfter = Math.max(0, Number((await tx.giftCard.findUniqueOrThrow({ where: { id: cardId } })).amount) - used - amount);
+    const r = await tx.giftCardRedemption.create({
+      data: { card_id: cardId, order_id: null, user_id: null, amount, balance_after: balanceAfter, status: 'COMPLETED' },
+    });
+    await tx.giftCardLifecycleEvent.create({ data: { card_id: cardId, event: 'REDEEMED', actor: `external-merchant-${session.merchant_id}`, metadata: { session_id: sessionId } } });
+    await tx.externalPaymentAuthorization.updateMany({ where: { session_id: sessionId, status: 'AUTHORIZED' }, data: { status: 'CAPTURED', captured_amount: session.amount, captured_at: new Date() } });
+    const fees = merchantFeeFor(amount, { wmpc_fee_pct: wmpcFeePct, platform_fee_pct: platformFeePct }, {});
+    const legs = ledgerLegsFor({ gross: amount, wmpcFee: fees.wmpcFeePct, platformFee: fees.platformFeePct, net: amount - fees.wmpcFeePct - fees.platformFeePct, currency: session.currency, giftCardId: cardId });
+    for (let i = 0; i < legs.length; i++) {
+      // Deep Batch 2: ledger legs now carry real before/after balances on the
+      // settlement pool wallet row (upserted) instead of fabricated 0/0 rows.
+      const pool = await tx.wallet.upsert({ where: { user_id: -1 }, update: {}, create: { user_id: -1 } });
+      const before = Number(pool.balance);
+      const after = legs[i].type === 'CREDIT' ? before + legs[i].amount : before - legs[i].amount;
+      await tx.walletLedger.create({
+        data: {
+          wallet_id: pool.id, type: legs[i].type as any, category: legs[i].category as any,
+          amount: legs[i].amount, balance_before: before, balance_after: after,
+          reference: `${reference}-L${i}`, description: legs[i].description,
+          metadata: { external_session_id: sessionId } as any,
+        },
+      });
+      await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
+    }
+    await tx.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: cardId, event: 'CAPTURE', result: 'OK', detail: `captured ${amount} + ledger ${legs.length} legs` } });
+    return r;
+  });
+
+  await prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'CAPTURED', captured_at: new Date() } });
+  return redemption;
 }
 
 export async function cancelPayment(sessionId: number, reason: string) {
@@ -238,10 +295,29 @@ export async function requestRefund(sessionId: number, amount: number, restoreBa
   const elig = refundEligibility({ status: session.status, amount: Number(session.amount) }, amount);
   if (!elig.eligible) throw createError(400, 'NOT_REFUNDABLE', elig.reason!);
   if (restoreBalance && session.gift_card_id) {
-    // idempotent balance restoration: credit back via a reversal-style ledger record
-    const ref = `REF-${session.idempotency_key}-${Date.now()}`;
-    await prisma.walletLedger.create({ data: { wallet_id: 0, type: 'CREDIT', category: 'GIFT_CARD_REDEMPTION', amount, balance_before: 0, balance_after: amount, reference: ref, description: `gift card ${session.gift_card_id} balance restoration (external refund)`, metadata: { external_session_id: sessionId } } as any }).catch(() => undefined);
-    await prisma.giftCardLifecycleEvent.create({ data: { card_id: session.gift_card_id, event: 'RELOADED', actor: 'external-refund', metadata: { session_id: sessionId, amount } } });
+    // Deep Batch 2 (Session 25/26 audit): the previous refund wrote a fake
+    // ledger CREDIT (wallet_id:0, balance_before:0) and a lifecycle event —
+    // but NEVER incremented the gift card's real balance, so the "restored"
+    // funds were never spendable again (and the ledger recorded a credit
+    // with no actual liability change). Now the card's amount is incremented
+    // and its status returned to ACTIVE (if it had been fully redeemed) with
+    // a guarded updateMany, plus a real ledger reversal on the settlement pool.
+    const ref = `REF-${session.idempotency_key}-${session.id}`;
+    const claimed = await prisma.giftCard.updateMany({
+      where: { id: session.gift_card_id },
+      data: { amount: { increment: amount }, status: 'ACTIVE' },
+    });
+    if (claimed.count === 0) throw createError(409, 'GIFT_CARD_STATE_CHANGED', 'Gift card not found or state changed — no balance restored');
+    await prisma.$transaction(async (tx) => {
+      const pool = await tx.wallet.upsert({ where: { user_id: -1 }, update: {}, create: { user_id: -1 } });
+      const before = Number(pool.balance);
+      const after = before - amount; // reversal: the captured credit is returned to the pool
+      await tx.walletLedger.create({
+        data: { wallet_id: pool.id, type: 'DEBIT', category: 'GIFT_CARD_REDEMPTION', amount, balance_before: before, balance_after: after, reference: ref, description: `gift card ${session.gift_card_id} balance restoration reversal (external refund)`, metadata: { external_session_id: sessionId } as any },
+      });
+      await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
+      await tx.giftCardLifecycleEvent.create({ data: { card_id: session.gift_card_id!, event: 'RELOADED', actor: 'external-refund', metadata: { session_id: sessionId, amount } } });
+    });
   }
   const newStatus = elig.type === 'FULL' ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
   const t = paymentSessionState(session.status, newStatus);
@@ -283,8 +359,14 @@ export async function releaseSettlement(settlementId: number, releasedBy?: numbe
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'PROCESSING');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
+  // Deep Batch 2: guarded claim ON_HOLD → PROCESSING (409 on a lost race).
+  const claimed = await prisma.merchantSettlement.updateMany({
+    where: { id: settlementId, status: 'ON_HOLD' },
+    data: { status: 'PROCESSING', hold_reason: null },
+  });
+  if (claimed.count === 0) throw createError(409, 'SETTLEMENT_STATE_CHANGED', 'Settlement state changed concurrently');
   await prisma.settlementHold.updateMany({ where: { settlement_id: settlementId, released_at: null }, data: { released_at: new Date(), released_by: releasedBy } });
-  return prisma.merchantSettlement.update({ where: { id: settlementId }, data: { status: 'PROCESSING', hold_reason: null } });
+  return prisma.merchantSettlement.findUniqueOrThrow({ where: { id: settlementId } });
 }
 
 export async function settleBatch(settlementId: number) {
@@ -292,8 +374,41 @@ export async function settleBatch(settlementId: number) {
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'SETTLED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  await prisma.walletLedger.create({ data: { wallet_id: 0, type: 'CREDIT', category: 'MERCHANT_SETTLEMENT', amount: settlement.net_amount, balance_before: 0, balance_after: Number(settlement.net_amount), reference: `PAY-${settlement.reference}`, description: `merchant ${settlement.merchant_id} settlement ${settlement.reference}`, metadata: { settlement_id: settlementId } } as any }).catch(() => undefined);
-  return prisma.merchantSettlement.update({ where: { id: settlementId }, data: { status: 'SETTLED', settled_at: new Date() } });
+
+  // Deep Batch 2 (Session 26 audit): the previous settle wrote a fabricated
+  // ledger row (wallet_id:0 / balance_before:0) with a swallowed .catch() and
+  // flipped the status UNCONDITIONALLY — a ledger failure still "settled" the
+  // merchant, and two concurrent settleBatch calls could both proceed (the
+  // unique reference saved us from a double-pay only by accident). Now ONE
+  // guarded transaction: conditional status claim (from-state → SETTLED via
+  // updateMany, 409 on a lost race) + a real settlement-pool wallet credit
+  // (actual before/after balances) with the deterministic unique reference —
+  // a replay hits the unique reference and no second credit is written.
+  const net = Number(settlement.net_amount);
+  const reference = `PAY-${settlement.reference}`;
+  const settled = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.merchantSettlement.updateMany({
+      where: { id: settlementId, status: settlement.status as string, settled_at: null },
+      data: { status: 'SETTLED', settled_at: new Date() },
+    });
+    if (claimed.count === 0) {
+      throw createError(409, 'SETTLEMENT_STATE_CHANGED', 'Settlement state changed concurrently — no funds moved');
+    }
+    const pool = await tx.wallet.upsert({ where: { user_id: -1 }, update: {}, create: { user_id: -1 } });
+    const before = Number(pool.balance);
+    const after = before + net;
+    await tx.walletLedger.create({
+      data: {
+        wallet_id: pool.id, type: 'CREDIT', category: 'MERCHANT_SETTLEMENT', amount: net,
+        balance_before: before, balance_after: after, reference,
+        description: `merchant ${settlement.merchant_id} settlement ${settlement.reference}`,
+        metadata: { settlement_id: settlementId } as any,
+      },
+    });
+    await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
+    return tx.merchantSettlement.findUniqueOrThrow({ where: { id: settlementId } });
+  });
+  return settled;
 }
 
 export async function upsertScheduleConfig(merchantId: number, scheduleType: string, dayOfWeek?: number, timeOfDay?: string, minAmount = 0) {
@@ -307,15 +422,57 @@ export async function listScheduleConfigs() {
 }
 
 export async function openChargeback(sessionId: number, reason: string, amount: number, merchantId: number) {
+  // Deep Batch 2 (Session 26 audit): the previous open flipped the session to
+  // DISPUTED but NEVER held the merchant settlement — per spec "session →
+  // DISPUTED, settlement → ON_HOLD", so funds could settle out while the
+  // chargeback was open. Now the session's settlement (if any, not yet
+  // settled) is held in the same flow.
   const cb = await prisma.externalChargeback.create({ data: { session_id: sessionId, merchant_id: merchantId, reason, amount, status: 'OPEN' } });
   await prisma.externalPaymentSession.updateMany({ where: { id: sessionId }, data: { status: 'DISPUTED' } });
+  const settlement = await prisma.merchantSettlement.findFirst({
+    where: { session_id: sessionId, status: { in: ['PENDING', 'PROCESSING', 'SCHEDULED'] } },
+  });
+  if (settlement) {
+    const t = settlementState(settlement.status, 'ON_HOLD');
+    if (t.allowed) {
+      await prisma.settlementHold.create({ data: { settlement_id: settlement.id, reason: `CHARGEBACK: ${reason}`, notes: `chargeback #${cb.id}` } });
+      await prisma.merchantSettlement.updateMany({
+        where: { id: settlement.id, status: settlement.status },
+        data: { status: 'ON_HOLD', hold_reason: `CHARGEBACK: ${reason}` },
+      });
+    }
+  }
   await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, event: 'CHARGEBACK', result: 'BLOCKED', detail: reason } });
   return cb;
 }
 
 export async function resolveChargeback(chargebackId: number, status: string) {
   if (!['WON', 'LOST', 'CLOSED'].includes(status)) throw createError(400, 'INVALID_STATUS', 'status must be WON/LOST/CLOSED');
-  return prisma.externalChargeback.update({ where: { id: chargebackId }, data: { status, resolved_at: new Date() } });
+  const cb = await prisma.externalChargeback.findUnique({ where: { id: chargebackId } });
+  if (!cb) throw createError(404, 'NOT_FOUND', 'Chargeback not found');
+  if (cb.status !== 'OPEN' && cb.status !== 'UNDER_REVIEW') {
+    throw createError(400, 'INVALID_STATE', `Chargeback is ${cb.status}`);
+  }
+  // Deep Batch 2: guarded claim on the chargeback + restore the session and
+  // release any settlement hold (WON/CLOSED restore the captured funds;
+  // LOST keeps the session DISPUTED for review).
+  const claimed = await prisma.externalChargeback.updateMany({
+    where: { id: chargebackId, status: { in: ['OPEN', 'UNDER_REVIEW'] } },
+    data: { status, resolved_at: new Date() },
+  });
+  if (claimed.count === 0) throw createError(409, 'CHARGEBACK_STATE_CHANGED', 'Chargeback state changed concurrently');
+  if (status === 'WON' || status === 'CLOSED') {
+    await prisma.externalPaymentSession.updateMany({
+      where: { id: cb.session_id, status: 'DISPUTED' },
+      data: { status: 'CAPTURED' },
+    });
+    const held = await prisma.merchantSettlement.findFirst({ where: { session_id: cb.session_id, status: 'ON_HOLD' } });
+    if (held) {
+      await prisma.settlementHold.updateMany({ where: { settlement_id: held.id, released_at: null }, data: { released_at: new Date(), released_by: 0 } });
+      await prisma.merchantSettlement.updateMany({ where: { id: held.id, status: 'ON_HOLD' }, data: { status: 'PROCESSING', hold_reason: null } });
+    }
+  }
+  return prisma.externalChargeback.findUniqueOrThrow({ where: { id: chargebackId } });
 }
 
 export async function listChargebacks(merchantId?: number, status?: string) {

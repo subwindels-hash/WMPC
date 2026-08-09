@@ -29,6 +29,28 @@ export async function upsertSso(req: Request, res: Response, next: NextFunction)
 export async function listSso(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await iam.listSsoConfigs()); } catch (e) { next(e); } }
 export async function toggleSso(req: Request, res: Response, next: NextFunction) { try { const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body); successResponse(res, await iam.toggleSso(req.params.provider, enabled)); } catch (e) { next(e); } }
 
+// ---- Session 16 Deep Batch 2 — Temporary privilege elevation (Step 146) ----
+
+export async function requestElevation(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth');
+    const data = z.object({ userId: z.number().int(), requestedRole: z.string().min(1), reason: z.string().min(1), expiresAt: z.string().datetime().optional() }).parse(req.body);
+    successResponse(res, await iam.requestElevation({ ...data, requestedBy: req.user.userId, expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined }), 201);
+  } catch (e) { next(e); }
+}
+export async function decideElevation(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth');
+    const { to } = z.object({ to: z.enum(['APPROVED', 'REJECTED']) }).parse(req.body);
+    successResponse(res, await iam.decideElevation(Number(req.params.id), req.user.userId, to));
+  } catch (e) { next(e); }
+}
+export async function listElevations(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await iam.listElevations({ userId: req.query.userId ? Number(req.query.userId) : undefined, status: typeof req.query.status === 'string' ? req.query.status : undefined }));
+  } catch (e) { next(e); }
+}
+
 // CRM
 const segmentSchema = z.object({ name: z.string().min(1), description: z.string().optional(), rules: z.record(z.unknown()).optional() });
 export async function createSegment(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await crm.createSegment(segmentSchema.parse(req.body)), 201); } catch (e) { next(e); } }

@@ -308,6 +308,27 @@ export async function getLaunchReadiness(req: Request, res: Response, next: Next
     const tplCount = await s6Prisma.emailTemplate.count();
     checks.emailTemplates = { ok: true, detail: `${tplCount} templates` };
 
+    // Session 12 — Step 125 location-module readiness gates: the headline of
+    // this session is the Vendor Location Control completion checklist, so the
+    // launch gate verifies the module's own prerequisites (hierarchy seeded +
+    // the 4 migration feature flags for rollback). Pure `locationModuleReady`.
+    try {
+      const [countryCount, locationFlagCount, zoneRateCount] = await Promise.all([
+        s6Prisma.country.count(),
+        s6Prisma.featureFlag.count({
+          where: { key: { in: ['location_control_v1', 'geo_filtering_v1', 'geo_ip_detection_v1', 'region_pricing_v1'] } },
+        }),
+        s6Prisma.shippingZoneRate.count(),
+      ]);
+      const { locationModuleReady } = await import('../services/location.service.js');
+      checks.locationModule = {
+        ok: locationModuleReady(countryCount, locationFlagCount),
+        detail: `${countryCount} countries, ${locationFlagCount}/4 location flags, ${zoneRateCount} zone rates`,
+      };
+    } catch (err) {
+      checks.locationModule = { ok: false, detail: 'location tables unreachable' };
+    }
+
     // Queue (optional)
     try {
       const { getNotificationQueue } = await import('../queue/queue.js');
@@ -317,7 +338,7 @@ export async function getLaunchReadiness(req: Request, res: Response, next: Next
       checks.queue = { ok: true, detail: 'optional, not connected' };
     }
 
-    const allOk = checks.database.ok && checks.seed.ok && checks.platformSettings.ok;
+    const allOk = checks.database.ok && checks.seed.ok && checks.platformSettings.ok && (checks.locationModule?.ok ?? true);
     successResponse(res, { ready: allOk, checks });
   } catch (e) { next(e); }
 }

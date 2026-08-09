@@ -35,6 +35,37 @@ export function newOrderNumber(date = new Date()): string {
  * (unit-tested). Gift card redemption itself lands with the Gift Card
  * Platform (Session 25); until then we preserve the code on the order.
  */
+/**
+ * Session 15 Deep Batch 2 — resolve the promotion discount for an order at
+ * checkout (Step 130). Server-authoritative: loads active promotions, applies
+ * the first applicable one against the server subtotal, and returns the
+ * discount amount (0 when none applies). Never throws — a promotion outage
+ * must not block checkout (coupons remain the hard-fail surface).
+ */
+export async function resolveOrderPromotionDiscount(customerId: number, vendorId: number, subtotal: number): Promise<number> {
+  try {
+    const { promotionApplies, calculateDiscount } = await import('./promotion.service.js');
+    const promos = await prisma.promotion.findMany({
+      where: { is_active: true },
+      orderBy: { created_at: 'desc' },
+      take: 20,
+    });
+    if (promos.length === 0) return 0;
+    for (const promo of promos) {
+      const decision = promotionApplies(promo);
+      if (!decision.applies) continue;
+      // Scope check: vendor-scoped promos only apply to that vendor.
+      if (promo.scope === 'VENDOR' && promo.scope_id !== vendorId) continue;
+      if (promo.scope === 'CUSTOMER_GROUP' && promo.scope_id !== customerId) continue;
+      const discount = calculateDiscount(subtotal, { discount_type: promo.discount_type, discount_value: Number(promo.discount_value), type: promo.type }, 1);
+      if (discount > 0) return Math.min(discount, subtotal);
+    }
+    return 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function composeOrderNotes(
   notes?: string,
   giftCardCode?: string,
@@ -272,7 +303,7 @@ export async function createOrder(input: CreateOrderInput) {
   );
 
   const subtotal = priced.subtotal;
-  const shippingFee = 0; // TODO: shipping zone calculation (Session 10)
+  let shippingFee = 0;
   const taxAmount = 0; // TODO: tax engine (Session 7)
   // Coupon discount recomputed server-side from the coupon engine against
   // the SERVER subtotal (client discount ignored; ineligible → 400).
@@ -282,18 +313,30 @@ export async function createOrder(input: CreateOrderInput) {
     const { result } = await validateCouponForUser(input.couponCode, subtotal, input.customerId);
     discount = resolveServerDiscount(result, subtotal);
   }
-  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount) * 100) / 100);
+  // Session 15 Deep Batch 2 — promotion engine wired at checkout (Step 130).
+  // Active, in-window, unexhausted promotions apply ONCE against the server
+  // subtotal (soft discount — never fails the order; coupons remain the
+  // hard-fail discount surface). The discount amount is added to the order
+  // discount so the ledger/total stay consistent.
+  const promotionDiscount = await resolveOrderPromotionDiscount(input.customerId, input.vendorId, subtotal);
+  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount - promotionDiscount) * 100) / 100);
 
   // Step 21 seam (Session 4 wiring): validate the shipping address against the
-  // vendor's shipping zone. The full Location Control Module (Session 10) plugs
-  // into this single function. A non-shippable address blocks checkout with a
-  // clear error rather than silently creating an undeliverable order.
+  // vendor's shipping zone. Deep Batch 2 (Session 10): the seam now enforces
+  // the product/vendor shipping-location rules from the Location Control
+  // Module — a non-shippable address blocks checkout with a clear error rather
+  // than silently creating an undeliverable order.
   if (input.shippingAddress) {
-    const { validateShippingZone } = await import('./shipment.service.js');
-    const zone = await validateShippingZone(input.vendorId, input.shippingAddress);
+    const { validateShippingZone, resolveOrderShippingFee } = await import('./shipment.service.js');
+    const zone = await validateShippingZone(input.vendorId, input.shippingAddress, input.items.map((i) => i.productId));
     if (!zone.allowed) {
       throw createError(400, 'SHIPPING_ZONE_DENIED', zone.note || 'Address is outside the vendor shipping zone');
     }
+    // Deep Batch 2 (Session 10): real shipping fee from the vendor's
+    // ShippingZoneRate rows for this order's products at the delivery address.
+    // Falls back to 0 when no rate applies (vendors without zone config keep
+    // their previous 0-fee behavior).
+    shippingFee = await resolveOrderShippingFee(input.vendorId, input.shippingAddress, input.items.map((i) => i.productId));
 
     // Deep Batch 2 (Session 5) — food LOCAL_ONLY radius guard now actually
     // fires at checkout (it previously existed but was never called).
@@ -323,6 +366,7 @@ export async function createOrder(input: CreateOrderInput) {
           payment_method: input.paymentMethod as any,
           shipping_address: input.shippingAddress || null,
           discount_amount: discount,
+          promotion_discount: promotionDiscount,
           notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
           items: {
             create: priced.lines.map((line) => ({
@@ -482,6 +526,13 @@ export async function payOrderWithWallet(input: {
     await tx.orderStatusHistory.create({
       data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' },
     });
+
+    // 2b. Stock decrement (Session 8 Deep Batch 2 — Step 91): PHYSICAL lines
+    // decrement inside the payment transaction, guarded (409 INSUFFICIENT_STOCK
+    // rolls the whole payment back). This closes the S4/S6 carried limitation
+    // "stock guarded-not-decremented".
+    const { decrementOrderStock } = await import('./productInventory.service.js');
+    await decrementOrderStock(tx as never, input.orderId);
 
     // 3. Immutable ledger DEBIT row (contra: platform escrow payable)
     const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
@@ -684,6 +735,14 @@ export async function updateOrderStatus(
           where: { order_id: orderId, flash_claimed: true },
           data: { flash_claimed: false },
         });
+      }
+      // Restock PHYSICAL lines (Session 8 Deep Batch 2 — Step 91) exactly-once:
+      // only orders that were previously PAID had their stock decremented, so a
+      // PENDING cancel must NOT inflate inventory. Gated by restockEligible and
+      // inside the same conditional status-claim transaction.
+      const { restockEligible, restockOrder } = await import('./productInventory.service.js');
+      if (restockEligible(order.status)) {
+        await restockOrder(tx as never, orderId);
       }
     }
 

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { isShippingAllowed, resolveShippingRate, type ShippingRule, type VendorShippingDefault } from './locationEngine.js';
 
 const prisma = new PrismaClient();
 
@@ -302,11 +303,124 @@ export async function vendorShipments(vendorId: number, query: { page?: number; 
 // checkout can reject out-of-zone addresses. When coordinates are absent we
 // optimistically allow and let the driver confirm at pickup.
 
-export async function validateShippingZone(vendorId: number, address: { lat?: number; lng?: number; country?: string; state?: string; city?: string }) {
-  void vendorId;
-  void address;
-  // Zone rules live on the vendor profile / location tables (Session 10).
-  // Default: allow. This function is the single seam checkout calls so the
-  // Session 10 implementation is additive, not a rewrite.
-  return { allowed: true, reason: 'within_zone', note: 'full zone engine lands with the Location Control Module (Session 10)' };
+export async function validateShippingZone(
+  vendorId: number,
+  address: { lat?: number; lng?: number; country?: string; state?: string; city?: string },
+  productIds: number[] = []
+) {
+  // Deep Batch 2 (Session 10): the real shipping-zone engine. Previously this
+  // seam returned { allowed: true } unconditionally with a "Session 10" TODO —
+  // checkout never validated product shipping locations. Now it resolves the
+  // address against the location DB and applies the product/vendor shipping
+  // rules via the pure `isShippingAllowed` matrix. Unknown locations remain
+  // permissive (a guard that cannot compute is a documented unknown).
+  const location = await resolveAddressLocation(address);
+  if (!location) {
+    return { allowed: true, reason: 'unknown_location', note: 'No resolvable country on the shipping address — zone validation skipped (permissive unknown)' };
+  }
+
+  const [shippingRows, vendorDefault] = await Promise.all([
+    productIds.length > 0 ? prisma.productShippingLocation.findMany({ where: { product_id: { in: productIds } } }) : Promise.resolve([]),
+    prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } }),
+  ]);
+
+  const rulesByProduct = new Map<number, ShippingRule[]>();
+  for (const r of shippingRows) {
+    const arr = rulesByProduct.get(r.product_id) ?? [];
+    arr.push({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, ruleType: r.rule_type, isWorldwide: r.is_worldwide });
+    rulesByProduct.set(r.product_id, arr);
+  }
+
+  const def = vendorDefault ? toVendorShippingDefault(vendorDefault) : null;
+  const hasAnyRules = shippingRows.length > 0 || (def && !def.shippingWorldwide && (def.shippingCountries.length > 0 || def.shippingStates.length > 0 || def.shippingCities.length > 0));
+  if (!hasAnyRules) {
+    return { allowed: true, reason: 'worldwide', note: 'No shipping restrictions configured for this vendor' };
+  }
+
+  // Every product in the order must be shippable (its own rules first, else
+  // the vendor default). One restricted product blocks the checkout.
+  const productSet = Array.from(new Set(productIds.length > 0 ? productIds : [0]));
+  for (const productId of productSet) {
+    const rules = rulesByProduct.get(productId) ?? [];
+    if (!isShippingAllowed(rules, def, location)) {
+      const where = [address.city, address.state, address.country].filter(Boolean).join(', ');
+      return { allowed: false, reason: 'shipping_restricted', note: `Product #${productId} does not ship to ${where || 'the delivery address'}` };
+    }
+  }
+
+  return { allowed: true, reason: 'within_zone', note: 'Address is within the vendor shipping zone' };
+}
+
+/**
+ * Resolve an address (country/state/city strings) to location IDs via the
+ * Session 10 hierarchy. Country by ISO2 or name; state/city by name within the
+ * parent. Returns null when the country cannot be resolved (permissive unknown).
+ */
+async function resolveAddressLocation(address: { country?: string; state?: string; city?: string }): Promise<{ countryId: number; stateId: number | null; cityId: number | null } | null> {
+  const countryTerm = (address.country ?? '').trim();
+  if (!countryTerm) return null;
+  const country = await prisma.country.findFirst({
+    where: {
+      OR: [
+        { iso2: countryTerm.toUpperCase() },
+        { name: { contains: countryTerm, mode: 'insensitive' } },
+      ],
+    },
+  });
+  if (!country) return null;
+
+  let stateId: number | null = null;
+  let cityId: number | null = null;
+  const stateTerm = (address.state ?? '').trim();
+  if (stateTerm) {
+    const state = await prisma.state.findFirst({ where: { country_id: country.id, name: { contains: stateTerm, mode: 'insensitive' } } });
+    if (state) {
+      stateId = state.id;
+      const cityTerm = (address.city ?? '').trim();
+      if (cityTerm) {
+        const city = await prisma.city.findFirst({ where: { state_id: state.id, name: { contains: cityTerm, mode: 'insensitive' } } });
+        if (city) cityId = city.id;
+      }
+    }
+  }
+  return { countryId: country.id, stateId, cityId };
+}
+
+/**
+ * Resolve the shipping fee for an order (vendor group) at a delivery address.
+ * Deep Batch 2 (Session 10): previously `shippingFee = 0` with a Session-10
+ * TODO — the ShippingZoneRate table was dead. Picks the most specific
+ * applicable rate per product (pure `resolveShippingRate`) and charges the
+ * highest applicable base rate (the most restrictive product sets the order
+ * fee). Falls back to 0 when no rate applies or the address is unresolvable —
+ * vendors without zone config keep their previous 0-fee behavior.
+ */
+export async function resolveOrderShippingFee(vendorId: number, address: { country?: string; state?: string; city?: string }, productIds: number[] = []): Promise<number> {
+  const location = await resolveAddressLocation(address);
+  if (!location || productIds.length === 0) return 0;
+  const rates = await prisma.shippingZoneRate.findMany({ where: { product_id: { in: productIds } } });
+  if (rates.length === 0) return 0;
+  let max = 0;
+  for (const productId of productIds) {
+    const productRates = rates.filter((r) => r.product_id === productId).map((r) => ({
+      countryId: r.country_id,
+      stateId: r.state_id,
+      baseRate: Number(r.base_rate),
+      deliveryDaysMin: r.delivery_days_min,
+      deliveryDaysMax: r.delivery_days_max,
+    }));
+    const best = resolveShippingRate(productRates, location);
+    if (best && best.baseRate > max) max = best.baseRate;
+  }
+  return Math.round(max * 100) / 100;
+}
+
+function toVendorShippingDefault(d: { shipping_worldwide: boolean; shipping_countries: number[]; shipping_states: number[]; shipping_cities: number[]; shipping_rule_type: 'INCLUDE' | 'EXCLUDE' }): VendorShippingDefault {
+  return {
+    shippingWorldwide: d.shipping_worldwide,
+    shippingCountries: d.shipping_countries as number[],
+    shippingStates: d.shipping_states as number[],
+    shippingCities: d.shipping_cities as number[],
+    shippingRuleType: d.shipping_rule_type,
+  };
 }

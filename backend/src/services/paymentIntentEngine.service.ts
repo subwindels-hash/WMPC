@@ -217,7 +217,19 @@ export async function updateIntentStatus(intentId: number, status: string, conte
   if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
   const t = intentState(intent.status, status);
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  const updated = await prisma.paymentIntent.update({ where: { id: intentId }, data: { status } });
+  // Guarded conditional claim (money doctrine): the transition only applies if
+  // the validated from-state still holds — concurrent confirm/webhook/admin
+  // flips lose the race with a 409 retry signal instead of double-processing.
+  // SUCCEEDED gates the LIVE money landing (settleIntentMoney), so the claim
+  // must be atomic: exactly one winner per transition.
+  const claimed = await prisma.paymentIntent.updateMany({
+    where: { id: intentId, status: intent.status },
+    data: { status },
+  });
+  if (claimed.count === 0) {
+    throw createError(409, 'INTENT_STATE_CHANGED', `intent ${intentId} state changed concurrently (was ${intent.status}) — retry`);
+  }
+  const updated = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: intentId } });
   // Session 32 — publish important transitions to the financial event bus
   const mapping = INTENT_EVENT_MAP[status];
   if (mapping) {
@@ -281,12 +293,16 @@ export async function createReconciliation(input: { intentId?: number; providerT
   const record = await prisma.reconciliationRecord.create({ data: { intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes } });
   // Session 32 — mismatches are revenue-risk signals for the Guardian (never silently fixed)
   if (!cmp.match) {
+    // Session 32 DB2 — tenant_id rides EVERY financial event (tenant-isolated
+    // reads): resolve it from the linked intent when present.
+    const intent = input.intentId ? await prisma.paymentIntent.findUnique({ where: { id: input.intentId }, select: { tenant_id: true } }) : null;
     await emitFinancialEvent({
       eventKey: `recon:${record.id}:mismatch`,
       eventType: 'payment.reconciliation_mismatch',
       aggregateType: 'reconciliation_record',
       aggregateId: record.id,
-      payload: { reference: input.providerTransactionId ?? `recon-${record.id}`, discrepancy: cmp.discrepancy, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, amount: Math.abs(cmp.discrepancy), intent_id: input.intentId },
+      tenantId: intent?.tenant_id ?? undefined,
+      payload: { reference: input.providerTransactionId ?? `recon-${record.id}`, discrepancy: cmp.discrepancy, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, amount: Math.abs(cmp.discrepancy), intent_id: input.intentId, tenant_id: intent?.tenant_id ?? undefined },
       emittedBy: 'PAYMENT_ENGINE',
     }).catch((err: unknown) => console.error('[financial-events] reconciliation mismatch emit failed:', err instanceof Error ? err.message : err));
   }

@@ -11,7 +11,7 @@ const ruleSchema = z.object({ name: z.string().min(1), domain: z.string().option
 
 export async function createApp(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await svc.createApp(appSchema.parse(req.body)), 201); } catch (e) { next(e); } }
 export async function listApps(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await svc.listApps({ appType: typeof req.query.type === 'string' ? req.query.type : undefined, verifiedOnly: req.query.verified === 'true' })); } catch (e) { next(e); } }
-export async function installApp(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await svc.installApp(Number(req.params.id))); } catch (e) { next(e); } }
+export async function installApp(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await svc.installApp(Number(req.params.id), req.user.userId)); } catch (e) { next(e); } }
 export async function createTheme(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await svc.createTheme(themeSchema.parse(req.body)), 201); } catch (e) { next(e); } }
 export async function listThemes(_req: Request, res: Response, next: NextFunction) { try { successResponse(res, await svc.listThemes()); } catch (e) { next(e); } }
 export async function activateTheme(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await svc.activateTheme(Number(req.params.id))); } catch (e) { next(e); } }

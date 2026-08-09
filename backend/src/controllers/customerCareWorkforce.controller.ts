@@ -27,6 +27,29 @@ export async function appendMessage(req: Request, res: Response, next: NextFunct
     successResponse(res, await svc.appendCareMessage(Number(req.params.id), d), 201);
   } catch (e) { next(e); }
 }
+
+/**
+ * Session 20 Deep Batch 2 (v4.8): the conversational visual-discovery helper
+ * existed with zero callers. This route runs natural-language-filtered
+ * lookalike/cheaper/premium discovery inside the customer-care surface.
+ */
+export async function visualDiscoveryConversational(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({
+      embedding: z.array(z.number()),
+      candidates: z.array(z.object({
+        product_id: z.number(), name: z.string(), embedding: z.array(z.number()), price: z.number(),
+        color: z.string().optional(), vendor: z.string().optional(), location: z.string().optional(),
+        rating: z.number().optional(), availability: z.boolean().optional(),
+      })).optional(),
+      message: z.string(),
+    }).parse(req.body);
+    const candidates = d.candidates ?? [];
+    const filters = svc.parseNaturalFilters(d.message);
+    const result = svc.visualDiscoveryConversational(d.embedding, candidates, filters);
+    successResponse(res, result);
+  } catch (e) { next(e); }
+}
 export async function updateConversation(req: Request, res: Response, next: NextFunction) {
   try {
     const d = z.object({ status: z.string().optional(), currentAgentId: z.number().optional(), satisfaction: z.number().optional(), contextSummary: z.string().optional(), department: z.string().optional() }).parse(req.body);

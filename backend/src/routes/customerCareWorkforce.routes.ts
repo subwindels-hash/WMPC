@@ -14,6 +14,8 @@ router.post('/escalations', c.createEscalation);
 router.get('/escalations', c.listEscalations);
 router.post('/escalations/:id/resolve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.resolveEscalation);
 router.post('/analytics', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertAnalytics);
+// Session 20 Deep Batch 2 — v4.8 conversational visual discovery (was dead)
+router.post('/visual-discovery', c.visualDiscoveryConversational);
 router.get('/analytics', c.listAnalytics);
 router.post('/supervision', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createSupervisionEvent);
 router.get('/supervision', c.listSupervisionEvents);

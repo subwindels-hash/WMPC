@@ -12,6 +12,13 @@ function getBase(): string {
   return env.PAYPAL_MODE === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
 }
 
+/** PayPal webhook signature headers presence check — pure (Session 30 DB2). */
+export function paypalWebhookSignatureHeaders(headers: Record<string, string | undefined>): { ok: boolean; missing: string[] } {
+  const required = ['paypal-transmission-id', 'paypal-transmission-time', 'paypal-transmission-sig', 'paypal-cert-url', 'paypal-auth-algo'] as const;
+  const missing = required.filter((h) => !headers[h]);
+  return { ok: missing.length === 0, missing };
+}
+
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
 async function getAccessToken(): Promise<string> {
@@ -86,13 +93,54 @@ export const paypalGateway: GatewayAdapter = {
   },
 
   async verifyWebhook(headers: Record<string, string | undefined>, rawBody: string): Promise<VerifyResult | null> {
-    // PayPal webhook authenticity is verified by POSTing the event to
-    // /v1/notifications/verify-webhook-signature. In dev sandbox the
-    // simulator sends no reliable signature, so we validate shape only and
-    // record the event; production must enable the verification call.
-    const event = JSON.parse(rawBody) as any;
+    // Session 30 Deep Batch 2 — real signature verification via PayPal's
+    // /v1/notifications/verify-webhook-signature endpoint. Unsigned or
+    // unconfigured webhooks are rejected 503/400/401 (S32.1 security decision:
+    // unsigned provider webhooks are never accepted — sandbox finalizes via
+    // authenticated /confirm, never via unsigned webhooks).
+    if (!this.isConfigured()) throw createError(503, 'GATEWAY_NOT_CONFIGURED', 'PayPal is not configured');
+    if (!env.PAYPAL_WEBHOOK_ID) {
+      throw createError(503, 'GATEWAY_NOT_CONFIGURED', 'PAYPAL_WEBHOOK_ID is not set — unsigned PayPal webhooks are never accepted');
+    }
+    const { ok: sigHeadersOk, missing } = paypalWebhookSignatureHeaders(headers);
+    if (!sigHeadersOk) {
+      throw createError(400, 'INVALID_WEBHOOK', `Missing PayPal signature headers (${missing.join(', ')})`);
+    }
+    const transmissionId = headers['paypal-transmission-id'];
+    const transmissionTime = headers['paypal-transmission-time'];
+    const transmissionSig = headers['paypal-transmission-sig'];
+    const certUrl = headers['paypal-cert-url'];
+    const authAlgo = headers['paypal-auth-algo'];
+    let event: any;
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      throw createError(400, 'INVALID_WEBHOOK', 'Malformed PayPal webhook payload');
+    }
     if (!event?.event_type || !event?.resource) {
       throw createError(400, 'INVALID_WEBHOOK', 'Malformed PayPal webhook payload');
+    }
+    const token = await getAccessToken();
+    const verifyRes = await fetch(`${getBase()}/v1/notifications/verify-webhook-signature`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        auth_algo: authAlgo,
+        cert_url: certUrl,
+        transmission_id: transmissionId,
+        transmission_sig: transmissionSig,
+        transmission_time: transmissionTime,
+        webhook_id: env.PAYPAL_WEBHOOK_ID,
+        webhook_event: event,
+      }),
+    });
+    const verifyJson = await verifyRes.json() as any;
+    if (!verifyRes.ok) throw createError(502, 'GATEWAY_ERROR', verifyJson.message || 'PayPal webhook verification failed');
+    if (verifyJson.verification_status !== 'SUCCESS') {
+      throw createError(401, 'INVALID_SIGNATURE', `PayPal webhook signature verification ${verifyJson.verification_status ?? 'failed'}`);
     }
     const resource = event.resource;
     const reference = resource.reference_id || resource.custom_id;

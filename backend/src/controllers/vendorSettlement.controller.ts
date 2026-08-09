@@ -26,7 +26,7 @@ export async function listRules(req: Request, res: Response, next: NextFunction)
 }
 export async function createSettlement(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ vendorId: z.number(), tenantId: z.number().optional(), orderId: z.number().optional(), intentId: z.number().optional(), vendorCategory: z.string(), productType: z.string().optional(), grossAmount: z.number(), wmpcFeePct: z.number().optional(), processingFeePct: z.number().optional(), affiliateCommissionPct: z.number().optional(), taxPct: z.number().optional(), refundAdjustment: z.number().optional(), otherFees: z.number().optional(), paymentDate: z.string().optional() }).parse(req.body);
+    const d = z.object({ vendorId: z.number(), tenantId: z.number().optional(), orderId: z.number().optional(), intentId: z.number().optional(), vendorCategory: z.string(), productType: z.string().optional(), grossAmount: z.number(), wmpcFeePct: z.number().optional(), processingFeePct: z.number().optional(), affiliateCommissionPct: z.number().optional(), taxPct: z.number().optional(), refundAdjustment: z.number().optional(), otherFees: z.number().optional(), paymentDate: z.string().optional(), settlementCurrency: z.string().optional(), exchangeRate: z.number().optional() }).parse(req.body);
     successResponse(res, await svc.createVendorSettlement({ ...d, paymentDate: d.paymentDate ? new Date(d.paymentDate) : undefined }), 201);
   } catch (e) { next(e); }
 }
@@ -35,8 +35,11 @@ export async function listSettlements(req: Request, res: Response, next: NextFun
 }
 export async function checkEligibility(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ flags: z.record(z.boolean()), dueDate: z.string() }).parse(req.body);
-    successResponse(res, await svc.checkEligibility(Number(req.params.id), d.flags, new Date(d.dueDate)));
+    // Session 31 DB2 — empty/omitted flags = auto-derive the 12 gates from real
+    // records (fail-closed on unconfirmable gates); explicit flags = human
+    // confirmation overriding derived state.
+    const d = z.object({ flags: z.record(z.boolean()).optional(), dueDate: z.string().optional() }).parse(req.body ?? {});
+    successResponse(res, await svc.checkEligibility(Number(req.params.id), d.flags ?? {}, d.dueDate ? new Date(d.dueDate) : new Date()));
   } catch (e) { next(e); }
 }
 export async function approveSettlement(req: Request, res: Response, next: NextFunction) {
@@ -44,7 +47,9 @@ export async function approveSettlement(req: Request, res: Response, next: NextF
 }
 export async function createTransfer(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ provider: z.string(), providerTransferId: z.string().optional() }).parse(req.body);
+    // Session 31 DB2 — provider optional: omitted → multi-provider bank routing
+    // over the S30 ProviderAccount catalog (fallback BANK_TRANSFER).
+    const d = z.object({ provider: z.string().optional(), providerTransferId: z.string().optional() }).parse(req.body ?? {});
     successResponse(res, await svc.createTransferInstruction(Number(req.params.id), d.provider, d.providerTransferId), 201);
   } catch (e) { next(e); }
 }
@@ -65,8 +70,9 @@ export async function failTransfer(req: Request, res: Response, next: NextFuncti
 }
 export async function holdSettlement(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ reason: z.string() }).parse(req.body);
-    successResponse(res, await svc.holdSettlement(Number(req.params.id), d.reason, 'ADMIN', (req as any).user?.userId));
+    // Session 31 DB2 — optional riskFlags map to the 9-code risk taxonomy.
+    const d = z.object({ reason: z.string(), riskFlags: z.record(z.boolean()).optional() }).parse(req.body ?? {});
+    successResponse(res, await svc.holdSettlement(Number(req.params.id), d.reason, 'ADMIN', (req as any).user?.userId, d.riskFlags));
   } catch (e) { next(e); }
 }
 export async function releaseSettlement(req: Request, res: Response, next: NextFunction) {
@@ -101,7 +107,9 @@ export async function listAudit(req: Request, res: Response, next: NextFunction)
 }
 export async function runDailyJob(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ tenantId: z.number().optional(), flags: z.record(z.boolean()).optional() }).parse(req.body ?? {});
-    successResponse(res, await svc.runDailySettlementJob(d.tenantId, d.flags));
+    const d = z.object({ tenantId: z.number().optional() }).parse(req.body ?? {});
+    // Session 31 DB2 — the job auto-derives real gates (never all-true
+    // defaults) and queues transfer instructions for due APPROVED settlements.
+    successResponse(res, await svc.runDailySettlementJob(d.tenantId));
   } catch (e) { next(e); }
 }

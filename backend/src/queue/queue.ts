@@ -161,4 +161,11 @@ export function startWorkers(): void {
   }).catch((err) => {
     console.warn('[queue] fraud-scan worker failed to start:', err.message);
   });
+  // Session 11 — automated sweep schedulers (abandoned-cart recovery + auto-
+  // delete out-of-stock). Previously manual-only admin endpoints.
+  import('../jobs/sweeps.job.js').then(({ startSweepSchedulers }) => {
+    startSweepSchedulers();
+  }).catch((err) => {
+    console.warn('[queue] sweep schedulers failed to start:', err.message);
+  });
 }

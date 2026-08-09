@@ -26,6 +26,7 @@ const envSchema = z.object({
   PAYPAL_CLIENT_ID: z.string().optional(),
   PAYPAL_CLIENT_SECRET: z.string().optional(),
   PAYPAL_MODE: z.enum(['sandbox', 'live']).default('sandbox'),
+  PAYPAL_WEBHOOK_ID: z.string().optional(), // Session 30 DB2 — required to verify PayPal webhook signatures
   BLOCKONOMICS_API_KEY: z.string().optional(),
   BLOCKONOMICS_XPUB: z.string().optional(),
 

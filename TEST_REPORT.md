@@ -270,3 +270,302 @@ Count lineage: 779/66 (Session 5) → **802/67** (+23: `session6.test.ts`).
 | Tests | ✅ **802 passing / 67 files** (+23: Session 6 pure helpers — `resolveFlashPrice` decision matrix (inactive/outside-window/exhausted/self-defeating price/kobo-rounding), `flashStockAvailable` cap math, `liveFlashBadge` display fields, `resolveOrderPricing × flash sales` (repricing + claim flags, exhausted hard-fail, null-map backward compat), `couponClaimDecision` CLAIM/REPLAY/CONFLICT table incl. no-inflation invariant, `featuredPlacementPrice` ceil-days/min-1/kobo-rounding/zero-window, `featuredReferenceFor` determinism) |
 | Baseline migration | ✅ regenerated + drift-check PASS (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs — one additive column `order_items.flash_claimed`, one additive unique `loyalty_idem_key`, one additive enum value `PLATFORM_FEE`) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 7 DEEP AUDIT + REPAIR TEST APPEND (2026-08-09)
+
+Count lineage: 802/67 (Session 6) → **808/68** (+6: `session7.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **808 passing / 68 files** (+6: Session 7 repair pure helpers — `mapPostUpdate` whitelist + camelCase→column mapping: unknown keys dropped so they never reach `prisma.update`, `undefined` skipped, empty-patch detection, falsy-but-valid values preserved, full editable-field pass-through) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 8 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 808/68 (Session 7) → **820/69** (+12: `session8.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **820 passing / 69 files** (+12: Session 8 Deep Batch 2 pure helpers — Show Love reference idempotency (`loveReference` deterministic with key / unique without), refund claimability (`canClaimRefund` PENDING-only) + source routing re-verified, Nigerian service refund claimability (`canRefundServiceOrder` INITIATED/PROCESSING-only) + deterministic `NGREFUND-{orderId}` reference, inventory restock gate (`restockEligible` — never restock never-paid/terminal orders)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (one additive enum value `RefundStatus.PROCESSING`; 641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs otherwise unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 9 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 820/69 (Session 8) → **828/70** (+8: `session9.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **828 passing / 70 files** (+8: Session 9 Deep Batch 2 pure helpers — license-key claimability (`licenseClaimable` AVAILABLE-only), download-cap admission (`downloadAllowed` under-cap/at-cap/unlimited), creator-revenue eligibility (`revenueEligible` excludes CANCELLED/REFUNDED), plus re-verified course-progress clamp contract and onboarding step/progress machine) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 10 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 828/70 (Session 9) → **843/71** (+15: `session10.test.ts`; `shippingZone.test.ts` rewritten from the stub contract to the real engine).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **843 passing / 71 files** (+15: Session 10 Deep Batch 2 pure helpers — shipping visibility matrix (`isShippingAllowed`: no-config worldwide, include/exclude, worldwide override, unknown-address permissive, product-rules-over-vendor-default, vendor-default fallback), vendor shipping default conversion (`vendorShippingDefaultToRules`), zone-rate fee resolution (`resolveShippingRate`: state+country > country > global specificity, ties by lowest rate, null when none applies); `shippingZone.test.ts` seam tests rewritten to the real contract — unresolvable address → permissive `unknown_location`, no more "Session 10 stub" assertion) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 11 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 843/71 (Session 10) → **850/72** (+7: `session11.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **850 passing / 72 files** (+7: Session 11 integration pure helpers — auto-delete sweep cutoff (`sweepCutoff` now − N days, 0/negative/NaN → disabled, deterministic UTC), cart-recovery reminder decision re-verified under the new 30-minute scheduler (boundary inclusive, slot-claim no-re-fire, 1h→24h→72h escalation), inventory restock gate re-verified as the cancel-path invariant) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 12 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 850/72 (Session 11) → **857/73** (+7: `session12.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **857 passing / 73 files** (+7: Session 12 production-readiness pure helpers — Step-125 launch-gate decision `locationModuleReady` (seeded ≥1 country + all 4 location migration flags; missing flags/country → not ready; degenerate inputs), plus re-verified §12 invariants locked for production (unknown-location permissive default, region-price base fallback)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 13 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 857/73 (Session 12) → **869/74** (+12: `session13Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **869 passing / 74 files** (+12: Session 13 Deep Batch 2 pure helpers — Step 126 call lifecycle state machine (`canTransitionCall` RINGING→ACTIVE/ENDED/MISSED/REJECTED, terminal states), Step 127 AI-SOC agent lifecycle (`canTransitionAgent` spawn→active→retired, no backwards), attack-prediction scoring (`predictAttackScore` clean→LOW, escalation→HIGH, caps at 100/95, no negatives), Step 128 security-config gate (`validateSecurityConfig` booleans/positive numbers only, unknown keys rejected) + sitemap URL builder (base/static/product URLs, dedupe/trailing-slash)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (**+11 tables, +3 enums, SecurityDomain 14→28 values, ModeratorActionType +7** — 652 tables · 68 enums · 5,423 columns · 328 uniques · 644 indexes · 266 FKs) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 14 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 869/74 (Session 13) → **876/75** (+7: `session14.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **876 passing / 75 files** (+7: Session 14 Deep Batch 2 pure helpers — installment deterministic money references (`installmentReference` INST-{plan}-{schedule} / `payoffReference` INST-{plan}-PAYOFF, distinct + deterministic), installment schedule math re-verified (last-installment remainder, outstanding-balance sum, invalid-input rejection), course content-access gate (`courseContentAllowed` full/preview) + lesson-access matrix re-verified (enrollment + locked-lesson sequencing)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,423 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 15 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 876/75 (Session 14) → **883/76** (+7: `session15Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **883 passing / 76 files** (+7: Session 15 Deep Batch 2 pure helpers — promotion checkout applicability (`promotionApplies`: active/in-window/unexhausted → applies; inactive/not-started/expired/exhausted → skip; null bounds unbounded), BI scheduled-report cadence (`nextRunAt`: DAILY +1d / WEEKLY +7d / MONTHLY +1mo, unknown → daily fallback) driving the new dispatcher) |
+| Baseline migration | ✅ regenerated + drift-check PASS (**+1 additive column `orders.promotion_discount`** — 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 16 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 883/76 (Session 15) → **888/77** (+5: `session16Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **888 passing / 77 files** (+5: Session 16 Deep Batch 2 pure helpers — IAM temporary elevation state machine (`canTransitionElevation` PENDING→APPROVED/REJECTED/EXPIRED, APPROVED→EXPIRED, terminal states) + effectiveness window (`elevationEffective` APPROVED + within expiry, null-expiry = until revoked, exact-expiry = expired) driving the newly-wired elevation lifecycle) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 17 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 888/77 (Session 16) → **894/78** (+6: `session17Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **894 passing / 78 files** (+6: Session 17 Deep Batch 2 pure helpers — ecosystem condition-evaluation contract re-verified after the duplicate-engine delegation (eq/ne/gt/lt/gte/lte/in/contains/unknown-operator), v4.8 Global Branding Footer year (`footerYear` = current year, never hardcoded) + layout breakpoint (`footerLayout` stacked <768 / horizontal ≥768)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 18 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 894/78 (Session 17) → **897/79** (+3: `session18Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **897 passing / 79 files** (+3: Session 18 Deep Batch 2 pure helpers — `/operations` tax math cross-verified against the canonical tax engine after the duplicate-engine delegation (`calculateTax` exclusive/inclusive/zero-rate agrees with `isInclusivePricing` + `calculateTaxAmount`; gross = net + tax invariant)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 19 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 897/79 (Session 18) → **902/80** (+4: `session19Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **902 passing / 80 files** (+4: Session 19 Deep Batch 2 pure helpers — cross-surface secrets compatibility after the incompatible-crypto duplicate removal: `/intelligence`-encrypted output decrypts via the canonical secrets engine and vice versa, both surfaces share the hex `iv:ct:tag` wire format, wrong keys fail closed on both) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 20 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 902/80 (Session 19) → **910/81** (+8: `session20Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **910 passing / 81 files** (+8: Session 20 Deep Batch 2 pure helpers — v4.8 Visual Product Discovery contract now served by the wired routes: cosine similarity (identical=1 / orthogonal=0 / zero-length=0), ranking (lookalike-first + cheaper/premium flags + price/color filtering with non-match penalization + limit), conversational natural-language filters (price/color/location parsing + narration) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 21 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 910/81 (Session 20) → **916/82** (+6: `session21Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **916 passing / 82 files** (+6: Session 21 pure helpers — engineering blueprint gates re-verified (`qualityGateCheck` failures+pct, `releaseGateStatus` blockers, `perfBudgetStatus` PASS/WARN/FAIL bands) + delivery framework release gate (`releaseReadiness` all-criteria, `repoCoverage` populated/draft/stale pct, `devsecopsGate` all-stages) — the exact helpers the release-gate script depends on) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 22 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 916/82 (Session 21) → **922/83** (+6: `session22Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **922 passing / 83 files** (+6: Session 22 pure helpers — delivery framework gates re-verified (`repoCoverage` populated/draft/stale pct, `devsecopsGate` blockers, `complianceEvidence` insufficient regulations, `dxReadiness` all-axes, `evolutionCadence` COMPLETED-only + missing reviews, `referencePatternsValid` documented pattern set) — the exact helpers DELIVERY_FRAMEWORK.md and the release-gate script depend on) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 23 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 922/83 (Session 22) → **930/84** (+8: `session23Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **930 passing / 84 files** (+8: Session 23 pure helpers — agent-marketplace revenue split (`revenueShare` gross/platform/publisher balance), listing approval gate, license compliance (case-insensitive license vs allowed list); marketplace governance settlement split (`settlementRun` platform/publishers), review verdict (critical→FAILED, >2 high→ESCALATED), moderation decision matrix (reports+severity → APPROVE/WARN/REMOVE/BAN); reserved-standards approval gate (`approvalEligible` RESERVED+quorum+no-legal-hold) + backward-compatibility no-parallel-stack gate) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 24 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 930/84 (Session 23) → **939/85** (+9: `session24Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **939 passing / 85 files** (+9: Session 24 pure helpers — Global Readiness gates (`globalReadinessScore` average+status bands+weakest/strongest, `weakestLinkGate` min-70 production gate, `globalCoverage` supported/missing, `certificationReadiness` all-certified), governance charter approval routing (`approvalRequired` change→bodies+quorum incl. CAB at ≥3 surfaces), maturity model (`levelName` L1 Initial→L5 Optimized, `overallMaturity`, `gapAnalysis` per-dimension gaps)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 25 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 939/85 (Session 24) → **946/86** (+7: `session25Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **946 passing / 86 files** (+7: Session 25 Deep Batch 2 pure helpers — gift-card redemption balance (completed/partial sum, exhausted/inactive rejection), lifecycle state machine, external payment capture/refund state machines (`paymentSessionState` AUTHORIZED→CAPTURED only, `refundEligibility` FULL/PARTIAL/not-eligible, `idempotencyGuard` duplicate rejection), refund restoration contract (`restoredCardState` amount+refund → ACTIVE) — locking the guarded capture + real-refund repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 26 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 946/86 (Session 25) → **951/87** (+5: `session26Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **951 passing / 87 files** (+5: Session 26 Deep Batch 2 pure helpers — settlement state machine (`SETTLEMENT_TRANSITIONS` lifecycle + hold-from-any-presettle-state), net-settlement math (fees + refund/chargeback adjustments balance), hold-reason routing (FRAUD/REFUND_PENDING/CHARGEBACK/COMPLIANCE from risk/refund/chargeback/compliance signals) — locking the guarded settle + chargeback-hold repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 27 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 951/87 (Session 26) → **957/88** (+6: `session27Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **957 passing / 88 files** (+6: Session 27 Deep Batch 2 pure helpers — 200-agent roster invariant (exactly 200 agents, **200 UNIQUE identities** — the v4.8 "not identical" guarantee; department/specialization/languages/escalation populated; `buildAgentIdentities` 200 distinct AI-labeled identities with stable avatar seeds + hue in range), load balancing (least-loaded qualified + honest overflow fallback), supervisor monitor (human-claim/banned-term rejection, clean output passes)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 28 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 957/88 (Session 27) → **963/89** (+6: `session28Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **963 passing / 89 files** (+6: Session 28 pure helpers — 12-type capability matrix (all 12 types, 17 shared foundations, per-type shared/specialized/AI resolution), affiliate eligibility (INSTALLMENT/COMMUNITY excluded, commission>0 required), product-type distribution percentages, shared-foundation coverage (covered/missing/pct), GMV share percentages) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 29 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 963/89 (Session 28) → **974/90** (+11: `session29Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **974 passing / 90 files** (+11: Session 29 pure helpers — AI-safety permission guard (`AI_MUST_NOT` money actions hard-blocked + needsHumanApproval, `AI_MAY` allowed with approval semantics, human/system allowed), aging buckets (6), explainable risk scoring, promise status decision, bounded recovery estimates, recovery rate, leakage severity (type-aware), contact frequency limit, recommendation bounds — locking the guarded promise-monitor repair + the AI-reads/human-executes boundary) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 30 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 974/90 (Session 29) → **988/91** (+14: `session30Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **988 passing / 91 files** (+14: Session 30 pure helpers — `payment.settlement_failure` bus registration + AI-safe guardian reaction (recommendation, never a money mutation) + every event type keeps an AI-safe plan, Blockonomics callback secret binding + ref parsing (hash-vs-reference fix), PayPal signature-header presence (unsigned webhooks rejected), intent retry semantics (CREATED-only advance, PENDING retries valid), failover never-retries SUCCEEDED/FAILED/PENDING (double-charge protection regression), `mergeHealthIntoAccounts` latest-period health → routing (dead-seam closure), provider eligibility + webhook normalization regression) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 31 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 988/91 (Session 30) → **998/92** (+10: `session31Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **998 passing / 92 files** (+10: Session 31 pure helpers — `resolveEligibilityFlags` (explicit admin gates override auto-derived real state; empty = derived fail-closed defaults, never all-true), `batchGroup` (real per-currency/provider/bank grouping with preserved ids — bug fix), retry-policy exponential backoff + max-attempts cap, funds sufficiency shortfalls, explicit-FX conversion (same-currency passthrough), `providerBankRouting` eligibility + null fallback — locking the real-12-gate / guarded-transfer / dead-seam-wiring repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 32 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 998/92 (Session 31) → **1003/93** (+5: `session32Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **1003 passing / 93 files** (+5: Session 32 pure/invariant helpers — financial-bus **consumer-registry completeness** (every matrix consumer registered → no DEAD routes; every registered consumer in the matrix → no orphan handlers; every vendor-notifier-routed event has a notification template), vendor-notifier template mapping + deterministic event_key replay-dedupe contract — locking the replay-idempotency + tenant_id repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 33 FINAL MASTER REPORT — PROGRAM CLOSE (2026-08-09)
+
+Count lineage: 998/92 (Session 31) → **1003/93** (Session 32) → **1003/93** (Session 33 — reporting session, no test delta).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **1003 passing / 93 files** (no delta — Session 33 delivers `FINAL_MASTER_REPORT.md`, the 25-section final master report + program close; every section cites its certification commit/audit doc/test delta) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) — final certification |
+
+**Program close:** Sessions 1–33 all certified 🟢. Full test lineage: 802 (S1–6) → 808 (S7) → 820 (S8) → 828 (S9) → 843 (S10) → 850 (S11) → 857 (S12) → 869 (S13) → 876 (S14) → 883 (S15) → 888 (S16) → 894 (S17) → 897 (S18) → 902 (S19) → 910 (S20) → 916 (S21) → 922 (S22) → 930 (S23) → 939 (S24) → 946 (S25) → 951 (S26) → 957 (S27) → 963 (S28) → 974 (S29) → 988 (S30) → 998 (S31) → **1003/93 (S32, S33)**.

@@ -1,8 +1,41 @@
 import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import * as seo from '../services/seoIntelligence.service.js';
 import { successResponse } from '../utils/response.js';
+import { createError } from '../middleware/errorHandler.js';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 export async function getProductSeo(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await seo.getProductSeo(Number(req.params.productId))); }
   catch (e) { next(e); }
+}
+
+// ---- Session 13 Deep Batch 2 — Security Configuration Center + sitemap ----
+
+export async function getSecurityConfig(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await seo.getSecurityConfig()); }
+  catch (e) { next(e); }
+}
+
+export async function updateSecurityConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { key, value } = z.object({ key: z.string(), value: z.unknown() }).parse(req.body);
+    successResponse(res, await seo.updateSecurityConfig(req.user.userId, key, value));
+  } catch (e) { next(e); }
+}
+
+export async function sitemap(req: Request, res: Response, next: NextFunction) {
+  try {
+    const baseUrl = (req.query.baseUrl as string | undefined) || process.env.FRONTEND_URL || 'https://wmpc.local';
+    const products = await prisma.product.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, slug: true },
+      take: 2000,
+    });
+    const urls = seo.buildSitemapUrls(baseUrl, products, ['store', 'blog', 'services', 'forum', 'search']);
+    successResponse(res, { count: urls.length, urls: urls.slice(0, 5000) });
+  } catch (e) { next(e); }
 }

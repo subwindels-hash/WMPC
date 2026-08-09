@@ -762,3 +762,639 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** repairs in `order.service.ts`, `order.controller.ts`, `coupon.service.ts`, `flashSale.service.ts`, `loyalty.service.ts`, `paymentGateway.service.ts`, `monetization.service.ts/.controller.ts/.routes.ts`, `admin.controller.ts`, `featureFlag.controller.ts`, `platformSetting.service.ts`, `notification.worker.ts`, `wallet.service.ts`, `search.service.ts/.controller.ts`, `storefront.service.ts`, `product.service.ts`, new `adminAudit.service.ts`; frontend `ProductCard.tsx`, `products/[id]/page.tsx`, `search/page.tsx`, `vendor/promotions/page.tsx`, new `BoostProductPanel.tsx`, `next.config.mjs`; tests `backend/tests/session6.test.ts`; records `SESSION_6_AUDIT.md` + tracker + CLAUDE addenda + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** multi-order coupons (`per_user_limit > 1`) need a (coupon,user,order) unique redesign owned by the Session-15 Promotion Engine; true concurrent presence forfeits session-scoped dedup when socket tracking lands; abandoning unpaid PENDING gateway orders could release flash claims earlier via an expiry sweep (order-lifecycle owned by Session 8/Step 91, which also owns stock decrement-on-pay); Redis read-through caching can replace in-memory TTL patterns when Redis becomes required infra; settlement-batch payout notification follows §10's chain in Session 10's settlement deepening.
+
+## Session 7 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Governance, Content & Scaling (Steps 71–89) — granular permissions viewer, data export & reporting (GDPR + financial CSV), vendor SLA, disputes, content moderation, growth notification campaigns, retention cohorts, API usage monitoring, legal & compliance, blog & content, plus the Steps 81–89 architecture artifacts. The tracker's Session-7 rows were treated as claims and re-verified; every claimed surface exists (disputes, moderation, legal/GDPR, blog, `VendorSla`, ARCHITECTURE.md), and the follow-up batch (Steps 71/76/77/78) was found already built — code, tests and frontend — but never recorded in the tracker rows. One dead-code seam (`blog.service.updatePost` with no caller) was repaired in-place. No Deep Batch 2 was required.
+
+- **Architectural decisions**
+  1. **Derive, never store, for governance reads.** GDPR export assembles user + orders + reviews + wallet + wishlist + notifications + search history into one JSON object (no export store); `scoreSla` derives GREEN/AMBER/RED from existing orders vs `VendorSla` targets (no parallel metrics store); `buildRetentionCohorts` derives cohort retention from existing orders; the permission matrix reads `Role`/`Permission` (SUPER_ADMIN surfaced as `*:manage` wildcard matching the middleware bypass); moderation aggregates the moderation fields already on `Review` + `ChatMessage`.
+  2. **Pure decision tables drive the workflows.** `canTransitionDispute` (OPEN→UNDER_REVIEW→RESOLVED/ESCALATED→CLOSED, terminal CLOSED), `pendingAcceptance(active, accepted)`, `scoreSla` — all pure, unit-tested, DB-free; the route layer only enforces ownership/roles (disputes resolve = admin-gated; legal admin = admin-gated).
+  3. **Precursors name their production owner.** Campaigns reuse `notify()`/BullMQ (capped 2000/send, 409 in-flight) → Session-15 Promotion Engine; retention → S15 BI dashboard; API usage is an in-memory rolling-window middleware (`apiUsageMonitor` at the app root, zero DB writes on the hot path) → Step 149 Prometheus; GDPR request workflow → Steps 147/172 automation.
+  4. **Whitelist at the service boundary.** The blog edit repair introduced `mapPostUpdate` (pure): camelCase→snake_case field mapping, unknown keys dropped before reaching `prisma.update`, `undefined` skipped, empty patch → 400 `INVALID_INPUT`; the route (`PUT /blog/posts/:slug`, ADMIN/SUPER_ADMIN) plus controller zod refine (≥1 editable field) and service-side author-or-admin enforcement. This extends the single `BlogPost` store — no parallel CMS.
+  5. **Steps 81–89 stay architecture-first.** `ARCHITECTURE.md` documents the real DB schema (additive), the microservices split as an extraction path from the working modular monolith (Auth/User/Product/Order-Escrow/Wallet/Subscription/Notification/Location domains), scaling (replicas, PgBouncer, monthly partition of audit/ledger/analytics), security & compliance (2FA, encryption, audit logs, GDPR), production deployment (containers, additive-migration CI/CD, blue-green), the investor-ready C4 L2 diagram, and the final platform audit checklist.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** pure decision tables + pure mappers; derive-don't-store governance reads; whitelist-at-service-boundary; precursor-with-owner declarations; extend-don't-duplicate against Sessions 1–6 engines (notification queue, orders, wallet/ledger, Role/Permission, Review/ChatMessage moderation fields, single blog store).
+
+- **Security decisions:** blog edits role-gated (ADMIN/SUPER_ADMIN) + author-or-admin in service; dispute resolution admin-gated; legal document publishing deactivates prior active version in one transaction (one active per type); GDPR export owner-scoped (`req.user.userId`); moderation actions admin-only with zod-validated status transitions; `mapPostUpdate` guarantees unknown keys cannot be forwarded to the DB; no new anonymous surfaces.
+
+- **Database decisions:** none this session (audit-only + one dead-seam repair). Baseline unchanged and drift-green: 641 tables · 65 enums · 5,334 columns · 325 unique indexes · 628 indexes · 266 FKs.
+
+- **API standards:** additive — `PUT /blog/posts/:slug` (new route on the existing `/blog` prefix); existing surfaces re-verified unchanged (`/legal/*`, `/blog/*`, `/disputes/*`, `/vendor-sla/*`, `/admin/moderation*`, `/admin/reports/financial-summary.csv`, `/admin/{permissions,reports/retention,api-usage}`, `/campaigns/*`).
+
+- **Folder organization:** repair in `blog.service.ts` (`mapPostUpdate` + reworked `updatePost`), `blog.controller.ts` (`updatePost` handler + zod), `blog.routes.ts` (PUT route); new `backend/tests/session7.test.ts` (6 pure tests); records `SESSION_7_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** blog admin edit UI (API complete; list+edit form is follow-up polish — no claim was made); GDPR ERASE automation + `result_url` artifacts (Steps 147/172); campaign scheduling/batching (Session-15 Promotion Engine); Prometheus API-usage metrics (Step 149); moderation pagination beyond the first 100 rows; buyer-protection messaging rides the escrow/dispute/refund story (no separate banner component claimed); multi-vendor coupon pooling stays Session-15-owned per the Session-6 known-limitations ledger.
+
+## Session 8 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Nigerian Services & Extended Features (Steps 90–100) — refunds, auto-delete out-of-stock, Show Love, page builder, bundles, abandoned cart recovery, Nigerian Service Module (provider abstraction + super-admin panel). Every tracker claim was re-verified against the repo (models, services, routes, RBAC, frontend, tests) and found real. Deep Batch 2 was required: four money-safety seams violated the guarded-updateMany doctrine, and the S4/S6-carried "stock guarded-not-decremented (Step 91/S8-owned)" limitation was due.
+
+- **Architectural decisions**
+  1. **Money primitives are now factored in the wallet engine.** `debitWalletInTx` (guarded conditional updateMany, 409 BALANCE_RACE) and `creditWalletInTx` (atomic increment) live in `wallet.service.ts` with the ledger-row contract; Show Love gifting, refund vendor-wallet routing and Nigerian refunds all reuse them — no hand-rolled wallet math anywhere.
+  2. **Final payments don't escrow.** `payServiceWithWallet` (deterministic `NGSVC-{orderId}`, P2002 replay) debits without a `pending_balance` hold; service purchases settle at payment and refund through the REFUND credit path. `payFromWallet`'s escrow hold is for goods orders only.
+  3. **Refunds claim, route, then move money.** `approveRefund` claims PENDING→PROCESSING via updateMany (409 `REFUND_STATE_CHANGED`), routes by `resolveRefundSource`: escrow → existing guarded `refundEscrow` (+idempotent recovery when already REFUNDED), vendor_wallet → guarded vendor debit + atomic customer credit + REFUND ledger legs + conditional order claim + restock in ONE tx, gateway → **fails closed** 400 `GATEWAY_REFUND_REQUIRED` with the claim reverted. A COMPLETED refund always has a matching credit.
+  4. **Service refunds claim the order, not the balance.** Nigerian `refundWallet` claims INITIATED/PROCESSING→REFUNDED via updateMany in the same transaction as the atomic credit + `NGREFUND-{orderId}` ledger row — concurrent status polls cannot double-credit; REFUNDED is terminal and never overwritten to FAILED.
+  5. **Stock decrements with the payment, restocks with the reversal.** `decrementOrderStock` runs inside the wallet payment transaction (guarded updateMany → 409 `INSUFFICIENT_STOCK` rolls the payment back) and inside the gateway settle's exactly-once PENDING→PAID block (best-effort + audit row on guard failure — external payments can't roll back); `restockOrder` runs inside the CANCELLED claim transaction gated by pure `restockEligible` (never-paid cancels don't inflate) and on refund. Extends the Session 14 `productInventory` engine (same transaction rows store).
+  6. **Reminder claims are conditional.** Cart-recovery sweep claims each 1h/24h/72h slot with `updateMany({ where: { [field]: null } })` before notifying — concurrent sweeps cannot double-send.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded conditional claims (updateMany + 409 retry contract) at every money seam; deterministic references as idempotency keys (`NGSVC-{orderId}`, `NGREFUND-{orderId}`, `RFND-{id}`, `LOVE-{from}-{key}`); exactly-once via state claims; fail-closed routing when an adapter doesn't exist; extend-don't-duplicate against the certified S2 wallet, S2 escrow, S14 inventory, and notification engines.
+
+- **Security decisions:** refund approval/rejection admin-gated and exactly-once; Show Love gifting guarded (no overdraft) + idempotency-key replay (no double gift); Nigerian service payments final (no stranded escrow) with deterministic replay; refunds always paired with ledger legs on both sides; gateway refunds fail closed (no fabricated completions); stock can never go negative.
+
+- **Database decisions:** additive-only — enum value `RefundStatus.PROCESSING` appended. Baseline regenerated + drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** additive — `POST /show-love/gift` accepts optional `idempotencyKey`; new coded errors `REFUND_STATE_CHANGED`, `GATEWAY_REFUND_REQUIRED`, `INSUFFICIENT_STOCK` (409 payment rollback), `BALANCE_RACE` reused; refund/gift/service endpoints keep their existing verbs/roles.
+
+- **Folder organization:** `wallet.service.ts` (new primitives), `showLove.service.ts`, `refund.service.ts`, `nigerianService.service.ts`, `cartRecovery.service.ts`, `order.service.ts`, `paymentGateway.service.ts`, `productInventory.service.ts`, `showLove.controller.ts` (idempotencyKey); tests `backend/tests/session8.test.ts` (12 pure tests); records `SESSION_8_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** Step 96 marketing/pixel/email integrations docketed to the S17 Integration Gateway / S21 Integration Marketplace surface; real Nigerian provider adapters (VTPASS/Twilio/Vonage/Airalo/Truphone) wire credentials through the existing registry contract; gateway-source refunds need a gateway refund adapter (S30 multi-provider surface); unpaid PENDING-order expiry sweep (flash-claim release) remains a future order-lifecycle enhancement; bundle checkout participation is Step 129-owned; page templates table is Step 142-owned.
+
+## Session 9 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Creator Economy (Steps 101–110) — digital creator products, onboarding wizard, course progress, platform-wide affiliate (existing), creator analytics + leaderboard, digital notifications, auto-grant, subscriptions via the S3 engine. Tracker claims re-verified: most surfaces real; Deep Batch 2 closed one missing-pipeline payment seam + two access-control TOCTOU races + two analytics-correctness defects.
+
+- **Architectural decisions**
+  1. **Digital fulfillment hooks ride both payment paths.** `grantAccessForOrder` (idempotent per (user, digital product)) now fires inside `settleSuccessfulPayment`'s PENDING→PAID claim block alongside the S5 kitchen and S6 loyalty hooks — previously it existed only on the wallet-pay branch, so gateway-paid digital orders were charged without access. Same pattern: best-effort, never blocks settlement, unique key arbitrates replays.
+  2. **License assignment is a conditional claim.** `grantAccess` claims an AVAILABLE key with `updateMany({ where: { id, status: 'AVAILABLE' } })` (retry up to 5, then mint on demand) — no two grants can ever receive the same key. Pure `licenseClaimable` documents the guard.
+  3. **Download caps are guarded increments.** `resolveDownload` claims the download slot with `updateMany({ where: { id, downloads_used: { lt: max } } })` — concurrent downloads cannot exceed `max_downloads`; a 0-count is a coded `DOWNLOAD_LIMIT`. `downloadsRemaining` is computed from the refreshed row.
+  4. **Grant races resolve to the winner.** The unique (user, digital_product) create race is P2002-tolerant: the concurrent grant returns the existing access rather than a 500.
+  5. **Derived creator metrics carry their filters.** `digitalRevenue`/`orderCount` and the leaderboard now exclude CANCELLED/REFUNDED orders (`NON_REVENUE_STATUSES`, pure `revenueEligible`); the leaderboard is additionally restricted to digital product ids — it ranks digital revenue, not marketplace GMV.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** conditional state/row claims (updateMany + coded 409/403) at every capped seam; P2002-tolerant create; derived-metric domain+status filters as named constants; pipeline hooks at every payment path (idempotent); extend-don't-duplicate against DigitalAccess/LicenseKey/orders/notify.
+
+- **Security decisions:** license keys can no longer be double-assigned (access-control leak closed); download caps enforced atomically; gateway-paid orders can no longer silently fail to grant access; leaderboard/analytics no longer present cancelled/refunded money as revenue; `grantAccess` P2002 returns the winner (no orphaned 500s).
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** no route changes; new coded error behavior on existing routes (`DOWNLOAD_LIMIT` still 403; license double-assignment impossible; analytics responses now filtered). Envelope unchanged.
+
+- **Folder organization:** `digitalProduct.service.ts` (guarded grant + guarded download + pure `licenseClaimable`/`downloadAllowed`), `paymentGateway.service.ts` (digital hook), `creatorAnalytics.service.ts` (status+domain filters + pure `revenueEligible`); tests `backend/tests/session9.test.ts` (8 pure tests); records `SESSION_9_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** Step 106 storefront digital grid + Step 108 digital-specific admin approval remain tracked follow-up (general `productApproval` exists); signed S3/R2 download URLs are a production-media-layer concern (stored URL today); BullMQ wrapper for auto-grant is a scalability nicety (inline best-effort is correct at both paths); creator-facing subscription product-type wiring is Step 129-owned; full lessons/chapters engine is Step 129-owned per the documented precursor boundary.
+
+## Session 10 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Vendor Location Control Module (Steps 113–120) — the v3.0 flagship. The display half (Feature 1), location DB, Geo-IP, filtering engine, vendor/admin frontends and region pricing were re-verified real; Deep Batch 2 implemented the flagship's **shipping half (Feature 2)**, which was a stub at checkout (`validateShippingZone` returned allowed:true unconditionally; `shippingFee = 0 // TODO: Session 10`).
+
+- **Architectural decisions**
+  1. **One visibility matrix for display AND shipping.** `locationEngine.ts` now exposes `isShippingAllowed` (mirror of `isProductVisible`: product rules → vendor default → worldwide; include/exclude; unknown → permissive) + `vendorShippingDefaultToRules`, so the two features share one pure decision table — no parallel geography system.
+  2. **Checkout enforces at the seam.** `validateShippingZone(vendorId, address, productIds)` now resolves the address (country by ISO2/name; state/city by name within parent) and denies with a coded `SHIPPING_ZONE_DENIED` when ANY order product is not shippable to the address. Backward compatible (productIds optional → vendor-default-only check; unresolvable country → `unknown_location` permissive, documented).
+  3. **Shipping fees come from zone rates.** `resolveOrderShippingFee` picks the most specific applicable `ShippingZoneRate` per product (pure `resolveShippingRate`: state+country > country > global, ties by lowest base rate) and charges the highest applicable base rate; 0 fallback preserves existing vendors' free-shipping behavior. The `ShippingZoneRate` table is no longer dead.
+  4. **Permissive unknowns stay documented.** Addresses that cannot be resolved keep the display matrix's "unknown → no filtering" rule (`unknown_location` allowed) per the S5 addendum — enforcement fires the moment the inputs resolve.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** extend-the-decision-table (shipping reuses the display matrix); enforcement at the single checkout seam; most-specific-match-wins resolution shared by region pricing and zone rates; DB-backed resolution + pure decision (testable without DB); permissive documented unknowns.
+
+- **Security decisions:** checkout can no longer create undeliverable orders (shipping restrictions enforced); ownership checks unchanged (vendor-only product location writes); no new anonymous surfaces; no IP storage (Geo-IP resolves to country IDs only).
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** no route changes; `validateShippingZone`'s seam signature extended additively (optional `productIds`); new coded behavior `SHIPPING_ZONE_DENIED` (400) now reachable; order responses now carry a real `shipping_fee` when zone rates apply. Envelope unchanged.
+
+- **Folder organization:** `locationEngine.ts` (shipping matrix + zone-rate resolution), `shipment.service.ts` (wired seam + fee resolver + address resolution), `order.service.ts` (passes product ids, computes fee); tests `backend/tests/session10.test.ts` (15 pure tests) + `shippingZone.test.ts` rewritten to the real contract; records `SESSION_10_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** spec API extras (bulk apply-locations, admin states/cities CRUD, vendor location-override) docketed as management-convenience follow-ups; recommendations widgets should adopt `filterByLocation` (storefront feed + search already do); full GeoNames import (249 countries / ~4k states / ~150k cities) with the admin CRUD to manage it; Redis/CDN cache layers + ES nested-mapping pushdown remain documented production targets; MaxMind GeoIP2 DB adapter is a config-time swap; region-price integration at checkout line pricing docketed with Step 129 pricing.
+
+## Session 11 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Full Platform Integration (Steps 111–112) — the "DO NOT SKIP" session: connect all modules, verify frontend↔backend, cross-module workflows, bug fixing (Mega Prompt consolidation + Ultimate Platform Completion). The tracker said ⬜ Not Started; a scripted contract audit + cross-module review showed the platform largely integrated incrementally, with four gaps closed by Deep Batch 2.
+
+- **Architectural decisions**
+  1. **Sweeps run on a scheduler, not only on demand.** `sweeps.job.ts` (cart recovery every 30m, auto-delete hourly, `.unref()` loops) invokes the SAME `sweepAbandonedCarts`/`sweepOutOfStock` services the admin endpoints use — no duplicated logic, matching the escrow-release/fraud-scan loop pattern. Wired into `startWorkers()`.
+  2. **Region pricing rides the additive-field pattern.** `enrichWithRegionPricing` (location.service, one batched query over `resolveRegionPrice`) attaches `region_price` to storefront feed + search + product detail when the customer location is known; base `price` untouched — the S6 `display_price` precedent. Product detail accepts `?countryId/stateId/cityId` from the client's stored LocationSelector location.
+  3. **Page-builder output has a public renderer.** `/pages/[slug]` (FE) consumes the existing public `GET /pages/:slug` and renders the 8 block types (HERO/TEXT/CTA/IMAGE/VIDEO/FAQ/TESTIMONIAL/PRODUCT_GRID) — no new backend surface; the Step 142 CMS owns the full Experience Builder later.
+  4. **Fees are displayed as components.** The orders table gained a Shipping column rendering the real `shipping_fee` (S10), so totals are explainable.
+  5. **Contract audits are scripted.** The FE↔BE call diff (161 calls vs 796 resolved route paths, all matched) is reproducible in minutes.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** scheduler-owns-cadence (setInterval loops over existing services); additive response fields for derived pricing; builder→public-renderer pairing; scripted contract verification; extend-don't-duplicate everywhere (same sweep services, same region-price engine, same page API, same order field).
+
+- **Security decisions:** no new surfaces — the page renderer is public-read only (same as the API it consumes); region pricing never trusts client prices (server resolves; client only supplies its stored location IDs); schedulers run the same role-agnostic sweeps the admin endpoints run (no privilege change).
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** additive — `region_price` on product payloads; product detail accepts optional `countryId/stateId/cityId` query params; no route/verb changes. Envelope unchanged.
+
+- **Folder organization:** `jobs/sweeps.job.ts` (new scheduler), `queue.ts` (wire-in), `location.service.ts` (`enrichWithRegionPricing`), `storefront.service.ts`/`search.service.ts`/`product.service.ts`/`product.controller.ts` (region_price), `autoDelete.service.ts` (pure `sweepCutoff`), FE `app/pages/[slug]/page.tsx` (renderer), `components/orders/OrderList.tsx` (shipping column); tests `backend/tests/session11.test.ts` (7 pure tests); records `SESSION_11_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** dedicated custom-domain config UI + DNS verification + `vendor_domains` table remain docketed (the `custom_domain` store-setting is editable today; full domain routing is a production-deployment concern); the page renderer is minimal (Step 142 CMS owns the full Experience Builder + rich product-grid blocks); recommendations widgets still don't apply `filterByLocation` (storefront + search do — S10 carry); in-process `setInterval` schedulers may move to durable cron/BullMQ repeatables at production scale (S32's financial-event bus owns the durable pattern); region-price checkout line integration stays docketed with Step 129 pricing.
+
+## Session 12 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Production Readiness (Step 125 — Vendor Location Control completion + Final Platform Completion Checklist). Verified the tracker "✅ Complete" row + PRODUCTION_READINESS.md (dated 2026-08-03) against the repo. Production infra was real (health/observability/DR/backups/staging/zero-downtime/release gate); Deep Batch 2 extended the launch gate with Step-125 location rows and corrected stale doc statuses.
+
+- **Architectural decisions**
+  1. **The launch gate verifies the session's headline.** `/admin/launch-readiness` gains a `locationModule` check (countries ≥1 + the 4 location migration flags present) consumed via pure `locationModuleReady(countries, flags)` in `location.service.ts`; `allOk` includes it. A fresh seeded environment passes (7 countries, 4 flags).
+  2. **Readiness docs are updated in the same commit as the code that changes them.** PRODUCTION_READINESS.md statuses corrected: shipping-rate calculation (S10 DB2: `resolveOrderShippingFee`) and search geo-filtering (S6 DB2 + S10) are ✅; recommendations + delivery-estimate + state/city CRUD remain honest 🟡 carried follow-ups.
+  3. **Production wiring stays config-time, explicitly.** MaxMind GeoIP2 DB, ES geo-filter pushdown, Redis visibility cache, full GeoNames import, per-IP rate limits remain documented production-infra items with abstraction layers in place — the doc names the boundary, the gate never fabricates them.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** pure readiness predicates (decision table → controller consumption → unit tests); one launch gate extended per owning session; honest config-vs-code attestation boundary; extend-don't-duplicate (no second readiness system, no new tables).
+
+- **Security decisions:** the launch gate now also attests location-module health; no new surfaces; rate limiting/parameterized queries/XSS-safe outputs re-verified in the §12 security row; admin-only readiness endpoint unchanged.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** no route changes — the launch-readiness response gains a `checks.locationModule` entry; envelope unchanged.
+
+- **Folder organization:** `location.service.ts` (pure `locationModuleReady`), `admin.controller.ts` (location gate in `getLaunchReadiness`), `PRODUCTION_READINESS.md` (de-staled statuses); tests `backend/tests/session12.test.ts` (7 pure tests); records `SESSION_12_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** production-infra wiring items stay carried (MaxMind, ES, Redis cache, GeoNames import, per-IP rate limits, state/city CRUD + vendor override + CSV export, delivery-estimate display, recommendations geo-filter); the 12-criteria release gate remains the operationalized Final Platform Completion checklist.
+
+## Session 13 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise AI, Security & Communication Platform (Steps 126–128, v3.1 — must be fully backward-compatible). Re-verified the tracker "✅ Complete" + the original S13 ADL entry against the repo: the protection/reporting core was real, but the spec's Step 126/127 surface was partially built — 11 of ~20 spec tables absent, SecurityDomain 14/28, no dynamic agents, no threat feeds, no attack predictions, no automated responses, no Security Configuration Center. Deep Batch 2 completed the spec surface additively.
+
+- **Architectural decisions**
+  1. **Dynamic AI-SOC agents are a data-model lifecycle.** `SecurityAgent` (SPAWNED→ACTIVE→RETIRED via pure `canTransitionAgent`, guarded heartbeat/retire claims) tracks the spec's "spawned/active domain/last action/retired" — dynamic orchestration is a table + state machine, not a comment.
+  2. **Predictive intelligence is a pure scorer.** `predictAttackScore(signals)` → {attackProbability, riskScore, confidence, severity} (clamped 0–100, evidence-count confidence capped 95, severity bands) persisted to `AttackPrediction` (probability/risk/confidence/severity/impact/response/timeline) — the Step 127 "predictive outputs" are one decision table.
+  3. **Automated responses call certified services only.** `executeAutomatedResponse` routes FREEZE_WALLET→`wallet.service.freezeWallet`, FREEZE_ESCROW→`escrow.service.freezeEscrow`, SUSPEND_USER→the user lifecycle — never direct writes — and records a SecurityEvent + unified `audit_logs` per action. Conservative: no autonomous firing loop (AI-safety doctrine).
+  4. **Evidence freeze links its fraud alert.** Reports create the `FraudAlert` first and store `fraud_alert_id` on the report + a richer snapshot (participant ids, first/last message windows) — the spec's "feed the same fraud-score mechanism" is a FK.
+  5. **Security Configuration Center = audited PlatformSettings.** 10 controls (`SECURITY_CONFIG_KEYS`) with a pure `validateSecurityConfig` gate; every write → `audit_logs`; no parallel config store; geo-blocking reuses the location hierarchy.
+  6. **Call/media layer is the data layer first.** `VoiceCall`/`VideoCall`/`CallRecording`/`ChatAttachment`/`ChatAuditLog` with a pure `canTransitionCall` state machine + guarded `endCall`; real WebRTC transport remains production wiring on the existing socket layer.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** pure lifecycle state machines (`canTransitionAgent`/`canTransitionCall`); pure scoring (`predictAttackScore`); guarded claims (409 on lost races); call-certified-services (wallet/escrow freeze); audited config (PlatformSetting + audit_logs); additive + decoupled tables (v3.1 no-break guarantee); extend-don't-duplicate (chat, fraud, location, settings, audit).
+
+- **Security decisions:** automated money-freezing actions go through the exact guarded services certified in S2/S5/S8 (never direct table writes); every AI-SOC action + config change is audit-logged; responses are admin-triggered (no autonomous fire loop); no new anonymous surfaces; device/behavior profiles are admin-maintained; the security config gate rejects unknown keys/values.
+
+- **Database decisions:** additive-only — SecurityDomain 14→28 values; 11 new tables (`ChatAttachment`, `VoiceCall`, `VideoCall`, `CallRecording`, `ChatAuditLog`, `SecurityAgent`, `ThreatFeed`, `AttackPrediction`, `BehaviorProfile`, `DeviceProfile`, `SecurityReport`); 3 new enums (`CallStatus`, `AgentStatus`, `ThreatFeedStatus`); `ModeratorActionType` +7 values. Baseline regenerated: **652 tables · 68 enums · 5,423 columns · 328 uniques · 644 indexes · 266 FKs**; drift-guard green.
+
+- **API standards:** additive — `/security-comm/calls/*`, `/security-comm/attachments`, `/ai-soc/agents|feeds|predictions|responses|behavior-profiles|device-profiles|reports`, `/seo-intelligence/security-config|sitemap`; all admin-gated (SUPER_ADMIN for config writes); existing routes unchanged. Envelope unchanged.
+
+- **Folder organization:** `securityComm.service.ts` (evidence freeze + chat audit + call/attachment lifecycle), `aiSOC.service.ts` (agents/feeds/predictions/responses/profiles/reports + dashboard extension), `seoIntelligence.service.ts` (security config + sitemap); controllers + routes extended; FE `dashboard/admin/{ai-soc,seo-intelligence}` + sidebar; tests `backend/tests/session13Deep.test.ts` (12 pure tests); records `SESSION_13_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** real WebRTC transport (media servers, signaling) is production wiring on the existing socket layer; threat-feed ingestion jobs (MITRE/CVE/CISA polling) are production wiring (registry contract live); model-backed AI SEO generation docketed (deterministic `generateSeoMetadata` serves today); the remaining Step 128 controls beyond the 10 exposed keys docketed; customer "Report Conversation" UI entry in the chat window docketed (API + freeze pipeline complete); autonomous AI response firing remains gated behind human/AI-orchestration review per the AI-safety doctrine.
+
+## Session 14 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Unified Commerce Product Engine (Step 129, Part IX + v4.9). All 55 claimed models, the 12-type polymorphic engine, the 6 new type extensions, routes and frontends were re-verified real; Deep Batch 2 closed two 🔴 defects the tracker's own claim text contradicted: installment payments were simulated (fabricated wallet_refs, zero money movement) and paid course content leaked (public chapters endpoint + free enrollment).
+
+- **Architectural decisions**
+  1. **Installments are real money, one transaction.** `payInstallment` = guarded schedule claim (is_paid false → true via updateMany, 409 `INSTALLMENT_STATE_CHANGED`) + guarded customer debit + vendor credit + immutable ledger legs (PURCHASE/SALE, contra installment_payable/receivable) with deterministic `INST-{plan}-{schedule}` reference (P2002 replay, never a double charge). `earlyPayoff` = guarded plan claim (ACTIVE→PROCESSING) + single batched debit/credit + per-schedule claims + COMPLETED. Insufficient funds/races roll back — the schedule stays unpaid, nothing is fabricated.
+  2. **Course content is entitlement-gated.** `hasCourseAccess` (digital_access grant OR paid order, not CANCELLED/REFUNDED) gates `enrollCourse` (403 `COURSE_NOT_PURCHASED`) and `listChapters({ includeContent })`; non-buyers receive a title/position/duration preview only. Pure `courseContentAllowed(hasAccess)` keeps the decision testable.
+  3. **Money references are deterministic per unique payment.** `installmentReference(plan, schedule)` / `payoffReference(plan)` follow the program's `NGSVC-`/`NGREFUND-`/`RFND-`/`LOVE-` pattern — the fabricated `INST-…-{Date.now()}` refs are gone.
+
+- **Libraries selected:** none added (reuses S8 `debitWalletInTx`/`creditWalletInTx`).
+
+- **Design patterns:** guarded conditional claims at every money/entitlement seam; deterministic idempotency references; wallet primitives reuse (one ledger, one guard set); entitlement-gated content (preview vs full); extend-don't-duplicate (no parallel catalog, no parallel entitlement store).
+
+- **Security decisions:** paid course content no longer leaks (video/audio/body/quiz gated); enrollment requires purchase (locked lessons can no longer be unlocked by a free upsert); installment payments can no longer be fabricated (money moves or the claim rolls back); ownership checks on all extension CRUD re-verified.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,423 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** additive behavior — `GET /courses/:id/chapters` now returns preview-only for non-buyers and full content for buyers (no shape change for buyers); new coded errors `INSTALLMENT_STATE_CHANGED` (409), `PLAN_STATE_CHANGED` (409), `COURSE_NOT_PURCHASED` (403); envelope unchanged.
+
+- **Folder organization:** `installment.service.ts` (real money paths + pure references), `courseLesson.service.ts` (`hasCourseAccess` + preview gating), `course.controller.ts` (access-aware listChapters); tests `backend/tests/session14.test.ts` (7 pure tests); records `SESSION_14_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** installment "buy now pay later" checkout integration (plan creation from checkout) docketed; early-payoff/late-payment reminder jobs docketed (Notification Center); signed course media URLs = production media layer (same as S9); AI 360 capture/3D reconstruction model-backed pipeline = production wiring (guided-upload + asset references live); bulk CSV/Excel management beyond S6 CSV upload docketed.
+
+## Session 15 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Commerce Intelligence & Ecosystem (Steps 130–143, Part X). All 14 modules (models + pure helpers + UIs) re-verified real. Deep Batch 2 closed two integration gaps: the Step 130 promotion engine never reached checkout, and Step 138 v4.7 scheduled BI reports were dead rows.
+
+- **Architectural decisions**
+  1. **One pricing authority, two discount tiers.** `resolveOrderPromotionDiscount` (order.service) computes the promotion discount server-side against the server subtotal — first applicable in-window/unexhausted promotion via pure `promotionApplies`, capped at subtotal, soft (never fails the order); coupons remain the hard-fail surface. Additive `orders.promotion_discount` column makes the ledger auditable.
+  2. **Scheduled reports are dispatched, not just stored.** `dispatchDueReports` (biReporting) claims each due report exactly-once via `updateMany({ where: { id, next_run_at } })`, generates the executive summary, delivers via the notification queue per recipient, and advances `next_run_at`; a 15-minute scheduler in `sweeps.job.ts` drives it.
+  3. **Verify runtime effect, not just surface.** Each of the 14 modules was checked for its actual effect on the order/payment/report paths — the two defects were integration gaps the surface audit would have missed.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** exactly-once schedule claims (updateMany on next_run_at); server-authoritative discount computation with additive persistence; extend-don't-duplicate (promotions reuse Promotion tables, coupons unchanged; reports reuse executiveSummary + notify + ScheduledReport rows); pure applicability/scoring decisions.
+
+- **Security decisions:** promotions never trust client discounts (server resolves against subtotal); promotion outages never block checkout (soft skip); scheduled-report dispatch is idempotent (no duplicate delivery); no new anonymous surfaces.
+
+- **Database decisions:** additive-only — `orders.promotion_discount Decimal @default("0.00")`. Baseline regenerated + drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** no route changes; order responses carry the additive `promotion_discount` field; envelope unchanged.
+
+- **Folder organization:** `promotion.service.ts` (pure `promotionApplies`), `order.service.ts` (`resolveOrderPromotionDiscount` + persistence), `biReporting.service.ts` (`dispatchDueReports`), `jobs/sweeps.job.ts` (15m report scheduler); tests `backend/tests/session15Deep.test.ts` (7 pure tests); records `SESSION_15_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** promotion stacking/personalized selection docketed; `PromotionUsage` recording at checkout docketed (used_count remains admin-driven); full rendered report attachments docketed; B2B PO wallet/gateway payment docketed; workflow example auto-wiring to the event bus docketed; AI copilot tool execution rides the Agent OS.
+
+## Session 16 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Services (Steps 144–153, Part XI). The 10 modules (75 models, pure helpers, UIs) re-verified real. Deep Batch 2 closed two dead seams in the session's own headline surfaces: IAM temporary privilege elevation (table with zero usage) and the v4.7 unified communication timeline (reader + writer with no producers).
+
+- **Architectural decisions**
+  1. **IAM elevation is a guarded, audited lifecycle.** `requestElevation`/`decideElevation` (guarded PENDING→APPROVED/REJECTED via updateMany, 409 `ELEVATION_STATE_CHANGED`)/`listElevations`/`expireOverdueElevations`; pure `canTransitionElevation` + `elevationEffective` (APPROVED + within expiry); every request/decision writes the unified `audit_logs`; an hourly scheduler auto-expires overdue elevations.
+  2. **The unified communication timeline gets a producer.** `notify()` now appends entity-scoped notifications (`data.entityType`+`data.entityId`) to their owning entity's `CommunicationTimeline` via the existing `appendTimeline` — best-effort, never blocks delivery. The v4.7 "one unified timeline per entity" is no longer always-empty.
+  3. **Table-exists ≠ feature-live.** The verification for every S16 surface was models present + helpers tested + UI wired + **callers exist** — the two defects were caller-grep failures.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded state claims + audit for security controls; producer-wired read-models; extend-don't-duplicate (existing TemporaryElevation/CommunicationTimeline/audit_logs tables, no new stores); scheduler-driven expiry (setInterval loop over a guarded updateMany).
+
+- **Security decisions:** elevation requests/decisions are admin-gated and audit-logged; elevation effectiveness is time-boxed (auto-expiry); no new anonymous surfaces; SSO secrets stored hashed.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** additive — `/enterprise/elevations` (POST/GET admin, PUT :id/decide SUPER_ADMIN); new coded errors `ELEVATION_STATE_CHANGED` (409), `INVALID_ELEVATION_TRANSITION` (400); envelope unchanged.
+
+- **Folder organization:** `enterpriseIAM.service.ts` (elevation lifecycle), `enterprisePlatform.controller.ts`/`.routes.ts` (elevation routes), `notification.service.ts` (timeline producer), `jobs/sweeps.job.ts` (hourly expiry); tests `backend/tests/session16Deep.test.ts` (5 pure tests); records `SESSION_16_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** SAML/OIDC handshake flows (config present; auth-code/assertion exchange docketed); ABAC/PBAC middleware enforcement integration with `requireRoles`/`requirePermission` docketed; ERP outbound HTTP execution docketed; MLOps inference rides the AI Agent OS; document OCR pipeline = production wiring; observability exporter = production wiring; a follow-up pass to pass `entityType`/`entityId` on high-value notification callsites docketed.
+
+## Session 17 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Ecosystem & Extensibility (Steps 154–160, Part XII). Seven modules + v4.8 GlobalBrandingFooter re-verified real. Deep Batch 2 removed a genuine duplicate engine: the `/ecosystem` mount re-implemented the App Store, Tenant and Business Rule modules against the same tables with divergent behavior (untracked installs, no plan validation, divergent existence checks).
+
+- **Architectural decisions**
+  1. **One canonical owner per shared table.** `appStore.service` / `saasTenant.service` / `businessRule.service` are the owners of `app_store_apps` / `tenants` / `business_rules`. `/ecosystem` (a backward-compatible alias) now delegates to them — no divergent logic survives.
+  2. **Installs are records, not counters.** The canonical `installApp` creates an `AppInstallation` (who/when/tenant/config); the ecosystem alias now routes there and passes the authenticated user.
+  3. **Complementary tables stay distinct.** `Theme` (parent + activation) and `ThemePackage` (versioned packages) are a hierarchy — verified not a duplicate; `evaluateCondition` remains the ecosystem's pure operator-set helper (test contract).
+  4. **Aliases preserve their surface.** `/ecosystem` keeps its routes/verbs/envelope; only the implementation becomes canonical.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** canonical-owner delegation; alias-with-contract; complementary-vs-duplicate verification (same-table + divergent-logic check); extend-don't-duplicate applied in reverse (removal of a duplicate).
+
+- **Security decisions:** installs now attribute to the acting user (AppInstallation row); tenant plan changes validated against the plan enum; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** `/ecosystem` routes unchanged (delegation is invisible to consumers); `/ecosystem/apps/:id/install` now requires authentication (it did already — the controller previously ignored the user; now it passes `req.user.userId`); envelope unchanged.
+
+- **Folder organization:** `ecosystem.service.ts` (delegation rewrite), `ecosystem.controller.ts` (install passes user), `saasTenant.service.ts` (canonical `updateTenantPlan`); tests `backend/tests/session17Deep.test.ts` (6 pure tests); records `SESSION_17_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** app-store paid-app purchase flow + revenue-sharing billing docketed (rides Step 157); knowledge-graph auto-population from order events docketed; digital-twin real-time telemetry ingestion = production wiring; marketplace-federation isolation enforcement docketed; business-rule runtime wiring into order/payment paths docketed (same pattern as S15 promotions); downloadable SDK/CLI packages docketed.
+
+## Session 18 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Operations, Governance & Global Commerce (Steps 161–170, Part XIII). The 10 modules (99 models, pure helpers, UIs) re-verified real. Deep Batch 2 removed a second duplicate engine: `/operations` re-implemented Tax, Compliance and Procurement against the canonical tables with divergent logic (skipped jurisdiction validation, different risk defaults, divergent supplier creation).
+
+- **Architectural decisions**
+  1. **Delegation over re-implementation.** `/operations` now delegates Tax writes to `taxIntelligence.createTaxRule`, Compliance writes to `financialCrime.createComplianceCheck`/`updateComplianceCheck`, Procurement writes to `procurement.registerSupplier`/`createTender`. Read-only list helpers (compliance checks, suppliers, tenders) stay local over the same tables — one writer per table, many readers.
+  2. **`CertificationProgram`/`Certificate` are the `/operations` canonical surface** (single owner — no other service touches them); `hasPassed` pure helper retained for its test contract.
+  3. **Pure tax math is cross-verified.** `calculateTax` (operations) must agree with the canonical `isInclusivePricing`/`calculateTaxAmount` — enforced by test, not by convention.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** canonical-owner delegation (repeat of S17); read-only local lists over shared tables; single-writer-per-table; pure-helper cross-verification; extend-don't-duplicate applied in reverse.
+
+- **Security decisions:** compliance-check writes now flow through the canonical validation; no new anonymous surfaces; webhook HMAC stays in developerPlatform.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** `/operations` routes unchanged (delegation invisible); envelope unchanged.
+
+- **Folder organization:** `operations.service.ts` (delegation rewrite + read-only lists + CertificationProgram/Certificate surface + `hasPassed`); tests `backend/tests/session18Deep.test.ts` (3 pure tests); records `SESSION_18_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** real AML sanctions-list feeds + provider APIs (matching against stored lists today); tax auto-invoice at checkout docketed; PO wallet payment docketed; data-platform ETL execution + integration-gateway enforcement layer docketed (registry entries today).
+
+## Session 19 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Intelligence, Governance & Experience (Steps 171–180, Part XIV). The 10 modules (38 models, pure helpers, UIs) re-verified real. Deep Batch 2 removed a third duplicate engine — `/intelligence` re-implemented Secrets with an INCOMPATIBLE AES-256-GCM wire format over the same `secret_entry` table, plus a duplicated `hasConflict` helper.
+
+- **Architectural decisions**
+  1. **One crypto implementation per secret store.** `/intelligence` now delegates `encryptSecret`/`decryptSecret`/`storeSecret`/`listSecrets` to the canonical `secretsKeyManagement.service` (hex `iv:ct:tag`, 16-byte IV). Cross-decryption is proven by test — a secret written through either surface is readable through the other.
+  2. **Pure helpers delegate too.** `/intelligence.hasConflict` delegates to `schedulingCalendar.hasConflict` — one definition, no drift.
+  3. **Single-owner tables stay put.** CalendarEvent writes, DynamicForm/FormSubmission, and ArchitectureDecision (ADRs) have exactly one writer (`/intelligence`) — canonical, not duplicated.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** canonical-owner delegation (third instance after S17 `/ecosystem`, S18 `/operations`); cross-surface crypto compatibility tests; single-writer-per-table; extend-don't-duplicate applied in reverse.
+
+- **Security decisions:** secrets can no longer be stored in an undecryptable format; wrong keys still fail closed on both surfaces; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** `/intelligence` routes unchanged (delegation invisible); envelope unchanged.
+
+- **Folder organization:** `intelligence.service.ts` (delegation for secrets + hasConflict; CalendarEvent/Forms/ADR retained); tests `backend/tests/session19Deep.test.ts` (4 pure tests: cross-surface decryption both directions, wire-format shape, wrong-key fail-closed); records `SESSION_19_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** KMS/HSM integration for the secret master key (env fallback today); GDPR export/erase execution docketed (Step 147 mechanics); verification-provider API calls + search auto-indexing + experiment auto-rollback execution docketed; NL command center (Step 190) docketed under Session 20.
+
+## Session 20 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Commerce Operating System & Enterprise Intelligence (Steps 181–190, Part XV). The 10 modules (46 models, pure helpers, UIs) re-verified real. Deep Batch 2 wired the one dead seam: v4.8 Visual Product Discovery (pure helpers with zero callers).
+
+- **Architectural decisions**
+  1. **Visual Product Discovery is a wired API, not a helper.** `POST /ai-agents/visual-discovery` (embedding → ranked lookalike/cheaper/premium/different-color via the existing `visualProductDiscovery` engine, candidate embeddings loaded from the Step 171 `SearchIndex`) and `POST /customer-care/visual-discovery` (conversational NL-filtered variant via `parseNaturalFilters` + `visualDiscoveryConversational`). No new data layer — the image→embedding inference rides the existing vector-search/media pipeline (production wiring).
+  2. **Single-owner tables are canonical.** `/commerce-os` is the only writer of `Contract`/`DigitalIdentity`/`CommandCenterDashboard`/`OperationalAlert` — verified canonical, not duplicate (the S17–S19 duplicate test is same-table + second divergent writer).
+  3. **`ai_agents` multi-writer is partition-safe.** customer-care workforce / revenue guardian / generic registration each own disjoint `agent_type` rows — no divergent shared-row logic.
+  4. **Command center is a dispatch record.** `executeCommand` records parsed intent + routed endpoint; executing the target module call is docketed (the route map is live).
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** dead-seam wiring (pure helper → route/controller); embedding-supplied API seams; single-owner canonical tables; partition-safe multi-writer; extend-don't-duplicate (no second image pipeline, no second discovery engine).
+
+- **Security decisions:** visual-discovery routes are authenticated; candidates filtered to ACTIVE products; the workforce agents remain always-labeled-AI with fixed identities (v4.8 invariant verified); no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** additive — `POST /ai-agents/visual-discovery`, `POST /customer-care/visual-discovery` (authenticated); envelope unchanged.
+
+- **Folder organization:** `aiAgentOs.controller.ts`/`.routes.ts` (visual discovery + candidate loader), `customerCareWorkforce.controller.ts`/`.routes.ts` (conversational variant); tests `backend/tests/session20Deep.test.ts` (9 pure tests); records `SESSION_20_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** image→embedding inference (rides Step 171/129 pipeline — production wiring); command-center execution of target module calls docketed; 200-agent workforce auto-seed on platform init docketed; edge/offline sync + collaboration WebRTC/CRDT transport = production wiring; MDM merge auto-promotion docketed.
+
+## Session 21 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Engineering Blueprint & Delivery Standards (Steps 201–220, Part XVII). Verified the tracker's bundled S21–S25 claim for the Steps 201–220 slice: the `EngineeringStandard` registry (20 categories), four pure gate helpers, the Delivery Framework (`releaseReadiness` — required by the release-gate script), routes, FE and 42 tests were all real. One documentation-drift finding repaired.
+
+- **Architectural decisions**
+  1. **Standards docs are repo artifacts — counts must match the repo.** ENGINEERING_STANDARDS.md refreshed (565→910 tests, 586→652 models, 156→796+ routes).
+  2. **The release gate IS the delivery framework.** Criterion 12 consumes `releaseReadiness` from `deliveryFramework.service` — one gate, no parallel checklist.
+  3. **"How to build it" sessions are verified by gates, not features** — registry completeness + pure tested gate helpers + doc-vs-repo diff + release-gate consumption.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** registry + pure gate helpers; doc-vs-repo truth; single release gate; per-slice audit of bundled tracker rows.
+
+- **Security decisions:** none new (engineering-standards surface; no anonymous routes; admin-gated writes).
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `ENGINEERING_STANDARDS.md` (count refresh); tests `backend/tests/session21Deep.test.ts` (6 pure tests); records `SESSION_21_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** Steps 221–290 (low-code, integration marketplace, digital twin platform, business simulation, innovation lab, partner ecosystem, agent marketplace, org builder, knowledge/learning, marketplace governance, data mesh, reliability, accessibility, i18n, ESG, decision mgmt, documentation, certification, maturity, governance charter, gift cards) each owned by S22–S25 audits; IaC beyond docker-compose documented not applied; 16-volume docs portal Step 267-owned.
+
+## Session 22 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Delivery Framework & Reference Implementation (Steps 221–240, Part XVIII). Verified the tracker's "✅ Complete" claim: the 20-repo registry (validation + statuses), ReferenceImplementation patterns, DevSecOpsPipeline gates, EvolutionReview cadence, seven pure gate helpers, the `/delivery-framework` API + FE manager, and the release-gate script's dependency on `releaseReadiness` were all real. One documentation-drift finding repaired.
+
+- **Architectural decisions**
+  1. **Repositories are registries + gates.** `createRepository` validates step (221–240) + category; `markPopulated` records artifact counts; the seven pure helpers encode acceptance; the release gate consumes `releaseReadiness` — one gate, no parallel checklist.
+  2. **DRAFT statuses name production targets.** Repos 226/231/236 stay 🟡 DRAFT with docker-compose/orchestrator gates live and Terraform/Helm/K8s/SBOM/load-stress documented — the S12 config-vs-code boundary, never upgraded dishonestly.
+  3. **Doc counts mirror the repo at certification time.** DELIVERY_FRAMEWORK.md refreshed (590→652 models, 565→916 tests, 156→796+ routes) — the same duty as ENGINEERING_STANDARDS.md (S21).
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** registry + validated CRUD + pure gates; honest statuses; single release gate; doc-vs-repo refresh duty.
+
+- **Security decisions:** none new (admin-gated writes; no anonymous surfaces).
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `DELIVERY_FRAMEWORK.md` (count refresh); tests `backend/tests/session22Deep.test.ts` (6 pure tests); records `SESSION_22_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** full reference builds per artifact (backend/frontend/mobile/AI-agent/gateway/auth/payment/…) docketed; Terraform/Helm/K8s/SBOM + load/stress profiles are documented production targets (repos 226/231/236); Steps 241–260 owned by Session 23.
+
+## Session 23 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Innovation & Digital Ecosystem (Steps 241–260, Part XIX). Verified the tracker's "✅ Complete" claim: all 10 Part XIX modules (low-code, integration marketplace, digital twin platform, business simulation, innovation lab, partner ecosystem, agent marketplace, org builder, knowledge/learning, marketplace governance) + the 10 reserved standards (251–260) — models, pure helpers, routes, FE panels — all real. One tracker-count drift repaired.
+
+- **Architectural decisions**
+  1. **Reserved slots are governance-gated registries.** `FutureReadyStandard` (10 slots, RESERVED status) + `approvalEligible` (RESERVED + quorum + no legal hold) + `backwardCompatibility` (no parallel stack over shared systems) + `RESERVED_STANDARDS.md` — the gate is the deliverable; never build speculatively.
+  2. **Marketplace installs are records; charging is a documented follow-up.** `installListing` creates real `agentInstallation` rows; `revenueShare`/`settlementRun`/`revenueShareDue` are pure split math; wallet debit + settlement wiring docketed (S17 paid-app boundary).
+  3. **Innovation stages are a guarded state machine.** `stageGate` wired into `advanceStage` — conditional transitions, not free status flips.
+  4. **Tracker counts are repo artifacts.** S23's row refreshed 576→930 tests (the S21/S22 doc-vs-repo duty applied to the tracker).
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** governance-gated reserved registries; pure money-split math + recorded installs + documented charge follow-up; guarded stage machines; doc-vs-repo refresh duty.
+
+- **Security decisions:** marketplace governance review cases admin-gated; reserved-standard status/notes writes admin-gated; agent installs record granted permissions; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session23Deep.test.ts` (8 pure tests); records `SESSION_23_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** marketplace wallet-debit-on-install + revenue-share settlement docketed; connector OAuth handshake execution docketed; low-code runtime engine docketed (metadata CRUD live); simulation sandbox execution docketed; Steps 251–260 stay RESERVED per spec; Steps 261–270 owned by Session 24.
+
+## Session 24 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Governance, Global Readiness & Cross-Cutting Standards (Steps 261–270, Part XX). Verified the tracker's "✅ Complete" claim: all 10 Part XX modules + the Global Readiness Center — models, pure helpers, routes, FE — real. One tracker-count drift repaired.
+
+- **Architectural decisions**
+  1. **Global readiness = weakest dimension.** `weakestLinkGate` (min 70/dimension) is the cross-cutting production gate complementing the 12-criteria release gate; `globalReadinessScore` (READY ≥90 / PARTIAL ≥70) + `globalCoverage` (12 languages / 54 countries / 5 gateways) form the center.
+  2. **Governance routing is a pure decision table.** `approvalRequired(change)` → bodies + quorum (CAB + quorum 2 when ≥3 surfaces touched) — computable approval paths, shared pattern with S23's reserved-standards gate.
+  3. **The 16-volume library is a registry.** `DOC_VOLUMES` (verbatim spec titles) + `volumeForTopic`/`docCoverage`; deep authoring is a docs follow-up.
+  4. **Maturity = L1→L5 + gap plans.** `overallMaturity`/`gapAnalysis`/`improvementPlan` over 12 dimensions; assessment entries + gap plans live.
+  5. **UNDEFINED steps (271–280) stay flagged, never built.**
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** weakest-link gates; pure decision-table routing; registry-as-deliverable; gap-plan maturity; extend-don't-duplicate (gate complements, docs registry not parallel).
+
+- **Security decisions:** governance approval routing ties change surfaces to review bodies; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session24Deep.test.ts` (9 pure tests); records `SESSION_24_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** per-volume deep docs authoring; model-backed translation; automated browser accessibility auditing; external ESG data ingestion; charter workflow execution; Steps 271–280 remain UNDEFINED (flagged); Steps 281–290 owned by Session 25.
+
+## Session 25 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Gift Card Generation & Management Platform (Steps 281–290, Part XXII + v4.8 external gift-card payment integration). The lifecycle/marketplace/distribution/corporate/onboarding surfaces were re-verified real; Deep Batch 2 closed two 🔴 money defects in the v4.8 external payment path (capture TOCTOU + fake refund restoration).
+
+- **Architectural decisions**
+  1. **Capture is a guarded SQL balance claim.** `capturePayment` now claims the card with a conditional update (available balance `amount - SUM(completed redemptions) >= capture`, status ACTIVE) inside the same transaction as the redemption/lifecycle/authorization/ledger writes; a lost race → 409 `GIFT_CARD_BALANCE_RACE`. Concurrent captures cannot overspend.
+  2. **Refunds restore real spendable balance.** `requestRefund` increments `gift_cards.amount` (guarded updateMany, status→ACTIVE, 409 `GIFT_CARD_STATE_CHANGED`) + writes a real settlement-pool ledger reversal in one transaction — the refunded value is actually spendable again.
+  3. **Ledger legs carry real balances.** The settlement pool is a real wallet row (user_id -1, platform-internal) with actual before/after balance tracking — no more fabricated `wallet_id:0`/`balance_before:0` rows.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded SQL balance claims (updateMany-style, 409 on races); real-balance ledger legs; single-transaction money movements; extend-don't-duplicate (existing GiftCard/WalletLedger tables, one settlement pool).
+
+- **Security decisions:** external merchants cannot overspend a card (guarded capture); refunds restore genuine value (guarded update); webhook HMAC verify unchanged; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** new coded errors `GIFT_CARD_BALANCE_RACE` (409), `GIFT_CARD_STATE_CHANGED` (409); routes unchanged; envelope unchanged.
+
+- **Folder organization:** `externalGiftCardPayment.service.ts` (guarded capture + real refund restoration + pure `restoredCardState`); tests `backend/tests/session25Deep.test.ts` (7 pure tests); records `SESSION_25_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** real merchant settlement transfers ride the S31 vendor-settlement engine (docketed); wallet credit on redemption ties into the S2/S14 checkout flow (docketed); hosted-page token rendering = production wiring; AI gift-card recommendations heuristic; named `platform_settlement` ledger account docketed enhancement.
+
+## Session 26 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion). S25's Deep Batch 2 fixed the capture/refund seams; S26's audit found two more money defects in the settlement/chargeback path.
+
+- **Architectural decisions**
+  1. **Settle is a guarded, atomic status+ledger claim.** `settleBatch` = ONE transaction: conditional from-state → SETTLED via updateMany (409 `SETTLEMENT_STATE_CHANGED` on a lost race) + real settlement-pool wallet credit (actual before/after) with the deterministic unique `PAY-{ref}` reference — a replay hits the unique reference, a ledger failure fails the settle (never swallowed).
+  2. **Chargebacks hold the settlement.** `openChargeback` creates the hold + flips the session's unsettled settlement to ON_HOLD (spec: "session → DISPUTED, settlement → ON_HOLD"); `resolveChargeback` WON/CLOSED restores the session to CAPTURED + releases the hold — all guarded claims (409 `CHARGEBACK_STATE_CHANGED`).
+  3. **Release is guarded.** `releaseSettlement` ON_HOLD→PROCESSING via conditional updateMany.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded status claims at every money transition; atomic status+ledger transactions; real-balance ledger rows on the settlement-pool wallet; spec-named dual effects; extend-don't-duplicate (existing tables + S25 settlement pool).
+
+- **Security decisions:** settlements cannot double-pay or settle on failed ledger writes; chargebacks block settlement payouts; webhook HMAC verify unchanged; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** new coded errors `SETTLEMENT_STATE_CHANGED` (409), `CHARGEBACK_STATE_CHANGED` (409); routes unchanged; envelope unchanged.
+
+- **Folder organization:** `externalGiftCardPayment.service.ts` (guarded settle/release, chargeback hold + resolve restore); tests `backend/tests/session26Deep.test.ts` (5 pure tests); records `SESSION_26_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** real bank-transfer execution rides the S31 vendor-settlement engine (docketed); chargeback LOST keeps session DISPUTED for review (no auto-reversal — conservative); named `platform_settlement` ledger account docketed; hosted-page token rendering = production wiring.
+
+## Session 27 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** 200 AI Customer Care Agents & Visual Product Recommendation System (v4.8 Step 181 specialization). The workforce surface (identities, routing, escalation, supervision, analytics, conversation continuity, visual discovery) re-verified real; Deep Batch 2 fixed the roster's duplicate-identity invariant violation.
+
+- **Architectural decisions**
+  1. **N-distinct invariants are uniqueness-tested.** `buildCustomerCareRoster` now enforces unique identities via a `usedNames` set + collision suffix (200 rows / 200 unique); the test asserts `new Set(names).size === 200` — the v4.8 "not identical / identity never changes" invariant is locked.
+  2. **AI-labeled is enforced at two layers.** Identity config (`is_ai_labeled`) + runtime `supervisorMonitor` (human-claim/hallucination/policy flags) — never claims to be human is a config AND an output check.
+  3. **Routing is load-aware with honest overflow.** `loadBalancing` picks least-loaded qualified + explicit overflow fallback.
+  4. **The workforce is a specialization on the AI Agent OS.** Registry/departments/memory reused; the agent marketplace consumes the registry; visual discovery reuses the S20 engine — no parallel framework.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** uniqueness-enforced builders; dual-layer AI-labeling; load-aware routing with overflow signal; specialization-over-framework (extend-don't-duplicate).
+
+- **Security decisions:** no agent can impersonate a human (config + supervisor); no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `aiAgentOs.service.ts` (roster uniqueness); tests `backend/tests/session27Deep.test.ts` (6 pure tests); records `SESSION_27_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** workforce auto-seed on platform init docketed; real-time transport rides the existing socket layer; supervisor auto-deactivation on repeated violations docketed; embedding inference rides Step 171/129 (production wiring).
+
+## Session 28 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Unified Commerce Product Engine (Step 129 / v4.9 deep polish). Verified the tracker's "✅ Complete" claim: the capability matrix, affiliate eligibility, vendor config, insights, `/commerce-engine` API, UI and docs — all real. One tracker-count drift repaired.
+
+- **Architectural decisions**
+  1. **Capability registry matches the runtime.** `capabilityMatrix`/`SHARED_FOUNDATION`/`AI_COMMERCE_FEATURES` verified aligned with the S14 extension tables (declarative source = runtime truth).
+  2. **Affiliate eligibility is a pure decision** (`affiliateEligible` excludes INSTALLMENT/COMMUNITY, commission > 0) matching the v4.8 program — no rebuild.
+  3. **Insights are pure math + upsert.** `productTypeDistribution`/`gmvShare`/`sharedFoundationCoverage` tested; `recordInsight` upserts per period×type.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** declarative capability registry + pure decisions; reporting math as pure helpers; extend-don't-duplicate (registry over the single products table).
+
+- **Security decisions:** none new (reporting/registry surface; admin-gated writes where applicable).
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session28Deep.test.ts` (6 pure tests); records `SESSION_28_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** insight auto-aggregation from order events docketed; runtime capability enforcement rides the S14 extension tables (verified aligned).
+
+## Session 29 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** AI Revenue Guardian Module (AR, Revenue Recovery, Collections & Revenue Risk). The module (profiles, cases, promises, risk factors, leakage alerts, activities, forecasts, config, recommendations, executive summaries, AI workforce) re-verified real with enforced AI-safety; Deep Batch 2 fixed one race in the promise monitor.
+
+- **Architectural decisions**
+  1. **Promise monitoring is a guarded claim.** `monitorPromises` flips PENDING→BROKEN via guarded updateMany (only the winner increments `broken_promises_count` + writes the activity) — idempotent-safe for a future scheduler cadence.
+  2. **AI reads, humans execute.** `AI_MUST_NOT` hard-blocks money mutations in `permissionGuard` + the workforce config; recommendations are bounded estimates (`is_estimate`) requiring human approval.
+  3. **No parallel money system.** The module reads orders/invoices/payment status; all money mutations stay behind the existing WMPC financial controls.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded claims at every transition; permission-scoped AI workforce (AI_MAY/AI_MUST_NOT); bounded-estimate recommendations; extend-don't-duplicate (reads existing financial data, workforce on Agent OS registry).
+
+- **Security decisions:** AI cannot release escrow, issue refunds, change the ledger, or settle unauthorized — enforced; recovery execution human-gated; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `revenueGuardian.service.ts` (guarded promise monitor); tests `backend/tests/session29Deep.test.ts` (11 pure tests); records `SESSION_29_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** promise-monitor scheduler cadence docketed; real contact-channel dispatch rides the notification engine; recovery-action execution remains human-gated.
+
+---
+
+## Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine — Deep Batch 2 Addendum (2026-08-09)
+
+- **Audit verdict:** the S30-era engine + Session 32.1/32 wiring were verified real (11 models, 5 adapters, geo→score→failover routing, guarded webhook gateway, reconciliation, financial event bus). Six repairs executed; the Session 32 release gate stays green (12/12) over the result.
+
+- **Repair 1 — LIVE money landing (money-in-the-air closed).** A LIVE SUCCEEDED intent captured real provider funds but recorded no PaymentTransaction/order/escrow/wallet effect — the S3 "funds must land" doctrine was violated on the engine's own surface. `settleIntentMoney` (LIVE-only; sandbox stays money-free) creates the PaymentTransaction with deterministic `gateway_reference = intent_key` (unique (gateway, reference) → replays are exact) and delegates to the **exported** canonical chain `settleGatewayPaymentSuccess` (tx SUCCESS → order PENDING→PAID conditional claim → escrow hold → stock/digital/loyalty hooks → wallet top-up). Settlement failure never reverts the intent (never retry may-have-succeeded); it emits `payment.settlement_failure` (new bus type, routed to revenue-guardian as a HIGH human-review recommendation) for reconciliation.
+
+- **Repair 2 — fabricated settlement ledger removed.** `completeTransfer` posted a DEBIT ledger row to `wallet_id: 0` (`balance_before/after 0`) inside a swallowed `.catch(() => undefined)` and was double-callable. Now one `$transaction`: guarded claims (transfer SUBMITTED→COMPLETED; settlement PROCESSING→COMPLETED — 409 retry on losers) + canonical `debitWalletInTx` (conditional balance claim + immutable ledger row with real before/after, `PAY-{transfer_ref}` unique reference, `MERCHANT_SETTLEMENT` category) + audit entry. Wallet missing/insufficient/frozen aborts with 409/422 — the transfer stays SUBMITTED, no fabricated row.
+
+- **Repair 3 — PayPal webhook signature verification.** Previously shape-only (unsigned forgery could flip intents). Now verifies via `/v1/notifications/verify-webhook-signature` (auth_algo/cert_url/transmission_id/sig/time + `PAYPAL_WEBHOOK_ID`); missing id → 503, bad signature → 401 — per the Session 32 security decision that unsigned provider webhooks are never accepted.
+
+- **Repair 4 — Blockonomics callback reference binding.** Callbacks carried only `secret = sha256(ref)[0..16]` (a hash — the engine could never resolve the intent). Callbacks now carry `ref` (the deterministic intent key) bound to the secret (mismatch → 401), and engine-executed intents route callbacks to the engine webhook gateway via metadata-driven `callbackPath` (Step 17 flow keeps its legacy route).
+
+- **Repair 5 — health telemetry feeds routing (dead seam closed).** `ProviderHealthMetric` was recorded but never consumed — scoring always used 95/99 defaults. `mergeHealthIntoAccounts` (pure, latest-period-wins) folds live health into `smartProviderScore` at execution time.
+
+- **Repair 6 — retry + authorization hardening.** `executePaymentIntent` advanced CREATED→PENDING only (PENDING retries no longer self-transition); `updateIntentStatus` is a guarded conditional `updateMany` claim (409 `INTENT_STATE_CHANGED` on race); the manual-override mutations (`PATCH /intents/:id/status`, `POST /attempts`, `POST /webhooks` ingest, `POST /disputes`) are ADMIN/SUPER_ADMIN-gated (status flips schedule real settlements via the bus).
+
+- **No-duplicate discipline held:** the engine stays the orchestration layer over the Step 17 adapters; money lands through the certified settle chain (one chain for every rail); the payout repair uses the canonical wallet debit primitive; no new gateway/payment/wallet/ledger/webhook system.
+
+- **Database decisions:** none — code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged envelope/zod; new bus event type `payment.settlement_failure` (additive); new env `PAYPAL_WEBHOOK_ID` (optional — 503 until configured, per the Session 32 unsigned-webhook decision).
+
+- **Folder organization:** repairs in `paymentExecution.service.ts`, `paymentIntentEngine.service.ts`, `paymentGateway.service.ts` (export), `gateways/{paypal,blockonomics}.gateway.ts`, `vendorSettlement.service.ts`, `financialEvents.service.ts`, `paymentIntentEngine.routes.ts`, `config/env.ts`; tests `backend/tests/session30Deep.test.ts` (14 pure tests); records `SESSION_30_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
+
+- **Future considerations:** wiring the legacy checkout through the intent engine is a roadmap evolution (docketed, not a defect — the engine is now money-complete); periodic health-rollup job docketed; the Session 31 audit owns the vendor wallet-withdrawal vs settlement double-payout design question.
+
+---
+
+## Session 31 — Automatic Vendor Settlement & Bank Transfer Engine — Deep Batch 2 Addendum (2026-08-09)
+
+- **Audit verdict:** the S31-era engine was verified real (7 models, configurable rules, net-from-ledger math, transfer idempotency, audit trail, bus emissions); the Session 32 release gate stays green (12/12) over the result. Eight repairs executed; the S30-carried fabricated-payout-ledger finding is this engine's own surface and is closed.
+
+- **Repair 1 — the 12 gates were vacuous.** `checkEligibility`/`runDailySettlementJob` defaulted every flag to `true`, so any due PENDING settlement became ELIGIBLE unverified — a "gate that defaults to pass". `deriveEligibilityFlags` now derives real state (order status, intent status, escrow RELEASED, active refunds, open disputes, mismatched reconciliations, vendor account_status ACTIVE, bank account VERIFIED + payout-valid, wallet balance ≥ net, net > 0); gates with no authoritative source (fraud/compliance holds, taxes-calculated) derive **false** (fail-closed → REQUIRES_REVIEW, never auto-paid); explicit admin flags override via `resolveEligibilityFlags` (pure). Status writes are `settlementState`-validated guarded claims (REQUIRES_REVIEW→PENDING re-queue is the legal path for a passing re-check; APPROVED can never be demoted).
+
+- **Repair 2 — daily job queues transfers.** Per the spec ("validates, groups, creates transfer instructions, submits, monitors, reconciles, notifies vendors") the job previously only marked eligibility. It now also creates transfer instructions for due APPROVED settlements (human-approved) via `createTransferInstruction`; money still moves only on admin submit+complete. Summary/event gains `transfers_created` (deterministic daily-job key extended).
+
+- **Repair 3 — directional failure.** `failTransfer` could fail a COMPLETED transfer — corrupting books after the payout debit. Now only in-flight transfers (SUBMITTED/PROCESSING) can fail (guarded claim, 409 otherwise); settlement PROCESSING/TRANSFER_CREATED → FAILED guarded; `retryPolicy` (exponential backoff, max-attempts cap) recorded in the audit + event payload (`can_retry`, `next_retry_ms`).
+
+- **Repair 4 — guarded transfer lifecycle.** `submitTransfer` claims CREATED→SUBMITTED (409 on losers); `createTransferInstruction` catches the idempotency-key P2002 → 409 and claims APPROVED→TRANSFER_CREATED — concurrent creators never double-create.
+
+- **Repair 5 — dead seams wired.** `providerBankRouting` (over the S30 `ProviderAccount` catalog + live `ProviderHealthMetric`, fallback `BANK_TRANSFER`; provider now optional on the transfer route), `riskHoldReasons` (9-code taxonomy into hold reasons via optional `riskFlags`), `retryPolicy` (into failTransfer), `convertCurrency` (optional `settlementCurrency`/`exchangeRate` → populated `settlement_currency`/`exchange_rate`, never silent), `batchGroup` (bug fixed — ids were discarded — now real per-currency/provider/bank grouping validated in `createBatch`).
+
+- **No-duplicate discipline held:** bank routing reads the S30 provider catalog + health (one provider system); the payout uses the canonical `debitWalletInTx`; the bus is the existing S32 Financial Event Bus; no second settlement/wallet/ledger/bank/webhook system.
+
+- **Database decisions:** none — code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged envelope/zod; `POST /vendor-settlements/settlements/:id/eligibility` flags/dueDate now optional (empty = auto-derive), `transfers/:id` provider optional, hold accepts optional `riskFlags`, create-settlement accepts optional `settlementCurrency`/`exchangeRate`.
+
+- **Folder organization:** repairs in `vendorSettlement.service.ts` + `vendorSettlement.controller.ts`; tests `backend/tests/session31Deep.test.ts` (10 pure tests); records `SESSION_31_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
+
+- **Future considerations:** scheduled per-provider operating windows for the daily job docketed; FE demo completion now requires a verified settlement account + funded vendor wallet (honest — refuses to pay money not in the books); the withdrawal-vs-settlement double-payout question is closed by the derived `ledger_balanced` gate + completion-time debit guard.
+
+---
+
+## Session 32 — Production Hardening Pack — Deep Batch 2 Addendum (2026-08-09)
+
+- **Audit verdict:** the hardening pack is real — provider execution (S32.1), Financial Event Bus (32.2), generated baseline migration (32.3), and the 12-criteria release gate (32.4) all verified; the S30/S31 DB2 repairs stand on these seams (raw-body webhook fix, bus wiring, gate green 12/12 over the result). Three repairs executed.
+
+- **Repair 1 — the CI workflow artifact was claimed but absent.** `.github/workflows/release-gate.yml` was documented in RELEASE_GATE.md/ADL/tracker ("ships in the workspace, intentionally untracked") but did not exist in the workspace. Created per the documented spec (PR + push main/arena triggers, Node 20 + npm cache, `npm ci` both apps, Prisma client via the offline stub-engine fallback, `node scripts/release-gate.mjs`). **Push verified blocked** — the GitHub App lacks the `workflows` permission (pre-receive rejection reproduced); the file ships untracked, matching the documented state, and `npm run gate` runs identically without CI.
+
+- **Repair 2 — vendor-notifier replay idempotency.** The notifier re-notified on every ADMIN replay (no dedupe). It now stores the deterministic `event_key` in the notification `data` row and skips when that key was already delivered — replay-safe, auditable, no vendor spam. Pure template lookup exported (`settlementNotificationTemplate`) + registry-completeness invariants unit-tested (every matrix consumer registered → no DEAD routes; every registered consumer in the matrix → no orphan handlers; every vendor-notifier-routed event has a template).
+
+- **Repair 3 — tenant_id on every financial event.** The reconciliation-mismatch emission was the single site without tenant_id (ADL: "tenant_id carried on every financial event and filterable on reads"). Resolved from the linked PaymentIntent when present; all emission sites (paymentExecution ×3, paymentIntentEngine ×3, vendorSettlement via `emitSettlementEvent`) verified tenant-scoped.
+
+- **No-duplicate discipline held:** the bus stays the single event rail (one registry, one static matrix, one opt-in worker); the notifier rides the existing Notification Center (Step 152); the workflow wraps the same `npm run gate` command — no second gate, no second bus.
+
+- **Database decisions:** none — code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged. Replay remains ADMIN/SUPER_ADMIN; `/financial-events` read surfaces unchanged.
+
+- **Folder organization:** repairs in `paymentIntentEngine.service.ts` (tenant_id), `financialEventConsumers.ts` (replay dedupe + exported template), new untracked `.github/workflows/release-gate.yml`; tests `backend/tests/session32Deep.test.ts` (5 pure/invariant tests); records `SESSION_32_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
+
+- **Future considerations:** a maintainer commits the workflow file as-is (or the Arena GitHub app is reconnected with `workflows` permission) — the gate itself is fully self-contained; Session 33 = Final Master Report (25 sections) + program close.
+
+---
+
+## Session 33 — Final Master Report & Program Close — Decision Log (2026-08-09)
+
+- **Deliverable:** `FINAL_MASTER_REPORT.md` — 25 sections, one per spec roadmap session (Sessions 1–25 of `CLAUDE (1).md` §5), each citing its certification commit (`36ce6a2` … `5afae78`), audit doc, and test delta; plus program extension sessions 26–32 (appendix), the spec-gap/carried-limitation register, and a closing statement. Reporting session — no code or schema changes.
+
+- **Program totals (recomputed at close, not inherited):** 32 certified sessions · **1003/1003 tests / 93 files** · **652 models · 68 enums · 5,424 columns · 328 unique indexes · 644 indexes · 266 FKs** (baseline drift-checked) · 176 services · 150 route mounts · **1,064 route handlers** · **158 static pages** · **release gate 12/12** · 32 audit docs · 30+ money-doctrine violations closed.
+
+- **Closing decisions:** spec gaps remain gaps (Part XVI 191–200, Part XXI 271–280 undefined; Steps 251–260 reserved — never invented, flagged to the product owner); the carried limitations register is carried verbatim into the report (workflow file untracked — push-block verified; docketed scheduler/wiring evolutions; env-owner items); further builds require product-owner scope decisions or new spec material (feature-freeze recommendation preserved).
+
+- **Verification:** the Session 32 release gate stays green (12/12) over the result — the final certification runs the gate last, as every session before it.

@@ -46,3 +46,46 @@ export async function scanContent(req: Request, res: Response, next: NextFunctio
     successResponse(res, svc.scanMessageContent(content));
   } catch (e) { next(e); }
 }
+
+// ---- Session 13 Deep Batch 2 — voice/video calls + attachments ----
+
+const startCallSchema = z.object({ conversationId: z.number().int().positive(), callerId: z.number().int().positive(), calleeId: z.number().int().positive(), groupCall: z.boolean().optional() });
+const attachmentSchema = z.object({ conversationId: z.number().int().positive(), kind: z.string(), url: z.string().min(1), mimeType: z.string().optional(), sizeBytes: z.number().int().optional(), messageId: z.number().int().optional() });
+
+export async function startVoice(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = startCallSchema.parse(req.body);
+    successResponse(res, await svc.startVoiceCall(data.conversationId, data.callerId, data.calleeId), 201);
+  } catch (e) { next(e); }
+}
+export async function startVideo(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = startCallSchema.parse(req.body);
+    successResponse(res, await svc.startVideoCall(data.conversationId, data.callerId, data.calleeId, data.groupCall ?? false), 201);
+  } catch (e) { next(e); }
+}
+export async function endVoice(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await svc.endCall('VOICE', Number(req.params.id), req.user.userId));
+  } catch (e) { next(e); }
+}
+export async function endVideo(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await svc.endCall('VIDEO', Number(req.params.id), req.user.userId));
+  } catch (e) { next(e); }
+}
+export async function addRecording(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({ callKind: z.enum(['VOICE', 'VIDEO']), url: z.string().min(1), durationSeconds: z.number().int().optional() }).parse(req.body);
+    successResponse(res, await svc.recordCall(Number(req.params.id), data.callKind, data.url, data.durationSeconds), 201);
+  } catch (e) { next(e); }
+}
+export async function addAttachment(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = attachmentSchema.parse(req.body);
+    successResponse(res, await svc.recordAttachment({ ...data, uploaderId: req.user.userId }), 201);
+  } catch (e) { next(e); }
+}

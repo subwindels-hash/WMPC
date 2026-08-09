@@ -1,0 +1,129 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import api from '@/lib/api';
+
+interface PageBlock {
+  id: number;
+  type: string;
+  config: Record<string, unknown>;
+  position: number;
+}
+
+interface PageData {
+  id: number;
+  slug: string;
+  title: string;
+  status: string;
+  blocks: PageBlock[];
+}
+
+/**
+ * Session 11 — Full Platform Integration (Steps 111–112).
+ * Public renderer for page-builder pages (Step 93): the builder produced
+ * Page/PageBlock rows served by GET /pages/:slug, but no frontend surface
+ * rendered them — a page could be built and never seen. This route closes the
+ * loop with a minimal block renderer (the full Experience Builder is the
+ * Step 142 CMS).
+ */
+function PageRenderer() {
+  const params = useParams();
+  const slug = String(params.slug);
+  const [page, setPage] = useState<PageData | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get(`/pages/${slug}`).then((res) => setPage(res.data?.data ?? null)).catch(() => setNotFound(true)).finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading) return <div className="h-64 rounded-xl bg-gray-100 animate-pulse" />;
+  if (notFound || !page) {
+    return (
+      <div className="max-w-3xl mx-auto py-20 text-center">
+        <p className="text-gray-500">Page not found.</p>
+        <Link href="/store" className="text-primary-600 hover:underline">← Back to store</Link>
+      </div>
+    );
+  }
+
+  const blocks = [...(page.blocks ?? [])].sort((a, b) => a.position - b.position);
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+      <h1 className="text-3xl font-bold text-gray-900">{page.title}</h1>
+      <div className="space-y-6">
+        {blocks.map((b) => (
+          <BlockRenderer key={b.id} block={b} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BlockRenderer({ block }: { block: PageBlock }) {
+  const cfg = block.config ?? {};
+  switch (block.type) {
+    case 'HERO':
+      return (
+        <section className="rounded-2xl bg-gradient-to-br from-primary-600 to-primary-800 text-white p-10 text-center">
+          <h2 className="text-3xl font-bold">{String(cfg.heading ?? '')}</h2>
+          {cfg.subheading ? <p className="mt-2 text-white/85">{String(cfg.subheading)}</p> : null}
+          {cfg.ctaLabel ? <span className="mt-4 inline-block rounded-lg bg-white text-primary-700 px-5 py-2 font-medium">{String(cfg.ctaLabel)}</span> : null}
+        </section>
+      );
+    case 'TEXT':
+      return <div className="prose prose-sm max-w-none whitespace-pre-wrap text-gray-700">{String(cfg.body ?? '')}</div>;
+    case 'CTA':
+      return (
+        <section className="rounded-xl border border-primary-200 bg-primary-50 p-6 flex items-center justify-between">
+          <p className="font-medium text-gray-800">{String(cfg.heading ?? '')}</p>
+          {cfg.ctaLabel ? <span className="rounded-lg bg-primary-600 text-white px-4 py-2 text-sm">{String(cfg.ctaLabel)}</span> : null}
+        </section>
+      );
+    case 'IMAGE':
+      return cfg.src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={String(cfg.src)} alt={String(cfg.alt ?? '')} className="w-full rounded-xl object-cover max-h-96" />
+      ) : null;
+    case 'VIDEO':
+      return cfg.src ? (
+        <video src={String(cfg.src)} controls className="w-full rounded-xl bg-black aspect-video" />
+      ) : null;
+    case 'FAQ':
+      return (
+        <section className="space-y-3">
+          {(Array.isArray(cfg.items) ? cfg.items : []).map((item, i) => {
+            const faq = item as { q?: string; a?: string };
+            return (
+              <details key={i} className="rounded-lg border border-gray-200 p-4">
+                <summary className="font-medium text-gray-800">{faq.q ?? ''}</summary>
+                <p className="mt-2 text-sm text-gray-600">{faq.a ?? ''}</p>
+              </details>
+            );
+          })}
+        </section>
+      );
+    case 'TESTIMONIAL':
+      return (
+        <figure className="rounded-xl border border-gray-200 p-6">
+          <blockquote className="text-gray-700">“{String(cfg.quote ?? '')}”</blockquote>
+          {cfg.author ? <figcaption className="mt-2 text-sm text-gray-500">— {String(cfg.author)}</figcaption> : null}
+        </figure>
+      );
+    case 'PRODUCT_GRID':
+      return (
+        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
+          Product grid block — configured product ids: {Array.isArray(cfg.productIds) ? String((cfg.productIds as unknown[]).length) : '0'}
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+export default function PublicPageRoute() {
+  return <PageRenderer />;
+}

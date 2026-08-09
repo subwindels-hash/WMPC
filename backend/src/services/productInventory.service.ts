@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -8,11 +8,136 @@ const prisma = new PrismaClient();
 // Quantity / reserved / available / incoming / damaged / returned / safety / min / max / low-stock / restock thresholds
 // FIFO/LIFO flag, batch/lot tracking, serial numbers, expiration dates.
 // Pure helpers are unit-tested (no DB needed).
+// Session 8 Deep Batch 2 — order-lifecycle stock hooks (the S4/S6 carried
+// limitation "stock guarded-not-decremented" was owned by Session 8/Step 91):
+// PHYSICAL order lines now decrement stock inside the payment transaction and
+// restock exactly-once on cancel/refund.
 // ============================================================
 
 /** Compute available = quantity - reserved - damaged (never negative). Pure. */
 export function computeAvailable(quantity: number, reserved: number, damaged = 0): number {
   return Math.max(0, quantity - reserved - damaged);
+}
+
+/**
+ * A cancelled order restocks inventory only if it was previously PAID (stock
+ * is decremented at payment). Pure (unit-tested).
+ */
+export function restockEligible(fromStatus: string): boolean {
+  return !['PENDING', 'CANCELLED', 'REFUNDED'].includes(fromStatus);
+}
+
+/**
+ * Decrement PHYSICAL stock inside an open transaction (payment time).
+ * Guarded conditional updateMany on product.stock (the same field the
+ * checkout oversell guard reads) → a lost race throws 409 INSUFFICIENT_STOCK
+ * and the caller's payment transaction rolls back — stock can never go
+ * negative and a paid order always has its stock reserved. The Session 14
+ * ProductInventory row is synced when one exists (best-effort, guarded).
+ */
+export async function decrementOrderStock(
+  tx: Prisma.TransactionClient,
+  orderId: number
+): Promise<void> {
+  const items = await tx.orderItem.findMany({
+    where: { order_id: orderId },
+    select: { product_id: true, quantity: true },
+  });
+  if (items.length === 0) return;
+  const products = await tx.product.findMany({
+    where: { id: { in: items.map((i) => i.product_id) } },
+    select: { id: true, product_type: true },
+  });
+  const physical = new Map<number, number>();
+  for (const p of products) {
+    if (p.product_type === 'PHYSICAL') {
+      const qty = items.find((i) => i.product_id === p.id)?.quantity ?? 0;
+      if (qty > 0) physical.set(p.id, qty);
+    }
+  }
+  for (const [productId, qty] of physical) {
+    const before = await tx.product.findUnique({ where: { id: productId }, select: { stock: true } });
+    const stockBefore = Number(before?.stock ?? 0);
+    const guard = await tx.product.updateMany({
+      where: { id: productId, stock: { gte: qty } },
+      data: { stock: { decrement: qty } },
+    });
+    if (guard.count === 0) {
+      throw createError(409, 'INSUFFICIENT_STOCK', `Stock changed concurrently for product #${productId} — payment rolled back`);
+    }
+    const after = await tx.product.findUnique({ where: { id: productId }, select: { stock: true } });
+    const stockAfter = Number(after?.stock ?? 0);
+    await tx.productInventory.updateMany({
+      where: { product_id: productId, quantity: { gte: qty } },
+      data: {
+        quantity: { decrement: qty },
+        available: { decrement: qty },
+      },
+    });
+    await tx.productInventoryTransaction.create({
+      data: {
+        product_id: productId,
+        type: 'OUT',
+        quantity: qty,
+        balance_before: stockBefore,
+        balance_after: stockAfter,
+        reference: `ORDER-${orderId}`,
+        note: 'Stock decremented on order payment (Session 8 DB2)',
+      },
+    }).catch(() => undefined);
+  }
+}
+
+/**
+ * Restock PHYSICAL items inside an open transaction (cancel/refund of a paid
+ * order). Exactly-once by construction: callers invoke it inside the same
+ * transaction as the guarded status claim (CANCELLED/REFUNDED), and it is
+ * gated on restockEligible(fromStatus) so never-paid orders are not inflated.
+ */
+export async function restockOrder(
+  tx: Prisma.TransactionClient,
+  orderId: number
+): Promise<void> {
+  const items = await tx.orderItem.findMany({
+    where: { order_id: orderId },
+    select: { product_id: true, quantity: true },
+  });
+  if (items.length === 0) return;
+  const products = await tx.product.findMany({
+    where: { id: { in: items.map((i) => i.product_id) } },
+    select: { id: true, product_type: true },
+  });
+  for (const p of products) {
+    if (p.product_type !== 'PHYSICAL') continue;
+    const qty = items.find((i) => i.product_id === p.id)?.quantity ?? 0;
+    if (qty <= 0) continue;
+    const before = await tx.product.findUnique({ where: { id: p.id }, select: { stock: true } });
+    const stockBefore = Number(before?.stock ?? 0);
+    await tx.product.updateMany({
+      where: { id: p.id },
+      data: { stock: { increment: qty } },
+    });
+    const after = await tx.product.findUnique({ where: { id: p.id }, select: { stock: true } });
+    const stockAfter = Number(after?.stock ?? 0);
+    await tx.productInventory.updateMany({
+      where: { product_id: p.id },
+      data: {
+        quantity: { increment: qty },
+        available: { increment: qty },
+      },
+    });
+    await tx.productInventoryTransaction.create({
+      data: {
+        product_id: p.id,
+        type: 'RETURN',
+        quantity: qty,
+        balance_before: stockBefore,
+        balance_after: stockAfter,
+        reference: `ORDER-${orderId}`,
+        note: 'Stock restored on order cancel/refund (Session 8 DB2)',
+      },
+    }).catch(() => undefined);
+  }
 }
 
 export function isLowStock(available: number, lowThreshold: number): boolean {

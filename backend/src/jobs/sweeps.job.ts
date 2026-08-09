@@ -1,0 +1,54 @@
+import { sweepAbandonedCarts } from '../services/cartRecovery.service.js';
+import { sweepOutOfStock } from '../services/autoDelete.service.js';
+import { dispatchDueReports } from '../services/biReporting.service.js';
+
+// ============================================================
+// Session 11 — Full Platform Integration (Steps 111–112)
+// Automated sweep schedulers. Previously the abandoned-cart recovery
+// (Step 95) and auto-delete out-of-stock (Step 91) sweeps only fired via
+// manual admin POST endpoints — nothing ran them on a cadence. These
+// schedulers invoke the SAME existing services (no duplication) on the
+// documented intervals: cart reminders every 30 min (the spec's 1h/24h/72h
+// cadence is enforced inside sweepAbandonedCarts by the reminder timestamps),
+// auto-delete hourly. Same pattern as the escrow-release/fraud-scan loops.
+// ============================================================
+
+export function startSweepSchedulers(): void {
+  // Abandoned-cart recovery — every 30 minutes. Idempotent per cart (the
+  // reminder_*_sent_at claim makes re-runs no-ops).
+  setInterval(() => {
+    sweepAbandonedCarts().catch((err) =>
+      console.error('[sweep] abandoned-cart sweep failed:', (err as Error).message)
+    );
+  }, 30 * 60 * 1000).unref();
+
+  // Auto-delete out-of-stock — hourly. No-op when the super-admin duration
+  // setting is 0 (disabled).
+  setInterval(() => {
+    sweepOutOfStock().catch((err) =>
+      console.error('[sweep] out-of-stock sweep failed:', (err as Error).message)
+    );
+  }, 60 * 60 * 1000).unref();
+
+  // Session 15 Deep Batch 2 — scheduled BI report dispatch (Step 138 v4.7).
+  // Every 15 minutes, due daily/weekly/monthly reports are generated +
+  // delivered via the notification queue. Exactly-once per report via the
+  // next_run_at claim inside dispatchDueReports.
+  setInterval(() => {
+    dispatchDueReports().catch((err) =>
+      console.error('[sweep] scheduled-report dispatch failed:', (err as Error).message)
+    );
+  }, 15 * 60 * 1000).unref();
+
+  // Session 16 Deep Batch 2 — auto-expire APPROVED temporary elevations past
+  // their expiry (Step 146). Hourly; guarded updateMany (idempotent).
+  setInterval(() => {
+    import('../services/enterpriseIAM.service.js').then(({ expireOverdueElevations }) =>
+      expireOverdueElevations().catch((err: Error) =>
+        console.error('[sweep] elevation expiry failed:', err.message)
+      )
+    ).catch(() => undefined);
+  }, 60 * 60 * 1000).unref();
+
+  console.log('[SweepSchedulers] cart-recovery (30m) + auto-delete (60m) + scheduled-reports (15m) + elevation-expiry (60m) loops started');
+}

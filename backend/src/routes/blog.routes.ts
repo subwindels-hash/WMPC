@@ -13,5 +13,6 @@ router.get('/posts/:slug', blogController.getPost);
 // Admin/author writes
 router.post('/categories', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.createCategory);
 router.post('/posts', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.createPost);
+router.put('/posts/:slug', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.updatePost);
 
 export { router as blogRoutes };

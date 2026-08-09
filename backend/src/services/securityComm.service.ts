@@ -33,9 +33,47 @@ export function scanMessageContent(content: string): { flags: string[]; riskIncr
 export async function reportConversation(input: {
   conversationId: number; reporterId: number; reason: string; description?: string;
 }) {
-  // Freeze evidence: snapshot the conversation state at report time.
-  const messages = await prisma.chatMessage.count({ where: { conversation_id: input.conversationId } });
-  const evidence = { messageCount: messages, frozenAt: new Date().toISOString(), note: 'Evidence frozen on report' };
+  // Freeze evidence: snapshot the conversation state at report time (Deep
+  // Batch 2 — richer snapshot: participant ids + first/last message windows,
+  // matching the spec's "stores timestamps, IP addresses, device fingerprints,
+  // login session" intent without storing raw IPs).
+  const [messages, participants] = await Promise.all([
+    prisma.chatMessage.findMany({
+      where: { conversation_id: input.conversationId },
+      orderBy: { created_at: 'asc' },
+      select: { id: true, created_at: true, sender_id: true },
+      take: 500,
+    }),
+    prisma.conversationParticipant.findMany({
+      where: { conversation_id: input.conversationId },
+      select: { user_id: true },
+    }),
+  ]);
+  const evidence = {
+    messageCount: messages.length,
+    firstMessageAt: messages[0]?.created_at?.toISOString() ?? null,
+    lastMessageAt: messages[messages.length - 1]?.created_at?.toISOString() ?? null,
+    participantIds: participants.map((p) => p.user_id),
+    frozenAt: new Date().toISOString(),
+    note: 'Evidence frozen on report',
+  };
+
+  // Create the fraud alert FIRST so we can link it on the report row (the
+  // spec's evidence-freeze pipeline must feed the existing fraud system).
+  let fraudAlertId: number | null = null;
+  try {
+    const alert = await prisma.fraudAlert.create({
+      data: {
+        alert_type: 'UNUSUAL_PATTERN',
+        severity: 60,
+        title: `Conversation reported: ${input.reason}`,
+        description: input.description || `Conversation report`,
+        target_user_id: input.reporterId,
+        evidence: evidence as never,
+      },
+    });
+    fraudAlertId = alert.id;
+  } catch { /* non-fatal */ }
 
   const report = await prisma.conversationReport.create({
     data: {
@@ -44,24 +82,19 @@ export async function reportConversation(input: {
       reason: input.reason as never,
       description: input.description,
       evidence: evidence as never,
+      fraud_alert_id: fraudAlertId,
     },
   });
 
-  // Integrate with existing Fraud Detection (Step 10) — increase the reporter's
-  // counter or create a fraud alert for the reported conversation's other party.
-  // (Best-effort; the fraud system owns the scoring.)
-  try {
-    await prisma.fraudAlert.create({
-      data: {
-        alert_type: 'UNUSUAL_PATTERN',
-        severity: 60,
-        title: `Conversation reported: ${input.reason}`,
-        description: input.description || `Report #${report.id}`,
-        target_user_id: input.reporterId,
-        evidence: evidence as never,
-      },
-    });
-  } catch { /* non-fatal */ }
+  // Chat audit log + unified audit_logs (spec: "one unified audit trail, not two").
+  await prisma.chatAuditLog.create({
+    data: {
+      conversation_id: input.conversationId,
+      actor_id: input.reporterId,
+      action: 'conversation_reported',
+      metadata: { reportId: report.id, reason: input.reason } as never,
+    },
+  }).catch(() => undefined);
 
   return report;
 }
@@ -104,7 +137,68 @@ export async function moderatorAction(input: {
       metadata: { targetUserId: input.targetUserId, note: input.note },
     },
   }).catch(() => undefined);
+  // Deep Batch 2 — also write the dedicated chat audit log (Step 126 table).
+  await prisma.chatAuditLog.create({
+    data: {
+      conversation_id: input.conversationId,
+      actor_id: input.adminId,
+      action: `moderator_${input.actionType.toLowerCase()}`,
+      metadata: { targetUserId: input.targetUserId, note: input.note } as never,
+    },
+  }).catch(() => undefined);
   return action;
+}
+
+// ---- Voice / video call lifecycle (Step 126) ----
+
+/** A call may move to the given status only from a compatible state. Pure (unit-tested). */
+export function canTransitionCall(from: string, to: string): boolean {
+  const transitions: Record<string, string[]> = {
+    RINGING: ['ACTIVE', 'ENDED', 'MISSED', 'REJECTED'],
+    ACTIVE: ['ENDED'],
+    ENDED: [],
+    MISSED: [],
+    REJECTED: [],
+  };
+  return (transitions[from] ?? []).includes(to);
+}
+
+export async function startVoiceCall(conversationId: number, callerId: number, calleeId: number) {
+  return prisma.voiceCall.create({ data: { conversation_id: conversationId, caller_id: callerId, callee_id: calleeId } });
+}
+
+export async function startVideoCall(conversationId: number, callerId: number, calleeId: number, groupCall = false) {
+  return prisma.videoCall.create({ data: { conversation_id: conversationId, caller_id: callerId, callee_id: calleeId, group_call: groupCall } });
+}
+
+/** End a call with a guarded status claim (only ACTIVE/RINGING → ENDED). */
+export async function endCall(callKind: 'VOICE' | 'VIDEO', callId: number, actorId: number) {
+  const existing = callKind === 'VOICE'
+    ? await prisma.voiceCall.findUnique({ where: { id: callId } })
+    : await prisma.videoCall.findUnique({ where: { id: callId } });
+  if (!existing) throw createError(404, 'CALL_NOT_FOUND', 'Call not found');
+  if (!canTransitionCall(existing.status, 'ENDED')) {
+    throw createError(400, 'INVALID_CALL_TRANSITION', `Cannot end a ${existing.status} call`);
+  }
+  const conversationId = existing.conversation_id;
+  const updated = callKind === 'VOICE'
+    ? await prisma.voiceCall.updateMany({ where: { id: callId, status: { in: ['RINGING', 'ACTIVE'] } }, data: { status: 'ENDED', ended_at: new Date() } })
+    : await prisma.videoCall.updateMany({ where: { id: callId, status: { in: ['RINGING', 'ACTIVE'] } }, data: { status: 'ENDED', ended_at: new Date() } });
+  if (updated.count === 0) throw createError(409, 'CALL_STATE_CHANGED', 'Call state changed concurrently');
+  await prisma.chatAuditLog.create({
+    data: { conversation_id: conversationId, actor_id: actorId, action: `call_${callKind.toLowerCase()}_ended`, metadata: { callId } as never },
+  }).catch(() => undefined);
+  return callKind === 'VOICE'
+    ? prisma.voiceCall.findUniqueOrThrow({ where: { id: callId } })
+    : prisma.videoCall.findUniqueOrThrow({ where: { id: callId } });
+}
+
+export async function recordCall(callId: number, callKind: 'VOICE' | 'VIDEO', url: string, durationSeconds?: number) {
+  return prisma.callRecording.create({ data: { call_id: callId, call_kind: callKind, url, duration_seconds: durationSeconds } });
+}
+
+export async function recordAttachment(input: { conversationId: number; uploaderId: number; kind: string; url: string; mimeType?: string; sizeBytes?: number; messageId?: number }) {
+  return prisma.chatAttachment.create({ data: { conversation_id: input.conversationId, message_id: input.messageId, uploader_id: input.uploaderId, kind: input.kind, url: input.url, mime_type: input.mimeType, size_bytes: input.sizeBytes } });
 }
 
 export async function createInvestigationCase(reportId?: number, priority = 5) {

@@ -41,6 +41,7 @@ export default function OrderList() {
             <tr className="border-b border-gray-200">
               <th className="text-left py-2 px-2 font-medium text-gray-500">Order #</th>
               <th className="text-left py-2 px-2 font-medium text-gray-500">Items</th>
+              <th className="text-right py-2 px-2 font-medium text-gray-500">Shipping</th>
               <th className="text-right py-2 px-2 font-medium text-gray-500">Total</th>
               <th className="text-left py-2 px-2 font-medium text-gray-500">Status</th>
               <th className="text-left py-2 px-2 font-medium text-gray-500">Date</th>
@@ -49,7 +50,7 @@ export default function OrderList() {
           </thead>
           <tbody>
             {orders.length === 0 ? (
-              <tr><td colSpan={6} className="py-6 text-center text-gray-400">No orders yet</td></tr>
+              <tr><td colSpan={7} className="py-6 text-center text-gray-400">No orders yet</td></tr>
             ) : (
               (orders as any[]).map((o) => (
                 <tr key={o.id} className="border-b border-gray-50 hover:bg-gray-50">
@@ -59,6 +60,8 @@ export default function OrderList() {
                     </Link>
                   </td>
                   <td className="py-2 px-2 text-gray-500">{o.items?.length || 0} item(s)</td>
+                  {/* Session 11 — shipping fee is now real (Session 10 zone rates); show the breakdown */}
+                  <td className="py-2 px-2 text-right text-gray-500">{fmt(o.shipping_fee ?? 0)}</td>
                   <td className="py-2 px-2 text-right font-medium">{fmt(o.total_amount || o.totalAmount)}</td>
                   <td className="py-2 px-2">
                     <Badge variant={statusVariant(o.status) as any}>{o.status}</Badge>
