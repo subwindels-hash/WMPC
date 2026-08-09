@@ -37,6 +37,77 @@ export async function createDirectConversation(userId: number, otherUserId: numb
   return getConversationForUser(conversation.id, userId);
 }
 
+// ---- Stream live chat (Session 5, Step 43) ----
+// A GROUP conversation linked 1:1 to a live stream (conversations.stream_id).
+// Open-join: any authenticated viewer becomes a participant; everything else
+// (messages, sockets, reads, unread counters) reuses the existing chat path —
+// no parallel chat system.
+
+/** Title for a stream's public live chat room. Pure (unit-tested). */
+export function streamChatTitle(streamId: number, streamTitle: string | null | undefined): string {
+  const base = (streamTitle ?? '').trim().slice(0, 60) || 'Live stream';
+  return `🔴 ${base} · #${streamId}`;
+}
+
+/**
+ * What the join endpoint must do given current state. Pure (unit-tested).
+ */
+export function streamChatJoinDecision(
+  conversationExists: boolean,
+  alreadyParticipant: boolean
+): 'create_and_join' | 'join' | 'already_member' {
+  if (!conversationExists) return 'create_and_join';
+  if (!alreadyParticipant) return 'join';
+  return 'already_member';
+}
+
+/** Resolve (never creates) the stream's chat conversation with viewer's membership status. */
+export async function getStreamChat(streamId: number, viewerId: number) {
+  const conversation = await prisma.conversation.findUnique({
+    where: { stream_id: streamId },
+    select: { id: true, title: true, type: true },
+  });
+  if (!conversation) return { conversation: null, joined: false };
+  const participant = await prisma.conversationParticipant.findUnique({
+    where: { conversation_id_user_id: { conversation_id: conversation.id, user_id: viewerId } },
+  });
+  return { conversation, joined: Boolean(participant) };
+}
+
+/**
+ * Open-join the stream's live chat: creates the room lazily on first join
+ * and upserts the caller as a participant. Idempotent (unique stream_id +
+ * unique participant pair; concurrent first-joins lose at P2002 and retry
+ * through the find path).
+ */
+export async function joinStreamChat(streamId: number, viewerId: number) {
+  const stream = await prisma.liveStream.findUnique({ where: { id: streamId }, select: { id: true, title: true } });
+  if (!stream) throw createError(404, 'STREAM_NOT_FOUND', 'Live stream not found');
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let conversation = await prisma.conversation.findUnique({ where: { stream_id: streamId } });
+    if (!conversation) {
+      try {
+        conversation = await prisma.conversation.create({
+          data: { type: 'GROUP', title: streamChatTitle(streamId, stream.title), stream_id: streamId },
+        });
+      } catch (error) {
+        // Concurrent first-join created it — fall through to the find path.
+        if ((error as { code?: string }).code !== 'P2002') throw error;
+        continue;
+      }
+    }
+    await prisma.conversationParticipant.upsert({
+      where: { conversation_id_user_id: { conversation_id: conversation.id, user_id: viewerId } },
+      update: {},
+      create: { conversation_id: conversation.id, user_id: viewerId },
+    });
+    return { conversation, joined: true };
+  }
+  // Unreachable in practice (two attempts), but keep TS honest.
+  throw createError(409, 'CHAT_JOIN_RACE', 'Chat room is being created — retry');
+}
+
 export async function createSupportConversation(userId: number, title?: string) {
   const conversation = await prisma.conversation.create({
     data: {

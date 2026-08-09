@@ -188,6 +188,14 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
           console.error(`[payment] escrow hold failed for order ${order.id}:`, (err as Error).message);
         }
       }
+      // Deep Batch 2 (Session 5) — kitchen pipeline hook for gateway-paid
+      // FOOD orders (idempotent by order_id, best-effort).
+      try {
+        const { ensureKitchenOrderForPaidOrder } = await import('./food.service.js');
+        await ensureKitchenOrderForPaidOrder(order.id);
+      } catch (err) {
+        console.error(`[kitchen] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
+      }
     }
   } else if (tx?.user_id) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;

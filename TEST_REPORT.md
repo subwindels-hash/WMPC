@@ -248,3 +248,14 @@ Count lineage: 758/64 (Session 3) → **770/65** (+12: `session4.test.ts`).
 | Tests | ✅ **770 passing / 65 files** (+12: Session 4 checkout money-boundary pure helpers — DB-authoritative price/name resolution (client quotes ignored), kobo-safe line+subtotal math incl. float-trap, fail-closed unknown/inactive/cross-vendor/unpriced/invalid-quantity rejection, physical stock guard (digital goods skip), fail-closed coupon decisions (no-coupon ⇒ zero discount always, ineligible ⇒ 400, clamped at server subtotal, kobo-rounded)) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 5 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 770/65 (Session 4) → **779/66** (+9: `session5.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend; 157 static pages) |
+| Tests | ✅ **779 passing / 66 files** (+9: Session 5 pure helpers — haversine great-circle distance (Lagos→Abuja ~526 km, symmetric, city-scale), radius allow/deny matrix (LOCAL_ONLY-only denial, inclusive boundary, permissive unknowns), stream chat title builder (🔴 prefix, fallback, length cap), stream chat join decision (create_and_join/join/already_member)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (641 tables · 5,333 columns · 324 uniques — one additive column: `conversations.stream_id`) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

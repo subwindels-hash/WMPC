@@ -1234,3 +1234,16 @@ Session 4 (Steps 26–35: multi-homepage templates, storefront, listing/detail, 
 4. **All money paths funnel through the hardened seams.** Buy Now routes through `/checkout` (address capture + shipping-zone validation + idempotency + server pricing) — no parallel quick-buy order creation. New purchase UIs must do the same.
 5. Extend-don't-duplicate held: pricing on the Product model, discounts on the Session-6 coupon engine, payment on Session-2 atomic wallet checkout and Session-3 gateway settle; frontend grids keep the strict 2-col mobile / 4-col desktop rule with the weighted-shuffle feed.
 6. Session-4 testing rule: every money-boundary decision ships as a pure helper with DB-free tests (`resolveOrderPricing`, `resolveServerDiscount` — 12 tests).
+
+---
+
+## Certification Addendum — Session 5 (2026-08-08)
+
+Session 5 (Steps 36–51: delivery/wallet/subscription/event/store UIs, food ops, advanced recs, live streaming, forum, i18n, SEO/perf/PWA, notifications) has been audited against the live repository and certified. Single authoritative record: `SESSION_TRACKER.md` (certification entry) + `SESSION_5_AUDIT.md` (findings + Deep Batch 2). The audit found every Step surface present, but it also caught **the most severe defect of the program so far (`/wallet/fund` = an open, unverified credit endpoint)** plus a completely dead kitchen pipeline; Deep Batch 2 (Session-5-owned) repaired them. These rules now stand as architecture:
+
+1. **No endpoint may credit money without proof of payment.** Every balance-crediting surface requires a gateway-verified reference (SUCCESS, order-less, owner-checked PaymentTransaction) or is admin-internal; crediting is always idempotent on that reference. Client-submitted amounts are never authoritative anywhere — the wallet UI starts a gateway payment and *returns*; verification + webhooks do the crediting (Session 3 chain).
+2. **Pipeline hooks are architecture, not decoration.** A capability function with no registered caller is a defect, not an "integration seam" — `createKitchenOrder`, `checkFoodDeliveryRadius`, and viewer-count increments are now wired at the exact committing points (both payment paths; `createOrder`'s validation block; the player mount). Future sessions must grep for callers of every hook they ship.
+3. **Guards that cannot compute are permissive, documented unknowns** (`distance_unknown`) — but the moment their inputs exist (vendor origin coordinates, address coordinates), they enforce. Never leave a guard silently unable to fire when its data exists.
+4. **Live chat is one conversation, not a subsystem.** Stream rooms are GROUP conversations (`conversations.stream_id`, 1:1) with open-join participant upserts; messages, sockets, unread counters, and reads all flow through the existing chat engine. No parallel realtime/messaging system may be introduced.
+5. **UI data hydration is part of the contract.** A section whose fetch is never dispatched (purchased tickets/QR) or whose value never updates (viewer count) is a Missing finding, fixed at the owning page — verified by reading the page's dispatch graph, not the component's existence.
+6. State-machine transitions on operational queues claim their from-state conditionally (409 retry contract) — the Session-2 standard now extends to kitchen orders.

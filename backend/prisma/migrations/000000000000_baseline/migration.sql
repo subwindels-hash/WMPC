@@ -793,6 +793,7 @@ CREATE TABLE "conversations" (
   "id" SERIAL NOT NULL,
   "type" "ConversationType" NOT NULL DEFAULT 'DIRECT',
   "title" TEXT,
+  "stream_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "conversations_pkey" PRIMARY KEY ("id")
@@ -8945,6 +8946,8 @@ CREATE INDEX "payment_transactions_order_id_idx" ON "payment_transactions" ("ord
 CREATE INDEX "payment_transactions_gateway_idx" ON "payment_transactions" ("gateway");
 
 CREATE INDEX "payment_transactions_status_idx" ON "payment_transactions" ("status");
+
+CREATE UNIQUE INDEX "conversations_stream_id_key" ON "conversations" ("stream_id");
 
 CREATE UNIQUE INDEX "conversation_participants_conversation_id_user_id_key" ON "conversation_participants" ("conversation_id", "user_id");
 

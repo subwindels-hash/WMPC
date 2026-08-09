@@ -175,6 +175,56 @@ export async function createKitchenOrder(orderId: number, vendorId: number, cust
   });
 }
 
+/**
+ * Deep Batch 2 (Session 5) — the pipeline hook (this was previously dead
+ * code: no paid path ever called createKitchenOrder, so vendor kitchen
+ * queues could never receive a real order). Both paid paths call this
+ * post-commit: wallet checkout (payOrderWithWallet) and gateway settlement
+ * (settleSuccessfulPayment). Idempotent + best-effort: FOOD vendors only,
+ * duplicate/race-safe, never blocks payment settlement.
+ */
+export async function ensureKitchenOrderForPaidOrder(orderId: number): Promise<{ created: boolean; reason?: string }> {
+  try {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        customer_id: true,
+        vendor_id: true,
+        status: true,
+        vendor: { select: { vendor_profile: { select: { vendor_type: true } } } },
+      },
+    });
+    if (!order) return { created: false, reason: 'order_not_found' };
+    if (order.status === 'PENDING' || order.status === 'CANCELLED' || order.status === 'REFUNDED') {
+      return { created: false, reason: 'order_not_paid' };
+    }
+    if (order.vendor.vendor_profile?.vendor_type !== 'FOOD') {
+      return { created: false, reason: 'not_food_vendor' };
+    }
+    const existing = await prisma.kitchenOrder.findUnique({ where: { order_id: orderId } });
+    if (existing) return { created: false, reason: 'already_exists' };
+    await prisma.kitchenOrder.create({
+      data: {
+        order_id: order.id,
+        vendor_id: order.vendor_id,
+        customer_id: order.customer_id,
+        status: 'PREPARING',
+        prep_started_at: new Date(),
+      },
+    });
+    return { created: true };
+  } catch (error) {
+    // Race with another settlement path creating the same row (P2002) or any
+    // transient failure — kitchen creation must never break settlement.
+    const code = (error as { code?: string }).code;
+    if (code !== 'P2002') {
+      console.error(`[kitchen] ensureKitchenOrderForPaidOrder(${orderId}) failed:`, (error as Error).message);
+    }
+    return { created: false, reason: code === 'P2002' ? 'already_exists' : 'error' };
+  }
+}
+
 export async function listKitchenQueue(vendorId: number, status?: KitchenOrderStatus) {
   return prisma.kitchenOrder.findMany({
     where: { vendor_id: vendorId, ...(status ? { status } : { status: { notIn: ['DELIVERED', 'CANCELLED'] } }) },
@@ -197,7 +247,17 @@ export async function advanceKitchenOrder(orderId: number, vendorId: number, to:
   if (to === 'READY') patch.ready_at = new Date();
   if (to === 'OUT_FOR_DELIVERY') patch.dispatched_at = new Date();
   if (to === 'DELIVERED') patch.delivered_at = new Date();
-  return prisma.kitchenOrder.update({ where: { order_id: orderId }, data: patch as any });
+  // Deep Batch 2 (Session 5) — conditional from-state claim: two concurrent
+  // advances from the same observed state can no longer both write (double
+  // taps and racing vendor/driver devices lose with a retryable 409).
+  const claim = await prisma.kitchenOrder.updateMany({
+    where: { order_id: orderId, status: ko.status },
+    data: patch as any,
+  });
+  if (claim.count === 0) {
+    throw createError(409, 'KITCHEN_STATE_CHANGED', 'Kitchen order state changed concurrently — refresh the queue');
+  }
+  return prisma.kitchenOrder.findUniqueOrThrow({ where: { order_id: orderId } });
 }
 
 /**
@@ -209,19 +269,94 @@ export async function checkFoodDeliveryRadius(
   vendorId: number,
   distanceKm: number | null
 ): Promise<{ allowed: boolean; reason: string }> {
-  if (distanceKm === null || distanceKm === undefined) {
-    return { allowed: true, reason: 'distance_unknown' };
-  }
   const setting = await prisma.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } });
   const delivery = (setting?.settings as Record<string, unknown> | undefined)?.DELIVERY as
     | { shipping_mode?: string; local_radius_km?: number | null }
     | undefined;
-  if (delivery?.shipping_mode === 'LOCAL_ONLY' && delivery.local_radius_km) {
-    if (distanceKm > Number(delivery.local_radius_km)) {
-      return { allowed: false, reason: 'outside_local_radius' };
-    }
+  return radiusDecision(delivery?.shipping_mode, delivery?.local_radius_km ?? null, distanceKm);
+}
+
+/** Great-circle distance in kilometres. Pure (unit-tested). */
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371; // Earth radius, km
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1000) / 1000;
+}
+
+/**
+ * Radius allow/deny decision. LOCAL_ONLY with a configured radius and a known
+ * distance is the only combination that can deny; every unknown is
+ * permissive (documented). Pure (unit-tested).
+ */
+export function radiusDecision(
+  shippingMode: string | null | undefined,
+  radiusKm: number | null | undefined,
+  distanceKm: number | null | undefined
+): { allowed: boolean; reason: string } {
+  if (distanceKm === null || distanceKm === undefined) {
+    return { allowed: true, reason: 'distance_unknown' };
   }
-  return { allowed: true, reason: 'within_radius' };
+  if (shippingMode === 'LOCAL_ONLY' && radiusKm != null && Number(radiusKm) > 0) {
+    if (distanceKm > Number(radiusKm)) return { allowed: false, reason: 'outside_local_radius' };
+    return { allowed: true, reason: 'within_radius' };
+  }
+  return { allowed: true, reason: 'no_local_restriction' };
+}
+
+/**
+ * Resolve the vendor's delivery origin coordinates from their Session-10
+ * default shipping locations (first shipping city, else first shipping
+ * state). Returns null when no geo point is configured.
+ */
+export async function resolveVendorOriginCoords(vendorId: number): Promise<{ lat: number; lng: number } | null> {
+  const defaults = await prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } });
+  const cityId = defaults?.shipping_cities?.[0];
+  if (cityId) {
+    const city = await prisma.city.findUnique({ where: { id: cityId }, select: { lat: true, lng: true } });
+    if (city?.lat != null && city?.lng != null) return { lat: Number(city.lat), lng: Number(city.lng) };
+  }
+  const stateId = defaults?.shipping_states?.[0];
+  if (stateId) {
+    const state = await prisma.state.findUnique({ where: { id: stateId }, select: { lat: true, lng: true } });
+    if (state?.lat != null && state?.lng != null) return { lat: Number(state.lat), lng: Number(state.lng) };
+  }
+  return null;
+}
+
+/**
+ * Deep Batch 2 (Session 5) — the checkout hook (the guard previously existed
+ * but was never called). Called from createOrder when a delivery address is
+ * present; internally no-ops for non-FOOD vendors. Throws 400
+ * FOOD_RADIUS_DENIED for LOCAL_ONLY vendors when the customer address is
+ * demonstrably outside the configured radius.
+ */
+export async function assertFoodOrderWithinRadius(
+  vendorId: number,
+  address: { lat?: number | string; lng?: number | string }
+): Promise<void> {
+  const vendor = await prisma.user.findUnique({
+    where: { id: vendorId },
+    select: { vendor_profile: { select: { vendor_type: true } } },
+  });
+  if (vendor?.vendor_profile?.vendor_type !== 'FOOD') return;
+
+  let distanceKm: number | null = null;
+  const custLat = address.lat !== undefined ? Number(address.lat) : NaN;
+  const custLng = address.lng !== undefined ? Number(address.lng) : NaN;
+  if (Number.isFinite(custLat) && Number.isFinite(custLng)) {
+    const origin = await resolveVendorOriginCoords(vendorId);
+    if (origin) distanceKm = haversineKm(origin.lat, origin.lng, custLat, custLng);
+  }
+
+  const decision = await checkFoodDeliveryRadius(vendorId, distanceKm);
+  if (!decision.allowed) {
+    throw createError(400, 'FOOD_RADIUS_DENIED', 'This address is outside the vendor’s local delivery radius');
+  }
 }
 
 // ---- helpers ----

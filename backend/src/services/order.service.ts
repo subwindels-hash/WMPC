@@ -216,6 +216,11 @@ export async function createOrder(input: CreateOrderInput) {
     if (!zone.allowed) {
       throw createError(400, 'SHIPPING_ZONE_DENIED', zone.note || 'Address is outside the vendor shipping zone');
     }
+
+    // Deep Batch 2 (Session 5) — food LOCAL_ONLY radius guard now actually
+    // fires at checkout (it previously existed but was never called).
+    const { assertFoodOrderWithinRadius } = await import('./food.service.js');
+    await assertFoodOrderWithinRadius(input.vendorId, input.shippingAddress);
   }
 
   const order = await prisma.order.create({
@@ -317,7 +322,7 @@ export async function payOrderWithWallet(input: {
     throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${available}`);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const completed = await prisma.$transaction(async (tx) => {
     // 1. Guarded conditional debit (concurrency-safe, no stale-read math)
     const guard = await tx.wallet.updateMany({
       where: {
@@ -392,6 +397,18 @@ export async function payOrderWithWallet(input: {
       include: { events: true },
     });
   });
+
+  // Deep Batch 2 (Session 5) — kitchen pipeline hook: paid FOOD orders enter
+  // the vendor kitchen queue (idempotent by order_id, best-effort — kitchen
+  // availability must never block or roll back a settled payment).
+  try {
+    const { ensureKitchenOrderForPaidOrder } = await import('./food.service.js');
+    await ensureKitchenOrderForPaidOrder(input.orderId);
+  } catch (e) {
+    console.error('[kitchen] post-payment hook failed:', e);
+  }
+
+  return completed;
 }
 
 // ---- Get Order ----

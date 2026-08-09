@@ -16,4 +16,11 @@ router.post('/:id/start', authenticate, requirePermission('products', 'update'),
 router.post('/:id/end', authenticate, requirePermission('products', 'update'), livestreamController.endStream);
 router.get('/vendor/my', authenticate, requirePermission('products', 'read'), livestreamController.vendorStreams);
 
+// Public viewer presence (Session 5 Deep Batch 2 — dynamic viewer count)
+router.post('/:id/view', livestreamController.recordStreamView);
+
+// Stream live chat (Session 5, Step 43) — viewer-facing, authenticated
+router.get('/:id/chat', authenticate, livestreamController.getStreamChat);
+router.post('/:id/chat/join', authenticate, livestreamController.joinStreamChat);
+
 export { router as livestreamRoutes };

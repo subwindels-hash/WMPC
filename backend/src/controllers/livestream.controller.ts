@@ -90,3 +90,43 @@ export async function vendorStreams(req: Request, res: Response, next: NextFunct
     next(error);
   }
 }
+
+// ---- Stream live chat + viewer presence (Session 5 Deep Batch 2, Step 43) ----
+
+export async function getStreamChat(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const streamId = parseInt(req.params.id);
+    if (isNaN(streamId)) throw createError(400, 'INVALID_INPUT', 'Invalid stream ID');
+    const chatService = await import('../services/chat.service.js');
+    const result = await chatService.getStreamChat(streamId, req.user.userId);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function joinStreamChat(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const streamId = parseInt(req.params.id);
+    if (isNaN(streamId)) throw createError(400, 'INVALID_INPUT', 'Invalid stream ID');
+    const chatService = await import('../services/chat.service.js');
+    const result = await chatService.joinStreamChat(streamId, req.user.userId);
+    successResponse(res, result, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Viewer presence: one increment per join (dynamic viewer count). */
+export async function recordStreamView(req: Request, res: Response, next: NextFunction) {
+  try {
+    const streamId = parseInt(req.params.id);
+    if (isNaN(streamId)) throw createError(400, 'INVALID_INPUT', 'Invalid stream ID');
+    const updated = await livestreamService.incrementViewerCount(streamId);
+    successResponse(res, updated);
+  } catch (error) {
+    next(error);
+  }
+}

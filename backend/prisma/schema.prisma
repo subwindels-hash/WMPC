@@ -1314,6 +1314,9 @@ model Conversation {
   id           Int                        @id @default(autoincrement())
   type         ConversationType           @default(DIRECT)
   title        String?
+  // Session 5 (Step 43) — a GROUP conversation that IS a live stream's public
+  // chat room (one per stream; open-join via the livestream chat routes).
+  stream_id    Int?                       @unique @map("stream_id")
   created_at   DateTime                   @default(now()) @map("created_at")
   updated_at   DateTime                   @updatedAt @map("updated_at")
 

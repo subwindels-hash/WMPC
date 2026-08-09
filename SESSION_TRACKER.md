@@ -653,3 +653,32 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** checkout-request `unitPrice`/`productName` fields remain in the zod schema for backward compatibility but are server-ignored (documented hardening); coupons apply to the first vendor group's order (per-order coupon semantics — preview and charge now agree exactly; multi-group coupon pooling would be a Session 6 design change); stock is *guarded* not *decremented* (inventory lifecycle + out-of-stock automation is Step 91/Session 8-owned); `activateHomepage` concurrent-switch race is cosmetic and `findFirst`-tolerated; checkout-key persistence degrades to in-memory when `sessionStorage` is unavailable (server idempotency column still protects while the page lives); `resolveCheckoutKey` regenerates on any cart/coupon/method change — a materially changed checkout never replays old orders (documented semantics).
 
 **Next Session:** Session 5 — Specialized User Interfaces (Steps 36–51).
+
+## Session 5 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_5_AUDIT.md` (CLAUDE §Session 5, Steps 36–51: delivery/wallet/subscription/event/store UIs, food-vendor operational system, advanced recommendations, live streaming, forum, i18n, SEO, performance, PWA, notifications, production prep). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 36–40 | Food vendor ops (menus/dishes/kitchen) | 🔴→🟢 after Deep Batch 2 (**kitchen pipeline was dead code** — paid orders never entered the queue; radius guard was decorative — both wired; transition race closed) |
+| 36–40 | Wallet UI | 🔴→🟢 after Deep Batch 2 (**`/wallet/fund` was an open money printer** — any user could credit themselves any amount; now reference-proofed + UI routed through the gateway) |
+| 36–40 | Delivery/subscription/event/store UIs | 🟡→🟢 (event page now hydrates purchased tickets/QR; others verified real) |
+| 41–45 | Advanced recommendations | 🟢 verified (co-occurrence, also-viewed, personalized, feedback loop — all live + mounted) |
+| 41–45 | Live streaming UI | 🟡→🟢 after Deep Batch 2 (**chat panel added** — stream-linked GROUP conversation, open-join, socket+poll transport; viewer count now live via join-increment + 30s refresh; product showcase verified present) |
+| 41–45 | Forum UI | 🟢 verified |
+| 41–45 | Affiliate dashboard UI | 🟢 verified |
+| 41–45 | Currency/language switcher | 🟢 verified (Navbar-mounted) |
+| 46 | SEO layer | 🟢 verified (server layout, robots, sitemap, manifest, JSON-LD) |
+| 47 | Performance | 🟢 verified (next/image, skeleton loaders) |
+| 48 | PWA | 🟢 verified (sw.js network-first/SWR, /offline, manifest) |
+| 49–51 | Notifications/prep/build | 🟢 verified (bell mounted; builds + gate green) |
+
+**Findings repaired (Session-5-owned):** ① **🔴 unbacked wallet credits** — `POST /wallet/fund` now requires a SUCCESS order-less PaymentTransaction owned by the caller under the posted reference (`TOPUP_REFERENCE_REQUIRED` otherwise); crediting stays idempotent via the Session-2 reference contract; `WalletFund` routes through `POST /payments/initialize` → gateway redirect; `/wallet` auto-verifies `?reference=` returns through the Session-3 settle chain; the client-amount minting thunk removed; ② **🔴 dead kitchen pipeline** — `ensureKitchenOrderForPaidOrder` wired into BOTH paid paths (wallet checkout post-commit + gateway settle post-PAID), FOOD-vendor-only, idempotent by `order_id`, best-effort (never blocks settlement); ③ **decorative radius guard** — `assertFoodOrderWithinRadius` now fires in `createOrder`: haversine distance between vendor origin (Session-10 default shipping city/state coordinates) and customer address coordinates, LOCAL_ONLY radius enforced → 400 `FOOD_RADIUS_DENIED`; permissive `distance_unknown` when coordinates absent (documented); ④ **transition race** — `advanceKitchenOrder` uses a conditional from-state claim (409 `KITCHEN_STATE_CHANGED`); ⑤ **stream chat missing** — additive `conversations.stream_id` (unique, 1:1 room per stream), `getOrCreateStreamConversation`/`joinStreamChat` (lazy create, open-join participant upsert, P2002-safe), routes `/livestreams/:id/chat[/join]`, UI `StreamChatPanel` (socket-first + REST history + 12s poll) — reuses the existing chat engine end-to-end; ⑥ **static viewer count** — join increments once per browser session (`POST /livestreams/:id/view`, LIVE-only, clean 404), player refreshes every 30s; ⑦ **ticket/QR starvation** — event detail dispatches `fetchMyTickets` and filters per event; ⑧ **coverage** — pure `haversineKm`/`radiusDecision`/`streamChatTitle`/`streamChatJoinDecision` + 9 tests.
+
+**No duplicates created** — stream chat is ONE GROUP conversation reusing the chat engine's messages/sockets/unread counters; kitchen hooks consume the existing KitchenOrder model; top-up crediting consumes the Session-2/3 primitives; radius math is pure with existing Session-10 coordinates.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors on touched files · **779/779 tests (66 files, +9)** · backend build ✅ · frontend build ✅ (157 static pages, 87.3 kB shared JS) · baseline migration regenerated (641 tables · 5,333 columns · 324 uniques — one additive column) + drift-check ✅ · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** viewer_count semantics = lifetime join-count (per-session dedup, not concurrent presence — true presence needs socket-based disconnect tracking, a later-session observability concern); food radius guard activates when vendor origin coordinates are configured (VendorDefaultLocation shipping city/state) AND the customer address carries coordinates — otherwise permissive `distance_unknown` (documented; full geocoding is Session 10's deepening); kitchen queue does not push real-time updates (vendor refreshes; socket push is a notification-layer enhancement); stream chat has no per-stream moderation UI yet (vendor/platform moderation reuses the existing message-flag surface); gateway-redirect top-up requires a configured gateway env (unconfigured → clear 4xx from initialize, no partial state).
+
+**Next Session:** Session 6 — Administration & Vendor Tools (Steps 52–70).
