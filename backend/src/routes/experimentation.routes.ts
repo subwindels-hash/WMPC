@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/experimentation.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/experiments', c.createExperiment);
+router.get('/experiments', c.listExperiments);
+router.post('/variants', c.addVariant);
+router.post('/metrics', c.recordMetric);
+router.patch('/experiments/:id/status', c.updateStatus);
+export { router as experimentationRoutes };

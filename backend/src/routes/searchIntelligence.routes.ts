@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import * as c from '../controllers/searchIntelligence.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/index', c.createIndex);
+router.get('/index', c.listIndexes);
+router.post('/synonyms', c.createSynonym);
+router.post('/suggestions', c.createSuggestion);
+router.post('/saved', c.saveSearch);
+router.post('/analytics', c.recordAnalytics);
+export { router as searchIntelligenceRoutes };

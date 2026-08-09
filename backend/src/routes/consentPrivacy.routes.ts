@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/consentPrivacy.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/consents', c.setConsent);
+router.get('/consents', c.listConsents);
+router.post('/consent-versions', c.createVersion);
+router.post('/privacy-requests', c.createRequest);
+router.get('/privacy-requests', c.listRequests);
+export { router as consentPrivacyRoutes };

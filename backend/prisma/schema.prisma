@@ -8076,6 +8076,571 @@ model ArchitectureDecision {
   @@map("architecture_decisions")
 }
 
+
+// ============================================================
+// Session 19: Platform Intelligence, Governance & Experience (Steps 171–180)
+// Search Intelligence (171), Consent & Privacy (172), Scheduling &
+// Calendar (173), Forms & Workflow Builder (174), Secrets & Key
+// Management (175), FinOps (176), Identity Verification Marketplace (177),
+// Trust & Reputation (178), Experimentation (179), Metadata/Governance &
+// Architecture Repository (180). All additive; placeholders CalendarEvent /
+// DynamicForm / FormSubmission / SecretEntry / ArchitectureDecision already exist.
+// ============================================================
+
+// ---- Step 171: Search Intelligence Platform (AI Knowledge Base, v4.7 merge) ----
+
+model SearchIndex {
+  id             Int      @id @default(autoincrement())
+  entity_type    String   @map("entity_type") // product|vendor|document|policy|contract|conversation|ticket|order
+  entity_id      Int      @map("entity_id")
+  content        String   @db.Text
+  title          String?
+  embedding      Json?    // vector placeholder — pgvector-ready / ES abstraction
+  locale         String   @default("en")
+  is_active      Boolean  @default(true) @map("is_active")
+  last_indexed_at DateTime? @map("last_indexed_at")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([entity_type, entity_id])
+  @@index([locale, is_active])
+  @@map("search_indexes")
+}
+
+model SearchSynonym {
+  id         Int      @id @default(autoincrement())
+  term       String
+  synonyms   String[] @default([])
+  locale     String   @default("en")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([term, locale])
+  @@map("search_synonyms")
+}
+
+model SearchSuggestion {
+  id         Int      @id @default(autoincrement())
+  query      String
+  suggestion String
+  weight     Int      @default(0)
+  locale     String   @default("en")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([query, locale])
+  @@map("search_suggestions")
+}
+
+model SavedSearch {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @map("user_id")
+  name       String
+  query      String
+  filters    Json     @default("{}")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@map("saved_searches")
+}
+
+model SearchAnalytics {
+  id            Int      @id @default(autoincrement())
+  query         String
+  user_id       Int?
+  results_count Int      @default(0) @map("results_count")
+  click_count   Int      @default(0) @map("click_count")
+  conversion    Boolean  @default(false)
+  session_id    String?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([created_at])
+  @@index([query])
+  @@map("search_analytics")
+}
+
+// ---- Step 172: Consent & Privacy Preference Center ----
+
+model ConsentRecord {
+  id           Int      @id @default(autoincrement())
+  user_id      Int      @map("user_id")
+  consent_type String   @map("consent_type") // cookie|marketing|email|sms|push|whatsapp|ai_personalization|data_sharing
+  status       String   @default("GRANTED") // GRANTED|REVOKED|EXPIRED
+  source       String   @default("user") // user|admin|system
+  version      Int      @default(1)
+  granted_at   DateTime @default(now()) @map("granted_at")
+  revoked_at   DateTime? @map("revoked_at")
+  expires_at   DateTime? @map("expires_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, consent_type])
+  @@map("consent_records")
+}
+
+model ConsentVersion {
+  id            Int      @id @default(autoincrement())
+  consent_type  String   @map("consent_type")
+  version       Int
+  text          String   @db.Text
+  locale        String   @default("en")
+  effective_from DateTime @map("effective_from")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@unique([consent_type, version])
+  @@map("consent_versions")
+}
+
+model PrivacyRequest {
+  id           Int      @id @default(autoincrement())
+  user_id      Int      @map("user_id")
+  request_type String   @map("request_type") // EXPORT|DELETION|CORRECTION|RESTRICT
+  status       String   @default("SUBMITTED") // SUBMITTED|IN_PROGRESS|COMPLETED|REJECTED
+  data         Json?    // export payload
+  requested_at DateTime @default(now()) @map("requested_at")
+  completed_at DateTime? @map("completed_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, status])
+  @@map("privacy_requests")
+}
+
+// ---- Step 173: Scheduling & Calendar Platform (CalendarEvent exists) ----
+
+model CalendarResource {
+  id            Int      @id @default(autoincrement())
+  name          String
+  resource_type String   @default("ROOM") @map("resource_type") // ROOM|EQUIPMENT|STAFF|VEHICLE|VENUE
+  capacity      Int      @default(1)
+  timezone      String   @default("Africa/Lagos")
+  is_active     Boolean  @default(true) @map("is_active")
+  metadata      Json?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([resource_type, is_active])
+  @@map("calendar_resources")
+}
+
+model CalendarAvailability {
+  id          Int      @id @default(autoincrement())
+  resource_id Int?     @map("resource_id")
+  owner_id    Int?
+  day_of_week Int      @map("day_of_week") // 0-6 (ISO: Mon=1..Sun=0? keep JS getDay 0-6)
+  start_time  String   @map("start_time") // "09:00"
+  end_time    String   @map("end_time")
+  timezone    String   @default("Africa/Lagos")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([resource_id, day_of_week])
+  @@map("calendar_availability")
+}
+
+model RecurringRule {
+  id         Int      @id @default(autoincrement())
+  event_id   Int      @map("event_id")
+  frequency  String   @default("WEEKLY") // DAILY|WEEKLY|MONTHLY|YEARLY
+  interval   Int      @default(1)
+  count      Int?
+  until      DateTime?
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([event_id])
+  @@map("recurring_rules")
+}
+
+model CalendarSync {
+  id            Int      @id @default(autoincrement())
+  user_id       Int      @map("user_id")
+  provider      String   @default("google") // google|outlook|apple|ical
+  access_token  String?  @map("access_token")
+  refresh_token String?  @map("refresh_token")
+  last_synced_at DateTime? @map("last_synced_at")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, provider])
+  @@map("calendar_syncs")
+}
+
+// ---- Step 174: Forms & Workflow Builder (DynamicForm/FormSubmission exist) ----
+
+model FormTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  category    String   @default("general") // vendor|dispute|support|survey|onboarding|compliance
+  fields      Json     @default("[]")
+  version     Int      @default(1)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_by  Int?
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([category, is_active])
+  @@map("form_templates")
+}
+
+// ---- Step 175: Secrets & Key Management (SecretEntry exists) ----
+
+model EncryptionKey {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  algorithm  String   @default("AES-256-GCM")
+  key_type   String   @default("symmetric") // symmetric|asymmetric|signing
+  public_key String?  @map("public_key")
+  status     String   @default("ACTIVE") // ACTIVE|INACTIVE|RETIRED|COMPROMISED
+  version    Int      @default(1)
+  created_at DateTime @default(now()) @map("created_at")
+  rotated_at DateTime? @map("rotated_at")
+
+  @@index([status])
+  @@map("encryption_keys")
+}
+
+model CertificateEntry {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  issuer      String?
+  subject     String?
+  fingerprint String?  @unique
+  expires_at  DateTime?
+  status      String   @default("VALID") // VALID|EXPIRING|EXPIRED|REVOKED
+  key_id      Int?     @map("key_id")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("certificate_entries")
+}
+
+model RotationPolicy {
+  id            Int      @id @default(autoincrement())
+  target        String   @unique // secret key or encryption key name
+  rotation_days Int      @map("rotation_days")
+  last_rotated  DateTime? @map("last_rotated")
+  next_rotation DateTime? @map("next_rotation")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@map("rotation_policies")
+}
+
+// ---- Step 176: FinOps & Cost Intelligence Platform ----
+
+model CostItem {
+  id        Int      @id @default(autoincrement())
+  category  String   @map("category") // cloud|ai_model|storage|api|database|network|infra
+  service   String
+  amount    Decimal  @db.Decimal(12, 2)
+  currency  String   @default("USD")
+  period    String
+  metadata  Json?
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([category, period])
+  @@map("cost_items")
+}
+
+model CostForecast {
+  id            Int      @id @default(autoincrement())
+  category      String
+  period        String
+  predicted_cost Decimal @db.Decimal(12,2) @map("predicted_cost")
+  confidence    Decimal  @db.Decimal(5,2) @default(75)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@unique([category, period])
+  @@map("cost_forecasts")
+}
+
+model BudgetAlert {
+  id            Int      @id @default(autoincrement())
+  category      String
+  budget_amount Decimal  @db.Decimal(12,2) @map("budget_amount")
+  spent_amount  Decimal  @db.Decimal(12,2) @map("spent_amount")
+  threshold_pct Int      @default(80) @map("threshold_pct")
+  triggered     Boolean  @default(false)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([category])
+  @@map("budget_alerts")
+}
+
+model FinOpsDashboard {
+  id              Int      @id @default(autoincrement())
+  period          String
+  total_cost      Decimal  @db.Decimal(12,2) @map("total_cost")
+  revenue         Decimal  @db.Decimal(12,2)
+  cost_of_revenue Decimal  @db.Decimal(12,2) @map("cost_of_revenue")
+  savings         Decimal  @db.Decimal(12,2) @default(0)
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@unique([period])
+  @@map("finops_dashboards")
+}
+
+// ---- Step 177: Identity Verification Marketplace ----
+
+model VerificationProvider {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  provider_type  String   @map("provider_type") // kyc|kyb|gov_id|face|liveness|aml|business_registry
+  cost_per_check Decimal  @db.Decimal(10,2) @map("cost_per_check")
+  currency       String   @default("NGN")
+  avg_latency_ms Int?     @map("avg_latency_ms")
+  success_rate   Decimal? @db.Decimal(5,2) @map("success_rate")
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([provider_type, is_active])
+  @@map("verification_providers")
+}
+
+model VerificationAttempt {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  provider_id Int?     @map("provider_id")
+  check_type  String   @map("check_type") // KYC|KYB|GOV_ID|PASSPORT|DRIVERS|ADDRESS|FACE|LIVENESS|AML|BUSINESS
+  status      String   @default("PENDING") // PENDING|SUBMITTED|VERIFIED|FAILED|REVIEW
+  result      Json?
+  cost        Decimal? @db.Decimal(10,2)
+  latency_ms  Int?     @map("latency_ms")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([user_id, status])
+  @@map("verification_attempts")
+}
+
+model VerificationDocument {
+  id            Int      @id @default(autoincrement())
+  attempt_id    Int      @map("attempt_id")
+  document_type String   @map("document_type") // passport|driver_license|national_id|utility_bill|incorporation|address
+  file_url      String   @map("file_url")
+  status        String   @default("UPLOADED") // UPLOADED|VALIDATED|REJECTED
+  metadata      Json?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([attempt_id])
+  @@map("verification_documents")
+}
+
+// ---- Step 178: Trust & Reputation Platform ----
+
+model TrustScore {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type") // CUSTOMER|VENDOR
+  entity_id   Int      @map("entity_id")
+  score       Int      @default(50) // 0-100
+  level       String   @default("NEUTRAL") // LOW|NEUTRAL|GOOD|EXCELLENT
+  updated_at  DateTime @updatedAt @map("updated_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([entity_type, entity_id])
+  @@index([entity_type, score])
+  @@map("trust_scores")
+}
+
+model TrustFactor {
+  id             Int      @id @default(autoincrement())
+  trust_score_id Int      @map("trust_score_id")
+  factor         String   // purchase_reliability|payment_reliability|dispute_history|delivery_performance|product_quality|response_time|verification_level|cancellation_rate|return_rate
+  weight         Decimal  @db.Decimal(5,2)
+  value          Decimal  @db.Decimal(8,2)
+  score          Int
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([trust_score_id])
+  @@map("trust_factors")
+}
+
+model TrustAdjustment {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type")
+  entity_id   Int      @map("entity_id")
+  delta       Int
+  reason      String
+  source      String   @default("ai") // ai|system|admin|dispute
+  created_by  Int?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, entity_id])
+  @@map("trust_adjustments")
+}
+
+model TrustAuditLog {
+  id           Int      @id @default(autoincrement())
+  entity_type  String   @map("entity_type")
+  entity_id    Int      @map("entity_id")
+  before_score Int      @map("before_score")
+  after_score  Int      @map("after_score")
+  reason       String
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, entity_id])
+  @@map("trust_audit_logs")
+}
+
+// ---- Step 179: Experimentation & Feature Optimization Platform ----
+
+model Experiment {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  status      String   @default("DRAFT") // DRAFT|RUNNING|PAUSED|COMPLETED|ROLLED_BACK
+  traffic_pct Int      @default(100)
+  hypothesis  String?
+  created_by  Int?
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("experiments")
+}
+
+model ExperimentVariant {
+  id            Int      @id @default(autoincrement())
+  experiment_id Int      @map("experiment_id")
+  name          String   // control|variant_a|...
+  config        Json     @default("{}")
+  weight        Int      @default(50)
+  conversions   Int      @default(0)
+  impressions   Int      @default(0)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([experiment_id])
+  @@map("experiment_variants")
+}
+
+model ExperimentMetric {
+  id            Int      @id @default(autoincrement())
+  experiment_id Int      @map("experiment_id")
+  metric        String   // conversion_rate|ctr|revenue|retention|lift
+  control_value Decimal? @db.Decimal(12,4) @map("control_value")
+  variant_value Decimal? @db.Decimal(12,4) @map("variant_value")
+  p_value       Decimal? @db.Decimal(6,4) @map("p_value")
+  significant   Boolean  @default(false)
+  recorded_at   DateTime @default(now()) @map("recorded_at")
+
+  @@index([experiment_id, metric])
+  @@map("experiment_metrics")
+}
+
+model ExperimentDashboard {
+  id                Int      @id @default(autoincrement())
+  period            String
+  active_count      Int      @default(0)
+  running_count     Int      @default(0)
+  won_count         Int      @default(0)
+  rolled_back_count Int      @default(0) @map("rolled_back_count")
+  total_lift        Decimal  @db.Decimal(12,2) @default(0) @map("total_lift")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@unique([period])
+  @@map("experiment_dashboards")
+}
+
+// ---- Step 180: Metadata, Governance & Architecture Repository (ArchitectureDecision exists) ----
+
+model MetadataSchema {
+  id          Int      @id @default(autoincrement())
+  entity_type String   @map("entity_type") // product|category|vendor|customer|order|wallet|payment|shipment|warehouse|document|ai_agent|workflow|notification|report
+  name        String
+  fields      Json     @default("[]")
+  version     Int      @default(1)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([entity_type, is_active])
+  @@map("metadata_schemas")
+}
+
+model MetadataField {
+  id         Int      @id @default(autoincrement())
+  schema_id  Int      @map("schema_id")
+  name       String
+  field_type String   @map("field_type") // string|number|boolean|date|json|enum|relation
+  required   Boolean  @default(false)
+  validation Json?
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([schema_id])
+  @@map("metadata_fields")
+}
+
+model GovernancePolicy {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  category       String   // security|marketplace|ai_governance|privacy|compliance|data_retention|vendor|customer|financial|moderation
+  content        String   @db.Text
+  version        Int      @default(1)
+  status         String   @default("DRAFT") // DRAFT|REVIEW|APPROVED|ENFORCED|RETIRED
+  effective_from DateTime?
+  approved_by    Int?
+  created_by     Int?
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([category, status])
+  @@map("governance_policies")
+}
+
+model Sop {
+  id         Int      @id @default(autoincrement())
+  title      String
+  category   String   @default("operations") // operations|security|compliance|support|finance
+  steps      Json     @default("[]")
+  version    Int      @default(1)
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([category, is_active])
+  @@map("sops")
+}
+
+model ComplianceChecklist {
+  id         Int      @id @default(autoincrement())
+  name       String
+  regulation String   // GDPR|CCPA|NDPR|LGPD|PCI-DSS|SOC2|ISO27001
+  items      Json     @default("[]")
+  status     String   @default("NOT_STARTED") // NOT_STARTED|IN_PROGRESS|PASSED|FAILED
+  updated_at DateTime @updatedAt @map("updated_at")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([regulation, status])
+  @@map("compliance_checklists")
+}
+
+model RiskRegister {
+  id         Int      @id @default(autoincrement())
+  title      String
+  category   String   // strategic|operational|financial|security|compliance|marketplace
+  likelihood Int      @default(1) // 1-5
+  impact     Int      @default(1) // 1-5
+  score      Int      @default(1)
+  mitigation String?
+  owner      Int?
+  status     String   @default("OPEN") // OPEN|MITIGATED|CLOSED
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  @@index([category, status])
+  @@map("risk_register")
+}
+
+model TechnologyRadar {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  quadrant    String   // languages|frameworks|data|platforms|ai|infra
+  ring        String   @default("ASSESS") // ADOPT|TRIAL|ASSESS|HOLD
+  description String?
+  approved    Boolean  @default(false)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([quadrant, ring])
+  @@map("technology_radar")
+}
+
 // ============================================================
 // Session 20: Commerce OS & Enterprise Intelligence (Steps 181–190)
 // AI Agent OS (181), Digital Identity (182), Contract Lifecycle (184),

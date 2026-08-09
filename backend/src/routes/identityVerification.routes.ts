@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/identityVerification.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/providers', c.registerProvider);
+router.get('/providers', c.listProviders);
+router.post('/attempts', c.createAttempt);
+router.get('/attempts', c.listAttempts);
+router.post('/documents', c.attachDocument);
+export { router as identityVerificationRoutes };

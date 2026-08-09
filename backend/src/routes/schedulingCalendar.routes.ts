@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import * as c from '../controllers/schedulingCalendar.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/resources', c.createResource);
+router.get('/resources', c.listResources);
+router.post('/availability', c.createAvailability);
+router.get('/availability', c.listAvailability);
+router.post('/recurring', c.addRecurring);
+router.post('/syncs', c.createSync);
+router.get('/syncs', c.listSyncs);
+export { router as schedulingCalendarRoutes };

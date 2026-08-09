@@ -95,6 +95,16 @@ import { communityPlatformRoutes } from './communityPlatform.routes.js';
 import { dataPlatformRoutes } from './dataPlatform.routes.js';
 import { integrationGatewayRoutes } from './integrationGateway.routes.js';
 import { procurementRoutes } from './procurement.routes.js';
+import { searchIntelligenceRoutes } from './searchIntelligence.routes.js';
+import { consentPrivacyRoutes } from './consentPrivacy.routes.js';
+import { schedulingCalendarRoutes } from './schedulingCalendar.routes.js';
+import { formsBuilderRoutes } from './formsBuilder.routes.js';
+import { secretsKeyManagementRoutes } from './secretsKeyManagement.routes.js';
+import { finOpsRoutes } from './finOps.routes.js';
+import { identityVerificationRoutes } from './identityVerification.routes.js';
+import { trustReputationRoutes } from './trustReputation.routes.js';
+import { experimentationRoutes } from './experimentation.routes.js';
+import { governanceRepositoryRoutes } from './governanceRepository.routes.js';
 
 export const router = Router();
 
@@ -211,6 +221,17 @@ router.use('/community-platform', communityPlatformRoutes);
 router.use('/data-platform', dataPlatformRoutes);
 router.use('/integration-gateway', integrationGatewayRoutes);
 router.use('/procurement', procurementRoutes);
+// Session 19 — Platform Intelligence, Governance & Experience (Steps 171–180)
+router.use('/search-intelligence', searchIntelligenceRoutes);
+router.use('/consent-center', consentPrivacyRoutes);
+router.use('/calendar', schedulingCalendarRoutes);
+router.use('/forms-builder', formsBuilderRoutes);
+router.use('/secrets', secretsKeyManagementRoutes);
+router.use('/finops', finOpsRoutes);
+router.use('/identity-verification', identityVerificationRoutes);
+router.use('/trust-reputation', trustReputationRoutes);
+router.use('/experiments', experimentationRoutes);
+router.use('/governance-repository', governanceRepositoryRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

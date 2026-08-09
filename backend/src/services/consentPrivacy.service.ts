@@ -1,0 +1,75 @@
+import { PrismaClient } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 19 Step 172 — Consent & Privacy Preference Center
+// Cookie/marketing/email/SMS/push/WhatsApp/AI-personalization/data-sharing
+// consent; consent history/versioning, preference center, privacy dashboard,
+// self-service export/deletion requests, consent audit trail. Retention and
+// right-to-access/delete mechanics remain owned by Data Governance (Step 147).
+// ============================================================
+
+export const CONSENT_TYPES = ['cookie','marketing','email','sms','push','whatsapp','ai_personalization','data_sharing'] as const;
+
+export function canGrant(current: string): boolean {
+  return current === 'REVOKED' || current === 'EXPIRED';
+}
+
+export function revokeAllowed(current: string): boolean {
+  return current === 'GRANTED';
+}
+
+export function consentValid(record: { status: string; expires_at?: Date | null }, now = new Date()): boolean {
+  if (record.status !== 'GRANTED') return false;
+  if (record.expires_at && new Date(record.expires_at) < now) return false;
+  return true;
+}
+
+export function grantSummary(records: Array<{ consent_type: string; status: string }>): { granted: string[]; revoked: string[] } {
+  return {
+    granted: records.filter(r => r.status === 'GRANTED').map(r => r.consent_type),
+    revoked: records.filter(r => r.status !== 'GRANTED').map(r => r.consent_type),
+  };
+}
+
+export function privacyRequestStatus(steps: Array<{ name: string; done: boolean }>): { done: string[]; pending: string[]; complete: boolean } {
+  const done = steps.filter(s => s.done).map(s => s.name);
+  const pending = steps.filter(s => !s.done).map(s => s.name);
+  return { done, pending, complete: pending.length === 0 };
+}
+
+// ---- Prisma wrappers ----
+
+export async function upsertConsent(userId: number, consentType: string, status: 'GRANTED' | 'REVOKED', source = 'user', version = 1) {
+  const existing = await prisma.consentRecord.findFirst({ where: { user_id: userId, consent_type: consentType } });
+  if (existing) {
+    if (status === 'GRANTED' && !canGrant(existing.status)) throw createError(400, 'CONSENT_STATE', `Consent ${consentType} is already ${existing.status}`);
+    return prisma.consentRecord.update({
+      where: { id: existing.id },
+      data: { status, source, version, granted_at: status === 'GRANTED' ? new Date() : existing.granted_at, revoked_at: status === 'REVOKED' ? new Date() : existing.revoked_at },
+    });
+  }
+  return prisma.consentRecord.create({ data: { user_id: userId, consent_type: consentType, status, source, version } });
+}
+
+export async function listConsents(userId: number) {
+  return prisma.consentRecord.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' } });
+}
+
+export async function createConsentVersion(consentType: string, version: number, text: string, effectiveFrom: Date, locale = 'en') {
+  return prisma.consentVersion.create({ data: { consent_type: consentType, version, text, effective_from: effectiveFrom, locale } });
+}
+
+export async function createPrivacyRequest(userId: number, requestType: string) {
+  return prisma.privacyRequest.create({ data: { user_id: userId, request_type: requestType, status: 'SUBMITTED' } });
+}
+
+export async function listPrivacyRequests(userId: number) {
+  return prisma.privacyRequest.findMany({ where: { user_id: userId }, orderBy: { requested_at: 'desc' } });
+}
+
+export async function completePrivacyRequest(requestId: number, data?: Record<string, unknown>) {
+  return prisma.privacyRequest.update({ where: { id: requestId }, data: { status: 'COMPLETED', data: data as any, completed_at: new Date() } });
+}
