@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { emitFinancialEvent } from './financialEvents.service.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
@@ -16,6 +17,25 @@ const prisma = new PrismaClient();
 // holds, Revenue Guardian + vendor notifications. No second
 // settlement/wallet/ledger/bank/webhook system.
 // ============================================================
+
+// ============================================================
+// Session 32 hook — settlement/transfer lifecycle events are
+// published to the Financial Event Bus (deterministic keys =
+// idempotent; never-throw wrapper keeps transfers/payouts safe;
+// SettlementAuditEntry remains the high-fidelity trail).
+// ============================================================
+
+async function emitSettlementEvent(input: { eventKey: string; eventType: string; aggregateType?: string; aggregateId?: number | string; tenantId?: number | null; payload: Record<string, unknown> }) {
+  await emitFinancialEvent({
+    eventKey: input.eventKey,
+    eventType: input.eventType,
+    aggregateType: input.aggregateType ?? 'vendor_settlement',
+    aggregateId: input.aggregateId,
+    tenantId: input.tenantId ?? undefined,
+    payload: input.payload,
+    emittedBy: 'SETTLEMENT_ENGINE',
+  }).catch((err: unknown) => console.error('[financial-events] settlement event emit failed:', err instanceof Error ? err.message : err));
+}
 
 export const SETTLEMENT_STATUSES = ['PENDING','ELIGIBLE','APPROVED','TRANSFER_CREATED','PROCESSING','COMPLETED','FAILED','REQUIRES_REVIEW','REVERSED','CANCELLED','ON_HOLD'] as const;
 
@@ -171,6 +191,13 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
     data: { settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: calc.net, currency: 'NGN', settlement_date: due, status: 'PENDING' },
   });
   await prisma.settlementAuditEntry.create({ data: { settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}` } });
+  await emitSettlementEvent({
+    eventKey: `stl:${ref}:created`,
+    eventType: 'settlement.created',
+    aggregateId: s.id,
+    tenantId: input.tenantId,
+    payload: { vendor_id: input.vendorId, settlement_ref: ref, gross_amount: input.grossAmount, net_amount: calc.net, amount: calc.net, settlement_date: due.toISOString(), vendor_category: input.vendorCategory, product_type: input.productType, order_id: input.orderId, intent_id: input.intentId, tenant_id: input.tenantId },
+  });
   return s;
 }
 
@@ -188,6 +215,15 @@ export async function checkEligibility(settlementId: number, flags: Record<strin
   const status = eligible ? 'ELIGIBLE' : 'REQUIRES_REVIEW';
   await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status, eligibility_checks: { ...flags, eligible, failed } as Prisma.InputJsonValue } });
   await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: eligible ? 'ELIGIBILITY_PASSED' : 'ELIGIBILITY_FAILED', detail: `failed: ${failed.join(', ') || 'none'}` } });
+  if (eligible) {
+    await emitSettlementEvent({
+      eventKey: `stl:${s.settlement_ref}:eligible`,
+      eventType: 'settlement.eligible',
+      aggregateId: settlementId,
+      tenantId: s.tenant_id,
+      payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), amount: Number(s.net_amount), tenant_id: s.tenant_id },
+    });
+  }
   return { eligible, failed };
 }
 
@@ -197,7 +233,15 @@ export async function approveSettlement(settlementId: number, approverId?: numbe
   const t = settlementState(s.status, 'APPROVED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'ADMIN', actor_id: approverId, action: 'APPROVED', detail: `approved ₦${s.net_amount}` } });
-  return prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'APPROVED' } });
+  const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'APPROVED' } });
+  await emitSettlementEvent({
+    eventKey: `stl:${s.settlement_ref}:approved`,
+    eventType: 'settlement.approved',
+    aggregateId: settlementId,
+    tenantId: s.tenant_id,
+    payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), amount: Number(s.net_amount), approved_by: approverId, tenant_id: s.tenant_id },
+  });
+  return updated;
 }
 
 export async function createTransferInstruction(settlementId: number, provider: string, providerTransferId?: string) {
@@ -221,6 +265,13 @@ export async function submitTransfer(transferId: number, providerTransferId: str
   const u = await prisma.bankTransferInstruction.update({ where: { id: transferId }, data: { status: 'SUBMITTED', provider_transfer_id: providerTransferId, submitted_at: new Date() } });
   await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id }, data: { status: 'PROCESSING' } });
   await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'TRANSFER_SUBMITTED', detail: `provider tx ${providerTransferId}` } });
+  await emitSettlementEvent({
+    eventKey: `trf:${t.transfer_ref}:submitted`,
+    eventType: 'transfer.submitted',
+    aggregateType: 'bank_transfer_instruction',
+    aggregateId: t.id,
+    payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), provider: t.provider, provider_transfer_id: providerTransferId, settlement_id: t.settlement_id },
+  });
   return u;
 }
 
@@ -231,6 +282,24 @@ export async function completeTransfer(transferId: number) {
   await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id }, data: { status: 'COMPLETED', paid_at: new Date() } });
   await prisma.walletLedger.create({ data: { wallet_id: 0, type: 'DEBIT', category: 'MERCHANT_SETTLEMENT', amount: t.amount, balance_before: 0, balance_after: 0, reference: `PAY-${t.transfer_ref}`, description: `vendor ${t.vendor_id} settlement payout ${t.transfer_ref}`, metadata: { settlement_id: t.settlement_id } } as any }).catch(() => undefined);
   await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted` } });
+  const settlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
+  await emitSettlementEvent({
+    eventKey: `trf:${t.transfer_ref}:completed`,
+    eventType: 'transfer.completed',
+    aggregateType: 'bank_transfer_instruction',
+    aggregateId: t.id,
+    tenantId: settlement?.tenant_id,
+    payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), settlement_id: t.settlement_id, settlement_ref: settlement?.settlement_ref, tenant_id: settlement?.tenant_id },
+  });
+  if (settlement) {
+    await emitSettlementEvent({
+      eventKey: `stl:${settlement.settlement_ref}:completed`,
+      eventType: 'settlement.completed',
+      aggregateId: settlement.id,
+      tenantId: settlement.tenant_id,
+      payload: { vendor_id: settlement.vendor_id, settlement_ref: settlement.settlement_ref, net_amount: Number(settlement.net_amount), amount: Number(settlement.net_amount), transfer_ref: t.transfer_ref, paid_at: new Date().toISOString(), tenant_id: settlement.tenant_id },
+    });
+  }
   return prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
 }
 
@@ -240,6 +309,24 @@ export async function failTransfer(transferId: number, error: string) {
   await prisma.bankTransferInstruction.update({ where: { id: transferId }, data: { status: 'FAILED', error } });
   await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id }, data: { status: 'FAILED' } });
   await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'FAILED', detail: error } });
+  const failedSettlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
+  await emitSettlementEvent({
+    eventKey: `trf:${t.transfer_ref}:failed`,
+    eventType: 'transfer.failed',
+    aggregateType: 'bank_transfer_instruction',
+    aggregateId: t.id,
+    tenantId: failedSettlement?.tenant_id,
+    payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), error, settlement_id: t.settlement_id, settlement_ref: failedSettlement?.settlement_ref, tenant_id: failedSettlement?.tenant_id },
+  });
+  if (failedSettlement) {
+    await emitSettlementEvent({
+      eventKey: `stl:${failedSettlement.settlement_ref}:failed`,
+      eventType: 'settlement.failed',
+      aggregateId: failedSettlement.id,
+      tenantId: failedSettlement.tenant_id,
+      payload: { vendor_id: failedSettlement.vendor_id, settlement_ref: failedSettlement.settlement_ref, net_amount: Number(failedSettlement.net_amount), amount: Number(failedSettlement.net_amount), error, transfer_ref: t.transfer_ref, tenant_id: failedSettlement.tenant_id },
+    });
+  }
   return prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
 }
 
@@ -248,8 +335,18 @@ export async function holdSettlement(settlementId: number, reason: string, actor
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(s.status, 'ON_HOLD');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
+  // Session 32 — cycle-aware deterministic key (a re-hold after release emits again)
+  const holdCycle = (await prisma.settlementAuditEntry.count({ where: { settlement_id: settlementId, action: 'HELD' } })) + 1;
   await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'HELD', detail: reason } });
-  return prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'ON_HOLD', hold_reason: reason } });
+  const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'ON_HOLD', hold_reason: reason } });
+  await emitSettlementEvent({
+    eventKey: `stl:${s.settlement_ref}:held:${holdCycle}`,
+    eventType: 'settlement.held',
+    aggregateId: settlementId,
+    tenantId: s.tenant_id,
+    payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), amount: Number(s.net_amount), hold_reason: reason, hold_cycle: holdCycle, tenant_id: s.tenant_id },
+  });
+  return updated;
 }
 
 export async function releaseSettlement(settlementId: number, actorType = 'ADMIN', actorId?: number) {
@@ -257,8 +354,17 @@ export async function releaseSettlement(settlementId: number, actorType = 'ADMIN
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(s.status, 'PENDING');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
+  const releaseCycle = (await prisma.settlementAuditEntry.count({ where: { settlement_id: settlementId, action: 'RELEASED' } })) + 1;
   await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'RELEASED', detail: 'hold released' } });
-  return prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'PENDING', hold_reason: null } });
+  const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'PENDING', hold_reason: null } });
+  await emitSettlementEvent({
+    eventKey: `stl:${s.settlement_ref}:released:${releaseCycle}`,
+    eventType: 'settlement.released',
+    aggregateId: settlementId,
+    tenantId: s.tenant_id,
+    payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), release_cycle: releaseCycle, tenant_id: s.tenant_id },
+  });
+  return updated;
 }
 
 export async function listTransfers(settlementId?: number, status?: string) {
@@ -302,7 +408,18 @@ export async function runDailySettlementJob(tenantId?: number, flags?: Record<st
     const r = await checkEligibility(s.id, f, s.settlement_date ?? new Date());
     results.push({ id: s.id, eligible: r.eligible, failed: r.failed });
   }
-  return { scanned: due.length, eligible: results.filter(r => r.eligible).length, requiresReview: results.filter(r => !r.eligible).length, results };
+  const summary = { scanned: due.length, eligible: results.filter(r => r.eligible).length, requiresReview: results.filter(r => !r.eligible).length, results };
+  // Session 32 — daily-run event (key dedupes an identical same-day outcome, not a re-run with results changed)
+  const day = new Date().toISOString().slice(0, 10);
+  await emitSettlementEvent({
+    eventKey: `dailyjob:${day}:${tenantId ?? 0}:${summary.scanned}:${summary.eligible}:${summary.requiresReview}`,
+    eventType: 'settlement.batch_completed',
+    aggregateType: 'settlement_daily_job',
+    aggregateId: `${day}-${tenantId ?? 0}`,
+    tenantId: tenantId ?? undefined,
+    payload: { date: day, tenant_id: tenantId, scanned: summary.scanned, eligible: summary.eligible, requires_review: summary.requiresReview },
+  });
+  return summary;
 }
 
 export async function settlementDashboard(tenantId?: number) {

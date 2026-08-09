@@ -77,3 +77,13 @@ RBAC, MFA, encryption, tokenized bank credentials (never exposed in admin screen
 ## Testing coverage (`session31Expanded.test.ts`, 11 tests)
 
 Rules (default delays Food/Digital T+1 + Physical T+7, product-type overrides, custom rules, due-date math) · eligibility (12-gate pass/fail) · net-from-ledger math incl. refunds/fees · transfer idempotency (never double-pay, reversed → review) · settlement state machine · funds sufficiency + explicit FX · risk holds · retry policy · multi-provider bank routing.
+
+---
+
+## Session 32 addendum — Bus-Powered Settlement Triggering & Observability
+
+- **Automatic scheduling from payments:** when the Session 30 engine settles a merchant payment it emits `payment_intent.succeeded` on the Financial Event Bus; the `vendor-settlement` consumer calls `createVendorSettlement` with the intent/order link (T+1/T+3/T+7 rules unchanged). Double-processing is impossible: event_key dedupe **and** intent/order-exists guard in the consumer.
+- **Lifecycle emissions:** `settlement.created/eligible/approved/held/released/completed/failed/reversed/batch_completed` + `transfer.submitted/completed/failed` — deterministic keys (`stl:<ref>:<outcome>`, `trf:<ref>:<outcome>`, hold/release cycle-aware, daily-job outcome-keyed). Emission failures never block payouts (never-throw wrappers; `SettlementAuditEntry` stays the high-fidelity trail).
+- **Vendor notifications** (`vendor-notifier` consumer) now fire on created/approved/held/released/completed/failed/reversed and transfer submitted/completed/failed via the existing Notification Center (Step 152) — completing the "Notify Vendor" pipeline stage.
+- **Revenue Guardian** receives held/failed/reversed and failed transfers as leakage alerts + HIGH-priority human recommendations (retry remains a human action — AI never forces transfers).
+- Ops: `/financial-events` admin monitor (bus dashboard, delivery audit, DLQ replay) — runbook in RELEASE_GATE.md.

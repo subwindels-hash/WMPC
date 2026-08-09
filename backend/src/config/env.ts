@@ -6,6 +6,8 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),
+  // Session 32 — financial event bus: 'true' = dispatch via BullMQ worker, 'false' = inline dispatch (dev/test default)
+  FINANCIAL_EVENTS_ASYNC: z.enum(['true', 'false']).default('false'),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   JWT_ACCESS_EXPIRY: z.string().default('15m'),

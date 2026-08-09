@@ -1,8 +1,43 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { emitFinancialEvent } from './financialEvents.service.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+
+// ============================================================
+// Session 32 hook — important intent transitions are published to
+// the Financial Event Bus (Revenue Guardian ↔ Payment ↔ Settlement).
+// Deterministic event keys (pi:<intent_key>:<outcome>) make every
+// emission idempotent; emission failures never break the financial
+// operation (logged — records are re-derivable + replayable).
+// ============================================================
+
+const INTENT_EVENT_MAP: Record<string, { type: string; outcome: string }> = {
+  SUCCEEDED: { type: 'payment_intent.succeeded', outcome: 'succeeded' },
+  FAILED: { type: 'payment_intent.failed', outcome: 'failed' },
+  DISPUTED: { type: 'payment_intent.disputed', outcome: 'disputed' },
+  REFUNDED: { type: 'payment_intent.refunded', outcome: 'refunded' },
+  PARTIALLY_REFUNDED: { type: 'payment_intent.refunded', outcome: 'partially_refunded' },
+};
+
+function intentEventPayload(intent: { id: number; intent_key: string; customer_id: number | null; merchant_id: number | null; order_id: number | null; product_type: string | null; amount: unknown; currency: string | null; tenant_id: number | null; metadata: unknown }, context?: { recentFailureCount?: number; recoveryCaseId?: number }) {
+  const meta = (intent.metadata ?? {}) as Record<string, unknown>;
+  return {
+    intent_id: intent.id,
+    reference: intent.intent_key,
+    customer_id: intent.customer_id ?? undefined,
+    merchant_id: intent.merchant_id ?? undefined,
+    order_id: intent.order_id ?? undefined,
+    product_type: intent.product_type ?? undefined,
+    amount: Number(intent.amount),
+    currency: intent.currency ?? 'NGN',
+    tenant_id: intent.tenant_id ?? undefined,
+    vendor_category: meta.vendor_category,
+    recovery_case_id: meta.recovery_case_id ?? context?.recoveryCaseId,
+    recent_failure_count: context?.recentFailureCount,
+  };
+}
 
 // ============================================================
 // Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine
@@ -177,12 +212,26 @@ export async function listIntents(tenantId?: number, status?: string) {
   return prisma.paymentIntent.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
-export async function updateIntentStatus(intentId: number, status: string) {
+export async function updateIntentStatus(intentId: number, status: string, context?: { recentFailureCount?: number; recoveryCaseId?: number }) {
   const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
   if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
   const t = intentState(intent.status, status);
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  return prisma.paymentIntent.update({ where: { id: intentId }, data: { status } });
+  const updated = await prisma.paymentIntent.update({ where: { id: intentId }, data: { status } });
+  // Session 32 — publish important transitions to the financial event bus
+  const mapping = INTENT_EVENT_MAP[status];
+  if (mapping) {
+    await emitFinancialEvent({
+      eventKey: `pi:${intent.intent_key}:${mapping.outcome}`,
+      eventType: mapping.type,
+      aggregateType: 'payment_intent',
+      aggregateId: intent.id,
+      tenantId: intent.tenant_id,
+      payload: intentEventPayload(updated, context),
+      emittedBy: 'PAYMENT_ENGINE',
+    }).catch((err: unknown) => console.error('[financial-events] intent event emit failed:', err instanceof Error ? err.message : err));
+  }
+  return updated;
 }
 
 export async function selectProvider(intentId: number, provider: string, reasons: string[], score: number) {
@@ -229,7 +278,19 @@ export async function listGeoRules(tenantId?: number) {
 
 export async function createReconciliation(input: { intentId?: number; providerTransactionId?: string; wmpcAmount: number; providerAmount: number; notes?: string }) {
   const cmp = reconciliationCompare(input.wmpcAmount, input.providerAmount);
-  return prisma.reconciliationRecord.create({ data: { intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes } });
+  const record = await prisma.reconciliationRecord.create({ data: { intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes } });
+  // Session 32 — mismatches are revenue-risk signals for the Guardian (never silently fixed)
+  if (!cmp.match) {
+    await emitFinancialEvent({
+      eventKey: `recon:${record.id}:mismatch`,
+      eventType: 'payment.reconciliation_mismatch',
+      aggregateType: 'reconciliation_record',
+      aggregateId: record.id,
+      payload: { reference: input.providerTransactionId ?? `recon-${record.id}`, discrepancy: cmp.discrepancy, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, amount: Math.abs(cmp.discrepancy), intent_id: input.intentId },
+      emittedBy: 'PAYMENT_ENGINE',
+    }).catch((err: unknown) => console.error('[financial-events] reconciliation mismatch emit failed:', err instanceof Error ? err.message : err));
+  }
+  return record;
 }
 
 export async function listReconciliations(status?: string) {
@@ -251,7 +312,20 @@ export async function resolveReconciliationCase(caseId: number) {
 }
 
 export async function createDispute(input: { tenantId?: number; intentId?: number; provider?: string; reason?: string; amount: number; deadlineDays?: number }) {
-  return prisma.paymentDispute.create({ data: { tenant_id: input.tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) } });
+  const dispute = await prisma.paymentDispute.create({ data: { tenant_id: input.tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) } });
+  // Session 32 — dispute = revenue at risk. Key matches the status-transition
+  // emission (pi:<intent_key>:disputed) so API- and status-driven paths dedupe.
+  const intent = input.intentId ? await prisma.paymentIntent.findUnique({ where: { id: input.intentId } }) : null;
+  await emitFinancialEvent({
+    eventKey: intent ? `pi:${intent.intent_key}:disputed` : `dspt:${dispute.id}:created`,
+    eventType: 'payment_intent.disputed',
+    aggregateType: 'payment_dispute',
+    aggregateId: dispute.id,
+    tenantId: input.tenantId,
+    payload: intent ? intentEventPayload(intent) : { reference: `dispute-${dispute.id}`, amount: input.amount, reason: input.reason, tenant_id: input.tenantId },
+    emittedBy: 'PAYMENT_ENGINE',
+  }).catch((err: unknown) => console.error('[financial-events] dispute emit failed:', err instanceof Error ? err.message : err));
+  return dispute;
 }
 
 export async function listDisputes(tenantId?: number, status?: string) {

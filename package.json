@@ -9,6 +9,8 @@
     "test": "npm --prefix backend run test",
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "lint:fix": "npm --prefix backend run lint:fix && npm --prefix frontend run lint:fix",
-    "db:generate:offline": "npm --prefix backend run db:generate:offline"
+    "db:generate:offline": "npm --prefix backend run db:generate:offline",
+    "db:migrate:baseline": "npm --prefix backend run db:migrate:baseline",
+    "gate": "node scripts/release-gate.mjs"
   }
 }

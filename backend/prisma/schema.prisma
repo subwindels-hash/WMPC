@@ -11233,3 +11233,35 @@ model SettlementAuditEntry {
   @@index([tenant_id, created_at])
   @@map("settlement_audit_entries")
 }
+
+// ============================================================
+// Session 32 — Production Hardening Pack
+// FinancialDomainEvent — durable, idempotent, auditable domain
+// events connecting Revenue Guardian ↔ Payment Intent Engine ↔
+// Vendor Settlement (and future financial modules). Emissions are
+// deduped by event_key; consumers are code-registered; every
+// delivery attempt is recorded in `deliveries` for audit + replay.
+// ============================================================
+
+model FinancialDomainEvent {
+  id             Int      @id @default(autoincrement())
+  event_key      String   @unique @map("event_key") // deterministic dedupe key, e.g. pi:WMPC-123:succeeded
+  event_type     String   @map("event_type") // see FINANCIAL_EVENT_TYPES in financialEvents.service.ts
+  aggregate_type String?  @map("aggregate_type") // payment_intent|vendor_settlement|bank_transfer|reconciliation|recovery_case
+  aggregate_id   String?  @map("aggregate_id")
+  tenant_id      Int?     @map("tenant_id")
+  payload        Json     @default("{}")
+  emitted_by     String   @map("emitted_by") // PAYMENT_ENGINE|SETTLEMENT_ENGINE|REVENUE_GUARDIAN|GIFT_CARD|WEBHOOK_GATEWAY|SYSTEM
+  status         String   @default("RECEIVED") // RECEIVED|DELIVERED|PARTIAL|DEAD
+  deliveries     Json     @default("[]") // [{consumer, ok, detail?, at}] — full audit trail
+  attempts       Int      @default(0)
+  last_error     String?  @map("last_error")
+  occurred_at    DateTime @default(now()) @map("occurred_at")
+  delivered_at   DateTime? @map("delivered_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([event_type, occurred_at])
+  @@index([status, created_at])
+  @@index([tenant_id, occurred_at])
+  @@map("financial_domain_events")
+}

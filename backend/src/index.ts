@@ -13,6 +13,10 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { router } from './routes/index.js';
+// Session 32 — register default financial event consumers (Revenue Guardian ↔
+// Payment Intent Engine ↔ Vendor Settlement). Side-effect import: registers
+// handlers on the bus registry; no export surface.
+import './services/financialEventConsumers.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
 import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
@@ -28,7 +32,17 @@ app.use(cors({
   origin: env.FRONTEND_URL,
   credentials: true,
 }));
-app.use(express.json({ limit: '10mb' }));
+// Session 32 fix: stash exact raw bytes during global JSON parsing so webhook
+// HMAC/signature checks (Step 17 + engine gateway) verify against the original
+// payload. Previously express.json consumed the stream first, so route-level
+// express.raw never saw the bytes (signature verification could never pass
+// for JSON webhooks). captureRawBody remains as a non-JSON fallback.
+app.use(express.json({
+  limit: '10mb',
+  verify: (req, _res, buf) => {
+    (req as typeof req & { rawBody?: string }).rawBody = buf.toString('utf8');
+  },
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 

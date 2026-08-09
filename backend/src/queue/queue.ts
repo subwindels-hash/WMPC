@@ -32,6 +32,7 @@ export const QUEUES = {
   notifications: 'wmpc:notifications',
   subscriptions: 'wmpc:subscriptions',
   events: 'wmpc:events',
+  financialEvents: 'wmpc:financial-events',
 } as const;
 
 // ---- Queue instances (lazy) ----
@@ -83,6 +84,24 @@ export function getEventQueue(): Queue {
   return eventQueueInstance;
 }
 
+let financialEventQueueInstance: Queue | null = null;
+
+// Session 32 — financial event bus (async dispatch opt-in; inline dispatch stays the default)
+export function getFinancialEventQueue(): Queue {
+  if (!financialEventQueueInstance) {
+    financialEventQueueInstance = new Queue(QUEUES.financialEvents, {
+      connection: getRedisConnection(),
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 3000 },
+        removeOnComplete: { count: 1000 },
+        removeOnFail: { count: 500 },
+      },
+    });
+  }
+  return financialEventQueueInstance;
+}
+
 // ---- Typed job payloads ----
 
 export interface NotificationJobPayload {
@@ -103,12 +122,22 @@ export interface EventReminderJobPayload {
   hoursBefore: number;
 }
 
+// Session 32 — financial event bus async-dispatch payload (opt-in via FINANCIAL_EVENTS_ASYNC=true)
+export interface FinancialEventJobPayload {
+  eventId: number;
+}
+
 export function startWorkers(): void {
   // Imported lazily to avoid circular deps at module load.
   import('../queue/notification.worker.js').then(({ startNotificationWorker }) => {
     startNotificationWorker();
   }).catch((err) => {
     console.warn('[queue] notification worker failed to start:', err.message);
+  });
+  import('../queue/financialEvents.worker.js').then(({ startFinancialEventsWorker }) => {
+    startFinancialEventsWorker();
+  }).catch((err) => {
+    console.warn('[queue] financial-events worker failed to start:', err.message);
   });
   import('../jobs/subscriptionRenewal.job.js').then(({ startSubscriptionWorker }) => {
     startSubscriptionWorker();

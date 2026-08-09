@@ -1,0 +1,426 @@
+import { PrismaClient, GatewayName, PaymentIntent, PaymentAttempt } from '@prisma/client';
+import crypto from 'crypto';
+import { createError } from '../middleware/errorHandler.js';
+import { gateways } from './paymentGateway.service.js';
+import {
+  smartProviderScore,
+  geoBillingDecide,
+  failoverSelect,
+  webhookEventNormalize,
+  updateIntentStatus,
+  recordAttempt,
+  selectProvider,
+  upsertProviderAccount,
+  listProviderAccounts,
+  listAttempts,
+  listGeoRules,
+  ingestWebhook,
+  markWebhookProcessed,
+} from './paymentIntentEngine.service.js';
+import { emitFinancialEvent } from './financialEvents.service.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 32.1 — Real Provider Execution for the Payment Intent
+// Engine (S30). Wires the existing Step 17 gateway adapters
+// (Paystack/Flutterwave/Stripe/PayPal/Blockonomics) into the
+// intent lifecycle: routing (geo rules → smart score → failover
+// semantics from the engine) → idempotent attempt → adapter
+// initialize/verify/webhook → state machine → financial events.
+// LIVE when provider env keys are configured, SANDBOX simulation
+// otherwise (existing sandboxIsolation contract — never touches
+// real funds). No new gateway/payment system is built here.
+// ============================================================
+
+export interface ProviderCapability {
+  countries: string[];
+  currencies: string[];
+  methods: string[];
+  feePercent: number;
+  fixedFee: number;
+  settlementSupported: boolean;
+}
+
+/** Static capability catalog per adapter (defaults; ProviderAccount rows override via admin). */
+export const PROVIDER_CAPABILITIES: Record<string, ProviderCapability> = {
+  PAYSTACK: { countries: ['NG', 'GH', 'ZA', 'KE', '*'], currencies: ['NGN', 'GHS', 'ZAR', 'KES', 'USD'], methods: ['card', 'bank_transfer', 'ussd', 'mobile_money', '*'], feePercent: 1.5, fixedFee: 100, settlementSupported: true },
+  FLUTTERWAVE: { countries: ['NG', 'GH', 'KE', 'UG', 'ZA', 'TZ', '*'], currencies: ['NGN', 'GHS', 'KES', 'UGX', 'ZAR', 'USD', 'GBP', 'EUR'], methods: ['card', 'bank_transfer', 'mobile_money', 'ussd', '*'], feePercent: 1.4, fixedFee: 0, settlementSupported: true },
+  STRIPE: { countries: ['US', 'GB', 'CA', 'AU', 'DE', 'FR', '*'], currencies: ['USD', 'GBP', 'EUR', 'CAD', 'AUD'], methods: ['card', 'wallet', '*'], feePercent: 2.9, fixedFee: 30, settlementSupported: true },
+  PAYPAL: { countries: ['US', 'GB', 'DE', 'FR', '*'], currencies: ['USD', 'GBP', 'EUR'], methods: ['wallet', 'card', '*'], feePercent: 3.49, fixedFee: 0, settlementSupported: true },
+  BLOCKONOMICS: { countries: ['*'], currencies: ['BTC', 'USD'], methods: ['crypto', '*'], feePercent: 1.0, fixedFee: 0, settlementSupported: false },
+};
+
+export type ExecutionMode = 'LIVE' | 'SANDBOX' | 'UNAVAILABLE';
+
+/** LIVE = adapter env keys configured; SANDBOX = simulated (no real funds); UNAVAILABLE = no adapter exists. */
+export function executionMode(provider: string): { mode: ExecutionMode; reason: string } {
+  const adapter = gateways[provider as GatewayName];
+  if (!adapter) return { mode: 'UNAVAILABLE', reason: `no Step 17 adapter registered for ${provider}` };
+  return adapter.isConfigured()
+    ? { mode: 'LIVE', reason: `${provider} live — provider API keys configured` }
+    : { mode: 'SANDBOX', reason: `${provider} sandbox — no API keys; deterministic simulation, no real funds moved` };
+}
+
+export function adapterForProvider(provider: string) {
+  return gateways[provider as GatewayName] ?? null;
+}
+
+/** Deterministic per-attempt idempotency key (attempt N of an intent). */
+export function attemptKey(intentKeyVal: string, attemptNumber: number): string {
+  return `${intentKeyVal}:a${attemptNumber}`;
+}
+
+/** Deterministic sandbox outcome — tests/dev never hit real providers; default success, forceable. */
+export function sandboxOutcome(opts: { force?: 'success' | 'failure'; amount: number }): { success: boolean; reason: string } {
+  if (opts.force === 'success') return { success: true, reason: 'sandbox forced success' };
+  if (opts.force === 'failure') return { success: false, reason: 'sandbox forced failure' };
+  if (!(opts.amount > 0)) return { success: false, reason: 'sandbox rejected non-positive amount' };
+  return { success: true, reason: 'sandbox default success' };
+}
+
+/** Provider-agnostic intent reference extraction from a verified webhook payload. */
+export function webhookReferenceFor(provider: string, raw: Record<string, unknown>): string | null {
+  const anyRaw = raw as Record<string, any>; // provider payloads are heterogeneous JSON
+  const candidate =
+    anyRaw?.data?.object?.metadata?.reference ?? // Stripe (payment_intent.*)
+    anyRaw?.data?.reference ?? // Paystack / Flutterwave (charge.completed / etc.)
+    anyRaw?.reference ??
+    anyRaw?.intent_key ??
+    anyRaw?.data?.tx_ref ??
+    null;
+  if (!candidate) return null;
+  const ref = String(candidate);
+  return ref.length > 0 && ref.length <= 128 ? ref : null;
+}
+
+/** Deterministic provider-event dedupe id (provider id when present, else content hash — identical replays dedupe). */
+export function webhookEventIdFor(rawBody: string, parsed: Record<string, unknown> | null): string {
+  const id = (parsed as Record<string, any> | null)?.id ?? (parsed as Record<string, any> | null)?.event_id;
+  if (id) return String(id);
+  return `hash:${crypto.createHash('sha256').update(rawBody).digest('hex').slice(0, 32)}`;
+}
+
+/**
+ * Pick the execution provider for an intent: geo-billing rule first (engine
+ * helper), then smart score, then engine failover semantics (FAILED/PENDING/
+ * SUCCEEDED attempts are never retried — double-charge protection).
+ */
+export function pickExecutionProvider(input: {
+  accounts: Array<{ provider: string; countries: string[]; currencies: string[]; methods: string[]; is_active: boolean; settlement_supported: boolean; fee_percent: unknown; fixed_fee: unknown; success_rate?: number | null; availability?: number | null; avg_latency_ms?: number | null }>;
+  geoRules: Array<{ country?: string | null; currency?: string | null; payment_method?: string | null; product_type?: string | null; transaction_type?: string | null; preferred_provider?: string | null; priority: number; is_active: boolean }>;
+  ctx: { country: string; currency: string; method: string; needsSettlement: boolean; productType?: string; transactionType?: string };
+  attempts: Array<{ provider: string; status: string }>;
+}): { provider: string | null; score: number; reasons: string[]; geoRule: string } {
+  const geo = geoBillingDecide(input.geoRules, {
+    country: input.ctx.country,
+    currency: input.ctx.currency,
+    method: input.ctx.method,
+    productType: input.ctx.productType,
+    transactionType: input.ctx.transactionType,
+  });
+
+  const scored = input.accounts.map((a) => ({
+    provider: a.provider,
+    ...smartProviderScore(
+      {
+        fee_percent: Number(a.fee_percent),
+        fixed_fee: Number(a.fixed_fee),
+        success_rate: Number(a.success_rate ?? 95),
+        availability: Number(a.availability ?? 99),
+        avg_latency_ms: a.avg_latency_ms ?? null,
+        countries: a.countries,
+        currencies: a.currencies,
+        methods: a.methods,
+        is_active: a.is_active,
+        settlement_supported: a.settlement_supported,
+      },
+      { country: input.ctx.country, currency: input.ctx.currency, method: input.ctx.method, needsSettlement: input.ctx.needsSettlement }
+    ),
+  }));
+
+  // Score-ordered eligible candidates (score 0 = ineligible, reasons recorded by the engine helper)
+  const candidates = scored.filter((s) => s.score > 0).sort((x, y) => y.score - x.score);
+  const byProvider = new Map(candidates.map((c) => [c.provider, c]));
+
+  // Ordered preference: geo rule winner first (when eligible), then best score;
+  // failoverSelect applies the engine's never-retry exclusion with auditable reason.
+  const ordered: string[] = [];
+  if (geo.provider && byProvider.has(geo.provider)) ordered.push(geo.provider);
+  for (const c of candidates) if (!ordered.includes(c.provider)) ordered.push(c.provider);
+
+  const pick = failoverSelect(input.attempts, ordered, true);
+  if (!pick.provider) {
+    return {
+      provider: null,
+      score: 0,
+      reasons: [pick.reason, ...scored.filter((s) => s.score === 0).map((s) => `${s.provider}: ${s.reasons.join('; ')}`)],
+      geoRule: geo.rule,
+    };
+  }
+  const chosen = byProvider.get(pick.provider);
+  const geoNote = geo.provider === pick.provider ? `geo-billing ${geo.rule}` : geo.matched ? `geo rule preferred provider unavailable/exhausted (${geo.rule})` : geo.rule;
+  return { provider: pick.provider, score: chosen?.score ?? 0, reasons: [geoNote, pick.reason, ...(chosen?.reasons ?? [])], geoRule: geo.rule };
+}
+
+/** Idempotently sync ProviderAccount rows from the capability catalog + live env config. */
+export async function syncProviderAccounts(tenantId = 0) {
+  const synced: Array<{ provider: string; mode: ExecutionMode; accountId: number }> = [];
+  for (const [provider, caps] of Object.entries(PROVIDER_CAPABILITIES)) {
+    const mode = executionMode(provider);
+    const account = await upsertProviderAccount({
+      tenantId,
+      provider,
+      isActive: true,
+      countries: [...caps.countries],
+      currencies: [...caps.currencies],
+      methods: [...caps.methods],
+      feePercent: caps.feePercent,
+      fixedFee: caps.fixedFee,
+      settlementSupported: caps.settlementSupported,
+      config: { mode: mode.mode, note: mode.reason, synced_at: new Date().toISOString(), source: 'session32.provider-sync' },
+    });
+    synced.push({ provider, mode: mode.mode, accountId: account.id });
+  }
+  return synced;
+}
+
+export function executionModeMatrix() {
+  return Object.keys(PROVIDER_CAPABILITIES).map((provider) => ({ provider, ...executionMode(provider), capabilities: PROVIDER_CAPABILITIES[provider] }));
+}
+
+// ---- Orchestration ----
+
+function ensureExecutable(intent: PaymentIntent) {
+  if (intent.status === 'SUCCEEDED') throw createError(409, 'ALREADY_SUCCEEDED', 'intent already succeeded — never re-charge');
+  if (['REFUNDED', 'PARTIALLY_REFUNDED'].includes(intent.status)) throw createError(409, 'INTENT_' + intent.status, 'refunded intents cannot be executed');
+  if (intent.status === 'FAILED' || intent.status === 'CANCELLED') {
+    throw createError(400, 'INTENT_TERMINAL', `intent is ${intent.status} — create a new intent; terminal intents are never resurrected (auditability)`);
+  }
+}
+
+async function latestAttempt(intentId: number): Promise<PaymentAttempt | null> {
+  const attempts = await prisma.paymentAttempt.findMany({ where: { intent_id: intentId }, orderBy: { attempt_number: 'desc' }, take: 1 });
+  return attempts[0] ?? null;
+}
+
+/**
+ * Execute a payment intent: route → record idempotent attempt → adapter
+ * initialize (LIVE → customer redirect / REQUIRES_ACTION) or deterministic
+ * sandbox completion. Finalization happens via confirmPaymentIntent or the
+ * engine webhook gateway.
+ */
+export async function executePaymentIntent(intentId: number, opts: { email?: string; sandboxForce?: 'success' | 'failure'; needsSettlement?: boolean } = {}) {
+  const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
+  if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
+  ensureExecutable(intent);
+
+  // Provider rows: lazily sync from the catalog on first execution (idempotent upsert).
+  let accounts = await listProviderAccounts(intent.tenant_id ?? 0);
+  if (accounts.length === 0) {
+    await syncProviderAccounts(intent.tenant_id ?? 0);
+    accounts = await listProviderAccounts(intent.tenant_id ?? 0);
+  }
+  const geoRules = await listGeoRules(intent.tenant_id ?? undefined);
+  const attempts = await listAttempts(intentId);
+
+  const pick = pickExecutionProvider({
+    accounts,
+    geoRules,
+    ctx: {
+      country: intent.customer_country ?? 'NG',
+      currency: intent.currency ?? 'NGN',
+      method: intent.payment_method ?? 'card',
+      needsSettlement: opts.needsSettlement ?? Boolean(intent.merchant_id),
+      productType: intent.product_type ?? undefined,
+    },
+    attempts,
+  });
+  if (!pick.provider) throw createError(422, 'NO_ELIGIBLE_PROVIDER', `no eligible provider: ${pick.reasons.join(' | ')}`);
+
+  await selectProvider(intentId, pick.provider, pick.reasons, pick.score);
+
+  const attemptNumber = attempts.length + 1;
+  const idemKey = attemptKey(intent.intent_key, attemptNumber);
+  let attempt: PaymentAttempt;
+  try {
+    attempt = await recordAttempt({ intentId, attemptNumber, provider: pick.provider, idempotencyKey: idemKey });
+  } catch (err) {
+    if ((err as { statusCode?: number }).statusCode === 409) throw err;
+    throw err;
+  }
+
+  const mode = executionMode(pick.provider);
+  const email = opts.email;
+
+  // CREATED/PENDING → REQUIRES_ACTION (customer must act) or PROCESSING (sandbox auto-finalize)
+  if (intent.status === 'CREATED' || intent.status === 'PENDING') {
+    await updateIntentStatus(intentId, 'PENDING');
+  }
+
+  if (mode.mode === 'LIVE') {
+    const adapter = adapterForProvider(pick.provider)!;
+    if (!email) {
+      await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: 'customer email required for live provider initialization' } });
+      throw createError(400, 'EMAIL_REQUIRED', 'customer email is required to initialize a live provider payment');
+    }
+    const result = await adapter.initialize({
+      amount: Number(intent.amount),
+      currency: intent.currency,
+      reference: intent.intent_key,
+      email,
+      metadata: { intentId: intent.id, attemptId: attempt.id, attemptNumber, idempotencyKey: idemKey },
+    });
+    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'PROCESSING', provider_transaction_id: result.reference } });
+    await updateIntentStatus(intentId, 'REQUIRES_ACTION');
+    return { intentId, attemptId: attempt.id, attemptNumber, provider: pick.provider, mode: mode.mode, status: 'REQUIRES_ACTION', authorizationUrl: result.authorizationUrl ?? null, reference: intent.intent_key, score: pick.score, reasons: pick.reasons };
+  }
+
+  // SANDBOX — deterministic finalize (no external call)
+  const outcome = sandboxOutcome({ force: opts.sandboxForce, amount: Number(intent.amount) });
+  const current = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
+  if (current!.status === 'PENDING') await updateIntentStatus(intentId, 'PROCESSING');
+  if (outcome.success) {
+    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'SUCCEEDED', provider_transaction_id: `SBX-${idemKey}` } });
+    await updateIntentStatus(intentId, 'SUCCEEDED');
+    return { intentId, attemptId: attempt.id, attemptNumber, provider: pick.provider, mode: mode.mode, status: 'SUCCEEDED', reference: intent.intent_key, providerTransactionId: `SBX-${idemKey}`, sandboxNote: outcome.reason, score: pick.score, reasons: pick.reasons };
+  }
+  await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: outcome.reason } });
+  await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: attempts.filter((a) => a.status === 'FAILED').length + 1 });
+  return { intentId, attemptId: attempt.id, attemptNumber, provider: pick.provider, mode: mode.mode, status: 'FAILED', reference: intent.intent_key, sandboxNote: outcome.reason, score: pick.score, reasons: pick.reasons };
+}
+
+/**
+ * Confirm an intent after the customer completes the provider flow
+ * (LIVE: adapter verify; SANDBOX: deterministic outcome).
+ */
+export async function confirmPaymentIntent(intentId: number, opts: { sandboxForce?: 'success' | 'failure' } = {}) {
+  const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
+  if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
+  ensureExecutable(intent);
+  if (!['REQUIRES_ACTION', 'PROCESSING', 'PENDING'].includes(intent.status)) {
+    throw createError(400, 'NOT_CONFIRMABLE', `intent is ${intent.status} — only REQUIRES_ACTION/PROCESSING/PENDING intents confirm`);
+  }
+  const provider = intent.selected_provider;
+  if (!provider) throw createError(400, 'NO_PROVIDER_SELECTED', 'execute the intent before confirming');
+  const mode = executionMode(provider);
+  const attempt = await latestAttempt(intentId);
+
+  let succeeded: boolean;
+  let note: string;
+  let providerTx: string | undefined;
+  if (mode.mode === 'LIVE') {
+    const adapter = adapterForProvider(provider)!;
+    const result = await adapter.verify(intent.intent_key);
+    succeeded = result.status === 'SUCCESS';
+    note = `live verify → ${result.status}`;
+    providerTx = result.reference;
+  } else {
+    const outcome = sandboxOutcome({ force: opts.sandboxForce, amount: Number(intent.amount) });
+    succeeded = outcome.success;
+    note = outcome.reason;
+    providerTx = `SBX-${intent.intent_key}`;
+  }
+
+  if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intentId, 'PROCESSING');
+  if (attempt && attempt.status !== 'SUCCEEDED') {
+    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: succeeded ? 'SUCCEEDED' : 'FAILED', provider_transaction_id: providerTx ?? attempt.provider_transaction_id, error: succeeded ? null : note } });
+  }
+  if (succeeded) {
+    await updateIntentStatus(intentId, 'SUCCEEDED');
+  } else {
+    const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intentId, status: 'FAILED' } });
+    await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: failedCount + 1 });
+  }
+  return { intentId, provider, mode: mode.mode, status: succeeded ? 'SUCCEEDED' : 'FAILED', note, providerTransactionId: providerTx };
+}
+
+/**
+ * Engine webhook gateway (Session 30 webhook contract, Session 32 wiring):
+ * provider → signature verification (Step 17 adapter) → idempotent ingest →
+ * normalize → settle intent → mark processed → financial events.
+ * Requires real provider secrets (GATEWAY_NOT_CONFIGURED otherwise — sandbox
+ * flows finalize via /confirm, never via unsigned webhooks).
+ */
+export async function processEngineWebhook(provider: string, headers: Record<string, string | undefined>, rawBody: string) {
+  const adapter = adapterForProvider(provider);
+  if (!adapter) throw createError(400, 'UNSUPPORTED_PROVIDER', `no adapter for ${provider}`);
+  if (!adapter.isConfigured()) {
+    throw createError(503, 'GATEWAY_NOT_CONFIGURED', `${provider} webhooks require provider secrets — unsigned webhooks are never accepted (sandbox isolation)`);
+  }
+
+  // Signature verification happens inside the adapter (throws 401/400 on failure)
+  const result = await adapter.verifyWebhook(headers, rawBody);
+
+  let parsed: Record<string, unknown> | null = null;
+  try { parsed = JSON.parse(rawBody) as Record<string, unknown>; } catch { parsed = null; }
+  const eventId = webhookEventIdFor(rawBody, parsed);
+  const normalized = webhookEventNormalize(provider, parsed ?? {});
+
+  let inbound;
+  try {
+    inbound = await ingestWebhook({
+      provider,
+      eventId,
+      eventType: normalized.eventType,
+      signatureValid: true,
+      payload: (parsed ?? { raw: rawBody }) as Record<string, unknown>,
+    });
+  } catch (err) {
+    if ((err as { code?: string }).code === 'DUPLICATE_WEBHOOK') {
+      return { handled: false, duplicate: true, eventId }; // 200 → provider stops retrying; idempotent
+    }
+    throw err;
+  }
+
+  const finishProcessed = async (extra: Record<string, unknown>) => {
+    await markWebhookProcessed(inbound.id);
+    return { handled: true, duplicate: false, eventId, ...extra };
+  };
+
+  if (!result) return finishProcessed({ stateChange: false, reason: 'non-payment provider event' });
+
+  const reference = result.reference ?? webhookReferenceFor(provider, parsed ?? {});
+  if (!reference) return finishProcessed({ stateChange: false, reason: 'no intent reference in event' });
+
+  const intent = await prisma.paymentIntent.findUnique({ where: { intent_key: reference } });
+  if (!intent) return finishProcessed({ stateChange: false, reason: 'unknown intent reference — recorded for reconciliation' });
+
+  try {
+    if (result.status === 'SUCCESS') {
+      if (intent.status !== 'SUCCEEDED') {
+        const attempt = await latestAttempt(intent.id);
+        if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
+        if (attempt && attempt.status !== 'SUCCEEDED') {
+          await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'SUCCEEDED', provider_transaction_id: result.reference ?? attempt.provider_transaction_id } });
+        }
+        await updateIntentStatus(intent.id, 'SUCCEEDED');
+      }
+      return finishProcessed({ stateChange: true, intentStatus: 'SUCCEEDED' });
+    }
+    if (result.status === 'FAILED') {
+      if (!['FAILED', 'SUCCEEDED'].includes(intent.status)) {
+        const attempt = await latestAttempt(intent.id);
+        if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
+        if (attempt) await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: 'provider reported failure via webhook' } });
+        const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intent.id, status: 'FAILED' } });
+        await updateIntentStatus(intent.id, 'FAILED', { recentFailureCount: failedCount });
+      }
+      return finishProcessed({ stateChange: true, intentStatus: 'FAILED' });
+    }
+    return finishProcessed({ stateChange: false, reason: 'provider reports PENDING — awaiting final state' });
+  } catch (err) {
+    await prisma.webhookInboundEvent.update({ where: { id: inbound.id }, data: { status: 'FAILED' } }).catch(() => undefined);
+    const message = err instanceof Error ? err.message : String(err);
+    await emitFinancialEvent({
+      eventKey: `wh:${eventId}:failed`,
+      eventType: 'payment.webhook_failure',
+      aggregateType: 'webhook_inbound_event',
+      aggregateId: inbound.id,
+      tenantId: intent.tenant_id,
+      payload: { reference, provider, error: message, intent_id: intent.id, customer_id: intent.customer_id, amount: Number(intent.amount) },
+      emittedBy: 'WEBHOOK_GATEWAY',
+    }).catch(() => undefined);
+    throw err;
+  }
+}

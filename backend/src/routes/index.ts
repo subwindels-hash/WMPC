@@ -145,6 +145,8 @@ import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
 import { revenueGuardianRoutes } from './revenueGuardian.routes.js';
 import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
+import { paymentExecutionRoutes } from './paymentExecution.routes.js';
+import { financialEventsRoutes } from './financialEvents.routes.js';
 import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
 
 export const router = Router();
@@ -319,10 +321,15 @@ router.use('/customer-care', customerCareWorkforceRoutes);
 router.use('/commerce-engine', unifiedCommerceEngineRoutes);
 // Session 29 — AI Revenue Guardian Module
 router.use('/revenue-guardian', revenueGuardianRoutes);
-// Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine
+// Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine (+ S32 execution wiring)
+// S32 execution router mounts FIRST: its public provider-webhook route must run
+// before the Session 30 router's blanket authenticate middleware.
+router.use('/payment-intent-engine', paymentExecutionRoutes);
 router.use('/payment-intent-engine', paymentIntentEngineRoutes);
 // Session 31 — Automatic Vendor Settlement & Bank Transfer Engine
 router.use('/vendor-settlements', vendorSettlementRoutes);
+// Session 32 — Financial Event Bus (Revenue Guardian ↔ Payment Intent ↔ Vendor Settlement)
+router.use('/financial-events', financialEventsRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

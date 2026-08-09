@@ -192,3 +192,14 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 155 static pages |
 | Tests | ✅ **654 passing / 59 files** (+11: session31Expanded — default settlement rules Food/Digital T+1 + Physical T+7 + product-type overrides + custom, due-date math, 12-gate eligibility, net-from-ledger incl. refund adjustments, transfer idempotency never double-pay + reversed review + failed retry, 11-state settlement machine, funds sufficiency + explicit FX, 9 risk-hold reasons, retry policy, multi-provider bank routing) |
+
+---
+
+# SESSION 32 TEST APPEND (2026-08-09)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 160 static pages (+1: `/financial-events`) |
+| Tests | ✅ **680 passing / 60 files** (+26: session32 — provider execution modes + capability coverage of all 5 Step 17 adapters, geo→score→failover provider picking incl. never-retry-SUCCEEDED double-charge protection, sandbox determinism, webhook reference/event-id extraction + hash dedupe; event bus key determinism + routing matrix + guardian/settlement reaction planners + AI-safety invariant across all 23 event types + delivery aggregation; baseline DDL unit mapping + full-schema generation + checked-in migration drift guard) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate` — schema/migrations/security/AI-safety/builds/bundle budget 87.3 kB ≤ 250 / docs/compliance/runbooks/attestation) |
