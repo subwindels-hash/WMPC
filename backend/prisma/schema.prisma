@@ -10213,3 +10213,70 @@ model ExternalGiftCardOrder {
   @@index([provider_id, status])
   @@map("external_gift_card_orders")
 }
+
+// ============================================================
+// Session 22 — Part XVIII: Enterprise Delivery Framework &
+// Reference Implementation (Steps 221–240, v4.2)
+// One repository/framework per step (221–240) — registry + detail
+// tables + the Step 231 DevSecOps pipeline + Step 240 evolution
+// review cadence. All additive. Releases are production-ready only
+// when the 12-criteria success gate passes (releaseReadiness).
+// ============================================================
+
+model DeliveryRepository {
+  id          Int      @id @default(autoincrement())
+  step        Int      // 221-240
+  category    String   // reference_implementation|api|database|events|architecture|infrastructure|design_system|ai|security|testing|devsecops|dx|documentation|operations|compliance_evidence|performance|release_lifecycle|knowledge|governance_portfolio|continuous_evolution
+  name        String
+  description String?  @db.Text
+  url         String?
+  status      String   @default("DRAFT") // DRAFT|POPULATED|STALE
+  artifact_count Int   @default(0) @map("artifact_count")
+  updated_at  DateTime @updatedAt @map("updated_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([step])
+  @@index([category, status])
+  @@map("delivery_repositories")
+}
+
+model ReferenceImplementation {
+  id            Int      @id @default(autoincrement())
+  repo_id       Int      @map("repo_id")
+  artifact      String   // backend|frontend|mobile|ai_agent|api_gateway|auth|payment|marketplace|notification|security|observability
+  pattern       String   @default("clean_architecture") // clean_architecture|ddd|solid|12_factor|event_driven|api_first
+  content_url   String?
+  verified      Boolean  @default(false)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([repo_id])
+  @@map("reference_implementations")
+}
+
+model DevSecOpsPipeline {
+  id            Int      @id @default(autoincrement())
+  name          String
+  stage         String   @default("code") // code|build|test|deploy|operate
+  gate_passed   Boolean  @default(false)
+  last_run_at   DateTime? @map("last_run_at")
+  findings      Json     @default("[]")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([stage, gate_passed])
+  @@map("devsecops_pipelines")
+}
+
+model EvolutionReview {
+  id          Int      @id @default(autoincrement())
+  review_type String   // quarterly_architecture|annual_platform|technology_radar|security_posture|ai_model|compliance|customer_feedback|performance_trend
+  period      String
+  findings    Json     @default("[]")
+  actions     Json     @default("[]")
+  status      String   @default("PLANNED") // PLANNED|IN_PROGRESS|COMPLETED
+  conducted_at DateTime? @map("conducted_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([review_type, period])
+  @@map("evolution_reviews")
+}

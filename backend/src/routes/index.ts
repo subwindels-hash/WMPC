@@ -137,6 +137,7 @@ import { certificationFrameworkRoutes } from './certificationFramework.routes.js
 import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
 import { giftCardPlatformRoutes } from './giftCardPlatform.routes.js';
+import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
 
 export const router = Router();
 
@@ -298,6 +299,8 @@ router.use('/certifications', certificationFrameworkRoutes);
 router.use('/maturity', maturityModelRoutes);
 router.use('/governance-charter', governanceCharterRoutes);
 router.use('/gift-cards', giftCardPlatformRoutes);
+// Session 22 — Part XVIII: Enterprise Delivery Framework & Reference Implementation (Steps 221–240)
+router.use('/delivery-framework', deliveryFrameworkRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

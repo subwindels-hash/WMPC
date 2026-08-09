@@ -1,0 +1,18 @@
+import { Router } from 'express';
+import * as c from '../controllers/deliveryFramework.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/repositories', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createRepository);
+router.get('/repositories', c.listRepositories);
+router.post('/repositories/:id/populate', requireRoles('ADMIN', 'SUPER_ADMIN'), c.markPopulated);
+router.post('/reference-implementations', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addRefImpl);
+router.get('/reference-implementations', c.listRefImpls);
+router.post('/pipelines', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createPipelineStage);
+router.get('/pipelines', c.listPipelines);
+router.post('/pipelines/:id/gate', requireRoles('ADMIN', 'SUPER_ADMIN'), c.setGatePassed);
+router.post('/evolution-reviews', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createEvolutionReview);
+router.post('/evolution-reviews/:id/complete', requireRoles('ADMIN', 'SUPER_ADMIN'), c.completeEvolutionReview);
+router.get('/evolution-reviews', c.listEvolutionReviews);
+export { router as deliveryFrameworkRoutes };
