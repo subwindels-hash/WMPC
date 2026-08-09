@@ -1430,3 +1430,13 @@ Session 21 (Enterprise Engineering Blueprint & Delivery Standards, Steps 201–2
 3. **"How to build it" sessions are verified by their gates, not their features.** Steps 201–220 produce standards/repositories: the verification is (a) the registry has all 20 categories, (b) each category's gate helper is pure + tested, (c) the doc matches the repo, (d) the release gate consumes them. No new money/entitlement seams to trace — but the doc-vs-repo diff still matters.
 4. **Bundled tracker rows need slice audits.** The tracker bundles S21–S25 into one row; this audit took the Steps 201–220 slice explicitly and left 221–290 to their own sessions. A bundled claim is auditable per-slice.
 
+
+## Certification Addendum — Session 22 (2026-08-09)
+
+Session 22 (Enterprise Delivery Framework & Reference Implementation, Steps 221–240, Part XVIII) audited and certified 🟢 per `SESSION_22_AUDIT.md` + `SESSION_TRACKER.md`. The 20-repo registry, its seven gate helpers, the release-gate integration and the FE manager were verified real; the only finding was stale doc counts (the same class as S21). Session-owned lessons, recorded for later sessions:
+
+1. **A repository registry is verified by its validation + gates, not by features.** Steps 221–240 produce repositories/frameworks: `createRepository` validates step 221–240 + category, `markPopulated` tracks artifact counts, the seven pure gates (`repoCoverage`/`devsecopsGate`/`releaseReadiness`/`complianceEvidence`/`dxReadiness`/`evolutionCadence`/`referencePatternsValid`) encode the acceptance criteria, and the release-gate script consumes `releaseReadiness`. No money/entitlement seams — but the doc-vs-repo diff and the gate contracts matter.
+2. **DRAFT statuses are honest when they name the production target.** Repos 226 (IaC), 231 (DevSecOps) and 236 (Performance) are 🟡 DRAFT with the docker-compose + orchestrator gates present and Terraform/Helm/K8s/SBOM/load-stress documented — the S12 "config vs code" boundary. Never upgrade a DRAFT to POPULATED just to look complete; the status is the truth.
+3. **Doc counts drift the same way every session.** DELIVERY_FRAMEWORK.md quoted 590/565/156 four sessions late — the same stale-number defect S21 found in ENGINEERING_STANDARDS.md. Both blueprint docs now carry a "refresh counts at every certification" duty.
+4. **`evolutionCadence` counts COMPLETED, not done-by-any-name.** The helper's contract is `status === 'COMPLETED'` — a test that assumed a different status name caught the boundary. When re-verifying a helper, assert the exact enum, not the concept.
+

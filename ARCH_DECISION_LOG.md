@@ -1122,3 +1122,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `ENGINEERING_STANDARDS.md` (count refresh); tests `backend/tests/session21Deep.test.ts` (6 pure tests); records `SESSION_21_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** Steps 221–290 (low-code, integration marketplace, digital twin platform, business simulation, innovation lab, partner ecosystem, agent marketplace, org builder, knowledge/learning, marketplace governance, data mesh, reliability, accessibility, i18n, ESG, decision mgmt, documentation, certification, maturity, governance charter, gift cards) each owned by S22–S25 audits; IaC beyond docker-compose documented not applied; 16-volume docs portal Step 267-owned.
+
+## Session 22 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Delivery Framework & Reference Implementation (Steps 221–240, Part XVIII). Verified the tracker's "✅ Complete" claim: the 20-repo registry (validation + statuses), ReferenceImplementation patterns, DevSecOpsPipeline gates, EvolutionReview cadence, seven pure gate helpers, the `/delivery-framework` API + FE manager, and the release-gate script's dependency on `releaseReadiness` were all real. One documentation-drift finding repaired.
+
+- **Architectural decisions**
+  1. **Repositories are registries + gates.** `createRepository` validates step (221–240) + category; `markPopulated` records artifact counts; the seven pure helpers encode acceptance; the release gate consumes `releaseReadiness` — one gate, no parallel checklist.
+  2. **DRAFT statuses name production targets.** Repos 226/231/236 stay 🟡 DRAFT with docker-compose/orchestrator gates live and Terraform/Helm/K8s/SBOM/load-stress documented — the S12 config-vs-code boundary, never upgraded dishonestly.
+  3. **Doc counts mirror the repo at certification time.** DELIVERY_FRAMEWORK.md refreshed (590→652 models, 565→916 tests, 156→796+ routes) — the same duty as ENGINEERING_STANDARDS.md (S21).
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** registry + validated CRUD + pure gates; honest statuses; single release gate; doc-vs-repo refresh duty.
+
+- **Security decisions:** none new (admin-gated writes; no anonymous surfaces).
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `DELIVERY_FRAMEWORK.md` (count refresh); tests `backend/tests/session22Deep.test.ts` (6 pure tests); records `SESSION_22_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** full reference builds per artifact (backend/frontend/mobile/AI-agent/gateway/auth/payment/…) docketed; Terraform/Helm/K8s/SBOM + load/stress profiles are documented production targets (repos 226/231/236); Steps 241–260 owned by Session 23.
