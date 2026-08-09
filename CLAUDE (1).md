@@ -1495,3 +1495,12 @@ Session 27 (200 AI Customer Care Agents & Visual Product Recommendation, v4.8 St
 4. **Routing is load-aware and overflow-honest.** `loadBalancing` picks the least-loaded qualified agent and reports overflow explicitly (falls back to a qualified agent for routing rather than silently dropping) — an honest overflow signal beats a silent misroute.
 5. **The workforce is a specialization, not a new framework.** The 200 agents ride the AI Agent OS registry/departments/memory (verified), the marketplace consumes the registry, and the visual discovery reuses the S20 engine — the no-duplicate discipline held through the whole v4.8 layer.
 
+
+## Certification Addendum — Session 28 (2026-08-09)
+
+Session 28 (Unified Commerce Product Engine, Step 129 / v4.9 deep polish) audited and certified 🟢 per `SESSION_28_AUDIT.md` + `SESSION_TRACKER.md`. The capability-matrix layer was verified real (12-type matrix, affiliate eligibility, vendor config, insights); the only finding was tracker count drift. Session-owned lessons, recorded for later sessions:
+
+1. **A capability registry is the declarative source — verify it matches the runtime.** `capabilityMatrix`/`SHARED_FOUNDATION`/`AI_COMMERCE_FEATURES` are the declarative description of what each of the 12 product types can do; the audit verifies the matrix aligns with the actual S14 extension tables (each type's specialized features map to real tables/services). A registry that names capabilities the runtime doesn't have is a lie.
+2. **Affiliate eligibility is a pure decision, not a toggle.** `affiliateEligible` excludes INSTALLMENT + COMMUNITY and requires commission > 0 — the decision is computable and tested, and it matches the v4.8 platform-wide affiliate program (no rebuild). Rule-of-thumb: any "is X allowed for Y" is a pure function + test.
+3. **Reporting layers are verified by their math, not their tables.** `productTypeDistribution`/`gmvShare`/`sharedFoundationCoverage` are pure percentage math over recorded data — the tests lock the math; the upsert (`recordInsight`) locks the storage. Both are cheap to verify and the doc-vs-repo count duty applies as always.
+

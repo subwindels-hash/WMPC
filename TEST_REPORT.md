@@ -501,3 +501,14 @@ Count lineage: 951/87 (Session 26) → **957/88** (+6: `session27Deep.test.ts`).
 | Tests | ✅ **957 passing / 88 files** (+6: Session 27 Deep Batch 2 pure helpers — 200-agent roster invariant (exactly 200 agents, **200 UNIQUE identities** — the v4.8 "not identical" guarantee; department/specialization/languages/escalation populated; `buildAgentIdentities` 200 distinct AI-labeled identities with stable avatar seeds + hue in range), load balancing (least-loaded qualified + honest overflow fallback), supervisor monitor (human-claim/banned-term rejection, clean output passes)) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 28 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 957/88 (Session 27) → **963/89** (+6: `session28Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **963 passing / 89 files** (+6: Session 28 pure helpers — 12-type capability matrix (all 12 types, 17 shared foundations, per-type shared/specialized/AI resolution), affiliate eligibility (INSTALLMENT/COMMUNITY excluded, commission>0 required), product-type distribution percentages, shared-foundation coverage (covered/missing/pct), GMV share percentages) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

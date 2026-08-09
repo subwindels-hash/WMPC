@@ -1264,3 +1264,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `aiAgentOs.service.ts` (roster uniqueness); tests `backend/tests/session27Deep.test.ts` (6 pure tests); records `SESSION_27_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** workforce auto-seed on platform init docketed; real-time transport rides the existing socket layer; supervisor auto-deactivation on repeated violations docketed; embedding inference rides Step 171/129 (production wiring).
+
+## Session 28 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Unified Commerce Product Engine (Step 129 / v4.9 deep polish). Verified the tracker's "✅ Complete" claim: the capability matrix, affiliate eligibility, vendor config, insights, `/commerce-engine` API, UI and docs — all real. One tracker-count drift repaired.
+
+- **Architectural decisions**
+  1. **Capability registry matches the runtime.** `capabilityMatrix`/`SHARED_FOUNDATION`/`AI_COMMERCE_FEATURES` verified aligned with the S14 extension tables (declarative source = runtime truth).
+  2. **Affiliate eligibility is a pure decision** (`affiliateEligible` excludes INSTALLMENT/COMMUNITY, commission > 0) matching the v4.8 program — no rebuild.
+  3. **Insights are pure math + upsert.** `productTypeDistribution`/`gmvShare`/`sharedFoundationCoverage` tested; `recordInsight` upserts per period×type.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** declarative capability registry + pure decisions; reporting math as pure helpers; extend-don't-duplicate (registry over the single products table).
+
+- **Security decisions:** none new (reporting/registry surface; admin-gated writes where applicable).
+
+- **Database decisions:** none this session — audit + doc-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session28Deep.test.ts` (6 pure tests); records `SESSION_28_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** insight auto-aggregation from order events docketed; runtime capability enforcement rides the S14 extension tables (verified aligned).
