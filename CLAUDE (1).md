@@ -1387,3 +1387,14 @@ Session 17 (Enterprise Platform Ecosystem & Extensibility, Steps 154–160, Part
 4. **Complementary tables are not duplicates.** `Theme` (parent, activation) + `ThemePackage` (versioned packages with assets/templates) are a hierarchy, not a duplicate — the check is whether they share a table with divergent logic, not whether their names overlap.
 5. **An alias must preserve its contract.** `/ecosystem` stays mounted as a public surface; the delegation keeps the same routes/verbs/envelope while the behavior becomes canonical. Removing a duplicate must not remove a consumer's surface — replace the implementation, not the endpoint.
 
+
+## Certification Addendum — Session 18 (2026-08-09)
+
+Session 18 (Enterprise Operations, Governance & Global Commerce, Steps 161–170, Part XIII) audited, repaired and certified 🟢 per `SESSION_18_AUDIT.md` + `SESSION_TRACKER.md`. The 10 modules (99 models, pure helpers, UIs) were verified real; Deep Batch 2 removed a second duplicate engine (`/operations` re-implemented Tax/Compliance/Procurement over the canonical tables). Session-owned lessons, recorded for later sessions:
+
+1. **The duplicate-engine check must run every session, because the pattern repeats.** S17 removed `/ecosystem`; S18 found `/operations` doing the same thing (Tax + Compliance + Procurement re-implemented over the canonical tables with divergent logic). When a session ships a "consolidation" mount, audit whether it re-implements or delegates — a mount that writes the same tables with different rules is a defect even when it "works".
+2. **Divergent validation is the tell.** The duplicate's `upsertTaxRule` skipped jurisdiction validation; its `createComplianceCheck` defaulted risk differently; its supplier creation diverged from the canonical `registerSupplier`. When two paths to the same table disagree on validation, the same request produces different outcomes by route — that's the correctness case for delegation.
+3. **Read-only lists are safe to keep local; writes are not.** The canonical financialCrime/procurement services lack list surfaces; the alias keeps read-only `findMany` helpers over the same tables (no divergent writes), while every write delegates. The rule: one writer per table, many readers allowed.
+4. **A pure helper is only honest if it agrees with the canonical math.** `calculateTax` (operations) was retained for its test contract — the test now asserts it equals the canonical `isInclusivePricing`/`calculateTaxAmount` output, so a future drift is caught by the suite, not discovered in production.
+5. **When a surface is the only home of a table, it IS the canonical surface.** `CertificationProgram`/`Certificate` have no other service — `/operations` owns them legitimately. The duplicate test is same-table + divergent-logic; a table with a single owner is not a duplicate.
+

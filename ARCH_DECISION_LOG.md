@@ -1029,3 +1029,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `ecosystem.service.ts` (delegation rewrite), `ecosystem.controller.ts` (install passes user), `saasTenant.service.ts` (canonical `updateTenantPlan`); tests `backend/tests/session17Deep.test.ts` (6 pure tests); records `SESSION_17_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** app-store paid-app purchase flow + revenue-sharing billing docketed (rides Step 157); knowledge-graph auto-population from order events docketed; digital-twin real-time telemetry ingestion = production wiring; marketplace-federation isolation enforcement docketed; business-rule runtime wiring into order/payment paths docketed (same pattern as S15 promotions); downloadable SDK/CLI packages docketed.
+
+## Session 18 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Operations, Governance & Global Commerce (Steps 161–170, Part XIII). The 10 modules (99 models, pure helpers, UIs) re-verified real. Deep Batch 2 removed a second duplicate engine: `/operations` re-implemented Tax, Compliance and Procurement against the canonical tables with divergent logic (skipped jurisdiction validation, different risk defaults, divergent supplier creation).
+
+- **Architectural decisions**
+  1. **Delegation over re-implementation.** `/operations` now delegates Tax writes to `taxIntelligence.createTaxRule`, Compliance writes to `financialCrime.createComplianceCheck`/`updateComplianceCheck`, Procurement writes to `procurement.registerSupplier`/`createTender`. Read-only list helpers (compliance checks, suppliers, tenders) stay local over the same tables — one writer per table, many readers.
+  2. **`CertificationProgram`/`Certificate` are the `/operations` canonical surface** (single owner — no other service touches them); `hasPassed` pure helper retained for its test contract.
+  3. **Pure tax math is cross-verified.** `calculateTax` (operations) must agree with the canonical `isInclusivePricing`/`calculateTaxAmount` — enforced by test, not by convention.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** canonical-owner delegation (repeat of S17); read-only local lists over shared tables; single-writer-per-table; pure-helper cross-verification; extend-don't-duplicate applied in reverse.
+
+- **Security decisions:** compliance-check writes now flow through the canonical validation; no new anonymous surfaces; webhook HMAC stays in developerPlatform.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** `/operations` routes unchanged (delegation invisible); envelope unchanged.
+
+- **Folder organization:** `operations.service.ts` (delegation rewrite + read-only lists + CertificationProgram/Certificate surface + `hasPassed`); tests `backend/tests/session18Deep.test.ts` (3 pure tests); records `SESSION_18_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** real AML sanctions-list feeds + provider APIs (matching against stored lists today); tax auto-invoice at checkout docketed; PO wallet payment docketed; data-platform ETL execution + integration-gateway enforcement layer docketed (registry entries today).

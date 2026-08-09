@@ -391,3 +391,14 @@ Count lineage: 888/77 (Session 16) → **894/78** (+6: `session17Deep.test.ts`).
 | Tests | ✅ **894 passing / 78 files** (+6: Session 17 Deep Batch 2 pure helpers — ecosystem condition-evaluation contract re-verified after the duplicate-engine delegation (eq/ne/gt/lt/gte/lte/in/contains/unknown-operator), v4.8 Global Branding Footer year (`footerYear` = current year, never hardcoded) + layout breakpoint (`footerLayout` stacked <768 / horizontal ≥768)) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 18 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 894/78 (Session 17) → **897/79** (+3: `session18Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **897 passing / 79 files** (+3: Session 18 Deep Batch 2 pure helpers — `/operations` tax math cross-verified against the canonical tax engine after the duplicate-engine delegation (`calculateTax` exclusive/inclusive/zero-rate agrees with `isInclusivePricing` + `calculateTaxAmount`; gross = net + tax invariant)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
