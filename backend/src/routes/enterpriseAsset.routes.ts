@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as c from '../controllers/enterpriseAsset.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/assets', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createAsset);
+router.get('/assets', c.listAssets);
+router.post('/assets/:id/assign', requireRoles('ADMIN', 'SUPER_ADMIN'), c.assignAsset);
+router.post('/maintenance', requireRoles('ADMIN', 'SUPER_ADMIN'), c.scheduleMaintenance);
+router.get('/maintenance', c.listMaintenance);
+router.post('/depreciation', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordDepreciation);
+router.post('/audits', requireRoles('ADMIN', 'SUPER_ADMIN'), c.conductAudit);
+export { router as enterpriseAssetRoutes };

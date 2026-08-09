@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as c from '../controllers/masterData.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/records', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createRecord);
+router.get('/records', c.listRecords);
+router.post('/duplicates', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordDuplicate);
+router.get('/duplicates', c.listDuplicates);
+router.post('/merge-requests', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createMerge);
+router.post('/merge-requests/:id/approve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.approveMerge);
+router.post('/quality', requireRoles('ADMIN', 'SUPER_ADMIN'), c.updateQuality);
+export { router as masterDataRoutes };

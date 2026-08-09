@@ -105,6 +105,16 @@ import { identityVerificationRoutes } from './identityVerification.routes.js';
 import { trustReputationRoutes } from './trustReputation.routes.js';
 import { experimentationRoutes } from './experimentation.routes.js';
 import { governanceRepositoryRoutes } from './governanceRepository.routes.js';
+import { aiAgentOsRoutes } from './aiAgentOs.routes.js';
+import { digitalIdentityRoutes } from './digitalIdentity.routes.js';
+import { enterpriseAssetRoutes } from './enterpriseAsset.routes.js';
+import { contractLifecycleRoutes } from './contractLifecycle.routes.js';
+import { masterDataRoutes } from './masterData.routes.js';
+import { policyManagementRoutes } from './policyManagement.routes.js';
+import { contentIntelligenceRoutes } from './contentIntelligence.routes.js';
+import { collaborationRoutes } from './collaboration.routes.js';
+import { edgeOfflineRoutes } from './edgeOffline.routes.js';
+import { commandCenterRoutes } from './commandCenter.routes.js';
 
 export const router = Router();
 
@@ -232,6 +242,17 @@ router.use('/identity-verification', identityVerificationRoutes);
 router.use('/trust-reputation', trustReputationRoutes);
 router.use('/experiments', experimentationRoutes);
 router.use('/governance-repository', governanceRepositoryRoutes);
+// Session 20 — Commerce OS & Enterprise Intelligence (Steps 181–190)
+router.use('/ai-agents', aiAgentOsRoutes);
+router.use('/digital-identity', digitalIdentityRoutes);
+router.use('/enterprise-assets', enterpriseAssetRoutes);
+router.use('/contracts-clm', contractLifecycleRoutes);
+router.use('/master-data', masterDataRoutes);
+router.use('/policies', policyManagementRoutes);
+router.use('/content-intelligence', contentIntelligenceRoutes);
+router.use('/collaboration', collaborationRoutes);
+router.use('/edge', edgeOfflineRoutes);
+router.use('/command-center', commandCenterRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);
