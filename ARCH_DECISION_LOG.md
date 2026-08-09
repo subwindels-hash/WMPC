@@ -1052,3 +1052,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `operations.service.ts` (delegation rewrite + read-only lists + CertificationProgram/Certificate surface + `hasPassed`); tests `backend/tests/session18Deep.test.ts` (3 pure tests); records `SESSION_18_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** real AML sanctions-list feeds + provider APIs (matching against stored lists today); tax auto-invoice at checkout docketed; PO wallet payment docketed; data-platform ETL execution + integration-gateway enforcement layer docketed (registry entries today).
+
+## Session 19 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Platform Intelligence, Governance & Experience (Steps 171–180, Part XIV). The 10 modules (38 models, pure helpers, UIs) re-verified real. Deep Batch 2 removed a third duplicate engine — `/intelligence` re-implemented Secrets with an INCOMPATIBLE AES-256-GCM wire format over the same `secret_entry` table, plus a duplicated `hasConflict` helper.
+
+- **Architectural decisions**
+  1. **One crypto implementation per secret store.** `/intelligence` now delegates `encryptSecret`/`decryptSecret`/`storeSecret`/`listSecrets` to the canonical `secretsKeyManagement.service` (hex `iv:ct:tag`, 16-byte IV). Cross-decryption is proven by test — a secret written through either surface is readable through the other.
+  2. **Pure helpers delegate too.** `/intelligence.hasConflict` delegates to `schedulingCalendar.hasConflict` — one definition, no drift.
+  3. **Single-owner tables stay put.** CalendarEvent writes, DynamicForm/FormSubmission, and ArchitectureDecision (ADRs) have exactly one writer (`/intelligence`) — canonical, not duplicated.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** canonical-owner delegation (third instance after S17 `/ecosystem`, S18 `/operations`); cross-surface crypto compatibility tests; single-writer-per-table; extend-don't-duplicate applied in reverse.
+
+- **Security decisions:** secrets can no longer be stored in an undecryptable format; wrong keys still fail closed on both surfaces; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** `/intelligence` routes unchanged (delegation invisible); envelope unchanged.
+
+- **Folder organization:** `intelligence.service.ts` (delegation for secrets + hasConflict; CalendarEvent/Forms/ADR retained); tests `backend/tests/session19Deep.test.ts` (4 pure tests: cross-surface decryption both directions, wire-format shape, wrong-key fail-closed); records `SESSION_19_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** KMS/HSM integration for the secret master key (env fallback today); GDPR export/erase execution docketed (Step 147 mechanics); verification-provider API calls + search auto-indexing + experiment auto-rollback execution docketed; NL command center (Step 190) docketed under Session 20.

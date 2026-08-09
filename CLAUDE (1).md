@@ -1398,3 +1398,14 @@ Session 18 (Enterprise Operations, Governance & Global Commerce, Steps 161–170
 4. **A pure helper is only honest if it agrees with the canonical math.** `calculateTax` (operations) was retained for its test contract — the test now asserts it equals the canonical `isInclusivePricing`/`calculateTaxAmount` output, so a future drift is caught by the suite, not discovered in production.
 5. **When a surface is the only home of a table, it IS the canonical surface.** `CertificationProgram`/`Certificate` have no other service — `/operations` owns them legitimately. The duplicate test is same-table + divergent-logic; a table with a single owner is not a duplicate.
 
+
+## Certification Addendum — Session 19 (2026-08-09)
+
+Session 19 (Enterprise Platform Intelligence, Governance & Experience, Steps 171–180, Part XIV) audited, repaired and certified 🟢 per `SESSION_19_AUDIT.md` + `SESSION_TRACKER.md`. The 10 modules (38 models, pure helpers, UIs) were verified real; Deep Batch 2 removed a third duplicate engine — this time with an **incompatible crypto wire format**. Session-owned lessons, recorded for later sessions:
+
+1. **Two AES implementations over one table is a data-loss bug, not a style issue.** `/intelligence` carried its own AES-256-GCM (base64, 12-byte IV) while the canonical `secretsKeyManagement` used hex `iv:ct:tag` (16-byte IV) — both wrote `secret_entry.encrypted_value`. A secret stored via one surface could never be decrypted via the other. When a security primitive appears twice, the formats MUST be compared byte-for-byte, not just "both use AES-256-GCM".
+2. **The duplicate-engine check is now a standing third finding class** (after `/ecosystem` S17 and `/operations` S18, `/intelligence` S19). The pattern: a "consolidation" mount that re-implements modules over the canonical tables. The fix is always the same — delegate, don't re-implement; keep single-owner tables.
+3. **Crypto delegation is testable by cross-decryption.** The repair test encrypts with one surface and decrypts with the other (and vice versa) — that's the only proof that matters for wire-format compatibility. A roundtrip within one surface would have passed both before AND after the fix.
+4. **Single-owner tables are not duplicates.** CalendarEvent writes, DynamicForm/FormSubmission, and ADRs live only in `/intelligence` — those are canonical, not duplicated. The duplicate test remains: same table + second writer with divergent behavior.
+5. **Pure-helper duplicates are lower severity but still drift.** `hasConflict` existed in both schedulingCalendar and intelligence; delegating keeps one implementation. When a pure helper is duplicated, delegate the copy rather than leaving two definitions that can diverge.
+

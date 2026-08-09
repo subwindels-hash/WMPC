@@ -1,6 +1,12 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
+import { hasConflict as canonicalHasConflict } from './schedulingCalendar.service.js';
+import {
+  encryptSecret as canonicalEncryptSecret,
+  decryptSecret as canonicalDecryptSecret,
+  storeSecret as canonicalStoreSecret,
+  listSecrets as canonicalListSecrets,
+} from './secretsKeyManagement.service.js';
 const prisma = new PrismaClient();
 
 // Session 19 — Scheduling (173), Forms (174), Secrets (175), ADR Repository (180).
@@ -14,9 +20,9 @@ export async function createEvent(ownerId: number, input: { title: string; descr
 export async function listEvents(ownerId: number, from?: Date, to?: Date) {
   return prisma.calendarEvent.findMany({ where: { owner_id: ownerId, ...(from || to ? { start_time: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}) }, orderBy: { start_time: 'asc' }, take: 100 });
 }
-/** Check for scheduling conflicts (overlap). Pure (unit-tested). */
+/** Check for scheduling conflicts (overlap). Pure — delegates to the canonical scheduling engine. */
 export function hasConflict(a: { start: Date; end: Date }, b: { start: Date; end: Date }): boolean {
-  return a.start < b.end && b.start < a.end;
+  return canonicalHasConflict(a, b);
 }
 
 // ---- Forms Builder (174) ----
@@ -34,28 +40,27 @@ export function validateSubmission(fields: Array<{ name: string; required?: bool
   return { ok: missing.length === 0, missing };
 }
 
-// ---- Secrets Management (175) ----
-/** Simple AES-256-GCM encryption (in prod, this delegates to KMS/HSM). */
+// ---- Secrets Management (175) — delegates to the canonical secrets engine ----
+// Deep Batch 2 (Session 19 audit): the /intelligence mount previously carried
+// its OWN AES-256-GCM implementation with an INCOMPATIBLE wire format (base64
+// iv(12)+tag+ciphertext) vs the canonical secretsKeyManagement.service (hex
+// iv(16):ciphertext:tag) — both writing the SAME secret_entry table. A secret
+// stored via one surface could not be decrypted via the other. Per the
+// no-duplicate doctrine, /intelligence now delegates to the canonical engine:
+// one encryption implementation, one wire format.
+
 export function encryptSecret(plaintext: string, masterKey: string): string {
-  const iv = crypto.randomBytes(12);
-  const key = crypto.createHash('sha256').update(masterKey).digest();
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return Buffer.concat([iv, tag, encrypted]).toString('base64');
+  return canonicalEncryptSecret(plaintext, masterKey);
 }
 export function decryptSecret(encrypted: string, masterKey: string): string {
-  const buf = Buffer.from(encrypted, 'base64');
-  const iv = buf.subarray(0, 12), tag = buf.subarray(12, 28), data = buf.subarray(28);
-  const key = crypto.createHash('sha256').update(masterKey).digest();
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  return canonicalDecryptSecret(encrypted, masterKey);
 }
 export async function storeSecret(key: string, plaintext: string, masterKey: string, input?: { description?: string; category?: string; rotationDays?: number }) {
-  return prisma.secretEntry.create({ data: { key, encrypted_value: encryptSecret(plaintext, masterKey), description: input?.description, category: input?.category ?? 'general', rotation_days: input?.rotationDays } });
+  return canonicalStoreSecret(key, plaintext, masterKey, input);
 }
-export async function listSecrets() { return prisma.secretEntry.findMany({ select: { id: true, key: true, description: true, category: true, rotation_days: true, last_rotated: true, is_active: true }, orderBy: { key: 'asc' } }); }
+export async function listSecrets() {
+  return canonicalListSecrets();
+}
 
 // ---- ADR Repository (180) ----
 export async function createAdr(creatorId: number, input: { title: string; context: string; decision: string; consequences?: string; tags?: string[] }) {
