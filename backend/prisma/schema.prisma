@@ -10660,3 +10660,226 @@ model CommerceEngineInsight {
   @@index([period])
   @@map("commerce_engine_insights")
 }
+
+// ============================================================
+// Session 29 — AI Revenue Guardian Module (AR, Revenue Recovery,
+// Collections Management, Revenue Risk). Intelligent revenue-
+// recovery layer across the existing Customer/Order/Payment/Wallet/
+// Ledger/Escrow/Subscription/Affiliate/GiftCard/Notification/
+// Workflow/AiAgent (Step 181) / Customer Care (Session 27) systems.
+// AI Revenue Employees are specialized AiAgent configs (8 roles) —
+// no second AI-agent platform. All financial actions flow through
+// existing WMPC controls + human approval. Tenant-isolated.
+// All additive.
+// ============================================================
+
+model CustomerRevenueProfile {
+  id                       Int      @id @default(autoincrement())
+  customer_id              Int      @unique @map("customer_id")
+  tenant_id                Int?     @map("tenant_id")
+  total_orders             Int      @default(0) @map("total_orders")
+  total_invoices           Int      @default(0) @map("total_invoices")
+  paid_invoices            Int      @default(0) @map("paid_invoices")
+  unpaid_invoices          Int      @default(0) @map("unpaid_invoices")
+  outstanding_balance      Decimal  @db.Decimal(12,2) @default(0) @map("outstanding_balance")
+  credit_limit             Decimal  @db.Decimal(12,2) @default(0) @map("credit_limit")
+  credit_score             Int?     @map("credit_score")
+  avg_payment_delay_days   Decimal  @db.Decimal(8,2) @default(0) @map("avg_payment_delay_days")
+  payment_history          Json     @default("[]") @map("payment_history")
+  collection_history       Json     @default("[]") @map("collection_history")
+  assigned_account_manager_id Int?  @map("assigned_account_manager_id")
+  assigned_ai_employee_id  Int?     @map("assigned_ai_employee_id")
+  promises_count           Int      @default(0) @map("promises_count")
+  broken_promises_count    Int      @default(0) @map("broken_promises_count")
+  risk_score               Int      @default(0) @map("risk_score")
+  risk_level               String   @default("LOW") @map("risk_level") // LOW|MEDIUM|HIGH|CRITICAL
+  recovery_status          String   @default("CURRENT") @map("recovery_status") // CURRENT|ATTENTION|OVERDUE|HIGH_RISK|CRITICAL
+  lifetime_value           Decimal  @db.Decimal(12,2) @default(0) @map("lifetime_value")
+  revenue_at_risk          Decimal  @db.Decimal(12,2) @default(0) @map("revenue_at_risk")
+  updated_at               DateTime @updatedAt @map("updated_at")
+  created_at               DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id, risk_level])
+  @@index([tenant_id, recovery_status])
+  @@map("customer_revenue_profiles")
+}
+
+model RevenueRecoveryCase {
+  id                        Int      @id @default(autoincrement())
+  case_number               String   @unique @map("case_number")
+  tenant_id                 Int?     @map("tenant_id")
+  customer_id               Int      @map("customer_id")
+  invoice_refs              Json     @default("[]") @map("invoice_refs")
+  order_refs                Json     @default("[]") @map("order_refs")
+  outstanding_amount        Decimal  @db.Decimal(12,2) @default(0) @map("outstanding_amount")
+  days_overdue              Int      @default(0) @map("days_overdue")
+  aging_bucket              String   @default("CURRENT") @map("aging_bucket")
+  risk_score                Int      @default(0) @map("risk_score")
+  risk_level                String   @default("LOW") @map("risk_level")
+  assigned_ai_employee_id   Int?     @map("assigned_ai_employee_id")
+  assigned_account_manager_id Int?   @map("assigned_account_manager_id")
+  communication_history     Json     @default("[]") @map("communication_history")
+  recovery_actions          Json     @default("[]") @map("recovery_actions")
+  escalation_history        Json     @default("[]") @map("escalation_history")
+  status                    String   @default("OPEN") @map("status") // OPEN|AI_RECOVERY|HUMAN_REVIEW|PAYMENT_PLAN|ESCALATED|RECOVERED|PARTIALLY_RECOVERED|WRITTEN_OFF|DISPUTED|CLOSED
+  resolution                String?
+  recovery_amount           Decimal  @db.Decimal(12,2) @default(0) @map("recovery_amount")
+  recovered_at              DateTime? @map("recovered_at")
+  created_at                DateTime @default(now()) @map("created_at")
+  updated_at                DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([customer_id, status])
+  @@map("revenue_recovery_cases")
+}
+
+model PaymentPromise {
+  id                Int      @id @default(autoincrement())
+  case_id           Int?     @map("case_id")
+  tenant_id         Int?     @map("tenant_id")
+  customer_id       Int      @map("customer_id")
+  promised_amount   Decimal  @db.Decimal(12,2) @map("promised_amount")
+  promised_date     DateTime @map("promised_date")
+  customer_notes    String?  @map("customer_notes")
+  collection_notes  String?  @map("collection_notes")
+  created_by        Int?
+  created_by_type   String   @default("AI") @map("created_by_type") // AI|HUMAN
+  ai_employee_id    Int?     @map("ai_employee_id")
+  account_manager_id Int?    @map("account_manager_id")
+  ai_confidence     Decimal  @db.Decimal(5,2) @default(70) @map("ai_confidence")
+  status            String   @default("PENDING") @map("status") // PENDING|FULFILLED|BROKEN|CANCELLED|RENEGOTIATED
+  fulfilled_at      DateTime? @map("fulfilled_at")
+  broken_at         DateTime? @map("broken_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([customer_id, promised_date])
+  @@map("payment_promises")
+}
+
+model RevenueRiskFactor {
+  id          Int      @id @default(autoincrement())
+  profile_id  Int?     @map("profile_id")
+  case_id     Int?     @map("case_id")
+  factor      String   // overdue_invoices|avg_payment_delay|broken_promises|outstanding_growth|default_history|communication_behavior
+  weight      Decimal  @db.Decimal(5,2) @map("weight")
+  detail      String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([case_id])
+  @@index([profile_id])
+  @@map("revenue_risk_factors")
+}
+
+model RevenueLeakageAlert {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  alert_type  String   // UNPAID_ORDER|FAILED_PAYMENT|UNRECONCILED_INVOICE|SUBSCRIPTION_FAILURE|UNEXPECTED_REFUND|DUPLICATE_CREDIT|MISSING_SETTLEMENT|UNUSUAL_DISCOUNT|UNUSUAL_CANCELLATION|DISCREPANCY
+  customer_id Int?
+  entity_ref  String?
+  amount      Decimal  @db.Decimal(12,2) @default(0) @map("amount")
+  severity    String   @default("MEDIUM") // LOW|MEDIUM|HIGH|CRITICAL
+  status      String   @default("OPEN") // OPEN|INVESTIGATING|RESOLVED
+  description String?
+  created_at  DateTime @default(now()) @map("created_at")
+  resolved_at DateTime? @map("resolved_at")
+
+  @@index([tenant_id, status])
+  @@map("revenue_leakage_alerts")
+}
+
+model RevenueGuardianActivity {
+  id            Int      @id @default(autoincrement())
+  case_id       Int?     @map("case_id")
+  tenant_id     Int?     @map("tenant_id")
+  actor_type    String   // AI|HUMAN|SYSTEM
+  actor_id      Int?
+  action        String   // REMINDER_SENT|CONTACTED|PROMISE_CREATED|PROMISE_BROKEN|PROMISE_FULFILLED|ESCALATED|RECOMMENDATION|WORKFLOW_TRIGGERED|CASE_OPENED|CASE_CLOSED|RISK_UPDATED
+  detail        String?
+  result        String?
+  workflow_id   Int?     @map("workflow_id")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([case_id, created_at])
+  @@index([tenant_id, created_at])
+  @@map("revenue_guardian_activities")
+}
+
+model RevenueCollectionForecast {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  period              String   // 2026-08 | 2026-W32 | 2026-08-08
+  granularity         String   @default("MONTHLY") // DAILY|WEEKLY|MONTHLY
+  expected_collections Decimal @db.Decimal(14,2) @default(0) @map("expected_collections")
+  revenue_at_risk     Decimal  @db.Decimal(14,2) @default(0) @map("revenue_at_risk")
+  recovery_probability Decimal @db.Decimal(5,2) @default(0) @map("recovery_probability")
+  expected_bad_debt   Decimal  @db.Decimal(14,2) @default(0) @map("expected_bad_debt")
+  cash_flow_impact    Decimal  @db.Decimal(14,2) @default(0) @map("cash_flow_impact")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, period])
+  @@map("revenue_collection_forecasts")
+}
+
+model RevenueAgingSnapshot {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  period      String
+  bucket      String   // CURRENT|1_30|31_60|61_90|91_120|120_PLUS
+  amount      Decimal  @db.Decimal(14,2) @default(0) @map("amount")
+  count       Int      @default(0)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, period, bucket])
+  @@index([tenant_id, period])
+  @@map("revenue_aging_snapshots")
+}
+
+model RevenueGuardianConfig {
+  id                     Int      @id @default(autoincrement())
+  tenant_id              Int?     @unique @map("tenant_id")
+  collection_policies    Json     @default("{}") @map("collection_policies")
+  risk_thresholds        Json     @default("{}") @map("risk_thresholds") // { low: 30, medium: 55, high: 75 }
+  reminder_schedule      Json     @default("{}") @map("reminder_schedule")
+  contact_frequency_limits Json   @default("{}") @map("contact_frequency_limits")
+  escalation_rules       Json     @default("{}") @map("escalation_rules")
+  payment_plan_rules     Json     @default("{}") @map("payment_plan_rules")
+  is_active              Boolean  @default(true) @map("is_active")
+  created_at             DateTime @default(now()) @map("created_at")
+  updated_at             DateTime @updatedAt @map("updated_at")
+
+  @@map("revenue_guardian_configs")
+}
+
+model RevenueRecommendation {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  customer_id         Int?
+  case_id             Int?     @map("case_id")
+  title               String
+  detail              String?
+  recommended_action  String?
+  expected_recovery_min Decimal @db.Decimal(12,2) @default(0) @map("expected_recovery_min")
+  expected_recovery_max Decimal @db.Decimal(12,2) @default(0) @map("expected_recovery_max")
+  confidence          Decimal  @db.Decimal(5,2) @default(0) @map("confidence")
+  priority            String   @default("NORMAL") // LOW|NORMAL|HIGH|URGENT
+  is_estimate         Boolean  @default(true) @map("is_estimate")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id, priority])
+  @@index([customer_id])
+  @@map("revenue_recommendations")
+}
+
+model RevenueExecutiveSummary {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  period      String
+  summary     Json     @default("{}") // { outstanding, overdue, at_risk, expected_collection, ai_recovered, top_customers }
+  report_refs Json     @default("[]") @map("report_refs")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, period])
+  @@map("revenue_executive_summaries")
+}

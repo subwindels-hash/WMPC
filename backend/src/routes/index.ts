@@ -143,6 +143,7 @@ import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
 import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
+import { revenueGuardianRoutes } from './revenueGuardian.routes.js';
 
 export const router = Router();
 
@@ -314,6 +315,8 @@ router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
 router.use('/customer-care', customerCareWorkforceRoutes);
 // Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
 router.use('/commerce-engine', unifiedCommerceEngineRoutes);
+// Session 29 — AI Revenue Guardian Module
+router.use('/revenue-guardian', revenueGuardianRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

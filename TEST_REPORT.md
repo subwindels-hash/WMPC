@@ -162,3 +162,13 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 152 static pages |
 | Tests | ✅ **617 passing / 56 files** (+8: session28Expanded — 12 product types registered, 17-service shared foundation for every type, specialized features per type, affiliate eligibility incl. INSTALLMENT/COMMUNITY exclusions + fixed commission, capabilityMatrix validation, distribution pct math, shared foundation coverage, GMV share) |
+
+---
+
+# SESSION 29 TEST APPEND (2026-08-08)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 153 static pages |
+| Tests | ✅ **630 passing / 57 files** (+13: session29Expanded — aging bucket boundaries, explainable risk scoring levels, promise status FULFILLED/BROKEN/PENDING, labeled expected-recovery estimates, recovery/collection rates, forecast + contact timing/frequency limits, permissionGuard AI may/must-not incl. escrow/refund/ledger + human approval, leakage severity, 8-employee registry, intent routing, recommendations with estimates, executive answers citing records) |

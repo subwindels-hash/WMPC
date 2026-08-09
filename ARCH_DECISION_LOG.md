@@ -512,3 +512,21 @@ This file is the running record of architecture decisions per session, in the fo
 - **Verification:** backend tsc ✅, frontend next build ✅ (**152 static pages** incl. `/commerce-engine`), root typecheck ✅, lint ✅ (0 errors), **617 tests passing (56 files, +8 new)**.
 
 - **Roadmap:** Sessions 1–28 complete — 608 models / 63 enums, 200+ services, 200+ API routes, 152 pages, 617 tests, 28 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.
+
+---
+
+## Session 29 — AI Revenue Guardian Module — Decision Log
+
+- **Schema (additive):** 11 new models (608 → 619) / 63 enums, all tenant-scoped: CustomerRevenueProfile, RevenueRecoveryCase, PaymentPromise, RevenueRiskFactor, RevenueLeakageAlert, RevenueGuardianActivity, RevenueCollectionForecast, RevenueAgingSnapshot, RevenueGuardianConfig, RevenueRecommendation, RevenueExecutiveSummary. Schema valid via WASM parser ✅, client generated via stub-engine.
+
+- **No-duplicate discipline:** the module is an intelligent recovery **layer** over existing systems — customer identity reuses the existing customer (CustomerRevenueProfile extends, no duplicate profile); the 8 AI Revenue Employees are **AiAgent configs** (agent_type revenue_guardian, config.role, permissions via AiAgentPermission) on the Step 181 AI Agent OS; communication flows through the existing Communication Hub/Notification Center (recorded via RevenueGuardianActivity); collection workflows trigger the existing Workflow Engine (workflow_id audited); financial reconciliation references the existing double-entry ledger and every financial adjustment uses existing transaction mechanisms — the guardian identifies discrepancies but never bypasses the ledger; tenant isolation via tenant_id on every table + per-tenant RevenueGuardianConfig.
+
+- **Permissions & human-in-the-loop:** `permissionGuard` encodes the AI may/must-not matrix — AI may read authorized invoices/orders/payment status, contact customers, record activities/promises, recommend arrangements, trigger approved workflows, escalate; AI must NOT change ledger balances, modify payment records, release escrow, issue unrestricted refunds, override credit limits, change permissions, or make unauthorized settlements — all sensitive actions require human approval through WMPC financial controls.
+
+- **Explainability & honesty:** `riskScoreFor` returns score + level + primary factors (e.g. "3 overdue invoices, two broken promises, outstanding +42%"); `expectedRecovery`/`recommendAction`/`forecastCollections`/`executiveAnswer` label predictions as estimates and cite underlying business records — no unsupported predictions presented as guaranteed facts.
+
+- **Pure-helper pattern:** 13 new tests in `session29Expanded.test.ts` per the spec's testing requirements (revenue detection, AI recovery incl. promises/broken/escalation, financial integration incl. permission enforcement/leakage, AI routing/recommendation accuracy/exec answers). Client-side mirrors 1:1.
+
+- **Verification:** backend tsc ✅, frontend next build ✅ (**153 static pages** incl. `/revenue-guardian`), root typecheck ✅, lint ✅ (0 errors), **630 tests passing (57 files, +13 new)**.
+
+- **Roadmap:** Sessions 1–29 complete — 619 models / 63 enums, 210+ services, 210+ API routes, 153 pages, 630 tests, 29 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.
