@@ -292,3 +292,14 @@ Count lineage: 808/68 (Session 7) → **820/69** (+12: `session8.test.ts`).
 | Tests | ✅ **820 passing / 69 files** (+12: Session 8 Deep Batch 2 pure helpers — Show Love reference idempotency (`loveReference` deterministic with key / unique without), refund claimability (`canClaimRefund` PENDING-only) + source routing re-verified, Nigerian service refund claimability (`canRefundServiceOrder` INITIATED/PROCESSING-only) + deterministic `NGREFUND-{orderId}` reference, inventory restock gate (`restockEligible` — never restock never-paid/terminal orders)) |
 | Baseline migration | ✅ regenerated + drift-check PASS (one additive enum value `RefundStatus.PROCESSING`; 641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs otherwise unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 9 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 820/69 (Session 8) → **828/70** (+8: `session9.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **828 passing / 70 files** (+8: Session 9 Deep Batch 2 pure helpers — license-key claimability (`licenseClaimable` AVAILABLE-only), download-cap admission (`downloadAllowed` under-cap/at-cap/unlimited), creator-revenue eligibility (`revenueEligible` excludes CANCELLED/REFUNDED), plus re-verified course-progress clamp contract and onboarding step/progress machine) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

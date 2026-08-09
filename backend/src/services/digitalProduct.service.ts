@@ -16,6 +16,23 @@ export function generateLicenseKey(prefix = 'WMPC'): string {
   return `${prefix}-${seg()}-${seg()}-${seg()}-${seg()}`;
 }
 
+/**
+ * A license key may be claimed for assignment only while AVAILABLE.
+ * Pure (unit-tested) — the guard behind the conditional assignment claim.
+ */
+export function licenseClaimable(status: string): boolean {
+  return status === 'AVAILABLE';
+}
+
+/**
+ * A download is allowed while under the per-access cap.
+ * Pure (unit-tested) — null max = unlimited.
+ */
+export function downloadAllowed(used: number, max: number | null): boolean {
+  if (max === null) return true;
+  return used < max;
+}
+
 /** Verify a license key format + DB assignment. */
 export async function verifyLicense(userId: number, key: string) {
   const license = await prisma.licenseKey.findUnique({ where: { key: key.trim().toUpperCase() } });
@@ -93,21 +110,45 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
 
   let licenseKey: string | undefined;
   if (dp.license_enabled) {
-    // Assign the next available key, or generate one on demand.
-    const available = await prisma.licenseKey.findFirst({ where: { digital_product_id: digitalProductId, status: 'AVAILABLE' } });
-    if (available) {
-      licenseKey = available.key;
-      await prisma.licenseKey.update({ where: { id: available.id }, data: { status: 'ASSIGNED', assigned_to_user_id: userId } });
-    } else {
+    // Deep Batch 2 (Session 9): claim an AVAILABLE key with a conditional
+    // updateMany — the previous findFirst-then-update could assign the SAME
+    // key to two users under concurrent grants (license double-assignment).
+    // On a lost claim, try the next available key; if none remain, mint one
+    // on demand. Each key is assigned to exactly one user.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const available = await prisma.licenseKey.findFirst({ where: { digital_product_id: digitalProductId, status: 'AVAILABLE' } });
+      if (!available) break;
+      const claimed = await prisma.licenseKey.updateMany({
+        where: { id: available.id, status: 'AVAILABLE' },
+        data: { status: 'ASSIGNED', assigned_to_user_id: userId },
+      });
+      if (claimed.count > 0) {
+        licenseKey = available.key;
+        break;
+      }
+    }
+    if (!licenseKey) {
       licenseKey = generateLicenseKey();
       await prisma.licenseKey.create({ data: { digital_product_id: digitalProductId, key: licenseKey, status: 'ASSIGNED', assigned_to_user_id: userId } });
     }
   }
 
   const expiresAt = dp.expiry_days ? new Date(Date.now() + dp.expiry_days * 24 * 60 * 60 * 1000) : null;
-  return prisma.digitalAccess.create({
-    data: { user_id: userId, digital_product_id: digitalProductId, granted_by_order_id: orderId, expires_at: expiresAt, license_key: licenseKey },
-  });
+  try {
+    return await prisma.digitalAccess.create({
+      data: { user_id: userId, digital_product_id: digitalProductId, granted_by_order_id: orderId, expires_at: expiresAt, license_key: licenseKey },
+    });
+  } catch (err) {
+    // Deep Batch 2: concurrent grants race the unique (user, product) row —
+    // P2002 means a parallel grant won; return the winner's access instead of
+    // surfacing a 500.
+    if ((err as { code?: string }).code === 'P2002') {
+      return prisma.digitalAccess.findUniqueOrThrow({
+        where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } },
+      });
+    }
+    throw err;
+  }
 }
 
 /** Grant digital access for every digital item in a paid order. Best-effort. */
@@ -156,21 +197,28 @@ export async function resolveDownload(userId: number, digitalProductId: number) 
   if (!access) throw createError(403, 'NO_ACCESS', 'You do not have access to this product');
   if (access.revoked) throw createError(403, 'ACCESS_REVOKED', 'Access revoked');
   if (access.expires_at && access.expires_at < new Date()) throw createError(403, 'ACCESS_EXPIRED', 'Access expired');
-  if (access.digital_product.max_downloads !== null && access.downloads_used >= access.digital_product.max_downloads) {
-    throw createError(403, 'DOWNLOAD_LIMIT', 'Download limit reached');
+  const maxDownloads = access.digital_product.max_downloads;
+
+  // Deep Batch 2 (Session 9): claim the download slot with a guarded
+  // conditional updateMany — the previous check-then-unconditional-increment
+  // let concurrent downloads exceed max_downloads. A lost race (count 0)
+  // means the cap was reached; the download is rejected with the coded error.
+  if (maxDownloads !== null) {
+    const claimed = await prisma.digitalAccess.updateMany({
+      where: { id: access.id, downloads_used: { lt: maxDownloads } },
+      data: { downloads_used: { increment: 1 } },
+    });
+    if (claimed.count === 0) throw createError(403, 'DOWNLOAD_LIMIT', 'Download limit reached');
+  } else {
+    await prisma.digitalAccess.update({ where: { id: access.id }, data: { downloads_used: { increment: 1 } } });
   }
+  await prisma.digitalProduct.update({ where: { id: digitalProductId }, data: { download_count: { increment: 1 } } });
 
-  await prisma.$transaction([
-    prisma.digitalAccess.update({ where: { id: access.id }, data: { downloads_used: { increment: 1 } } }),
-    prisma.digitalProduct.update({ where: { id: digitalProductId }, data: { download_count: { increment: 1 } } }),
-  ]);
-
+  const refreshed = await prisma.digitalAccess.findUniqueOrThrow({ where: { id: access.id } });
   return {
     fileUrl: access.digital_product.file_url,
     contentType: access.digital_product.content_type,
     licenseKey: access.license_key,
-    downloadsRemaining: access.digital_product.max_downloads !== null
-      ? Math.max(0, access.digital_product.max_downloads - (access.downloads_used + 1))
-      : null,
+    downloadsRemaining: maxDownloads !== null ? Math.max(0, maxDownloads - refreshed.downloads_used) : null,
   };
 }

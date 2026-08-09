@@ -357,20 +357,20 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `/dashboard/admin/ng-services` (super-admin catalog config + usage dashboard) | ✅ |
 | Sidebar: customer Services, admin NG Services | ✅ |
 
-### Session 9 — Creator Economy (Steps 101–110) ✅
+### Session 9 — Creator Economy (Steps 101–110) ✅ (audited 2026-08-09)
 
 | Step | Feature | Status |
 |------|---------|--------|
-| 101 | Digital creator product module — `DigitalProduct` (1:1 Product), `DigitalAccess`, `LicenseKey`, secure download (expiry + cap) | ✅ |
-| 102 | Creator onboarding wizard — `CreatorOnboarding` (profile→store→payment→product) | ✅ |
-| 103 | Course progress tracker — `DigitalCourseProgress` (precursor; Step 129 owns lessons/chapters) | ✅ |
+| 101 | Digital creator product module — `DigitalProduct` (1:1 Product), `DigitalAccess`, `LicenseKey`, secure download (expiry + cap) | ✅→🟢 after Deep Batch 2 (**gateway-paid digital orders never granted access — grant hook existed only on the wallet path**; now wired in gateway settle. **License-key assignment was TOCTOU (same key could be granted to two buyers)**; now conditional AVAILABLE claim. **Download cap was check-then-increment (concurrent downloads exceeded max)**; now guarded conditional claim) |
+| 102 | Creator onboarding wizard — `CreatorOnboarding` (profile→store→payment→product) | ✅ verified |
+| 103 | Course progress tracker — `DigitalCourseProgress` (precursor; Step 129 owns lessons/chapters) | ✅ verified (NO_ACCESS check on upsert; clamp 0–100) |
 | 104 | Vendor-controlled affiliate — **already platform-wide (v4.8)**; confirmed to span creators, no rebuild | ✅ (existing) |
-| 105 | Creator analytics — digital sales/revenue, downloads, access counts | ✅ |
-| 107 | Email/notification for digital products — access-grant notify on purchase (download link) | ✅ |
-| 109 | Background jobs — auto-grant digital access + notify on paid digital order | ✅ |
-| 110 | Creator leaderboard (top creators by digital revenue) | ✅ |
-| 103 | Digital subscriptions for creators — reuse the Session 3 subscription engine (documented) | 🟡 Engine reuse confirmed |
-| 106/108 | Frontend digital grid / admin product approval — follow-up polish | 🟡 Partial |
+| 105 | Creator analytics — digital sales/revenue, downloads, access counts | ✅→🟢 after Deep Batch 2 (**digitalRevenue counted CANCELLED/REFUNDED orders; leaderboard ranked ALL product types, not digital-only**; now excluded + digital-restricted) |
+| 107 | Email/notification for digital products — access-grant notify on purchase (download link) | ✅→🟢 after Deep Batch 2 (notify rides `grantAccessForOrder`, which now fires on BOTH payment paths) |
+| 109 | Background jobs — auto-grant digital access + notify on paid digital order | ✅ (inline best-effort at payment; now both paths) |
+| 110 | Creator leaderboard (top creators by digital revenue) | ✅→🟢 after Deep Batch 2 (digital-only + revenue-eligible orders) |
+| 103 | Digital subscriptions for creators — reuse the Session 3 subscription engine (documented) | 🟡 Engine reuse confirmed (no parallel billing system) |
+| 106/108 | Frontend digital grid / admin product approval — follow-up polish | 🟡 Partial (honest: no dedicated storefront digital grid / no digital-specific admin approval route — `productApproval.service.ts` covers product approval generally) |
 
 ### Frontend Extensions (Session 9)
 
@@ -772,3 +772,30 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** Step 96 integrations module (FB/GTM/TikTok pixels, email-marketing providers, Telegram/Thinkific/Booking APIs) is a documented follow-up — concrete adapters belong on the S17 Integration Gateway / S21 Integration Marketplace surface; Nigerian provider adapters beyond sandbox (VTPASS/Twilio/Vonage/Airalo/Truphone) are stubbed `notConfigured` — real credentials/config land when those providers are wired (registry contract already in place); gateway-source refunds fail closed (400 `GATEWAY_REFUND_REQUIRED`) until a gateway refund adapter exists (S30 multi-provider surface owns that); gateway-paid orders decrement stock best-effort with an audit row on guard failure (external payments can't roll back — the checkout oversell guard is the primary control; wallet-paid orders roll back atomically); bundle checkout participation is Step 129-owned; `page_templates` is a template string, not a table (Step 142 CMS owns real templates); unpaid PENDING-order expiry sweep (flash-claim release) remains a future order-lifecycle enhancement (S8 batch 2 owned the flash cancel path only, per S6 ledger).
 
 **Next Session:** Session 9 — Creator Economy (Steps 101–110).
+
+## Session 9 — DEEP AUDIT & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full session audit per `SESSION_9_AUDIT.md` (CLAUDE §Session 9, Steps 101–110: digital creator product module, creator onboarding wizard, course progress tracker, vendor-controlled affiliate (existing v4.8), creator analytics + leaderboard, digital notifications, background auto-grant, digital subscriptions via the S3 engine, frontend polish items). Tracker's own Session-9 rows were treated as claims and re-verified against the repository. **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed** — one missing-pipeline payment seam + two access-control TOCTOU races + two analytics-correctness defects).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 101 | Digital product module | 🔴→🟢 after Deep Batch 2 — models/services/routes/UI verified real; **① `grantAccessForOrder` was only wired on the wallet-pay path (`order.controller.ts`) — gateway-paid digital orders (Paystack/Flutterwave) were charged but NEVER granted access** (S5 doctrine: pipeline hooks wire at BOTH payment paths) → hook added to `settleSuccessfulPayment`'s PENDING→PAID block (idempotent, best-effort); **② license assignment was findFirst-AVAILABLE-then-update — concurrent grants could assign the SAME key to two buyers** → conditional `updateMany({ id, status: 'AVAILABLE' })` claim (retry up to 5, mint on demand), pure `licenseClaimable`; **③ download cap was check-then-unconditional-increment — concurrent downloads exceeded max_downloads** → guarded conditional `updateMany({ id, downloads_used: { lt: max } })` (0 = `DOWNLOAD_LIMIT`), pure `downloadAllowed`; **④ grant create-race P2002 → now returns the winner's access instead of 500** |
+| 102 | Creator onboarding wizard | 🟢 verified — 4-step machine (profile→store→payment→product), pure `isValidStep`/`progressPct`, `completeStep` advances + COMPLETED status |
+| 103 | Course progress tracker | 🟢 verified — `DigitalCourseProgress` upsert (clamp 0–100, NO_ACCESS gate via `digital_access`), pure `clampProgress` tested |
+| 104 | Vendor-controlled affiliate | 🟢 verified — v4.8 platform-wide affiliate system exists (no rebuild); spans all vendor types incl. digital (S3/S5-era, re-confirmed) |
+| 105 | Creator analytics | 🟡→🟢 after Deep Batch 2 — stats/dashboard real; **`digitalRevenue`/`orderCount` aggregated orderItems WITHOUT an order-status filter (CANCELLED/REFUNDED orders counted as revenue)** → `notIn NON_REVENUE_STATUSES` + pure `revenueEligible` |
+| 107 | Digital notifications | 🟡→🟢 after Deep Batch 2 — access-grant notify existed but only fired on wallet-paid orders (dead on the gateway path); now fires on both |
+| 109 | Background auto-grant | 🟡→🟢 after Deep Batch 2 — auto-grant + notify delivered inline at payment (both paths now); BullMQ job wrappers not required for correctness |
+| 110 | Creator leaderboard | 🔴→🟢 after Deep Batch 2 — **`creatorLeaderboard` ranked ALL products (not digital-only) and all order statuses — it was a GMV leaderboard, not a "top creators by digital revenue" leaderboard** → restricted to digital product ids + revenue-eligible orders |
+| 103 | Digital subscriptions (S3 engine reuse) | 🟡 verified — documented engine reuse; no parallel billing system |
+| 106/108 | Frontend digital grid / admin approval | 🟡 verified-as-partial (honest rows) — no dedicated storefront digital grid, no digital-specific admin approval route; `productApproval.service.ts` is the general approval surface; docketed as follow-up polish |
+
+**Findings repaired (Session-9-owned):** ① **🔴 gateway digital-access dead path** — charged customers never received access on gateway payments; ② **🔴 license-key double-assignment race** — TOCTOU on AVAILABLE key selection; ③ **🔴 download-cap overflow** — TOCTOU on `downloads_used`; ④ **🟡 grant create-race 500** — P2002 now tolerated; ⑤ **🟡 digitalRevenue counted cancelled/refunded** — status filter added; ⑥ **🟡 leaderboard was GMV, not digital revenue** — digital-only + revenue-eligible.
+
+**No duplicates created** — access grants extend the one `DigitalAccess` store; license claims use guarded `updateMany` on the existing `LicenseKey` table (no parallel key store); the gateway hook rides the existing settle chain (same pattern as the S5 kitchen + S6 loyalty hooks); analytics filters reuse the same orders/orderItems the S4–S6 reports read (no analytics store); notifications reuse `notify()`.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors · **828/828 tests (70 files, +8)** · backend build ✅ · frontend build ✅ · baseline migration drift-check ✅ (no schema change — 641 tables · 5,334 columns · 325 uniques · 266 FKs unchanged) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** Step 106 storefront digital grid + Step 108 digital-specific admin approval remain tracked follow-up polish (general `productApproval` exists; no claim was made); digital subscriptions reuse the S3 subscription engine (documented — creator-facing subscription product-type wiring is Step 129-owned); the download endpoint returns the stored URL (dev/upload; signed S3/R2 URLs are a production-media-layer concern); auto-grant is inline best-effort at payment rather than a BullMQ job (functional at both paths; a queue wrapper is a scalability nicety, not a correctness gap); `grantAccessForOrder` iterates order items sequentially (bounded by line count); course lessons/chapters full engine is Step 129-owned per the documented precursor boundary.
+
+**Next Session:** Session 10 — Vendor Location Control Module (Steps 113–120).

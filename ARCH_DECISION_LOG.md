@@ -813,3 +813,28 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `wallet.service.ts` (new primitives), `showLove.service.ts`, `refund.service.ts`, `nigerianService.service.ts`, `cartRecovery.service.ts`, `order.service.ts`, `paymentGateway.service.ts`, `productInventory.service.ts`, `showLove.controller.ts` (idempotencyKey); tests `backend/tests/session8.test.ts` (12 pure tests); records `SESSION_8_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** Step 96 marketing/pixel/email integrations docketed to the S17 Integration Gateway / S21 Integration Marketplace surface; real Nigerian provider adapters (VTPASS/Twilio/Vonage/Airalo/Truphone) wire credentials through the existing registry contract; gateway-source refunds need a gateway refund adapter (S30 multi-provider surface); unpaid PENDING-order expiry sweep (flash-claim release) remains a future order-lifecycle enhancement; bundle checkout participation is Step 129-owned; page templates table is Step 142-owned.
+
+## Session 9 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Creator Economy (Steps 101–110) — digital creator products, onboarding wizard, course progress, platform-wide affiliate (existing), creator analytics + leaderboard, digital notifications, auto-grant, subscriptions via the S3 engine. Tracker claims re-verified: most surfaces real; Deep Batch 2 closed one missing-pipeline payment seam + two access-control TOCTOU races + two analytics-correctness defects.
+
+- **Architectural decisions**
+  1. **Digital fulfillment hooks ride both payment paths.** `grantAccessForOrder` (idempotent per (user, digital product)) now fires inside `settleSuccessfulPayment`'s PENDING→PAID claim block alongside the S5 kitchen and S6 loyalty hooks — previously it existed only on the wallet-pay branch, so gateway-paid digital orders were charged without access. Same pattern: best-effort, never blocks settlement, unique key arbitrates replays.
+  2. **License assignment is a conditional claim.** `grantAccess` claims an AVAILABLE key with `updateMany({ where: { id, status: 'AVAILABLE' } })` (retry up to 5, then mint on demand) — no two grants can ever receive the same key. Pure `licenseClaimable` documents the guard.
+  3. **Download caps are guarded increments.** `resolveDownload` claims the download slot with `updateMany({ where: { id, downloads_used: { lt: max } } })` — concurrent downloads cannot exceed `max_downloads`; a 0-count is a coded `DOWNLOAD_LIMIT`. `downloadsRemaining` is computed from the refreshed row.
+  4. **Grant races resolve to the winner.** The unique (user, digital_product) create race is P2002-tolerant: the concurrent grant returns the existing access rather than a 500.
+  5. **Derived creator metrics carry their filters.** `digitalRevenue`/`orderCount` and the leaderboard now exclude CANCELLED/REFUNDED orders (`NON_REVENUE_STATUSES`, pure `revenueEligible`); the leaderboard is additionally restricted to digital product ids — it ranks digital revenue, not marketplace GMV.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** conditional state/row claims (updateMany + coded 409/403) at every capped seam; P2002-tolerant create; derived-metric domain+status filters as named constants; pipeline hooks at every payment path (idempotent); extend-don't-duplicate against DigitalAccess/LicenseKey/orders/notify.
+
+- **Security decisions:** license keys can no longer be double-assigned (access-control leak closed); download caps enforced atomically; gateway-paid orders can no longer silently fail to grant access; leaderboard/analytics no longer present cancelled/refunded money as revenue; `grantAccess` P2002 returns the winner (no orphaned 500s).
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** no route changes; new coded error behavior on existing routes (`DOWNLOAD_LIMIT` still 403; license double-assignment impossible; analytics responses now filtered). Envelope unchanged.
+
+- **Folder organization:** `digitalProduct.service.ts` (guarded grant + guarded download + pure `licenseClaimable`/`downloadAllowed`), `paymentGateway.service.ts` (digital hook), `creatorAnalytics.service.ts` (status+domain filters + pure `revenueEligible`); tests `backend/tests/session9.test.ts` (8 pure tests); records `SESSION_9_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** Step 106 storefront digital grid + Step 108 digital-specific admin approval remain tracked follow-up (general `productApproval` exists); signed S3/R2 download URLs are a production-media-layer concern (stored URL today); BullMQ wrapper for auto-grant is a scalability nicety (inline best-effort is correct at both paths); creator-facing subscription product-type wiring is Step 129-owned; full lessons/chapters engine is Step 129-owned per the documented precursor boundary.

@@ -218,6 +218,17 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       } catch (err) {
         console.error(`[kitchen] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
       }
+      // Deep Batch 2 (Session 9) — grant digital access + notify for
+      // gateway-paid DIGITAL orders. Previously this hook only existed on the
+      // wallet path, so gateway-paid digital purchases never granted access
+      // (S5 doctrine: pipeline hooks wire at BOTH payment paths). Idempotent
+      // per (user, digital product); best-effort, never blocks settlement.
+      try {
+        const { grantAccessForOrder } = await import('./digitalProduct.service.js');
+        await grantAccessForOrder(order.id);
+      } catch (err) {
+        console.error(`[digital] gateway settle grant failed for order ${order.id}:`, (err as Error).message);
+      }
       // Deep Batch 2 (Session 6) — loyalty accrual for gateway-paid orders
       // (previously only WALLET checkout accrued). Exactly-once via the
       // loyalty_idem_key unique constraint; best-effort, never blocks settle.
