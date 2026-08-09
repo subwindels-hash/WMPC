@@ -132,3 +132,13 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Tests | ✅ **584 passing / 53 files** (+4: session25Expanded — merchant onboarding statuses, onboardingProgress pct/next/complete, sandbox/production separation states, key rotation due/days-left) |
 
 **Cumulative: Sessions 1–25 complete — 593 models / 63 enums, 584 tests, 149 static pages.**
+
+---
+
+# SESSION 26 TEST APPEND (2026-08-08)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 150 static pages |
+| Tests | ✅ **597 passing / 54 files** (+13: session26Expanded — 10-state payment machine, 7-state settlement machine, net settlement math incl. refund/chargeback adjustments, merchant fee uplifts, settlement schedules, idempotency guard, hold reasons, refund eligibility full/partial, sandbox/production separation, currency conversion, 5 double-entry ledger legs, webhook HMAC sign/verify + tamper) |

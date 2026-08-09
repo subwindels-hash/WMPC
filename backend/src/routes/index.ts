@@ -140,6 +140,7 @@ import { giftCardPlatformRoutes } from './giftCardPlatform.routes.js';
 import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
 import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
+import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
 
 export const router = Router();
 
@@ -305,6 +306,8 @@ router.use('/gift-cards', giftCardPlatformRoutes);
 router.use('/delivery-framework', deliveryFrameworkRoutes);
 router.use('/reserved-standards', futureReadyStandardsRoutes);
 router.use('/global-readiness', globalReadinessRoutes);
+// Session 26 — External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion)
+router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

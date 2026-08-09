@@ -98,6 +98,8 @@ enum WalletTransactionCategory {
   AFFILIATE_PAYOUT
   SHOW_LOVE
   GIFT_CARD_REDEMPTION
+  EXTERNAL_GIFT_CARD
+  MERCHANT_SETTLEMENT
   SUBSCRIPTION_RENEWAL
   DELIVERY_EARNING
   ADJUSTMENT
@@ -10340,6 +10342,14 @@ model GiftCardMerchantOnboarding {
   business_name   String
   contact_email   String?
   status          String   @default("PENDING_DOCS") // PENDING_DOCS|SANDBOX|PRODUCTION|REJECTED
+  kyc_status      String   @default("PENDING") @map("kyc_status") // PENDING|APPROVED|REJECTED
+  business_registration String? @map("business_registration")
+  settlement_config Json   @default("{}") @map("settlement_config") // { account, bank, currency }
+  allowed_domains Json     @default("[]") @map("allowed_domains")
+  allowed_applications Json @default("[]") @map("allowed_applications")
+  rate_limit      Int      @default(60) @map("rate_limit")
+  oauth_enabled   Boolean  @default(false) @map("oauth_enabled")
+  settlement_schedule String @default("DAILY") @map("settlement_schedule") // INSTANT|DAILY|WEEKLY|CUSTOM
   sandbox_key     String?  @map("sandbox_key")
   production_key  String?  @map("production_key")
   webhook_secret  String?  @map("webhook_secret")
@@ -10350,4 +10360,141 @@ model GiftCardMerchantOnboarding {
 
   @@index([status])
   @@map("gift_card_merchant_onboardings")
+}
+
+// ============================================================
+// Session 26 — External Gift Card Payment Integration & Settlement
+// Platform (v4.8 Step 290 expansion — full merchant ecosystem).
+// Extends the existing Gift Card, Wallet/Ledger, Payment, Fraud,
+// Refund, Developer Platform, Compliance systems — no duplicates.
+// External platforms accept WMPC Gift Cards; WMPC controls
+// verification, authorization, ledger, risk, refunds, settlement.
+// All additive.
+// ============================================================
+
+model ExternalPaymentSession {
+  id                Int      @id @default(autoincrement())
+  merchant_id       Int      @map("merchant_id")
+  merchant_reference String  @map("merchant_reference")
+  idempotency_key   String   @unique @map("idempotency_key")
+  gift_card_id      Int?     @map("gift_card_id")
+  amount            Decimal  @db.Decimal(12,2) @map("amount")
+  currency          String   @default("NGN")
+  status            String   @default("CREATED") // CREATED|PENDING|AUTHORIZED|CAPTURED|FAILED|CANCELLED|REFUNDED|PARTIALLY_REFUNDED|DISPUTED|SETTLED
+  risk_score        Int      @default(0) @map("risk_score")
+  environment       String   @default("SANDBOX") // SANDBOX|PRODUCTION
+  hosted_page_token String?  @unique @map("hosted_page_token")
+  payment_method    String   @default("gift_card") @map("payment_method")
+  captured_at       DateTime? @map("captured_at")
+  settled_at        DateTime? @map("settled_at")
+  cancelled_at      DateTime? @map("cancelled_at")
+  cancel_reason     String?  @map("cancel_reason")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([merchant_id, status])
+  @@index([gift_card_id])
+  @@map("external_payment_sessions")
+}
+
+model ExternalPaymentAuthorization {
+  id                Int      @id @default(autoincrement())
+  session_id        Int      @map("session_id")
+  auth_code         String   @unique @map("auth_code")
+  idempotency_key   String   @unique @map("idempotency_key")
+  authorized_amount Decimal  @db.Decimal(12,2) @map("authorized_amount")
+  captured_amount   Decimal  @db.Decimal(12,2) @default(0) @map("captured_amount")
+  status            String   @default("PENDING") // PENDING|AUTHORIZED|CAPTURED|REVERSED
+  authorized_at     DateTime? @map("authorized_at")
+  captured_at       DateTime? @map("captured_at")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([session_id, status])
+  @@map("external_payment_authorizations")
+}
+
+model ExternalPaymentAttempt {
+  id          Int      @id @default(autoincrement())
+  session_id  Int?     @map("session_id")
+  gift_card_id Int?    @map("gift_card_id")
+  event       String   // VERIFY|BALANCE|RISK|AUTHORIZE|CAPTURE|FAIL|REFUND|CHARGEBACK
+  result      String   // OK|DECLINED|ERROR|BLOCKED
+  detail      String?
+  ip          String?
+  device_fingerprint String? @map("device_fingerprint")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([session_id, created_at])
+  @@index([gift_card_id, created_at])
+  @@map("external_payment_attempts")
+}
+
+model MerchantSettlement {
+  id                  Int      @id @default(autoincrement())
+  merchant_id         Int      @map("merchant_id")
+  session_id          Int      @map("session_id")
+  reference           String   @unique
+  gross_amount        Decimal  @db.Decimal(12,2) @map("gross_amount")
+  wmpc_fee            Decimal  @db.Decimal(12,2) @map("wmpc_fee")
+  platform_fee        Decimal  @db.Decimal(12,2) @default(0) @map("platform_fee")
+  refund_adjustment   Decimal  @db.Decimal(12,2) @default(0) @map("refund_adjustment")
+  chargeback_adjustment Decimal @db.Decimal(12,2) @default(0) @map("chargeback_adjustment")
+  net_amount          Decimal  @db.Decimal(12,2) @map("net_amount")
+  currency            String   @default("NGN")
+  exchange_rate       Decimal? @db.Decimal(10,4) @map("exchange_rate")
+  status              String   @default("PENDING") // PENDING|PROCESSING|SCHEDULED|SETTLED|FAILED|REVERSED|ON_HOLD
+  schedule_type       String   @default("DAILY") // INSTANT|DAILY|WEEKLY|CUSTOM
+  hold_reason         String?  @map("hold_reason")
+  settlement_date     DateTime? @map("settlement_date")
+  settled_at          DateTime? @map("settled_at")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([merchant_id, status])
+  @@index([status, settlement_date])
+  @@map("merchant_settlements")
+}
+
+model SettlementScheduleConfig {
+  id            Int      @id @default(autoincrement())
+  merchant_id   Int      @unique @map("merchant_id")
+  schedule_type String   @default("DAILY") // INSTANT|DAILY|WEEKLY|CUSTOM
+  day_of_week   Int?     @map("day_of_week")
+  time_of_day   String?  @map("time_of_day") // "14:00"
+  min_amount    Decimal  @db.Decimal(12,2) @default(0) @map("min_amount")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@map("settlement_schedule_configs")
+}
+
+model SettlementHold {
+  id            Int      @id @default(autoincrement())
+  settlement_id Int      @map("settlement_id")
+  reason        String   // FRAUD|INVESTIGATION|REFUND_PENDING|CHARGEBACK|COMPLIANCE
+  opened_by     Int?     @map("opened_by")
+  opened_at     DateTime @default(now()) @map("opened_at")
+  released_by   Int?     @map("released_by")
+  released_at   DateTime? @map("released_at")
+  notes         String?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([settlement_id])
+  @@map("settlement_holds")
+}
+
+model ExternalChargeback {
+  id          Int      @id @default(autoincrement())
+  session_id  Int      @map("session_id")
+  merchant_id Int      @map("merchant_id")
+  reason      String
+  amount      Decimal  @db.Decimal(12,2) @map("amount")
+  status      String   @default("OPEN") // OPEN|UNDER_REVIEW|WON|LOST|CLOSED
+  evidence    Json     @default("[]")
+  opened_at   DateTime @default(now()) @map("opened_at")
+  resolved_at DateTime? @map("resolved_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([session_id, status])
+  @@map("external_chargebacks")
 }
