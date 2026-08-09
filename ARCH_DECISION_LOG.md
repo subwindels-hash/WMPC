@@ -1287,3 +1287,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `SESSION_TRACKER.md` (count refresh); tests `backend/tests/session28Deep.test.ts` (6 pure tests); records `SESSION_28_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** insight auto-aggregation from order events docketed; runtime capability enforcement rides the S14 extension tables (verified aligned).
+
+## Session 29 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** AI Revenue Guardian Module (AR, Revenue Recovery, Collections & Revenue Risk). The module (profiles, cases, promises, risk factors, leakage alerts, activities, forecasts, config, recommendations, executive summaries, AI workforce) re-verified real with enforced AI-safety; Deep Batch 2 fixed one race in the promise monitor.
+
+- **Architectural decisions**
+  1. **Promise monitoring is a guarded claim.** `monitorPromises` flips PENDING→BROKEN via guarded updateMany (only the winner increments `broken_promises_count` + writes the activity) — idempotent-safe for a future scheduler cadence.
+  2. **AI reads, humans execute.** `AI_MUST_NOT` hard-blocks money mutations in `permissionGuard` + the workforce config; recommendations are bounded estimates (`is_estimate`) requiring human approval.
+  3. **No parallel money system.** The module reads orders/invoices/payment status; all money mutations stay behind the existing WMPC financial controls.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded claims at every transition; permission-scoped AI workforce (AI_MAY/AI_MUST_NOT); bounded-estimate recommendations; extend-don't-duplicate (reads existing financial data, workforce on Agent OS registry).
+
+- **Security decisions:** AI cannot release escrow, issue refunds, change the ledger, or settle unauthorized — enforced; recovery execution human-gated; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `revenueGuardian.service.ts` (guarded promise monitor); tests `backend/tests/session29Deep.test.ts` (11 pure tests); records `SESSION_29_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** promise-monitor scheduler cadence docketed; real contact-channel dispatch rides the notification engine; recovery-action execution remains human-gated.

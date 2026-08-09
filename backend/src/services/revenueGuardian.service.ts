@@ -214,7 +214,16 @@ export async function monitorPromises(now = new Date()) {
   for (const p of pending) {
     const st = promiseStatus(p.promised_date, 0, Number(p.promised_amount), now);
     if (st === 'BROKEN') {
-      await prisma.paymentPromise.update({ where: { id: p.id }, data: { status: 'BROKEN', broken_at: now } });
+      // Deep Batch 2 (Session 29 audit): the previous update was unconditional
+      // — two concurrent monitors could both flip PENDING→BROKEN and BOTH
+      // increment broken_promises_count (double-count). Now the promise is
+      // claimed with a guarded updateMany (status PENDING → BROKEN); only the
+      // winner increments the profile + writes the activity.
+      const claimed = await prisma.paymentPromise.updateMany({
+        where: { id: p.id, status: 'PENDING' },
+        data: { status: 'BROKEN', broken_at: now },
+      });
+      if (claimed.count === 0) continue; // another monitor won the claim
       await prisma.customerRevenueProfile.updateMany({ where: { customer_id: p.customer_id }, data: { broken_promises_count: { increment: 1 } } });
       await prisma.revenueGuardianActivity.create({ data: { case_id: p.case_id, tenant_id: p.tenant_id, actor_type: 'SYSTEM', action: 'PROMISE_BROKEN', detail: `promise #${p.id} missed — escalate follow-up`, result: 'BROKEN' } });
       broken.push({ id: p.id, status: 'BROKEN' });

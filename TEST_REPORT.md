@@ -512,3 +512,14 @@ Count lineage: 957/88 (Session 27) → **963/89** (+6: `session28Deep.test.ts`).
 | Tests | ✅ **963 passing / 89 files** (+6: Session 28 pure helpers — 12-type capability matrix (all 12 types, 17 shared foundations, per-type shared/specialized/AI resolution), affiliate eligibility (INSTALLMENT/COMMUNITY excluded, commission>0 required), product-type distribution percentages, shared-foundation coverage (covered/missing/pct), GMV share percentages) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 29 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 963/89 (Session 28) → **974/90** (+11: `session29Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **974 passing / 90 files** (+11: Session 29 pure helpers — AI-safety permission guard (`AI_MUST_NOT` money actions hard-blocked + needsHumanApproval, `AI_MAY` allowed with approval semantics, human/system allowed), aging buckets (6), explainable risk scoring, promise status decision, bounded recovery estimates, recovery rate, leakage severity (type-aware), contact frequency limit, recommendation bounds — locking the guarded promise-monitor repair + the AI-reads/human-executes boundary) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

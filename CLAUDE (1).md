@@ -1504,3 +1504,13 @@ Session 28 (Unified Commerce Product Engine, Step 129 / v4.9 deep polish) audite
 2. **Affiliate eligibility is a pure decision, not a toggle.** `affiliateEligible` excludes INSTALLMENT + COMMUNITY and requires commission > 0 — the decision is computable and tested, and it matches the v4.8 platform-wide affiliate program (no rebuild). Rule-of-thumb: any "is X allowed for Y" is a pure function + test.
 3. **Reporting layers are verified by their math, not their tables.** `productTypeDistribution`/`gmvShare`/`sharedFoundationCoverage` are pure percentage math over recorded data — the tests lock the math; the upsert (`recordInsight`) locks the storage. Both are cheap to verify and the doc-vs-repo count duty applies as always.
 
+
+## Certification Addendum — Session 29 (2026-08-09)
+
+Session 29 (AI Revenue Guardian Module — AR, Revenue Recovery, Collections & Revenue Risk) audited, repaired and certified 🟢 per `SESSION_29_AUDIT.md` + `SESSION_TRACKER.md`. The module was verified real and genuinely AI-safety-compliant (money-mutating actions hard-blocked for AI); Deep Batch 2 fixed one race in the promise monitor. Session-owned lessons, recorded for later sessions:
+
+1. **AI-safety guards are the crown jewel — verify they're enforced, not decorative.** `AI_MUST_NOT` (release_escrow, issue_refund, change_ledger, settle_unauthorized…) is hard-blocked in `permissionGuard`, AND the registered AI workforce carries `forbidden: [...AI_MUST_NOT]` in its agent config. The release gate's AI-safety criterion checks `AI_MUST_NOT` + `permissionGuard` exist — this audit verified they gate every AI action route. An AI that "recommends" but cannot "execute" money actions is the correct design.
+2. **An auto-monitor that double-increments is a counter bug with a race.** `monitorPromises` flipped PENDING→BROKEN unconditionally — two concurrent monitors both incremented `broken_promises_count`. The guarded `updateMany` claim (only the winner acts) is the same S2 pattern; it also makes the monitor safe to run on a scheduler later.
+3. **Recovery recommendations are estimates with bounds — that's the honest contract.** `expectedRecovery`/`recommendAction` return min/max + confidence + `is_estimate`; execution requires human approval (permission guard). Never present an AI recovery estimate as a certainty.
+4. **A collections module reads money but never touches it.** The Revenue Guardian reads orders/invoices/payment status; every money mutation stays behind the WMPC financial controls (human-gated). That boundary is the module's security posture.
+
