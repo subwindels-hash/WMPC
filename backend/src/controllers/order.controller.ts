@@ -90,6 +90,16 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
     }
 
     successResponse(res, order, 201);
+
+    // Session 34 — wire legacy checkout to Payment Intent engine (carried item #1)
+    if (data.paymentMethod !== 'WALLET') {
+      try {
+        const { createPaymentIntentForOrder } = await import('../services/order.service.js');
+        await createPaymentIntentForOrder(order);
+      } catch (e) {
+        console.error('[payment-intent] legacy checkout wiring failed:', e);
+      }
+    }
   } catch (error) {
     next(error);
   }

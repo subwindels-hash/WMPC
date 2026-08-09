@@ -762,3 +762,35 @@ export async function updateOrderStatus(
 
   return updated;
 }
+
+/**
+ * Session 34 — Legacy checkout → Payment Intent wiring (carried item #1)
+ * For non-wallet payments, create a Payment Intent immediately after order creation.
+ * Routes gateway checkouts through the canonical 11-state engine.
+ * Pure helper — returns the created intent or null for wallet.
+ */
+export async function createPaymentIntentForOrder(order: any) {
+  if (!order || order.payment_method === 'WALLET') return null;
+
+  const { createPaymentIntent } = await import('./paymentIntentEngine.service.js');
+
+  const intentKey = `ORDER-${order.id}-${order.order_number}`;
+  try {
+    return await createPaymentIntent({
+      intentKey,
+      customerId: order.customer_id,
+      merchantId: order.vendor_id,
+      orderId: order.id,
+      productType: 'MARKETPLACE',
+      amount: Number(order.total_amount),
+      currency: order.currency || 'NGN',
+      paymentMethod: order.payment_method,
+    });
+  } catch (e: any) {
+    if (e.statusCode === 409) {
+      // Idempotent replay — already exists
+      return null;
+    }
+    throw e;
+  }
+}
