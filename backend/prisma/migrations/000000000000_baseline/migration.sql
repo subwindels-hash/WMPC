@@ -327,6 +327,7 @@ CREATE TABLE "orders" (
   "shipping_fee" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "tax_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "discount_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "promotion_discount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
   "payment_method" "PaymentMethod" NOT NULL,
   "payment_reference" TEXT,

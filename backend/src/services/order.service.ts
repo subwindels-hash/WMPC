@@ -35,6 +35,37 @@ export function newOrderNumber(date = new Date()): string {
  * (unit-tested). Gift card redemption itself lands with the Gift Card
  * Platform (Session 25); until then we preserve the code on the order.
  */
+/**
+ * Session 15 Deep Batch 2 — resolve the promotion discount for an order at
+ * checkout (Step 130). Server-authoritative: loads active promotions, applies
+ * the first applicable one against the server subtotal, and returns the
+ * discount amount (0 when none applies). Never throws — a promotion outage
+ * must not block checkout (coupons remain the hard-fail surface).
+ */
+export async function resolveOrderPromotionDiscount(customerId: number, vendorId: number, subtotal: number): Promise<number> {
+  try {
+    const { promotionApplies, calculateDiscount } = await import('./promotion.service.js');
+    const promos = await prisma.promotion.findMany({
+      where: { is_active: true },
+      orderBy: { created_at: 'desc' },
+      take: 20,
+    });
+    if (promos.length === 0) return 0;
+    for (const promo of promos) {
+      const decision = promotionApplies(promo);
+      if (!decision.applies) continue;
+      // Scope check: vendor-scoped promos only apply to that vendor.
+      if (promo.scope === 'VENDOR' && promo.scope_id !== vendorId) continue;
+      if (promo.scope === 'CUSTOMER_GROUP' && promo.scope_id !== customerId) continue;
+      const discount = calculateDiscount(subtotal, { discount_type: promo.discount_type, discount_value: Number(promo.discount_value), type: promo.type }, 1);
+      if (discount > 0) return Math.min(discount, subtotal);
+    }
+    return 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function composeOrderNotes(
   notes?: string,
   giftCardCode?: string,
@@ -282,7 +313,13 @@ export async function createOrder(input: CreateOrderInput) {
     const { result } = await validateCouponForUser(input.couponCode, subtotal, input.customerId);
     discount = resolveServerDiscount(result, subtotal);
   }
-  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount) * 100) / 100);
+  // Session 15 Deep Batch 2 — promotion engine wired at checkout (Step 130).
+  // Active, in-window, unexhausted promotions apply ONCE against the server
+  // subtotal (soft discount — never fails the order; coupons remain the
+  // hard-fail discount surface). The discount amount is added to the order
+  // discount so the ledger/total stay consistent.
+  const promotionDiscount = await resolveOrderPromotionDiscount(input.customerId, input.vendorId, subtotal);
+  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount - promotionDiscount) * 100) / 100);
 
   // Step 21 seam (Session 4 wiring): validate the shipping address against the
   // vendor's shipping zone. Deep Batch 2 (Session 10): the seam now enforces
@@ -329,6 +366,7 @@ export async function createOrder(input: CreateOrderInput) {
           payment_method: input.paymentMethod as any,
           shipping_address: input.shippingAddress || null,
           discount_amount: discount,
+          promotion_discount: promotionDiscount,
           notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
           items: {
             create: priced.lines.map((line) => ({

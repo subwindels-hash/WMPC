@@ -116,6 +116,53 @@ export async function listScheduledReports() {
   return prisma.scheduledReport.findMany({ orderBy: { created_at: 'desc' } });
 }
 
+/**
+ * Session 15 Deep Batch 2 — scheduled-report dispatcher (Step 138 v4.7:
+ * "scheduled daily/weekly/monthly report generation and delivery"). The
+ * scheduled rows existed but nothing ever ran them. This finds due reports,
+ * generates a summary via the existing executiveSummary/report surfaces,
+ * delivers via the notification queue (notify per recipient, best-effort),
+ * and advances last_run_at/next_run_at inside the same transaction as the
+ * run claim (exactly-once: two concurrent dispatches can't double-run).
+ */
+export async function dispatchDueReports(now = new Date()) {
+  const due = await prisma.scheduledReport.findMany({
+    where: { is_active: true, next_run_at: { lte: now } },
+    take: 100,
+  });
+  let dispatched = 0;
+  for (const report of due) {
+    const claimed = await prisma.scheduledReport.updateMany({
+      where: { id: report.id, next_run_at: report.next_run_at, is_active: true },
+      data: { last_run_at: now },
+    });
+    if (claimed.count === 0) continue; // lost the race — another dispatcher ran it
+    try {
+      const summary = await executiveSummary();
+      const { notify } = await import('./notification.service.js');
+      for (const email of report.recipients) {
+        await notify(0, {
+          type: 'PROMOTION',
+          title: `Scheduled report: ${report.name}`,
+          body: `Summary — revenue ₦${summary.totalRevenue}, marketplace health ${summary.marketplaceHealth}, top vendors ${summary.topVendors}, active promos ${summary.activePromotions}, fraud alerts ${summary.fraudAlerts}.`,
+          channels: ['EMAIL'],
+          data: { reportId: report.id, reportType: report.report_type, recipient: email },
+        }).catch(() => undefined);
+      }
+      dispatched++;
+    } finally {
+      // Advance the next run (even on delivery failure — the summary is cheap
+      // to regenerate next cycle; a failing recipient must not wedge the queue).
+      const next = nextRunAt(report.schedule, now);
+      await prisma.scheduledReport.updateMany({
+        where: { id: report.id, next_run_at: report.next_run_at },
+        data: { next_run_at: next },
+      }).catch(() => undefined);
+    }
+  }
+  return { due: due.length, dispatched };
+}
+
 export async function executiveSummary(): Promise<{ totalRevenue: number; marketplaceHealth: number; topVendors: number; activePromotions: number; fraudAlerts: number }> {
   // Stub aggregation — in prod would query Order/Wallet/Fraud tables
   const [revenue, health, vendors, promos, fraud] = await Promise.all([

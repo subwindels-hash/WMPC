@@ -373,6 +373,9 @@ model Order {
   shipping_fee    Decimal      @default("0.00") @db.Decimal(12, 2) @map("shipping_fee")
   tax_amount      Decimal      @default("0.00") @db.Decimal(12, 2) @map("tax_amount")
   discount_amount Decimal      @default("0.00") @db.Decimal(12, 2) @map("discount_amount")
+  // Session 15 Deep Batch 2 — promotion discount applied at checkout (Step 130,
+  // soft discount vs the coupon hard discount). Auditable additive column.
+  promotion_discount Decimal   @default("0.00") @db.Decimal(12, 2) @map("promotion_discount")
   currency        String       @default("NGN") @db.Char(3)
   payment_method  PaymentMethod @map("payment_method")
   payment_reference String?    @map("payment_reference") // External gateway ref

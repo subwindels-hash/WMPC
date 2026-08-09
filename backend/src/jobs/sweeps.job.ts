@@ -1,5 +1,6 @@
 import { sweepAbandonedCarts } from '../services/cartRecovery.service.js';
 import { sweepOutOfStock } from '../services/autoDelete.service.js';
+import { dispatchDueReports } from '../services/biReporting.service.js';
 
 // ============================================================
 // Session 11 — Full Platform Integration (Steps 111–112)
@@ -29,5 +30,15 @@ export function startSweepSchedulers(): void {
     );
   }, 60 * 60 * 1000).unref();
 
-  console.log('[SweepSchedulers] cart-recovery (30m) + auto-delete (60m) loops started');
+  // Session 15 Deep Batch 2 — scheduled BI report dispatch (Step 138 v4.7).
+  // Every 15 minutes, due daily/weekly/monthly reports are generated +
+  // delivered via the notification queue. Exactly-once per report via the
+  // next_run_at claim inside dispatchDueReports.
+  setInterval(() => {
+    dispatchDueReports().catch((err) =>
+      console.error('[sweep] scheduled-report dispatch failed:', (err as Error).message)
+    );
+  }, 15 * 60 * 1000).unref();
+
+  console.log('[SweepSchedulers] cart-recovery (30m) + auto-delete (60m) + scheduled-reports (15m) loops started');
 }

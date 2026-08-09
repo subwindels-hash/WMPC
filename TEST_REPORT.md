@@ -358,3 +358,14 @@ Count lineage: 869/74 (Session 13) → **876/75** (+7: `session14.test.ts`).
 | Tests | ✅ **876 passing / 75 files** (+7: Session 14 Deep Batch 2 pure helpers — installment deterministic money references (`installmentReference` INST-{plan}-{schedule} / `payoffReference` INST-{plan}-PAYOFF, distinct + deterministic), installment schedule math re-verified (last-installment remainder, outstanding-balance sum, invalid-input rejection), course content-access gate (`courseContentAllowed` full/preview) + lesson-access matrix re-verified (enrollment + locked-lesson sequencing)) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,423 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 15 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 876/75 (Session 14) → **883/76** (+7: `session15Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **883 passing / 76 files** (+7: Session 15 Deep Batch 2 pure helpers — promotion checkout applicability (`promotionApplies`: active/in-window/unexhausted → applies; inactive/not-started/expired/exhausted → skip; null bounds unbounded), BI scheduled-report cadence (`nextRunAt`: DAILY +1d / WEEKLY +7d / MONTHLY +1mo, unknown → daily fallback) driving the new dispatcher) |
+| Baseline migration | ✅ regenerated + drift-check PASS (**+1 additive column `orders.promotion_discount`** — 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

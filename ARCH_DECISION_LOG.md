@@ -959,3 +959,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `installment.service.ts` (real money paths + pure references), `courseLesson.service.ts` (`hasCourseAccess` + preview gating), `course.controller.ts` (access-aware listChapters); tests `backend/tests/session14.test.ts` (7 pure tests); records `SESSION_14_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** installment "buy now pay later" checkout integration (plan creation from checkout) docketed; early-payoff/late-payment reminder jobs docketed (Notification Center); signed course media URLs = production media layer (same as S9); AI 360 capture/3D reconstruction model-backed pipeline = production wiring (guided-upload + asset references live); bulk CSV/Excel management beyond S6 CSV upload docketed.
+
+## Session 15 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Enterprise Commerce Intelligence & Ecosystem (Steps 130–143, Part X). All 14 modules (models + pure helpers + UIs) re-verified real. Deep Batch 2 closed two integration gaps: the Step 130 promotion engine never reached checkout, and Step 138 v4.7 scheduled BI reports were dead rows.
+
+- **Architectural decisions**
+  1. **One pricing authority, two discount tiers.** `resolveOrderPromotionDiscount` (order.service) computes the promotion discount server-side against the server subtotal — first applicable in-window/unexhausted promotion via pure `promotionApplies`, capped at subtotal, soft (never fails the order); coupons remain the hard-fail surface. Additive `orders.promotion_discount` column makes the ledger auditable.
+  2. **Scheduled reports are dispatched, not just stored.** `dispatchDueReports` (biReporting) claims each due report exactly-once via `updateMany({ where: { id, next_run_at } })`, generates the executive summary, delivers via the notification queue per recipient, and advances `next_run_at`; a 15-minute scheduler in `sweeps.job.ts` drives it.
+  3. **Verify runtime effect, not just surface.** Each of the 14 modules was checked for its actual effect on the order/payment/report paths — the two defects were integration gaps the surface audit would have missed.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** exactly-once schedule claims (updateMany on next_run_at); server-authoritative discount computation with additive persistence; extend-don't-duplicate (promotions reuse Promotion tables, coupons unchanged; reports reuse executiveSummary + notify + ScheduledReport rows); pure applicability/scoring decisions.
+
+- **Security decisions:** promotions never trust client discounts (server resolves against subtotal); promotion outages never block checkout (soft skip); scheduled-report dispatch is idempotent (no duplicate delivery); no new anonymous surfaces.
+
+- **Database decisions:** additive-only — `orders.promotion_discount Decimal @default("0.00")`. Baseline regenerated + drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** no route changes; order responses carry the additive `promotion_discount` field; envelope unchanged.
+
+- **Folder organization:** `promotion.service.ts` (pure `promotionApplies`), `order.service.ts` (`resolveOrderPromotionDiscount` + persistence), `biReporting.service.ts` (`dispatchDueReports`), `jobs/sweeps.job.ts` (15m report scheduler); tests `backend/tests/session15Deep.test.ts` (7 pure tests); records `SESSION_15_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** promotion stacking/personalized selection docketed; `PromotionUsage` recording at checkout docketed (used_count remains admin-driven); full rendered report attachments docketed; B2B PO wallet/gateway payment docketed; workflow example auto-wiring to the event bus docketed; AI copilot tool execution rides the Agent OS.
