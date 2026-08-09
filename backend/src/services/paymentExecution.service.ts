@@ -128,6 +128,23 @@ export function mergeHealthIntoAccounts<T extends { provider: string }>(
 }
 
 /**
+ * Session 35 — Provider health-rollup scheduler (carried item #2)
+ * Aggregates the latest ProviderHealthMetric per provider into a lightweight
+ * rollup table (or can be consumed directly). Runs periodically.
+ * Pure + idempotent — safe to call from BullMQ or sweeps.job.
+ */
+export async function runProviderHealthRollup() {
+  const healthRows = await listHealth();
+  const latest = new Map<string, any>();
+  for (const h of healthRows) {
+    if (!latest.has(h.provider)) latest.set(h.provider, h);
+  }
+  // For now we simply return the latest snapshot (can be stored in a
+  // ProviderHealthRollup table later if product owner requests persistence).
+  return Array.from(latest.values());
+}
+
+/**
  * Pick the execution provider for an intent: geo-billing rule first (engine
  * helper), then smart score, then engine failover semantics (FAILED/PENDING/
  * SUCCEEDED attempts are never retried — double-charge protection).

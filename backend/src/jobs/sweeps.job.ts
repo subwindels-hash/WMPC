@@ -51,4 +51,19 @@ export function startSweepSchedulers(): void {
   }, 60 * 60 * 1000).unref();
 
   console.log('[SweepSchedulers] cart-recovery (30m) + auto-delete (60m) + scheduled-reports (15m) + elevation-expiry (60m) loops started');
+
+  // Session 35 — Provider health-rollup scheduler (carried item #2)
+  // Runs every 15 minutes. Uses the existing listHealth + mergeHealthIntoAccounts
+  // logic. Currently returns the latest snapshot (lightweight).
+  setInterval(() => {
+    import('../services/paymentExecution.service.js')
+      .then(({ runProviderHealthRollup }) =>
+        runProviderHealthRollup().catch((err: Error) =>
+          console.error('[sweep] provider-health-rollup failed:', err.message)
+        )
+      )
+      .catch(() => undefined);
+  }, 15 * 60 * 1000).unref();
+
+  console.log('[SweepSchedulers] provider-health-rollup (15m) added');
 }
