@@ -553,3 +553,25 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** register email auto-verify in sandbox (owner: email-infra production wiring); staging deploy attestation is environment-level (owner: ops); CI workflow file pending manual commit (owner: repo admin).
 
 **Next Session:** Session 2 — Payments, Escrow & Wallet (Steps 6–10).
+
+## Platform Feature Control System — Super Admin Global Feature Control ✅ (2026-08-08)
+
+**Scope:** user-directed delivery of the WMPC Super Admin Global Feature Control System (§11 of the audit doctrine, ordered directly): one centralized Enable/Disable governance service for every module/feature/function/integration/AI capability/payment method/workflow, with hierarchy, dependencies, schedules, environments, financial safeguards, RBAC and immutable audit. **Status:** 🟢 COMPLETE.
+
+| Directive section | Delivered |
+|---|---|
+| §1–§5 Global/feature/function-level control | ✅ 132-capability typed catalog (33 modules, 4-level hierarchy + integrations), one central service (`platformFeatureControl.service.ts`), no per-module toggle systems |
+| §6 Payment control | ✅ Providers (Paystack/Flutterwave/Stripe/PayPal/Crypto), methods (Card/Bank Transfer/USSD/Wallet/Gift Card), 8 engine capabilities — gated at `executePaymentIntent` (new usage only; webhooks/confirmations of in-flight payments ungated → existing transactions uncorrupted) |
+| §7 Settlement controls | ✅ Food T+1 / Digital T+1 / Physical T+7 schedules, automatic bank transfer, reconciliation — gated at `createTransferInstruction` with safe HOLD (payables preserved, never marked paid, ledger untouched, idempotent resume) |
+| §8–§15 AI / workflow / communication / commerce types / 360°-3D / affiliate / gift-card / developer-platform controls | ✅ All registered as independent keys with dependency wiring; single consumption API `featureEnabled` / `assertFeatureEnabled` for current + future seams |
+| §16–§17 Statuses + scheduling | ✅ 7 statuses (SCHEDULED derived), UTC enable/disable windows, lazy evaluation + 60s materializer with `SCHEDULER_*` audit rows |
+| §18–§20 Dependencies, safe-disable, financial safety | ✅ Acyclic dependency DAG, enable-blocked / dependents-confirmed flows, state-only writes (no data mutation possible by construction), financial tier requires reason + explicit confirmation |
+| §21–§23 RBAC, audit, API | ✅ `platform_features:{view|enable|disable|schedule|override|audit}` (production mutations also need `:override`), append-only `PlatformFeatureAudit` (admin, IP, device, reason, notes, ticket ref), routes at `/admin/features` on the existing API framework |
+| §24–§27 App-code flags, UI, environments, multi-tenant | ✅ Typed `FEATURE_KEYS` + mappers; Super Admin UI at `/dashboard/admin/platform-features` (search/filter/stats/schedule/restore/audit drawer/dependency warnings); independent dev/staging/prod states (prod guarded); platform-vs-vendor boundary documented |
+| §28–§29 Audit-first + testing | ✅ Existing flag/settings systems audited and preserved (decision logged in ARCH_DECISION_LOG); 32 pure-helper tests covering catalog integrity, schedules, dependencies, cascade, financial guards, statuses, environments, recovery semantics |
+
+**Artifacts:** `FEATURE_CONTROL_SYSTEM.md` · schema +2 enums / +3 models (641 models / 65 enums) · baseline migration regenerated (65 enums · 641 tables · 5,331 cols · 322 uniques · 628 indexes · 266 FKs) · enforcement seams in `paymentExecution.service.ts` + `vendorSettlement.service.ts` · boot registry sync + schedule materializer in `index.ts`.
+
+**Validation:** backend+frontend `tsc` 0 errors · ESLint 0 errors · **722/722 tests (62 files)** · backend build ✅ · frontend build ✅ (**161 pages**) · baseline drift check ✅ · **release gate 12/12 PASS**.
+
+**Known boundaries (owned):** enforcement seams currently wired at the two flagship money-movement points (payments execution, settlement transfer); remaining capability surfaces (gift-card external API, developer-platform access, AI agent entries, workflow dispatcher, communication senders) consume the same service as their owning sessions are audited/extended — Session 2+ audits will verify per-session. Session-1-next pointer unchanged: Session 2 audit begins on command.

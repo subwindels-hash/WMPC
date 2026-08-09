@@ -18,6 +18,8 @@ import {
   markWebhookProcessed,
 } from './paymentIntentEngine.service.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
+import { assertFeatureEnabled, FEATURE_KEYS } from './platformFeatureControl.service.js';
+import { providerFeatureKey, methodFeatureKey } from './platformFeatureControl.catalog.js';
 
 const prisma = new PrismaClient();
 
@@ -237,6 +239,16 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
     attempts,
   });
   if (!pick.provider) throw createError(422, 'NO_ELIGIBLE_PROVIDER', `no eligible provider: ${pick.reasons.join(' | ')}`);
+
+  // Platform Feature Control — stop NEW usage when checkout, the picked
+  // provider, or the payment method is toggled off. Existing in-flight
+  // transactions (confirm / webhooks / settlement of already-executed
+  // intents) are intentionally NOT gated (§6/§19 safe-disable).
+  await assertFeatureEnabled(FEATURE_KEYS.PAYMENTS_CHECKOUT);
+  const providerKey = providerFeatureKey(pick.provider);
+  if (providerKey) await assertFeatureEnabled(providerKey);
+  const methodKey = intent.payment_method ? methodFeatureKey(intent.payment_method) : null;
+  if (methodKey) await assertFeatureEnabled(methodKey);
 
   await selectProvider(intentId, pick.provider, pick.reasons, pick.score);
 

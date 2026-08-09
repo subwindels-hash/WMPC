@@ -26,6 +26,7 @@ import { storeRoutes } from './store.routes.js';
 import { foodRoutes } from './food.routes.js';
 import { forumRoutes } from './forum.routes.js';
 import { featureFlagRoutes } from './featureFlag.routes.js';
+import { platformFeatureControlRoutes } from './platformFeatureControl.routes.js';
 import { couponRoutes } from './coupon.routes.js';
 import { flashSaleRoutes } from './flashSale.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
@@ -187,6 +188,8 @@ router.use('/forum', forumRoutes);
 
 // Session 6 routes — admin & vendor tools
 router.use('/feature-flags', featureFlagRoutes);
+// Platform Feature Control System — Super Admin global feature control (one centralized service)
+router.use('/admin/features', platformFeatureControlRoutes);
 router.use('/coupons', couponRoutes);
 router.use('/flash-sales', flashSaleRoutes);
 router.use('/monetization', monetizationRoutes);

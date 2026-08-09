@@ -1,6 +1,8 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
+import { featureEnabled, FEATURE_KEYS } from './platformFeatureControl.service.js';
+import { settlementCategoryKey } from './platformFeatureControl.catalog.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
@@ -248,6 +250,31 @@ export async function createTransferInstruction(settlementId: number, provider: 
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   if (s.status !== 'APPROVED') throw createError(400, 'NOT_APPROVED', 'settlement must be APPROVED before transfer');
+
+  // Platform Feature Control — §7 safe-disable: when automatic bank transfer
+  // (or the vendor-category settlement schedule, or the whole settlement
+  // module) is off, HOLD instead of transferring: no transfer is created,
+  // the settlement stays APPROVED (payable preserved, ledger untouched,
+  // nothing marked as paid). Re-enabling resumes settlement — the
+  // idempotency key TRF-<ref> is still unused, so retry can never double-pay.
+  const settlementGates: string[] = [FEATURE_KEYS.VENDOR_SETTLEMENT, FEATURE_KEYS.SETTLEMENT_AUTO_TRANSFER];
+  const categoryKey = settlementCategoryKey(s.vendor_category);
+  if (categoryKey) settlementGates.push(categoryKey);
+  for (const gateKey of settlementGates) {
+    if (!(await featureEnabled(gateKey))) {
+      await prisma.settlementAuditEntry.create({
+        data: {
+          settlement_id: settlementId,
+          tenant_id: s.tenant_id,
+          actor_type: 'SYSTEM',
+          action: 'TRANSFER_HELD_FEATURE_DISABLED',
+          detail: `automatic transfer held — platform feature '${gateKey}' is disabled; payable balance preserved, settlement remains APPROVED until re-enabled`,
+        },
+      });
+      throw createError(423, 'SETTLEMENT_HELD_BY_FEATURE_CONTROL', `Automatic vendor settlement is held: platform feature '${gateKey}' is disabled. Payable balances are preserved and settle when the feature is re-enabled.`, { feature: gateKey, settlementId });
+    }
+  }
+
   const idemKey = `TRF-${s.settlement_ref}`;
   const existing = await prisma.bankTransferInstruction.findUnique({ where: { idempotency_key: idemKey } });
   const guard = transferIdempotency(existing, idemKey);

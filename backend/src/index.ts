@@ -17,6 +17,7 @@ import { router } from './routes/index.js';
 // Payment Intent Engine ↔ Vendor Settlement). Side-effect import: registers
 // handlers on the bus registry; no export surface.
 import './services/financialEventConsumers.js';
+import { initPlatformFeatureControl, materializeScheduledFeatures } from './services/platformFeatureControl.service.js';
 import { healthPayload } from './utils/health.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
@@ -95,6 +96,16 @@ initSocketServer(server);
 // ---- Background workers (BullMQ: notifications, subscriptions, events) ----
 if (env.NODE_ENV !== 'test') {
   startWorkers();
+}
+
+// ---- Platform Feature Control System — sync registry, run schedule materializer ----
+if (env.NODE_ENV !== 'test') {
+  void initPlatformFeatureControl();
+  setInterval(() => {
+    materializeScheduledFeatures().catch((err) =>
+      console.error('[feature-control] scheduler tick failed:', (err as Error).message)
+    );
+  }, 60_000).unref();
 }
 
 server.listen(PORT, () => {

@@ -203,3 +203,15 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Frontend build | ✅ 160 static pages (+1: `/financial-events`) |
 | Tests | ✅ **680 passing / 60 files** (+26: session32 — provider execution modes + capability coverage of all 5 Step 17 adapters, geo→score→failover provider picking incl. never-retry-SUCCEEDED double-charge protection, sandbox determinism, webhook reference/event-id extraction + hash dedupe; event bus key determinism + routing matrix + guardian/settlement reaction planners + AI-safety invariant across all 23 event types + delivery aggregation; baseline DDL unit mapping + full-schema generation + checked-in migration drift guard) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate` — schema/migrations/security/AI-safety/builds/bundle budget 87.3 kB ≤ 250 / docs/compliance/runbooks/attestation) |
+
+# PLATFORM FEATURE CONTROL SYSTEM TEST APPEND (2026-08-08)
+
+Super Admin Global Feature Control System delivery (FEATURE_CONTROL_SYSTEM.md). Count lineage: 680/60 (Session 32) → 690/61 (Session 1 certification) → **722/62**.
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors (backend + frontend) |
+| Frontend build | ✅ 161 static pages (+1: `/dashboard/admin/platform-features`) |
+| Tests | ✅ **722 passing / 62 files** (+32: `platformFeatureControl.test.ts` — catalog integrity (unique keys/parents/acyclic deps/132 capabilities/module coverage), provider+method+settlement-category key mapping, status model (safe-disable usable-only ENABLED/BETA, SCHEDULED derived), environments (dev/staging/prod, test→dev), scheduled enable/disable windows (past-event-wins, earliest-future-pending, spec T-off example), dependency closure/cascade (`blockedBy`), dependents-confirmation, financial safeguard gate (reason+confirmation, schedule-disable equally guarded), financial integrity invariants (all money-moving gate keys exist + financial-tier)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (65 enums · 641 tables · 5,331 columns · 322 uniques · 628 indexes · 266 FKs) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

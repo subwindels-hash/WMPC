@@ -1832,6 +1832,109 @@ model PlatformSetting {
   @@map("platform_settings")
 }
 
+// ============================================================
+// Platform Feature Control System — Super Admin Global Feature Control
+// One centralized governance layer for every WMPC capability:
+// module → feature → function → sub-function / platform integration.
+// Distinct from FeatureFlag (Session 6 experimentation: A/B + % rollouts)
+// and PlatformSetting (key-value config): this system governs whether a
+// capability is available at all, with hierarchy, dependencies, schedules,
+// environments, financial safeguards and immutable audit.
+// ============================================================
+
+enum PlatformFeatureStatus {
+  ENABLED
+  DISABLED
+  SUSPENDED     // temporarily suspended (resume anytime)
+  SCHEDULED     // a pending scheduled change exists
+  MAINTENANCE
+  BETA
+  COMING_SOON
+}
+
+enum PlatformFeatureLevel {
+  MODULE
+  FEATURE
+  FUNCTION
+  SUB_FUNCTION
+  INTEGRATION
+}
+
+// Registry catalog (environment-agnostic). Seeded from the typed code
+// catalog (platformFeatureControl.catalog.ts) — one source of truth,
+// validated for unique keys / existing parents / acyclic dependencies.
+model PlatformFeature {
+  id             Int                   @id @default(autoincrement())
+  key            String                @unique // dot path, e.g. "payments.providers.stripe"
+  name           String
+  description    String?
+  module         String // top-level module key (first segment)
+  parent_key     String?               @map("parent_key")
+  level          PlatformFeatureLevel
+  is_financial   Boolean               @default(false) @map("is_financial") // financial safeguards: mandatory reason + explicit confirmation, audited
+  dependencies   Json                  @default("[]") // explicit cross-branch deps (parent chain is always implicit)
+  default_status PlatformFeatureStatus @default(ENABLED) @map("default_status")
+  sort_order     Int                   @default(0) @map("sort_order")
+  created_at     DateTime              @default(now()) @map("created_at")
+  updated_at     DateTime              @updatedAt @map("updated_at")
+
+  states         PlatformFeatureState[]
+  audits         PlatformFeatureAudit[]
+
+  @@index([module])
+  @@index([parent_key])
+  @@map("platform_features")
+}
+
+// Per-environment live state. Disabling = stop NEW usage only; no existing
+// record is ever mutated, deleted or back-dated by a toggle.
+model PlatformFeatureState {
+  id                    Int                   @id @default(autoincrement())
+  feature_id            Int                   @map("feature_id")
+  environment           String // 'development' | 'staging' | 'production'
+  status                PlatformFeatureStatus
+  previous_status       PlatformFeatureStatus? @map("previous_status") // for one-step restore
+  reason                String?
+  notes                 String?
+  scheduled_enable_at   DateTime?              @map("scheduled_enable_at") // UTC server-side
+  scheduled_disable_at  DateTime?              @map("scheduled_disable_at")
+  changed_by            Int?                   @map("changed_by")
+  changed_by_name       String?                @map("changed_by_name")
+  changed_at            DateTime               @default(now()) @map("changed_at")
+
+  feature               PlatformFeature        @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+
+  @@unique([feature_id, environment])
+  @@index([environment, status])
+  @@map("platform_feature_states")
+}
+
+// Immutable audit trail (append-only by design: no updated_at, no mutation
+// routes). Every control-plane change writes one row.
+model PlatformFeatureAudit {
+  id              Int             @id @default(autoincrement())
+  feature_id      Int             @map("feature_id")
+  environment     String
+  action          String // ENABLE | DISABLE | SUSPEND | MAINTENANCE | BETA | COMING_SOON | SCHEDULE | RESTORE | SCHEDULER_ENABLE | SCHEDULER_DISABLE | SEED
+  previous_status String?         @map("previous_status")
+  new_status      String          @map("new_status")
+  admin_id        Int?            @map("admin_id")
+  admin_name      String?         @map("admin_name")
+  reason          String?
+  notes           String?
+  ip_address      String?         @map("ip_address")
+  device_info     String?         @map("device_info")
+  ticket_ref      String?         @map("ticket_ref") // change-request / ticket reference
+  effective_at    DateTime        @default(now()) @map("effective_at")
+  created_at      DateTime        @default(now()) @map("created_at")
+
+  feature         PlatformFeature @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+
+  @@index([feature_id, environment])
+  @@index([created_at])
+  @@map("platform_feature_audits")
+}
+
 // ---- Coupons (Step 52; lightweight precursor to the Session 15 Promotion Engine) ----
 
 model Coupon {

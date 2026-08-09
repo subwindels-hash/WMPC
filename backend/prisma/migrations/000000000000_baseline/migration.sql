@@ -124,6 +124,12 @@ CREATE TYPE "CouponType" AS ENUM ('PERCENT', 'FIXED');
 -- Enum: CouponScope
 CREATE TYPE "CouponScope" AS ENUM ('GLOBAL', 'CATEGORY', 'VENDOR');
 
+-- Enum: PlatformFeatureStatus
+CREATE TYPE "PlatformFeatureStatus" AS ENUM ('ENABLED', 'DISABLED', 'SUSPENDED', 'SCHEDULED', 'MAINTENANCE', 'BETA', 'COMING_SOON');
+
+-- Enum: PlatformFeatureLevel
+CREATE TYPE "PlatformFeatureLevel" AS ENUM ('MODULE', 'FEATURE', 'FUNCTION', 'SUB_FUNCTION', 'INTEGRATION');
+
 -- Enum: LegalDocumentType
 CREATE TYPE "LegalDocumentType" AS ENUM ('TERMS_OF_SERVICE', 'PRIVACY_POLICY', 'COOKIE_POLICY', 'VENDOR_AGREEMENT');
 
@@ -1082,6 +1088,61 @@ CREATE TABLE "platform_settings" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "platform_settings_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PlatformFeature
+CREATE TABLE "platform_features" (
+  "id" SERIAL NOT NULL,
+  "key" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "description" TEXT,
+  "module" TEXT NOT NULL,
+  "parent_key" TEXT,
+  "level" "PlatformFeatureLevel" NOT NULL,
+  "is_financial" BOOLEAN NOT NULL DEFAULT false,
+  "dependencies" JSONB NOT NULL DEFAULT '[]',
+  "default_status" "PlatformFeatureStatus" NOT NULL DEFAULT 'ENABLED',
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "platform_features_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PlatformFeatureState
+CREATE TABLE "platform_feature_states" (
+  "id" SERIAL NOT NULL,
+  "feature_id" INTEGER NOT NULL,
+  "environment" TEXT NOT NULL,
+  "status" "PlatformFeatureStatus" NOT NULL,
+  "previous_status" "PlatformFeatureStatus",
+  "reason" TEXT,
+  "notes" TEXT,
+  "scheduled_enable_at" TIMESTAMP(3),
+  "scheduled_disable_at" TIMESTAMP(3),
+  "changed_by" INTEGER,
+  "changed_by_name" TEXT,
+  "changed_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "platform_feature_states_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PlatformFeatureAudit
+CREATE TABLE "platform_feature_audits" (
+  "id" SERIAL NOT NULL,
+  "feature_id" INTEGER NOT NULL,
+  "environment" TEXT NOT NULL,
+  "action" TEXT NOT NULL,
+  "previous_status" TEXT,
+  "new_status" TEXT NOT NULL,
+  "admin_id" INTEGER,
+  "admin_name" TEXT,
+  "reason" TEXT,
+  "notes" TEXT,
+  "ip_address" TEXT,
+  "device_info" TEXT,
+  "ticket_ref" TEXT,
+  "effective_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "platform_feature_audits_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: Coupon
@@ -8982,6 +9043,20 @@ CREATE UNIQUE INDEX "platform_settings_key_key" ON "platform_settings" ("key");
 
 CREATE INDEX "platform_settings_category_idx" ON "platform_settings" ("category");
 
+CREATE UNIQUE INDEX "platform_features_key_key" ON "platform_features" ("key");
+
+CREATE INDEX "platform_features_module_idx" ON "platform_features" ("module");
+
+CREATE INDEX "platform_features_parent_key_idx" ON "platform_features" ("parent_key");
+
+CREATE UNIQUE INDEX "platform_feature_states_feature_id_environment_key" ON "platform_feature_states" ("feature_id", "environment");
+
+CREATE INDEX "platform_feature_states_environment_status_idx" ON "platform_feature_states" ("environment", "status");
+
+CREATE INDEX "platform_feature_audits_feature_id_environment_idx" ON "platform_feature_audits" ("feature_id", "environment");
+
+CREATE INDEX "platform_feature_audits_created_at_idx" ON "platform_feature_audits" ("created_at");
+
 CREATE UNIQUE INDEX "coupons_code_key" ON "coupons" ("code");
 
 CREATE INDEX "coupons_scope_scope_id_idx" ON "coupons" ("scope", "scope_id");
@@ -10713,6 +10788,10 @@ ALTER TABLE "forum_topics" ADD CONSTRAINT "forum_topics_author_id_fkey" FOREIGN 
 ALTER TABLE "forum_posts" ADD CONSTRAINT "forum_posts_topic_id_fkey" FOREIGN KEY ("topic_id") REFERENCES "forum_topics" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "forum_posts" ADD CONSTRAINT "forum_posts_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "platform_feature_states" ADD CONSTRAINT "platform_feature_states_feature_id_fkey" FOREIGN KEY ("feature_id") REFERENCES "platform_features" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "platform_feature_audits" ADD CONSTRAINT "platform_feature_audits_feature_id_fkey" FOREIGN KEY ("feature_id") REFERENCES "platform_features" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "coupon_usages" ADD CONSTRAINT "coupon_usages_coupon_id_fkey" FOREIGN KEY ("coupon_id") REFERENCES "coupons" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
