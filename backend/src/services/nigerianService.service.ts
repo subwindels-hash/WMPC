@@ -108,11 +108,15 @@ export async function purchaseService(userId: number, input: {
   });
   await log(order.id, 'info', `Order initiated for ${input.serviceType} → ${input.destination}`);
 
-  // 4. Pay from wallet (reuse the existing wallet pay path — SHOW_LOVE-style debit).
+  // 4. Pay from wallet. FINAL debit (no escrow hold — services settle at
+  // payment and refund via the REFUND credit path; Deep Batch 2: the previous
+  // payFromWallet call held the funds in pending_balance with no release path,
+  // stranding successful purchases). Deterministic NGSVC-{orderId} reference →
+  // retries are exact replays, never a second charge.
   try {
-    const { payFromWallet } = await import('./wallet.service.js');
-    await payFromWallet(userId, userId, order.id, charge); // vendor = self (platform service)
-    await log(order.id, 'info', `Charged wallet ₦${charge}`);
+    const { payServiceWithWallet } = await import('./wallet.service.js');
+    const paid = await payServiceWithWallet(userId, order.id, charge, `Nigerian service: ${input.serviceType} → ${input.destination}`);
+    await log(order.id, 'info', `Charged wallet ₦${charge}${paid.idempotentReplay ? ' (replay)' : ''}`);
   } catch (err) {
     await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { status: 'FAILED', error: 'WALLET_DEBIT_FAILED' } });
     await log(order.id, 'error', 'Wallet debit failed');
@@ -132,9 +136,10 @@ export async function purchaseService(userId: number, input: {
   try {
     result = await getProvider(entry.provider).purchase(providerInput);
   } catch (err) {
-    // Provider error → refund the wallet and fail the order.
+    // Provider error → refund the wallet and fail the order (status stays
+    // REFUNDED when money was returned — never overwritten to FAILED).
     await refundWallet(userId, charge, order.id, 'provider_error');
-    await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { status: 'FAILED', error: 'PROVIDER_ERROR' } });
+    await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { error: 'PROVIDER_ERROR' } });
     await log(order.id, 'error', `Provider error: ${(err as Error).message}`);
     throw createError(502, 'PROVIDER_ERROR', 'Service provider error; wallet refunded');
   }
@@ -143,35 +148,67 @@ export async function purchaseService(userId: number, input: {
   if (status === 'FAILED') {
     await refundWallet(userId, charge, order.id, 'provider_failed');
   }
+  // Money-returned orders stay REFUNDED; only the error field is recorded.
   const updated = await prisma.nigerianServiceOrder.update({
     where: { id: order.id },
-    data: { status: status as never, external_ref: result.externalRef ?? null, error: status === 'FAILED' ? (result.message || 'FAILED') : null },
+    data: {
+      ...(status === 'FAILED' ? {} : { status: status as never }),
+      external_ref: result.externalRef ?? null,
+      error: status === 'FAILED' ? (result.message || 'FAILED') : null,
+    },
   });
   await log(order.id, status === 'SUCCESS' ? 'info' : status === 'FAILED' ? 'error' : 'info', `Provider ${entry.provider}: ${result.message || status}`);
   return updated;
 }
 
-/** Refund a wallet for a failed service order (best-effort credit). */
-async function refundWallet(userId: number, amount: number, orderId: number, reason: string) {
+/**
+ * A service order may be refunded while it is INITIATED or PROCESSING.
+ * Pure (unit-tested) — REFUNDED/SUCCESS are terminal; PENDING/FAILED have no
+ * charged funds to return.
+ */
+export function canRefundServiceOrder(status: string): boolean {
+  return status === 'INITIATED' || status === 'PROCESSING';
+}
+
+/** Deterministic per-order refund reference (idempotency key). Pure. */
+export function serviceRefundReference(orderId: number): string {
+  return `NGREFUND-${orderId}`;
+}
+
+/**
+ * Refund a wallet for a failed service order — exactly-once (Deep Batch 2).
+ * Claims the order INITIATED/PROCESSING → REFUNDED via updateMany inside the
+ * same transaction as the atomic credit + immutable ledger row; a concurrent
+ * poll or replay finds the claim already taken and returns false — a double
+ * refund is impossible. The previous implementation wrote a stale absolute
+ * balance unconditionally with a timestamped reference (double-credit race).
+ */
+async function refundWallet(userId: number, amount: number, orderId: number, reason: string): Promise<boolean> {
   try {
+    const reference = serviceRefundReference(orderId);
     const wallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
-    if (!wallet) return;
-    const before = Number(wallet.balance);
-    const after = before + amount;
-    await prisma.$transaction([
-      prisma.wallet.update({ where: { id: wallet.id }, data: { balance: after } }),
-      prisma.walletLedger.create({
-        data: {
-          wallet_id: wallet.id, type: 'CREDIT', category: 'REFUND', amount,
-          balance_before: before, balance_after: after, reference: `NGREFUND-${orderId}-${Date.now()}`,
-          description: `Nigerian service refund (${reason})`, related_entity: 'nigerian_service_order', related_entity_id: orderId,
-        },
-      }),
-      prisma.nigerianServiceOrder.update({ where: { id: orderId }, data: { status: 'REFUNDED' } }),
-    ]);
-    await log(orderId, 'info', `Refunded ₦${amount} to wallet`);
+    if (!wallet) return false;
+    const { creditWalletInTx } = await import('./wallet.service.js');
+    const refunded = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.nigerianServiceOrder.updateMany({
+        where: { id: orderId, status: { in: ['INITIATED', 'PROCESSING'] } },
+        data: { status: 'REFUNDED', error: reason },
+      });
+      if (claimed.count === 0) return false; // already refunded/succeeded — never double-credit
+      await creditWalletInTx(tx, wallet.id, amount, reference, {
+        category: 'REFUND',
+        description: `Nigerian service refund (${reason})`,
+        relatedEntity: 'nigerian_service_order',
+        relatedEntityId: orderId,
+        metadata: { contra: 'platform_service_revenue_voided' },
+      });
+      return true;
+    });
+    if (refunded) await log(orderId, 'info', `Refunded ₦${amount} to wallet`);
+    return refunded;
   } catch (e) {
     await log(orderId, 'error', 'Refund failed');
+    return false;
   }
 }
 
@@ -188,8 +225,12 @@ export async function pollOrderStatus(orderId: number, userId: number) {
     return prisma.nigerianServiceOrder.update({ where: { id: orderId }, data: { status: 'SUCCESS' } });
   }
   if (result.status === 'FAILED') {
+    // Exactly-once refund; the order status stays REFUNDED when money moved.
     await refundWallet(userId, Number(order.amount), orderId, 'provider_failed_on_poll');
-    return prisma.nigerianServiceOrder.update({ where: { id: orderId }, data: { status: 'FAILED', error: result.message } });
+    return prisma.nigerianServiceOrder.update({
+      where: { id: orderId },
+      data: { error: result.message ?? 'FAILED' },
+    });
   }
   return order;
 }

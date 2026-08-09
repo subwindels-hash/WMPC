@@ -9,6 +9,7 @@ const giftSchema = z.object({
   productId: z.number().int().positive().optional(),
   amount: z.number().positive(),
   message: z.string().max(500).optional(),
+  idempotencyKey: z.string().min(1).max(80).optional(),
 });
 
 export async function likeProduct(req: Request, res: Response, next: NextFunction) {

@@ -315,17 +315,17 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `/dashboard/admin/{campaigns,access}` (follow-up batch: growth campaigns + permission matrix/API usage) | ✅ |
 | Sidebar: admin Moderation/Compliance/Blog, customer Blog/Privacy | ✅ |
 
-### Session 8 batch 1 — Marketplace extensions (Steps 90–95) 🟡
+### Session 8 batch 1 — Marketplace extensions (Steps 90–95) ✅ (audited 2026-08-09)
 
 | Step | Feature | Status |
 |------|---------|--------|
-| 90 | Chargeback & refund — `Refund` workflow (request/approve/reject, escrow-sourced) + `resolveRefundSource` | ✅ |
-| 91 | Auto-delete out-of-stock — super-admin duration setting + sweep | ✅ |
-| 92 | Show Love — `ProductLike`, `VendorFollow`, `ShowLovePayment` (wallet gifting, SHOW_LOVE double-entry) | ✅ |
-| 93 | Page builder — `Page` + `PageBlock` (drag-drop blocks + preview) | ✅ |
-| 94 | Product bundles — `ProductBundle` + `BundleItem` (+ savings math) | ✅ |
-| 95 | Abandoned cart recovery — `CartSession` + 1h/24h/72h reminder sweep | ✅ |
-| 96–100 | Nigerian Service Module (airtime/bills/flights/education/cable/…; provider abstraction) | ⬜ Batch 2 |
+| 90 | Chargeback & refund — `Refund` workflow (request/approve/reject, escrow-sourced) + `resolveRefundSource` | ✅→🟢 after Deep Batch 2 (**vendor_wallet refund branch was missing — COMPLETED/DELIVERED approvals refunded nobody**; now exactly-once approve: PENDING→PROCESSING claim + escrow/vendor-wallet routing + fail-closed gateway + conditional order/refund claims + restock) |
+| 91 | Auto-delete out-of-stock — super-admin duration setting + sweep | ✅→🟢 after Deep Batch 2 (**stock was guarded-not-decremented (S4/S6 carried limitation, Step-91-owned)** — now PHYSICAL lines decrement inside the payment transaction and restock exactly-once on cancel/refund) |
+| 92 | Show Love — `ProductLike`, `VendorFollow`, `ShowLovePayment` (wallet gifting, SHOW_LOVE double-entry) | ✅→🟢 after Deep Batch 2 (**sendLove wrote stale absolute balances unconditionally — concurrent sends could lose money**; now guarded conditional debit + atomic credit + ledger in ONE tx, 409 BALANCE_RACE, idempotent via optional `idempotencyKey`) |
+| 93 | Page builder — `Page` + `PageBlock` (drag-drop blocks + preview) | ✅ verified |
+| 94 | Product bundles — `ProductBundle` + `BundleItem` (+ savings math) | ✅ verified (checkout participation owned by S14/Step 129 — no claim) |
+| 95 | Abandoned cart recovery — `CartSession` + 1h/24h/72h reminder sweep | ✅→🟢 after Deep Batch 2 (**reminder write was unconditional — concurrent sweeps could double-send**; now claim-first updateMany) |
+| 96–100 | Nigerian Service Module (airtime/bills/flights/education/cable/…; provider abstraction) | ✅ batch 2 (see below) |
 
 ### Frontend Extensions (Session 8 batch 1)
 
@@ -336,7 +336,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `/dashboard/admin/page-builder` (drag-drop block editor) | ✅ |
 | Sidebar: admin Refunds / Page Builder | ✅ |
 
-### Session 8 batch 2 — Nigerian Service Module (Steps 96–100) ✅
+### Session 8 batch 2 — Nigerian Service Module (Steps 96–100) ✅ (audited 2026-08-09)
 
 | Step | Feature | Status |
 |------|---------|--------|
@@ -344,10 +344,10 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | | • `NigerianServiceCatalog` + `NigerianServiceOrder` + `NigerianServiceLog` (90 models / 51 enums) | ✅ |
 | | • **Swappable provider abstraction** (sandbox default; VTPASS/Twilio/Vonage/Airalo/Truphone behind one interface) | ✅ |
 | | • Processing flow: select → wallet pay → provider request (sandbox) → async status poll → confirmation + logs | ✅ |
-| | • Refund on failure (best-effort wallet credit) + idempotent logging | ✅ |
+| | • Refund on failure (best-effort wallet credit) + idempotent logging | ✅→🟢 after Deep Batch 2 (**refundWallet wrote stale absolute balances + timestamped refs — concurrent status polls could double-credit**; now order-status claim (INITIATED/PROCESSING→REFUNDED) + atomic credit + deterministic `NGREFUND-{orderId}` in ONE tx; payment switched from escrow-holding `payFromWallet` to final `payServiceWithWallet` (NGSVC-{orderId} — previously successful purchases stranded funds in `pending_balance` with no release path) |
 | 99 | Usage monitoring (by status/type rollup + recent transactions) | ✅ |
 | 100 | Super Admin control panel (enable/disable, per-service pricing/markup, usage dashboard) | ✅ |
-| 96 | Integrations module (FB/GTM/TikTok pixels, email-marketing, Telegram/Thinkific/Booking) | 🟡 Provider abstraction ready; concrete pixel/marketing integrations follow-up |
+| 96 | Integrations module (FB/GTM/TikTok pixels, email-marketing, Telegram/Thinkific/Booking) | 🟡 Provider abstraction ready; concrete pixel/marketing integrations follow-up (docketed — see certification known-limitations) |
 
 ### Frontend Extensions (Session 8 batch 2)
 
@@ -746,3 +746,29 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** blog admin UI creates posts but has no in-place edit form yet (API surface complete via `PUT /blog/posts/:slug`; a list+edit UI is a follow-up polish — no tracker claim was made for it); GDPR ERASE is a request/fulfill workflow (admin marks COMPLETED) — automated erasure/portability artifacts (`result_url`) are the Step 147 Data Governance / Step 172 Consent Center follow-through; the moderation queue batches the first 100 rows (summary counts are totals); campaign sends are sequential best-effort enqueues capped at 2000/send (the Session-15 Promotion Engine owns true scheduling/batching); retention is cohort-only (funnel/conversion dashboards exist from S4–S6); API usage is in-memory (restart resets; Prometheus is the Step 149 target); buyer-protection messaging rides the escrow story (disputes + S8 refunds) — no separate banner component was claimed or built; `ARCHITECTURE.md` documents the microservices split as an extraction path from the working modular monolith, not a rewrite.
 
 **Next Session:** Session 8 — Nigerian Services & Extended Features (Steps 90–100).
+
+## Session 8 — DEEP AUDIT & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full session audit per `SESSION_8_AUDIT.md` (CLAUDE §Session 8, Steps 90–100: chargeback & refunds, auto-delete out-of-stock, Show Love, page builder, product bundles, abandoned cart recovery, Nigerian Service Module with provider abstraction + super-admin panel). Tracker's own Session-8 rows (batch 1 🟡 + batch 2 ✅) were treated as claims and re-verified against the repository — every claimed surface is real and wired (models, services, routes, RBAC, frontend pages, sidebar entries, tests). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed** — four money-safety seams + one carried inventory limitation).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 90 | Chargeback & refund | 🔴→🟢 after Deep Batch 2 — `Refund` workflow real (request/approve/reject admin-gated, escrow-sourced via guarded `refundEscrow`, pure `resolveRefundSource` tested), BUT **COMPLETED/DELIVERED approvals (vendor_wallet source) silently refunded nobody** — approve only handled escrow and then unconditionally marked order REFUNDED + refund COMPLETED; gateway source also "completed" silently. Repaired: exactly-once approve (PENDING→PROCESSING claim via updateMany, 409 `REFUND_STATE_CHANGED`), escrow route + idempotent recovery, vendor-wallet route (guarded vendor debit + atomic customer credit + REFUND ledger legs + conditional order claim in ONE tx, 409 `ORDER_STATE_CHANGED`/`BALANCE_RACE`), gateway route **fails closed** (400 `GATEWAY_REFUND_REQUIRED`, claim reverted — no gateway-refund adapter exists, never silently "complete"), reject is conditional; enum `RefundStatus.PROCESSING` added (additive) |
+| 91 | Auto-delete out-of-stock | 🟡→🟢 after Deep Batch 2 — sweep (super-admin `auto_delete_out_of_stock_days` setting → conditional updateMany OUT_OF_STOCK→INACTIVE) verified real; **carried S4/S6 limitation "stock guarded-not-decremented (Step 91/S8-owned)" closed**: PHYSICAL order lines now decrement inside the payment transaction (guarded updateMany, 409 `INSUFFICIENT_STOCK` rolls the payment back) via `decrementOrderStock`, and restock exactly-once on cancel (gated `restockEligible` — never-paid cancels don't inflate) and on refund, with `productInventory` sync + transaction rows |
+| 92 | Show Love | 🔴→🟢 after Deep Batch 2 — like/follow (upsert idempotent) + `sendLove` double-entry tx verified real, BUT **`sendLove` wrote stale absolute balances unconditionally** (concurrent sends → lost update/overdraft; non-deterministic `LOVE-{from}-{Date.now()}` ref, no idempotency). Repaired: guarded conditional debit (updateMany balance ≥ amount, 409 `BALANCE_RACE`) + atomic credit + immutable SHOW_LOVE ledger legs + ShowLovePayment in ONE tx; pure `loveReference` deterministic on optional client `idempotencyKey` (replay → original payment, no second transfer) |
+| 93 | Page builder | 🟢 verified — `Page`/`PageBlock` (8 block types validated), transactional `setBlocks`, publish, admin page; `page_templates` handled via `template` string (no separate table — documented; no claim made) |
+| 94 | Product bundles | 🟢 verified — `ProductBundle`/`BundleItem` (vendor-ownership enforced, `bundleSavings`/`itemsTotal` pure + tested); bundle checkout participation is Step 129/S14-owned (no claim made) |
+| 95 | Abandoned cart recovery | 🟡→🟢 after Deep Batch 2 — `CartSession` + 1h/24h/72h sweep via notification queue (pure `shouldSendReminder` tested) verified real; **reminder write was unconditional (concurrent sweeps could double-send)** → claim-first conditional updateMany (where `[field]: null`) |
+| 96–99 | Nigerian Service Module | 🔴→🟢 after Deep Batch 2 — catalog/orders/logs + swappable provider abstraction (sandbox deterministic; VTPASS/Twilio/Vonage/Airalo/Truphone registry) + wallet-pay → provider → poll → logs + admin usage dashboard all real, BUT **two money defects**: (a) payment went through `payFromWallet` which holds funds in `pending_balance` — successful purchases stranded money forever (no release path for service orders); (b) `refundWallet` wrote stale absolute balances with timestamped refs — concurrent status polls could double-credit. Repaired: new `payServiceWithWallet` (final debit, no escrow hold, deterministic `NGSVC-{orderId}`, P2002 replay) + exactly-once `refundWallet` (order-status claim INITIATED/PROCESSING→REFUNDED + atomic credit + deterministic `NGREFUND-{orderId}` in ONE tx; REFUNDED never overwritten to FAILED) |
+| 100 | Super Admin panel | 🟢 verified — `/admin/services` (enable/disable, per-service markup, config) + `/admin/usage` (status/type rollup + recent) + `/dashboard/admin/ng-services` |
+| 96 | Integrations module (pixels/email-marketing/Telegram/Thinkific/Booking) | 🟡 verified-as-follow-up — **not built**; tracker row honest. Docketed: concrete pixel/marketing provider adapters are the S17 Integration Gateway / S21 Integration Marketplace surface (extend, don't duplicate); not a blocker for this certification (no claim was made that they exist) |
+
+**Findings repaired (Session-8-owned):** ① **🔴 Show Love race** — `sendLove` unconditional absolute-balance writes (stale-read TOCTOU) + non-deterministic reference; now guarded debit + atomic credit + ledger in one tx + idempotency-key replay; ② **🔴 refund vendor-wallet branch missing** — approveRefund only refunded escrow-held orders; COMPLETED/DELIVERED approvals completed without moving money; now routed exactly-once with fail-closed gateway; ③ **🔴 Nigerian service payment stranded escrow** — `payFromWallet`'s pending_balance hold had no release path for service orders; replaced with final `payServiceWithWallet`; ④ **🔴 Nigerian refund double-credit race** — stale-balance writes + timestamped refs; now order-status claim + atomic credit + deterministic ref; ⑤ **🟡 cart reminder double-send** — claim-first updateMany; ⑥ **🟡 stock decrement-on-pay (S4/S6 carried, Step 91-owned)** — guarded decrement in payment tx + exactly-once restock on cancel/refund.
+
+**No duplicates created** — every repair extends a certified engine: `debitWalletInTx`/`creditWalletInTx`/`payServiceWithWallet` extend the S2 wallet engine (same ledger, same guards); refunds keep `resolveRefundSource` + the existing escrow refund path; stock hooks extend the S14 `productInventory` engine (same `product_inventory_transactions` store); Nigerian refunds reuse the wallet credit primitive; cart reminders ride the existing notification queue; the provider abstraction was already the documented swappable seam.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors · **820/820 tests (69 files, +12)** · backend build ✅ · frontend build ✅ · baseline migration regenerated + drift-check ✅ (one additive enum value `RefundStatus.PROCESSING` — 641 tables · 5,334 columns · 325 uniques · 266 FKs unchanged) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** Step 96 integrations module (FB/GTM/TikTok pixels, email-marketing providers, Telegram/Thinkific/Booking APIs) is a documented follow-up — concrete adapters belong on the S17 Integration Gateway / S21 Integration Marketplace surface; Nigerian provider adapters beyond sandbox (VTPASS/Twilio/Vonage/Airalo/Truphone) are stubbed `notConfigured` — real credentials/config land when those providers are wired (registry contract already in place); gateway-source refunds fail closed (400 `GATEWAY_REFUND_REQUIRED`) until a gateway refund adapter exists (S30 multi-provider surface owns that); gateway-paid orders decrement stock best-effort with an audit row on guard failure (external payments can't roll back — the checkout oversell guard is the primary control; wallet-paid orders roll back atomically); bundle checkout participation is Step 129-owned; `page_templates` is a template string, not a table (Step 142 CMS owns real templates); unpaid PENDING-order expiry sweep (flash-claim release) remains a future order-lifecycle enhancement (S8 batch 2 owned the flash cancel path only, per S6 ledger).
+
+**Next Session:** Session 9 — Creator Economy (Steps 101–110).

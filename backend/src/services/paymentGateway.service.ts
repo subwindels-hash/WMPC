@@ -178,6 +178,28 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
           body: `Your payment of ₦${tx.amount} for order #${order.order_number} was confirmed via ${gateway}.`,
           data: { orderId: order.id },
         });
+        // Stock decrement (Session 8 Deep Batch 2 — Step 91): PHYSICAL lines
+        // decrement once (guarded by the PENDING→PAID claim above). A lost
+        // guard race cannot roll back an external payment, so it is surfaced
+        // as an audit row + alert for manual review (the checkout oversell
+        // guard remains the primary control).
+        try {
+          const { decrementOrderStock } = await import('./productInventory.service.js');
+          await prisma.$transaction(async (ptx) => {
+            await decrementOrderStock(ptx as never, order.id);
+          });
+        } catch (err) {
+          console.error(`[stock] gateway settle decrement failed for order ${order.id}:`, (err as Error).message);
+          await prisma.auditLog.create({
+            data: {
+              user_id: tx.user_id,
+              action_type: 'stock_decrement_failed',
+              entity_type: 'order',
+              entity_id: order.id,
+              metadata: { gateway, error: (err as Error).message } as never,
+            },
+          }).catch(() => undefined);
+        }
       }
       // Session 2 escrow chain for gateway-paid orders (idempotent; never blocks settlement)
       try {

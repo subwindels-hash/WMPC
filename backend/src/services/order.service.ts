@@ -483,6 +483,13 @@ export async function payOrderWithWallet(input: {
       data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' },
     });
 
+    // 2b. Stock decrement (Session 8 Deep Batch 2 — Step 91): PHYSICAL lines
+    // decrement inside the payment transaction, guarded (409 INSUFFICIENT_STOCK
+    // rolls the whole payment back). This closes the S4/S6 carried limitation
+    // "stock guarded-not-decremented".
+    const { decrementOrderStock } = await import('./productInventory.service.js');
+    await decrementOrderStock(tx as never, input.orderId);
+
     // 3. Immutable ledger DEBIT row (contra: platform escrow payable)
     const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     const balanceAfter = Number(refreshed.balance);
@@ -684,6 +691,14 @@ export async function updateOrderStatus(
           where: { order_id: orderId, flash_claimed: true },
           data: { flash_claimed: false },
         });
+      }
+      // Restock PHYSICAL lines (Session 8 Deep Batch 2 — Step 91) exactly-once:
+      // only orders that were previously PAID had their stock decremented, so a
+      // PENDING cancel must NOT inflate inventory. Gated by restockEligible and
+      // inside the same conditional status-claim transaction.
+      const { restockEligible, restockOrder } = await import('./productInventory.service.js');
+      if (restockEligible(order.status)) {
+        await restockOrder(tx as never, orderId);
       }
     }
 

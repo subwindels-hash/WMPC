@@ -2369,6 +2369,9 @@ enum CartSessionStatus {
 enum RefundStatus {
   PENDING
   APPROVED
+  // Session 8 Deep Batch 2 — in-flight claim state so two concurrent approvals
+  // cannot both move money (approve claims PENDING→PROCESSING via updateMany).
+  PROCESSING
   REJECTED
   COMPLETED
 }

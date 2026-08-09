@@ -52,6 +52,14 @@ export async function sweepAbandonedCarts(now = new Date()) {
     for (const r of reminders) {
       if (ageMs >= r.at && !c[r.field]) {
         try {
+          // Claim the reminder slot first (conditional updateMany) — two
+          // concurrent sweeps cannot both send the same reminder (Deep
+          // Batch 2: the previous unconditional update could double-send).
+          const claimed = await prisma.cartSession.updateMany({
+            where: { id: c.id, [r.field]: null },
+            data: { [r.field]: now },
+          });
+          if (claimed.count === 0) continue;
           const { notify } = await import('./notification.service.js');
           const items = (c.items as unknown as CartSessionItem[]) ?? [];
           await notify(c.user_id, {
@@ -59,7 +67,6 @@ export async function sweepAbandonedCarts(now = new Date()) {
             title: `You left ${items.length} item(s) in your cart`,
             body: 'Complete your purchase before they sell out.',
           });
-          await prisma.cartSession.update({ where: { id: c.id }, data: { [r.field]: now } });
           sent++;
         } catch { /* non-fatal */ }
       }

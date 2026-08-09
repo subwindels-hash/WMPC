@@ -281,3 +281,14 @@ Count lineage: 802/67 (Session 6) → **808/68** (+6: `session7.test.ts`).
 | Tests | ✅ **808 passing / 68 files** (+6: Session 7 repair pure helpers — `mapPostUpdate` whitelist + camelCase→column mapping: unknown keys dropped so they never reach `prisma.update`, `undefined` skipped, empty-patch detection, falsy-but-valid values preserved, full editable-field pass-through) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 8 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 808/68 (Session 7) → **820/69** (+12: `session8.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **820 passing / 69 files** (+12: Session 8 Deep Batch 2 pure helpers — Show Love reference idempotency (`loveReference` deterministic with key / unique without), refund claimability (`canClaimRefund` PENDING-only) + source routing re-verified, Nigerian service refund claimability (`canRefundServiceOrder` INITIATED/PROCESSING-only) + deterministic `NGREFUND-{orderId}` reference, inventory restock gate (`restockEligible` — never restock never-paid/terminal orders)) |
+| Baseline migration | ✅ regenerated + drift-check PASS (one additive enum value `RefundStatus.PROCESSING`; 641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs otherwise unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

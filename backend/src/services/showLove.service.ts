@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
 const prisma = new PrismaClient();
 
@@ -51,9 +52,23 @@ export async function vendorFollowerCount(vendorId: number) {
 // ---- Monetary gifting ----
 
 /**
+ * Deterministic ledger/show-love reference. Idempotent when the caller
+ * supplies a stable `idempotencyKey` (client retry → exact replay); otherwise
+ * a unique per-send reference (epoch-ms) is used. Pure (unit-tested).
+ */
+export function loveReference(fromUserId: number, toUserId: number, idempotencyKey?: string, now = Date.now()): string {
+  return idempotencyKey ? `LOVE-${fromUserId}-${idempotencyKey}` : `LOVE-${fromUserId}-${toUserId}-${now}`;
+}
+
+/**
  * Send "Show Love" money from one user's wallet to another. Double-entry via a
- * single transaction: debit sender (SHOW_LOVE), credit recipient (SHOW_LOVE),
- * record a ShowLovePayment, and best-effort notify the recipient.
+ * single transaction: guarded conditional debit of the sender (409 BALANCE_RACE
+ * on a lost race), atomic credit of the recipient, immutable SHOW_LOVE ledger
+ * legs on both wallets, a ShowLovePayment record, and a best-effort notify.
+ * Deep Batch 2 (Session 8): the previous implementation wrote absolute stale
+ * balances unconditionally — concurrent sends could lose money. Idempotent on
+ * `idempotencyKey` via the unique ShowLovePayment.wallet_ref (replay returns
+ * the original payment, never a second transfer).
  */
 export async function sendLove(input: {
   fromUserId: number;
@@ -61,6 +76,7 @@ export async function sendLove(input: {
   productId?: number;
   amount: number;
   message?: string;
+  idempotencyKey?: string;
 }) {
   if (input.fromUserId === input.toUserId) throw createError(400, 'INVALID_INPUT', 'You cannot send love to yourself');
   if (!Number.isFinite(input.amount) || input.amount <= 0) {
@@ -68,48 +84,48 @@ export async function sendLove(input: {
   }
   if (input.toUserId === undefined) throw createError(400, 'INVALID_RECIPIENT', 'A registered recipient is required');
 
+  const reference = loveReference(input.fromUserId, input.toUserId, input.idempotencyKey);
+
+  // Idempotent replay: same sender + idempotency key → original payment, no second charge.
+  if (input.idempotencyKey) {
+    const existing = await prisma.showLovePayment.findUnique({ where: { wallet_ref: reference } });
+    if (existing) return { sent: false, replayed: true, reference, paymentId: existing.id };
+  }
+
   const senderWallet = await prisma.wallet.findUnique({ where: { user_id: input.fromUserId } });
   if (!senderWallet) throw createError(404, 'WALLET_NOT_FOUND', 'Sender wallet not found');
-  if (senderWallet.is_frozen) throw createError(400, 'WALLET_FROZEN', 'Sender wallet is frozen');
-  const available = Number(senderWallet.balance) - Number(senderWallet.frozen_balance);
-  if (input.amount > available) throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${available}`);
-
   const recipientWallet = await prisma.wallet.upsert({
     where: { user_id: input.toUserId },
     update: {},
     create: { user_id: input.toUserId },
   });
 
-  const senderBefore = Number(senderWallet.balance);
-  const senderAfter = senderBefore - input.amount;
-  const recipientBefore = Number(recipientWallet.balance);
-  const recipientAfter = recipientBefore + input.amount;
-  const ref = `LOVE-${input.fromUserId}-${Date.now()}`;
-
-  await prisma.$transaction([
-    prisma.wallet.update({ where: { id: senderWallet.id }, data: { balance: senderAfter } }),
-    prisma.wallet.update({ where: { id: recipientWallet.id }, data: { balance: recipientAfter } }),
-    prisma.walletLedger.create({
+  const { payment } = await prisma.$transaction(async (tx) => {
+    // Guarded conditional debit — exactly one winner across concurrent sends.
+    await debitWalletInTx(tx, senderWallet.id, input.amount, reference, {
+      category: 'SHOW_LOVE',
+      description: input.message ? `Show Love: ${input.message.slice(0, 80)}` : 'Show Love',
+      relatedUserId: input.toUserId,
+      metadata: { contra: 'show_love_payable' },
+    });
+    await creditWalletInTx(tx, recipientWallet.id, input.amount, `${reference}-in`, {
+      category: 'SHOW_LOVE',
+      description: 'You received Show Love',
+      relatedUserId: input.fromUserId,
+      metadata: { contra: 'show_love_receivable' },
+    });
+    const created = await tx.showLovePayment.create({
       data: {
-        wallet_id: senderWallet.id, type: 'DEBIT', category: 'SHOW_LOVE', amount: input.amount,
-        balance_before: senderBefore, balance_after: senderAfter, reference: ref,
-        description: input.message ? `Show Love: ${input.message.slice(0, 80)}` : 'Show Love', related_user_id: input.toUserId,
+        from_user_id: input.fromUserId,
+        to_user_id: input.toUserId,
+        product_id: input.productId,
+        amount: input.amount,
+        message: input.message,
+        wallet_ref: reference,
       },
-    }),
-    prisma.walletLedger.create({
-      data: {
-        wallet_id: recipientWallet.id, type: 'CREDIT', category: 'SHOW_LOVE', amount: input.amount,
-        balance_before: recipientBefore, balance_after: recipientAfter, reference: `${ref}-in`,
-        description: 'You received Show Love', related_user_id: input.fromUserId,
-      },
-    }),
-    prisma.showLovePayment.create({
-      data: {
-        from_user_id: input.fromUserId, to_user_id: input.toUserId, product_id: input.productId,
-        amount: input.amount, message: input.message, wallet_ref: ref,
-      },
-    }),
-  ]);
+    });
+    return { payment: created };
+  });
 
   // Best-effort notify
   try {
@@ -117,7 +133,7 @@ export async function sendLove(input: {
     await notify(input.toUserId, { type: 'PROMOTION', title: 'You received Show Love! 💝', body: input.message || undefined });
   } catch { /* non-fatal */ }
 
-  return { sent: true, reference: ref, senderBalanceAfter: senderAfter };
+  return { sent: true, replayed: false, reference, paymentId: payment.id };
 }
 
 export async function listLoveReceived(userId: number) {

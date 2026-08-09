@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma, WalletTransactionCategory } from '@prisma/client';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -303,6 +303,143 @@ export async function payFromWallet(
   });
 
   return { success: true, newBalance };
+}
+
+// ---- Transaction-scoped money primitives (Session 8 Deep Batch 2) ----
+// Shared by Show Love gifting, admin refunds (vendor-wallet source), and the
+// Nigerian Service Module refunds. Guarded/atomic writes + immutable ledger in
+// ONE transaction — the exact Session 2/5/6 doctrine, factored so money paths
+// never hand-roll wallet math.
+
+export interface WalletMoneyOpts {
+  category?: WalletTransactionCategory;
+  description?: string;
+  relatedUserId?: number;
+  relatedEntity?: string;
+  relatedEntityId?: number;
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * Guarded conditional debit inside an open transaction. Fails with 409
+ * BALANCE_RACE when the balance moved concurrently or went insufficient —
+ * the caller's transaction rolls back (retry contract). Returns the
+ * post-debit balance.
+ */
+export async function debitWalletInTx(
+  tx: Prisma.TransactionClient,
+  walletId: number,
+  amount: number,
+  reference: string,
+  opts: WalletMoneyOpts = {}
+): Promise<{ balanceAfter: number }> {
+  assertPositiveAmount(amount);
+  const wallet = await tx.wallet.findUniqueOrThrow({ where: { id: walletId } });
+  if (wallet.is_frozen) throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
+  const guard = await tx.wallet.updateMany({
+    where: {
+      id: walletId,
+      is_frozen: false,
+      balance: { gte: toAmount(amount + Number(wallet.frozen_balance)) },
+    },
+    data: { balance: { decrement: amount } },
+  });
+  if (guard.count === 0) {
+    throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently or became insufficient — retry the request');
+  }
+  const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: walletId } });
+  const balanceAfter = Number(refreshed.balance);
+  await tx.walletLedger.create({
+    data: {
+      wallet_id: walletId,
+      type: 'DEBIT',
+      category: opts.category ?? 'PURCHASE',
+      amount,
+      balance_before: toAmount(balanceAfter + amount),
+      balance_after: balanceAfter,
+      reference,
+      description: opts.description,
+      related_user_id: opts.relatedUserId,
+      related_entity: opts.relatedEntity,
+      related_entity_id: opts.relatedEntityId,
+      status: 'COMPLETED',
+      metadata: (opts.metadata ?? {}) as never,
+    },
+  });
+  return { balanceAfter };
+}
+
+/**
+ * Atomic credit inside an open transaction (increment — no stale-read math).
+ * Credits are idempotency-guarded by the CALLER's claim (unique reference or
+ * state claim); this primitive only performs the atomic increment + ledger.
+ */
+export async function creditWalletInTx(
+  tx: Prisma.TransactionClient,
+  walletId: number,
+  amount: number,
+  reference: string,
+  opts: WalletMoneyOpts = {}
+): Promise<{ balanceAfter: number }> {
+  assertPositiveAmount(amount);
+  const updated = await tx.wallet.update({
+    where: { id: walletId },
+    data: { balance: { increment: amount } },
+  });
+  const balanceAfter = Number(updated.balance);
+  await tx.walletLedger.create({
+    data: {
+      wallet_id: walletId,
+      type: 'CREDIT',
+      category: opts.category ?? 'REFUND',
+      amount,
+      balance_before: toAmount(balanceAfter - amount),
+      balance_after: balanceAfter,
+      reference,
+      description: opts.description,
+      related_user_id: opts.relatedUserId,
+      related_entity: opts.relatedEntity,
+      related_entity_id: opts.relatedEntityId,
+      status: 'COMPLETED',
+      metadata: (opts.metadata ?? {}) as never,
+    },
+  });
+  return { balanceAfter };
+}
+
+/**
+ * Final (non-escrow) service payment: guarded debit of the customer wallet
+ * with an immutable PURCHASE ledger row whose contra is platform service
+ * revenue. Unlike payOrderWithWallet this does NOT hold funds in escrow —
+ * service purchases (Nigerian module) settle at payment and refund via the
+ * REFUND credit path. Deterministic reference `NGSVC-{orderId}` makes retries
+ * exact replays (P2002 → 200 replay, never a second charge).
+ */
+export async function payServiceWithWallet(
+  customerId: number,
+  orderId: number,
+  amount: number,
+  description: string
+): Promise<{ success: boolean; idempotentReplay: boolean; reference: string }> {
+  assertPositiveAmount(amount);
+  const reference = `NGSVC-${orderId}`;
+  const existing = await prisma.walletLedger.findUnique({ where: { reference } });
+  if (existing) return { success: true, idempotentReplay: true, reference };
+
+  const wallet = await prisma.wallet.upsert({
+    where: { user_id: customerId },
+    update: {},
+    create: { user_id: customerId },
+  });
+  await prisma.$transaction(async (tx) => {
+    await debitWalletInTx(tx, wallet.id, amount, reference, {
+      description,
+      relatedEntity: 'nigerian_service_order',
+      relatedEntityId: orderId,
+      metadata: { contra: 'platform_service_revenue' },
+    });
+  });
+  return { success: true, idempotentReplay: false, reference };
 }
 
 // ---- Reconciliation (Steps 8–9) — drift report, never auto-mutates ----
