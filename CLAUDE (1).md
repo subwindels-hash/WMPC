@@ -1484,3 +1484,14 @@ Session 26 (External Gift Card Payment Integration & Settlement Platform, v4.8 S
 4. **Ledger honesty is one pattern, applied everywhere.** wallet_id:0/balance_before:0 fabricated rows reappeared in `settleBatch` one module after S25 fixed them in `capturePayment`. The lesson: audit the NEW extension path of a money system with the same lens each session — the pattern repeats until the codebase-wide grep for `wallet_id: 0` is part of the ceremony.
 5. **Resolve restores state.** `resolveChargeback` now returns the session to CAPTURED and releases the hold on WON/CLOSED (guarded claims, 409 on races) — a resolution that doesn't restore the affected records is half a resolution.
 
+
+## Certification Addendum — Session 27 (2026-08-09)
+
+Session 27 (200 AI Customer Care Agents & Visual Product Recommendation, v4.8 Step 181 specialization) audited, repaired and certified 🟢 per `SESSION_27_AUDIT.md` + `SESSION_TRACKER.md`. The workforce surface was verified real; Deep Batch 2 fixed a roster invariant violation. Session-owned lessons, recorded for later sessions:
+
+1. **"200 specialized (not identical) agents" is a testable invariant — so test it.** `buildCustomerCareRoster` returned 200 rows with only 192 unique names; the round-based dedup suffixed names only when already-seen at push time, so the first 8 names repeated exactly. The fix is a `usedNames` set + collision suffix; the test asserts `new Set(names).size === 200`. Any "N distinct X" spec claim deserves an uniqueness assertion, not a count assertion.
+2. **A count that passes is not a distinctness that passes.** `roster.length === 200` was true while 8 identities were duplicated — the identity-fixedness invariant (v4.8: "identity never changes mid- or cross-conversation") was broken by duplicates. Verify `length` AND `unique(names).size`.
+3. **AI-labeled is an enforced config, not a checkbox.** The roster/config marks every agent `is_ai_labeled` and the supervisor monitor flags human-claims at runtime — the spec's "never claims to be human" is enforced at two layers (identity config + output monitoring). The `supervisorMonitor` test locks the hallucination/human-claim rejection.
+4. **Routing is load-aware and overflow-honest.** `loadBalancing` picks the least-loaded qualified agent and reports overflow explicitly (falls back to a qualified agent for routing rather than silently dropping) — an honest overflow signal beats a silent misroute.
+5. **The workforce is a specialization, not a new framework.** The 200 agents ride the AI Agent OS registry/departments/memory (verified), the marketplace consumes the registry, and the visual discovery reuses the S20 engine — the no-duplicate discipline held through the whole v4.8 layer.
+

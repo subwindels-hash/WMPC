@@ -1240,3 +1240,27 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `externalGiftCardPayment.service.ts` (guarded settle/release, chargeback hold + resolve restore); tests `backend/tests/session26Deep.test.ts` (5 pure tests); records `SESSION_26_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** real bank-transfer execution rides the S31 vendor-settlement engine (docketed); chargeback LOST keeps session DISPUTED for review (no auto-reversal — conservative); named `platform_settlement` ledger account docketed; hosted-page token rendering = production wiring.
+
+## Session 27 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** 200 AI Customer Care Agents & Visual Product Recommendation System (v4.8 Step 181 specialization). The workforce surface (identities, routing, escalation, supervision, analytics, conversation continuity, visual discovery) re-verified real; Deep Batch 2 fixed the roster's duplicate-identity invariant violation.
+
+- **Architectural decisions**
+  1. **N-distinct invariants are uniqueness-tested.** `buildCustomerCareRoster` now enforces unique identities via a `usedNames` set + collision suffix (200 rows / 200 unique); the test asserts `new Set(names).size === 200` — the v4.8 "not identical / identity never changes" invariant is locked.
+  2. **AI-labeled is enforced at two layers.** Identity config (`is_ai_labeled`) + runtime `supervisorMonitor` (human-claim/hallucination/policy flags) — never claims to be human is a config AND an output check.
+  3. **Routing is load-aware with honest overflow.** `loadBalancing` picks least-loaded qualified + explicit overflow fallback.
+  4. **The workforce is a specialization on the AI Agent OS.** Registry/departments/memory reused; the agent marketplace consumes the registry; visual discovery reuses the S20 engine — no parallel framework.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** uniqueness-enforced builders; dual-layer AI-labeling; load-aware routing with overflow signal; specialization-over-framework (extend-don't-duplicate).
+
+- **Security decisions:** no agent can impersonate a human (config + supervisor); no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged.
+
+- **Folder organization:** `aiAgentOs.service.ts` (roster uniqueness); tests `backend/tests/session27Deep.test.ts` (6 pure tests); records `SESSION_27_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** workforce auto-seed on platform init docketed; real-time transport rides the existing socket layer; supervisor auto-deactivation on repeated violations docketed; embedding inference rides Step 171/129 (production wiring).

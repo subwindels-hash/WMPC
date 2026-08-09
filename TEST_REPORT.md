@@ -490,3 +490,14 @@ Count lineage: 946/86 (Session 25) → **951/87** (+5: `session26Deep.test.ts`).
 | Tests | ✅ **951 passing / 87 files** (+5: Session 26 Deep Batch 2 pure helpers — settlement state machine (`SETTLEMENT_TRANSITIONS` lifecycle + hold-from-any-presettle-state), net-settlement math (fees + refund/chargeback adjustments balance), hold-reason routing (FRAUD/REFUND_PENDING/CHARGEBACK/COMPLIANCE from risk/refund/chargeback/compliance signals) — locking the guarded settle + chargeback-hold repairs) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 27 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 951/87 (Session 26) → **957/88** (+6: `session27Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **957 passing / 88 files** (+6: Session 27 Deep Batch 2 pure helpers — 200-agent roster invariant (exactly 200 agents, **200 UNIQUE identities** — the v4.8 "not identical" guarantee; department/specialization/languages/escalation populated; `buildAgentIdentities` 200 distinct AI-labeled identities with stable avatar seeds + hue in range), load balancing (least-loaded qualified + honest overflow fallback), supervisor monitor (human-claim/banned-term rejection, clean output passes)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
