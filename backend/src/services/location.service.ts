@@ -116,6 +116,18 @@ export async function getRegionPricing(productId: number) {
   return prisma.productRegionPricing.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });
 }
 
+/**
+ * Session 12 — Step 125 readiness gate (pure, unit-tested): the location
+ * module is production-ready when the hierarchy is seeded (>=1 country) and
+ * the four migration feature flags (location_control_v1 / geo_filtering_v1 /
+ * geo_ip_detection_v1 / region_pricing_v1) are present so rollback is
+ * possible. Zone-rate count is informational, not a gate (0 = vendors simply
+ * haven't configured rates).
+ */
+export function locationModuleReady(countryCount: number, locationFlagCount: number): boolean {
+  return countryCount >= 1 && locationFlagCount >= 4;
+}
+
 /** Resolve the effective price for a product at a location (region price or base). */
 export async function effectivePrice(productId: number, customer: CustomerLocation | null) {
   const base = await prisma.product.findUnique({ where: { id: productId }, select: { price: true } });

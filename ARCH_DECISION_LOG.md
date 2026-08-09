@@ -887,3 +887,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `jobs/sweeps.job.ts` (new scheduler), `queue.ts` (wire-in), `location.service.ts` (`enrichWithRegionPricing`), `storefront.service.ts`/`search.service.ts`/`product.service.ts`/`product.controller.ts` (region_price), `autoDelete.service.ts` (pure `sweepCutoff`), FE `app/pages/[slug]/page.tsx` (renderer), `components/orders/OrderList.tsx` (shipping column); tests `backend/tests/session11.test.ts` (7 pure tests); records `SESSION_11_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** dedicated custom-domain config UI + DNS verification + `vendor_domains` table remain docketed (the `custom_domain` store-setting is editable today; full domain routing is a production-deployment concern); the page renderer is minimal (Step 142 CMS owns the full Experience Builder + rich product-grid blocks); recommendations widgets still don't apply `filterByLocation` (storefront + search do — S10 carry); in-process `setInterval` schedulers may move to durable cron/BullMQ repeatables at production scale (S32's financial-event bus owns the durable pattern); region-price checkout line integration stays docketed with Step 129 pricing.
+
+## Session 12 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Production Readiness (Step 125 — Vendor Location Control completion + Final Platform Completion Checklist). Verified the tracker "✅ Complete" row + PRODUCTION_READINESS.md (dated 2026-08-03) against the repo. Production infra was real (health/observability/DR/backups/staging/zero-downtime/release gate); Deep Batch 2 extended the launch gate with Step-125 location rows and corrected stale doc statuses.
+
+- **Architectural decisions**
+  1. **The launch gate verifies the session's headline.** `/admin/launch-readiness` gains a `locationModule` check (countries ≥1 + the 4 location migration flags present) consumed via pure `locationModuleReady(countries, flags)` in `location.service.ts`; `allOk` includes it. A fresh seeded environment passes (7 countries, 4 flags).
+  2. **Readiness docs are updated in the same commit as the code that changes them.** PRODUCTION_READINESS.md statuses corrected: shipping-rate calculation (S10 DB2: `resolveOrderShippingFee`) and search geo-filtering (S6 DB2 + S10) are ✅; recommendations + delivery-estimate + state/city CRUD remain honest 🟡 carried follow-ups.
+  3. **Production wiring stays config-time, explicitly.** MaxMind GeoIP2 DB, ES geo-filter pushdown, Redis visibility cache, full GeoNames import, per-IP rate limits remain documented production-infra items with abstraction layers in place — the doc names the boundary, the gate never fabricates them.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** pure readiness predicates (decision table → controller consumption → unit tests); one launch gate extended per owning session; honest config-vs-code attestation boundary; extend-don't-duplicate (no second readiness system, no new tables).
+
+- **Security decisions:** the launch gate now also attests location-module health; no new surfaces; rate limiting/parameterized queries/XSS-safe outputs re-verified in the §12 security row; admin-only readiness endpoint unchanged.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** no route changes — the launch-readiness response gains a `checks.locationModule` entry; envelope unchanged.
+
+- **Folder organization:** `location.service.ts` (pure `locationModuleReady`), `admin.controller.ts` (location gate in `getLaunchReadiness`), `PRODUCTION_READINESS.md` (de-staled statuses); tests `backend/tests/session12.test.ts` (7 pure tests); records `SESSION_12_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** production-infra wiring items stay carried (MaxMind, ES, Redis cache, GeoNames import, per-IP rate limits, state/city CRUD + vendor override + CSV export, delivery-estimate display, recommendations geo-filter); the 12-criteria release gate remains the operationalized Final Platform Completion checklist.

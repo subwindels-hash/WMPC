@@ -47,8 +47,8 @@
 | Worldwide bypass correct | ✅ Verified (§12 test) |
 | Unknown location = show all | ✅ Verified (§12 test) |
 | Applied to storefront feed | ✅ Wired in `getStorefrontFeed` |
-| Applied to recommendations | 🟡 Ready (filterByLocation available; wire into recs) |
-| Applied to search | 🟡 Ready (geo-filter seam in search.service) |
+| Applied to search | ✅ Wired in `search.service` (S6 Deep Batch 2 candidate-pool filtering; verified S10) |
+| Applied to recommendations | 🟡 Ready (filterByLocation available; wire into recs — carried follow-up) |
 
 ### Vendor Dashboard
 | Item | Status |
@@ -63,8 +63,8 @@
 | Item | Status |
 |---|---|
 | Config saves | ✅ `setProductShippingLocations` |
-| Checkout validates | ✅ `validateShippingZone` wired in `createOrder` |
-| Rate from zone_rates | 🟡 `ShippingZoneRate` model present; rate calc is a follow-up |
+| Checkout validates | ✅ `validateShippingZone` wired in `createOrder` (S10 Deep Batch 2 — real per-product enforcement, coded `SHIPPING_ZONE_DENIED`) |
+| Rate from zone_rates | ✅ `resolveOrderShippingFee` (S10 Deep Batch 2) — most-specific applicable `ShippingZoneRate` per product; 0 fallback |
 | Delivery estimate | 🟡 `delivery_days_min/max` present; display is follow-up |
 
 ### Admin Controls

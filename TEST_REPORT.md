@@ -325,3 +325,14 @@ Count lineage: 843/71 (Session 10) → **850/72** (+7: `session11.test.ts`).
 | Tests | ✅ **850 passing / 72 files** (+7: Session 11 integration pure helpers — auto-delete sweep cutoff (`sweepCutoff` now − N days, 0/negative/NaN → disabled, deterministic UTC), cart-recovery reminder decision re-verified under the new 30-minute scheduler (boundary inclusive, slot-claim no-re-fire, 1h→24h→72h escalation), inventory restock gate re-verified as the cancel-path invariant) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 12 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 850/72 (Session 11) → **857/73** (+7: `session12.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **857 passing / 73 files** (+7: Session 12 production-readiness pure helpers — Step-125 launch-gate decision `locationModuleReady` (seeded ≥1 country + all 4 location migration flags; missing flags/country → not ready; degenerate inputs), plus re-verified §12 invariants locked for production (unknown-location permissive default, region-price base fallback)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
