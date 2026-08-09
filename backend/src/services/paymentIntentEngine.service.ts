@@ -1,0 +1,292 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+import { createError } from '../middleware/errorHandler.js';
+import crypto from 'crypto';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine
+// Central financial transaction infrastructure: normalized Payment
+// Intent + Geo-Billing & Routing + Provider Selection + Failover +
+// Webhook Gateway + Reconciliation + Disputes + Admin Control Center.
+// Extends the existing gateway adapters (Step 17), PaymentTransaction,
+// Wallet/WalletLedger, Escrow, Currency/FxRate, external gift-card
+// engine (S26), Revenue Guardian (S29), settlement (S26). All payment-
+// enabled modules use this engine — no module implements its own
+// payment processing. No duplicate systems.
+// ============================================================
+
+export const INTENT_STATES = ['CREATED','PENDING','REQUIRES_ACTION','AUTHORIZED','PROCESSING','SUCCEEDED','FAILED','CANCELLED','REFUNDED','PARTIALLY_REFUNDED','DISPUTED'] as const;
+
+export const INTENT_TRANSITIONS: Record<string, string[]> = {
+  CREATED: ['PENDING', 'REQUIRES_ACTION', 'FAILED', 'CANCELLED'],
+  PENDING: ['REQUIRES_ACTION', 'AUTHORIZED', 'PROCESSING', 'FAILED', 'CANCELLED'],
+  REQUIRES_ACTION: ['AUTHORIZED', 'PROCESSING', 'FAILED', 'CANCELLED'],
+  AUTHORIZED: ['PROCESSING', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'DISPUTED'],
+  PROCESSING: ['SUCCEEDED', 'FAILED', 'DISPUTED'],
+  SUCCEEDED: ['REFUNDED', 'PARTIALLY_REFUNDED', 'DISPUTED'],
+  DISPUTED: ['REFUNDED', 'PARTIALLY_REFUNDED', 'SUCCEEDED'],
+  REFUNDED: [],
+  PARTIALLY_REFUNDED: ['REFUNDED', 'SUCCEEDED'],
+  FAILED: [],
+  CANCELLED: [],
+};
+
+export const KNOWN_PROVIDERS = ['PAYSTACK','FLUTTERWAVE','STRIPE','PAYPAL','BLOCKONOMICS','BANK_TRANSFER','LOCAL','REGIONAL'] as const;
+
+export function intentState(current: string, next: string): { allowed: boolean; reason: string } {
+  const allowed = (INTENT_TRANSITIONS[current] ?? []).includes(next);
+  return { allowed, reason: allowed ? `${current} → ${next}` : `cannot transition ${current} → ${next}` };
+}
+
+export function toMinorUnits(amount: number, decimals = 2): number {
+  return Math.round(amount * Math.pow(10, decimals));
+}
+
+export function fromMinorUnits(minor: number, decimals = 2): number {
+  return minor / Math.pow(10, decimals);
+}
+
+export function providerEligible(p: { countries: string[]; currencies: string[]; methods: string[]; is_active: boolean; settlement_supported: boolean }, ctx: { country: string; currency: string; method: string; needsSettlement: boolean }): { eligible: boolean; reasons: string[] } {
+  const reasons: string[] = [];
+  if (!p.is_active) reasons.push('provider inactive');
+  if (!p.countries.includes(ctx.country) && !p.countries.includes('*')) reasons.push(`does not support ${ctx.country}`);
+  if (!p.currencies.includes(ctx.currency) && !p.currencies.includes('*')) reasons.push(`does not support ${ctx.currency}`);
+  if (!p.methods.includes(ctx.method) && !p.methods.includes('*')) reasons.push(`does not support method ${ctx.method}`);
+  if (ctx.needsSettlement && !p.settlement_supported) reasons.push('settlement not supported');
+  return { eligible: reasons.length === 0, reasons };
+}
+
+export function smartProviderScore(p: { fee_percent: number; fixed_fee: number; success_rate: number; availability: number; avg_latency_ms?: number | null; countries?: string[]; currencies?: string[]; methods?: string[]; is_active?: boolean; settlement_supported?: boolean }, base: { country: string; currency: string; method: string; needsSettlement: boolean }): { score: number; reasons: string[] } {
+  const elig = providerEligible({ countries: p.countries ?? ['*'], currencies: p.currencies ?? ['*'], methods: p.methods ?? ['*'], is_active: p.is_active ?? true, settlement_supported: p.settlement_supported ?? true }, base);
+  if (!elig.eligible) return { score: 0, reasons: elig.reasons };
+  let score = 50;
+  const reasons: string[] = [];
+  score += Math.min(25, (Number(p.success_rate) - 90) * 2.5);
+  reasons.push(`success rate ${p.success_rate}%`);
+  score += Math.min(15, Number(p.availability) - 85);
+  reasons.push(`availability ${p.availability}%`);
+  score -= Math.min(20, Number(p.fee_percent) * 4);
+  reasons.push(`fee ${p.fee_percent}% + ${p.fixed_fee}`);
+  if (p.avg_latency_ms) { score -= Math.min(10, Math.round(p.avg_latency_ms / 500)); reasons.push(`latency ${p.avg_latency_ms}ms`); }
+  return { score: Math.max(0, Math.min(100, Math.round(score))), reasons };
+}
+
+export function geoBillingDecide(rules: Array<{ country?: string | null; currency?: string | null; payment_method?: string | null; product_type?: string | null; transaction_type?: string | null; preferred_provider?: string | null; priority: number; is_active: boolean }>, ctx: { country?: string; currency?: string; method?: string; productType?: string; transactionType?: string }): { provider: string | null; matched: boolean; rule: string } {
+  const sorted = rules.filter(r => r.is_active).sort((a, b) => a.priority - b.priority);
+  for (const r of sorted) {
+    const match =
+      (!r.country || r.country === ctx.country) &&
+      (!r.currency || r.currency === ctx.currency) &&
+      (!r.payment_method || r.payment_method === ctx.method) &&
+      (!r.product_type || r.product_type === ctx.productType) &&
+      (!r.transaction_type || r.transaction_type === ctx.transactionType);
+    if (match && r.preferred_provider) return { provider: r.preferred_provider, matched: true, rule: `priority ${r.priority} rule` };
+  }
+  return { provider: null, matched: false, rule: 'no rule matched' };
+}
+
+export function failoverSelect(attempts: Array<{ provider: string; status: string }>, eligible: string[], excludeFailed: boolean): { provider: string | null; reason: string } {
+  const used = new Set(attempts.map(a => a.provider));
+  if (excludeFailed) {
+    const excluded = new Set(attempts.filter(a => a.status === 'FAILED' || a.status === 'PENDING' || a.status === 'SUCCEEDED').map(a => a.provider));
+    for (const p of eligible) if (!excluded.has(p)) return { provider: p, reason: `failover to ${p} (${excluded.size} exhausted excluded)` };
+    return { provider: null, reason: 'all eligible providers exhausted (failed/pending/succeeded — never retry may-have-succeeded)' };
+  }
+  for (const p of eligible) if (!used.has(p)) return { provider: p, reason: `next eligible ${p}` };
+  return { provider: null, reason: 'no unused eligible provider' };
+}
+
+export function attemptIdempotency(existing: { status: string } | null, key: string): { ok: boolean; reason: string } {
+  if (!existing) return { ok: true, reason: 'new attempt' };
+  if (existing.status === 'SUCCEEDED') return { ok: false, reason: `duplicate idempotency key ${key} — attempt already succeeded` };
+  return { ok: false, reason: `duplicate idempotency key ${key} — attempt ${existing.status}` };
+}
+
+export function splitAllocation(gross: number, splits: Array<{ label: string; pct: number }>): Array<{ label: string; amount: number }> {
+  const totalPct = splits.reduce((a, s) => a + s.pct, 0);
+  if (totalPct > 100) throw createError(400, 'SPLIT_OVERFLOW', `splits total ${totalPct}% > 100%`);
+  let assigned = 0;
+  const out = splits.map((s, i) => {
+    const amount = i === splits.length - 1 ? Math.round((gross - assigned) * 100) / 100 : Math.round(gross * (s.pct / 100) * 100) / 100;
+    assigned += amount;
+    return { label: s.label, amount };
+  });
+  return out;
+}
+
+export function webhookIdempotency(existing: { status: string } | null, eventId: string): { ok: boolean; reason: string } {
+  if (!existing) return { ok: true, reason: 'new event' };
+  if (existing.status === 'PROCESSED' || existing.status === 'DUPLICATE') return { ok: false, reason: `duplicate webhook event ${eventId}` };
+  return { ok: true, reason: 'retry of failed event' };
+}
+
+export function reconciliationCompare(wmpcAmount: number, providerAmount: number): { match: boolean; discrepancy: number } {
+  const discrepancy = Math.round((wmpcAmount - providerAmount) * 100) / 100;
+  return { match: Math.abs(discrepancy) < 0.01, discrepancy };
+}
+
+export function disputeDeadline(receivedAt: Date, days = 14): Date {
+  const d = new Date(receivedAt);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+export function healthScore(m: { success_rate: number; failure_rate: number; availability: number; avg_latency_ms?: number | null }): { score: number; status: 'HEALTHY' | 'DEGRADED' | 'DOWN' } {
+  let score = 100;
+  score -= (100 - Number(m.success_rate)) * 2;
+  score -= Number(m.failure_rate) * 1.5;
+  score -= (100 - Number(m.availability));
+  if (m.avg_latency_ms && m.avg_latency_ms > 5000) score -= 15;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  return { score, status: score >= 85 ? 'HEALTHY' : score >= 60 ? 'DEGRADED' : 'DOWN' };
+}
+
+export function feeEstimate(amount: number, p: { fee_percent: number; fixed_fee: number }): { fee: number; total: number } {
+  const fee = Math.round((amount * Number(p.fee_percent) / 100 + Number(p.fixed_fee)) * 100) / 100;
+  return { fee, total: Math.round((amount + fee) * 100) / 100 };
+}
+
+export function sandboxIsolation(environment: string): { isolated: boolean; reason: string } {
+  return environment === 'SANDBOX'
+    ? { isolated: true, reason: 'sandbox — test keys, no real funds, no production balances affected' }
+    : { isolated: false, reason: 'production environment' };
+}
+
+export function webhookEventNormalize(provider: string, raw: Record<string, unknown>): { eventType: string; intentRef: string | null; normalized: Record<string, unknown> } {
+  const e = (raw as any).event ?? (raw as any).type ?? (raw as any).event_type ?? 'unknown';
+  const ref = (raw as any).reference ?? (raw as any).intent_key ?? (raw as any).data?.reference ?? null;
+  return { eventType: String(e).toLowerCase().replace(/\./g, '_'), intentRef: ref ? String(ref) : null, normalized: { provider, event_type: e, intent_ref: ref, received_at: new Date().toISOString() } };
+}
+
+export function paymentMethodEligible(methods: string[], method: string): boolean {
+  return methods.includes(method) || methods.includes('*');
+}
+
+// ---- Prisma wrappers ----
+
+export async function createPaymentIntent(input: { intentKey: string; tenantId?: number; customerId?: number; merchantId?: number; orderId?: number; productType?: string; amount: number; currency?: string; paymentMethod?: string; customerCountry?: string; merchantCountry?: string; riskLevel?: string }) {
+  const existing = await prisma.paymentIntent.findUnique({ where: { intent_key: input.intentKey } });
+  if (existing) throw createError(409, 'DUPLICATE_INTENT', `intent ${input.intentKey} already exists (${existing.status})`);
+  return prisma.paymentIntent.create({
+    data: { intent_key: input.intentKey, tenant_id: input.tenantId, customer_id: input.customerId, merchant_id: input.merchantId, order_id: input.orderId, product_type: input.productType, amount: input.amount, currency: input.currency ?? 'NGN', payment_method: input.paymentMethod ?? 'card', customer_country: input.customerCountry, merchant_country: input.merchantCountry, risk_level: input.riskLevel ?? 'LOW' },
+  });
+}
+
+export async function listIntents(tenantId?: number, status?: string) {
+  return prisma.paymentIntent.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+}
+
+export async function updateIntentStatus(intentId: number, status: string) {
+  const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
+  if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
+  const t = intentState(intent.status, status);
+  if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
+  return prisma.paymentIntent.update({ where: { id: intentId }, data: { status } });
+}
+
+export async function selectProvider(intentId: number, provider: string, reasons: string[], score: number) {
+  await prisma.routingDecision.create({ data: { intent_id: intentId, selected_provider: provider, reasons: reasons as Prisma.InputJsonValue, score } });
+  return prisma.paymentIntent.update({ where: { id: intentId }, data: { selected_provider: provider, routing_reasons: reasons as Prisma.InputJsonValue } });
+}
+
+export async function recordAttempt(input: { intentId: number; attemptNumber: number; provider: string; idempotencyKey: string; status?: string; error?: string }) {
+  const existing = await prisma.paymentAttempt.findUnique({ where: { idempotency_key: input.idempotencyKey } });
+  const guard = attemptIdempotency(existing, input.idempotencyKey);
+  if (!guard.ok) throw createError(409, 'DUPLICATE_ATTEMPT', guard.reason);
+  return prisma.paymentAttempt.create({ data: { intent_id: input.intentId, attempt_number: input.attemptNumber, provider: input.provider, idempotency_key: input.idempotencyKey, status: input.status ?? 'CREATED', error: input.error } });
+}
+
+export async function listAttempts(intentId?: number, provider?: string) {
+  return prisma.paymentAttempt.findMany({ where: { ...(intentId ? { intent_id: intentId } : {}), ...(provider ? { provider } : {}) }, orderBy: { created_at: 'asc' }, take: 100 });
+}
+
+export async function upsertProviderAccount(input: { tenantId?: number; provider: string; isActive?: boolean; countries?: string[]; currencies?: string[]; methods?: string[]; feePercent?: number; fixedFee?: number; settlementSupported?: boolean; config?: Record<string, unknown> }) {
+  const existing = await prisma.providerAccount.findFirst({ where: { tenant_id: input.tenantId ?? 0, provider: input.provider } });
+  if (existing) return prisma.providerAccount.update({ where: { id: existing.id }, data: { is_active: input.isActive ?? existing.is_active, countries: input.countries ?? existing.countries, currencies: input.currencies ?? existing.currencies, methods: input.methods ?? existing.methods, fee_percent: input.feePercent ?? existing.fee_percent, fixed_fee: input.fixedFee ?? existing.fixed_fee, settlement_supported: input.settlementSupported ?? existing.settlement_supported, ...(input.config ? { config: input.config as Prisma.InputJsonValue } : {}) } });
+  return prisma.providerAccount.create({ data: { tenant_id: input.tenantId ?? 0, provider: input.provider, is_active: input.isActive ?? true, countries: input.countries ?? ['*'], currencies: input.currencies ?? ['*'], methods: input.methods ?? ['*'], fee_percent: input.feePercent ?? 2, fixed_fee: input.fixedFee ?? 0, settlement_supported: input.settlementSupported ?? true, config: (input.config ?? {}) as Prisma.InputJsonValue } });
+}
+
+export async function listProviderAccounts(tenantId?: number, provider?: string) {
+  return prisma.providerAccount.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(provider ? { provider } : {}) }, orderBy: { provider: 'asc' } });
+}
+
+export async function recordHealth(input: { provider: string; period: string; successRate: number; failureRate: number; avgLatencyMs?: number; errorTypes?: string[]; availability?: number }) {
+  return prisma.providerHealthMetric.create({ data: { provider: input.provider, period: input.period, success_rate: input.successRate, failure_rate: input.failureRate, avg_latency_ms: input.avgLatencyMs, error_types: (input.errorTypes ?? []) as Prisma.InputJsonValue, availability: input.availability ?? 100 } });
+}
+
+export async function listHealth(provider?: string) {
+  return prisma.providerHealthMetric.findMany({ where: provider ? { provider } : {}, orderBy: { period: 'desc' }, take: 100 });
+}
+
+export async function createGeoRule(input: { tenantId?: number; country?: string; currency?: string; paymentMethod?: string; productType?: string; transactionType?: string; preferredProvider?: string; priority?: number }) {
+  return prisma.geoBillingRule.create({ data: { tenant_id: input.tenantId, country: input.country, currency: input.currency, payment_method: input.paymentMethod, product_type: input.productType, transaction_type: input.transactionType, preferred_provider: input.preferredProvider, priority: input.priority ?? 100 } });
+}
+
+export async function listGeoRules(tenantId?: number) {
+  return prisma.geoBillingRule.findMany({ where: tenantId ? { tenant_id: tenantId } : {}, orderBy: { priority: 'asc' }, take: 100 });
+}
+
+export async function createReconciliation(input: { intentId?: number; providerTransactionId?: string; wmpcAmount: number; providerAmount: number; notes?: string }) {
+  const cmp = reconciliationCompare(input.wmpcAmount, input.providerAmount);
+  return prisma.reconciliationRecord.create({ data: { intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes } });
+}
+
+export async function listReconciliations(status?: string) {
+  return prisma.reconciliationRecord.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+}
+
+export async function createReconciliationCase(input: { recordId?: number; tenantId?: number; caseType: string; detail?: string }) {
+  const c = await prisma.reconciliationCase.create({ data: { record_id: input.recordId, tenant_id: input.tenantId, case_type: input.caseType, detail: input.detail } });
+  if (input.recordId) await prisma.reconciliationRecord.update({ where: { id: input.recordId }, data: { status: 'FAILED' } });
+  return c;
+}
+
+export async function listReconciliationCases(status?: string) {
+  return prisma.reconciliationCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+}
+
+export async function resolveReconciliationCase(caseId: number) {
+  return prisma.reconciliationCase.update({ where: { id: caseId }, data: { status: 'RESOLVED', resolved_at: new Date() } });
+}
+
+export async function createDispute(input: { tenantId?: number; intentId?: number; provider?: string; reason?: string; amount: number; deadlineDays?: number }) {
+  return prisma.paymentDispute.create({ data: { tenant_id: input.tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) } });
+}
+
+export async function listDisputes(tenantId?: number, status?: string) {
+  return prisma.paymentDispute.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+}
+
+export async function resolveDispute(disputeId: number, status: string) {
+  if (!['WON', 'LOST', 'CLOSED'].includes(status)) throw createError(400, 'INVALID_STATUS', 'status must be WON/LOST/CLOSED');
+  return prisma.paymentDispute.update({ where: { id: disputeId }, data: { status, resolved_at: new Date() } });
+}
+
+export async function ingestWebhook(input: { provider: string; eventId?: string; eventType?: string; signatureValid: boolean; payload: Record<string, unknown> }) {
+  const existing = input.eventId ? await prisma.webhookInboundEvent.findFirst({ where: { event_id: input.eventId } }) : null;
+  const guard = webhookIdempotency(existing, input.eventId ?? '');
+  if (!guard.ok) {
+    if (existing) await prisma.webhookInboundEvent.update({ where: { id: existing.id }, data: { status: 'DUPLICATE' } });
+    throw createError(409, 'DUPLICATE_WEBHOOK', guard.reason);
+  }
+  return prisma.webhookInboundEvent.create({ data: { provider: input.provider, event_id: input.eventId, event_type: input.eventType, signature_valid: input.signatureValid, payload: input.payload as Prisma.InputJsonValue, status: input.signatureValid ? 'VERIFIED' : 'FAILED' } });
+}
+
+export async function listWebhookEvents(provider?: string, status?: string) {
+  return prisma.webhookInboundEvent.findMany({ where: { ...(provider ? { provider } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+}
+
+export async function markWebhookProcessed(eventId: number) {
+  return prisma.webhookInboundEvent.update({ where: { id: eventId }, data: { status: 'PROCESSED' } });
+}
+
+export async function upsertCurrencyRule(currency: string, minorUnits: number, decimals = 2) {
+  const existing = await prisma.currencyRule.findUnique({ where: { currency } });
+  if (existing) return prisma.currencyRule.update({ where: { id: existing.id }, data: { minor_units: minorUnits, decimals } });
+  return prisma.currencyRule.create({ data: { currency, minor_units: minorUnits, decimals } });
+}
+
+export async function listCurrencyRules() {
+  return prisma.currencyRule.findMany({ orderBy: { currency: 'asc' } });
+}

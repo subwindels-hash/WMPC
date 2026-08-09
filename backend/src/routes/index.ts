@@ -144,6 +144,7 @@ import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.
 import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
 import { revenueGuardianRoutes } from './revenueGuardian.routes.js';
+import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
 
 export const router = Router();
 
@@ -317,6 +318,8 @@ router.use('/customer-care', customerCareWorkforceRoutes);
 router.use('/commerce-engine', unifiedCommerceEngineRoutes);
 // Session 29 — AI Revenue Guardian Module
 router.use('/revenue-guardian', revenueGuardianRoutes);
+// Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine
+router.use('/payment-intent-engine', paymentIntentEngineRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

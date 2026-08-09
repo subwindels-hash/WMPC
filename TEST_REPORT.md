@@ -172,3 +172,13 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 153 static pages |
 | Tests | ✅ **630 passing / 57 files** (+13: session29Expanded — aging bucket boundaries, explainable risk scoring levels, promise status FULFILLED/BROKEN/PENDING, labeled expected-recovery estimates, recovery/collection rates, forecast + contact timing/frequency limits, permissionGuard AI may/must-not incl. escrow/refund/ledger + human approval, leakage severity, 8-employee registry, intent routing, recommendations with estimates, executive answers citing records) |
+
+---
+
+# SESSION 30 TEST APPEND (2026-08-08)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 154 static pages |
+| Tests | ✅ **643 passing / 58 files** (+13: session30Expanded — intent state machine, minor-unit currency round-trip, provider geo/currency/method/settlement eligibility, smart scoring with auditable reasons, geo-billing priority rules, failover excluding exhausted incl. SUCCEEDED, attempt/webhook idempotency, reconciliation compare + dispute deadline, webhook normalization, split allocation sum + overflow guard, health/fee/sandbox isolation, payment-method eligibility) |

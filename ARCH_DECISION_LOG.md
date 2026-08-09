@@ -530,3 +530,21 @@ This file is the running record of architecture decisions per session, in the fo
 - **Verification:** backend tsc ✅, frontend next build ✅ (**153 static pages** incl. `/revenue-guardian`), root typecheck ✅, lint ✅ (0 errors), **630 tests passing (57 files, +13 new)**.
 
 - **Roadmap:** Sessions 1–29 complete — 619 models / 63 enums, 210+ services, 210+ API routes, 153 pages, 630 tests, 29 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.
+
+---
+
+## Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine — Decision Log
+
+- **Schema (additive):** 11 new models (619 → 630) / 63 enums, tenant-scoped: PaymentIntent, PaymentAttempt, ProviderAccount, ProviderHealthMetric, GeoBillingRule, RoutingDecision, ReconciliationRecord, ReconciliationCase, PaymentDispute, WebhookInboundEvent, CurrencyRule. Schema valid via WASM parser ✅, client generated via stub-engine.
+
+- **No-duplicate discipline:** the engine is the **central orchestration layer** over the existing Step 17 gateway adapters (Paystack/Flutterwave/Stripe/PayPal/Blockonomics — common GatewayAdapter interface, provider-specific logic stays in adapters), PaymentTransaction, Wallet/WalletLedger double-entry, Escrow (engine never independently releases escrow), Currency/FxRate, Session 26 gift-card engine (gift-card payments route through it — no second balance system), Session 29 Revenue Guardian (normalized billing events feed its AI recovery workflows), and the settlement engine (net = gross − provider/WMPC/vendor fees − affiliate − tax − refund/chargeback/escrow adjustments). Every payment-enabled module must use this engine; no module implements its own payment processing.
+
+- **Safety-critical decisions:** `failoverSelect` **never retries a provider with SUCCEEDED, FAILED or PENDING attempts** (double-charge protection per §10 — "never blindly retry a payment that may already have succeeded"); idempotency keys enforced on intents/attempts/webhooks; reconciliation creates investigation cases and never silently alters financial records; currency uses integer minor units (`toMinorUnits`/`fromMinorUnits`) — never floating-point for balances; sandbox isolation guarantees no production balance impact.
+
+- **Explainability:** `smartProviderScore`/`geoBillingDecide` produce auditable routing decisions (RoutingDecision reasons: ✓ supports NGN, ✓ method, ✓ merchant configured, ✓ healthy, ✓ settlement, ✓ competitive fee); admin control center exposes provider health/fees/volume without exposing credentials.
+
+- **Pure-helper pattern:** 13 new tests in `session30Expanded.test.ts` per §36 (payment state machine, minor-unit currency, provider eligibility + scoring, geo-billing, failover incl. succeeded-exclusion, idempotency, reconciliation, splits + overflow guard, health/fees/sandbox, method eligibility, webhook normalization). Client-side mirrors 1:1.
+
+- **Verification:** backend tsc ✅, frontend next build ✅ (**154 static pages** incl. `/payment-intent-engine`), root typecheck ✅, lint ✅ (0 errors), **643 tests passing (58 files, +13 new)**.
+
+- **Roadmap:** Sessions 1–30 complete — 630 models / 63 enums, 220+ services, 220+ API routes, 154 pages, 643 tests, 30 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.
