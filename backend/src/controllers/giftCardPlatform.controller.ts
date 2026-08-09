@@ -111,3 +111,21 @@ export async function settleExternalOrder(req: Request, res: Response, next: Nex
     successResponse(res, await svc.settleExternalOrder(Number(req.params.id), d.platformFeePct ?? 2));
   } catch (e) { next(e); }
 }
+
+// ---- Session 25 Batch 2 — Step 290 v4.8 merchant onboarding ----
+
+export async function createOnboarding(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ merchantId: z.number(), businessName: z.string(), contactEmail: z.string().optional() }).parse(req.body);
+    successResponse(res, await svc.createOnboarding(d.merchantId, d.businessName, d.contactEmail), 201);
+  } catch (e) { next(e); }
+}
+export async function updateOnboarding(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ status: z.string() }).parse(req.body);
+    successResponse(res, await svc.updateOnboardingStatus(Number(req.params.id), d.status, (req as any).user?.userId));
+  } catch (e) { next(e); }
+}
+export async function listOnboardings(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listOnboardings(typeof req.query.status === 'string' ? req.query.status : undefined)); } catch (e) { next(e); }
+}

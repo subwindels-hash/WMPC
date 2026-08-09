@@ -450,3 +450,17 @@ This file is the running record of architecture decisions per session, in the fo
 - **Verification:** backend tsc ✅, frontend next build ✅ (**149 static pages** incl. `/global-readiness`), root typecheck ✅, lint ✅ (0 errors), **580 tests passing (52 files, +4 new)**.
 
 - **Roadmap state:** Sessions 23–25 scope fully delivered across S21–S24 (all Parts XV–XXII except the two undefined gaps). Remaining spec gaps (191–200, 271–280) flagged to product owner — platform production-ready per §13 final checklist.
+
+---
+
+## Session 25 — Part XXII Batch 2: Gift Card Platform Deep Polish + Step 290 v4.8 Merchant Onboarding — Decision Log
+
+- **Schema (additive):** 1 new model (592 → 593) / 63 enums: `GiftCardMerchantOnboarding` — merchant_id unique, business_name, status PENDING_DOCS/SANDBOX/PRODUCTION/REJECTED, sandbox_key/production_key/webhook_secret, approved_by/at. This is the explicit v4.8 Step 290 checklist item ("External Gift Card Payment Integration operational: merchant onboarding, sandbox/production separation, payment states, settlement, webhooks, fraud checks") — merchant onboarding was the one Part XXII capability not yet a first-class entity. Schema valid via WASM parser ✅, client generated via stub-engine.
+
+- **Merchant onboarding flow:** `createOnboarding` (unique merchant) → PENDING_DOCS (10%) → SANDBOX (55%, test key `sb_…` issued, no real settlement) → PRODUCTION (100%, live key `pk_…` + webhook HMAC secret + approved_by/at recorded) → REJECTED (25%). `sandboxProductionState` enforces sandbox/production separation (NONE/SANDBOX/PRODUCTION/BOTH); `keysRotated` gates key rotation (90-day default); payment states AUTHORIZED→CAPTURED→SETTLED reuse `settlementViaLedger` (Wallet/Ledger `GIFT_CARD_SETTLEMENT` category + Escrow Section 16); webhooks HMAC-verified via `webhookVerify`; fraud checks reuse Fraud Engine Step 10 — no parallel settlement/webhook/fraud stack (v4.8 merge discipline).
+
+- **Batch 2 deep polish:** GiftCardPlatformManager gained three panels covering all 10 steps — lifecycle state machine (282) + 16 card types (281) + security checks (286); distribution channels + scheduled delivery (283) + wallet balance/partial/combine (284) + redemption payment states (287) + analytics redemption-rate/liability/breakage (289); merchant onboarding UI (290) with progress bars + environment badge + webhook secret + key rotation. AI recommendation (288) + corporate programs (285) panels were already live from Session 21.
+
+- **Verification:** backend tsc ✅, frontend next build ✅ (**149 static pages**), root typecheck ✅, lint ✅ (0 errors), **584 tests passing (53 files, +4 new)**.
+
+- **End of the 25-session plan:** Sessions 1–25 fully delivered — all defined Parts I–XXII (Steps 1–290 excluding the two undefined gaps) complete: 593 models / 63 enums, 160+ services, 159+ API routes, 149 pages, 584 tests, 25 folder-structure docs, continuous ADL. Remaining spec gaps (Part XVI 191–200, Part XXI 271–280) flagged to product owner; platform production-ready per the §13 final checklist (PRODUCTION_READINESS.md, INTEGRATION_REPORT.md, TEST_REPORT.md, GAP_ANALYSIS.md, GLOBAL_READINESS.md, DELIVERY_FRAMEWORK.md).

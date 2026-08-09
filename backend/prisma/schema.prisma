@@ -10326,3 +10326,28 @@ model GlobalReadinessScore {
 
   @@map("global_readiness_scores")
 }
+
+// ============================================================
+// Session 25 — Part XXII Batch 2 (Steps 281–290, v4.6 + v4.8):
+// Gift Card Platform deep polish + Step 290 merchant onboarding
+// (v4.8 expansion: merchant onboarding, sandbox/production
+// separation, webhooks, settlement, fraud checks). Additive.
+// ============================================================
+
+model GiftCardMerchantOnboarding {
+  id              Int      @id @default(autoincrement())
+  merchant_id     Int      @unique @map("merchant_id")
+  business_name   String
+  contact_email   String?
+  status          String   @default("PENDING_DOCS") // PENDING_DOCS|SANDBOX|PRODUCTION|REJECTED
+  sandbox_key     String?  @map("sandbox_key")
+  production_key  String?  @map("production_key")
+  webhook_secret  String?  @map("webhook_secret")
+  approved_by     Int?     @map("approved_by")
+  approved_at     DateTime? @map("approved_at")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("gift_card_merchant_onboardings")
+}

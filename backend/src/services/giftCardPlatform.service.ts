@@ -192,3 +192,53 @@ export async function settleExternalOrder(orderId: number, platformFeePct: numbe
   const s = settlementViaLedger(Number(order.amount), platformFeePct);
   return prisma.externalGiftCardOrder.update({ where: { id: orderId }, data: { status: 'SETTLED', settled_at: new Date(), settlement_ledger_id: 0 } });
 }
+
+// ---- Session 25 Batch 2 — Step 290 v4.8 merchant onboarding (additions) ----
+
+export const ONBOARDING_STATUSES = ['PENDING_DOCS','SANDBOX','PRODUCTION','REJECTED'] as const;
+
+export function onboardingProgress(status: string): { pct: number; next: string | null; complete: boolean } {
+  const order: string[] = ONBOARDING_STATUSES as unknown as string[];
+  const idx = order.indexOf(status);
+  if (status === 'REJECTED') return { pct: 25, next: null, complete: false };
+  if (idx < 0) return { pct: 0, next: 'PENDING_DOCS', complete: false };
+  const pctMap = [10, 55, 100, 25];
+  return { pct: pctMap[idx], next: idx < 2 ? order[idx + 1] : null, complete: status === 'PRODUCTION' };
+}
+
+export function sandboxProductionState(status: string, sandboxKey: string | null, productionKey: string | null): { environment: 'NONE' | 'SANDBOX' | 'PRODUCTION' | 'BOTH'; note: string } {
+  const hasSandbox = !!sandboxKey;
+  const hasProd = !!productionKey;
+  if (status === 'PRODUCTION' && hasProd) return { environment: hasSandbox ? 'BOTH' : 'PRODUCTION', note: 'production live — settlement via Wallet/Escrow ledger' };
+  if (status === 'SANDBOX' && hasSandbox) return { environment: 'SANDBOX', note: 'sandbox testing only — test keys, no real settlement' };
+  return { environment: 'NONE', note: 'onboarding incomplete — no keys issued' };
+}
+
+export function keysRotated(lastRotated: Date | null, rotationDays: number, now = new Date()): { due: boolean; daysLeft: number } {
+  if (!lastRotated) return { due: true, daysLeft: 0 };
+  const daysLeft = Math.ceil((new Date(lastRotated).getTime() + rotationDays * 86400000 - now.getTime()) / 86400000);
+  return { due: daysLeft <= 0, daysLeft: Math.max(0, daysLeft) };
+}
+
+export async function createOnboarding(merchantId: number, businessName: string, contactEmail?: string) {
+  const existing = await prisma.giftCardMerchantOnboarding.findUnique({ where: { merchant_id: merchantId } });
+  if (existing) throw createError(400, 'ALREADY_ONBOARDED', 'Merchant already onboarded');
+  return prisma.giftCardMerchantOnboarding.create({ data: { merchant_id: merchantId, business_name: businessName, contact_email: contactEmail } });
+}
+
+export async function updateOnboardingStatus(onboardingId: number, status: string, approvedBy?: number) {
+  if (!ONBOARDING_STATUSES.includes(status as any)) throw createError(400, 'INVALID_STATUS', `status must be one of ${ONBOARDING_STATUSES.join(', ')}`);
+  const data: Record<string, unknown> = { status };
+  if (status === 'SANDBOX') data.sandbox_key = `sb_${crypto.randomBytes(8).toString('hex')}`;
+  if (status === 'PRODUCTION') {
+    data.production_key = `pk_${crypto.randomBytes(12).toString('hex')}`;
+    data.webhook_secret = crypto.randomBytes(24).toString('hex');
+    data.approved_by = approvedBy;
+    data.approved_at = new Date();
+  }
+  return prisma.giftCardMerchantOnboarding.update({ where: { id: onboardingId }, data: data as Prisma.InputJsonValue });
+}
+
+export async function listOnboardings(status?: string) {
+  return prisma.giftCardMerchantOnboarding.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+}

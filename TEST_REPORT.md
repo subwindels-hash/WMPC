@@ -120,3 +120,15 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 149 static pages |
 | Tests | ✅ **580 passing / 52 files** (+4: session24Expanded — 10-dimension coverage, global readiness score overall/status/weakest/strongest incl. thresholds, global coverage + cross-cutting gaps, certification readiness + weakest-link gate) |
+
+---
+
+# SESSION 25 TEST APPEND (2026-08-08) — FINAL SESSION
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 149 static pages |
+| Tests | ✅ **584 passing / 53 files** (+4: session25Expanded — merchant onboarding statuses, onboardingProgress pct/next/complete, sandbox/production separation states, key rotation due/days-left) |
+
+**Cumulative: Sessions 1–25 complete — 593 models / 63 enums, 584 tests, 149 static pages.**

@@ -25,4 +25,7 @@ router.get('/providers', c.listProviders);
 router.post('/external-orders', c.createExternalOrder);
 router.get('/external-orders', c.listExternalOrders);
 router.post('/external-orders/:id/settle', c.settleExternalOrder);
+router.post('/onboardings', c.createOnboarding);
+router.patch('/onboardings/:id/status', c.updateOnboarding);
+router.get('/onboardings', c.listOnboardings);
 export { router as giftCardPlatformRoutes };

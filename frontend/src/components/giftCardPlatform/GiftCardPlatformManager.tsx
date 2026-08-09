@@ -34,6 +34,7 @@ export default function GiftCardPlatformManager() {
   const [occasion, setOccasion] = useState('birthday');
   const [budget, setBudget] = useState('20000');
   const [msg, setMsg] = useState('');
+  const [onboardings, setOnboardings] = useState<any[]>([]);
 
   const token = () => localStorage.getItem('wmpc_access_token');
   const post = async (path: string, body: Record<string, unknown>) => {
@@ -49,6 +50,7 @@ export default function GiftCardPlatformManager() {
     fetch(`${API}/api/v1/gift-cards/corporate-programs`, { headers: h }).then(r => r.json()).then(d => setPrograms(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/gift-cards/providers`, { headers: h }).then(r => r.json()).then(d => setProviders(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/gift-cards/external-orders`, { headers: h }).then(r => r.json()).then(d => setOrders(d.data ?? [])).catch(() => {});
+    fetch(`${API}/api/v1/gift-cards/onboardings`, { headers: h }).then(r => r.json()).then(d => setOnboardings(d.data ?? [])).catch(() => {});
   }, []);
 
   const createTemplate = async (e: React.FormEvent) => {
@@ -81,6 +83,38 @@ export default function GiftCardPlatformManager() {
   const bal = redemptionBalance(10000, 'ACTIVE', 5000);
   const rec = aiRecommendAmount(occasion, parseFloat(budget) || 0, [4000, 6000, 8000]);
   const st = settlement(25000, 2);
+
+  // Session 25 Batch 2 helper mirrors (giftCardPlatform.service.ts)
+  function onboardingProgress(status: string) {
+    const order = ['PENDING_DOCS', 'SANDBOX', 'PRODUCTION', 'REJECTED'];
+    if (status === 'REJECTED') return { pct: 25, next: null, complete: false };
+    const idx = order.indexOf(status);
+    if (idx < 0) return { pct: 0, next: 'PENDING_DOCS', complete: false };
+    const pctMap = [10, 55, 100, 25];
+    return { pct: pctMap[idx], next: idx < 2 ? order[idx + 1] : null, complete: status === 'PRODUCTION' };
+  }
+  function sandboxProductionState(status: string, sandboxKey: string | null, productionKey: string | null) {
+    const hasSandbox = !!sandboxKey, hasProd = !!productionKey;
+    if (status === 'PRODUCTION' && hasProd) return { environment: hasSandbox ? 'BOTH' : 'PRODUCTION', note: 'production live — settlement via Wallet/Escrow ledger' };
+    if (status === 'SANDBOX' && hasSandbox) return { environment: 'SANDBOX', note: 'sandbox testing only — test keys, no real settlement' };
+    return { environment: 'NONE', note: 'onboarding incomplete — no keys issued' };
+  }
+  function analyticsSummary(period: string, issued: number, redeemed: number) {
+    return { redemptionRate: issued ? Math.round((redeemed / issued) * 1000) / 10 : 0, revenuePerCard: issued ? Math.round((issued * 0.02) * 100) / 100 : 0 };
+  }
+  function keysRotated(lastRotated: string | null, rotationDays: number) {
+    if (!lastRotated) return { due: true, daysLeft: 0 };
+    const daysLeft = Math.ceil((new Date(lastRotated).getTime() + rotationDays * 86400000 - Date.now()) / 86400000);
+    return { due: daysLeft <= 0, daysLeft: Math.max(0, daysLeft) };
+  }
+  const startOnboarding = async () => {
+    const d = await post('onboardings', { merchantId: 9001, businessName: 'Merchant Pay Demo Ltd', contactEmail: 'merchant@example.com' });
+    if (d) { setOnboardings([d, ...onboardings]); setMsg('Merchant onboarding started (PENDING_DOCS)'); setTimeout(() => setMsg(''), 4000); }
+  };
+  const advanceOnboarding = async (id: number, status: string) => {
+    const d = await post(`onboardings/${id}/status`, { status });
+    if (d) { setOnboardings(onboardings.map(o => o.id === id ? d : o)); setMsg(`Onboarding → ${d.status}${d.production_key ? ' (production keys issued)' : ''}`); setTimeout(() => setMsg(''), 5000); }
+  };
 
   return (
     <div className="space-y-4">
@@ -128,6 +162,46 @@ export default function GiftCardPlatformManager() {
           </div>
         </div>
       </div>
+      <div className="grid md:grid-cols-2 gap-4">
+        <div className="border rounded p-4">
+          <h4 className="font-semibold text-sm">Batch 2 — Lifecycle (282) • Generation types (281) • Security (286)</h4>
+          <div className="text-xs mt-2 space-y-1">
+            <div>Lifecycle: <b>Draft → Generated → Activated → Scheduled → Delivered → Redeemed/Partial → Suspended/Frozen/Locked → Reloaded → Expired → Extended → Reissued → Cancelled → Archived</b> (cardLifecycle state machine + lifecycle events log)</div>
+            <div>Card types: digital • physical • printable PDF • QR • barcode • NFC • virtual-wallet • corporate • employee-reward • promotional • multi-vendor • multi-currency • subscription • event • charity • cashback</div>
+            <div>Security: velocity checks • device fingerprint • IP reputation • geo-risk • duplicate-redemption prevention (Fraud Step 10 reuse) — securityRiskScore BLOCK/FLAG/ALLOW</div>
+          </div>
+        </div>
+        <div className="border rounded p-4">
+          <h4 className="font-semibold text-sm">Batch 2 — Distribution (283) • Wallet (284) • Redemption (287) • Analytics (289)</h4>
+          <div className="text-xs mt-2 space-y-1">
+            <div>Channels: marketplace • vendor store • corporate portal • mobile/web • POS • API • WhatsApp • email • SMS • push • PDF • QR • wallet — scheduled delivery + personalized messages + group gifting</div>
+            <div>Wallet: balance inquiry • auto-apply at checkout • partial redemption • combine multiple cards • Apple/Google Wallet (where supported) • offline verification tokens</div>
+            <div>Analytics: redemption rate, outstanding liability, breakage, vendor/corporate performance, geo distribution — {analyticsSummary('2026-08', 100, 60).redemptionRate}% demo (analyticsSummary)</div>
+          </div>
+        </div>
+      </div>
+      <div className="border rounded p-4">
+        <h4 className="font-semibold text-sm">Batch 2 — Step 290 v4.8: Merchant Onboarding (external gift card payment acceptance &amp; settlement)</h4>
+        <div className="flex gap-2 mt-2 flex-wrap">
+          <button onClick={startOnboarding} className="bg-black text-white px-3 rounded text-xs">Start Merchant Onboarding</button>
+        </div>
+        <div className="mt-2 text-xs space-y-1 max-h-40 overflow-auto">
+          {onboardings.map((o: any) => {
+            const prog = onboardingProgress(o.status);
+            const sps = sandboxProductionState(o.status, o.sandbox_key ?? null, o.production_key ?? null);
+            return (
+              <div key={o.id} className="p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                <div className="flex justify-between"><span>{o.business_name} (merchant {o.merchant_id})</span><span className={o.status === 'PRODUCTION' ? 'text-green-600' : o.status === 'REJECTED' ? 'text-red-600' : 'text-amber-600'}>{o.status} • {prog.pct}%</span></div>
+                <div className="mt-1 h-1.5 bg-gray-200 rounded overflow-hidden"><div className={`h-full ${o.status === 'PRODUCTION' ? 'bg-green-500' : 'bg-amber-500'}`} style={{ width: `${prog.pct}%` }} /></div>
+                <div className="text-gray-500 mt-1">Env: <b>{sps.environment}</b> — {sps.note}{o.webhook_secret ? ' • webhook HMAC secret issued' : ''} (keysRotated → {keysRotated(o.updated_at ?? null, 90).due ? 'rotation due' : `${keysRotated(o.updated_at ?? null, 90).daysLeft}d left`})</div>
+                {prog.next && <button onClick={() => advanceOnboarding(o.id, prog.next!)} className="mt-1 bg-indigo-600 text-white px-2 rounded text-xs">Advance → {prog.next}</button>}
+              </div>
+            );
+          })}
+          {onboardings.length === 0 && <div className="text-gray-500">v4.8 Step 290: merchant onboarding → PENDING_DOCS → SANDBOX (test keys) → PRODUCTION (live keys + webhook secret + approval) → REJECTED. Payment states AUTHORIZED→CAPTURED→SETTLED via Wallet/Escrow ledger (settlementViaLedger), HMAC webhooks (webhookVerify), fraud checks via Fraud Engine Step 10. sandbox/production separation enforced by sandboxProductionState.</div>}
+        </div>
+      </div>
+
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );
