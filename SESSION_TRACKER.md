@@ -596,3 +596,35 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** BALANCE_RACE/ESCROW_STATE_CHANGED surface as 409-retry signals (clients should retry — documented); failed-delivery trigger freezes for human review rather than auto-refunding gateway payments (deliberate financial safety posture; Session 8 owns refund execution); ledger `balance_before/after` chain verified structurally (pure `reconciliationReport` math), live-chain DB assertions belong with staging DB testing (Session 1-owned limitation carried); drift-report endpoint is per-user — platform-wide sweep intended for Session 26/31 reconciliation modules.
 
 **Next Session:** Session 3 — Core Platform Services (Steps 11–25).
+
+## Session 3 — DEEP AUDIT, DEEP BATCH 2 & CERTIFICATION ✅ (2026-08-08)
+
+**Scope:** full session audit per `SESSION_3_AUDIT.md` (CLAUDE §Session 3, Steps 11–25: subscriptions & Prime-style billing, reviews/ratings/Q&A, wishlist, affiliate system, events & ticketing, notifications, analytics, payment gateway integrations (5 adapters), chat/messaging, livestreaming, delivery/fulfillment logistics, commission engine, fraud dashboard, two-factor security, AI voice/image search). **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 11 | Subscriptions & Prime-Style Billing System | 🟡→🟢 after Deep Batch 2 (renewal double-charge race + wallet TOCTOU fixed; deterministic idempotent renewal references; renewal job registered) |
+| 12 | Product Reviews, Ratings & Q&A | 🟢 verified (verified-purchase gating, helpful votes, vendor replies, moderation) |
+| 13 | Wishlist & Favorites | 🟢 verified |
+| 14 | Affiliate System | 🟡→🟢 after Deep Batch 2 (admin-approval double-credit race fixed: one atomic condition-claim + credit + ledger) |
+| 15 | Event Management & Ticketing | 🟡→🟢 after Deep Batch 2 (oversell + overdraw races fixed: conditional capacity claim first, guarded debit, post-state chains, QR per ticket) |
+| 16 | Notification Engine | 🟢 verified (BullMQ worker registered, channels + preferences, Socket.io bridge) |
+| 17 | Payment Gateway Integrations | 🔴→🟢 after Deep Batch 2 (**gateway settle never created escrow holds** for gateway-paid orders and **never credited wallet top-ups** — both chains now closed idempotently; conditional PENDING→PAID kills verify+webhook duplicate side-effects) |
+| 18 | Analytics & Reporting Engine | 🟢 verified |
+| 19 | Chat & Messaging System | 🟢 verified |
+| 20 | Livestreaming Commerce | 🟢 verified |
+| 21 | Delivery & Fulfillment Logistics | 🟡→🟢 after Deep Batch 2 (delivery-wallet double-credit race fixed: conditional shipment from-state claim; stale ledger chain fixed; deterministic `DEL-{orderId}` reference) |
+| 22 | Commission Engine | 🟡→🟢 after Deep Batch 2 (settle double-debit race fixed: conditional PENDING→PAID claim before wallet movement; pure `pickCommissionRule` preserves GLOBAL→CATEGORY→VENDOR specificity) |
+| 23 | Fraud Detection Dashboard | 🟢 verified (surface over Session 2 hardened engine — no duplicate fraud systems) |
+| 24 | Two-Factor Authentication & Security | 🟢 verified (enforced in auth login flow, backup codes, trust devices) |
+| 25 | AI Search (Voice + Image) | 🟡→🟢 after Deep Batch 2 (**frontend rendered zero visual-search results** — SearchBar now hands matches to `/search` via sessionStorage and the page renders the visual-matches grid) |
+
+**Findings repaired (Session-3-owned):** ① **Commission settle double-debit race** — record claimed with conditional `updateMany` PENDING→PAID inside the tx before any wallet movement (loser skips), tx-client wallet upsert + post-state ledger chain, deterministic ref `COMM-{record}-{order}` with contra metadata; ② **Affiliate approve double-credit race** — approval wrapped in ONE `$transaction`: conditional PENDING→APPROVED claim (0 → 409 `REFERRAL_ALREADY_RESOLVED`), wallet upsert+increment, ledger row, ref `AFF-{referral}`; ③ **Subscription renewal double-charge + TOCTOU** — `chargeFromWallet` re-hardened (tx-client only, guarded conditional debit vs balance+frozen, 409 `BALANCE_RACE`, post-state chain), `renewSubscription` claims the period conditionally (`RENEWAL_ALREADY_PROCESSED` → `{renewed:false, reason:'already_processed'}` — no PAST_DUE on idempotent retry), deterministic `renewalReferenceFor(sub, periodStart)=SUB-{id}-{YYYY-MM-DD}`; ④ **Event ticket oversell + overdraw** — capacity claimed FIRST with conditional `quantity_sold` increment (409 `TICKETS_SOLD_OUT`), guarded buyer debit (409 `BALANCE_RACE`), post-state chains on both legs, high-entropy `TIX-*` refs; ⑤ **Delivery earning stale chain** — tx-client wallet + post-state before/after + `DEL-{orderId}` ref; ⑥ **Shipment delivery double-credit** — shipment status flip is now a conditional from-state claim (409 `SHIPMENT_STATE_CHANGED`), so the DELIVERED effects (order flip, wallet credit, notifications) execute exactly once; ⑦ **Gateway settle chain gaps** — conditional order PENDING→PAID (only the race winner writes history + notify), idempotent `holdInEscrow` for gateway-paid orders (only `ESCROW_EXISTS` swallowed), order-less tx = wallet top-up via `fundWallet(reference)` (idempotent replay skips duplicate notify); ⑧ **Image search rendered nothing** — `/search?image=1` now renders the visual-matches grid (sessionStorage handoff `wmpc:imageMatches`), previously a dead navigation; ⑨ **Coverage** — extracted pure helpers (`pickCommissionRule`, `renewalReferenceFor`, `ticketsRemaining`, `purchaseTotal`, `canSellTickets`, `normalizeGatewayStatus`, `isWalletTopUp`) + 12 new pure tests.
+
+**No duplicates created** — all repairs extend the Session-2-certified primitives (guarded `updateMany` claims, tx-client ledger chains, unique-reference idempotency, 409 retry signals); commission specificity semantics and all existing surfaces preserved verbatim; Session 30/31 engines remain the roadmap evolution consuming these seams.
+
+**Validation:** `tsc --noEmit` 0 errors (backend + frontend) · ESLint 0 errors on touched files · **758/758 tests (64 files, +12)** · backend build ✅ · frontend build ✅ · baseline migration drift-check ✅ (no schema change this session) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** 409 race-signals are deliberate retry contracts (BALANCE_RACE / RENEWAL_ALREADY_PROCESSED / TICKETS_SOLD_OUT / SHIPMENT_STATE_CHANGED / REFERRAL_ALREADY_RESOLVED — documented); gateway-failure refund execution remains Session 8's owned surface (escrow freeze-for-review posture preserved); live-chain DB assertions (ledger before/after under real concurrency) belong to staging-DB testing (Session 1-carried limitation); image-match ordering uses the server-supplied similarity ranking; `subscriptionInvoice` has no unique `(user_subscription_id, period_start)` DB constraint — the conditional period claim provides the idempotency guarantee structurally instead.
+
+**Next Session:** Session 4 — Marketplace Frontend: Storefront & Vendor Experience (Steps 26–35).

@@ -153,6 +153,23 @@ export async function updateTicketType(ticketId: number, vendorId: number, data:
 
 // ---- Purchase ----
 
+/** Remaining capacity for a ticket type. Pure (unit-tested). */
+export function ticketsRemaining(quantityTotal: number, quantitySold: number): number {
+  return Math.max(0, quantityTotal - quantitySold);
+}
+
+/** Total payable for a ticket purchase. Pure (unit-tested). */
+export function purchaseTotal(price: number, quantity: number): number {
+  return Math.round(price * quantity * 100) / 100;
+}
+
+/** May a purchase of `quantity` proceed given remaining availability + per-order cap? Pure (unit-tested). */
+export function canSellTickets(quantity: number, remaining: number, maxPerOrder = 10): { ok: boolean; reason?: string } {
+  if (quantity < 1 || quantity > maxPerOrder) return { ok: false, reason: `Quantity must be between 1 and ${maxPerOrder}` };
+  if (quantity > remaining) return { ok: false, reason: `Only ${remaining} ticket(s) remain` };
+  return { ok: true };
+}
+
 export async function purchaseTickets(userId: number, eventId: number, ticketId: number, quantity: number) {
   if (quantity < 1 || quantity > 10) {
     throw createError(400, 'INVALID_QUANTITY', 'Quantity must be between 1 and 10');
@@ -198,45 +215,67 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
   const vendorWallet = await ensureWallet(event.vendor_id);
 
   const purchasedTickets = await prisma.$transaction(async (tx) => {
-    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { decrement: total } } });
+    // Deep Batch 2 — capacity claim FIRST, conditional: concurrent purchases
+    // cannot oversell (loser sees count=0 and the whole purchase rolls back).
+    const capacityClaim = await tx.eventTicket.updateMany({
+      where: { id: ticketId, quantity_sold: { lte: ticket.quantity_total - quantity } },
+      data: { quantity_sold: { increment: quantity } },
+    });
+    if (capacityClaim.count === 0) {
+      throw createError(409, 'TICKETS_SOLD_OUT', 'Ticket capacity exhausted by a concurrent purchase — retry to see availability');
+    }
+
+    // Guarded wallet debit (available = balance − frozen enforced in WHERE).
+    const debitGuard = await tx.wallet.updateMany({
+      where: {
+        id: wallet.id,
+        is_frozen: false,
+        balance: { gte: Math.round((total + Number(wallet.frozen_balance)) * 100) / 100 },
+      },
+      data: { balance: { decrement: total } },
+    });
+    if (debitGuard.count === 0) {
+      throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently or became insufficient — retry the request');
+    }
+    const buyerAfter = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     await tx.walletLedger.create({
       data: {
         wallet_id: wallet.id,
         type: 'DEBIT',
         category: 'PURCHASE',
         amount: total,
-        balance_before: wallet.balance,
-        balance_after: Number(wallet.balance) - total,
-        reference: `TIX-${eventId}-${ticketId}-${Date.now()}`,
+        balance_before: Math.round((Number(buyerAfter.balance) + total) * 100) / 100,
+        balance_after: Number(buyerAfter.balance),
+        reference: `TIX-${eventId}-${ticketId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
         description: `Tickets: ${ticket.name} × ${quantity} (${event.title})`,
         related_user_id: event.vendor_id,
         related_entity: 'event',
         related_entity_id: eventId,
         status: 'COMPLETED',
+        metadata: { contra: 'vendor_ticket_sale' },
       },
     });
 
-    await tx.wallet.update({ where: { id: vendorWallet.id }, data: { balance: { increment: total } } });
+    const vendorAfter = await tx.wallet.update({
+      where: { id: vendorWallet.id },
+      data: { balance: { increment: total } },
+    });
     await tx.walletLedger.create({
       data: {
         wallet_id: vendorWallet.id,
         type: 'CREDIT',
         category: 'SALE',
         amount: total,
-        balance_before: vendorWallet.balance,
-        balance_after: Number(vendorWallet.balance) + total,
-        reference: `TIX-SALE-${eventId}-${Date.now()}`,
+        balance_before: Math.round((Number(vendorAfter.balance) - total) * 100) / 100,
+        balance_after: Number(vendorAfter.balance),
+        reference: `TIX-SALE-${eventId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
         description: `Ticket sale: ${ticket.name} × ${quantity} (${event.title})`,
         related_user_id: userId,
         related_entity: 'event',
         related_entity_id: eventId,
         status: 'COMPLETED',
+        metadata: { contra: 'customer_ticket_purchase' },
       },
-    });
-
-    await tx.eventTicket.update({
-      where: { id: ticketId },
-      data: { quantity_sold: { increment: quantity } },
     });
 
     // One TicketPurchase row per attendee (each carries its own QR)

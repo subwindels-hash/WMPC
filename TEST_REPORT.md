@@ -226,3 +226,14 @@ Count lineage: 722/62 (Feature Control) → **746/63** (+24: `session2.test.ts`)
 | Tests | ✅ **746 passing / 63 files** (+24: Session 2 financial-core pure helpers — kobo-safe money math + half-up boundary, sufficiency/positivity guards, idempotency reference format+uniqueness, ledgerNet over COMPLETED-only, reconciliation drift both directions + never-auto-fix invariant, escrow action machine (release/refund/freeze/unfreeze + terminal-state impossibility), escrow paid-precondition states, full order lifecycle incl. illegal-jump rejection + terminal states, high-entropy order numbers, fraud scoring caps/clamps/factor→type mapping, gift-card abuse verdicts (velocity/failures/value + normal-usage pass), fake-vendor verdicts (GMV-spike flag + false-positive guards)) |
 | Baseline migration | ✅ regenerated + drift-check PASS (Order +1 unique nullable column `idempotency_key`) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 3 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-08)
+
+Count lineage: 746/63 (Session 2) → **758/64** (+12: `session3.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend build | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **758 passing / 64 files** (+12: Session 3 money-seam pure helpers — deterministic renewal references `SUB-{id}-{period}` (exact string + no cross-subscription/period collisions), ticket capacity math (remaining clamps at 0, kobo-safe purchase totals incl. the 0.1+0.1+0.1 float trap, per-order cap + oversell rejection), commission rule specificity (vendor > category > global hierarchy, 5% platform default, kobo-safe percentage rounding e.g. 7.5% of ₦9,999 = ₦749.93), gateway settle classification (fail-closed status normalization — unexpected upstream strings map to FAILED; order-less transactions identified as wallet top-ups)) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`, 152s) |
