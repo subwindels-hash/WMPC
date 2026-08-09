@@ -392,7 +392,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | 8 | Nigerian Services & Extended Features (Steps 90–100) | ✅ Complete |
 | 9 | Creator Economy (Steps 101–110) | ✅ Complete |
 | 10 | Vendor Location Control Module (Steps 113–120) | ✅ Complete — audited 2026-08-09 (Deep Batch 2: **shipping-zone validation + shipping fee wired at checkout** — the flagship's Feature 2 was a stub) |
-| 11 | Full Platform Integration (Steps 111–112) | ⬜ Not Started |
+| 11 | Full Platform Integration (Steps 111–112) | ✅ Complete — audited 2026-08-09 (contract audit 161/161 FE↔BE calls; Deep Batch 2: sweep schedulers, region-price display, page-builder public renderer, shipping-fee display) |
 | 12 | Production Readiness (Step 125) | ✅ Complete |
 | 13 | Enterprise AI, Security & Communication (Steps 126–128) | ✅ Complete |
 | 14 | Enterprise Product Catalog → Unified Commerce Product Engine (Step 129) | ✅ Complete |
@@ -825,3 +825,30 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** spec API extras (bulk apply-locations, admin states/cities CRUD, admin vendor location-override) are docketed follow-ups — management conveniences, not correctness gaps, and they were not claimed in the ADL; recommendations/related-products widgets do not yet apply `filterByLocation` (storefront feed + search do — a widget-level follow-up); the location DB is a seeded subset (7 countries / NG states/cities) — the full GeoNames import (~249 countries / ~4,000 states / ~150k cities prioritized) is a data-ingestion follow-up with the admin CRUD to manage it; Redis/CDN cache layers and ES nested-mapping pushdown remain the documented production targets (in-memory cache is active on the storefront feed); per-IP rate limits on public location endpoints are documented but not enforced by a limiter (the app-level rate limiter remains optional infra); Geo-IP uses provider headers + default fallback (MaxMind DB adapter is a config-time swap); region pricing applies at display/product resolution (`effectivePrice`) — checkout line pricing integration for region prices is docketed with Step 129 pricing.
 
 **Next Session:** Session 11 — Full Platform Integration (Steps 111–112).
+
+## Session 11 — DEEP AUDIT & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full platform-integration audit per `SESSION_11_AUDIT.md` (CLAUDE §Session 11, Steps 111–112 — the "DO NOT SKIP" session: Mega Prompt consolidation + Ultimate Platform Completion: all modules connected, frontend↔backend verified, cross-module workflows, bug fixing). The tracker's "⬜ Not Started" row was treated as a claim and re-verified: most integration was incrementally delivered across Sessions 1–10 + the deep-audit sessions, but the session's own integration pass surfaced four real gaps, now closed. **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed**).
+
+| Integration surface | Audit result |
+|------|---------|
+| Frontend↔backend contract | 🟢 verified — scripted audit of all 161 frontend API calls against 796 resolved backend route paths (mounts + router paths): **every call resolves** (2 template-literal calls verified manually against `PUT /locations/admin/countries/:iso2/:field` + `/show-love/products/:productId`); no dangling endpoints, no dead pages |
+| Background jobs & schedulers | 🟡→🟢 after Deep Batch 2 — notification/financial-events/subscription/event/escrow-release/fraud-scan workers all started in `startWorkers()`; **cart-recovery (Step 95) + auto-delete (Step 91) sweeps were manual-only admin endpoints** → new `sweeps.job.ts` scheduler (cart 30m, auto-delete 60m, `.unref()`, same pattern as escrow/fraud loops) wired into `startWorkers()` |
+| Role-based dashboard routing | 🟢 verified — ProtectedRoute guards: admin pages ADMIN/SUPER_ADMIN, super-admin SUPER_ADMIN, vendor+legal authenticated (server RBAC enforces) |
+| Payment/escrow/wallet lifecycle | 🟢 verified — `payOrderWithWallet` (guarded debit + escrow hold + ledger), gateway settle (conditional PAID + escrow + kitchen/loyalty/digital hooks), escrow release (guarded → vendor wallet credit + commission settle), refunds (exactly-once, S8) |
+| Checkout workflows | 🟢 verified — server pricing, coupon claims in-tx, flash claims, shipping-zone validation (S10 DB2) + `SHIPPING_ZONE_DENIED` surfaced in the checkout UI, idempotent retries |
+| Multi-homepage + page builder | 🟡→🟢 after Deep Batch 2 — 5 homepage templates + `HomepageManager` verified; **page-builder pages (Step 93) had no public render surface** (GET /pages/:slug served JSON to nobody) → new `/pages/[slug]` public route renders all 8 block types |
+| Location-based pricing display | 🟡→🟢 after Deep Batch 2 — backend `effectivePrice` existed but **no product payload surfaced it** → additive `region_price` field on storefront feed + search results + product detail (server-side, one batched query, mirrors S6 `display_price`); product detail accepts `?countryId/stateId/cityId` from the stored LocationSelector location |
+| Shipping-fee display | 🟡→🟢 after Deep Batch 2 — S10 made `shipping_fee` real but no UI showed it → orders table now renders a Shipping column |
+| Custom domain config | 🟡 documented — CUSTOM_DOMAIN is one of the 12 store-settings categories (JSON `custom_domain` field, editable via the generic category editor); dedicated DNS-verification UI + `vendor_domains` table remain docketed follow-ups (never claimed) |
+| Nigerian services / AI search / creator / location admin | 🟢 verified — all previously-audited surfaces reachable through the mounted router (contract audit + S8/S9/S10 certification) |
+
+**Findings repaired (Session-11-owned):** ① **🟡 sweeps not automated** — abandoned-cart recovery + auto-delete out-of-stock only fired via manual admin endpoints, contradicting Step 95's "1hr/24hr/72hr reminders" and Step 112's "background jobs processing"; ② **🟡 page-builder pages unrenderable** — a page could be built and never seen; ③ **🟡 region pricing invisible** — "location-based pricing display" impossible (no payload carried it); ④ **🟡 shipping fee invisible** — the S10 fee existed but no UI showed it.
+
+**No duplicates created** — the sweep scheduler invokes the SAME `sweepAbandonedCarts`/`sweepOutOfStock` services (S8/S6 engines); `enrichWithRegionPricing` reuses the S10 `resolveRegionPrice` pure engine (one batched query, additive field like S6's `display_price`); the page renderer consumes the existing public `/pages/:slug` API (no new backend surface); the orders table renders the existing `shipping_fee` field.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors · **850/850 tests (72 files, +7)** · backend build ✅ · frontend build ✅ · baseline migration drift-check ✅ (no schema change — 641 tables · 5,334 columns · 325 uniques · 266 FKs unchanged) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** dedicated custom-domain config UI with DNS verification + `vendor_domains` table remain docketed (the `custom_domain` store-settings field is editable today; full domain routing/verification is a production-deployment concern); the page renderer is a minimal block renderer (the Step 142 CMS owns the full Experience Builder); recommendations widgets still don't apply `filterByLocation` (storefront + search do — carried from S10); product-grid page-builder blocks render as a placeholder card (no live product query — Step 142 CMS owns rich blocks); the sweep schedulers run in-process with `setInterval` (a dedicated cron/BullMQ repeatable job is the production-scale target — the S32 financial-event bus owns the durable job pattern); region pricing applies to display payloads — checkout line pricing integration for region prices remains docketed with Step 129 pricing.
+
+**Next Session:** Session 12 — Production Readiness (Step 125 + Final Checklist).

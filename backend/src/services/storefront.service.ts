@@ -148,6 +148,14 @@ export async function getStorefrontFeed(opts: {
   // engine computes). Base `price` is preserved untouched for existing UIs.
   products = await enrichWithFlashSales(products as unknown as Array<Record<string, unknown>>) as unknown as typeof products;
 
+  // Session 11 — region-based pricing display on the feed. Additive
+  // `region_price` field (effective region price at the customer location, or
+  // null when none applies) so storefront cards can show location pricing.
+  if (opts.customerLocation && opts.customerLocation.countryId != null) {
+    const { enrichWithRegionPricing } = await import('./location.service.js');
+    products = await enrichWithRegionPricing(products as unknown as Array<{ id: number; price: unknown }>, opts.customerLocation) as unknown as typeof products;
+  }
+
   const shuffled = weightedShuffle(products as unknown as WeightableProduct[]).slice(0, limit);
   const byId = new Map<number, WeightableProduct & Record<string, unknown>>();
   for (const p of shuffled) byId.set((p as { id: number }).id, p as WeightableProduct & Record<string, unknown>);

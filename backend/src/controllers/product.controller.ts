@@ -62,7 +62,17 @@ export async function deleteProduct(req: Request, res: Response, next: NextFunct
 
 export async function getProduct(req: Request, res: Response, next: NextFunction) {
   try {
-    const product = await productService.getProduct(Number(req.params.id));
+    // Session 11 — location-based pricing display: the client may pass its
+    // stored location (countryId/stateId/cityId, from the LocationSelector)
+    // so the product payload carries the effective region price.
+    const customerLocation = req.query.countryId
+      ? {
+          countryId: Number(req.query.countryId),
+          stateId: req.query.stateId ? Number(req.query.stateId) : null,
+          cityId: req.query.cityId ? Number(req.query.cityId) : null,
+        }
+      : null;
+    const product = await productService.getProduct(Number(req.params.id), false, customerLocation);
     successResponse(res, product);
   } catch (error) {
     next(error);

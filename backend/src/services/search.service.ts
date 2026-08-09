@@ -143,6 +143,13 @@ export async function searchProducts(query: SearchQuery) {
     // Session 6 Deep Batch 2 — flash-price coherence with the product page.
     const { enrichWithFlashSales } = await import('./storefront.service.js');
     const items = await enrichWithFlashSales(pool.slice(skip, skip + limit) as unknown as Record<string, unknown>[]);
+    // Session 11 — region-based pricing display in search results (additive
+    // `region_price` field when the customer location is known).
+    if (customerLocation) {
+      const { enrichWithRegionPricing } = await import('./location.service.js');
+      const enriched = await enrichWithRegionPricing(items as unknown as Array<{ id: number; price: unknown }>, customerLocation);
+      return { items: enriched as never, meta: { ...paginationMeta(page, limit, total), geoFiltered }, query: q ?? '' };
+    }
     return { items, meta: { ...paginationMeta(page, limit, total), geoFiltered }, query: q ?? '' };
   }
 

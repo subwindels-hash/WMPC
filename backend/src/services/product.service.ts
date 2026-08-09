@@ -98,7 +98,7 @@ export async function deleteProduct(productId: number, vendorId: number) {
   return { deleted: true };
 }
 
-export async function getProduct(productId: number, includeInactive = false) {
+export async function getProduct(productId: number, includeInactive = false, customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null) {
   const product = await prisma.product.findFirst({
     where: { id: productId, ...(includeInactive ? {} : { status: 'ACTIVE' }) },
     include: {
@@ -110,7 +110,15 @@ export async function getProduct(productId: number, includeInactive = false) {
   // Session 6 Deep Batch 2 — additive live flash-sale fields (display_price is
   // exactly what checkout charges; base `price` untouched for existing UIs).
   const [enriched] = await enrichWithFlashSales([product as unknown as Record<string, unknown>]);
-  return enriched;
+  // Session 11 — additive region-price field on the product detail (location-
+  // based pricing display). Null when no region price applies / location
+  // unknown; base `price` untouched.
+  if (customerLocation && customerLocation.countryId != null) {
+    const { enrichWithRegionPricing } = await import('./location.service.js');
+    const [regionEnriched] = await enrichWithRegionPricing([enriched as unknown as { id: number; price: unknown }], customerLocation);
+    return regionEnriched;
+  }
+  return { ...(enriched as Record<string, unknown>), region_price: null };
 }
 
 export async function listProducts(query: {

@@ -314,3 +314,14 @@ Count lineage: 828/70 (Session 9) → **843/71** (+15: `session10.test.ts`; `shi
 | Tests | ✅ **843 passing / 71 files** (+15: Session 10 Deep Batch 2 pure helpers — shipping visibility matrix (`isShippingAllowed`: no-config worldwide, include/exclude, worldwide override, unknown-address permissive, product-rules-over-vendor-default, vendor-default fallback), vendor shipping default conversion (`vendorShippingDefaultToRules`), zone-rate fee resolution (`resolveShippingRate`: state+country > country > global specificity, ties by lowest rate, null when none applies); `shippingZone.test.ts` seam tests rewritten to the real contract — unresolvable address → permissive `unknown_location`, no more "Session 10 stub" assertion) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 11 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 843/71 (Session 10) → **850/72** (+7: `session11.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **850 passing / 72 files** (+7: Session 11 integration pure helpers — auto-delete sweep cutoff (`sweepCutoff` now − N days, 0/negative/NaN → disabled, deterministic UTC), cart-recovery reminder decision re-verified under the new 30-minute scheduler (boundary inclusive, slot-claim no-re-fire, 1h→24h→72h escalation), inventory restock gate re-verified as the cancel-path invariant) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

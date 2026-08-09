@@ -126,6 +126,39 @@ export async function effectivePrice(productId: number, customer: CustomerLocati
   return region ?? Number(base.price);
 }
 
+/**
+ * Session 11 — surface region pricing on product payloads ("location-based
+ * pricing display", Mega Prompt). Additive: attaches a `region_price` field
+ * (effective region price at the customer's location, or null when no region
+ * price applies / location unknown) to each product in a batch. The base
+ * `price` is preserved untouched — the same additive pattern as Session 6's
+ * flash `display_price`. One batched query per call.
+ */
+export async function enrichWithRegionPricing<T extends { id: number; price: unknown }>(
+  products: T[],
+  customer: CustomerLocation | null | undefined
+): Promise<Array<T & { region_price: number | null }>> {
+  if (!customer || customer.countryId == null || products.length === 0) {
+    return products.map((p) => ({ ...p, region_price: null }));
+  }
+  const ids = products.map((p) => p.id);
+  const rows = await prisma.productRegionPricing.findMany({
+    where: { product_id: { in: ids }, is_active: true },
+  });
+  const byProduct = new Map<number, RegionPrice[]>();
+  for (const r of rows) {
+    const arr = byProduct.get(r.product_id) ?? [];
+    arr.push({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, price: Number(r.price), isActive: r.is_active, validUntil: r.valid_until, createdAt: r.created_at });
+    byProduct.set(r.product_id, arr);
+  }
+  return products.map((p) => {
+    const pricings = byProduct.get(p.id) ?? [];
+    if (pricings.length === 0) return { ...p, region_price: null };
+    const resolved = resolveRegionPrice(pricings, customer);
+    return { ...p, region_price: resolved };
+  });
+}
+
 // ---- Admin CRUD ----
 
 export async function adminUpsertCountry(input: { iso2: string; iso3: string; name: string; phoneCode?: string; currency?: string; region?: string; enabledForDisplay?: boolean; enabledForShipping?: boolean }) {

@@ -862,3 +862,28 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `locationEngine.ts` (shipping matrix + zone-rate resolution), `shipment.service.ts` (wired seam + fee resolver + address resolution), `order.service.ts` (passes product ids, computes fee); tests `backend/tests/session10.test.ts` (15 pure tests) + `shippingZone.test.ts` rewritten to the real contract; records `SESSION_10_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** spec API extras (bulk apply-locations, admin states/cities CRUD, vendor location-override) docketed as management-convenience follow-ups; recommendations widgets should adopt `filterByLocation` (storefront feed + search already do); full GeoNames import (249 countries / ~4k states / ~150k cities) with the admin CRUD to manage it; Redis/CDN cache layers + ES nested-mapping pushdown remain documented production targets; MaxMind GeoIP2 DB adapter is a config-time swap; region-price integration at checkout line pricing docketed with Step 129 pricing.
+
+## Session 11 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Full Platform Integration (Steps 111–112) — the "DO NOT SKIP" session: connect all modules, verify frontend↔backend, cross-module workflows, bug fixing (Mega Prompt consolidation + Ultimate Platform Completion). The tracker said ⬜ Not Started; a scripted contract audit + cross-module review showed the platform largely integrated incrementally, with four gaps closed by Deep Batch 2.
+
+- **Architectural decisions**
+  1. **Sweeps run on a scheduler, not only on demand.** `sweeps.job.ts` (cart recovery every 30m, auto-delete hourly, `.unref()` loops) invokes the SAME `sweepAbandonedCarts`/`sweepOutOfStock` services the admin endpoints use — no duplicated logic, matching the escrow-release/fraud-scan loop pattern. Wired into `startWorkers()`.
+  2. **Region pricing rides the additive-field pattern.** `enrichWithRegionPricing` (location.service, one batched query over `resolveRegionPrice`) attaches `region_price` to storefront feed + search + product detail when the customer location is known; base `price` untouched — the S6 `display_price` precedent. Product detail accepts `?countryId/stateId/cityId` from the client's stored LocationSelector location.
+  3. **Page-builder output has a public renderer.** `/pages/[slug]` (FE) consumes the existing public `GET /pages/:slug` and renders the 8 block types (HERO/TEXT/CTA/IMAGE/VIDEO/FAQ/TESTIMONIAL/PRODUCT_GRID) — no new backend surface; the Step 142 CMS owns the full Experience Builder later.
+  4. **Fees are displayed as components.** The orders table gained a Shipping column rendering the real `shipping_fee` (S10), so totals are explainable.
+  5. **Contract audits are scripted.** The FE↔BE call diff (161 calls vs 796 resolved route paths, all matched) is reproducible in minutes.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** scheduler-owns-cadence (setInterval loops over existing services); additive response fields for derived pricing; builder→public-renderer pairing; scripted contract verification; extend-don't-duplicate everywhere (same sweep services, same region-price engine, same page API, same order field).
+
+- **Security decisions:** no new surfaces — the page renderer is public-read only (same as the API it consumes); region pricing never trusts client prices (server resolves; client only supplies its stored location IDs); schedulers run the same role-agnostic sweeps the admin endpoints run (no privilege change).
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 641 tables · 65 enums · 5,334 columns · 325 uniques · 628 indexes · 266 FKs.
+
+- **API standards:** additive — `region_price` on product payloads; product detail accepts optional `countryId/stateId/cityId` query params; no route/verb changes. Envelope unchanged.
+
+- **Folder organization:** `jobs/sweeps.job.ts` (new scheduler), `queue.ts` (wire-in), `location.service.ts` (`enrichWithRegionPricing`), `storefront.service.ts`/`search.service.ts`/`product.service.ts`/`product.controller.ts` (region_price), `autoDelete.service.ts` (pure `sweepCutoff`), FE `app/pages/[slug]/page.tsx` (renderer), `components/orders/OrderList.tsx` (shipping column); tests `backend/tests/session11.test.ts` (7 pure tests); records `SESSION_11_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** dedicated custom-domain config UI + DNS verification + `vendor_domains` table remain docketed (the `custom_domain` store-setting is editable today; full domain routing is a production-deployment concern); the page renderer is minimal (Step 142 CMS owns the full Experience Builder + rich product-grid blocks); recommendations widgets still don't apply `filterByLocation` (storefront + search do — S10 carry); in-process `setInterval` schedulers may move to durable cron/BullMQ repeatables at production scale (S32's financial-event bus owns the durable pattern); region-price checkout line integration stays docketed with Step 129 pricing.
