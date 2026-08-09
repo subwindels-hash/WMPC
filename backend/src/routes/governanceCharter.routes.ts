@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/governanceCharter.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/bodies', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createBody);
+router.get('/bodies', c.listBodies);
+router.post('/members', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addMember);
+router.get('/bodies/:bodyId/members', c.listMembers);
+export { router as governanceCharterRoutes };

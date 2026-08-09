@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as c from '../controllers/digitalIdentity.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/credentials', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createCredential);
+router.get('/identities/:identityId/credentials', c.listCredentials);
+router.post('/verifiable-credentials', c.issueVc);
+router.get('/users/:userId/verifiable-credentials', c.listVcs);
+router.post('/verifiable-credentials/:id/revoke', requireRoles('ADMIN', 'SUPER_ADMIN'), c.revokeVc);
+router.post('/wallets', c.upsertWallet);
+router.post('/trust-chains', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addTrustChain);
+export { router as digitalIdentityRoutes };

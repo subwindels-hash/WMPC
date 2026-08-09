@@ -1,0 +1,16 @@
+import { Router } from 'express';
+import * as c from '../controllers/policyManagement.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/versions', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createVersion);
+router.get('/policies/:policyId/versions', c.listVersions);
+router.post('/approvals', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addApproval);
+router.get('/policies/:policyId/approvals', c.listApprovals);
+router.post('/enforcements', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordEnforcement);
+router.get('/enforcements', c.listEnforcements);
+router.post('/compliance-dashboard', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertDashboard);
+router.post('/evidence', requireRoles('ADMIN', 'SUPER_ADMIN'), c.attachEvidence);
+router.get('/policies/:policyId/evidence', c.listEvidence);
+export { router as policyManagementRoutes };

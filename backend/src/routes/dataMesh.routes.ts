@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/dataMesh.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/products', c.createProduct);
+router.get('/products', c.listProducts);
+router.post('/contracts', c.createContract);
+router.get('/contracts', c.listContracts);
+export { router as dataMeshRoutes };

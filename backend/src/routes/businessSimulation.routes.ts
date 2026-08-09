@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/businessSimulation.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/scenarios', c.createScenario);
+router.get('/scenarios', c.listScenarios);
+router.post('/runs', c.runScenario);
+router.get('/scenarios/:scenarioId/runs', c.listRuns);
+export { router as businessSimulationRoutes };

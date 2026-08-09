@@ -1,0 +1,18 @@
+import { Router } from 'express';
+import * as c from '../controllers/aiAgentOs.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/departments', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createDepartment);
+router.get('/departments', c.listDepartments);
+router.post('/memories', c.addMemory);
+router.get('/agents/:agentId/memories', c.listMemories);
+router.post('/tools', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addTool);
+router.post('/sessions', c.openSession);
+router.post('/sessions/:id/handoff', c.handoff);
+router.post('/prompt-versions', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addPromptVersion);
+router.post('/permissions', requireRoles('ADMIN', 'SUPER_ADMIN'), c.grantPermission);
+router.post('/metrics', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordMetric);
+router.post('/customer-care-workforce', requireRoles('ADMIN', 'SUPER_ADMIN'), c.registerWorkforce);
+export { router as aiAgentOsRoutes };

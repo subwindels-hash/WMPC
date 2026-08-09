@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/commandCenter.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/widgets', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addWidget);
+router.get('/dashboards/:dashboardId/widgets', c.listWidgets);
+router.post('/commands', c.executeCommand);
+router.get('/commands', c.listExecutions);
+export { router as commandCenterRoutes };

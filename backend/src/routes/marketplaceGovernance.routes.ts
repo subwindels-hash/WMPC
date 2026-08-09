@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/marketplaceGovernance.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/review-cases', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createReviewCase);
+router.get('/review-cases', c.listReviewCases);
+router.post('/review-cases/:id/resolve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.resolveReviewCase);
+export { router as marketplaceGovernanceRoutes };

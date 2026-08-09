@@ -94,6 +94,58 @@ import { learningPlatformRoutes } from './learningPlatform.routes.js';
 import { communityPlatformRoutes } from './communityPlatform.routes.js';
 import { dataPlatformRoutes } from './dataPlatform.routes.js';
 import { integrationGatewayRoutes } from './integrationGateway.routes.js';
+import { procurementRoutes } from './procurement.routes.js';
+import { searchIntelligenceRoutes } from './searchIntelligence.routes.js';
+import { consentPrivacyRoutes } from './consentPrivacy.routes.js';
+import { schedulingCalendarRoutes } from './schedulingCalendar.routes.js';
+import { formsBuilderRoutes } from './formsBuilder.routes.js';
+import { secretsKeyManagementRoutes } from './secretsKeyManagement.routes.js';
+import { finOpsRoutes } from './finOps.routes.js';
+import { identityVerificationRoutes } from './identityVerification.routes.js';
+import { trustReputationRoutes } from './trustReputation.routes.js';
+import { experimentationRoutes } from './experimentation.routes.js';
+import { governanceRepositoryRoutes } from './governanceRepository.routes.js';
+import { aiAgentOsRoutes } from './aiAgentOs.routes.js';
+import { digitalIdentityRoutes } from './digitalIdentity.routes.js';
+import { enterpriseAssetRoutes } from './enterpriseAsset.routes.js';
+import { contractLifecycleRoutes } from './contractLifecycle.routes.js';
+import { masterDataRoutes } from './masterData.routes.js';
+import { policyManagementRoutes } from './policyManagement.routes.js';
+import { contentIntelligenceRoutes } from './contentIntelligence.routes.js';
+import { collaborationRoutes } from './collaboration.routes.js';
+import { edgeOfflineRoutes } from './edgeOffline.routes.js';
+import { commandCenterRoutes } from './commandCenter.routes.js';
+import { engineeringBlueprintRoutes } from './engineeringBlueprint.routes.js';
+import { lowCodeRoutes } from './lowCode.routes.js';
+import { integrationMarketplaceRoutes } from './integrationMarketplace.routes.js';
+import { digitalTwinPlatformRoutes } from './digitalTwinPlatform.routes.js';
+import { businessSimulationRoutes } from './businessSimulation.routes.js';
+import { innovationLabRoutes } from './innovationLab.routes.js';
+import { partnerEcosystemRoutes } from './partnerEcosystem.routes.js';
+import { aiAgentMarketplaceRoutes } from './aiAgentMarketplace.routes.js';
+import { organizationBuilderRoutes } from './organizationBuilder.routes.js';
+import { knowledgeLearningRoutes } from './knowledgeLearning.routes.js';
+import { marketplaceGovernanceRoutes } from './marketplaceGovernance.routes.js';
+import { dataMeshRoutes } from './dataMesh.routes.js';
+import { reliabilityPlatformRoutes } from './reliabilityPlatform.routes.js';
+import { accessibilityFrameworkRoutes } from './accessibilityFramework.routes.js';
+import { i18nPlatformRoutes } from './i18nPlatform.routes.js';
+import { esgIntelligenceRoutes } from './esgIntelligence.routes.js';
+import { decisionManagementRoutes } from './decisionManagement.routes.js';
+import { documentationArchitectureRoutes } from './documentationArchitecture.routes.js';
+import { certificationFrameworkRoutes } from './certificationFramework.routes.js';
+import { maturityModelRoutes } from './maturityModel.routes.js';
+import { governanceCharterRoutes } from './governanceCharter.routes.js';
+import { giftCardPlatformRoutes } from './giftCardPlatform.routes.js';
+import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
+import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
+import { globalReadinessRoutes } from './globalReadiness.routes.js';
+import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
+import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
+import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
+import { revenueGuardianRoutes } from './revenueGuardian.routes.js';
+import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
+import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
 
 export const router = Router();
 
@@ -209,6 +261,68 @@ router.use('/learning', learningPlatformRoutes);
 router.use('/community-platform', communityPlatformRoutes);
 router.use('/data-platform', dataPlatformRoutes);
 router.use('/integration-gateway', integrationGatewayRoutes);
+router.use('/procurement', procurementRoutes);
+// Session 19 — Platform Intelligence, Governance & Experience (Steps 171–180)
+router.use('/search-intelligence', searchIntelligenceRoutes);
+router.use('/consent-center', consentPrivacyRoutes);
+router.use('/calendar', schedulingCalendarRoutes);
+router.use('/forms-builder', formsBuilderRoutes);
+router.use('/secrets', secretsKeyManagementRoutes);
+router.use('/finops', finOpsRoutes);
+router.use('/identity-verification', identityVerificationRoutes);
+router.use('/trust-reputation', trustReputationRoutes);
+router.use('/experiments', experimentationRoutes);
+router.use('/governance-repository', governanceRepositoryRoutes);
+// Session 20 — Commerce OS & Enterprise Intelligence (Steps 181–190)
+router.use('/ai-agents', aiAgentOsRoutes);
+router.use('/digital-identity', digitalIdentityRoutes);
+router.use('/enterprise-assets', enterpriseAssetRoutes);
+router.use('/contracts-clm', contractLifecycleRoutes);
+router.use('/master-data', masterDataRoutes);
+router.use('/policies', policyManagementRoutes);
+router.use('/content-intelligence', contentIntelligenceRoutes);
+router.use('/collaboration', collaborationRoutes);
+router.use('/edge', edgeOfflineRoutes);
+router.use('/command-center', commandCenterRoutes);
+// Session 21 — Parts XVII–XXII (Steps 201–290 excluding gaps)
+router.use('/engineering-blueprint', engineeringBlueprintRoutes);
+router.use('/low-code', lowCodeRoutes);
+router.use('/integration-marketplace', integrationMarketplaceRoutes);
+router.use('/digital-twin-platform', digitalTwinPlatformRoutes);
+router.use('/simulation', businessSimulationRoutes);
+router.use('/innovation-lab', innovationLabRoutes);
+router.use('/partners', partnerEcosystemRoutes);
+router.use('/agent-marketplace', aiAgentMarketplaceRoutes);
+router.use('/organizations', organizationBuilderRoutes);
+router.use('/learning-kb', knowledgeLearningRoutes);
+router.use('/marketplace-governance', marketplaceGovernanceRoutes);
+router.use('/data-mesh', dataMeshRoutes);
+router.use('/reliability', reliabilityPlatformRoutes);
+router.use('/accessibility', accessibilityFrameworkRoutes);
+router.use('/i18n', i18nPlatformRoutes);
+router.use('/esg', esgIntelligenceRoutes);
+router.use('/decision-management', decisionManagementRoutes);
+router.use('/documentation', documentationArchitectureRoutes);
+router.use('/certifications', certificationFrameworkRoutes);
+router.use('/maturity', maturityModelRoutes);
+router.use('/governance-charter', governanceCharterRoutes);
+router.use('/gift-cards', giftCardPlatformRoutes);
+// Session 22 — Part XVIII: Enterprise Delivery Framework & Reference Implementation (Steps 221–240)
+router.use('/delivery-framework', deliveryFrameworkRoutes);
+router.use('/reserved-standards', futureReadyStandardsRoutes);
+router.use('/global-readiness', globalReadinessRoutes);
+// Session 26 — External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion)
+router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
+// Session 27 — 200 AI Customer Care Agent Workforce & Visual Product Recommendation System (v4.8 Step 181)
+router.use('/customer-care', customerCareWorkforceRoutes);
+// Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
+router.use('/commerce-engine', unifiedCommerceEngineRoutes);
+// Session 29 — AI Revenue Guardian Module
+router.use('/revenue-guardian', revenueGuardianRoutes);
+// Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine
+router.use('/payment-intent-engine', paymentIntentEngineRoutes);
+// Session 31 — Automatic Vendor Settlement & Bank Transfer Engine
+router.use('/vendor-settlements', vendorSettlementRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

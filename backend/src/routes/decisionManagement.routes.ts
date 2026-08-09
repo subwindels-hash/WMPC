@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/decisionManagement.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/tables', c.createTable);
+router.get('/tables', c.listTables);
+router.post('/trees', c.createTree);
+router.get('/trees', c.listTrees);
+export { router as decisionManagementRoutes };

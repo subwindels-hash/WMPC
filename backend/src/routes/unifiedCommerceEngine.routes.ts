@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as c from '../controllers/unifiedCommerceEngine.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/capabilities/seed', requireRoles('ADMIN', 'SUPER_ADMIN'), c.seedCapabilities);
+router.get('/capabilities', c.listCapabilities);
+router.get('/capabilities/:type', c.capabilityForType);
+router.post('/vendor-configs', c.upsertVendorConfig);
+router.get('/vendor-configs', c.listVendorConfigs);
+router.post('/insights', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordInsight);
+router.get('/insights', c.listInsights);
+export { router as unifiedCommerceEngineRoutes };

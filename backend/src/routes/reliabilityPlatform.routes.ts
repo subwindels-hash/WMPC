@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/reliabilityPlatform.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/error-budgets', c.upsertBudget);
+router.get('/error-budgets', c.listBudgets);
+router.post('/rcas', c.createRca);
+router.get('/rcas', c.listRcas);
+export { router as reliabilityPlatformRoutes };

@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as c from '../controllers/collaboration.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/workspaces', c.createWorkspace);
+router.get('/workspaces', c.listWorkspaces);
+router.post('/members', c.addMember);
+router.get('/workspaces/:workspaceId/members', c.listMembers);
+router.post('/sessions', c.openSession);
+router.post('/messages', c.sendMessage);
+router.get('/sessions/:sessionId/messages', c.listMessages);
+router.post('/whiteboards', c.createWhiteboard);
+router.post('/notes', c.addNote);
+export { router as collaborationRoutes };

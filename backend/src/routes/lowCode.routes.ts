@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/lowCode.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/apps', c.createApp);
+router.get('/apps', c.listApps);
+router.post('/objects', c.addObject);
+router.post('/pages', c.addPage);
+router.post('/endpoints', c.addEndpoint);
+export { router as lowCodeRoutes };

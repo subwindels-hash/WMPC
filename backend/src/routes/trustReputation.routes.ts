@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/trustReputation.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/scores', c.upsertScore);
+router.get('/scores', c.listScores);
+router.post('/factors', c.addFactor);
+router.post('/adjustments', c.recordAdjustment);
+router.post('/audit', c.logAudit);
+export { router as trustReputationRoutes };

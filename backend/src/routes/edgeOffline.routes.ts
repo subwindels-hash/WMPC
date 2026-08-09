@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as c from '../controllers/edgeOffline.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/devices', requireRoles('ADMIN', 'SUPER_ADMIN'), c.registerDevice);
+router.get('/devices', c.listDevices);
+router.post('/cache', c.upsertCache);
+router.post('/queue', c.enqueue);
+router.get('/queue', c.listQueue);
+router.post('/queue/:id/synced', c.markSynced);
+router.post('/conflicts', c.openConflict);
+router.post('/conflicts/:id/resolve', c.resolveConflict);
+export { router as edgeOfflineRoutes };

@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as c from '../controllers/contentIntelligence.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/assets', requireRoles('ADMIN', 'SUPER_ADMIN', 'VENDOR'), c.registerAsset);
+router.get('/assets', c.listAssets);
+router.post('/tags', requireRoles('ADMIN', 'SUPER_ADMIN'), c.tagAsset);
+router.get('/assets/:assetId/tags', c.listTags);
+router.post('/classifications', requireRoles('ADMIN', 'SUPER_ADMIN'), c.classifyAsset);
+router.post('/transcode-jobs', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createTranscode);
+router.get('/transcode-jobs', c.listTranscodes);
+export { router as contentIntelligenceRoutes };

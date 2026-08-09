@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import * as c from '../controllers/certificationFramework.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/certifications', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createCertification);
+router.get('/certifications', c.listCertifications);
+router.post('/checklist-items', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addChecklistItem);
+router.post('/certifications/:id/certify', requireRoles('ADMIN', 'SUPER_ADMIN'), c.certify);
+router.get('/certifications/:id/checklist', c.listChecklist);
+export { router as certificationFrameworkRoutes };

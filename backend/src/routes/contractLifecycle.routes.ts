@@ -1,0 +1,16 @@
+import { Router } from 'express';
+import * as c from '../controllers/contractLifecycle.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/clauses', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addClause);
+router.get('/contracts/:contractId/clauses', c.listClauses);
+router.post('/versions', requireRoles('ADMIN', 'SUPER_ADMIN'), c.versionContract);
+router.post('/approvals', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addApproval);
+router.get('/contracts/:contractId/approvals', c.listApprovals);
+router.post('/obligations', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addObligation);
+router.get('/contracts/:contractId/obligations', c.listObligations);
+router.post('/renewals', requireRoles('ADMIN', 'SUPER_ADMIN'), c.scheduleRenewal);
+router.get('/renewals', c.listRenewals);
+export { router as contractLifecycleRoutes };

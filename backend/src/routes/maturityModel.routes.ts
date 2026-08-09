@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/maturityModel.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/dimensions', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertDimension);
+router.get('/dimensions', c.listDimensions);
+router.post('/assessments', requireRoles('ADMIN', 'SUPER_ADMIN'), c.createAssessment);
+router.get('/assessments', c.listAssessments);
+export { router as maturityModelRoutes };

@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/finOps.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/costs', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordCost);
+router.get('/costs', c.listCosts);
+router.post('/forecasts', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertForecast);
+router.post('/budget-alerts', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertAlert);
+export { router as finOpsRoutes };

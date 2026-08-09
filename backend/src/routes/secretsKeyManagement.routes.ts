@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as c from '../controllers/secretsKeyManagement.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/secrets', requireRoles('SUPER_ADMIN', 'ADMIN'), c.storeSecret);
+router.get('/secrets', requireRoles('SUPER_ADMIN', 'ADMIN'), c.listSecrets);
+router.post('/keys', requireRoles('SUPER_ADMIN', 'ADMIN'), c.createKey);
+router.get('/keys', requireRoles('SUPER_ADMIN', 'ADMIN'), c.listKeys);
+router.post('/certificates', requireRoles('SUPER_ADMIN', 'ADMIN'), c.createCertificate);
+router.get('/certificates', requireRoles('SUPER_ADMIN', 'ADMIN'), c.listCertificates);
+router.post('/rotation-policies', requireRoles('SUPER_ADMIN', 'ADMIN'), c.createRotationPolicy);
+router.get('/rotation-policies', requireRoles('SUPER_ADMIN', 'ADMIN'), c.listRotationPolicies);
+export { router as secretsKeyManagementRoutes };
