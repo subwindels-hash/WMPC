@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/organizationBuilder.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/organizations', c.createOrg);
+router.get('/organizations', c.listOrgs);
+router.post('/units', c.addUnit);
+router.post('/members', c.addMember);
+router.get('/organizations/:orgId/members', c.listMembers);
+export { router as organizationBuilderRoutes };

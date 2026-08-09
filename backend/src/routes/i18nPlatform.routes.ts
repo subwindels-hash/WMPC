@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/i18nPlatform.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/translation-memories', c.storeMemory);
+router.get('/translation-memories', c.listMemories);
+router.post('/translation-jobs', c.createJob);
+router.get('/translation-jobs', c.listJobs);
+export { router as i18nPlatformRoutes };

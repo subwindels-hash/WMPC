@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import * as c from '../controllers/esgIntelligence.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/metrics', c.recordMetric);
+router.post('/carbon', c.recordCarbon);
+router.get('/carbon', c.listCarbon);
+router.post('/carbon-goals', c.createGoal);
+router.post('/reports', c.upsertReport);
+router.get('/reports', c.listReports);
+export { router as esgIntelligenceRoutes };

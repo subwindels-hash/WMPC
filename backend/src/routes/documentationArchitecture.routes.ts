@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/documentationArchitecture.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/volumes', c.createVolume);
+router.get('/volumes', c.listVolumes);
+router.post('/pages', c.addPage);
+router.get('/volumes/:volumeId/pages', c.listPages);
+export { router as documentationArchitectureRoutes };

@@ -1,0 +1,113 @@
+import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import * as svc from '../services/giftCardPlatform.service.js';
+import { successResponse } from '../utils/response.js';
+
+export async function createTemplate(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ name: z.string(), slug: z.string(), design: z.record(z.unknown()).optional(), denominations: z.array(z.number()).optional(), currency: z.string().optional() }).parse(req.body);
+    successResponse(res, await svc.createTemplate(d.name, d.slug, d.design, d.denominations, d.currency), 201);
+  } catch (e) { next(e); }
+}
+export async function listTemplates(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listTemplates()); } catch (e) { next(e); }
+}
+export async function createBatch(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ templateId: z.number().optional(), quantity: z.number(), denominations: z.array(z.number()).optional() }).parse(req.body);
+    successResponse(res, await svc.createBatch(d.templateId, d.quantity, d.denominations, (req as any).user?.userId), 201);
+  } catch (e) { next(e); }
+}
+export async function listBatches(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listBatches(typeof req.query.status === 'string' ? req.query.status : undefined)); } catch (e) { next(e); }
+}
+export async function listCards(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listCards(typeof req.query.status === 'string' ? req.query.status : undefined, req.query.batchId ? Number(req.query.batchId) : undefined)); } catch (e) { next(e); }
+}
+export async function activateCard(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ recipientEmail: z.string().optional(), expiresAt: z.string().optional() }).parse(req.body);
+    successResponse(res, await svc.activateCard(Number(req.params.id), d.recipientEmail, d.expiresAt ? new Date(d.expiresAt) : undefined));
+  } catch (e) { next(e); }
+}
+export async function addLifecycleEvent(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ event: z.string(), actor: z.string().optional(), metadata: z.record(z.unknown()).optional() }).parse(req.body);
+    successResponse(res, await svc.addLifecycleEvent(Number(req.params.id), d.event, d.actor, d.metadata), 201);
+  } catch (e) { next(e); }
+}
+export async function createListing(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ templateId: z.number(), title: z.string(), price: z.number(), stock: z.number().optional(), sellerId: z.number().optional() }).parse(req.body);
+    successResponse(res, await svc.createListing(d.templateId, d.title, d.price, d.stock, d.sellerId), 201);
+  } catch (e) { next(e); }
+}
+export async function listListings(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listListings()); } catch (e) { next(e); }
+}
+export async function createDistribution(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ cardId: z.number(), channel: z.string(), recipient: z.string().optional() }).parse(req.body);
+    successResponse(res, await svc.createDistribution(d.cardId, d.channel, d.recipient), 201);
+  } catch (e) { next(e); }
+}
+export async function redeem(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ cardId: z.number(), orderId: z.number().optional(), amount: z.number() }).parse(req.body);
+    successResponse(res, await svc.redeemCard(d.cardId, d.orderId, (req as any).user?.userId, d.amount), 201);
+  } catch (e) { next(e); }
+}
+export async function createCorporateProgram(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ name: z.string(), budget: z.number(), purpose: z.string().optional(), orgId: z.number().optional() }).parse(req.body);
+    successResponse(res, await svc.createCorporateProgram(d.name, d.budget, d.purpose, d.orgId), 201);
+  } catch (e) { next(e); }
+}
+export async function listCorporatePrograms(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listCorporatePrograms()); } catch (e) { next(e); }
+}
+export async function runSecurityCheck(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ cardId: z.number(), checkType: z.string(), riskScore: z.number().optional(), action: z.string().optional(), result: z.record(z.unknown()).optional() }).parse(req.body);
+    successResponse(res, await svc.runSecurityCheck(d.cardId, d.checkType, d.riskScore, d.action, d.result), 201);
+  } catch (e) { next(e); }
+}
+export async function createAiRecommendation(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ occasion: z.string().optional(), budget: z.number(), pastGifts: z.array(z.number()).optional() }).parse(req.body);
+    successResponse(res, await svc.createAiRecommendation((req as any).user?.userId ?? 0, d.occasion, d.budget, d.pastGifts), 201);
+  } catch (e) { next(e); }
+}
+export async function upsertAnalytics(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ period: z.string(), issued: z.number(), redeemed: z.number(), revenue: z.number() }).parse(req.body);
+    successResponse(res, await svc.upsertAnalytics(d.period, d.issued, d.redeemed, d.revenue), 201);
+  } catch (e) { next(e); }
+}
+export async function listAnalytics(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listAnalytics()); } catch (e) { next(e); }
+}
+export async function registerProvider(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ name: z.string(), providerType: z.string(), config: z.record(z.unknown()).optional(), isSandbox: z.boolean().optional() }).parse(req.body);
+    successResponse(res, await svc.registerProvider(d.name, d.providerType, d.config, d.isSandbox), 201);
+  } catch (e) { next(e); }
+}
+export async function listProviders(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listProviders(typeof req.query.providerType === 'string' ? req.query.providerType : undefined)); } catch (e) { next(e); }
+}
+export async function createExternalOrder(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ providerId: z.number(), amount: z.number(), currency: z.string().optional(), webhookToken: z.string().optional() }).parse(req.body);
+    successResponse(res, await svc.createExternalOrder(d.providerId, d.amount, d.currency, d.webhookToken), 201);
+  } catch (e) { next(e); }
+}
+export async function listExternalOrders(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await svc.listExternalOrders(typeof req.query.status === 'string' ? req.query.status : undefined)); } catch (e) { next(e); }
+}
+export async function settleExternalOrder(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ platformFeePct: z.number().optional() }).parse(req.body);
+    successResponse(res, await svc.settleExternalOrder(Number(req.params.id), d.platformFeePct ?? 2));
+  } catch (e) { next(e); }
+}

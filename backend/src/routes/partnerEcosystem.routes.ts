@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/partnerEcosystem.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/partners', c.createPartner);
+router.get('/partners', c.listPartners);
+router.post('/certifications', c.certifyPartner);
+router.get('/certifications', c.listCertifications);
+export { router as partnerEcosystemRoutes };

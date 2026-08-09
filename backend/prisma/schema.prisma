@@ -9417,3 +9417,799 @@ model CommandExecution {
   @@index([user_id, status])
   @@map("command_executions")
 }
+
+// ============================================================
+// Session 21 — Parts XVII–XXII (Steps 201–290 excluding gaps)
+// Engineering Blueprint (201–240), Platform Innovation & Digital
+// Ecosystem (241–250), Platform Governance & Global Readiness
+// (261–270), Gift Card Platform (281–290) + v4.8 Step 290 external
+// gift card payment integration. All additive; existing modules
+// (digitalTwin/appStore/businessRule/localization/learning/
+// observability/featureManagement/dataPlatform) extended not replaced.
+// Gaps: Part XVI (191–200) + Part XXI (271–280) — NOT built, flagged.
+// ============================================================
+
+// ---- Steps 201–240: Engineering Blueprint & Delivery Standards ----
+
+model EngineeringStandard {
+  id          Int      @id @default(autoincrement())
+  step        Int
+  category    String   // api_spec|event_catalog|db_architecture|microservice|reference_arch|iac|cicd|testing|security|ai_engineering|design_system|docs_portal|runbooks|compliance_mapping|performance|release_governance|dx|quality_gates|support_ops|continuous_improvement
+  title       String
+  description String?  @db.Text
+  doc_url     String?
+  status      String   @default("ACTIVE") // ACTIVE|DRAFT|DEPRECATED
+  version     Int      @default(1)
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([category, status])
+  @@map("engineering_standards")
+}
+
+// ---- Step 241: Low-Code / No-Code Development Platform ----
+
+model LowCodeApp {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  description String?
+  app_type    String   @default("WEB") // WEB|MOBILE|DASHBOARD|PORTAL
+  objects     Json     @default("[]") // [{ name, fields }]
+  pages       Json     @default("[]") // [{ route, blocks }]
+  endpoints   Json     @default("[]") // [{ method, path, logic }]
+  theme       Json     @default("{}")
+  owner_id    Int?
+  status      String   @default("DRAFT") // DRAFT|DEPLOYED|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([owner_id, status])
+  @@map("low_code_apps")
+}
+
+model LowCodeObject {
+  id          Int      @id @default(autoincrement())
+  app_id      Int      @map("app_id")
+  name        String
+  fields      Json     @default("[]") // [{ name, type, required }]
+  is_custom   Boolean  @default(true) @map("is_custom")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([app_id])
+  @@map("low_code_objects")
+}
+
+model LowCodePage {
+  id          Int      @id @default(autoincrement())
+  app_id      Int      @map("app_id")
+  route       String
+  blocks      Json     @default("[]") // [{ type, config }]
+  is_home     Boolean  @default(false) @map("is_home")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([app_id])
+  @@map("low_code_pages")
+}
+
+model LowCodeEndpoint {
+  id          Int      @id @default(autoincrement())
+  app_id      Int      @map("app_id")
+  method      String   // GET|POST|PUT|PATCH|DELETE
+  path        String
+  logic       Json     @default("{}") // { query, transform, response }
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([app_id])
+  @@map("low_code_endpoints")
+}
+
+// ---- Step 242: Enterprise Integration Marketplace ----
+
+model IntegrationConnector {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  provider       String   // erp|crm|accounting|payment|banking|logistics|shipping|marketing|email|sms|ai|identity|cloud_storage|analytics|government
+  version        String   @default("1.0.0")
+  config_schema  Json     @default("{}") @map("config_schema")
+  is_certified   Boolean  @default(false) @map("is_certified")
+  rating         Decimal  @db.Decimal(3,2) @default(0)
+  installs       Int      @default(0)
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([provider, is_active])
+  @@map("integration_connectors")
+}
+
+model ConnectorInstallation {
+  id            Int      @id @default(autoincrement())
+  connector_id  Int      @map("connector_id")
+  tenant_id     Int?
+  config        Json     @default("{}") // OAuth tokens, endpoints
+  status        String   @default("INSTALLING") // INSTALLING|CONNECTED|ERROR|DISCONNECTED
+  last_checked_at DateTime? @map("last_checked_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([connector_id, status])
+  @@map("connector_installations")
+}
+
+// ---- Step 243: Digital Twin Platform (extends Step 160 DigitalTwin*) ----
+
+model DigitalTwinNetwork {
+  id            Int      @id @default(autoincrement())
+  name          String
+  network_type  String   // marketplace|warehouse|logistics|infrastructure|financial|customer_journey|vendor_ops|security_ops|ai_ops|network
+  nodes         Json     @default("[]") // [{ twinId, type, status }]
+  edges         Json     @default("[]") // [{ from, to, weight }]
+  health_score  Int      @default(90)
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([network_type, is_active])
+  @@map("digital_twin_networks")
+}
+
+model TwinReplay {
+  id          Int      @id @default(autoincrement())
+  network_id  Int?     @map("network_id")
+  replay_type String   // HISTORICAL|SCENARIO|INCIDENT
+  from_time   DateTime @map("from_time")
+  to_time     DateTime @map("to_time")
+  events      Json     @default("[]")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([network_id, replay_type])
+  @@map("twin_replays")
+}
+
+// ---- Step 244: Business Simulation Platform ----
+
+model SimulationScenario {
+  id          Int      @id @default(autoincrement())
+  name        String
+  domain      String   // pricing|promotions|tax|inventory|supply_chain|logistics|fraud_rules|security_policy|ai_decisions|marketplace_rules|financial_forecast
+  parameters  Json     @default("{}")
+  status      String   @default("DRAFT") // DRAFT|RUNNING|COMPLETED|ROLLED_BACK
+  created_by  Int?
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([domain, status])
+  @@map("simulation_scenarios")
+}
+
+model SimulationRun {
+  id          Int      @id @default(autoincrement())
+  scenario_id Int      @map("scenario_id")
+  run_number  Int
+  outcome     Json     @default("{}")
+  status      String   @default("PENDING") // PENDING|RUNNING|DONE|FAILED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([scenario_id, status])
+  @@map("simulation_runs")
+}
+
+// ---- Step 245: Innovation Laboratory ----
+
+model InnovationProject {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  stage       String   @default("IDEA") // IDEA|PROTOTYPE|BETA|GA|SHELVED
+  ai_models   Json     @default("[]")
+  feature_flags Json   @default("[]") @map("feature_flags")
+  owner_id    Int?
+  status      String   @default("ACTIVE") // ACTIVE|PAUSED|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([stage, status])
+  @@map("innovation_projects")
+}
+
+model BetaProgram {
+  id           Int      @id @default(autoincrement())
+  project_id   Int      @map("project_id")
+  name         String
+  max_participants Int  @default(100) @map("max_participants")
+  participants Int      @default(0)
+  feedback     Json     @default("[]")
+  status       String   @default("OPEN") // OPEN|CLOSED|COMPLETED
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([project_id, status])
+  @@map("beta_programs")
+}
+
+// ---- Step 246: Ecosystem & Partner Platform ----
+
+model PartnerAccount {
+  id            Int      @id @default(autoincrement())
+  name          String
+  partner_type  String   // technology|payment|logistics|government|financial_institution|ai_provider|marketplace_seller|enterprise_customer|developer|system_integrator
+  contact_email String?
+  status        String   @default("PENDING") // PENDING|CERTIFIED|ACTIVE|SUSPENDED
+  revenue_share Decimal  @db.Decimal(5,2) @default(0)
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([partner_type, status])
+  @@map("partner_accounts")
+}
+
+model PartnerCertification {
+  id            Int      @id @default(autoincrement())
+  partner_id    Int      @map("partner_id")
+  certification String   // TECHNOLOGY|PAYMENT|SECURITY|DATA_PRIVACY|AI_GOVERNANCE
+  level         String   @default("BRONZE") // BRONZE|SILVER|GOLD|PLATINUM
+  status        String   @default("PENDING") // PENDING|APPROVED|EXPIRED|REVOKED
+  issued_at     DateTime @default(now()) @map("issued_at")
+  expires_at    DateTime? @map("expires_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([partner_id, status])
+  @@map("partner_certifications")
+}
+
+// ---- Step 247: Marketplace for Apps, Extensions & AI Agents (v4.7) ----
+
+model AgentListing {
+  id            Int      @id @default(autoincrement())
+  agent_id      Int?     @map("agent_id") // feeds from Step 181 AiAgent registry
+  name          String
+  slug          String   @unique
+  listing_type  String   // extension|plugin|theme|workflow|dashboard|report|ai_agent|prompt|automation|connector
+  description   String?
+  price         Decimal  @db.Decimal(12,2) @default(0)
+  license       String   @default("proprietary")
+  permissions   Json     @default("[]") // per-agent permissions at install
+  rating        Decimal  @db.Decimal(3,2) @default(0)
+  installs      Int      @default(0)
+  status        String   @default("PENDING_REVIEW") // PENDING_REVIEW|APPROVED|REJECTED|DEPRECATED
+  publisher_id  Int?
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([listing_type, status])
+  @@map("agent_listings")
+}
+
+model AgentInstallation {
+  id             Int      @id @default(autoincrement())
+  listing_id     Int      @map("listing_id")
+  tenant_id      Int?
+  user_id        Int?
+  granted_permissions Json @default("[]") @map("granted_permissions")
+  status         String   @default("INSTALLED") // INSTALLED|ACTIVE|SUSPENDED|UNINSTALLED
+  installed_at   DateTime @default(now()) @map("installed_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([listing_id, status])
+  @@map("agent_installations")
+}
+
+// ---- Step 248: Organization Builder ----
+
+model Organization {
+  id            Int      @id @default(autoincrement())
+  name          String
+  org_type      String   @default("COMPANY") // COMPANY|GROUP|GOVERNMENT|NONPROFIT|FRANCHISE
+  parent_id     Int?     @map("parent_id")
+  country       String?
+  is_multi_brand Boolean @default(false) @map("is_multi_brand")
+  status        String   @default("ACTIVE") // ACTIVE|SUSPENDED|ARCHIVED
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([org_type, status])
+  @@map("organizations")
+}
+
+model OrganizationUnit {
+  id            Int      @id @default(autoincrement())
+  org_id        Int      @map("org_id")
+  name          String
+  unit_type     String   // department|division|cost_center|business_unit|subsidiary|region|branch
+  parent_id     Int?     @map("parent_id")
+  manager_id    Int?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([org_id, unit_type])
+  @@map("organization_units")
+}
+
+model OrganizationMember {
+  id          Int      @id @default(autoincrement())
+  org_id      Int      @map("org_id")
+  unit_id     Int?     @map("unit_id")
+  user_id     Int      @map("user_id")
+  role        String   @default("MEMBER") // OWNER|ADMIN|MANAGER|MEMBER|DELEGATED_ADMIN
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([org_id, user_id])
+  @@map("organization_members")
+}
+
+// ---- Step 249: Knowledge & Learning Platform (extends Step 167) ----
+
+model Tutorial {
+  id          Int      @id @default(autoincrement())
+  title       String
+  audience    String   // developer|vendor|admin|customer
+  category    String   // onboarding|api|commerce|payments|ai|security|analytics
+  content_url String?
+  duration_min Int?    @map("duration_min")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([audience, is_active])
+  @@map("tutorials")
+}
+
+model SkillAssessment {
+  id          Int      @id @default(autoincrement())
+  title       String
+  skill       String
+  questions   Json     @default("[]")
+  passing_score Int    @default(70) @map("passing_score")
+  attempts    Int      @default(0)
+  pass_count  Int      @default(0) @map("pass_count")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([skill, is_active])
+  @@map("skill_assessments")
+}
+
+// ---- Step 250: Platform Marketplace Governance ----
+
+model MarketplaceReviewCase {
+  id            Int      @id @default(autoincrement())
+  listing_type  String   // extension|plugin|theme|agent|connector
+  listing_id    Int      @map("listing_id")
+  review_type   String   // security|code_signing|malware|license|moderation|policy
+  findings      Json     @default("[]")
+  status        String   @default("OPEN") // OPEN|IN_REVIEW|PASSED|FAILED|ESCALATED
+  reviewed_by   Int?
+  created_at    DateTime @default(now()) @map("created_at")
+  resolved_at   DateTime? @map("resolved_at")
+
+  @@index([listing_type, status])
+  @@map("marketplace_review_cases")
+}
+
+// ---- Step 261: Data Governance & Data Mesh Platform (extends Step 169) ----
+
+model DataProduct {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  domain      String
+  owner_id    Int?
+  schema      Json     @default("{}")
+  quality     Decimal  @db.Decimal(5,2) @default(80)
+  status      String   @default("PUBLISHED") // DRAFT|PUBLISHED|DEPRECATED|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([domain, status])
+  @@map("data_products")
+}
+
+model DataContract {
+  id            Int      @id @default(autoincrement())
+  product_id    Int      @map("product_id")
+  consumer      String
+  schema_version String  @map("schema_version")
+  guarantees    Json     @default("{}") // { availability, freshness, sla }
+  status        String   @default("ACTIVE") // ACTIVE|VIOLATED|DEPRECATED
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([product_id, status])
+  @@map("data_contracts")
+}
+
+// ---- Step 262: Observability & Reliability Platform (extends Step 148) ----
+
+model ErrorBudget {
+  id          Int      @id @default(autoincrement())
+  service     String
+  slo_target  Decimal  @db.Decimal(5,2) @map("slo_target")
+  error_budget_pct Decimal @db.Decimal(5,2) @default(100) @map("error_budget_pct")
+  period      String
+  status      String   @default("HEALTHY") // HEALTHY|DEPLETING|EXHAUSTED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([service, period])
+  @@map("error_budgets")
+}
+
+model RootCauseAnalysis {
+  id          Int      @id @default(autoincrement())
+  incident_id String
+  service     String
+  symptoms    Json     @default("[]")
+  root_cause  String?
+  fix         String?
+  status      String   @default("OPEN") // OPEN|IDENTIFIED|FIXED|VERIFIED
+  created_at  DateTime @default(now()) @map("created_at")
+  resolved_at DateTime? @map("resolved_at")
+
+  @@index([service, status])
+  @@map("root_cause_analyses")
+}
+
+// ---- Step 263: Accessibility & Inclusive Design Framework (extends AccessibilityAudit from Session 16 Feature Management) ----
+
+// ---- Step 264: i18n & l10n (extends Step 153 localization) ----
+
+model TranslationMemory {
+  id          Int      @id @default(autoincrement())
+  source_locale String  @map("source_locale")
+  target_locale String  @map("target_locale")
+  source_text String   @db.Text @map("source_text")
+  translated_text String @db.Text @map("translated_text")
+  hits        Int      @default(0)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([source_locale, target_locale])
+  @@map("translation_memories")
+}
+
+model TranslationJob {
+  id          Int      @id @default(autoincrement())
+  entity_type String   // cms|product|email|doc|ui
+  entity_ids  Int[]    @map("entity_ids")
+  source_locale String  @map("source_locale")
+  target_locales String[] @map("target_locales")
+  method      String   @default("AI") // AI|HUMAN|MT|REVIEW
+  status      String   @default("QUEUED") // QUEUED|IN_PROGRESS|REVIEW|DONE|FAILED
+  created_by  Int?
+  created_at  DateTime @default(now()) @map("created_at")
+  completed_at DateTime? @map("completed_at")
+
+  @@index([status])
+  @@map("translation_jobs")
+}
+
+// ---- Step 265: Sustainability & ESG Intelligence (extends EsgReport/SustainabilityMetric/CarbonFootprint from Session 16 Feature Management) ----
+
+model CarbonGoal {
+  id          Int      @id @default(autoincrement())
+  year        Int
+  target_tons Decimal  @db.Decimal(12,2) @map("target_tons")
+  baseline_tons Decimal @db.Decimal(12,2) @map("baseline_tons")
+  current_tons Decimal  @db.Decimal(12,2) @default(0) @map("current_tons")
+  status      String   @default("ON_TRACK") // ON_TRACK|BEHIND|ACHIEVED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([year])
+  @@map("carbon_goals")
+}
+
+// ---- Step 266: Business Rules & Decision Management (extends Step 159) ----
+
+model DecisionTable {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  domain      String   // pricing|promotions|marketplace_policy|tax|commission|shipping|fraud|escrow|payment_routing|wallet_limits|kyc|ai_governance
+  columns     Json     @default("[]") // [{ name, type }]
+  rows        Json     @default("[]") // [{ conditions, action }]
+  version     Int      @default(1)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([domain, is_active])
+  @@map("decision_tables")
+}
+
+model DecisionTree {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  domain      String
+  nodes       Json     @default("[]") // [{ id, condition, yes, no }]
+  version     Int      @default(1)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([domain, is_active])
+  @@map("decision_trees")
+}
+
+// ---- Step 267: Documentation Architecture (16-volume library) ----
+
+model DocumentationVolume {
+  id          Int      @id @default(autoincrement())
+  volume      Int
+  title       String
+  description String?
+  pages       Json     @default("[]")
+  status      String   @default("ACTIVE") // ACTIVE|DRAFT|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([volume])
+  @@map("documentation_volumes")
+}
+
+model DocumentationPage {
+  id          Int      @id @default(autoincrement())
+  volume_id   Int      @map("volume_id")
+  title       String
+  slug        String   @unique
+  content     String   @db.Text
+  updated_at  DateTime @updatedAt @map("updated_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([volume_id])
+  @@map("documentation_pages")
+}
+
+// ---- Step 268: Platform Certification Framework ----
+
+model PlatformCertification {
+  id            Int      @id @default(autoincrement())
+  name          String   // architecture|security|performance|accessibility|ai_governance|compliance|dr|scalability|marketplace|payment|mobile
+  release_version String  @map("release_version")
+  status        String   @default("PENDING") // PENDING|IN_PROGRESS|CERTIFIED|FAILED
+  score         Int?
+  certified_at  DateTime? @map("certified_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([name, status])
+  @@map("platform_certifications")
+}
+
+model CertificationChecklist {
+  id            Int      @id @default(autoincrement())
+  certification_id Int   @map("certification_id")
+  item          String
+  passed        Boolean  @default(false)
+  evidence_url  String?  @map("evidence_url")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([certification_id])
+  @@map("certification_checklists")
+}
+
+// ---- Step 269: Platform Maturity Model ----
+
+model MaturityDimension {
+  id          Int      @id @default(autoincrement())
+  dimension   String   // architecture|security|ai|data_governance|observability|operations|dx|marketplace_ops|customer_experience|vendor_success|compliance|platform_reliability
+  level       Int      @default(1) // 1-5
+  criteria    Json     @default("[]")
+  updated_at  DateTime @updatedAt @map("updated_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([dimension])
+  @@map("maturity_dimensions")
+}
+
+model MaturityAssessment {
+  id          Int      @id @default(autoincrement())
+  period      String
+  dimensions  Json     @default("{}") // { dimension: level }
+  overall     Decimal  @db.Decimal(3,1)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([period])
+  @@map("maturity_assessments")
+}
+
+// ---- Step 270: Platform Governance Charter ----
+
+model GovernanceBody {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  body_type   String   // architecture_board|ai_governance_council|security_review_board|data_governance_council|compliance_committee|platform_engineering_council|product_steering|cab
+  mandate     String?  @db.Text
+  members     Json     @default("[]")
+  status      String   @default("ACTIVE") // ACTIVE|INACTIVE
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([body_type, status])
+  @@map("governance_bodies")
+}
+
+model CharterMember {
+  id          Int      @id @default(autoincrement())
+  body_id     Int      @map("body_id")
+  user_id     Int      @map("user_id")
+  role        String   @default("MEMBER") // CHAIR|VICE_CHAIR|MEMBER|OBSERVER
+  since       DateTime @default(now())
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([body_id, user_id])
+  @@map("charter_members")
+}
+
+// ---- Steps 281–290: Gift Card Platform (v4.6 + v4.8 Step 290 expansion) ----
+
+model GiftCardTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  design      Json     @default("{}") // { bgColor, imageUrl, message }
+  denominations Json   @default("[]") // [1000, 5000, 10000]
+  currency    String   @default("NGN")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([is_active])
+  @@map("gift_card_templates")
+}
+
+model GiftCardBatch {
+  id           Int      @id @default(autoincrement())
+  batch_number String   @unique @map("batch_number")
+  template_id  Int?     @map("template_id")
+  quantity     Int
+  denominations Json    @default("[]")
+  status       String   @default("GENERATING") // GENERATING|READY|DISTRIBUTED|RETIRED
+  created_by   Int?
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("gift_card_batches")
+}
+
+model GiftCard {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique
+  batch_id     Int?     @map("batch_id")
+  template_id  Int?     @map("template_id")
+  amount       Decimal  @db.Decimal(12,2) @map("amount")
+  currency     String   @default("NGN")
+  status       String   @default("UNACTIVATED") // UNACTIVATED|ACTIVE|REDEEMED|EXPIRED|REVOKED|SUSPENDED
+  expires_at   DateTime? @map("expires_at")
+  recipient_email String? @map("recipient_email")
+  created_at   DateTime @default(now()) @map("created_at")
+  activated_at DateTime? @map("activated_at")
+  redeemed_at  DateTime? @map("redeemed_at")
+
+  @@index([status])
+  @@index([batch_id])
+  @@map("gift_cards")
+}
+
+model GiftCardLifecycleEvent {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  event       String   // GENERATED|ACTIVATED|SHIPPED|DELIVERED|REDEEMED|EXPIRED|REVOKED|SUSPENDED
+  actor       String?
+  metadata    Json     @default("{}")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([card_id, created_at])
+  @@map("gift_card_lifecycle_events")
+}
+
+model GiftCardListing {
+  id          Int      @id @default(autoincrement())
+  template_id Int      @map("template_id")
+  seller_id   Int?
+  title       String
+  price       Decimal  @db.Decimal(12,2) @map("price")
+  stock       Int      @default(0)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([template_id, is_active])
+  @@map("gift_card_listings")
+}
+
+model GiftCardDistribution {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  channel     String   // email|sms|print|link|pos
+  recipient   String?
+  status      String   @default("QUEUED") // QUEUED|SENT|DELIVERED|FAILED
+  sent_at     DateTime? @map("sent_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([card_id, status])
+  @@map("gift_card_distributions")
+}
+
+model GiftCardRedemption {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  order_id    Int?     @map("order_id")
+  user_id     Int?     @map("user_id")
+  amount      Decimal  @db.Decimal(12,2) @map("amount")
+  balance_after Decimal @db.Decimal(12,2) @map("balance_after")
+  status      String   @default("PENDING") // PENDING|COMPLETED|FAILED|PARTIAL
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([card_id, status])
+  @@map("gift_card_redemptions")
+}
+
+model CorporateGiftCardProgram {
+  id          Int      @id @default(autoincrement())
+  name        String
+  org_id      Int?     @map("org_id")
+  budget      Decimal  @db.Decimal(12,2) @map("budget")
+  spent       Decimal  @db.Decimal(12,2) @default(0) @map("spent")
+  purpose     String?  // rewards|incentives|client_gifts|employee_perks
+  status      String   @default("ACTIVE") // ACTIVE|PAUSED|CLOSED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([org_id, status])
+  @@map("corporate_gift_card_programs")
+}
+
+model GiftCardSecurityCheck {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  check_type  String   // fraud_scan|velocity|geofence|device_binding|activation_limit
+  result      Json     @default("{}")
+  risk_score  Int      @default(0)
+  action      String   @default("ALLOW") // ALLOW|FLAG|BLOCK
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([card_id, check_type])
+  @@map("gift_card_security_checks")
+}
+
+model AiGiftCardRecommendation {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  occasion    String?  // birthday|wedding|holiday|thanks|corporate
+  recommended_amount Decimal @db.Decimal(12,2) @map("recommended_amount")
+  reason      String?
+  confidence  Decimal  @db.Decimal(5,2) @default(70) @map("confidence")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@map("ai_gift_card_recommendations")
+}
+
+model GiftCardAnalytics {
+  id          Int      @id @default(autoincrement())
+  period      String
+  issued      Int      @default(0)
+  redeemed    Int      @default(0)
+  revenue     Decimal  @db.Decimal(12,2) @default(0) @map("revenue")
+  redemption_rate Decimal @db.Decimal(5,2) @default(0) @map("redemption_rate")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([period])
+  @@map("gift_card_analytics")
+}
+
+model GiftCardProvider {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  provider_type String   // issuance|fulfillment|payment|wallet|distribution
+  config        Json     @default("{}") // sandbox keys, endpoints
+  is_sandbox    Boolean  @default(true) @map("is_sandbox")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([provider_type, is_active])
+  @@map("gift_card_providers")
+}
+
+model ExternalGiftCardOrder {
+  id            Int      @id @default(autoincrement())
+  provider_id   Int      @map("provider_id")
+  merchant_order_id String? @map("merchant_order_id")
+  amount        Decimal  @db.Decimal(12,2) @map("amount")
+  currency      String   @default("NGN")
+  status        String   @default("AUTHORIZED") // AUTHORIZED|CAPTURED|SETTLED|REFUNDED|FAILED
+  settlement_ledger_id Int? @map("settlement_ledger_id") // reuses Wallet/Ledger double-entry
+  webhook_token String?  @map("webhook_token")
+  created_at    DateTime @default(now()) @map("created_at")
+  settled_at    DateTime? @map("settled_at")
+
+  @@index([provider_id, status])
+  @@map("external_gift_card_orders")
+}

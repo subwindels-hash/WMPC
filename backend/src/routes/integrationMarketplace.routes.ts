@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import * as c from '../controllers/integrationMarketplace.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/connectors', c.registerConnector);
+router.get('/connectors', c.listConnectors);
+router.post('/installations', c.installConnector);
+router.get('/installations', c.listInstallations);
+export { router as integrationMarketplaceRoutes };

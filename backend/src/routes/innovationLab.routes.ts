@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/innovationLab.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/projects', c.createProject);
+router.get('/projects', c.listProjects);
+router.post('/projects/:id/stage', c.advanceStage);
+router.post('/betas', c.createBeta);
+router.post('/betas/:id/join', c.joinBeta);
+export { router as innovationLabRoutes };

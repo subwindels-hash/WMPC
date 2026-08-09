@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/aiAgentMarketplace.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/listings', c.createListing);
+router.get('/listings', c.listListings);
+router.post('/listings/:id/approve', c.approveListing);
+router.post('/installations', c.installListing);
+router.get('/installations', c.listInstallations);
+export { router as aiAgentMarketplaceRoutes };

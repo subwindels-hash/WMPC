@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/knowledgeLearning.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/tutorials', c.createTutorial);
+router.get('/tutorials', c.listTutorials);
+router.post('/assessments', c.createAssessment);
+router.post('/assessments/:id/attempt', c.recordAttempt);
+router.get('/assessments', c.listAssessments);
+export { router as knowledgeLearningRoutes };

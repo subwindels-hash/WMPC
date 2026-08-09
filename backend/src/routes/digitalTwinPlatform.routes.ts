@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as c from '../controllers/digitalTwinPlatform.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+const router = Router();
+router.use(authenticate);
+router.post('/networks', c.createNetwork);
+router.get('/networks', c.listNetworks);
+router.post('/networks/:id/health', c.updateHealth);
+router.post('/replays', c.createReplay);
+router.get('/replays', c.listReplays);
+export { router as digitalTwinPlatformRoutes };
