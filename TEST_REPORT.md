@@ -479,3 +479,14 @@ Count lineage: 939/85 (Session 24) → **946/86** (+7: `session25Deep.test.ts`).
 | Tests | ✅ **946 passing / 86 files** (+7: Session 25 Deep Batch 2 pure helpers — gift-card redemption balance (completed/partial sum, exhausted/inactive rejection), lifecycle state machine, external payment capture/refund state machines (`paymentSessionState` AUTHORIZED→CAPTURED only, `refundEligibility` FULL/PARTIAL/not-eligible, `idempotencyGuard` duplicate rejection), refund restoration contract (`restoredCardState` amount+refund → ACTIVE) — locking the guarded capture + real-refund repairs) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 26 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 946/86 (Session 25) → **951/87** (+5: `session26Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **951 passing / 87 files** (+5: Session 26 Deep Batch 2 pure helpers — settlement state machine (`SETTLEMENT_TRANSITIONS` lifecycle + hold-from-any-presettle-state), net-settlement math (fees + refund/chargeback adjustments balance), hold-reason routing (FRAUD/REFUND_PENDING/CHARGEBACK/COMPLIANCE from risk/refund/chargeback/compliance signals) — locking the guarded settle + chargeback-hold repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

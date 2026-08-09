@@ -1217,3 +1217,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `externalGiftCardPayment.service.ts` (guarded capture + real refund restoration + pure `restoredCardState`); tests `backend/tests/session25Deep.test.ts` (7 pure tests); records `SESSION_25_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** real merchant settlement transfers ride the S31 vendor-settlement engine (docketed); wallet credit on redemption ties into the S2/S14 checkout flow (docketed); hosted-page token rendering = production wiring; AI gift-card recommendations heuristic; named `platform_settlement` ledger account docketed enhancement.
+
+## Session 26 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion). S25's Deep Batch 2 fixed the capture/refund seams; S26's audit found two more money defects in the settlement/chargeback path.
+
+- **Architectural decisions**
+  1. **Settle is a guarded, atomic status+ledger claim.** `settleBatch` = ONE transaction: conditional from-state → SETTLED via updateMany (409 `SETTLEMENT_STATE_CHANGED` on a lost race) + real settlement-pool wallet credit (actual before/after) with the deterministic unique `PAY-{ref}` reference — a replay hits the unique reference, a ledger failure fails the settle (never swallowed).
+  2. **Chargebacks hold the settlement.** `openChargeback` creates the hold + flips the session's unsettled settlement to ON_HOLD (spec: "session → DISPUTED, settlement → ON_HOLD"); `resolveChargeback` WON/CLOSED restores the session to CAPTURED + releases the hold — all guarded claims (409 `CHARGEBACK_STATE_CHANGED`).
+  3. **Release is guarded.** `releaseSettlement` ON_HOLD→PROCESSING via conditional updateMany.
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** guarded status claims at every money transition; atomic status+ledger transactions; real-balance ledger rows on the settlement-pool wallet; spec-named dual effects; extend-don't-duplicate (existing tables + S25 settlement pool).
+
+- **Security decisions:** settlements cannot double-pay or settle on failed ledger writes; chargebacks block settlement payouts; webhook HMAC verify unchanged; no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** new coded errors `SETTLEMENT_STATE_CHANGED` (409), `CHARGEBACK_STATE_CHANGED` (409); routes unchanged; envelope unchanged.
+
+- **Folder organization:** `externalGiftCardPayment.service.ts` (guarded settle/release, chargeback hold + resolve restore); tests `backend/tests/session26Deep.test.ts` (5 pure tests); records `SESSION_26_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** real bank-transfer execution rides the S31 vendor-settlement engine (docketed); chargeback LOST keeps session DISPUTED for review (no auto-reversal — conservative); named `platform_settlement` ledger account docketed; hosted-page token rendering = production wiring.

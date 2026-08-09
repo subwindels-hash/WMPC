@@ -359,8 +359,14 @@ export async function releaseSettlement(settlementId: number, releasedBy?: numbe
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'PROCESSING');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
+  // Deep Batch 2: guarded claim ON_HOLD → PROCESSING (409 on a lost race).
+  const claimed = await prisma.merchantSettlement.updateMany({
+    where: { id: settlementId, status: 'ON_HOLD' },
+    data: { status: 'PROCESSING', hold_reason: null },
+  });
+  if (claimed.count === 0) throw createError(409, 'SETTLEMENT_STATE_CHANGED', 'Settlement state changed concurrently');
   await prisma.settlementHold.updateMany({ where: { settlement_id: settlementId, released_at: null }, data: { released_at: new Date(), released_by: releasedBy } });
-  return prisma.merchantSettlement.update({ where: { id: settlementId }, data: { status: 'PROCESSING', hold_reason: null } });
+  return prisma.merchantSettlement.findUniqueOrThrow({ where: { id: settlementId } });
 }
 
 export async function settleBatch(settlementId: number) {
@@ -368,8 +374,41 @@ export async function settleBatch(settlementId: number) {
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'SETTLED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  await prisma.walletLedger.create({ data: { wallet_id: 0, type: 'CREDIT', category: 'MERCHANT_SETTLEMENT', amount: settlement.net_amount, balance_before: 0, balance_after: Number(settlement.net_amount), reference: `PAY-${settlement.reference}`, description: `merchant ${settlement.merchant_id} settlement ${settlement.reference}`, metadata: { settlement_id: settlementId } } as any }).catch(() => undefined);
-  return prisma.merchantSettlement.update({ where: { id: settlementId }, data: { status: 'SETTLED', settled_at: new Date() } });
+
+  // Deep Batch 2 (Session 26 audit): the previous settle wrote a fabricated
+  // ledger row (wallet_id:0 / balance_before:0) with a swallowed .catch() and
+  // flipped the status UNCONDITIONALLY — a ledger failure still "settled" the
+  // merchant, and two concurrent settleBatch calls could both proceed (the
+  // unique reference saved us from a double-pay only by accident). Now ONE
+  // guarded transaction: conditional status claim (from-state → SETTLED via
+  // updateMany, 409 on a lost race) + a real settlement-pool wallet credit
+  // (actual before/after balances) with the deterministic unique reference —
+  // a replay hits the unique reference and no second credit is written.
+  const net = Number(settlement.net_amount);
+  const reference = `PAY-${settlement.reference}`;
+  const settled = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.merchantSettlement.updateMany({
+      where: { id: settlementId, status: settlement.status as string, settled_at: null },
+      data: { status: 'SETTLED', settled_at: new Date() },
+    });
+    if (claimed.count === 0) {
+      throw createError(409, 'SETTLEMENT_STATE_CHANGED', 'Settlement state changed concurrently — no funds moved');
+    }
+    const pool = await tx.wallet.upsert({ where: { user_id: -1 }, update: {}, create: { user_id: -1 } });
+    const before = Number(pool.balance);
+    const after = before + net;
+    await tx.walletLedger.create({
+      data: {
+        wallet_id: pool.id, type: 'CREDIT', category: 'MERCHANT_SETTLEMENT', amount: net,
+        balance_before: before, balance_after: after, reference,
+        description: `merchant ${settlement.merchant_id} settlement ${settlement.reference}`,
+        metadata: { settlement_id: settlementId } as any,
+      },
+    });
+    await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
+    return tx.merchantSettlement.findUniqueOrThrow({ where: { id: settlementId } });
+  });
+  return settled;
 }
 
 export async function upsertScheduleConfig(merchantId: number, scheduleType: string, dayOfWeek?: number, timeOfDay?: string, minAmount = 0) {
@@ -383,15 +422,57 @@ export async function listScheduleConfigs() {
 }
 
 export async function openChargeback(sessionId: number, reason: string, amount: number, merchantId: number) {
+  // Deep Batch 2 (Session 26 audit): the previous open flipped the session to
+  // DISPUTED but NEVER held the merchant settlement — per spec "session →
+  // DISPUTED, settlement → ON_HOLD", so funds could settle out while the
+  // chargeback was open. Now the session's settlement (if any, not yet
+  // settled) is held in the same flow.
   const cb = await prisma.externalChargeback.create({ data: { session_id: sessionId, merchant_id: merchantId, reason, amount, status: 'OPEN' } });
   await prisma.externalPaymentSession.updateMany({ where: { id: sessionId }, data: { status: 'DISPUTED' } });
+  const settlement = await prisma.merchantSettlement.findFirst({
+    where: { session_id: sessionId, status: { in: ['PENDING', 'PROCESSING', 'SCHEDULED'] } },
+  });
+  if (settlement) {
+    const t = settlementState(settlement.status, 'ON_HOLD');
+    if (t.allowed) {
+      await prisma.settlementHold.create({ data: { settlement_id: settlement.id, reason: `CHARGEBACK: ${reason}`, notes: `chargeback #${cb.id}` } });
+      await prisma.merchantSettlement.updateMany({
+        where: { id: settlement.id, status: settlement.status },
+        data: { status: 'ON_HOLD', hold_reason: `CHARGEBACK: ${reason}` },
+      });
+    }
+  }
   await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, event: 'CHARGEBACK', result: 'BLOCKED', detail: reason } });
   return cb;
 }
 
 export async function resolveChargeback(chargebackId: number, status: string) {
   if (!['WON', 'LOST', 'CLOSED'].includes(status)) throw createError(400, 'INVALID_STATUS', 'status must be WON/LOST/CLOSED');
-  return prisma.externalChargeback.update({ where: { id: chargebackId }, data: { status, resolved_at: new Date() } });
+  const cb = await prisma.externalChargeback.findUnique({ where: { id: chargebackId } });
+  if (!cb) throw createError(404, 'NOT_FOUND', 'Chargeback not found');
+  if (cb.status !== 'OPEN' && cb.status !== 'UNDER_REVIEW') {
+    throw createError(400, 'INVALID_STATE', `Chargeback is ${cb.status}`);
+  }
+  // Deep Batch 2: guarded claim on the chargeback + restore the session and
+  // release any settlement hold (WON/CLOSED restore the captured funds;
+  // LOST keeps the session DISPUTED for review).
+  const claimed = await prisma.externalChargeback.updateMany({
+    where: { id: chargebackId, status: { in: ['OPEN', 'UNDER_REVIEW'] } },
+    data: { status, resolved_at: new Date() },
+  });
+  if (claimed.count === 0) throw createError(409, 'CHARGEBACK_STATE_CHANGED', 'Chargeback state changed concurrently');
+  if (status === 'WON' || status === 'CLOSED') {
+    await prisma.externalPaymentSession.updateMany({
+      where: { id: cb.session_id, status: 'DISPUTED' },
+      data: { status: 'CAPTURED' },
+    });
+    const held = await prisma.merchantSettlement.findFirst({ where: { session_id: cb.session_id, status: 'ON_HOLD' } });
+    if (held) {
+      await prisma.settlementHold.updateMany({ where: { settlement_id: held.id, released_at: null }, data: { released_at: new Date(), released_by: 0 } });
+      await prisma.merchantSettlement.updateMany({ where: { id: held.id, status: 'ON_HOLD' }, data: { status: 'PROCESSING', hold_reason: null } });
+    }
+  }
+  return prisma.externalChargeback.findUniqueOrThrow({ where: { id: chargebackId } });
 }
 
 export async function listChargebacks(merchantId?: number, status?: string) {

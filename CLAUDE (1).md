@@ -1473,3 +1473,14 @@ Session 25 (Enterprise Gift Card Generation & Management Platform, Steps 281–2
 4. **"FINAL SESSION" claims get the same scrutiny as the first.** The tracker marked Session 25 the final session of the 25-session plan — and it still contained two 🔴 money defects. A milestone label is not a quality gate; the audit ceremony applies identically.
 5. **External integrations are where TOCTOU hides.** The core gift-card flow (`redeemCard`) was fine; the external merchant path (newer, v4.8) re-introduced the stale-read pattern. When a session extends a certified money system, re-audit the NEW extension path with the same guarded-claim lens — the old code may already be clean.
 
+
+## Certification Addendum — Session 26 (2026-08-09)
+
+Session 26 (External Gift Card Payment Integration & Settlement Platform, v4.8 Step 290 expansion) audited, repaired and certified 🟢 per `SESSION_26_AUDIT.md` + `SESSION_TRACKER.md`. S25's Deep Batch 2 had already fixed the capture/refund seams; S26's audit found two more money defects in the settlement/chargeback path. Session-owned lessons, recorded for later sessions:
+
+1. **A settlement that flips to SETTLED when its ledger write failed is a lie.** `settleBatch` swallowed the ledger `.catch()` and flipped the status unconditionally — the merchant was "settled" even when the money record failed. The status claim and the ledger write must be in ONE transaction, and a failed ledger write must fail the settle (409), never be swallowed.
+2. **"Settled" must be guarded against double-settle, not saved by a unique key.** Two concurrent `settleBatch` calls both passed the state check; the unique `PAY-{ref}` reference prevented a double credit only by accident. The fix is the conditional from-state claim (updateMany → 409 `SETTLEMENT_STATE_CHANGED`) — the standard S2 pattern, now applied to settlements.
+3. **A chargeback that doesn't hold the settlement lets funds escape.** The spec explicitly says "session → DISPUTED, settlement → ON_HOLD" — the old `openChargeback` did only the first half, so a settlement could pay out mid-dispute. When a spec names two effects, both must happen.
+4. **Ledger honesty is one pattern, applied everywhere.** wallet_id:0/balance_before:0 fabricated rows reappeared in `settleBatch` one module after S25 fixed them in `capturePayment`. The lesson: audit the NEW extension path of a money system with the same lens each session — the pattern repeats until the codebase-wide grep for `wallet_id: 0` is part of the ceremony.
+5. **Resolve restores state.** `resolveChargeback` now returns the session to CAPTURED and releases the hold on WON/CLOSED (guarded claims, 409 on races) — a resolution that doesn't restore the affected records is half a resolution.
+
