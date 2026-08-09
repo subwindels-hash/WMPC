@@ -1075,3 +1075,27 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `intelligence.service.ts` (delegation for secrets + hasConflict; CalendarEvent/Forms/ADR retained); tests `backend/tests/session19Deep.test.ts` (4 pure tests: cross-surface decryption both directions, wire-format shape, wrong-key fail-closed); records `SESSION_19_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** KMS/HSM integration for the secret master key (env fallback today); GDPR export/erase execution docketed (Step 147 mechanics); verification-provider API calls + search auto-indexing + experiment auto-rollback execution docketed; NL command center (Step 190) docketed under Session 20.
+
+## Session 20 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Commerce Operating System & Enterprise Intelligence (Steps 181–190, Part XV). The 10 modules (46 models, pure helpers, UIs) re-verified real. Deep Batch 2 wired the one dead seam: v4.8 Visual Product Discovery (pure helpers with zero callers).
+
+- **Architectural decisions**
+  1. **Visual Product Discovery is a wired API, not a helper.** `POST /ai-agents/visual-discovery` (embedding → ranked lookalike/cheaper/premium/different-color via the existing `visualProductDiscovery` engine, candidate embeddings loaded from the Step 171 `SearchIndex`) and `POST /customer-care/visual-discovery` (conversational NL-filtered variant via `parseNaturalFilters` + `visualDiscoveryConversational`). No new data layer — the image→embedding inference rides the existing vector-search/media pipeline (production wiring).
+  2. **Single-owner tables are canonical.** `/commerce-os` is the only writer of `Contract`/`DigitalIdentity`/`CommandCenterDashboard`/`OperationalAlert` — verified canonical, not duplicate (the S17–S19 duplicate test is same-table + second divergent writer).
+  3. **`ai_agents` multi-writer is partition-safe.** customer-care workforce / revenue guardian / generic registration each own disjoint `agent_type` rows — no divergent shared-row logic.
+  4. **Command center is a dispatch record.** `executeCommand` records parsed intent + routed endpoint; executing the target module call is docketed (the route map is live).
+
+- **Libraries selected:** none added.
+
+- **Design patterns:** dead-seam wiring (pure helper → route/controller); embedding-supplied API seams; single-owner canonical tables; partition-safe multi-writer; extend-don't-duplicate (no second image pipeline, no second discovery engine).
+
+- **Security decisions:** visual-discovery routes are authenticated; candidates filtered to ACTIVE products; the workforce agents remain always-labeled-AI with fixed identities (v4.8 invariant verified); no new anonymous surfaces.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** additive — `POST /ai-agents/visual-discovery`, `POST /customer-care/visual-discovery` (authenticated); envelope unchanged.
+
+- **Folder organization:** `aiAgentOs.controller.ts`/`.routes.ts` (visual discovery + candidate loader), `customerCareWorkforce.controller.ts`/`.routes.ts` (conversational variant); tests `backend/tests/session20Deep.test.ts` (9 pure tests); records `SESSION_20_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** image→embedding inference (rides Step 171/129 pipeline — production wiring); command-center execution of target module calls docketed; 200-agent workforce auto-seed on platform init docketed; edge/offline sync + collaboration WebRTC/CRDT transport = production wiring; MDM merge auto-promotion docketed.

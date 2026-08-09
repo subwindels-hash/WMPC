@@ -413,3 +413,14 @@ Count lineage: 897/79 (Session 18) → **902/80** (+4: `session19Deep.test.ts`).
 | Tests | ✅ **902 passing / 80 files** (+4: Session 19 Deep Batch 2 pure helpers — cross-surface secrets compatibility after the incompatible-crypto duplicate removal: `/intelligence`-encrypted output decrypts via the canonical secrets engine and vice versa, both surfaces share the hex `iv:ct:tag` wire format, wrong keys fail closed on both) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 20 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 902/80 (Session 19) → **910/81** (+8: `session20Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **910 passing / 81 files** (+8: Session 20 Deep Batch 2 pure helpers — v4.8 Visual Product Discovery contract now served by the wired routes: cosine similarity (identical=1 / orthogonal=0 / zero-length=0), ranking (lookalike-first + cheaper/premium flags + price/color filtering with non-match penalization + limit), conversational natural-language filters (price/color/location parsing + narration) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

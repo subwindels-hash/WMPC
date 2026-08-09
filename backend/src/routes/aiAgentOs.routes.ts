@@ -15,4 +15,6 @@ router.post('/prompt-versions', requireRoles('ADMIN', 'SUPER_ADMIN'), c.addPromp
 router.post('/permissions', requireRoles('ADMIN', 'SUPER_ADMIN'), c.grantPermission);
 router.post('/metrics', requireRoles('ADMIN', 'SUPER_ADMIN'), c.recordMetric);
 router.post('/customer-care-workforce', requireRoles('ADMIN', 'SUPER_ADMIN'), c.registerWorkforce);
+// Session 20 Deep Batch 2 — v4.8 Visual Product Discovery (was dead)
+router.post('/visual-discovery', c.visualDiscovery);
 export { router as aiAgentOsRoutes };
