@@ -114,12 +114,26 @@ const SETTLEMENT_NOTIFICATIONS: Record<string, { title: string; body: (p: Record
   'transfer.failed': { title: 'Payout failed ⚠️', body: (p) => `Transfer ${p.transfer_ref} (₦${p.amount}) failed: ${p.error ?? 'provider error'}. You were not charged — review follows our retry policy.` },
 };
 
+/** Pure — notification template lookup for a settlement/transfer event type. */
+export function settlementNotificationTemplate(type: string): { title: string; body: (p: Record<string, unknown>) => string } | null {
+  return SETTLEMENT_NOTIFICATIONS[type] ?? null;
+}
+
 registerFinancialConsumer('vendor-notifier', async (event) => {
   const payload = payloadOf(event);
-  const template = SETTLEMENT_NOTIFICATIONS[event.event_type];
+  const template = settlementNotificationTemplate(event.event_type);
   if (!template) return `no vendor notification mapped for ${event.event_type}`;
   const vendorId = Number(payload.vendor_id ?? 0);
   if (!vendorId) return 'no vendor on event — nothing to notify';
+  // Session 32 DB2 — replay idempotency: the notifier records the deterministic
+  // event_key in the notification data, so an ADMIN replay must not spam the
+  // vendor with a duplicate notification. Deliveries are audited on the event
+  // row; the notification row is the dedupe source of truth.
+  const alreadyNotified = await prisma.notification.findFirst({
+    where: { user_id: vendorId, data: { path: ['eventKey'], equals: event.event_key } },
+    select: { id: true },
+  });
+  if (alreadyNotified) return `already notified for ${event.event_key} (replay dedupe)`;
   await notify(vendorId, {
     type: 'WALLET',
     title: template.title,

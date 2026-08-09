@@ -545,3 +545,14 @@ Count lineage: 988/91 (Session 30) → **998/92** (+10: `session31Deep.test.ts`)
 | Tests | ✅ **998 passing / 92 files** (+10: Session 31 pure helpers — `resolveEligibilityFlags` (explicit admin gates override auto-derived real state; empty = derived fail-closed defaults, never all-true), `batchGroup` (real per-currency/provider/bank grouping with preserved ids — bug fix), retry-policy exponential backoff + max-attempts cap, funds sufficiency shortfalls, explicit-FX conversion (same-currency passthrough), `providerBankRouting` eligibility + null fallback — locking the real-12-gate / guarded-transfer / dead-seam-wiring repairs) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 32 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 998/92 (Session 31) → **1003/93** (+5: `session32Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **1003 passing / 93 files** (+5: Session 32 pure/invariant helpers — financial-bus **consumer-registry completeness** (every matrix consumer registered → no DEAD routes; every registered consumer in the matrix → no orphan handlers; every vendor-notifier-routed event has a notification template), vendor-notifier template mapping + deterministic event_key replay-dedupe contract — locking the replay-idempotency + tenant_id repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

@@ -1366,3 +1366,28 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** the daily job queues transfer instructions but money moves only on admin submit+complete (by design — the spec's "submits" step stays human); the FE demo now requires a verified settlement account + funded vendor wallet to complete a payout (the honest engine refuses to pay money that isn't in the books); the vendor-wallet-withdrawal vs settlement double-payout question is **closed by design** — the derived `ledger_balanced` gate + the completion-time debit guard make double-payout impossible (a withdrawal just blocks the payout until funds exist); scheduled execution times per provider operating window docketed; manual workflow commits for `.github/workflows/*` remain outside Arena token scope (carried).
 
 **Next Session:** Session 32 — Production Hardening Pack (Provider Execution · Financial Event Bus · Baseline Migration · Release Gate) — deep-audit pass.
+
+## Session 32 — DEEP AUDIT & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full session audit per `SESSION_32_AUDIT.md` (Production Hardening Pack — Session 32.1 provider execution, 32.2 Financial Event Bus, 32.3 baseline migration, 32.4 release gate; plus the S30/S31 deep-audit surfaces this pack wires: LIVE money landing, guarded settlement payout, real 12-gate eligibility). The tracker/ADL rows were treated as claims and re-verified. **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **required and executed** — three repairs; the S30/S31 DB2 repairs stand on this pack's seams).
+
+| Surface | Audit result |
+|------|---------|
+| **Release gate (32.4)** | 🟢 verified — `scripts/release-gate.mjs` 12 criteria real: schema floor + tsc, baseline drift regeneration, lint/helmet/rate-limit + tracked-file secret scan, AI-safety (`AI_MUST_NOT`/`permissionGuard` + `session32.test.ts` must run + bus AI-safety docs), builds + First-Load-JS ≤250 kB + ≥150 static pages, WCAG/DR/runbook/exec attestations (evidence-based, never fabricated) |
+| **CI workflow file** | 🟡→🟢 documented-state restored — `.github/workflows/release-gate.yml` was **claimed in docs but absent from the workspace**. Created (PR + push main/arena, node 20 + npm cache, offline stub-engine Prisma generate, `npm run gate`). **Push verified blocked** by GitHub App lacking `workflows` permission (empirically confirmed — the carried limitation is real); file ships untracked per RELEASE_GATE.md's documented intent, gate runs identically locally |
+| **Financial Event Bus (32.2)** | 🟢 verified — durable `FinancialDomainEvent` (unique event_key), inline dispatch default / BullMQ opt-in worker (`financialEvents.worker.ts`, gated by `FINANCIAL_EVENTS_ASYNC`), deliveries audit, ADMIN replay, consumer registry vs static matrix, planner/effector split, AI consumers alert/recommend/record only |
+| **Consumer wiring** | 🟡→🟢 after Deep Batch 2 — **vendor-notifier was not replay-idempotent** (an ADMIN replay re-notified the vendor — no dedupe). Now the notifier records the deterministic `event_key` in notification data and skips when already delivered (replay dedupe); registry-completeness + template-coverage invariants are unit-tested (no DEAD routes, no orphan handlers) |
+| **Tenant isolation** | 🟡→🟢 after Deep Batch 2 — the reconciliation-mismatch event was the **one emission without tenant_id** (ADL: "tenant_id carried on every financial event"). Now resolved from the linked intent; all 6 emission sites verified tenant-scoped |
+| **Baseline migration (32.3)** | 🟢 verified — `baselineDdl.ts` + `db:migrate:baseline[:check]` deterministic regeneration, byte-identical drift test in the suite, additive-only policy header; baseline green (652/68 unchanged this session) |
+| **Provider execution (32.1)** | 🟢 verified — the S30 DB2 repairs (LIVE money landing, guarded flips, PayPal/Blockonomics webhooks, health→routing) are the S32.1 surface and stand; raw-body webhook fix (json `verify` hook) verified in app entry |
+| **Queue/workers** | 🟢 verified — lazy Redis connections (import-safe in tests), worker started at app boot, retry/backoff + dead-letter event status |
+
+**Findings repaired (Session-32-owned):** ① 🟡 missing CI workflow artifact (claimed in docs, absent in workspace) → created untracked; push-block verified. ② 🟡 vendor-notifier replay spam → event_key dedupe guard. ③ 🟡 reconciliation-mismatch event missing tenant_id → resolved from the linked intent.
+
+**No duplicates created** — the bus is the single event rail (one registry, one matrix, one worker); the notifier rides the existing Notification Center (Step 152); the workflow file is the documented CI wrapper around the same `npm run gate` command.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors · **1003/1003 tests (93 files, +5)** · backend build ✅ · frontend build ✅ (158 static pages) · baseline migration drift-check ✅ (no schema change — 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** `.github/workflows/release-gate.yml` ships untracked — push blocked by the GitHub App's missing `workflows` permission (verified); a maintainer can commit it as-is. Remaining carried: S1 sandbox email auto-verify + staging attestation (env owners); S5 viewer_count = lifetime joins; Redis read-cache optional; Final Master Report (25 sections) only after Session 33 is certified.
+
+**Next Session:** Session 33 — Final Master Report (25 sections) + program close.

@@ -1364,3 +1364,25 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** repairs in `vendorSettlement.service.ts` + `vendorSettlement.controller.ts`; tests `backend/tests/session31Deep.test.ts` (10 pure tests); records `SESSION_31_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
 
 - **Future considerations:** scheduled per-provider operating windows for the daily job docketed; FE demo completion now requires a verified settlement account + funded vendor wallet (honest — refuses to pay money not in the books); the withdrawal-vs-settlement double-payout question is closed by the derived `ledger_balanced` gate + completion-time debit guard.
+
+---
+
+## Session 32 — Production Hardening Pack — Deep Batch 2 Addendum (2026-08-09)
+
+- **Audit verdict:** the hardening pack is real — provider execution (S32.1), Financial Event Bus (32.2), generated baseline migration (32.3), and the 12-criteria release gate (32.4) all verified; the S30/S31 DB2 repairs stand on these seams (raw-body webhook fix, bus wiring, gate green 12/12 over the result). Three repairs executed.
+
+- **Repair 1 — the CI workflow artifact was claimed but absent.** `.github/workflows/release-gate.yml` was documented in RELEASE_GATE.md/ADL/tracker ("ships in the workspace, intentionally untracked") but did not exist in the workspace. Created per the documented spec (PR + push main/arena triggers, Node 20 + npm cache, `npm ci` both apps, Prisma client via the offline stub-engine fallback, `node scripts/release-gate.mjs`). **Push verified blocked** — the GitHub App lacks the `workflows` permission (pre-receive rejection reproduced); the file ships untracked, matching the documented state, and `npm run gate` runs identically without CI.
+
+- **Repair 2 — vendor-notifier replay idempotency.** The notifier re-notified on every ADMIN replay (no dedupe). It now stores the deterministic `event_key` in the notification `data` row and skips when that key was already delivered — replay-safe, auditable, no vendor spam. Pure template lookup exported (`settlementNotificationTemplate`) + registry-completeness invariants unit-tested (every matrix consumer registered → no DEAD routes; every registered consumer in the matrix → no orphan handlers; every vendor-notifier-routed event has a template).
+
+- **Repair 3 — tenant_id on every financial event.** The reconciliation-mismatch emission was the single site without tenant_id (ADL: "tenant_id carried on every financial event and filterable on reads"). Resolved from the linked PaymentIntent when present; all emission sites (paymentExecution ×3, paymentIntentEngine ×3, vendorSettlement via `emitSettlementEvent`) verified tenant-scoped.
+
+- **No-duplicate discipline held:** the bus stays the single event rail (one registry, one static matrix, one opt-in worker); the notifier rides the existing Notification Center (Step 152); the workflow wraps the same `npm run gate` command — no second gate, no second bus.
+
+- **Database decisions:** none — code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged. Replay remains ADMIN/SUPER_ADMIN; `/financial-events` read surfaces unchanged.
+
+- **Folder organization:** repairs in `paymentIntentEngine.service.ts` (tenant_id), `financialEventConsumers.ts` (replay dedupe + exported template), new untracked `.github/workflows/release-gate.yml`; tests `backend/tests/session32Deep.test.ts` (5 pure/invariant tests); records `SESSION_32_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
+
+- **Future considerations:** a maintainer commits the workflow file as-is (or the Arena GitHub app is reconnected with `workflows` permission) — the gate itself is fully self-contained; Session 33 = Final Master Report (25 sections) + program close.
