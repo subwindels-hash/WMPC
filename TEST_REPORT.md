@@ -534,3 +534,14 @@ Count lineage: 974/90 (Session 29) → **988/91** (+14: `session30Deep.test.ts`)
 | Tests | ✅ **988 passing / 91 files** (+14: Session 30 pure helpers — `payment.settlement_failure` bus registration + AI-safe guardian reaction (recommendation, never a money mutation) + every event type keeps an AI-safe plan, Blockonomics callback secret binding + ref parsing (hash-vs-reference fix), PayPal signature-header presence (unsigned webhooks rejected), intent retry semantics (CREATED-only advance, PENDING retries valid), failover never-retries SUCCEEDED/FAILED/PENDING (double-charge protection regression), `mergeHealthIntoAccounts` latest-period health → routing (dead-seam closure), provider eligibility + webhook normalization regression) |
 | Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 31 DEEP AUDIT + DEEP BATCH 2 TEST APPEND (2026-08-09)
+
+Count lineage: 988/91 (Session 30) → **998/92** (+10: `session31Deep.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **998 passing / 92 files** (+10: Session 31 pure helpers — `resolveEligibilityFlags` (explicit admin gates override auto-derived real state; empty = derived fail-closed defaults, never all-true), `batchGroup` (real per-currency/provider/bank grouping with preserved ids — bug fix), retry-policy exponential backoff + max-attempts cap, funds sufficiency shortfalls, explicit-FX conversion (same-currency passthrough), `providerBankRouting` eligibility + null fallback — locking the real-12-gate / guarded-transfer / dead-seam-wiring repairs) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |

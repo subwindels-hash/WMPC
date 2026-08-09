@@ -4,6 +4,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
 import { featureEnabled, FEATURE_KEYS } from './platformFeatureControl.service.js';
 import { settlementCategoryKey } from './platformFeatureControl.catalog.js';
+import { listProviderAccounts, listHealth } from './paymentIntentEngine.service.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
@@ -115,14 +116,14 @@ export function transferIdempotency(existing: { status: string } | null, key: st
   return { ok: true, reason: 'retry allowed (failed/cancelled only)' };
 }
 
-export function batchGroup(settlements: Array<{ currency: string; provider?: string | null; bank_country?: string | null }>): Array<{ currency: string; provider: string; bank_country: string; ids: number[] }> {
+export function batchGroup(settlements: Array<{ id: number; currency: string; provider?: string | null; bank_country?: string | null }>): Array<{ currency: string; provider: string; bank_country: string; ids: number[] }> {
   const groups = new Map<string, { currency: string; provider: string; bank_country: string; ids: number[] }>();
   for (const s of settlements) {
     const key = `${s.currency}|${s.provider ?? 'DEFAULT'}|${s.bank_country ?? '*'}`;
     if (!groups.has(key)) groups.set(key, { currency: s.currency, provider: s.provider ?? 'DEFAULT', bank_country: s.bank_country ?? '*', ids: [] });
-    groups.get(key)!.ids.push(1); // caller maps actual ids
+    groups.get(key)!.ids.push(s.id);
   }
-  return [...groups.values()].map(g => ({ ...g, ids: [] }));
+  return [...groups.values()];
 }
 
 export function fundsSufficient(available: number, required: number): { sufficient: boolean; shortfall: number } {
@@ -136,6 +137,16 @@ export function convertCurrency(amount: number, from: string, to: string, rate: 
   return { converted, rate, note: `${from} → ${to} @ ${rate} (explicit FX, never silent)` };
 }
 
+/**
+ * Merge explicit (admin-confirmed) gates over the auto-derived gates (pure,
+ * Session 31 Deep Batch 2). Explicit flags always win; gates the admin did not
+ * confirm keep their derived real state — and gates with no authoritative data
+ * source derive FALSE (fail-closed → REQUIRES_REVIEW, never auto-paid).
+ */
+export function resolveEligibilityFlags(explicit: Record<string, boolean>, derived: Record<string, boolean>): Record<string, boolean> {
+  return { ...derived, ...explicit };
+}
+
 export function providerBankRouting(providers: Array<{ provider: string; countries: string[]; currencies: string[]; fee_percent: number; success_rate: number; availability: number; is_active: boolean }>, ctx: { country: string; currency: string }): { provider: string | null; reasons: string[]; score: number } {
   const eligible = providers.filter(p => p.is_active && (p.countries.includes(ctx.country) || p.countries.includes('*')) && (p.currencies.includes(ctx.currency) || p.currencies.includes('*')));
   if (!eligible.length) return { provider: null, reasons: ['no eligible payout provider'], score: 0 };
@@ -143,7 +154,7 @@ export function providerBankRouting(providers: Array<{ provider: string; countri
   return { provider: scored[0].provider, reasons: scored[0].reasons, score: scored[0].score };
 }
 
-export function riskHoldReasons(flags: { fraudSuspected: boolean; chargeback: boolean; reversal: boolean; refundRisk: boolean; accountCompromise: boolean; complianceIssue: boolean; bankUnverified: boolean; suspiciousActivity: boolean; accountRestricted: boolean }): string[] {
+export function riskHoldReasons(flags: RiskHoldFlags): string[] {
   const reasons: string[] = [];
   if (flags.fraudSuspected) reasons.push('FRAUD');
   if (flags.chargeback) reasons.push('CHARGEBACK');
@@ -184,22 +195,35 @@ export async function listSettlementRules(tenantId?: number) {
   return prisma.vendorSettlementRule.findMany({ where: tenantId ? { tenant_id: tenantId, is_active: true } : { is_active: true }, orderBy: [{ vendor_category: 'asc' }, { product_type: 'asc' }] });
 }
 
-export async function createVendorSettlement(input: { vendorId: number; tenantId?: number; orderId?: number; intentId?: number; vendorCategory: string; productType?: string; grossAmount: number; wmpcFeePct?: number; processingFeePct?: number; affiliateCommissionPct?: number; taxPct?: number; refundAdjustment?: number; otherFees?: number; paymentDate?: Date }) {
+export async function createVendorSettlement(input: { vendorId: number; tenantId?: number; orderId?: number; intentId?: number; vendorCategory: string; productType?: string; grossAmount: number; wmpcFeePct?: number; processingFeePct?: number; affiliateCommissionPct?: number; taxPct?: number; refundAdjustment?: number; otherFees?: number; paymentDate?: Date; settlementCurrency?: string; exchangeRate?: number }) {
   const calc = netSettlementFromLedger({ gross: input.grossAmount, wmpcFeePct: input.wmpcFeePct ?? 5, processingFeePct: input.processingFeePct ?? 1.5, affiliateCommissionPct: input.affiliateCommissionPct ?? 0, taxPct: input.taxPct ?? 7.5, refundAdjustment: input.refundAdjustment, otherFees: input.otherFees });
   const rule = await prisma.vendorSettlementRule.findUnique({ where: { tenant_id_vendor_category_product_type: { tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL' } } });
   const delay = rule?.settlement_delay_days ?? settlementDelayFor(input.vendorCategory, input.productType);
   const due = settlementDueDate(input.paymentDate ?? new Date(), delay);
+  // Session 31 DB2 — multi-currency is real, not decorative: when a settlement
+  // currency + explicit FX rate is provided, the payable net is converted and
+  // recorded (original vs settlement currency, never silent).
+  let netAmount = calc.net;
+  const settlementCurrency = input.settlementCurrency ?? 'NGN';
+  let exchangeRate: number | null = null;
+  if (input.settlementCurrency && input.settlementCurrency !== 'NGN') {
+    const rate = input.exchangeRate ?? 1;
+    const fx = convertCurrency(calc.net, 'NGN', input.settlementCurrency, rate);
+    netAmount = fx.converted;
+    exchangeRate = rate;
+  }
   const ref = `VS-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const s = await prisma.vendorSettlement.create({
-    data: { settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: calc.net, currency: 'NGN', settlement_date: due, status: 'PENDING' },
+    data: { settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' },
   });
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}` } });
+  const fxNote = input.settlementCurrency && input.settlementCurrency !== 'NGN' ? ` — ${netAmount} ${input.settlementCurrency} @ ${exchangeRate}` : '';
+  await prisma.settlementAuditEntry.create({ data: { settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` } });
   await emitSettlementEvent({
     eventKey: `stl:${ref}:created`,
     eventType: 'settlement.created',
     aggregateId: s.id,
     tenantId: input.tenantId,
-    payload: { vendor_id: input.vendorId, settlement_ref: ref, gross_amount: input.grossAmount, net_amount: calc.net, amount: calc.net, settlement_date: due.toISOString(), vendor_category: input.vendorCategory, product_type: input.productType, order_id: input.orderId, intent_id: input.intentId, tenant_id: input.tenantId },
+    payload: { vendor_id: input.vendorId, settlement_ref: ref, gross_amount: input.grossAmount, net_amount: netAmount, amount: netAmount, settlement_date: due.toISOString(), vendor_category: input.vendorCategory, product_type: input.productType, order_id: input.orderId, intent_id: input.intentId, tenant_id: input.tenantId, settlement_currency: settlementCurrency, exchange_rate: exchangeRate },
   });
   return s;
 }
@@ -208,16 +232,82 @@ export async function listVendorSettlements(tenantId?: number, vendorId?: number
   return prisma.vendorSettlement.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(vendorId ? { vendor_id: vendorId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
+/**
+ * Derive the 12 gates from authoritative records (Session 31 Deep Batch 2).
+ * Gates with no data source (fraud/compliance holds, taxes-calculated) derive
+ * FALSE — they require explicit human confirmation, so the engine is
+ * fail-closed: "never auto-paid" means unconfirmed gates block payouts.
+ */
+async function deriveEligibilityFlags(s: { vendor_id: number; order_id: number | null; intent_id: number | null; net_amount: unknown }): Promise<Record<string, boolean>> {
+  const [order, intent, escrow, activeRefunds, activeDisputes, mismatchedReconciliations, account, vendorUser, wallet] = await Promise.all([
+    s.order_id ? prisma.order.findUnique({ where: { id: s.order_id }, select: { status: true } }) : Promise.resolve(null),
+    s.intent_id ? prisma.paymentIntent.findUnique({ where: { id: s.intent_id }, select: { status: true } }) : Promise.resolve(null),
+    s.order_id ? prisma.escrowLedger.findUnique({ where: { order_id: s.order_id }, select: { status: true } }) : Promise.resolve(null),
+    s.order_id ? prisma.refund.findMany({ where: { order_id: s.order_id, status: { in: ['PENDING', 'APPROVED', 'PROCESSING'] } }, select: { id: true }, take: 1 }) : Promise.resolve([]),
+    s.intent_id ? prisma.paymentDispute.findMany({ where: { intent_id: s.intent_id, status: { in: ['OPEN', 'FREEZE', 'EVIDENCE_COLLECTION', 'SUBMITTED'] } }, select: { id: true }, take: 1 }) : Promise.resolve([]),
+    s.intent_id ? prisma.reconciliationRecord.findMany({ where: { intent_id: s.intent_id, status: { in: ['MISMATCHED', 'FAILED'] } }, select: { id: true }, take: 1 }) : Promise.resolve([]),
+    prisma.vendorSettlementAccount.findUnique({ where: { vendor_id: s.vendor_id } }),
+    prisma.user.findUnique({ where: { id: s.vendor_id }, select: { account_status: true } }),
+    prisma.wallet.findUnique({ where: { user_id: s.vendor_id } }),
+  ]);
+  const PAID_ORDER_STATES = ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'];
+  return {
+    payment_succeeded: order ? PAID_ORDER_STATES.includes(order.status) : intent ? intent.status === 'SUCCEEDED' : false,
+    reconciled: intent ? mismatchedReconciliations.length === 0 : false,
+    order_completed: order ? order.status === 'COMPLETED' : true, // order-less settlement: gate not applicable
+    escrow_satisfied: order ? escrow?.status === 'RELEASED' : true,
+    no_active_refund: activeRefunds.length === 0,
+    no_dispute: activeDisputes.length === 0,
+    no_fraud_hold: false, // no authoritative source — requires explicit confirmation
+    no_compliance_hold: false, // no authoritative source — requires explicit confirmation
+    vendor_active: vendorUser?.account_status === 'ACTIVE',
+    bank_verified: account?.verification_status === 'VERIFIED',
+    payout_valid: Boolean(account?.is_active && account?.bank_account_identifier && account?.account_holder_name),
+    taxes_calculated: false, // no authoritative source — requires explicit confirmation
+    ledger_balanced: Boolean(wallet && !wallet.is_frozen && Number(wallet.balance) >= Number(s.net_amount)),
+    amount_positive: Number(s.net_amount) > 0,
+  };
+}
+
 export async function checkEligibility(settlementId: number, flags: Record<string, boolean>, dueDate: Date) {
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
-  const check = eligibilityCheck({ paymentSucceeded: flags.payment_succeeded ?? true, reconciled: flags.reconciled ?? true, orderCompleted: flags.order_completed ?? true, escrowSatisfied: flags.escrow_satisfied ?? true, noActiveRefund: flags.no_active_refund ?? true, noDispute: flags.no_dispute ?? true, noFraudHold: flags.no_fraud_hold ?? true, noComplianceHold: flags.no_compliance_hold ?? true, vendorActive: flags.vendor_active ?? true, bankVerified: flags.bank_verified ?? true, payoutValid: flags.payout_valid ?? true, taxesCalculated: flags.taxes_calculated ?? true, ledgerBalanced: flags.ledger_balanced ?? true, amountPositive: flags.amount_positive ?? true });
+  // Empty flags = auto-derive from real records (fail-closed on unverifiable
+  // gates); non-empty = human confirmation, explicit gates override reality.
+  const derived = await deriveEligibilityFlags(s);
+  const merged = resolveEligibilityFlags(flags ?? {}, derived);
+  const check = eligibilityCheck({ paymentSucceeded: merged.payment_succeeded, reconciled: merged.reconciled, orderCompleted: merged.order_completed, escrowSatisfied: merged.escrow_satisfied, noActiveRefund: merged.no_active_refund, noDispute: merged.no_dispute, noFraudHold: merged.no_fraud_hold, noComplianceHold: merged.no_compliance_hold, vendorActive: merged.vendor_active, bankVerified: merged.bank_verified, payoutValid: merged.payout_valid, taxesCalculated: merged.taxes_calculated, ledgerBalanced: merged.ledger_balanced, amountPositive: merged.amount_positive });
   const dateOk = new Date(dueDate) <= new Date();
   const failed = [...check.failed, ...(dateOk ? [] : ['settlement_date_not_reached'])];
   const eligible = failed.length === 0 && Number(s.net_amount) > 0;
-  const status = eligible ? 'ELIGIBLE' : 'REQUIRES_REVIEW';
-  await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status, eligibility_checks: { ...flags, eligible, failed } as Prisma.InputJsonValue } });
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: eligible ? 'ELIGIBILITY_PASSED' : 'ELIGIBILITY_FAILED', detail: `failed: ${failed.join(', ') || 'none'}` } });
+  const target = eligible ? 'ELIGIBLE' : 'REQUIRES_REVIEW';
+
+  // State-machine-respecting status write (Session 31 DB2): never rewrite a
+  // settlement outside its legal transitions (e.g. an APPROVED settlement must
+  // not be demoted; REQUIRES_REVIEW → ELIGIBLE is not an edge — re-queue first).
+  let transitionNote = '';
+  let statusApplied = target === s.status;
+  if (!statusApplied) {
+    const t = settlementState(s.status, target);
+    if (t.allowed) {
+      const claimed = await prisma.vendorSettlement.updateMany({ where: { id: settlementId, status: s.status }, data: { status: target } });
+      if (claimed.count === 0) {
+        throw createError(409, 'SETTLEMENT_STATE_CHANGED', `settlement ${settlementId} state changed concurrently — retry`);
+      }
+      statusApplied = true;
+    } else if (eligible && s.status === 'REQUIRES_REVIEW') {
+      // REQUIRES_REVIEW → PENDING is the legal edge; the queue promotes it
+      const claimed = await prisma.vendorSettlement.updateMany({ where: { id: settlementId, status: 'REQUIRES_REVIEW' }, data: { status: 'PENDING' } });
+      if (claimed.count === 0) throw createError(409, 'SETTLEMENT_STATE_CHANGED', `settlement ${settlementId} state changed concurrently — retry`);
+      transitionNote = 're-queued to PENDING after passing review (REQUIRES_REVIEW → ELIGIBLE is not a machine edge)';
+    } else {
+      transitionNote = `status transition ${s.status} → ${target} blocked by state machine — checks recorded only`;
+    }
+  }
+
+  await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { eligibility_checks: { ...merged, eligible, failed } as Prisma.InputJsonValue } });
+  const auto = flags && Object.keys(flags).length === 0 ? ' — auto-derived gates (unconfirmed gates fail closed)' : '';
+  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: eligible ? 'ELIGIBILITY_PASSED' : 'ELIGIBILITY_FAILED', detail: `failed: ${failed.join(', ') || 'none'}${transitionNote ? ` — ${transitionNote}` : ''}${auto}` } });
   if (eligible) {
     await emitSettlementEvent({
       eventKey: `stl:${s.settlement_ref}:eligible`,
@@ -247,7 +337,7 @@ export async function approveSettlement(settlementId: number, approverId?: numbe
   return updated;
 }
 
-export async function createTransferInstruction(settlementId: number, provider: string, providerTransferId?: string) {
+export async function createTransferInstruction(settlementId: number, provider?: string, providerTransferId?: string) {
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   if (s.status !== 'APPROVED') throw createError(400, 'NOT_APPROVED', 'settlement must be APPROVED before transfer');
@@ -280,18 +370,73 @@ export async function createTransferInstruction(settlementId: number, provider: 
   const existing = await prisma.bankTransferInstruction.findUnique({ where: { idempotency_key: idemKey } });
   const guard = transferIdempotency(existing, idemKey);
   if (!guard.ok) throw createError(409, 'DUPLICATE_TRANSFER', guard.reason);
+
+  // Multi-provider bank routing (Session 31 DB2): when the caller does not
+  // pin a provider, route over the S30 ProviderAccount catalog (one provider
+  // catalog — no second system) with live health, falling back to
+  // BANK_TRANSFER when no catalog provider qualifies.
+  let chosenProvider = provider;
+  let routingReasons: string[] = [];
+  if (!chosenProvider) {
+    const [accounts, healthRows, account] = await Promise.all([
+      listProviderAccounts(s.tenant_id ?? 0),
+      listHealth(),
+      prisma.vendorSettlementAccount.findUnique({ where: { vendor_id: s.vendor_id } }),
+    ]);
+    const healthByProvider = new Map<string, { sr: number; av: number }>();
+    for (const h of healthRows) {
+      if (!healthByProvider.has(h.provider)) healthByProvider.set(h.provider, { sr: Number(h.success_rate), av: Number(h.availability) });
+    }
+    const routed = providerBankRouting(
+      accounts.map((a) => ({
+        provider: a.provider,
+        countries: a.countries,
+        currencies: a.currencies,
+        fee_percent: Number(a.fee_percent),
+        success_rate: healthByProvider.get(a.provider)?.sr ?? 95,
+        availability: healthByProvider.get(a.provider)?.av ?? 99,
+        is_active: a.is_active,
+      })),
+      { country: account?.bank_country ?? 'NG', currency: s.settlement_currency ?? 'NGN' }
+    );
+    routingReasons = routed.reasons;
+    chosenProvider = routed.provider ?? 'BANK_TRANSFER';
+  }
+
   const ref = `TRF-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-  const t = await prisma.bankTransferInstruction.create({ data: { settlement_id: settlementId, transfer_ref: ref, idempotency_key: idemKey, provider, provider_transfer_id: providerTransferId, vendor_id: s.vendor_id, amount: s.net_amount, currency: s.settlement_currency } });
-  await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'TRANSFER_CREATED' } });
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, transfer_id: t.id, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: 'TRANSFER_CREATED', detail: `${ref} → ${provider}` } });
+  let t;
+  try {
+    t = await prisma.bankTransferInstruction.create({ data: { settlement_id: settlementId, transfer_ref: ref, idempotency_key: idemKey, provider: chosenProvider, provider_transfer_id: providerTransferId, vendor_id: s.vendor_id, amount: s.net_amount, currency: s.settlement_currency } });
+  } catch (err) {
+    // Concurrent creation with the same idempotency key → unique violation = duplicate (retry signal)
+    if ((err as { code?: string }).code === 'P2002') {
+      throw createError(409, 'DUPLICATE_TRANSFER', `a transfer for ${idemKey} was created concurrently — never create a second transfer`);
+    }
+    throw err;
+  }
+  // Guarded claim — APPROVED → TRANSFER_CREATED exactly once (concurrent creators lose)
+  const claimed = await prisma.vendorSettlement.updateMany({ where: { id: settlementId, status: 'APPROVED' }, data: { status: 'TRANSFER_CREATED' } });
+  if (claimed.count === 0) {
+    throw createError(409, 'SETTLEMENT_STATE_CHANGED', `settlement ${settlementId} no longer APPROVED — concurrent transfer creation or state change`);
+  }
+  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, transfer_id: t.id, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: 'TRANSFER_CREATED', detail: `${ref} → ${chosenProvider}${routingReasons.length ? ` (routed: ${routingReasons.join('; ')})` : ''}` } });
   return t;
 }
 
 export async function submitTransfer(transferId: number, providerTransferId: string) {
   const t = await prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
   if (!t) throw createError(404, 'NOT_FOUND', 'Transfer not found');
-  const u = await prisma.bankTransferInstruction.update({ where: { id: transferId }, data: { status: 'SUBMITTED', provider_transfer_id: providerTransferId, submitted_at: new Date() } });
-  await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id }, data: { status: 'PROCESSING' } });
+  // Guarded claim (Session 31 DB2): a CREATED transfer submits exactly once —
+  // a concurrent/submitted/failed/completed transfer is a 409 retry signal.
+  const claimed = await prisma.bankTransferInstruction.updateMany({
+    where: { id: transferId, status: 'CREATED' },
+    data: { status: 'SUBMITTED', provider_transfer_id: providerTransferId, submitted_at: new Date() },
+  });
+  if (claimed.count === 0) {
+    throw createError(409, 'TRANSFER_STATE_CHANGED', `transfer ${t.transfer_ref} is no longer CREATED — concurrent submit or state change; retry semantics apply`);
+  }
+  await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id, status: 'TRANSFER_CREATED' }, data: { status: 'PROCESSING' } });
+  const u = await prisma.bankTransferInstruction.findUniqueOrThrow({ where: { id: transferId } });
   await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'TRANSFER_SUBMITTED', detail: `provider tx ${providerTransferId}` } });
   await emitSettlementEvent({
     eventKey: `trf:${t.transfer_ref}:submitted`,
@@ -370,9 +515,28 @@ export async function completeTransfer(transferId: number) {
 export async function failTransfer(transferId: number, error: string) {
   const t = await prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
   if (!t) throw createError(404, 'NOT_FOUND', 'Transfer not found');
-  await prisma.bankTransferInstruction.update({ where: { id: transferId }, data: { status: 'FAILED', error } });
-  await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id }, data: { status: 'FAILED' } });
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'FAILED', detail: error } });
+  // Guarded claim (Session 31 DB2): only an in-flight transfer (SUBMITTED/
+  // PROCESSING) can fail. Failing a COMPLETED transfer would corrupt the books
+  // (the settlement was already paid + ledgered) — never allowed.
+  const claimed = await prisma.bankTransferInstruction.updateMany({
+    where: { id: transferId, status: { in: ['SUBMITTED', 'PROCESSING'] } },
+    data: { status: 'FAILED', error },
+  });
+  if (claimed.count === 0) {
+    throw createError(409, 'TRANSFER_STATE_CHANGED', `transfer ${t.transfer_ref} is not in-flight (SUBMITTED/PROCESSING) — a completed or reversed transfer can never be failed`);
+  }
+  const stlClaimed = await prisma.vendorSettlement.updateMany({
+    where: { id: t.settlement_id, status: { in: ['TRANSFER_CREATED', 'PROCESSING'] } },
+    data: { status: 'FAILED' },
+  });
+  if (stlClaimed.count === 0) {
+    throw createError(409, 'SETTLEMENT_STATE_CHANGED', `settlement ${t.settlement_id} is not TRANSFER_CREATED/PROCESSING — concurrent state change`);
+  }
+  // Session 31 DB2 — retry policy is real: exponential backoff recorded against
+  // the prior failure count (a failed transfer never marks the vendor paid).
+  const priorFailures = await prisma.bankTransferInstruction.count({ where: { settlement_id: t.settlement_id, status: 'FAILED' } });
+  const policy = retryPolicy(priorFailures);
+  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'FAILED', detail: `${error} — retry policy: ${policy.reason}` } });
   const failedSettlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
   await emitSettlementEvent({
     eventKey: `trf:${t.transfer_ref}:failed`,
@@ -380,7 +544,7 @@ export async function failTransfer(transferId: number, error: string) {
     aggregateType: 'bank_transfer_instruction',
     aggregateId: t.id,
     tenantId: failedSettlement?.tenant_id,
-    payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), error, settlement_id: t.settlement_id, settlement_ref: failedSettlement?.settlement_ref, tenant_id: failedSettlement?.tenant_id },
+    payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), error, settlement_id: t.settlement_id, settlement_ref: failedSettlement?.settlement_ref, tenant_id: failedSettlement?.tenant_id, can_retry: policy.canRetry, next_retry_ms: policy.canRetry ? policy.nextMs : 0 },
   });
   if (failedSettlement) {
     await emitSettlementEvent({
@@ -394,21 +558,28 @@ export async function failTransfer(transferId: number, error: string) {
   return prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
 }
 
-export async function holdSettlement(settlementId: number, reason: string, actorType = 'ADMIN', actorId?: number) {
+export type RiskHoldFlags = { fraudSuspected?: boolean; chargeback?: boolean; reversal?: boolean; refundRisk?: boolean; accountCompromise?: boolean; complianceIssue?: boolean; bankUnverified?: boolean; suspiciousActivity?: boolean; accountRestricted?: boolean };
+
+export async function holdSettlement(settlementId: number, reason: string, actorType = 'ADMIN', actorId?: number, riskFlags?: RiskHoldFlags) {
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(s.status, 'ON_HOLD');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
+  // Session 31 DB2 — the risk-reason decision table is real: when risk flags
+  // are supplied, the hold reason carries the 9-code risk taxonomy (never the
+  // default schedule silently overriding a risk hold).
+  const risk = riskFlags ? riskHoldReasons(riskFlags) : [];
+  const fullReason = risk.length ? `${reason} [${risk.join(', ')}]` : reason;
   // Session 32 — cycle-aware deterministic key (a re-hold after release emits again)
   const holdCycle = (await prisma.settlementAuditEntry.count({ where: { settlement_id: settlementId, action: 'HELD' } })) + 1;
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'HELD', detail: reason } });
-  const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'ON_HOLD', hold_reason: reason } });
+  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'HELD', detail: `${risk.length ? `risk: ${risk.join(', ')} — ` : ''}${reason}` } });
+  const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'ON_HOLD', hold_reason: fullReason } });
   await emitSettlementEvent({
     eventKey: `stl:${s.settlement_ref}:held:${holdCycle}`,
     eventType: 'settlement.held',
     aggregateId: settlementId,
     tenantId: s.tenant_id,
-    payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), amount: Number(s.net_amount), hold_reason: reason, hold_cycle: holdCycle, tenant_id: s.tenant_id },
+    payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), amount: Number(s.net_amount), hold_reason: fullReason, risk_reasons: risk, hold_cycle: holdCycle, tenant_id: s.tenant_id },
   });
   return updated;
 }
@@ -436,8 +607,16 @@ export async function listTransfers(settlementId?: number, status?: string) {
 }
 
 export async function createBatch(input: { tenantId?: number; provider?: string; currency?: string; settlementIds: number[]; totalAmount: number }) {
+  // Session 31 DB2 — batchGroup is real: the batch is validated against the
+  // actual settlements and grouped by payout currency/provider for the audit
+  // trail (individual settlement records per vendor preserved in settlement_ids).
+  const settlements = await prisma.vendorSettlement.findMany({ where: { id: { in: input.settlementIds } }, select: { id: true, currency: true, settlement_currency: true } });
+  if (settlements.length !== input.settlementIds.length) {
+    throw createError(400, 'UNKNOWN_SETTLEMENT', 'one or more settlement ids do not exist');
+  }
+  const groups = batchGroup(settlements.map((s) => ({ id: s.id, currency: s.settlement_currency ?? s.currency, provider: input.provider ?? null, bank_country: null })));
   const batch = await prisma.settlementBatch.create({ data: { batch_ref: `BATCH-${Date.now().toString(36).toUpperCase()}`, tenant_id: input.tenantId, provider: input.provider, currency: input.currency ?? 'NGN', settlement_ids: input.settlementIds as Prisma.InputJsonValue, total_amount: input.totalAmount, status: 'BUILDING' } });
-  await prisma.settlementAuditEntry.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'BATCH_CREATED', detail: `${input.settlementIds.length} settlements — ₦${input.totalAmount}` } });
+  await prisma.settlementAuditEntry.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'BATCH_CREATED', detail: `${input.settlementIds.length} settlements — ₦${input.totalAmount} — ${groups.length} payout group(s): ${groups.map((g) => `${g.currency}/${g.provider}(${g.ids.length})`).join(', ')}` } });
   return batch;
 }
 
@@ -464,24 +643,42 @@ export async function listAudit(settlementId?: number, tenantId?: number) {
   return prisma.settlementAuditEntry.findMany({ where: { ...(settlementId ? { settlement_id: settlementId } : {}), ...(tenantId ? { tenant_id: tenantId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
-export async function runDailySettlementJob(tenantId?: number, flags?: Record<string, boolean>) {
-  const due = await prisma.vendorSettlement.findMany({ where: { status: 'PENDING', settlement_date: { lte: new Date() }, ...(tenantId ? { tenant_id: tenantId } : {}) } });
+export async function runDailySettlementJob(tenantId?: number) {
+  // Session 31 DB2 — real gates + transfer queuing (spec: "validates each via
+  // the 12-gate check, groups, creates transfer instructions, submits,
+  // monitors, reconciles, notifies vendors"). Due PENDING settlements are
+  // eligibility-checked with AUTO-DERIVED gates (never all-true defaults);
+  // due APPROVED settlements (already human-approved) get their bank transfer
+  // instruction queued via multi-provider routing — money moves only when an
+  // admin submits + completes.
+  const due = await prisma.vendorSettlement.findMany({ where: { status: { in: ['PENDING', 'APPROVED'] }, settlement_date: { lte: new Date() }, ...(tenantId ? { tenant_id: tenantId } : {}) } });
   const results: Array<{ id: number; eligible: boolean; failed: string[] }> = [];
+  const transfersCreated: Array<{ id: number; transfer_ref: string; provider: string }> = [];
   for (const s of due) {
-    const f = flags ?? { payment_succeeded: true, reconciled: true, order_completed: true, escrow_satisfied: true, no_active_refund: true, no_dispute: true, no_fraud_hold: true, no_compliance_hold: true, vendor_active: true, bank_verified: true, payout_valid: true, taxes_calculated: true, ledger_balanced: true, amount_positive: true };
-    const r = await checkEligibility(s.id, f, s.settlement_date ?? new Date());
-    results.push({ id: s.id, eligible: r.eligible, failed: r.failed });
+    if (s.status === 'APPROVED') {
+      try {
+        const t = await createTransferInstruction(s.id);
+        transfersCreated.push({ id: s.id, transfer_ref: t.transfer_ref, provider: t.provider });
+        results.push({ id: s.id, eligible: true, failed: [] });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        results.push({ id: s.id, eligible: false, failed: [`transfer: ${message}`] });
+      }
+    } else {
+      const r = await checkEligibility(s.id, {}, s.settlement_date ?? new Date());
+      results.push({ id: s.id, eligible: r.eligible, failed: r.failed });
+    }
   }
-  const summary = { scanned: due.length, eligible: results.filter(r => r.eligible).length, requiresReview: results.filter(r => !r.eligible).length, results };
+  const summary = { scanned: due.length, eligible: results.filter(r => r.eligible).length, requiresReview: results.filter(r => !r.eligible).length, transfersCreated: transfersCreated.length, transfers: transfersCreated, results };
   // Session 32 — daily-run event (key dedupes an identical same-day outcome, not a re-run with results changed)
   const day = new Date().toISOString().slice(0, 10);
   await emitSettlementEvent({
-    eventKey: `dailyjob:${day}:${tenantId ?? 0}:${summary.scanned}:${summary.eligible}:${summary.requiresReview}`,
+    eventKey: `dailyjob:${day}:${tenantId ?? 0}:${summary.scanned}:${summary.eligible}:${summary.requiresReview}:${summary.transfersCreated}`,
     eventType: 'settlement.batch_completed',
     aggregateType: 'settlement_daily_job',
     aggregateId: `${day}-${tenantId ?? 0}`,
     tenantId: tenantId ?? undefined,
-    payload: { date: day, tenant_id: tenantId, scanned: summary.scanned, eligible: summary.eligible, requires_review: summary.requiresReview },
+    payload: { date: day, tenant_id: tenantId, scanned: summary.scanned, eligible: summary.eligible, requires_review: summary.requiresReview, transfers_created: summary.transfersCreated, transfers: transfersCreated },
   });
   return summary;
 }

@@ -1338,3 +1338,29 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** repairs in `paymentExecution.service.ts`, `paymentIntentEngine.service.ts`, `paymentGateway.service.ts` (export), `gateways/{paypal,blockonomics}.gateway.ts`, `vendorSettlement.service.ts`, `financialEvents.service.ts`, `paymentIntentEngine.routes.ts`, `config/env.ts`; tests `backend/tests/session30Deep.test.ts` (14 pure tests); records `SESSION_30_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
 
 - **Future considerations:** wiring the legacy checkout through the intent engine is a roadmap evolution (docketed, not a defect — the engine is now money-complete); periodic health-rollup job docketed; the Session 31 audit owns the vendor wallet-withdrawal vs settlement double-payout design question.
+
+---
+
+## Session 31 — Automatic Vendor Settlement & Bank Transfer Engine — Deep Batch 2 Addendum (2026-08-09)
+
+- **Audit verdict:** the S31-era engine was verified real (7 models, configurable rules, net-from-ledger math, transfer idempotency, audit trail, bus emissions); the Session 32 release gate stays green (12/12) over the result. Eight repairs executed; the S30-carried fabricated-payout-ledger finding is this engine's own surface and is closed.
+
+- **Repair 1 — the 12 gates were vacuous.** `checkEligibility`/`runDailySettlementJob` defaulted every flag to `true`, so any due PENDING settlement became ELIGIBLE unverified — a "gate that defaults to pass". `deriveEligibilityFlags` now derives real state (order status, intent status, escrow RELEASED, active refunds, open disputes, mismatched reconciliations, vendor account_status ACTIVE, bank account VERIFIED + payout-valid, wallet balance ≥ net, net > 0); gates with no authoritative source (fraud/compliance holds, taxes-calculated) derive **false** (fail-closed → REQUIRES_REVIEW, never auto-paid); explicit admin flags override via `resolveEligibilityFlags` (pure). Status writes are `settlementState`-validated guarded claims (REQUIRES_REVIEW→PENDING re-queue is the legal path for a passing re-check; APPROVED can never be demoted).
+
+- **Repair 2 — daily job queues transfers.** Per the spec ("validates, groups, creates transfer instructions, submits, monitors, reconciles, notifies vendors") the job previously only marked eligibility. It now also creates transfer instructions for due APPROVED settlements (human-approved) via `createTransferInstruction`; money still moves only on admin submit+complete. Summary/event gains `transfers_created` (deterministic daily-job key extended).
+
+- **Repair 3 — directional failure.** `failTransfer` could fail a COMPLETED transfer — corrupting books after the payout debit. Now only in-flight transfers (SUBMITTED/PROCESSING) can fail (guarded claim, 409 otherwise); settlement PROCESSING/TRANSFER_CREATED → FAILED guarded; `retryPolicy` (exponential backoff, max-attempts cap) recorded in the audit + event payload (`can_retry`, `next_retry_ms`).
+
+- **Repair 4 — guarded transfer lifecycle.** `submitTransfer` claims CREATED→SUBMITTED (409 on losers); `createTransferInstruction` catches the idempotency-key P2002 → 409 and claims APPROVED→TRANSFER_CREATED — concurrent creators never double-create.
+
+- **Repair 5 — dead seams wired.** `providerBankRouting` (over the S30 `ProviderAccount` catalog + live `ProviderHealthMetric`, fallback `BANK_TRANSFER`; provider now optional on the transfer route), `riskHoldReasons` (9-code taxonomy into hold reasons via optional `riskFlags`), `retryPolicy` (into failTransfer), `convertCurrency` (optional `settlementCurrency`/`exchangeRate` → populated `settlement_currency`/`exchange_rate`, never silent), `batchGroup` (bug fixed — ids were discarded — now real per-currency/provider/bank grouping validated in `createBatch`).
+
+- **No-duplicate discipline held:** bank routing reads the S30 provider catalog + health (one provider system); the payout uses the canonical `debitWalletInTx`; the bus is the existing S32 Financial Event Bus; no second settlement/wallet/ledger/bank/webhook system.
+
+- **Database decisions:** none — code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,424 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** unchanged envelope/zod; `POST /vendor-settlements/settlements/:id/eligibility` flags/dueDate now optional (empty = auto-derive), `transfers/:id` provider optional, hold accepts optional `riskFlags`, create-settlement accepts optional `settlementCurrency`/`exchangeRate`.
+
+- **Folder organization:** repairs in `vendorSettlement.service.ts` + `vendorSettlement.controller.ts`; tests `backend/tests/session31Deep.test.ts` (10 pure tests); records `SESSION_31_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append.
+
+- **Future considerations:** scheduled per-provider operating windows for the daily job docketed; FE demo completion now requires a verified settlement account + funded vendor wallet (honest — refuses to pay money not in the books); the withdrawal-vs-settlement double-payout question is closed by the derived `ledger_balanced` gate + completion-time debit guard.
