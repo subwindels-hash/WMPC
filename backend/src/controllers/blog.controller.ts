@@ -46,6 +46,29 @@ export async function createPost(req: Request, res: Response, next: NextFunction
   } catch (e) { next(e); }
 }
 
+const updatePostSchema = z
+  .object({
+    title: z.string().min(1).max(200).optional(),
+    body: z.string().min(1).optional(),
+    excerpt: z.string().max(500).optional(),
+    categoryId: z.number().int().positive().optional(),
+    tags: z.array(z.string().max(40)).max(20).optional(),
+    coverImageUrl: z.string().optional(),
+    status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional(),
+    isFeatured: z.boolean().optional(),
+    seoTitle: z.string().max(200).optional(),
+    seoDescription: z.string().max(300).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: 'At least one editable field is required' });
+
+export async function updatePost(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = updatePostSchema.parse(req.body);
+    successResponse(res, await blogService.updatePost(req.params.slug, req.user.userId, req.user.roleName, data));
+  } catch (e) { next(e); }
+}
+
 export async function createCategory(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');

@@ -91,11 +91,42 @@ export async function createPost(
   });
 }
 
-export async function updatePost(slug: string, authorId: number, roleName: string, data: Partial<Awaited<ReturnType<typeof createPost>>> & Record<string, unknown>) {
+/** Editable post fields: camelCase API input → snake_case DB column. Pure (unit-tested). */
+const POST_UPDATE_MAP: Record<string, string> = {
+  title: 'title',
+  body: 'body',
+  excerpt: 'excerpt',
+  categoryId: 'category_id',
+  tags: 'tags',
+  coverImageUrl: 'cover_image_url',
+  status: 'status',
+  isFeatured: 'is_featured',
+  seoTitle: 'seo_title',
+  seoDescription: 'seo_description',
+};
+
+/**
+ * Whitelist + rename an edit payload for `prisma.blogPost.update`.
+ * Unknown keys are dropped (never forwarded to the DB); undefined values are
+ * skipped so callers can spread optional input safely. Pure (unit-tested).
+ */
+export function mapPostUpdate(input: Record<string, unknown>): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (key in POST_UPDATE_MAP && value !== undefined) patch[POST_UPDATE_MAP[key]] = value;
+  }
+  return patch;
+}
+
+export async function updatePost(slug: string, authorId: number, roleName: string, data: Record<string, unknown>) {
   const post = await prisma.blogPost.findUnique({ where: { slug } });
   if (!post) throw createError(404, 'NOT_FOUND', 'Post not found');
   if (roleName !== 'ADMIN' && roleName !== 'SUPER_ADMIN' && post.author_id !== authorId) {
     throw createError(403, 'FORBIDDEN', 'You can only edit your own posts');
   }
-  return prisma.blogPost.update({ where: { slug }, data });
+  const patch = mapPostUpdate(data);
+  if (Object.keys(patch).length === 0) {
+    throw createError(400, 'INVALID_INPUT', 'No editable fields provided');
+  }
+  return prisma.blogPost.update({ where: { slug }, data: patch });
 }

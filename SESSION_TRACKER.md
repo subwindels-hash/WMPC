@@ -289,21 +289,21 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | — | Variations — deferred to Step 129 (Enterprise Product Catalog, no parallel table) | ⬜ Deferred |
 | — | Vendor growth tools deep (banner creator, boost scheduler) — basic banners via STORE_DESIGN + monetization | 🟡 Partial |
 
-### Session 7 — Governance, Content & Scaling (Steps 71–89) — code batch + architecture 🟡
+### Session 7 — Governance, Content & Scaling (Steps 71–89) — code batch + follow-up + audit ✅
 
 | Step | Feature | Status |
 |------|---------|--------|
-| 72 | Data export & reporting — GDPR user export + admin financial-summary CSV | ✅ |
-| 73 | Vendor SLA & performance — `VendorSla` + pure `scoreSla` (on-time/fulfillment/response) | ✅ |
-| 74 | Customer trust & safety — `Dispute` workflow (OPEN→…→CLOSED) + endpoints | ✅ |
-| 75 | Content moderation tools — queue aggregating flagged reviews + chat messages + actions | ✅ |
-| 79 | Legal & compliance — `LegalDocument` (versioned ToS/Privacy/Cookie) + `LegalAcceptance` + `DataRequest` (GDPR) | ✅ |
-| 80 | Blog & content system — `BlogCategory` + `BlogPost` (rich body, tags, SEO, featured) + public pages | ✅ |
+| 72 | Data export & reporting — GDPR user export + admin financial-summary CSV | ✅ verified |
+| 73 | Vendor SLA & performance — `VendorSla` + pure `scoreSla` (on-time/fulfillment/response) | ✅ verified |
+| 74 | Customer trust & safety — `Dispute` workflow (OPEN→…→CLOSED) + endpoints | ✅ verified |
+| 75 | Content moderation tools — queue aggregating flagged reviews + chat messages + actions | ✅ verified |
+| 79 | Legal & compliance — `LegalDocument` (versioned ToS/Privacy/Cookie) + `LegalAcceptance` + `DataRequest` (GDPR) | ✅ verified |
+| 80 | Blog & content system — `BlogCategory` + `BlogPost` (rich body, tags, SEO, featured) + public pages | ✅ verified (edit seam `PUT /blog/posts/:slug` wired in S7 audit repair) |
 | 81–89 | Real DB schema (additive, 77 models) + microservices/scaling/security/deployment architecture + investor diagram + final audit | ✅ (ARCHITECTURE.md) |
-| 71 | Granular permissions view — RBAC already enforced; admin permission viewer (follow-up) | 🟡 Partial |
-| 76 | Automated growth notification campaigns (overlap w/ S15 Promotion Engine) | ⬜ Follow-up |
-| 77 | Advanced analytics viz (retention cohorts) — funnel/conversion exist | ⬜ Follow-up |
-| 78 | API usage monitoring | ⬜ Follow-up |
+| 71 | Granular permissions view — RBAC already enforced; admin permission viewer | ✅ verified (follow-up batch: `/admin/permissions` + `/dashboard/admin/access`) |
+| 76 | Automated growth notification campaigns (lightweight precursor; overlap w/ S15 Promotion Engine) | ✅ verified (follow-up batch: `Campaign` + `/campaigns` + admin page) |
+| 77 | Advanced analytics viz (retention cohorts) — funnel/conversion exist | ✅ verified (follow-up batch: `/admin/reports/retention` + pure cohort builder) |
+| 78 | API usage monitoring | ✅ verified (follow-up batch: in-memory middleware + `/admin/api-usage`; Prometheus = Step 149 target) |
 
 ### Frontend Extensions (Session 7)
 
@@ -312,6 +312,7 @@ Per CLAUDE.md §21.9 (big sessions batched). This batch delivers the genuinely-n
 | `/blog` + `/blog/[slug]` (public blog w/ Article JSON-LD) | ✅ |
 | `/dashboard/admin/{compliance,content-moderation,blog}` | ✅ |
 | `/dashboard/legal` (customer policy acceptance + GDPR requests + export) | ✅ |
+| `/dashboard/admin/{campaigns,access}` (follow-up batch: growth campaigns + permission matrix/API usage) | ✅ |
 | Sidebar: admin Moderation/Compliance/Blog, customer Blog/Privacy | ✅ |
 
 ### Session 8 batch 1 — Marketplace extensions (Steps 90–95) 🟡
@@ -717,3 +718,31 @@ Frontend: `LocationSelector` with Geo-IP auto-detect + cascading country→state
 **Known limitations (owned):** `per_user_limit > 1` previews as allowed but claims once per (coupon, user) at the DB seam (one claimed order per user — multi-order coupons are Session-15 Promotion-Engine-owned; CONFLICT is explicit 409, never silent); a flash claim is held from order creation (unpaid PENDING gateway orders hold capacity until cancelled — release hook is the cancel path; window expiry naturally resets on the next sale cycle); cart-side flash prices are display values — the server reprices at checkout (S4 doctrine) so an expired sale between add-to-cart and payment charges the base price honestly; shuffle-cache TTL (30s) can briefly lag a flash-window boundary (bounded, best-effort display only — checkout is the truth); search geo filter uses a bounded candidate pool (200) exactly like the storefront feed; `redeemCoupon` remains exported as a legacy shim with the new non-inflating semantics; Redis-backed read caching stays optional-by-design (in-memory TTL patterns documented); payout notify fires on direct wallet withdrawals (settlement-batch payout notification is Session-10/§10-owned).
 
 **Next Session:** Session 7 — Governance, Content & Scaling (Steps 71–89).
+
+## Session 7 — DEEP AUDIT & CERTIFICATION ✅ (2026-08-09)
+
+**Scope:** full session audit per `SESSION_7_AUDIT.md` (CLAUDE §Session 7, Steps 71–89: granular permissions viewer, data export & reporting incl. GDPR + financial CSV, vendor SLA, disputes, content moderation, growth notification campaigns, retention cohorts, API usage monitoring, legal & compliance, blog & content, plus the Steps 81–89 architecture artifacts). Tracker's own Session-7 rows (core batch 🟡 + follow-up ⬜) were treated as claims and re-verified against the repository — **every claimed surface is real**; the follow-up batch (Steps 71/76/77/78: permissions viewer, campaigns, retention, API usage) was built but **never recorded** in the tracker rows, so this entry corrects that documentation drift. **Status:** 🟢 COMPLETE — CERTIFIED (Deep Batch 2 **not required**; one dead-code seam repaired in-place).
+
+| Step | Feature | Audit result |
+|------|---------|--------|
+| 71 | Granular permissions view | 🟢 verified — RBAC (`requireRoles`/`requirePermission`) + `/admin/permissions` matrix (SUPER_ADMIN surfaced as `*:manage` wildcard) + `/dashboard/admin/access` page (matrix + API usage) |
+| 72 | Data export & reporting | 🟢 verified — GDPR export `/legal/export-my-data` (cross-table JSON, download header, frontend blob download) + `/admin/reports/financial-summary.csv` (RFC-4180-esque escaping, CSV download on compliance page) |
+| 73 | Vendor SLA & performance | 🟢 verified — `VendorSla` (unique per vendor, targets) + pure `scoreSla` (GREEN/AMBER/RED, unit-tested) + `/vendor-sla/*` endpoints; metrics derived from existing orders, no parallel store |
+| 74 | Customer trust & safety | 🟢 verified — `Dispute` 1:1 with order, pure `canTransitionDispute` OPEN→…→CLOSED state machine, open/list/resolve endpoints (resolve admin-gated), unit-tested |
+| 75 | Content moderation tools | 🟢 verified — `/admin/moderation` queue aggregates review status (PENDING/REJECTED/HIDDEN) + chat `moderation_status` (FLAGGED/HIDDEN), actions `PUT /admin/moderation/{reviews,messages}/:id`; producers real (chat flagging writes + audit, admin review status endpoint) |
+| 76 | Growth notification campaigns | 🟢 verified (follow-up batch) — `Campaign` model + `/campaigns` (admin) + `sendCampaign` via existing notification queue (capped 2000/send, 409 in-flight guard) + `/dashboard/admin/campaigns` |
+| 77 | Advanced analytics viz (retention) | 🟢 verified (follow-up batch) — pure `monthBucket`/`monthsBetween`/`buildRetentionCohorts` + `/admin/reports/retention`; revenue series/funnel already existed (S4–S6); location analytics owned by Session 10 |
+| 78 | API usage monitoring | 🟢 verified (follow-up batch) — in-memory rolling-window middleware (`apiUsageMonitor` at app root) + pure `statusClassOf`/`recordApiUsage`/`snapshotApiUsage`/`rollupApiUsage` (unit-tested) + `/admin/api-usage`; Prometheus/metrics store = Step 149 production target |
+| 79 | Legal & compliance | 🟢 verified — `LegalDocument` (versioned, one active per type, publish deactivates prior in tx) + `LegalAcceptance` (unique per user+doc, IP recorded) + `DataRequest` (ACCESS/ERASE/PORTABLE workflow with fulfill) + pure `pendingAcceptance` (unit-tested) + admin compliance page |
+| 80 | Blog & content system | 🟡→🟢 after repair — full read/create surface + public pages + Article JSON-LD verified; **`updatePost` was dead code (service function with no route/controller caller — Session-5 addendum doctrine)** → `PUT /blog/posts/:slug` wired (zod-validated, whitelist mapper `mapPostUpdate`, author-or-admin enforcement), pure mapper unit-tested |
+| 81–89 | Architecture artifacts | 🟢 verified — `ARCHITECTURE.md` §1–8: C4 context, real DB schema (77 models at S7 → 641 today, additive), microservices extraction path, scaling/performance plan, security & compliance architecture, production deployment, investor-ready C4 L2 diagram, final platform audit checklist |
+
+**Findings repaired (Session-7-owned):** ① **🟡 dead blog edit seam** — `blog.service.updatePost` had no route/controller caller (a capability with no registered caller is a defect per the Session-5 addendum); wired as `PUT /blog/posts/:slug` (ADMIN/SUPER_ADMIN, author-or-admin enforced in service) with a zod refine requiring ≥1 editable field and a pure whitelist mapper `mapPostUpdate` (camelCase→snake_case, unknown keys never forwarded to the DB, undefined skipped, empty patch → 400) — 6 new pure tests; ② **🟡 tracker documentation drift** — the follow-up batch (Steps 71/76/77/78) was built, tested and fronted but its tracker rows still read 🟡/⬜; rows corrected to ✅ with verified notes (this entry is the single authoritative record).
+
+**No duplicates created** — the permission viewer reuses `Role`/`Permission`; campaigns enqueue through the existing `notify()`/BullMQ notification queue; retention aggregates the same `orders` table the S4–S6 reports use; API usage is a middleware over the existing Express pipeline; GDPR export assembles existing models; moderation reads the moderation fields already on `Review`/`ChatMessage`; blog rides one `BlogPost` store (no CMS parallel); `mapPostUpdate` extends the existing blog service.
+
+**Validation:** `tsc` 0 errors (backend + frontend, PIPESTATUS-verified) · ESLint 0 errors · **808/808 tests (68 files, +6)** · backend build ✅ · frontend build ✅ · baseline migration drift-check ✅ (no schema change this session — 641 tables · 5,334 columns · 325 uniques · 266 FKs unchanged) · **release gate 12/12 PASS**.
+
+**Known limitations (owned):** blog admin UI creates posts but has no in-place edit form yet (API surface complete via `PUT /blog/posts/:slug`; a list+edit UI is a follow-up polish — no tracker claim was made for it); GDPR ERASE is a request/fulfill workflow (admin marks COMPLETED) — automated erasure/portability artifacts (`result_url`) are the Step 147 Data Governance / Step 172 Consent Center follow-through; the moderation queue batches the first 100 rows (summary counts are totals); campaign sends are sequential best-effort enqueues capped at 2000/send (the Session-15 Promotion Engine owns true scheduling/batching); retention is cohort-only (funnel/conversion dashboards exist from S4–S6); API usage is in-memory (restart resets; Prometheus is the Step 149 target); buyer-protection messaging rides the escrow story (disputes + S8 refunds) — no separate banner component was claimed or built; `ARCHITECTURE.md` documents the microservices split as an extraction path from the working modular monolith, not a rewrite.
+
+**Next Session:** Session 8 — Nigerian Services & Extended Features (Steps 90–100).

@@ -270,3 +270,14 @@ Count lineage: 779/66 (Session 5) → **802/67** (+23: `session6.test.ts`).
 | Tests | ✅ **802 passing / 67 files** (+23: Session 6 pure helpers — `resolveFlashPrice` decision matrix (inactive/outside-window/exhausted/self-defeating price/kobo-rounding), `flashStockAvailable` cap math, `liveFlashBadge` display fields, `resolveOrderPricing × flash sales` (repricing + claim flags, exhausted hard-fail, null-map backward compat), `couponClaimDecision` CLAIM/REPLAY/CONFLICT table incl. no-inflation invariant, `featuredPlacementPrice` ceil-days/min-1/kobo-rounding/zero-window, `featuredReferenceFor` determinism) |
 | Baseline migration | ✅ regenerated + drift-check PASS (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs — one additive column `order_items.flash_claimed`, one additive unique `loyalty_idem_key`, one additive enum value `PLATFORM_FEE`) |
 | **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
+
+# SESSION 7 DEEP AUDIT + REPAIR TEST APPEND (2026-08-09)
+
+Count lineage: 802/67 (Session 6) → **808/68** (+6: `session7.test.ts`).
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build / Frontend typecheck | ✅ 0 errors (backend + frontend) |
+| Tests | ✅ **808 passing / 68 files** (+6: Session 7 repair pure helpers — `mapPostUpdate` whitelist + camelCase→column mapping: unknown keys dropped so they never reach `prisma.update`, `undefined` skipped, empty-patch detection, falsy-but-valid values preserved, full editable-field pass-through) |
+| Baseline migration | ✅ drift-check PASS — no schema change this session (641 tables · 5,334 columns · 325 uniques · 628 indexes · 266 FKs unchanged) |
+| **Release gate** | ✅ **12/12 criteria PASS** (`npm run gate`) |
