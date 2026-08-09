@@ -33,7 +33,17 @@ export async function createLesson(req: Request, res: Response, next: NextFuncti
 }
 
 export async function listChapters(req: Request, res: Response, next: NextFunction) {
-  try { successResponse(res, await svc.listChapters(Number(req.params.productId))); } catch (e) { next(e); }
+  try {
+    const productId = Number(req.params.productId);
+    // Deep Batch 2 (Session 14): gate lesson content on access. Authenticated
+    // users with a purchase (or digital-access grant) get full lesson media;
+    // everyone else gets a title/duration preview only.
+    let includeContent = false;
+    if (req.user) {
+      includeContent = await svc.hasCourseAccess(req.user.userId, productId);
+    }
+    successResponse(res, await svc.listChapters(productId, { includeContent }));
+  } catch (e) { next(e); }
 }
 
 export async function enroll(req: Request, res: Response, next: NextFunction) {

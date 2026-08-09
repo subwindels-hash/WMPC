@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
 const prisma = new PrismaClient();
 
@@ -54,6 +55,16 @@ export function isOverdue(dueDate: Date, isPaid: boolean): boolean {
   return new Date(dueDate).getTime() < Date.now();
 }
 
+/** Deterministic installment payment reference (idempotency key). Pure (unit-tested). */
+export function installmentReference(planId: number, scheduleId: number): string {
+  return `INST-${planId}-${scheduleId}`;
+}
+
+/** Deterministic early-payoff reference. Pure (unit-tested). */
+export function payoffReference(planId: number): string {
+  return `INST-${planId}-PAYOFF`;
+}
+
 export async function createInstallmentPlan(input: { productId: number; orderId?: number; customerId: number; totalAmount: number; depositAmount?: number; installments?: number; intervalDays?: number }) {
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
@@ -92,25 +103,62 @@ export async function createInstallmentPlan(input: { productId: number; orderId?
 }
 
 export async function payInstallment(scheduleId: number, customerId: number) {
-  const schedule = await prisma.installmentSchedule.findUnique({ where: { id: scheduleId }, include: { plan: true } });
+  const schedule = await prisma.installmentSchedule.findUnique({ where: { id: scheduleId }, include: { plan: { include: { product: true } } } });
   if (!schedule) throw createError(404, 'NOT_FOUND', 'Schedule not found');
   if (schedule.plan.customer_id !== customerId) throw createError(403, 'FORBIDDEN', 'Not your installment');
   if (schedule.is_paid) throw createError(400, 'ALREADY_PAID', 'Already paid');
 
-  // In production, this would call payFromWallet which creates double-entry ledger entries.
-  // Here we simulate by marking paid and generating a wallet_ref.
-  const walletRef = `INST-${schedule.plan.id}-${schedule.id}-${Date.now()}`;
+  const amount = Number(schedule.amount);
+  const reference = installmentReference(schedule.plan.id, schedule.id);
 
-  const updated = await prisma.installmentSchedule.update({
-    where: { id: scheduleId },
-    data: { is_paid: true, paid_at: new Date(), wallet_ref: walletRef },
+  // Deep Batch 2 (Session 14): real money movement. Previously this "simulated
+  // by marking paid and generating a wallet_ref" — no debit, no ledger, a
+  // fabricated reference; a customer could mark installments paid without
+  // paying. Now ONE transaction: guarded conditional schedule claim (is_paid
+  // false → true) + guarded customer wallet debit + vendor wallet credit +
+  // immutable ledger legs (deterministic INST-{plan}-{schedule} reference =
+  // exact replay, never a double charge). Any failure rolls back — the
+  // schedule stays unpaid and the customer is charged nothing.
+  const updated = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.installmentSchedule.updateMany({
+      where: { id: schedule.id, is_paid: false, wallet_ref: null },
+      data: { is_paid: true, paid_at: new Date(), wallet_ref: reference },
+    });
+    if (claimed.count === 0) {
+      throw createError(409, 'INSTALLMENT_STATE_CHANGED', 'Installment already paid or changed concurrently — no funds moved');
+    }
+    const customerWallet = await tx.wallet.upsert({
+      where: { user_id: customerId },
+      update: {},
+      create: { user_id: customerId },
+    });
+    await debitWalletInTx(tx, customerWallet.id, amount, reference, {
+      category: 'PURCHASE',
+      description: `Installment ${schedule.id} of plan #${schedule.plan.id} (${schedule.plan.product.name})`,
+      relatedUserId: schedule.plan.product.vendor_id,
+      relatedEntity: 'installment_schedule',
+      relatedEntityId: schedule.id,
+      metadata: { contra: 'installment_payable', plan_id: schedule.plan.id },
+    });
+    const vendorWallet = await tx.wallet.upsert({
+      where: { user_id: schedule.plan.product.vendor_id },
+      update: {},
+      create: { user_id: schedule.plan.product.vendor_id },
+    });
+    await creditWalletInTx(tx, vendorWallet.id, amount, `${reference}-in`, {
+      category: 'SALE',
+      description: `Installment ${schedule.id} of plan #${schedule.plan.id}`,
+      relatedUserId: customerId,
+      relatedEntity: 'installment_schedule',
+      relatedEntityId: schedule.id,
+      metadata: { contra: 'installment_receivable', plan_id: schedule.plan.id },
+    });
+    const remaining = await tx.installmentSchedule.count({ where: { plan_id: schedule.plan.id, is_paid: false } });
+    if (remaining === 0) {
+      await tx.installmentPlan.update({ where: { id: schedule.plan.id }, data: { status: 'COMPLETED' } });
+    }
+    return tx.installmentSchedule.findUniqueOrThrow({ where: { id: schedule.id } });
   });
-
-  // Check if all paid → mark plan completed
-  const remaining = await prisma.installmentSchedule.count({ where: { plan_id: schedule.plan.id, is_paid: false } });
-  if (remaining === 0) {
-    await prisma.installmentPlan.update({ where: { id: schedule.plan.id }, data: { status: 'COMPLETED' } });
-  }
 
   return updated;
 }
@@ -120,15 +168,60 @@ export async function listCustomerPlans(customerId: number) {
 }
 
 export async function earlyPayoff(planId: number, customerId: number) {
-  const plan = await prisma.installmentPlan.findUnique({ where: { id: planId }, include: { schedules: true } });
+  const plan = await prisma.installmentPlan.findUnique({
+    where: { id: planId },
+    include: { schedules: true, product: true },
+  });
   if (!plan) throw createError(404, 'NOT_FOUND', 'Plan not found');
   if (plan.customer_id !== customerId) throw createError(403, 'FORBIDDEN', 'Not your plan');
   const unpaid = plan.schedules.filter(s => !s.is_paid);
   const totalOutstanding = outstandingBalance(unpaid as any);
-  // Mark all as paid (simulation of wallet double-entry batch)
-  for (const s of unpaid) {
-    await prisma.installmentSchedule.update({ where: { id: s.id }, data: { is_paid: true, paid_at: new Date(), wallet_ref: `INST-${plan.id}-${s.id}-EARLY-${Date.now()}` } });
-  }
-  await prisma.installmentPlan.update({ where: { id: planId }, data: { status: 'COMPLETED' } });
-  return { paid: true, total_paid: totalOutstanding, count: unpaid.length };
+  if (totalOutstanding <= 0) return { paid: false, total_paid: 0, count: 0, note: 'already paid' };
+
+  const reference = payoffReference(plan.id);
+
+  // Deep Batch 2 (Session 14): real early payoff — ONE transaction: guarded
+  // plan claim (ACTIVE → PROCESSING), guarded customer debit of the full
+  // outstanding + vendor credit + ledger legs, then each unpaid schedule
+  // claimed paid (deterministic refs). Previously this marked every schedule
+  // paid with fabricated wallet_refs and zero money movement.
+  await prisma.$transaction(async (tx) => {
+    const planClaim = await tx.installmentPlan.updateMany({
+      where: { id: plan.id, status: 'ACTIVE' },
+      data: { status: 'PROCESSING' },
+    });
+    if (planClaim.count === 0) {
+      throw createError(409, 'PLAN_STATE_CHANGED', 'Plan already completed or changed — no funds moved');
+    }
+    const customerWallet = await tx.wallet.upsert({ where: { user_id: customerId }, update: {}, create: { user_id: customerId } });
+    await debitWalletInTx(tx, customerWallet.id, totalOutstanding, reference, {
+      category: 'PURCHASE',
+      description: `Early payoff of installment plan #${plan.id} (${plan.product.name})`,
+      relatedUserId: plan.product.vendor_id,
+      relatedEntity: 'installment_plan',
+      relatedEntityId: plan.id,
+      metadata: { contra: 'installment_payable', payoff: true },
+    });
+    const vendorWallet = await tx.wallet.upsert({ where: { user_id: plan.product.vendor_id }, update: {}, create: { user_id: plan.product.vendor_id } });
+    await creditWalletInTx(tx, vendorWallet.id, totalOutstanding, `${reference}-in`, {
+      category: 'SALE',
+      description: `Early payoff of installment plan #${plan.id}`,
+      relatedUserId: customerId,
+      relatedEntity: 'installment_plan',
+      relatedEntityId: plan.id,
+      metadata: { contra: 'installment_receivable', payoff: true },
+    });
+    for (const s of unpaid) {
+      await tx.installmentSchedule.updateMany({
+        where: { id: s.id, is_paid: false },
+        data: { is_paid: true, paid_at: new Date(), wallet_ref: installmentReference(plan.id, s.id) },
+      });
+    }
+    await tx.installmentPlan.updateMany({
+      where: { id: plan.id, status: 'PROCESSING' },
+      data: { status: 'COMPLETED' },
+    });
+  });
+
+  return { paid: true, total_paid: totalOutstanding, count: unpaid.length, reference };
 }

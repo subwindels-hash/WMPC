@@ -75,14 +75,59 @@ export async function createLesson(vendorId: number, productId: number, input: {
   return lesson;
 }
 
-export async function listChapters(productId: number) {
-  return prisma.courseChapter.findMany({ where: { product_id: productId }, orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' } } } });
+/**
+ * Does a user have paid access to a course? Deep Batch 2 (Session 14):
+ * a digital-access grant OR a paid (non-cancelled/refunded) order for the
+ * product. Previously enrollment was granted to ANY authenticated user —
+ * paid course content was accessible without purchase.
+ */
+export async function hasCourseAccess(userId: number, productId: number): Promise<boolean> {
+  const [dpAccess, paidOrder] = await Promise.all([
+    prisma.digitalAccess.findFirst({
+      where: { user_id: userId, revoked: false, digital_product: { product_id: productId } },
+    }),
+    prisma.order.findFirst({
+      where: { customer_id: userId, status: { notIn: ['CANCELLED', 'REFUNDED'] }, items: { some: { product_id: productId } } },
+    }),
+  ]);
+  return Boolean(dpAccess || paidOrder);
+}
+
+/** Whether full lesson content may be shown for a given access level. Pure (unit-tested). */
+export function courseContentAllowed(hasAccess: boolean): boolean {
+  return hasAccess;
+}
+
+/**
+ * List chapters with their lessons. Deep Batch 2 (Session 14): the previous
+ * implementation returned lesson `video_url`/`audio_url`/`body`/`quiz`/
+ * `assignment` to ANY caller (the route was unauthenticated) — paid course
+ * content leaked. Now: `includeContent` gates the media/quiz fields; without
+ * access the caller gets a title/position/duration preview only.
+ */
+export async function listChapters(productId: number, opts: { includeContent?: boolean } = {}) {
+  const chapters = await prisma.courseChapter.findMany({
+    where: { product_id: productId },
+    orderBy: { position: 'asc' },
+    include: { lessons: { orderBy: { position: 'asc' } } },
+  });
+  if (opts.includeContent) return chapters;
+  return chapters.map((ch) => ({
+    ...ch,
+    lessons: ch.lessons.map(({ video_url, audio_url, body, quiz, assignment, ...rest }) => rest),
+  }));
 }
 
 export async function enrollCourse(productId: number, userId: number) {
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   if (product.product_type !== 'COURSE') throw createError(400, 'TYPE_MISMATCH', 'Not a course product');
+  // Deep Batch 2 (Session 14): enrollment requires paid access — a digital
+  // access grant or a paid order. Free enrollment would unlock locked lessons
+  // (`canAccessLesson(enrolled=true, locked, prev)` → true).
+  if (!(await hasCourseAccess(userId, productId))) {
+    throw createError(403, 'COURSE_NOT_PURCHASED', 'Purchase this course to enroll');
+  }
   return prisma.courseEnrollment.upsert({
     where: { product_id_user_id: { product_id: productId, user_id: userId } },
     create: { product_id: productId, user_id: userId },

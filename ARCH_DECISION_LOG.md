@@ -936,3 +936,26 @@ This file is the running record of architecture decisions per session, in the fo
 - **Folder organization:** `securityComm.service.ts` (evidence freeze + chat audit + call/attachment lifecycle), `aiSOC.service.ts` (agents/feeds/predictions/responses/profiles/reports + dashboard extension), `seoIntelligence.service.ts` (security config + sitemap); controllers + routes extended; FE `dashboard/admin/{ai-soc,seo-intelligence}` + sidebar; tests `backend/tests/session13Deep.test.ts` (12 pure tests); records `SESSION_13_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
 
 - **Future considerations:** real WebRTC transport (media servers, signaling) is production wiring on the existing socket layer; threat-feed ingestion jobs (MITRE/CVE/CISA polling) are production wiring (registry contract live); model-backed AI SEO generation docketed (deterministic `generateSeoMetadata` serves today); the remaining Step 128 controls beyond the 10 exposed keys docketed; customer "Report Conversation" UI entry in the chat window docketed (API + freeze pipeline complete); autonomous AI response firing remains gated behind human/AI-orchestration review per the AI-safety doctrine.
+
+## Session 14 — Deep Audit Decisions & Certification (2026-08-09)
+
+- **Context:** Unified Commerce Product Engine (Step 129, Part IX + v4.9). All 55 claimed models, the 12-type polymorphic engine, the 6 new type extensions, routes and frontends were re-verified real; Deep Batch 2 closed two 🔴 defects the tracker's own claim text contradicted: installment payments were simulated (fabricated wallet_refs, zero money movement) and paid course content leaked (public chapters endpoint + free enrollment).
+
+- **Architectural decisions**
+  1. **Installments are real money, one transaction.** `payInstallment` = guarded schedule claim (is_paid false → true via updateMany, 409 `INSTALLMENT_STATE_CHANGED`) + guarded customer debit + vendor credit + immutable ledger legs (PURCHASE/SALE, contra installment_payable/receivable) with deterministic `INST-{plan}-{schedule}` reference (P2002 replay, never a double charge). `earlyPayoff` = guarded plan claim (ACTIVE→PROCESSING) + single batched debit/credit + per-schedule claims + COMPLETED. Insufficient funds/races roll back — the schedule stays unpaid, nothing is fabricated.
+  2. **Course content is entitlement-gated.** `hasCourseAccess` (digital_access grant OR paid order, not CANCELLED/REFUNDED) gates `enrollCourse` (403 `COURSE_NOT_PURCHASED`) and `listChapters({ includeContent })`; non-buyers receive a title/position/duration preview only. Pure `courseContentAllowed(hasAccess)` keeps the decision testable.
+  3. **Money references are deterministic per unique payment.** `installmentReference(plan, schedule)` / `payoffReference(plan)` follow the program's `NGSVC-`/`NGREFUND-`/`RFND-`/`LOVE-` pattern — the fabricated `INST-…-{Date.now()}` refs are gone.
+
+- **Libraries selected:** none added (reuses S8 `debitWalletInTx`/`creditWalletInTx`).
+
+- **Design patterns:** guarded conditional claims at every money/entitlement seam; deterministic idempotency references; wallet primitives reuse (one ledger, one guard set); entitlement-gated content (preview vs full); extend-don't-duplicate (no parallel catalog, no parallel entitlement store).
+
+- **Security decisions:** paid course content no longer leaks (video/audio/body/quiz gated); enrollment requires purchase (locked lessons can no longer be unlocked by a free upsert); installment payments can no longer be fabricated (money moves or the claim rolls back); ownership checks on all extension CRUD re-verified.
+
+- **Database decisions:** none this session — audit + code-only repairs. Baseline drift-check green: 652 tables · 68 enums · 5,423 columns · 328 uniques · 644 indexes · 266 FKs.
+
+- **API standards:** additive behavior — `GET /courses/:id/chapters` now returns preview-only for non-buyers and full content for buyers (no shape change for buyers); new coded errors `INSTALLMENT_STATE_CHANGED` (409), `PLAN_STATE_CHANGED` (409), `COURSE_NOT_PURCHASED` (403); envelope unchanged.
+
+- **Folder organization:** `installment.service.ts` (real money paths + pure references), `courseLesson.service.ts` (`hasCourseAccess` + preview gating), `course.controller.ts` (access-aware listChapters); tests `backend/tests/session14.test.ts` (7 pure tests); records `SESSION_14_AUDIT.md` + tracker + CLAUDE addendum + TEST_REPORT append. Session 32's release gate remains green (12/12) over the result.
+
+- **Future considerations:** installment "buy now pay later" checkout integration (plan creation from checkout) docketed; early-payoff/late-payment reminder jobs docketed (Notification Center); signed course media URLs = production media layer (same as S9); AI 360 capture/3D reconstruction model-backed pipeline = production wiring (guided-upload + asset references live); bulk CSV/Excel management beyond S6 CSV upload docketed.
