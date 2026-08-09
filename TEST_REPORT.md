@@ -182,3 +182,13 @@ All tests are pure-helper suites (no DB) per the established pattern; DB-depende
 | Lint / Typecheck / Backend build | ✅ 0 errors |
 | Frontend build | ✅ 154 static pages |
 | Tests | ✅ **643 passing / 58 files** (+13: session30Expanded — intent state machine, minor-unit currency round-trip, provider geo/currency/method/settlement eligibility, smart scoring with auditable reasons, geo-billing priority rules, failover excluding exhausted incl. SUCCEEDED, attempt/webhook idempotency, reconciliation compare + dispute deadline, webhook normalization, split allocation sum + overflow guard, health/fee/sandbox isolation, payment-method eligibility) |
+
+---
+
+# SESSION 31 TEST APPEND (2026-08-08)
+
+| Gate | Result |
+|---|---|
+| Lint / Typecheck / Backend build | ✅ 0 errors |
+| Frontend build | ✅ 155 static pages |
+| Tests | ✅ **654 passing / 59 files** (+11: session31Expanded — default settlement rules Food/Digital T+1 + Physical T+7 + product-type overrides + custom, due-date math, 12-gate eligibility, net-from-ledger incl. refund adjustments, transfer idempotency never double-pay + reversed review + failed retry, 11-state settlement machine, funds sufficiency + explicit FX, 9 risk-hold reasons, retry policy, multi-provider bank routing) |

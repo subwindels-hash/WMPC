@@ -145,6 +145,7 @@ import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
 import { revenueGuardianRoutes } from './revenueGuardian.routes.js';
 import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
+import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
 
 export const router = Router();
 
@@ -320,6 +321,8 @@ router.use('/commerce-engine', unifiedCommerceEngineRoutes);
 router.use('/revenue-guardian', revenueGuardianRoutes);
 // Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine
 router.use('/payment-intent-engine', paymentIntentEngineRoutes);
+// Session 31 — Automatic Vendor Settlement & Bank Transfer Engine
+router.use('/vendor-settlements', vendorSettlementRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

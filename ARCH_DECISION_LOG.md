@@ -548,3 +548,21 @@ This file is the running record of architecture decisions per session, in the fo
 - **Verification:** backend tsc ✅, frontend next build ✅ (**154 static pages** incl. `/payment-intent-engine`), root typecheck ✅, lint ✅ (0 errors), **643 tests passing (58 files, +13 new)**.
 
 - **Roadmap:** Sessions 1–30 complete — 630 models / 63 enums, 220+ services, 220+ API routes, 154 pages, 643 tests, 30 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.
+
+---
+
+## Session 31 — Automatic Vendor Settlement & Bank Transfer Engine — Decision Log
+
+- **Schema (additive):** 7 new models (630 → 637) / 63 enums, tenant-scoped: VendorSettlementAccount, VendorSettlementRule, VendorSettlement, BankTransferInstruction, SettlementBatch, SettlementFundsCheck, SettlementAuditEntry. Schema valid via WASM parser ✅, client generated via stub-engine.
+
+- **No-duplicate discipline:** the engine extends the Session 30 payment engine (PaymentIntent), Session 26 settlement engine (MerchantSettlement/SettlementScheduleConfig/SettlementHold), Wallet/WalletLedger double-entry (payout posted via ledger with unique reference), Escrow, centralized webhook gateway, Revenue Guardian (Session 29), Notification Hub. Bank credentials are tokenized in VendorSettlementAccount (never exposed in admin screens); transfers go through the configured Bank/API integration layer — the application never attempts unauthorized direct bank transfers.
+
+- **Configurable rules, not hardcoded:** VendorSettlementRule (tenant + vendor_category + product_type unique) — defaults FOOD/DIGITAL T+1, PHYSICAL T+7, SERVICE/GENERAL T+3 with product-type overrides, configurable trigger (PAYMENT_CONFIRMED/SHIPPED/DELIVERED/ORDER_COMPLETED), min/max, frequency, holding period, risk/dispute/refund holds, manual review — changeable by admins without code.
+
+- **Safety-critical decisions:** 12-gate eligibility before any payout enters the queue; net settlement derived from the authoritative ledger (never wallet subtraction); `transferIdempotency` refuses a second transfer for COMPLETED/SUBMITTED/PROCESSING, requires manual review for REVERSED, allows retry only for FAILED/CANCELLED — a delayed provider response or webhook never creates a duplicate payment; a failed transfer never marks the vendor paid; funds checks prevent overdrafts (controlled hold + admin alert); risk/fraud holds never overridden by the default schedule.
+
+- **Pure-helper pattern:** 11 new tests in `session31Expanded.test.ts` (rules/defaults/overrides/due-date, 12-gate eligibility, net-from-ledger math, transfer idempotency, state machine, funds/FX, risk holds, retry policy, multi-provider bank routing). Client-side mirrors 1:1.
+
+- **Verification:** backend tsc ✅, frontend next build ✅ (**155 static pages** incl. `/vendor-settlements`), root typecheck ✅, lint ✅ (0 errors), **654 tests passing (59 files, +11 new)**.
+
+- **Roadmap:** Sessions 1–31 complete — 637 models / 63 enums, 230+ services, 230+ API routes, 155 pages, 654 tests, 31 folder-structure docs. Spec gaps (191–200, 271–280) remain flagged to product owner.

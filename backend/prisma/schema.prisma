@@ -11075,3 +11075,161 @@ model CurrencyRule {
 
   @@map("currency_rules")
 }
+
+// ============================================================
+// Session 31 — Automatic Vendor Settlement & Bank Transfer Engine
+// Extends the Session 30 payment engine + Session 26 settlement
+// engine + VendorProfile/Wallet/Ledger/Escrow/Webhook/Revenue
+// Guardian/Notification systems. Configurable per-category
+// settlement rules (Food/Digital T+1, Physical T+7), 12-gate
+// eligibility, net-from-ledger calculation, tokenized vendor bank
+// accounts, Bank/API transfer instructions with strong idempotency
+// (never double-pay), transfer state machine, batching, daily job,
+// risk holds, Revenue Guardian + vendor notifications. No second
+// settlement/wallet/ledger/bank/webhook system. All additive.
+// ============================================================
+
+model VendorSettlementAccount {
+  id                 Int      @id @default(autoincrement())
+  vendor_id          Int      @unique @map("vendor_id")
+  tenant_id          Int?     @map("tenant_id")
+  legal_business_name String  @map("legal_business_name")
+  settlement_currency String  @default("NGN") @map("settlement_currency")
+  bank_country       String?  @map("bank_country")
+  bank_name          String?
+  bank_account_identifier String? @map("bank_account_identifier")
+  account_holder_name String? @map("account_holder_name")
+  verification_status String  @default("PENDING") @map("verification_status") // PENDING|VERIFIED|REJECTED
+  provider_connection String? @map("provider_connection")
+  is_active          Boolean  @default(true) @map("is_active")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, verification_status])
+  @@map("vendor_settlement_accounts")
+}
+
+model VendorSettlementRule {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  vendor_category       String   @map("vendor_category") // FOOD|DIGITAL|PHYSICAL|SERVICE|GENERAL
+  product_type          String?
+  settlement_delay_days Int      @default(1) @map("settlement_delay_days")
+  settlement_trigger    String   @default("ORDER_COMPLETED") @map("settlement_trigger") // PAYMENT_CONFIRMED|SHIPPED|DELIVERED|ORDER_COMPLETED
+  min_settlement_amount Decimal  @db.Decimal(12,2) @default(0) @map("min_settlement_amount")
+  max_settlement_amount Decimal? @db.Decimal(12,2) @map("max_settlement_amount")
+  settlement_frequency  String   @default("DAILY") @map("settlement_frequency") // DAILY|WEEKLY|BIWEEKLY|MONTHLY
+  holding_period_days   Int      @default(0) @map("holding_period_days")
+  risk_based_hold       Boolean  @default(false) @map("risk_based_hold")
+  dispute_hold          Boolean  @default(true) @map("dispute_hold")
+  refund_hold           Boolean  @default(true) @map("refund_hold")
+  manual_review_required Boolean @default(false) @map("manual_review_required")
+  is_active             Boolean  @default(true) @map("is_active")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenant_id, vendor_category, product_type])
+  @@index([tenant_id, is_active])
+  @@map("vendor_settlement_rules")
+}
+
+model VendorSettlement {
+  id               Int      @id @default(autoincrement())
+  settlement_ref   String   @unique @map("settlement_ref")
+  vendor_id        Int      @map("vendor_id")
+  tenant_id        Int?     @map("tenant_id")
+  order_id         Int?
+  intent_id        Int?     @map("intent_id")
+  vendor_category  String   @map("vendor_category")
+  product_type     String?
+  gross_amount     Decimal  @db.Decimal(12,2) @map("gross_amount")
+  wmpc_fee         Decimal  @db.Decimal(12,2) @default(0) @map("wmpc_fee")
+  processing_fee   Decimal  @db.Decimal(12,2) @default(0) @map("processing_fee")
+  affiliate_commission Decimal @db.Decimal(12,2) @default(0) @map("affiliate_commission")
+  tax              Decimal  @db.Decimal(12,2) @default(0) @map("tax")
+  refund_adjustment Decimal @db.Decimal(12,2) @default(0) @map("refund_adjustment")
+  other_fees       Decimal  @db.Decimal(12,2) @default(0) @map("other_fees")
+  net_amount       Decimal  @db.Decimal(12,2) @map("net_amount")
+  currency         String   @default("NGN") @db.Char(3)
+  settlement_currency String @default("NGN") @map("settlement_currency") @db.Char(3)
+  exchange_rate    Decimal? @db.Decimal(10,4) @map("exchange_rate")
+  settlement_date  DateTime? @map("settlement_date")
+  eligibility_checks Json   @default("{}") @map("eligibility_checks")
+  status           String   @default("PENDING") @map("status") // PENDING|ELIGIBLE|APPROVED|TRANSFER_CREATED|PROCESSING|COMPLETED|FAILED|REQUIRES_REVIEW|REVERSED|CANCELLED|ON_HOLD
+  hold_reason      String?  @map("hold_reason")
+  paid_at          DateTime? @map("paid_at")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([vendor_id, status])
+  @@map("vendor_settlements")
+}
+
+model BankTransferInstruction {
+  id               Int      @id @default(autoincrement())
+  settlement_id    Int      @map("settlement_id")
+  transfer_ref     String   @unique @map("transfer_ref")
+  idempotency_key  String   @unique @map("idempotency_key")
+  provider         String
+  provider_transfer_id String? @map("provider_transfer_id")
+  vendor_id        Int      @map("vendor_id")
+  amount           Decimal  @db.Decimal(12,2) @map("amount")
+  currency         String   @default("NGN") @db.Char(3)
+  bank_destination String?  @map("bank_destination")
+  status           String   @default("CREATED") @map("status") // CREATED|SUBMITTED|PROCESSING|COMPLETED|FAILED|REVERSED|CANCELLED
+  error            String?
+  created_at       DateTime @default(now()) @map("created_at")
+  submitted_at     DateTime? @map("submitted_at")
+  completed_at     DateTime? @map("completed_at")
+
+  @@index([settlement_id])
+  @@index([provider, status])
+  @@map("bank_transfer_instructions")
+}
+
+model SettlementBatch {
+  id              Int      @id @default(autoincrement())
+  batch_ref       String   @unique @map("batch_ref")
+  tenant_id       Int?     @map("tenant_id")
+  provider        String?
+  currency        String   @default("NGN") @db.Char(3)
+  settlement_ids  Json     @default("[]") @map("settlement_ids")
+  total_amount    Decimal  @db.Decimal(14,2) @default(0) @map("total_amount")
+  status          String   @default("BUILDING") @map("status") // BUILDING|SUBMITTED|COMPLETED|FAILED
+  created_at      DateTime @default(now()) @map("created_at")
+  submitted_at    DateTime? @map("submitted_at")
+  completed_at    DateTime? @map("completed_at")
+
+  @@index([tenant_id, status])
+  @@map("settlement_batches")
+}
+
+model SettlementFundsCheck {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  provider        String?
+  available_balance Decimal @db.Decimal(14,2) @default(0) @map("available_balance")
+  required_amount Decimal  @db.Decimal(14,2) @default(0) @map("required_amount")
+  sufficient      Boolean  @default(false)
+  checked_at      DateTime @default(now()) @map("checked_at")
+
+  @@index([tenant_id, checked_at])
+  @@map("settlement_funds_checks")
+}
+
+model SettlementAuditEntry {
+  id             Int      @id @default(autoincrement())
+  settlement_id  Int?     @map("settlement_id")
+  transfer_id    Int?     @map("transfer_id")
+  tenant_id      Int?     @map("tenant_id")
+  actor_type     String   // SYSTEM|ADMIN|AI|REVENUE_GUARDIAN
+  actor_id       Int?
+  action         String   // RULE_CREATED|SETTLEMENT_CREATED|ELIGIBILITY_PASSED|ELIGIBILITY_FAILED|APPROVED|TRANSFER_CREATED|TRANSFER_SUBMITTED|COMPLETED|FAILED|HELD|RELEASED|REVERSED|CANCELLED|BATCH_CREATED|FUNDS_INSUFFICIENT
+  detail         String?
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([settlement_id, created_at])
+  @@index([tenant_id, created_at])
+  @@map("settlement_audit_entries")
+}
