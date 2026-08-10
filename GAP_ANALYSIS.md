@@ -15,8 +15,8 @@
 | Unique indexes | 328 | 330 |
 | Regular indexes | 644 | 774 |
 | Foreign keys | 266 | 387 |
-| Tables with `tenant_id` | **39 / 652 (6.0%)** | ~290 claimed |
-| RLS policies | **39** (29 foundation + 10 core commerce) | 228 |
+| Tables with `tenant_id` | **45 / 652 (6.9%)** | ~290 claimed |
+| RLS policies | **45** (29 foundation + 10 core commerce + 6 communication) | 228 |
 | Backend test files | **94** (93 existing + 1 new) | 108 |
 | Backend tests | **~1015** (1003 + ~12 new) | 1,136 |
 | Frontend pages | 162 (static) | 162 |
@@ -89,7 +89,7 @@ No `tenant_id` on: `User`, `VendorProfile`, `Product`, `Order`, `OrderItem`, `Wa
 
 **P0 — Data integrity & isolation (must precede any new feature)**
 1. ✅ **Core Commerce Tenant Binding (DONE — 2026-08-12)** — `tenant_id` added to `User`/`VendorProfile`/`Product`/`Order`/`OrderItem`/`Wallet`/`WalletLedger`/`EscrowLedger`/`DigitalAsset`/`ProductMedia` in the Prisma schema, baseline regenerated (5434 cols), additive RLS migration `20260811000001_tenant_rls_core_commerce` applies ENABLE RLS + `tenant_isolation` policies (WITH CHECK) to all 10 tables, with `withTenantId` stamped on the primary create paths (auth, product, order+items, wallet, escrow, product media), backfill audit + verify + rollback scripts, and 19 tests. **NOTE:** RLS is ENABLE (not FORCE) because core services use the raw base Prisma client; FORCE + full `withTenantContext` service adoption is the documented remaining hardening step before prod.
-2. **Chat / Notification / File Isolation** — same for communication & media (still OPEN).
+2. ✅ **Chat / Notification / File Isolation (DONE — 2026-08-12)** — `tenant_id` added to `Conversation`/`ConversationParticipant`/`ChatMessage`/`ChatAttachment`/`Notification`/`NotificationInbox`, baseline regenerated (5440 cols), additive RLS migration `20260811000002_tenant_rls_communication` (ENABLE RLS + `tenant_isolation` WITH CHECK), `withTenantId` stamped on chat conversation/participant/message creates and notification-worker tenant attribution, backfill audit + verify + rollback scripts, 12 tests. ENABLE-not-FORCE (base client) — FORCE pending per-service `withTenantContext` adoption.
 
 **P1 — Platform isolation parity**
 3. **Analytics / BI tenant scoping** — `AnalyticsEvent`, `BiReport`, `ApiAnalytics`.

@@ -752,6 +752,7 @@ CREATE TABLE "event_waitlists" (
 -- Table: Notification
 CREATE TABLE "notifications" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "type" "NotificationType" NOT NULL,
   "channel" "NotificationChannel" NOT NULL DEFAULT 'IN_APP',
@@ -810,6 +811,7 @@ CREATE TABLE "payment_transactions" (
 -- Table: Conversation
 CREATE TABLE "conversations" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "type" "ConversationType" NOT NULL DEFAULT 'DIRECT',
   "title" TEXT,
   "stream_id" INTEGER,
@@ -821,6 +823,7 @@ CREATE TABLE "conversations" (
 -- Table: ConversationParticipant
 CREATE TABLE "conversation_participants" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "conversation_id" INTEGER NOT NULL,
   "user_id" INTEGER NOT NULL,
   "last_read_at" TIMESTAMP(3),
@@ -833,6 +836,7 @@ CREATE TABLE "conversation_participants" (
 -- Table: ChatMessage
 CREATE TABLE "chat_messages" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "conversation_id" INTEGER NOT NULL,
   "sender_id" INTEGER NOT NULL,
   "type" "ChatMessageType" NOT NULL DEFAULT 'TEXT',
@@ -1844,6 +1848,7 @@ CREATE TABLE "risk_scores" (
 -- Table: ChatAttachment
 CREATE TABLE "chat_attachments" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "conversation_id" INTEGER NOT NULL,
   "message_id" INTEGER,
   "uploader_id" INTEGER NOT NULL,
@@ -4216,6 +4221,7 @@ CREATE TABLE "digital_assets" (
 -- Table: NotificationInbox
 CREATE TABLE "notification_inboxes" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "notification_id" INTEGER NOT NULL,
   "is_read" BOOLEAN NOT NULL DEFAULT false,
@@ -9106,6 +9112,8 @@ CREATE INDEX "notifications_type_idx" ON "notifications" ("type");
 
 CREATE INDEX "notifications_created_at_idx" ON "notifications" ("created_at");
 
+CREATE INDEX "notifications_tenant_id_idx" ON "notifications" ("tenant_id");
+
 CREATE UNIQUE INDEX "notification_preferences_user_id_channel_key" ON "notification_preferences" ("user_id", "channel");
 
 CREATE INDEX "analytics_events_user_id_idx" ON "analytics_events" ("user_id");
@@ -9130,15 +9138,21 @@ CREATE INDEX "payment_transactions_status_idx" ON "payment_transactions" ("statu
 
 CREATE UNIQUE INDEX "conversations_stream_id_key" ON "conversations" ("stream_id");
 
+CREATE INDEX "conversations_tenant_id_idx" ON "conversations" ("tenant_id");
+
 CREATE UNIQUE INDEX "conversation_participants_conversation_id_user_id_key" ON "conversation_participants" ("conversation_id", "user_id");
 
 CREATE INDEX "conversation_participants_user_id_idx" ON "conversation_participants" ("user_id");
+
+CREATE INDEX "conversation_participants_tenant_id_idx" ON "conversation_participants" ("tenant_id");
 
 CREATE INDEX "chat_messages_conversation_id_created_at_idx" ON "chat_messages" ("conversation_id", "created_at");
 
 CREATE INDEX "chat_messages_sender_id_idx" ON "chat_messages" ("sender_id");
 
 CREATE INDEX "chat_messages_moderation_status_idx" ON "chat_messages" ("moderation_status");
+
+CREATE INDEX "chat_messages_tenant_id_idx" ON "chat_messages" ("tenant_id");
 
 CREATE INDEX "live_streams_vendor_id_idx" ON "live_streams" ("vendor_id");
 
@@ -9423,6 +9437,8 @@ CREATE INDEX "risk_scores_entity_type_entity_id_idx" ON "risk_scores" ("entity_t
 CREATE INDEX "risk_scores_score_idx" ON "risk_scores" ("score");
 
 CREATE INDEX "chat_attachments_conversation_id_idx" ON "chat_attachments" ("conversation_id");
+
+CREATE INDEX "chat_attachments_tenant_id_idx" ON "chat_attachments" ("tenant_id");
 
 CREATE INDEX "voice_calls_conversation_id_idx" ON "voice_calls" ("conversation_id");
 
@@ -9945,6 +9961,8 @@ CREATE INDEX "digital_assets_tenant_id_idx" ON "digital_assets" ("tenant_id");
 CREATE UNIQUE INDEX "notification_inboxes_user_id_notification_id_key" ON "notification_inboxes" ("user_id", "notification_id");
 
 CREATE INDEX "notification_inboxes_user_id_is_read_idx" ON "notification_inboxes" ("user_id", "is_read");
+
+CREATE INDEX "notification_inboxes_tenant_id_idx" ON "notification_inboxes" ("tenant_id");
 
 CREATE INDEX "notification_deliveries_notification_id_channel_status_idx" ON "notification_deliveries" ("notification_id", "channel", "status");
 

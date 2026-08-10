@@ -28,10 +28,10 @@ These checks prove source, types, and static artifacts are healthy. They do **no
 | Tenants registry | `tenants` | — (registry, not row-isolated) | header + subdomain | ✅ |
 | Revenue Guardian + Payment + Settlement (tenant engine) | 29 tables (see RLS_DEPLOYMENT.md) | ✅ 29× `tenant_isolation` | ✅ ALS + GUCs | ✅ `withTenantContext` + `withTenantId` |
 | Core commerce (`User`, `VendorProfile`, `Product`, `Order`, `OrderItem`, `Wallet`, `WalletLedger`, `EscrowLedger`, `DigitalAsset`, `ProductMedia`) | **10 / 10 P0 critical** | ✅ ENABLE RLS (FORCE deferred) | ✅ `withTenantId` on primary creates | ⚠️ full `withTenantContext` adoption pending |
-| Communication (`Conversation`, `ChatMessage`, `Notification`) | 0 / 6 | ❌ | — | ❌ |
+| Communication (`Conversation`, `ConversationParticipant`, `ChatMessage`, `ChatAttachment`, `Notification`, `NotificationInbox`) | **6 / 6** | ✅ ENABLE RLS (FORCE deferred) | ✅ `withTenantId` on chat + notification-worker attribution | ⚠️ full `withTenantContext` adoption pending |
 | Analytics / Media / Events / Affiliate / Subscriptions / Care / Data | 0 / ~583 | ❌ | — | ❌ |
 
-**Overall**: 39 / 652 tables (6.0%) under RLS. P0 core commerce binding landed this session (schema + baseline + additive RLS migration + service `withTenantId` stamping + backfill audit). RLS is ENABLE-not-FORCE because core services use the raw base Prisma client; **FORCE + per-service `withTenantContext` adoption is the documented next hardening step** before any tenant holds real revenue data. Communication/Analytics/etc. binding (P1/P2) remains open.
+**Overall**: 45 / 652 tables (6.9%) under RLS. P0 core commerce + P0 communication binding landed this session (schema + baseline + additive RLS migrations + service `withTenantId` stamping + backfill audits). RLS is ENABLE-not-FORCE because core services use the raw base Prisma client; **FORCE + per-service `withTenantContext` adoption is the documented next hardening step** before any tenant holds real revenue data. P1/P2 binding (analytics, affiliate, subscriptions, gift cards, care/AI) remains open.
 
 ## 3. Staging PostgreSQL Evidence — PENDING (sandbox limitation)
 

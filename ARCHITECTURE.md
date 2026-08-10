@@ -81,8 +81,8 @@ tenantMiddleware → databaseContextMiddleware → route → service
 
 ### 3.4 Coverage & Gaps
 
-- **Covered**: 39 tables — 29 (Revenue Guardian, Payment Intent Engine, Vendor Settlement) + 10 core commerce (Users, Vendor Profiles, Products, Orders, Order Items, Wallets, Wallet Ledger, Escrow Ledger, Digital Assets, Product Media — P0, Session 2026-08-12).
-- **Uncovered**: 613 tables (Chat, remaining Media, Analytics, Affiliate, Subscriptions, Gift Cards, Care/AI Workforce, Data Platform, etc.) — see §3 of GAP_ANALYSIS.md for prioritized binding order.
+- **Covered**: 45 tables — 29 (Revenue Guardian, Payment Intent Engine, Vendor Settlement) + 10 P0 core commerce + 6 P0 communication (Conversations, Participants, Chat Messages, Chat Attachments, Notifications, Notification Inboxes).
+- **Uncovered**: 607 tables (remaining Media, Analytics, Affiliate, Subscriptions, Gift Cards, Care/AI Workforce, Data Platform, etc.) — see §3 of GAP_ANALYSIS.md for prioritized binding order.
 - **Invariant**: RLS on covered tables prevents tenant A from SELECT/INSERT on tenant B rows; WITH CHECK prevents forging `tenant_id`. Super-admin role can still operate platform-wide.
 
 ## 4. Commerce Engine (pre-existing, unchanged this session)
@@ -140,7 +140,7 @@ psql "$DATABASE_URL" -f backend/scripts/tenant-rls-verify.sql
 
 ## 10. Certification Boundary
 
-**NOT PRODUCTION CERTIFIED** — tenant RLS foundation on 39 tables (29 foundation + 10 P0 core commerce) is deployed-ready (subject to staging PG negative tests), but 613 tables (chat, remaining media, analytics, affiliate, subscriptions, gift cards, care/AI) remain unbound, legacy backfill unclassified (P0 core-commerce backfill audit shipped), and operational evidence (backup restore, hosted CI, payout verification) pending. P0 core commerce is ENABLE-not-FORCE RLS pending per-service `withTenantContext` adoption. See `GAP_ANALYSIS.md` and `PRODUCTION_READINESS.md`.
+**NOT PRODUCTION CERTIFIED** — tenant RLS foundation on 45 tables (29 foundation + 10 P0 core commerce + 6 P0 communication) is deployed-ready (subject to staging PG negative tests), but 607 tables (remaining media, analytics, affiliate, subscriptions, gift cards, care/AI) remain unbound, legacy backfill unclassified (P0 backfill audits shipped), and operational evidence (backup restore, hosted CI, payout verification) pending. P0 core commerce + communication are ENABLE-not-FORCE RLS pending per-service `withTenantContext` adoption. See `GAP_ANALYSIS.md` and `PRODUCTION_READINESS.md`.
 
 ## 11. WhatsApp Commerce Channel (Session 33)
 

@@ -1252,6 +1252,7 @@ model EventWaitlist {
 
 model Notification {
   id         Int                @id @default(autoincrement())
+  tenant_id  Int?               @map("tenant_id")
   user_id    Int                @map("user_id")
   type       NotificationType
   channel    NotificationChannel @default(IN_APP)
@@ -1266,6 +1267,7 @@ model Notification {
   @@index([user_id, read_at])
   @@index([type])
   @@index([created_at])
+  @@index([tenant_id])
   @@map("notifications")
 }
 
@@ -1339,6 +1341,7 @@ model PaymentTransaction {
 
 model Conversation {
   id           Int                        @id @default(autoincrement())
+  tenant_id    Int?                       @map("tenant_id")
   type         ConversationType           @default(DIRECT)
   title        String?
   // Session 5 (Step 43) — a GROUP conversation that IS a live stream's public
@@ -1350,11 +1353,13 @@ model Conversation {
   participants ConversationParticipant[]
   messages     ChatMessage[]
 
+  @@index([tenant_id])
   @@map("conversations")
 }
 
 model ConversationParticipant {
   id              Int          @id @default(autoincrement())
+  tenant_id       Int?         @map("tenant_id")
   conversation_id Int          @map("conversation_id")
   user_id         Int          @map("user_id")
   last_read_at    DateTime?    @map("last_read_at")
@@ -1367,11 +1372,13 @@ model ConversationParticipant {
 
   @@unique([conversation_id, user_id])
   @@index([user_id])
+  @@index([tenant_id])
   @@map("conversation_participants")
 }
 
 model ChatMessage {
   id                Int             @id @default(autoincrement())
+  tenant_id         Int?            @map("tenant_id")
   conversation_id   Int             @map("conversation_id")
   sender_id         Int             @map("sender_id")
   type              ChatMessageType @default(TEXT)
@@ -1391,6 +1398,7 @@ model ChatMessage {
   @@index([conversation_id, created_at])
   @@index([sender_id])
   @@index([moderation_status])
+  @@index([tenant_id])
   @@map("chat_messages")
 }
 
@@ -3213,6 +3221,7 @@ enum ThreatFeedStatus {
 
 model ChatAttachment {
   id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
   conversation_id Int    @map("conversation_id")
   message_id    Int?     @map("message_id")
   uploader_id   Int      @map("uploader_id")
@@ -3223,6 +3232,7 @@ model ChatAttachment {
   created_at    DateTime @default(now()) @map("created_at")
 
   @@index([conversation_id])
+  @@index([tenant_id])
   @@map("chat_attachments")
 }
 
@@ -6146,6 +6156,7 @@ model DigitalAsset {
 
 model NotificationInbox {
   id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
   user_id         Int      @map("user_id")
   notification_id Int      @map("notification_id")
   is_read         Boolean  @default(false) @map("is_read")
@@ -6155,6 +6166,7 @@ model NotificationInbox {
 
   @@unique([user_id, notification_id])
   @@index([user_id, is_read])
+  @@index([tenant_id])
   @@map("notification_inboxes")
 }
 
