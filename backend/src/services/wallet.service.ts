@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma, WalletTransactionCategory } from '@prisma/client';
 import crypto from 'crypto';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -83,7 +84,7 @@ export async function ensureWallet(userId: number) {
   let wallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
   if (!wallet) {
     wallet = await prisma.wallet.create({
-      data: { user_id: userId },
+      data: withTenantId({ user_id: userId }),
     });
   }
   return wallet;

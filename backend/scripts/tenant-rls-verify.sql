@@ -31,13 +31,48 @@ ORDER BY c.relname;
 
 -- Expect 29 rows, rls_enabled = true, rls_forced = true.
 
+-- 2b) P0 Core Commerce tables (20260811000001_tenant_rls_core_commerce)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'users','vendor_profiles','products','orders','order_items',
+    'wallets','wallet_ledger','escrow_ledger','digital_assets','product_media'
+  )
+ORDER BY c.relname;
+
+-- Expect 10 rows, rls_enabled = true, rls_forced = false.
+-- (FORCE is deferred until the owning services adopt withTenantContext —
+--  ENABLE RLS already isolates wmpc_runtime tenant transactions while the
+--  owner/base client keeps working so existing functionality is not broken.)
+
+-- 2c) P0 Communication & File tables (20260811000002_tenant_rls_communication)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'conversations','conversation_participants','chat_messages',
+    'chat_attachments','notifications','notification_inboxes'
+  )
+ORDER BY c.relname;
+
+-- Expect 6 rows, rls_enabled = true, rls_forced = false.
+
 -- 3) List policies (one per table)
 SELECT tablename, policyname, permissive, roles, cmd
 FROM pg_policies
 WHERE policyname = 'tenant_isolation'
 ORDER BY tablename;
 
--- Expect 29 rows, roles = {wmpc_runtime}, cmd = ALL.
+-- Expect 45 rows (29 foundation + 10 core commerce + 6 communication), roles = {wmpc_runtime}, cmd = ALL.
 
 -- 4) Helper function presence
 SELECT proname FROM pg_proc WHERE proname IN ('app_current_tenant_id','app_is_super_admin');

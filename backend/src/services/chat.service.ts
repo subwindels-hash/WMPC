@@ -1,4 +1,5 @@
 import { PrismaClient, ChatMessageType, ModerationStatus } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -27,12 +28,12 @@ export async function createDirectConversation(userId: number, otherUserId: numb
   if (existing && existing.participants.length === 2) return getConversationForUser(existing.id, userId);
 
   const conversation = await prisma.conversation.create({
-    data: {
+    data: withTenantId({
       type: 'DIRECT',
       participants: {
-        create: [{ user_id: userId }, { user_id: otherUserId }],
+        create: [withTenantId({ user_id: userId }), withTenantId({ user_id: otherUserId })],
       },
-    },
+    }),
   });
   return getConversationForUser(conversation.id, userId);
 }
@@ -154,7 +155,7 @@ export async function sendMessage(input: {
   }
 
   const message = await prisma.chatMessage.create({
-    data: {
+    data: withTenantId({
       conversation_id: input.conversationId,
       sender_id: input.senderId,
       type: input.type ?? 'TEXT',
@@ -163,7 +164,7 @@ export async function sendMessage(input: {
       attachment_name: input.attachmentName,
       attachment_size: input.attachmentSize,
       moderation_status: 'CLEAN',
-    },
+    }),
     include: { sender: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
   });
 

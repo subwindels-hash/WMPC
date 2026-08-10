@@ -27,11 +27,11 @@ These checks prove source, types, and static artifacts are healthy. They do **no
 |---|---|---|---|---|
 | Tenants registry | `tenants` | — (registry, not row-isolated) | header + subdomain | ✅ |
 | Revenue Guardian + Payment + Settlement (tenant engine) | 29 tables (see RLS_DEPLOYMENT.md) | ✅ 29× `tenant_isolation` | ✅ ALS + GUCs | ✅ `withTenantContext` + `withTenantId` |
-| Core commerce (`User`, `Product`, `Order`, `Wallet`, `DigitalAsset`, …) | **0 / ~25 critical** | ❌ | — | ❌ |
-| Communication (`Conversation`, `ChatMessage`, `Notification`) | 0 / 6 | ❌ | — | ❌ |
-| Analytics / Media / Events / Affiliate / Subscriptions / Care / Data | 0 / ~590 | ❌ | — | ❌ |
+| Core commerce (`User`, `VendorProfile`, `Product`, `Order`, `OrderItem`, `Wallet`, `WalletLedger`, `EscrowLedger`, `DigitalAsset`, `ProductMedia`) | **10 / 10 P0 critical** | ✅ ENABLE RLS (FORCE deferred) | ✅ `withTenantId` on primary creates | ⚠️ full `withTenantContext` adoption pending |
+| Communication (`Conversation`, `ConversationParticipant`, `ChatMessage`, `ChatAttachment`, `Notification`, `NotificationInbox`) | **6 / 6** | ✅ ENABLE RLS (FORCE deferred) | ✅ `withTenantId` on chat + notification-worker attribution | ⚠️ full `withTenantContext` adoption pending |
+| Analytics / Media / Events / Affiliate / Subscriptions / Care / Data | 0 / ~583 | ❌ | — | ❌ |
 
-**Overall**: 29 / 652 tables (4.4%) under RLS. Foundation pattern is correct and reusable, but product certification requires **P0 commerce binding** (see GAP_ANALYSIS.md §5) before any tenant can hold real revenue data.
+**Overall**: 45 / 652 tables (6.9%) under RLS. P0 core commerce + P0 communication binding landed this session (schema + baseline + additive RLS migrations + service `withTenantId` stamping + backfill audits). RLS is ENABLE-not-FORCE because core services use the raw base Prisma client; **FORCE + per-service `withTenantContext` adoption is the documented next hardening step** before any tenant holds real revenue data. P1/P2 binding (analytics, affiliate, subscriptions, gift cards, care/AI) remains open.
 
 ## 3. Staging PostgreSQL Evidence — PENDING (sandbox limitation)
 

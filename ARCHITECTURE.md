@@ -81,8 +81,8 @@ tenantMiddleware → databaseContextMiddleware → route → service
 
 ### 3.4 Coverage & Gaps
 
-- **Covered**: 29 tables (Revenue Guardian, Payment Intent Engine, Vendor Settlement — see `GAP_ANALYSIS.md`).
-- **Uncovered**: 623 tables (Users, Products, Orders, Wallets, Chat, Media, Analytics, etc.) — see §3 of GAP_ANALYSIS.md for prioritized binding order.
+- **Covered**: 45 tables — 29 (Revenue Guardian, Payment Intent Engine, Vendor Settlement) + 10 P0 core commerce + 6 P0 communication (Conversations, Participants, Chat Messages, Chat Attachments, Notifications, Notification Inboxes).
+- **Uncovered**: 607 tables (remaining Media, Analytics, Affiliate, Subscriptions, Gift Cards, Care/AI Workforce, Data Platform, etc.) — see §3 of GAP_ANALYSIS.md for prioritized binding order.
 - **Invariant**: RLS on covered tables prevents tenant A from SELECT/INSERT on tenant B rows; WITH CHECK prevents forging `tenant_id`. Super-admin role can still operate platform-wide.
 
 ## 4. Commerce Engine (pre-existing, unchanged this session)
@@ -140,9 +140,46 @@ psql "$DATABASE_URL" -f backend/scripts/tenant-rls-verify.sql
 
 ## 10. Certification Boundary
 
-**NOT PRODUCTION CERTIFIED** — tenant RLS foundation on 29 tables is deployed-ready (subject to staging PG negative tests), but 623 tables (P0 commerce, chat, media, analytics) remain unbound, legacy backfill unclassified, and operational evidence (backup restore, hosted CI, payout verification) pending. See `GAP_ANALYSIS.md` and `PRODUCTION_READINESS.md`.
+**NOT PRODUCTION CERTIFIED** — tenant RLS foundation on 45 tables (29 foundation + 10 P0 core commerce + 6 P0 communication) is deployed-ready (subject to staging PG negative tests), but 607 tables (remaining media, analytics, affiliate, subscriptions, gift cards, care/AI) remain unbound, legacy backfill unclassified (P0 backfill audits shipped), and operational evidence (backup restore, hosted CI, payout verification) pending. P0 core commerce + communication are ENABLE-not-FORCE RLS pending per-service `withTenantContext` adoption. See `GAP_ANALYSIS.md` and `PRODUCTION_READINESS.md`.
 
-## 11. File Map — Tenant Foundation (this session)
+## 11. WhatsApp Commerce Channel (Session 33)
+
+WhatsApp is a **channel** into the existing WMPC, not a second platform. The module
+(`backend/src/services/whatsapp/*`, `src/routes/whatsApp.routes.ts`) adapts inbound/outbound
+WhatsApp events and formats results, but every commerce fact comes from the authoritative
+WMPC services: search, image/voice search, `CartSession` (one cart), `order.service.createOrder`,
+payment-intent engine, settlement, notification, customer-care, `SecretEntry` secrets,
+`OmnichannelChannel` config, `IdentityFederation` mapping, `AuditLog`, and `AnalyticsEvent`.
+No second catalog/cart/checkout/payment/ledger/wallet/order/settlement/credential system.
+See `WHATSAPP_COMMERCE.md`. Endpoints under `/api/v1/whatsapp` (public webhook + SUPER_ADMIN/ADMIN
+config/health/analytics/usage). Verified: build + lint + 1055 backend tests (33 WhatsApp tests).
+
+## 12. WINDELS AI OS Integration Gateway (Session 34)
+
+A secure machine-to-machine boundary so the **WINDELS AI OS** (intelligence/orchestration)
+can drive the authoritative **WMPC** (commerce/financial execution) without direct database,
+ledger, wallet, payment-provider, gift-card or settlement access. Under `/api/v1/integrations/windels`.
+
+- **Service identity**: `WINDELS_AI_OS` (FIRST_PARTY_SERVICE) with a capability scope. Client
+  secret stored encrypted in the existing `SecretEntry` store; profile + capabilities in
+  `PlatformSetting`. Credentials exchanged for short-lived scoped service JWTs
+  (`windels.auth.service.ts`).
+- **Authorization**: `requireCapability` middleware; protected ops (`ledger:write`,
+  `wallet:write`, `settlement:write`, `payment_verification:override`, `admin:*`, …) are never
+  grantable. Tenant + user + ownership are independently verified (`windels.auth.middleware.ts`).
+- **Commerce APIs** (`windels.gateway.service.ts`): search, product, cart (single `CartSession`),
+  checkout (authoritative totals via `order.service.createOrder`), payment methods
+  (Geo-Billing/provider accounts), payment initiate + status (authoritative only — fake "paid"
+  rejected), gift card validate/apply (WMPC gift-card ledger), orders, tracking, refund request,
+  customer context. Prices/totals always from WMPC, never from the client.
+- **Events** (`windels.events.service.ts` + `queue/windels.events.worker.ts`): reuses the existing
+  BullMQ `events` queue; HMAC-signed delivery to `WebhookGateway` (`WINDELS_AI_OS`), idempotent,
+  retry + backoff, audit rows in `WebhookInboundEvent`, admin replay.
+- **Ops**: per-category rate limiting, request/correlation ids, `AuditLog`, standardized error
+  contract, OpenAPI spec (`backend/docs/windels.openapi.yaml`). Verified: build + lint + 1083
+  backend tests (28 WINDELS tests). Docs: `backend/docs/WINDELS_INTEGRATION.md`.
+
+## 13. File Map — Tenant Foundation (this session)
 
 ```
 backend/src/config/database.ts                         # ALS + withTenantContext + GUCs

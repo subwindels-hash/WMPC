@@ -168,4 +168,10 @@ export function startWorkers(): void {
   }).catch((err) => {
     console.warn('[queue] sweep schedulers failed to start:', err.message);
   });
+  // Session 34 — WINDELS integration event delivery (WMPC → WINDELS).
+  import('../queue/windels.events.worker.js').then(({ startWindelsEventsWorker }) => {
+    startWindelsEventsWorker();
+  }).catch((err) => {
+    console.warn('[queue] windels-events worker failed to start:', err.message);
+  });
 }

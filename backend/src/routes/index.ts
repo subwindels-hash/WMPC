@@ -149,6 +149,8 @@ import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
 import { paymentExecutionRoutes } from './paymentExecution.routes.js';
 import { financialEventsRoutes } from './financialEvents.routes.js';
 import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
+import { whatsAppRoutes } from './whatsApp.routes.js';
+import { windelsRoutes } from './windels.routes.js';
 
 export const router = Router();
 
@@ -333,6 +335,10 @@ router.use('/payment-intent-engine', paymentIntentEngineRoutes);
 router.use('/vendor-settlements', vendorSettlementRoutes);
 // Session 32 — Financial Event Bus (Revenue Guardian ↔ Payment Intent ↔ Vendor Settlement)
 router.use('/financial-events', financialEventsRoutes);
+// Session 33 — WMPC WhatsApp Commerce Channel (a channel into the SAME WMPC)
+router.use('/whatsapp', whatsAppRoutes);
+// Session 34 — WMPC WINDELS AI OS Integration Gateway (M2M)
+router.use('/integrations/windels', windelsRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

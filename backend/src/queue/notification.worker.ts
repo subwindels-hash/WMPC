@@ -69,7 +69,10 @@ export function startNotificationWorker(): void {
       const requested = channels?.length ? channels : ['IN_APP', 'EMAIL'];
       const prefs = await getChannelPrefs(userId);
 
-      const user = await prisma.user.findUnique({ where: { id: userId } });
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, tenant_id: true, first_name: true, last_name: true, email: true, phone: true },
+      });
       if (!user) return;
 
       const results: string[] = [];
@@ -78,6 +81,7 @@ export function startNotificationWorker(): void {
       if (requested.includes('IN_APP') && prefs.inApp) {
         await prisma.notification.create({
           data: {
+            tenant_id: user.tenant_id ?? undefined,
             user_id: userId,
             type,
             channel: 'IN_APP' as const,

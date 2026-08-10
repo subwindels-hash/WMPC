@@ -230,6 +230,7 @@ CREATE TABLE "permissions" (
 -- Table: User
 CREATE TABLE "users" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "email" TEXT NOT NULL,
   "password_hash" TEXT NOT NULL,
   "first_name" TEXT NOT NULL,
@@ -250,6 +251,7 @@ CREATE TABLE "users" (
 -- Table: VendorProfile
 CREATE TABLE "vendor_profiles" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "vendor_type" "VendorType" NOT NULL DEFAULT 'GENERAL',
   "business_name" TEXT NOT NULL,
@@ -317,6 +319,7 @@ CREATE TABLE "audit_logs" (
 -- Table: Order
 CREATE TABLE "orders" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "order_number" TEXT NOT NULL,
   "idempotency_key" TEXT,
   "customer_id" INTEGER NOT NULL,
@@ -344,6 +347,7 @@ CREATE TABLE "orders" (
 -- Table: OrderItem
 CREATE TABLE "order_items" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "order_id" INTEGER NOT NULL,
   "product_id" INTEGER NOT NULL,
   "product_name" TEXT NOT NULL,
@@ -370,6 +374,7 @@ CREATE TABLE "order_status_history" (
 -- Table: EscrowLedger
 CREATE TABLE "escrow_ledger" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "order_id" INTEGER NOT NULL,
   "amount_held" DECIMAL(12, 2) NOT NULL,
   "amount_released" DECIMAL(12, 2) NOT NULL DEFAULT 0,
@@ -402,6 +407,7 @@ CREATE TABLE "escrow_events" (
 -- Table: Wallet
 CREATE TABLE "wallets" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "balance" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "pending_balance" DECIMAL(12, 2) NOT NULL DEFAULT 0,
@@ -419,6 +425,7 @@ CREATE TABLE "wallets" (
 -- Table: WalletLedger
 CREATE TABLE "wallet_ledger" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "wallet_id" INTEGER NOT NULL,
   "type" "WalletTransactionType" NOT NULL,
   "category" "WalletTransactionCategory" NOT NULL,
@@ -499,6 +506,7 @@ CREATE TABLE "product_categories" (
 -- Table: Product
 CREATE TABLE "products" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "vendor_id" INTEGER NOT NULL,
   "category_id" INTEGER,
   "name" TEXT NOT NULL,
@@ -744,6 +752,7 @@ CREATE TABLE "event_waitlists" (
 -- Table: Notification
 CREATE TABLE "notifications" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "type" "NotificationType" NOT NULL,
   "channel" "NotificationChannel" NOT NULL DEFAULT 'IN_APP',
@@ -802,6 +811,7 @@ CREATE TABLE "payment_transactions" (
 -- Table: Conversation
 CREATE TABLE "conversations" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "type" "ConversationType" NOT NULL DEFAULT 'DIRECT',
   "title" TEXT,
   "stream_id" INTEGER,
@@ -813,6 +823,7 @@ CREATE TABLE "conversations" (
 -- Table: ConversationParticipant
 CREATE TABLE "conversation_participants" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "conversation_id" INTEGER NOT NULL,
   "user_id" INTEGER NOT NULL,
   "last_read_at" TIMESTAMP(3),
@@ -825,6 +836,7 @@ CREATE TABLE "conversation_participants" (
 -- Table: ChatMessage
 CREATE TABLE "chat_messages" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "conversation_id" INTEGER NOT NULL,
   "sender_id" INTEGER NOT NULL,
   "type" "ChatMessageType" NOT NULL DEFAULT 'TEXT',
@@ -1836,6 +1848,7 @@ CREATE TABLE "risk_scores" (
 -- Table: ChatAttachment
 CREATE TABLE "chat_attachments" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "conversation_id" INTEGER NOT NULL,
   "message_id" INTEGER,
   "uploader_id" INTEGER NOT NULL,
@@ -2191,6 +2204,7 @@ CREATE TABLE "product_batches" (
 -- Table: ProductMedia
 CREATE TABLE "product_media" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "product_id" INTEGER NOT NULL,
   "url" TEXT NOT NULL,
   "type" TEXT NOT NULL DEFAULT 'image',
@@ -4193,6 +4207,7 @@ CREATE TABLE "document_sharings" (
 -- Table: DigitalAsset
 CREATE TABLE "digital_assets" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "name" TEXT NOT NULL,
   "type" TEXT NOT NULL,
   "url" TEXT NOT NULL,
@@ -4206,6 +4221,7 @@ CREATE TABLE "digital_assets" (
 -- Table: NotificationInbox
 CREATE TABLE "notification_inboxes" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "notification_id" INTEGER NOT NULL,
   "is_read" BOOLEAN NOT NULL DEFAULT false,
@@ -8902,7 +8918,11 @@ CREATE INDEX "users_role_id_idx" ON "users" ("role_id");
 
 CREATE INDEX "users_account_status_idx" ON "users" ("account_status");
 
+CREATE INDEX "users_tenant_id_idx" ON "users" ("tenant_id");
+
 CREATE UNIQUE INDEX "vendor_profiles_user_id_key" ON "vendor_profiles" ("user_id");
+
+CREATE INDEX "vendor_profiles_tenant_id_idx" ON "vendor_profiles" ("tenant_id");
 
 CREATE UNIQUE INDEX "refresh_tokens_token_hash_key" ON "refresh_tokens" ("token_hash");
 
@@ -8936,9 +8956,13 @@ CREATE INDEX "orders_status_idx" ON "orders" ("status");
 
 CREATE INDEX "orders_created_at_idx" ON "orders" ("created_at");
 
+CREATE INDEX "orders_tenant_id_idx" ON "orders" ("tenant_id");
+
 CREATE INDEX "order_items_order_id_idx" ON "order_items" ("order_id");
 
 CREATE INDEX "order_items_product_id_idx" ON "order_items" ("product_id");
+
+CREATE INDEX "order_items_tenant_id_idx" ON "order_items" ("tenant_id");
 
 CREATE INDEX "order_status_history_order_id_idx" ON "order_status_history" ("order_id");
 
@@ -8948,11 +8972,15 @@ CREATE INDEX "escrow_ledger_status_idx" ON "escrow_ledger" ("status");
 
 CREATE INDEX "escrow_ledger_auto_release_at_idx" ON "escrow_ledger" ("auto_release_at");
 
+CREATE INDEX "escrow_ledger_tenant_id_idx" ON "escrow_ledger" ("tenant_id");
+
 CREATE INDEX "escrow_events_escrow_id_idx" ON "escrow_events" ("escrow_id");
 
 CREATE INDEX "escrow_events_created_at_idx" ON "escrow_events" ("created_at");
 
 CREATE UNIQUE INDEX "wallets_user_id_key" ON "wallets" ("user_id");
+
+CREATE INDEX "wallets_tenant_id_idx" ON "wallets" ("tenant_id");
 
 CREATE UNIQUE INDEX "wallet_ledger_reference_key" ON "wallet_ledger" ("reference");
 
@@ -8965,6 +8993,8 @@ CREATE INDEX "wallet_ledger_category_idx" ON "wallet_ledger" ("category");
 CREATE INDEX "wallet_ledger_status_idx" ON "wallet_ledger" ("status");
 
 CREATE INDEX "wallet_ledger_created_at_idx" ON "wallet_ledger" ("created_at");
+
+CREATE INDEX "wallet_ledger_tenant_id_idx" ON "wallet_ledger" ("tenant_id");
 
 CREATE INDEX "fraud_alerts_target_user_id_idx" ON "fraud_alerts" ("target_user_id");
 
@@ -8997,6 +9027,8 @@ CREATE INDEX "products_status_idx" ON "products" ("status");
 CREATE INDEX "products_average_rating_idx" ON "products" ("average_rating");
 
 CREATE INDEX "products_created_at_idx" ON "products" ("created_at");
+
+CREATE INDEX "products_tenant_id_idx" ON "products" ("tenant_id");
 
 CREATE UNIQUE INDEX "product_visual_index_product_id_key" ON "product_visual_index" ("product_id");
 
@@ -9080,6 +9112,8 @@ CREATE INDEX "notifications_type_idx" ON "notifications" ("type");
 
 CREATE INDEX "notifications_created_at_idx" ON "notifications" ("created_at");
 
+CREATE INDEX "notifications_tenant_id_idx" ON "notifications" ("tenant_id");
+
 CREATE UNIQUE INDEX "notification_preferences_user_id_channel_key" ON "notification_preferences" ("user_id", "channel");
 
 CREATE INDEX "analytics_events_user_id_idx" ON "analytics_events" ("user_id");
@@ -9104,15 +9138,21 @@ CREATE INDEX "payment_transactions_status_idx" ON "payment_transactions" ("statu
 
 CREATE UNIQUE INDEX "conversations_stream_id_key" ON "conversations" ("stream_id");
 
+CREATE INDEX "conversations_tenant_id_idx" ON "conversations" ("tenant_id");
+
 CREATE UNIQUE INDEX "conversation_participants_conversation_id_user_id_key" ON "conversation_participants" ("conversation_id", "user_id");
 
 CREATE INDEX "conversation_participants_user_id_idx" ON "conversation_participants" ("user_id");
+
+CREATE INDEX "conversation_participants_tenant_id_idx" ON "conversation_participants" ("tenant_id");
 
 CREATE INDEX "chat_messages_conversation_id_created_at_idx" ON "chat_messages" ("conversation_id", "created_at");
 
 CREATE INDEX "chat_messages_sender_id_idx" ON "chat_messages" ("sender_id");
 
 CREATE INDEX "chat_messages_moderation_status_idx" ON "chat_messages" ("moderation_status");
+
+CREATE INDEX "chat_messages_tenant_id_idx" ON "chat_messages" ("tenant_id");
 
 CREATE INDEX "live_streams_vendor_id_idx" ON "live_streams" ("vendor_id");
 
@@ -9398,6 +9438,8 @@ CREATE INDEX "risk_scores_score_idx" ON "risk_scores" ("score");
 
 CREATE INDEX "chat_attachments_conversation_id_idx" ON "chat_attachments" ("conversation_id");
 
+CREATE INDEX "chat_attachments_tenant_id_idx" ON "chat_attachments" ("tenant_id");
+
 CREATE INDEX "voice_calls_conversation_id_idx" ON "voice_calls" ("conversation_id");
 
 CREATE INDEX "voice_calls_caller_id_idx" ON "voice_calls" ("caller_id");
@@ -9489,6 +9531,8 @@ CREATE UNIQUE INDEX "product_batches_batch_code_key" ON "product_batches" ("batc
 CREATE INDEX "product_batches_product_id_idx" ON "product_batches" ("product_id");
 
 CREATE INDEX "product_media_product_id_position_idx" ON "product_media" ("product_id", "position");
+
+CREATE INDEX "product_media_tenant_id_idx" ON "product_media" ("tenant_id");
 
 CREATE INDEX "product_videos_product_id_idx" ON "product_videos" ("product_id");
 
@@ -9912,9 +9956,13 @@ CREATE INDEX "document_sharings_document_id_shared_with_user_id_idx" ON "documen
 
 CREATE INDEX "digital_assets_type_idx" ON "digital_assets" ("type");
 
+CREATE INDEX "digital_assets_tenant_id_idx" ON "digital_assets" ("tenant_id");
+
 CREATE UNIQUE INDEX "notification_inboxes_user_id_notification_id_key" ON "notification_inboxes" ("user_id", "notification_id");
 
 CREATE INDEX "notification_inboxes_user_id_is_read_idx" ON "notification_inboxes" ("user_id", "is_read");
+
+CREATE INDEX "notification_inboxes_tenant_id_idx" ON "notification_inboxes" ("tenant_id");
 
 CREATE INDEX "notification_deliveries_notification_id_channel_status_idx" ON "notification_deliveries" ("notification_id", "channel", "status");
 
