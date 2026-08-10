@@ -39,12 +39,22 @@ const api: AxiosInstance = axios.create({
   },
 });
 
-// Request interceptor — attach access token
+// Request interceptor — attach access token + tenant header
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    if (config.headers) {
+      try {
+        const tenantId = typeof window !== 'undefined' ? window.localStorage.getItem('wmpc_tenant_id') : null;
+        if (tenantId && tenantId.trim()) {
+          (config.headers as Record<string, string>)['X-Tenant-ID'] = tenantId.trim();
+        }
+      } catch {
+        // privacy mode
+      }
     }
     return config;
   },

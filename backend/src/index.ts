@@ -22,6 +22,8 @@ import { healthPayload } from './utils/health.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
 import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
+import { tenantMiddleware } from './middleware/tenant.middleware.js';
+import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
 import { getStorageDir } from './middleware/upload.middleware.js';
 import { initSocketServer } from './socket/index.js';
 import { startWorkers } from './queue/queue.js';
@@ -56,6 +58,13 @@ if (env.NODE_ENV !== 'test') {
 // ---- Rate Limiting ----
 app.use(rateLimiter);
 app.use(apiUsageMonitor); // Session 7 — API usage monitoring (in-memory window)
+
+// ---- Tenant Context (WMPC Isolation Foundation) ----
+// Resolves tenant from X-Tenant-ID / subdomain before auth, then
+// wraps the request in AsyncLocalStorage for RLS GUC propagation.
+// Order: tenant resolution → optional/mandatory auth → database context → routes
+app.use(tenantMiddleware);
+app.use(databaseContextMiddleware);
 
 // ---- Health Check ----
 app.get('/health', (_req, res) => {
