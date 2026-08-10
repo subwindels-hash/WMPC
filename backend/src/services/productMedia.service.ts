@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -49,14 +50,14 @@ export async function addMedia(vendorId: number, productId: number, input: { url
   if (!isValidMediaType(type)) throw createError(400, 'INVALID_TYPE', `type must be ${ALLOWED_MEDIA_TYPES.join(', ')}`);
   const count = await prisma.productMedia.count({ where: { product_id: productId } });
   return prisma.productMedia.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       url: input.url,
       type,
       alt: input.alt,
       position: count,
       is_primary: input.isPrimary ?? count === 0,
-    },
+    }),
   });
 }
 

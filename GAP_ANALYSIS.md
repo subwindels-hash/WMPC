@@ -15,8 +15,8 @@
 | Unique indexes | 328 | 330 |
 | Regular indexes | 644 | 774 |
 | Foreign keys | 266 | 387 |
-| Tables with `tenant_id` | **29 / 652 (4.4%)** | ~290 claimed |
-| RLS policies | **29** (tenant_isolation) | 228 |
+| Tables with `tenant_id` | **39 / 652 (6.0%)** | ~290 claimed |
+| RLS policies | **39** (29 foundation + 10 core commerce) | 228 |
 | Backend test files | **94** (93 existing + 1 new) | 108 |
 | Backend tests | **~1015** (1003 + ~12 new) | 1,136 |
 | Frontend pages | 162 (static) | 162 |
@@ -88,8 +88,8 @@ No `tenant_id` on: `User`, `VendorProfile`, `Product`, `Order`, `OrderItem`, `Wa
 ## 5. Remaining Modules — Prioritized Roadmap
 
 **P0 — Data integrity & isolation (must precede any new feature)**
-1. **Core Commerce Tenant Binding** — additive migration adding `tenant_id` to `User`/`VendorProfile`/`Product`/`Order`/`OrderItem`/`Wallet`/`WalletLedger`/`EscrowLedger`/`DigitalAsset`/`ProductMedia` with backfill audit and verification script.
-2. **Chat / Notification / File Isolation** — same for communication & media.
+1. ✅ **Core Commerce Tenant Binding (DONE — 2026-08-12)** — `tenant_id` added to `User`/`VendorProfile`/`Product`/`Order`/`OrderItem`/`Wallet`/`WalletLedger`/`EscrowLedger`/`DigitalAsset`/`ProductMedia` in the Prisma schema, baseline regenerated (5434 cols), additive RLS migration `20260811000001_tenant_rls_core_commerce` applies ENABLE RLS + `tenant_isolation` policies (WITH CHECK) to all 10 tables, with `withTenantId` stamped on the primary create paths (auth, product, order+items, wallet, escrow, product media), backfill audit + verify + rollback scripts, and 19 tests. **NOTE:** RLS is ENABLE (not FORCE) because core services use the raw base Prisma client; FORCE + full `withTenantContext` service adoption is the documented remaining hardening step before prod.
+2. **Chat / Notification / File Isolation** — same for communication & media (still OPEN).
 
 **P1 — Platform isolation parity**
 3. **Analytics / BI tenant scoping** — `AnalyticsEvent`, `BiReport`, `ApiAnalytics`.
@@ -105,9 +105,10 @@ Each module requires: schema additive migration (nullable `tenant_id` + index), 
 
 ## 6. Risks & Blockers
 
-- **Legacy backfill classification**: 623 tables' existing rows have no tenant attribution — requires product decision (default tenant vs manual queue vs "orphan" holding tenant).
+- **Legacy backfill classification**: 623 tables' existing rows have no tenant attribution — requires product decision (default tenant vs manual queue vs "orphan" holding tenant). P0 core-commerce backfill audit script shipped (`scripts/tenant-rls-core-commerce-backfill-audit.sql`) for the 10 newly-bound tables.
 - **Two-tenant RLS negative tests**: need staging PostgreSQL with `wmpc_runtime` role; sandbox has no Docker/PG — evidence is **pending**.
-- **Baseline freeze policy**: additive tenant_id columns require `@@map` schema changes — will change baseline-derived SQL and cause `db:migrate:baseline:check` to fail until baseline is intentionally regenerated. This is a **process gap** — documented for owner approval.
+- **Baseline freeze policy**: P0 required intentional baseline regeneration (owner approved this session) — `000000000000_baseline` now 5434 cols (+10 tenant_id, +10 indexes), `db:migrate:baseline:check` green. Further additive-only migrations remain the default.
+- **FORCE RLS deferral on core commerce**: `users`/`products`/`orders`/`wallets`/etc. are ENABLE-not-FORCE because their services use the raw base Prisma client; migrating each to `withTenantContext` is the required follow-on before enabling FORCE (documented in the migration).
 - **GitHub workflows permission**: `ci.yml` pushes still blocked unless Arena GitHub integration is reconnected with `Workflows: Read and write`.
 
 ## 7. Decision Log — This Session

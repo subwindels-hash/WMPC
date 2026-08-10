@@ -1,4 +1,5 @@
 import { PrismaClient, ProductStatus } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales } from './storefront.service.js';
@@ -53,7 +54,7 @@ export async function createProduct(input: CreateProductInput) {
   }
 
   return prisma.product.create({
-    data: {
+    data: withTenantId({
       vendor_id: input.vendorId,
       name: input.name,
       slug: await uniqueSlug(input.name),
@@ -64,7 +65,7 @@ export async function createProduct(input: CreateProductInput) {
       images: input.images ? { images: input.images } : undefined,
       tags: input.tags ?? [],
       status: input.status ?? 'ACTIVE',
-    },
+    }),
   });
 }
 

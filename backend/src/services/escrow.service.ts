@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -64,7 +65,7 @@ export async function holdInEscrow(
   autoReleaseAt.setDate(autoReleaseAt.getDate() + autoReleaseAfterDays + 7); // ~14 days from now
 
   const escrow = await prisma.escrowLedger.create({
-    data: {
+    data: withTenantId({
       order_id: orderId,
       amount_held: amount,
       status: 'HELD',
@@ -79,7 +80,7 @@ export async function holdInEscrow(
           metadata: { autoReleaseAfterDays },
         },
       },
-    },
+    }),
     include: { events: true },
   });
 

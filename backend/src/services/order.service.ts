@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { resolveFlashPrice, claimFlashStock, releaseFlashStock } from './flashSale.service.js';
 
@@ -353,7 +354,7 @@ export async function createOrder(input: CreateOrderInput) {
   try {
     order = await prisma.$transaction(async (tx) => {
       const created = await tx.order.create({
-        data: {
+        data: withTenantId({
           order_number: newOrderNumber(),
           idempotency_key: input.idempotencyKey ?? null,
           customer_id: input.customerId,
@@ -369,14 +370,16 @@ export async function createOrder(input: CreateOrderInput) {
           promotion_discount: promotionDiscount,
           notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
           items: {
-            create: priced.lines.map((line) => ({
-              product_id: line.productId,
-              product_name: line.productName,
-              quantity: line.quantity,
-              unit_price: line.unitPrice,
-              total_price: line.lineTotal,
-              flash_claimed: Boolean(line.flashApplied && line.flashClaimRequired),
-            })),
+            create: priced.lines.map((line) =>
+              withTenantId({
+                product_id: line.productId,
+                product_name: line.productName,
+                quantity: line.quantity,
+                unit_price: line.unitPrice,
+                total_price: line.lineTotal,
+                flash_claimed: Boolean(line.flashApplied && line.flashClaimRequired),
+              })
+            ),
           },
           status_history: {
             create: {
@@ -385,7 +388,7 @@ export async function createOrder(input: CreateOrderInput) {
               note: 'Order created',
             },
           },
-        },
+        }),
         include: {
           items: true,
           status_history: true,

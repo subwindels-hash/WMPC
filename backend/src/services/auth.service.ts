@@ -10,6 +10,7 @@ import {
 import { hashPassword, verifyPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
 import { sendEmail } from '../utils/email.js';
+import { withTenantId } from '../config/database.js';
 import { renderNamedTemplate } from './emailTemplate.service.js';
 import { env } from '../config/env.js';
 
@@ -50,7 +51,7 @@ export async function register(input: RegisterInput) {
 
   // Create user + vendor profile in a transaction
   const user = await prisma.user.create({
-    data: {
+    data: withTenantId({
       email,
       password_hash: passwordHash,
       first_name: firstName,
@@ -60,14 +61,14 @@ export async function register(input: RegisterInput) {
       account_status: 'PENDING_VERIFICATION',
       vendor_profile: roleName === 'VENDOR'
         ? {
-            create: {
+            create: withTenantId({
               vendor_type: input.vendorType || 'GENERAL',
               business_name: input.businessName || `${firstName}'s Store`,
               what_are_you_selling: input.whatAreYouSelling || '',
-            },
+            }),
           }
         : undefined,
-    },
+    }),
     include: {
       role: true,
       vendor_profile: true,
