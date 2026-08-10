@@ -154,7 +154,32 @@ No second catalog/cart/checkout/payment/ledger/wallet/order/settlement/credentia
 See `WHATSAPP_COMMERCE.md`. Endpoints under `/api/v1/whatsapp` (public webhook + SUPER_ADMIN/ADMIN
 config/health/analytics/usage). Verified: build + lint + 1055 backend tests (33 WhatsApp tests).
 
-## 12. File Map — Tenant Foundation (this session)
+## 12. WINDELS AI OS Integration Gateway (Session 34)
+
+A secure machine-to-machine boundary so the **WINDELS AI OS** (intelligence/orchestration)
+can drive the authoritative **WMPC** (commerce/financial execution) without direct database,
+ledger, wallet, payment-provider, gift-card or settlement access. Under `/api/v1/integrations/windels`.
+
+- **Service identity**: `WINDELS_AI_OS` (FIRST_PARTY_SERVICE) with a capability scope. Client
+  secret stored encrypted in the existing `SecretEntry` store; profile + capabilities in
+  `PlatformSetting`. Credentials exchanged for short-lived scoped service JWTs
+  (`windels.auth.service.ts`).
+- **Authorization**: `requireCapability` middleware; protected ops (`ledger:write`,
+  `wallet:write`, `settlement:write`, `payment_verification:override`, `admin:*`, …) are never
+  grantable. Tenant + user + ownership are independently verified (`windels.auth.middleware.ts`).
+- **Commerce APIs** (`windels.gateway.service.ts`): search, product, cart (single `CartSession`),
+  checkout (authoritative totals via `order.service.createOrder`), payment methods
+  (Geo-Billing/provider accounts), payment initiate + status (authoritative only — fake "paid"
+  rejected), gift card validate/apply (WMPC gift-card ledger), orders, tracking, refund request,
+  customer context. Prices/totals always from WMPC, never from the client.
+- **Events** (`windels.events.service.ts` + `queue/windels.events.worker.ts`): reuses the existing
+  BullMQ `events` queue; HMAC-signed delivery to `WebhookGateway` (`WINDELS_AI_OS`), idempotent,
+  retry + backoff, audit rows in `WebhookInboundEvent`, admin replay.
+- **Ops**: per-category rate limiting, request/correlation ids, `AuditLog`, standardized error
+  contract, OpenAPI spec (`backend/docs/windels.openapi.yaml`). Verified: build + lint + 1083
+  backend tests (28 WINDELS tests). Docs: `backend/docs/WINDELS_INTEGRATION.md`.
+
+## 13. File Map — Tenant Foundation (this session)
 
 ```
 backend/src/config/database.ts                         # ALS + withTenantContext + GUCs

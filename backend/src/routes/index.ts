@@ -150,6 +150,7 @@ import { paymentExecutionRoutes } from './paymentExecution.routes.js';
 import { financialEventsRoutes } from './financialEvents.routes.js';
 import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
 import { whatsAppRoutes } from './whatsApp.routes.js';
+import { windelsRoutes } from './windels.routes.js';
 
 export const router = Router();
 
@@ -336,6 +337,8 @@ router.use('/vendor-settlements', vendorSettlementRoutes);
 router.use('/financial-events', financialEventsRoutes);
 // Session 33 — WMPC WhatsApp Commerce Channel (a channel into the SAME WMPC)
 router.use('/whatsapp', whatsAppRoutes);
+// Session 34 — WMPC WINDELS AI OS Integration Gateway (M2M)
+router.use('/integrations/windels', windelsRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

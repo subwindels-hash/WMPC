@@ -1,0 +1,529 @@
+openapi: 3.0.3
+info:
+  title: WMPC WINDELS AI OS Integration Gateway
+  version: 1.0.0
+  description: >
+    Machine-to-machine integration gateway between WINDELS AI OS (intelligence/orchestration)
+    and WMPC (authoritative commerce/financial execution). WINDELS never has direct database,
+    ledger, wallet, payment-provider or settlement access. Prices, totals and payment status
+    always come from authoritative WMPC services.
+servers:
+  - url: http://localhost:5000/api/v1/integrations/windels
+security:
+  - windelsServiceToken: []
+tags:
+  - name: Auth
+  - name: Admin
+  - name: Catalog
+  - name: Cart
+  - name: Checkout
+  - name: Payment
+  - name: Gift Cards
+  - name: Orders
+  - name: Refunds
+  - name: Customer
+paths:
+  /auth/token:
+    post:
+      tags: [Auth]
+      summary: Exchange client_credentials for a short-lived service token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_id, client_secret]
+              properties:
+                client_id: { type: string }
+                client_secret: { type: string, format: password }
+                grant_type: { type: string, enum: [client_credentials], default: client_credentials }
+      responses:
+        '200':
+          description: Service access token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      access_token: { type: string }
+                      token_type: { type: string }
+                      expires_in: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /admin/register:
+    post:
+      tags: [Admin]
+      summary: Register (or re-register) the WINDELS service identity (Super Admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                capabilities: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Registered service profile (client_id + granted capabilities)
+  /admin/webhook:
+    post:
+      tags: [Admin]
+      summary: Configure the WINDELS outbound event delivery endpoint (Super Admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri }
+                events: { type: array, items: { type: string } }
+      responses:
+        '201':
+          description: Webhook configured
+  /admin/health:
+    get:
+      tags: [Admin]
+      summary: Integration + event delivery health
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Service profile and event delivery stats
+  /admin/replay:
+    post:
+      tags: [Admin]
+      summary: Replay undelivered WINDELS events (Super Admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Replay results
+  /catalog/search:
+    get:
+      tags: [Catalog]
+      summary: Search the authoritative WMPC product catalog
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: categoryId, in: query, schema: { type: integer } }
+        - { name: minPrice, in: query, schema: { type: number } }
+        - { name: maxPrice, in: query, schema: { type: number } }
+        - { name: vendorId, in: query, schema: { type: integer } }
+        - { name: country, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: Authoritative products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/Product' } }
+                      meta: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /catalog/products/{id}:
+    get:
+      tags: [Catalog]
+      summary: Get authoritative product details
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+  /cart:
+    get:
+      tags: [Cart]
+      summary: Get the ONE authoritative WMPC cart
+      security:
+        - windelsServiceToken: []
+      responses:
+        '200':
+          description: Cart
+    delete:
+      tags: [Cart]
+      summary: Clear the cart
+      security:
+        - windelsServiceToken: []
+      responses:
+        '200': { description: Cart cleared }
+  /cart/items:
+    post:
+      tags: [Cart]
+      summary: Add an item to the WMPC cart
+      security:
+        - windelsServiceToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, quantity]
+              properties:
+                productId: { type: integer }
+                quantity: { type: integer, minimum: 1 }
+      responses:
+        '201': { description: Item added }
+        '409': { $ref: '#/components/responses/OutOfStock' }
+  /cart/items/{productId}:
+    patch:
+      tags: [Cart]
+      summary: Update cart item quantity
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: Cart updated }
+    delete:
+      tags: [Cart]
+      summary: Remove an item from the cart
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Item removed }
+  /checkout:
+    post:
+      tags: [Checkout]
+      summary: Create a checkout — WMPC computes the authoritative total
+      security:
+        - windelsServiceToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                currency: { type: string }
+                couponCode: { type: string }
+                shippingAddress: { type: object }
+                idempotencyKey: { type: string }
+      responses:
+        '201':
+          description: Checkout snapshot with WMPC-computed total
+      x-note: The total is always calculated by WMPC — never accepted from the client.
+  /checkout/{orderId}:
+    get:
+      tags: [Checkout]
+      summary: Get a checkout/order snapshot
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Checkout snapshot }
+  /payment/methods:
+    get:
+      tags: [Payment]
+      summary: Payment methods available for the authorized transaction (Geo-Billing)
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: country, in: query, schema: { type: string } }
+        - { name: currency, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Available providers (from WMPC config, never hard-coded) }
+  /payment/initiate:
+    post:
+      tags: [Payment]
+      summary: Initiate payment — creates a WMPC payment intent + secure link
+      security:
+        - windelsServiceToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId]
+              properties:
+                orderId: { type: integer }
+                idempotencyKey: { type: string }
+      responses:
+        '201': { description: Payment intent created }
+      x-note: WINDELS cannot determine the final amount; it comes from the order.
+  /payment/status:
+    get:
+      tags: [Payment]
+      summary: Authoritative payment status — fake "paid" claims are rejected
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: query, schema: { type: integer } }
+        - { name: intentKey, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Payment status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string }
+                      verified: { type: boolean }
+                      paidAt: { type: string, nullable: true }
+                      orderStatus: { type: string, nullable: true }
+      x-note: >
+        Verification happens ONLY via provider webhook → signature → intent → ledger →
+        order. There is no endpoint that accepts a client-side payment confirmation.
+  /gift-cards/validate:
+    get:
+      tags: [Gift Cards]
+      summary: Validate a WMPC gift card and check eligible balance
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Gift card balance }
+        '400': { $ref: '#/components/responses/GiftCardInvalid' }
+  /gift-cards/apply:
+    post:
+      tags: [Gift Cards]
+      summary: Apply a gift card against an order (authoritative WMPC gift-card ledger)
+      security:
+        - windelsServiceToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, orderId, amount]
+              properties:
+                code: { type: string }
+                orderId: { type: integer }
+                amount: { type: number, minimum: 0 }
+      responses:
+        '201': { description: Gift card applied }
+        '400': { $ref: '#/components/responses/GiftCardInsufficient' }
+  /gift-cards/transactions:
+    get:
+      tags: [Gift Cards]
+      summary: Gift card transaction status
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Gift card redemptions }
+  /orders:
+    get:
+      tags: [Orders]
+      summary: List the authenticated customer's orders
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Customer orders }
+  /orders/{orderId}:
+    get:
+      tags: [Orders]
+      summary: Get an order the user is authorized to see
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Order }
+  /orders/{orderId}/items:
+    get:
+      tags: [Orders]
+      summary: Get order items
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Order items }
+  /orders/{orderId}/status:
+    get:
+      tags: [Orders]
+      summary: Get order status
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Order status }
+  /orders/{orderId}/tracking:
+    get:
+      tags: [Orders]
+      summary: Get authoritative fulfillment/tracking state
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Tracking
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trackingNumber: { type: string, nullable: true }
+                  carrier: { type: string, nullable: true }
+                  estimatedDelivery: { type: string, nullable: true }
+                  status: { type: string }
+  /refunds:
+    post:
+      tags: [Refunds]
+      summary: Request a refund (execution stays WMPC-controlled)
+      security:
+        - windelsServiceToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, reason]
+              properties:
+                orderId: { type: integer }
+                reason: { type: string }
+      responses:
+        '201': { description: Refund request created }
+  /refunds/{orderId}:
+    get:
+      tags: [Refunds]
+      summary: Get refund status for an order
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Refund status }
+  /customer/context:
+    get:
+      tags: [Customer]
+      summary: Minimal authorized customer commerce context (no credentials/PII exposure)
+      security:
+        - windelsServiceToken: []
+      responses:
+        '200':
+          description: Customer context
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      customerId: { type: integer }
+                      email: { type: string }
+                      name: { type: string }
+                      cart: { type: object }
+                      recentOrders: { type: array, items: { type: object } }
+components:
+  securitySchemes:
+    windelsServiceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived WINDELS service token (obtained via /auth/token)
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: WMPC Super Admin/Admin access token
+  schemas:
+    Product:
+      type: object
+      properties:
+        productId: { type: integer }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        images: { type: array, items: { type: string } }
+        price: { type: number }
+        currency: { type: string }
+        available: { type: boolean }
+        stock: { type: integer }
+        category: { type: string, nullable: true }
+        vendor:
+          type: object
+          properties:
+            vendorId: { type: integer }
+            name: { type: string }
+            verified: { type: boolean }
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, enum: [false] }
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+        meta:
+          type: object
+          properties:
+            request_id: { type: string }
+            correlation_id: { type: string }
+  responses:
+    Unauthorized:
+      description: Missing/invalid service token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Missing capability or resource ownership
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    OutOfStock:
+      description: Insufficient stock
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    GiftCardInvalid:
+      description: Invalid or inactive gift card
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    GiftCardInsufficient:
+      description: Gift card has insufficient balance
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
