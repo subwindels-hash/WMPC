@@ -67,6 +67,7 @@ SHOP/
 - ✅ **Session 7** — Governance, Content & Scaling (Steps 71–89): legal & compliance (versioned ToS/Privacy, GDPR data requests + export), blog & content system, customer disputes, vendor SLA scoring, content moderation queue, financial CSV export, granular permissions viewer, growth campaigns, retention cohort analytics, API usage monitoring; ARCHITECTURE.md (microservices/scaling/security/deployment + investor diagram + audit).
 - ✅ **Session 8** — Nigerian Services & Extended Features (Steps 90–100): Show Love (likes/follows/wallet gifting), product bundles, abandoned cart recovery, chargeback/refund workflow, page builder, auto-delete out-of-stock, + Nigerian Service Module (airtime/data/bills/cable/internet/education/eSIM behind a swappable provider abstraction + super-admin control panel).
 - ✅ **Session 9** — Creator Economy (Steps 101–110): digital creator product module (secure downloads + license keys), creator onboarding wizard, course-progress tracker precursor, creator analytics + leaderboard; digital subscriptions reuse the S3 engine; v4.8 affiliate already spans creators.
+- ✅ **Session 33** — WMPC WhatsApp Commerce Channel: WhatsApp as a channel INTO the existing WMPC (one catalog/cart/checkout/payment/ledger/wallet/order/settlement/identity/AI). Reuses existing search, image/voice search, CartSession, order, payment-intent, settlement, notification, customer-care, webhook, secrets, omnichannel, identity-federation and analytics systems. See `WHATSAPP_COMMERCE.md`.
 - ⬜ **Sessions 10–25** — See `SESSION_TRACKER.md`
 
 ## Validation

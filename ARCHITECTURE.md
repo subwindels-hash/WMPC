@@ -142,7 +142,19 @@ psql "$DATABASE_URL" -f backend/scripts/tenant-rls-verify.sql
 
 **NOT PRODUCTION CERTIFIED** — tenant RLS foundation on 29 tables is deployed-ready (subject to staging PG negative tests), but 623 tables (P0 commerce, chat, media, analytics) remain unbound, legacy backfill unclassified, and operational evidence (backup restore, hosted CI, payout verification) pending. See `GAP_ANALYSIS.md` and `PRODUCTION_READINESS.md`.
 
-## 11. File Map — Tenant Foundation (this session)
+## 11. WhatsApp Commerce Channel (Session 33)
+
+WhatsApp is a **channel** into the existing WMPC, not a second platform. The module
+(`backend/src/services/whatsapp/*`, `src/routes/whatsApp.routes.ts`) adapts inbound/outbound
+WhatsApp events and formats results, but every commerce fact comes from the authoritative
+WMPC services: search, image/voice search, `CartSession` (one cart), `order.service.createOrder`,
+payment-intent engine, settlement, notification, customer-care, `SecretEntry` secrets,
+`OmnichannelChannel` config, `IdentityFederation` mapping, `AuditLog`, and `AnalyticsEvent`.
+No second catalog/cart/checkout/payment/ledger/wallet/order/settlement/credential system.
+See `WHATSAPP_COMMERCE.md`. Endpoints under `/api/v1/whatsapp` (public webhook + SUPER_ADMIN/ADMIN
+config/health/analytics/usage). Verified: build + lint + 1055 backend tests (33 WhatsApp tests).
+
+## 12. File Map — Tenant Foundation (this session)
 
 ```
 backend/src/config/database.ts                         # ALS + withTenantContext + GUCs
