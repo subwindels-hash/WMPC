@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -250,9 +251,9 @@ export async function capturePayment(sessionId: number, wmpcFeePct = 2, platform
     const used = redemptions.filter(r => r.status === 'COMPLETED' || r.status === 'PARTIAL').reduce((a, r) => a + Number(r.amount), 0);
     const balanceAfter = Math.max(0, Number((await tx.giftCard.findUniqueOrThrow({ where: { id: cardId } })).amount) - used - amount);
     const r = await tx.giftCardRedemption.create({
-      data: { card_id: cardId, order_id: null, user_id: null, amount, balance_after: balanceAfter, status: 'COMPLETED' },
+      data: withTenantId({ card_id: cardId, order_id: null, user_id: null, amount, balance_after: balanceAfter, status: 'COMPLETED' }),
     });
-    await tx.giftCardLifecycleEvent.create({ data: { card_id: cardId, event: 'REDEEMED', actor: `external-merchant-${session.merchant_id}`, metadata: { session_id: sessionId } } });
+    await tx.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'REDEEMED', actor: `external-merchant-${session.merchant_id}`, metadata: { session_id: sessionId } }) });
     await tx.externalPaymentAuthorization.updateMany({ where: { session_id: sessionId, status: 'AUTHORIZED' }, data: { status: 'CAPTURED', captured_amount: session.amount, captured_at: new Date() } });
     const fees = merchantFeeFor(amount, { wmpc_fee_pct: wmpcFeePct, platform_fee_pct: platformFeePct }, {});
     const legs = ledgerLegsFor({ gross: amount, wmpcFee: fees.wmpcFeePct, platformFee: fees.platformFeePct, net: amount - fees.wmpcFeePct - fees.platformFeePct, currency: session.currency, giftCardId: cardId });
@@ -316,7 +317,7 @@ export async function requestRefund(sessionId: number, amount: number, restoreBa
         data: { wallet_id: pool.id, type: 'DEBIT', category: 'GIFT_CARD_REDEMPTION', amount, balance_before: before, balance_after: after, reference: ref, description: `gift card ${session.gift_card_id} balance restoration reversal (external refund)`, metadata: { external_session_id: sessionId } as any },
       });
       await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
-      await tx.giftCardLifecycleEvent.create({ data: { card_id: session.gift_card_id!, event: 'RELOADED', actor: 'external-refund', metadata: { session_id: sessionId, amount } } });
+      await tx.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: session.gift_card_id!, event: 'RELOADED', actor: 'external-refund', metadata: { session_id: sessionId, amount } }) });
     });
   }
   const newStatus = elig.type === 'FULL' ? 'REFUNDED' : 'PARTIALLY_REFUNDED';

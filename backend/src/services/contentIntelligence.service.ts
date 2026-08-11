@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -59,7 +60,7 @@ export function moderationFlag(text: string, banned: string[]): { flagged: boole
 export async function registerContentAsset(fileUrl: string, assetType?: string, input?: { hash?: string; brand?: string; copyrightOwner?: string; license?: string }) {
   const type = assetType ?? contentTypeByExtension(fileUrl);
   if (!CONTENT_TYPES.includes(type as any)) throw createError(400, 'INVALID_CONTENT_TYPE', `asset_type must be one of ${CONTENT_TYPES.join(', ')}`);
-  return prisma.contentAsset.create({ data: { file_url: fileUrl, asset_type: type, hash: input?.hash, brand: input?.brand, copyright_owner: input?.copyrightOwner, license: input?.license } });
+  return prisma.contentAsset.create({ data: withTenantId({ file_url: fileUrl, asset_type: type, hash: input?.hash, brand: input?.brand, copyright_owner: input?.copyrightOwner, license: input?.license }) });
 }
 
 export async function listContentAssets(assetType?: string, status?: string) {
@@ -67,7 +68,7 @@ export async function listContentAssets(assetType?: string, status?: string) {
 }
 
 export async function tagAsset(assetId: number, tag: string, confidence = 80, tagger = 'ai') {
-  return prisma.contentTag.create({ data: { asset_id: assetId, tag, confidence, tagger } });
+  return prisma.contentTag.create({ data: withTenantId({ asset_id: assetId, tag, confidence, tagger }) });
 }
 
 export async function listTags(assetId: number) {
@@ -75,7 +76,7 @@ export async function listTags(assetId: number) {
 }
 
 export async function classifyAsset(assetId: number, classification: string, confidence = 75, method = 'ai') {
-  return prisma.contentClassification.create({ data: { asset_id: assetId, classification, confidence, method } });
+  return prisma.contentClassification.create({ data: withTenantId({ asset_id: assetId, classification, confidence, method }) });
 }
 
 export async function listClassifications(assetId: number) {

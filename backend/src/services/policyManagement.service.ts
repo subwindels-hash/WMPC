@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -52,7 +53,7 @@ export function aiComplianceAssistant(policy: { name: string; category: string; 
 // ---- Prisma wrappers ----
 
 export async function createPolicyVersion(policyId: number, version: number, content: string, createdBy?: number, effectiveFrom?: Date) {
-  return prisma.policyVersion.create({ data: { policy_id: policyId, version, content, created_by: createdBy, effective_from: effectiveFrom } });
+  return prisma.policyVersion.create({ data: withTenantId({ policy_id: policyId, version, content, created_by: createdBy, effective_from: effectiveFrom }) });
 }
 
 export async function listPolicyVersions(policyId: number) {
@@ -60,7 +61,7 @@ export async function listPolicyVersions(policyId: number) {
 }
 
 export async function addPolicyApproval(policyId: number, approverId: number, level = 1, comments?: string) {
-  return prisma.policyApproval.create({ data: { policy_id: policyId, approver_id: approverId, level, comments } });
+  return prisma.policyApproval.create({ data: withTenantId({ policy_id: policyId, approver_id: approverId, level, comments }) });
 }
 
 export async function listPolicyApprovals(policyId: number) {
@@ -68,7 +69,7 @@ export async function listPolicyApprovals(policyId: number) {
 }
 
 export async function recordEnforcement(policyId: number, entityType: string, entityId: number, rule: string, enforced: boolean, result?: Record<string, unknown>) {
-  return prisma.policyEnforcement.create({ data: { policy_id: policyId, entity_type: entityType, entity_id: entityId, rule, enforced, result: result as Prisma.InputJsonValue } });
+  return prisma.policyEnforcement.create({ data: withTenantId({ policy_id: policyId, entity_type: entityType, entity_id: entityId, rule, enforced, result: result as Prisma.InputJsonValue }) });
 }
 
 export async function listEnforcements(policyId?: number) {
@@ -79,7 +80,7 @@ export async function upsertComplianceDashboard(period: string, policyCount: num
   const pct = Math.max(0, Math.min(100, Math.round(((policyCount - violations) / Math.max(1, policyCount)) * 100)));
   const existing = await prisma.complianceDashboard.findUnique({ where: { period } });
   if (existing) return prisma.complianceDashboard.update({ where: { id: existing.id }, data: { policy_count: policyCount, violations, compliance_pct: pct, open_actions: openActions } });
-  return prisma.complianceDashboard.create({ data: { period, policy_count: policyCount, violations, compliance_pct: pct, open_actions: openActions } });
+  return prisma.complianceDashboard.create({ data: withTenantId({ period, policy_count: policyCount, violations, compliance_pct: pct, open_actions: openActions }) });
 }
 
 export async function attachEvidence(policyId: number, evidenceType: string, fileUrl: string, description?: string, attachedBy?: number) {

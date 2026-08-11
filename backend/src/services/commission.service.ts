@@ -1,4 +1,5 @@
 import { PrismaClient, CommissionScope, CommissionStatus } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -53,7 +54,7 @@ export async function recordCommission(input: { orderId: number; vendorId: numbe
   });
 
   return prisma.commissionRecord.create({
-    data: {
+    data: withTenantId({
       order_id: input.orderId,
       vendor_id: input.vendorId,
       rule_id: result.ruleId,
@@ -61,7 +62,7 @@ export async function recordCommission(input: { orderId: number; vendorId: numbe
       commission_rate: result.rate,
       commission_amount: result.amount,
       status: 'PENDING',
-    },
+    }),
   });
 }
 
@@ -188,14 +189,14 @@ export async function createRule(input: {
   if (input.scope === 'CATEGORY' && !input.categoryId) throw createError(400, 'CATEGORY_REQUIRED', 'Category rules need a categoryId');
   if (input.scope === 'VENDOR' && !input.vendorId) throw createError(400, 'VENDOR_REQUIRED', 'Vendor rules need a vendorId');
   return prisma.commissionRule.create({
-    data: {
+    data: withTenantId({
       name: input.name,
       scope: input.scope,
       category_id: input.categoryId,
       vendor_id: input.vendorId,
       rate: input.rate,
       priority: input.priority ?? 10,
-    },
+    }),
   });
 }
 

@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -20,13 +21,13 @@ export async function recordAdminAudit(
 ): Promise<void> {
   try {
     await prisma.auditLog.create({
-      data: {
+      data: withTenantId({
         user_id: actorId ?? null,
         action_type: action,
         entity_type: entityType,
         entity_id: entityId ?? undefined,
         metadata: (metadata ?? {}) as Prisma.InputJsonValue,
-      },
+      }),
     });
   } catch (err) {
     console.error('[admin-audit] failed to record', action, (err as Error).message);

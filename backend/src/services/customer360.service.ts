@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -93,7 +94,7 @@ export async function getTimeline(userId: number, limit = 50) {
 }
 
 export async function createSupportTicket(userId: number, subject: string, description: string, priority = 'MEDIUM') {
-  const ticket = await prisma.supportTicket.create({ data: { user_id: userId, subject, description, priority, status: 'OPEN' } });
+  const ticket = await prisma.supportTicket.create({ data: withTenantId({ user_id: userId, subject, description, priority, status: 'OPEN' }) });
   await prisma.customer360Profile.update({ where: { user_id: userId }, data: { support_tickets_count: { increment: 1 } } }).catch(() => {});
   return ticket;
 }

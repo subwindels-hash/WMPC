@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -47,7 +48,7 @@ export function utilizationRate(used: number, total: number): number {
 
 export async function createTwinAsset(assetType: string, name: string, properties?: Record<string, unknown>, status = 'HEALTHY') {
   if (!ASSET_TYPES.includes(assetType as any)) throw createError(400, 'INVALID_ASSET_TYPE', `Asset type must be ${ASSET_TYPES.join(', ')}`);
-  return prisma.digitalTwinAsset.create({ data: { asset_type: assetType, name, properties: properties as any ?? {}, status } });
+  return prisma.digitalTwinAsset.create({ data: withTenantId({ asset_type: assetType, name, properties: properties as any ?? {}, status }) });
 }
 
 export async function listTwinAssets(assetType?: string, status?: string) {
@@ -56,11 +57,11 @@ export async function listTwinAssets(assetType?: string, status?: string) {
 
 export async function recordEvent(assetId: number, eventType: string, data?: Record<string, unknown>) {
   if (!EVENT_TYPES.includes(eventType as any)) throw createError(400, 'INVALID_EVENT_TYPE', `Event type must be ${EVENT_TYPES.join(', ')}`);
-  return prisma.digitalTwinEvent.create({ data: { asset_id: assetId, event_type: eventType, data: data as any } });
+  return prisma.digitalTwinEvent.create({ data: withTenantId({ asset_id: assetId, event_type: eventType, data: data as any }) });
 }
 
 export async function recordMetric(assetId: number, metricName: string, value: number) {
-  return prisma.digitalTwinMetric.create({ data: { asset_id: assetId, metric_name: metricName, value } });
+  return prisma.digitalTwinMetric.create({ data: withTenantId({ asset_id: assetId, metric_name: metricName, value }) });
 }
 
 export async function simulate(assetId: number, simulationType: string, input: Record<string, unknown>) {
@@ -77,5 +78,5 @@ export async function simulate(assetId: number, simulationType: string, input: R
   } else {
     result = { simulated: true, input };
   }
-  return prisma.digitalTwinSimulation.create({ data: { asset_id: assetId, simulation_type: simulationType, input: input as any, result: result as any } });
+  return prisma.digitalTwinSimulation.create({ data: withTenantId({ asset_id: assetId, simulation_type: simulationType, input: input as any, result: result as any }) });
 }

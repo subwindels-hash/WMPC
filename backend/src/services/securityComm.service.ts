@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -76,14 +77,14 @@ export async function reportConversation(input: {
   } catch { /* non-fatal */ }
 
   const report = await prisma.conversationReport.create({
-    data: {
+    data: withTenantId({
       conversation_id: input.conversationId,
       reporter_id: input.reporterId,
       reason: input.reason as never,
       description: input.description,
       evidence: evidence as never,
       fraud_alert_id: fraudAlertId,
-    },
+    }),
   });
 
   // Chat audit log + unified audit_logs (spec: "one unified audit trail, not two").
@@ -204,6 +205,6 @@ export async function recordAttachment(input: { conversationId: number; uploader
 export async function createInvestigationCase(reportId?: number, priority = 5) {
   const caseNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
   return prisma.investigationCase.create({
-    data: { case_number: caseNumber, report_id: reportId, priority },
+    data: withTenantId({ case_number: caseNumber, report_id: reportId, priority }),
   });
 }

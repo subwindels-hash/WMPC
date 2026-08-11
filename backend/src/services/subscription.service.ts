@@ -1,4 +1,5 @@
 import { PrismaClient, BillingCycle, SubscriptionStatus } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
@@ -47,7 +48,7 @@ export async function createPlan(input: {
   trialDays?: number;
 }) {
   return prisma.subscriptionPlan.create({
-    data: {
+    data: withTenantId({
       name: input.name,
       slug: input.slug,
       description: input.description,
@@ -55,7 +56,7 @@ export async function createPlan(input: {
       billing_cycle: input.billingCycle,
       features: input.features ? { features: input.features } : undefined,
       trial_days: input.trialDays ?? 0,
-    },
+    }),
   });
 }
 
@@ -103,7 +104,7 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
 
   const subscription = await prisma.$transaction(async (tx) => {
     const sub = await tx.userSubscription.create({
-      data: {
+      data: withTenantId({
         user_id: userId,
         plan_id: planId,
         status: 'ACTIVE',
@@ -111,17 +112,17 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
         current_period_end: periodEnd,
         next_billing_date: periodEnd,
         payment_method: (opts.paymentMethod as never) ?? 'WALLET',
-      },
+      }),
     });
 
     await tx.subscriptionInvoice.create({
-      data: {
+      data: withTenantId({
         user_subscription_id: sub.id,
         amount: plan.price,
         status: 'PENDING',
         period_start: now,
         period_end: periodEnd,
-      },
+      }),
     });
 
     // Trial periods don't charge
@@ -350,14 +351,14 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
     });
 
     await tx.subscriptionInvoice.create({
-      data: {
+      data: withTenantId({
         user_subscription_id: current.id,
         amount: newPlan.price,
         status: 'PENDING',
         period_start: now,
         period_end: periodEnd,
         metadata: { type: 'plan_change', from_plan: current.plan_id, refunded: refund },
-      },
+      }),
     });
 
     await chargeFromWallet(tx, userId, current.id, Number(newPlan.price), `Plan change: ${current.plan.name} → ${newPlan.name}`);
@@ -448,13 +449,13 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
       });
       if (claim.count === 0) throw createError(409, 'RENEWAL_ALREADY_PROCESSED', 'Renewal already processed for this period');
       const invoice = await tx.subscriptionInvoice.create({
-        data: {
+        data: withTenantId({
           user_subscription_id: sub.id,
           amount: sub.plan.price,
           status: 'PENDING',
           period_start: nextPeriodStart,
           period_end: nextPeriodEnd,
-        },
+        }),
       });
       await chargeFromWallet(tx, sub.user_id, sub.id, Number(sub.plan.price), `Renewal: ${sub.plan.name}`, renewalRef);
       await tx.subscriptionInvoice.update({

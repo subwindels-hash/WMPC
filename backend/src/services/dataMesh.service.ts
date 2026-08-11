@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -42,7 +43,7 @@ export function domainOwnership(domains: Array<{ domain: string; owner_id: numbe
 // ---- Prisma wrappers ----
 
 export async function createDataProduct(name: string, domain: string, schema?: Record<string, unknown>, ownerId?: number) {
-  return prisma.dataProduct.create({ data: { name, domain, schema: (schema ?? {}) as Prisma.InputJsonValue, owner_id: ownerId } });
+  return prisma.dataProduct.create({ data: withTenantId({ name, domain, schema: (schema ?? {}) as Prisma.InputJsonValue, owner_id: ownerId }) });
 }
 
 export async function listDataProducts(domain?: string, status?: string) {
@@ -52,7 +53,7 @@ export async function listDataProducts(domain?: string, status?: string) {
 export async function createDataContract(productId: number, consumer: string, schemaVersion: string, guarantees?: Record<string, unknown>) {
   const product = await prisma.dataProduct.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Data product not found');
-  return prisma.dataContract.create({ data: { product_id: productId, consumer, schema_version: schemaVersion, guarantees: (guarantees ?? {}) as Prisma.InputJsonValue } });
+  return prisma.dataContract.create({ data: withTenantId({ product_id: productId, consumer, schema_version: schemaVersion, guarantees: (guarantees ?? {}) as Prisma.InputJsonValue }) });
 }
 
 export async function listDataContracts(productId?: number) {

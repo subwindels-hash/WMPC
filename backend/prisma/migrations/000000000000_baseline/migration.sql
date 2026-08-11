@@ -303,6 +303,7 @@ CREATE TABLE "login_activity" (
 
 -- Table: AuditLog
 CREATE TABLE "audit_logs" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "user_id" INTEGER,
   "role" TEXT,
@@ -553,6 +554,7 @@ CREATE TABLE "subscription_plans" (
   "trial_days" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "subscription_plans_pkey" PRIMARY KEY ("id")
 );
 
@@ -572,6 +574,7 @@ CREATE TABLE "user_subscriptions" (
   "payment_reference" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "user_subscriptions_pkey" PRIMARY KEY ("id")
 );
 
@@ -587,6 +590,7 @@ CREATE TABLE "subscription_invoices" (
   "payment_reference" TEXT,
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "subscription_invoices_pkey" PRIMARY KEY ("id")
 );
 
@@ -638,6 +642,7 @@ CREATE TABLE "affiliate_programs" (
   "description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "affiliate_programs_pkey" PRIMARY KEY ("id")
 );
 
@@ -650,6 +655,7 @@ CREATE TABLE "affiliate_links" (
   "url_path" TEXT,
   "click_count" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "affiliate_links_pkey" PRIMARY KEY ("id")
 );
 
@@ -666,6 +672,7 @@ CREATE TABLE "affiliate_referrals" (
   "paid_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "affiliate_referrals_pkey" PRIMARY KEY ("id")
 );
 
@@ -679,6 +686,7 @@ CREATE TABLE "affiliate_payouts" (
   "reference" TEXT,
   "paid_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "affiliate_payouts_pkey" PRIMARY KEY ("id")
 );
 
@@ -780,6 +788,7 @@ CREATE TABLE "notification_preferences" (
 -- Table: AnalyticsEvent
 CREATE TABLE "analytics_events" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "user_id" INTEGER,
   "vendor_id" INTEGER,
   "event_type" "AnalyticsEventType" NOT NULL,
@@ -805,6 +814,7 @@ CREATE TABLE "payment_transactions" (
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "payment_transactions_pkey" PRIMARY KEY ("id")
 );
 
@@ -925,6 +935,7 @@ CREATE TABLE "commission_rules" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "commission_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -941,6 +952,7 @@ CREATE TABLE "commission_records" (
   "paid_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "commission_records_pkey" PRIMARY KEY ("id")
 );
 
@@ -1222,6 +1234,7 @@ CREATE TABLE "flash_sales" (
 
 -- Table: SearchHistory
 CREATE TABLE "search_history" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "user_id" INTEGER NOT NULL,
   "query" TEXT NOT NULL,
@@ -1772,6 +1785,7 @@ CREATE TABLE "conversation_reports" (
   "resolution_note" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "conversation_reports_pkey" PRIMARY KEY ("id")
 );
 
@@ -1799,6 +1813,7 @@ CREATE TABLE "investigation_cases" (
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "investigation_cases_pkey" PRIMARY KEY ("id")
 );
 
@@ -2451,6 +2466,7 @@ CREATE TABLE "product_answers" (
 -- Table: ProductAnalytics
 CREATE TABLE "product_analytics" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "product_id" INTEGER NOT NULL,
   "views" INTEGER NOT NULL DEFAULT 0,
   "clicks" INTEGER NOT NULL DEFAULT 0,
@@ -2731,6 +2747,7 @@ CREATE TABLE "purchase_orders" (
 
 -- Table: Workflow
 CREATE TABLE "workflows" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "name" TEXT NOT NULL,
   "trigger" "WorkflowTrigger" NOT NULL,
@@ -2745,6 +2762,7 @@ CREATE TABLE "workflows" (
 
 -- Table: WorkflowRun
 CREATE TABLE "workflow_runs" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "workflow_id" INTEGER NOT NULL,
   "status" TEXT NOT NULL DEFAULT 'PENDING',
@@ -3060,6 +3078,7 @@ CREATE TABLE "ai_copilot_messages" (
 -- Table: BiReport
 CREATE TABLE "bi_reports" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "name" TEXT NOT NULL,
   "type" TEXT NOT NULL,
   "data" JSONB NOT NULL DEFAULT '{}',
@@ -3076,6 +3095,7 @@ CREATE TABLE "revenue_forecasts" (
   "confidence" DECIMAL(5,2) NOT NULL DEFAULT 0,
   "factors" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "revenue_forecasts_pkey" PRIMARY KEY ("id")
 );
 
@@ -3121,6 +3141,7 @@ CREATE TABLE "sales_heatmaps" (
 
 -- Table: WorkflowVersion
 CREATE TABLE "workflow_versions" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "workflow_id" INTEGER NOT NULL,
   "version" INTEGER NOT NULL,
@@ -3133,6 +3154,7 @@ CREATE TABLE "workflow_versions" (
 
 -- Table: WorkflowAuditLog
 CREATE TABLE "workflow_audit_logs" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "workflow_id" INTEGER NOT NULL,
   "run_id" INTEGER,
@@ -3498,6 +3520,7 @@ CREATE TABLE "support_tickets" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "resolved_at" TIMESTAMP(3),
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "support_tickets_pkey" PRIMARY KEY ("id")
 );
 
@@ -3641,6 +3664,7 @@ CREATE TABLE "data_catalogs" (
   "classification" TEXT NOT NULL DEFAULT 'internal',
   "pii_fields" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "data_catalogs_pkey" PRIMARY KEY ("id")
 );
 
@@ -3653,6 +3677,7 @@ CREATE TABLE "data_classifications" (
   "pii_type" TEXT,
   "confidence" DECIMAL(5,2) NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "data_classifications_pkey" PRIMARY KEY ("id")
 );
 
@@ -3665,6 +3690,7 @@ CREATE TABLE "data_lineages" (
   "target_type" TEXT NOT NULL,
   "transformation" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "data_lineages_pkey" PRIMARY KEY ("id")
 );
 
@@ -4720,6 +4746,7 @@ CREATE TABLE "knowledge_graph_nodes" (
   "properties" JSONB NOT NULL DEFAULT '{}',
   "embeddings_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "knowledge_graph_nodes_pkey" PRIMARY KEY ("id")
 );
 
@@ -4732,6 +4759,7 @@ CREATE TABLE "knowledge_graph_edges" (
   "properties" JSONB NOT NULL DEFAULT '{}',
   "weight" DECIMAL(3,2) NOT NULL DEFAULT 1,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "knowledge_graph_edges_pkey" PRIMARY KEY ("id")
 );
 
@@ -4763,6 +4791,7 @@ CREATE TABLE "knowledge_graph_insights" (
   "nodes" INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[],
   "confidence" DECIMAL(5,2) NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "knowledge_graph_insights_pkey" PRIMARY KEY ("id")
 );
 
@@ -4775,6 +4804,7 @@ CREATE TABLE "digital_twin_assets" (
   "status" TEXT NOT NULL DEFAULT 'HEALTHY',
   "last_sync_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "digital_twin_assets_pkey" PRIMARY KEY ("id")
 );
 
@@ -4785,6 +4815,7 @@ CREATE TABLE "digital_twin_events" (
   "event_type" TEXT NOT NULL,
   "data" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "digital_twin_events_pkey" PRIMARY KEY ("id")
 );
 
@@ -4795,6 +4826,7 @@ CREATE TABLE "digital_twin_metrics" (
   "metric_name" TEXT NOT NULL,
   "value" DECIMAL(12,2) NOT NULL,
   "timestamp" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "digital_twin_metrics_pkey" PRIMARY KEY ("id")
 );
 
@@ -4806,6 +4838,7 @@ CREATE TABLE "digital_twin_simulations" (
   "input" JSONB NOT NULL DEFAULT '{}',
   "result" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "digital_twin_simulations_pkey" PRIMARY KEY ("id")
 );
 
@@ -5836,6 +5869,7 @@ CREATE TABLE "enterprise_reports" (
   "data" JSONB NOT NULL DEFAULT '{}',
   "generated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_by" INTEGER,
+  "tenant_id" INTEGER,
   CONSTRAINT "enterprise_reports_pkey" PRIMARY KEY ("id")
 );
 
@@ -5878,6 +5912,7 @@ CREATE TABLE "api_marketplaces" (
 -- Table: ApiAnalytics
 CREATE TABLE "api_analytics" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "api_id" INTEGER NOT NULL,
   "period" TEXT NOT NULL,
   "calls_count" INTEGER NOT NULL DEFAULT 0,
@@ -6182,6 +6217,7 @@ CREATE TABLE "architecture_decisions" (
 
 -- Table: SearchIndex
 CREATE TABLE "search_indexes" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "entity_type" TEXT NOT NULL,
   "entity_id" INTEGER NOT NULL,
@@ -6198,6 +6234,7 @@ CREATE TABLE "search_indexes" (
 
 -- Table: SearchSynonym
 CREATE TABLE "search_synonyms" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "term" TEXT NOT NULL,
   "synonyms" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
@@ -6209,6 +6246,7 @@ CREATE TABLE "search_synonyms" (
 
 -- Table: SearchSuggestion
 CREATE TABLE "search_suggestions" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "query" TEXT NOT NULL,
   "suggestion" TEXT NOT NULL,
@@ -6233,6 +6271,7 @@ CREATE TABLE "saved_searches" (
 
 -- Table: SearchAnalytics
 CREATE TABLE "search_analytics" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "query" TEXT NOT NULL,
   "user_id" INTEGER,
@@ -6608,6 +6647,7 @@ CREATE TABLE "metadata_fields" (
 
 -- Table: GovernancePolicy
 CREATE TABLE "governance_policies" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "name" TEXT NOT NULL,
   "category" TEXT NOT NULL,
@@ -6636,6 +6676,7 @@ CREATE TABLE "sops" (
 
 -- Table: ComplianceChecklist
 CREATE TABLE "compliance_checklists" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "name" TEXT NOT NULL,
   "regulation" TEXT NOT NULL,
@@ -6687,6 +6728,7 @@ CREATE TABLE "ai_agents" (
   "is_public" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agents_pkey" PRIMARY KEY ("id")
 );
 
@@ -6700,6 +6742,7 @@ CREATE TABLE "ai_agent_tasks" (
   "cost_units" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "completed_at" TIMESTAMP(3),
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_tasks_pkey" PRIMARY KEY ("id")
 );
 
@@ -6771,6 +6814,7 @@ CREATE TABLE "ai_agent_departments" (
   "routing_intents" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_departments_pkey" PRIMARY KEY ("id")
 );
 
@@ -6784,6 +6828,7 @@ CREATE TABLE "ai_agent_memories" (
   "importance" INTEGER NOT NULL DEFAULT 1,
   "expires_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_memories_pkey" PRIMARY KEY ("id")
 );
 
@@ -6796,6 +6841,7 @@ CREATE TABLE "ai_agent_tools" (
   "permissions" JSONB NOT NULL DEFAULT '[]',
   "is_enabled" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_tools_pkey" PRIMARY KEY ("id")
 );
 
@@ -6810,6 +6856,7 @@ CREATE TABLE "ai_agent_sessions" (
   "started_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "ended_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_sessions_pkey" PRIMARY KEY ("id")
 );
 
@@ -6823,6 +6870,7 @@ CREATE TABLE "ai_agent_prompt_versions" (
   "is_active" BOOLEAN NOT NULL DEFAULT false,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_prompt_versions_pkey" PRIMARY KEY ("id")
 );
 
@@ -6833,6 +6881,7 @@ CREATE TABLE "ai_agent_permissions" (
   "resource" TEXT NOT NULL,
   "action" TEXT NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_permissions_pkey" PRIMARY KEY ("id")
 );
 
@@ -6846,6 +6895,7 @@ CREATE TABLE "ai_agent_metrics" (
   "success_rate" DECIMAL(5,2),
   "cost_units" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_metrics_pkey" PRIMARY KEY ("id")
 );
 
@@ -7090,6 +7140,7 @@ CREATE TABLE "mdm_quality_scores" (
 
 -- Table: PolicyVersion
 CREATE TABLE "policy_versions" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "policy_id" INTEGER NOT NULL,
   "version" INTEGER NOT NULL,
@@ -7103,6 +7154,7 @@ CREATE TABLE "policy_versions" (
 
 -- Table: PolicyApproval
 CREATE TABLE "policy_approvals" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "policy_id" INTEGER NOT NULL,
   "approver_id" INTEGER NOT NULL,
@@ -7116,6 +7168,7 @@ CREATE TABLE "policy_approvals" (
 
 -- Table: PolicyEnforcement
 CREATE TABLE "policy_enforcements" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "policy_id" INTEGER NOT NULL,
   "entity_type" TEXT NOT NULL,
@@ -7131,6 +7184,7 @@ CREATE TABLE "policy_enforcements" (
 -- Table: ComplianceDashboard
 CREATE TABLE "compliance_dashboards" (
   "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
   "period" TEXT NOT NULL,
   "policy_count" INTEGER NOT NULL DEFAULT 0,
   "violations" INTEGER NOT NULL DEFAULT 0,
@@ -7165,6 +7219,7 @@ CREATE TABLE "content_assets" (
   "status" TEXT NOT NULL DEFAULT 'PROCESSING',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "content_assets_pkey" PRIMARY KEY ("id")
 );
 
@@ -7176,6 +7231,7 @@ CREATE TABLE "content_tags" (
   "confidence" DECIMAL(5,2) NOT NULL DEFAULT 80,
   "tagger" TEXT NOT NULL DEFAULT 'ai',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "content_tags_pkey" PRIMARY KEY ("id")
 );
 
@@ -7188,6 +7244,7 @@ CREATE TABLE "content_classifications" (
   "method" TEXT NOT NULL DEFAULT 'ai',
   "reviewed" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "content_classifications_pkey" PRIMARY KEY ("id")
 );
 
@@ -7463,6 +7520,7 @@ CREATE TABLE "digital_twin_networks" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "digital_twin_networks_pkey" PRIMARY KEY ("id")
 );
 
@@ -7678,6 +7736,7 @@ CREATE TABLE "data_products" (
   "status" TEXT NOT NULL DEFAULT 'PUBLISHED',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "data_products_pkey" PRIMARY KEY ("id")
 );
 
@@ -7690,6 +7749,7 @@ CREATE TABLE "data_contracts" (
   "guarantees" JSONB NOT NULL DEFAULT '{}',
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "data_contracts_pkey" PRIMARY KEY ("id")
 );
 
@@ -7854,6 +7914,7 @@ CREATE TABLE "maturity_assessments" (
 
 -- Table: GovernanceBody
 CREATE TABLE "governance_bodies" (
+  "tenant_id" INTEGER,
   "id" SERIAL NOT NULL,
   "name" TEXT NOT NULL,
   "body_type" TEXT NOT NULL,
@@ -7885,6 +7946,7 @@ CREATE TABLE "gift_card_templates" (
   "currency" TEXT NOT NULL DEFAULT 'NGN',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_templates_pkey" PRIMARY KEY ("id")
 );
 
@@ -7898,6 +7960,7 @@ CREATE TABLE "gift_card_batches" (
   "status" TEXT NOT NULL DEFAULT 'GENERATING',
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_batches_pkey" PRIMARY KEY ("id")
 );
 
@@ -7915,6 +7978,7 @@ CREATE TABLE "gift_cards" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "activated_at" TIMESTAMP(3),
   "redeemed_at" TIMESTAMP(3),
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_cards_pkey" PRIMARY KEY ("id")
 );
 
@@ -7926,6 +7990,7 @@ CREATE TABLE "gift_card_lifecycle_events" (
   "actor" TEXT,
   "metadata" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_lifecycle_events_pkey" PRIMARY KEY ("id")
 );
 
@@ -7939,6 +8004,7 @@ CREATE TABLE "gift_card_listings" (
   "stock" INTEGER NOT NULL DEFAULT 0,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_listings_pkey" PRIMARY KEY ("id")
 );
 
@@ -7951,6 +8017,7 @@ CREATE TABLE "gift_card_distributions" (
   "status" TEXT NOT NULL DEFAULT 'QUEUED',
   "sent_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_distributions_pkey" PRIMARY KEY ("id")
 );
 
@@ -7964,6 +8031,7 @@ CREATE TABLE "gift_card_redemptions" (
   "balance_after" DECIMAL(12,2) NOT NULL,
   "status" TEXT NOT NULL DEFAULT 'PENDING',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_redemptions_pkey" PRIMARY KEY ("id")
 );
 
@@ -7977,6 +8045,7 @@ CREATE TABLE "corporate_gift_card_programs" (
   "purpose" TEXT,
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "corporate_gift_card_programs_pkey" PRIMARY KEY ("id")
 );
 
@@ -7989,6 +8058,7 @@ CREATE TABLE "gift_card_security_checks" (
   "risk_score" INTEGER NOT NULL DEFAULT 0,
   "action" TEXT NOT NULL DEFAULT 'ALLOW',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_security_checks_pkey" PRIMARY KEY ("id")
 );
 
@@ -8001,6 +8071,7 @@ CREATE TABLE "ai_gift_card_recommendations" (
   "reason" TEXT,
   "confidence" DECIMAL(5,2) NOT NULL DEFAULT 70,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_gift_card_recommendations_pkey" PRIMARY KEY ("id")
 );
 
@@ -8013,6 +8084,7 @@ CREATE TABLE "gift_card_analytics" (
   "revenue" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "redemption_rate" DECIMAL(5,2) NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_analytics_pkey" PRIMARY KEY ("id")
 );
 
@@ -8025,6 +8097,7 @@ CREATE TABLE "gift_card_providers" (
   "is_sandbox" BOOLEAN NOT NULL DEFAULT true,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_providers_pkey" PRIMARY KEY ("id")
 );
 
@@ -8040,6 +8113,7 @@ CREATE TABLE "external_gift_card_orders" (
   "webhook_token" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "settled_at" TIMESTAMP(3),
+  "tenant_id" INTEGER,
   CONSTRAINT "external_gift_card_orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -8146,6 +8220,7 @@ CREATE TABLE "gift_card_merchant_onboardings" (
   "approved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "gift_card_merchant_onboardings_pkey" PRIMARY KEY ("id")
 );
 
@@ -8283,6 +8358,7 @@ CREATE TABLE "ai_agent_profiles" (
   "is_ai_labeled" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -8302,6 +8378,7 @@ CREATE TABLE "customer_care_conversations" (
   "messages" JSONB NOT NULL DEFAULT '[]',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "tenant_id" INTEGER,
   CONSTRAINT "customer_care_conversations_pkey" PRIMARY KEY ("id")
 );
 
@@ -8319,6 +8396,7 @@ CREATE TABLE "escalation_cases" (
   "assigned_to" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "resolved_at" TIMESTAMP(3),
+  "tenant_id" INTEGER,
   CONSTRAINT "escalation_cases_pkey" PRIMARY KEY ("id")
 );
 
@@ -8338,6 +8416,7 @@ CREATE TABLE "customer_care_analytics" (
   "refund_resolution" DECIMAL(5,2) NOT NULL DEFAULT 0,
   "accuracy" DECIMAL(5,2) NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "customer_care_analytics_pkey" PRIMARY KEY ("id")
 );
 
@@ -8349,6 +8428,7 @@ CREATE TABLE "agent_supervision_events" (
   "detail" TEXT,
   "severity" TEXT NOT NULL DEFAULT 'LOW',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "tenant_id" INTEGER,
   CONSTRAINT "agent_supervision_events_pkey" PRIMARY KEY ("id")
 );
 
@@ -8944,6 +9024,8 @@ CREATE INDEX "audit_logs_entity_type_entity_id_idx" ON "audit_logs" ("entity_typ
 
 CREATE INDEX "audit_logs_created_at_idx" ON "audit_logs" ("created_at");
 
+CREATE INDEX "audit_logs_tenant_id_idx" ON "audit_logs" ("tenant_id");
+
 CREATE UNIQUE INDEX "orders_order_number_key" ON "orders" ("order_number");
 
 CREATE UNIQUE INDEX "orders_idempotency_key_key" ON "orders" ("idempotency_key");
@@ -9036,6 +9118,10 @@ CREATE INDEX "product_visual_index_hash_idx" ON "product_visual_index" ("hash");
 
 CREATE UNIQUE INDEX "subscription_plans_slug_key" ON "subscription_plans" ("slug");
 
+CREATE INDEX "subscription_plans_tenant_id_idx" ON "subscription_plans" ("tenant_id");
+
+CREATE INDEX "user_subscriptions_tenant_id_idx" ON "user_subscriptions" ("tenant_id");
+
 CREATE INDEX "user_subscriptions_user_id_idx" ON "user_subscriptions" ("user_id");
 
 CREATE INDEX "user_subscriptions_plan_id_idx" ON "user_subscriptions" ("plan_id");
@@ -9043,6 +9129,8 @@ CREATE INDEX "user_subscriptions_plan_id_idx" ON "user_subscriptions" ("plan_id"
 CREATE INDEX "user_subscriptions_status_idx" ON "user_subscriptions" ("status");
 
 CREATE INDEX "user_subscriptions_next_billing_date_idx" ON "user_subscriptions" ("next_billing_date");
+
+CREATE INDEX "subscription_invoices_tenant_id_idx" ON "subscription_invoices" ("tenant_id");
 
 CREATE INDEX "subscription_invoices_user_subscription_id_idx" ON "subscription_invoices" ("user_subscription_id");
 
@@ -9066,11 +9154,15 @@ CREATE INDEX "wishlist_items_product_id_idx" ON "wishlist_items" ("product_id");
 
 CREATE UNIQUE INDEX "affiliate_programs_vendor_id_key" ON "affiliate_programs" ("vendor_id");
 
+CREATE INDEX "affiliate_programs_tenant_id_idx" ON "affiliate_programs" ("tenant_id");
+
 CREATE UNIQUE INDEX "affiliate_links_code_key" ON "affiliate_links" ("code");
 
 CREATE UNIQUE INDEX "affiliate_links_program_id_affiliate_id_key" ON "affiliate_links" ("program_id", "affiliate_id");
 
 CREATE INDEX "affiliate_links_affiliate_id_idx" ON "affiliate_links" ("affiliate_id");
+
+CREATE INDEX "affiliate_links_tenant_id_idx" ON "affiliate_links" ("tenant_id");
 
 CREATE INDEX "affiliate_referrals_link_id_idx" ON "affiliate_referrals" ("link_id");
 
@@ -9078,11 +9170,15 @@ CREATE INDEX "affiliate_referrals_order_id_idx" ON "affiliate_referrals" ("order
 
 CREATE INDEX "affiliate_referrals_status_idx" ON "affiliate_referrals" ("status");
 
+CREATE INDEX "affiliate_referrals_tenant_id_idx" ON "affiliate_referrals" ("tenant_id");
+
 CREATE UNIQUE INDEX "affiliate_payouts_reference_key" ON "affiliate_payouts" ("reference");
 
 CREATE INDEX "affiliate_payouts_affiliate_id_idx" ON "affiliate_payouts" ("affiliate_id");
 
 CREATE INDEX "affiliate_payouts_status_idx" ON "affiliate_payouts" ("status");
+
+CREATE INDEX "affiliate_payouts_tenant_id_idx" ON "affiliate_payouts" ("tenant_id");
 
 CREATE UNIQUE INDEX "events_slug_key" ON "events" ("slug");
 
@@ -9126,7 +9222,11 @@ CREATE INDEX "analytics_events_entity_type_entity_id_idx" ON "analytics_events" 
 
 CREATE INDEX "analytics_events_created_at_idx" ON "analytics_events" ("created_at");
 
+CREATE INDEX "analytics_events_tenant_id_idx" ON "analytics_events" ("tenant_id");
+
 CREATE UNIQUE INDEX "payment_transactions_gateway_gateway_reference_key" ON "payment_transactions" ("gateway", "gateway_reference");
+
+CREATE INDEX "payment_transactions_tenant_id_idx" ON "payment_transactions" ("tenant_id");
 
 CREATE INDEX "payment_transactions_user_id_idx" ON "payment_transactions" ("user_id");
 
@@ -9178,11 +9278,15 @@ CREATE INDEX "commission_rules_category_id_idx" ON "commission_rules" ("category
 
 CREATE INDEX "commission_rules_vendor_id_idx" ON "commission_rules" ("vendor_id");
 
+CREATE INDEX "commission_rules_tenant_id_idx" ON "commission_rules" ("tenant_id");
+
 CREATE INDEX "commission_records_order_id_idx" ON "commission_records" ("order_id");
 
 CREATE INDEX "commission_records_vendor_id_idx" ON "commission_records" ("vendor_id");
 
 CREATE INDEX "commission_records_status_idx" ON "commission_records" ("status");
+
+CREATE INDEX "commission_records_tenant_id_idx" ON "commission_records" ("tenant_id");
 
 CREATE UNIQUE INDEX "homepages_name_key" ON "homepages" ("name");
 
@@ -9273,6 +9377,8 @@ CREATE INDEX "flash_sales_ends_at_idx" ON "flash_sales" ("ends_at");
 CREATE UNIQUE INDEX "search_history_user_id_query_key" ON "search_history" ("user_id", "query");
 
 CREATE INDEX "search_history_user_id_created_at_idx" ON "search_history" ("user_id", "created_at");
+
+CREATE INDEX "search_history_tenant_id_idx" ON "search_history" ("tenant_id");
 
 CREATE UNIQUE INDEX "email_templates_name_key" ON "email_templates" ("name");
 
@@ -9410,6 +9516,8 @@ CREATE INDEX "shipping_zone_rates_product_id_zone_type_idx" ON "shipping_zone_ra
 
 CREATE INDEX "product_region_pricing_product_id_country_id_idx" ON "product_region_pricing" ("product_id", "country_id");
 
+CREATE INDEX "conversation_reports_tenant_id_idx" ON "conversation_reports" ("tenant_id");
+
 CREATE INDEX "conversation_reports_conversation_id_idx" ON "conversation_reports" ("conversation_id");
 
 CREATE INDEX "conversation_reports_status_idx" ON "conversation_reports" ("status");
@@ -9419,6 +9527,8 @@ CREATE INDEX "conversation_reports_reporter_id_idx" ON "conversation_reports" ("
 CREATE INDEX "moderator_actions_conversation_id_idx" ON "moderator_actions" ("conversation_id");
 
 CREATE UNIQUE INDEX "investigation_cases_case_number_key" ON "investigation_cases" ("case_number");
+
+CREATE INDEX "investigation_cases_tenant_id_idx" ON "investigation_cases" ("tenant_id");
 
 CREATE INDEX "investigation_cases_status_idx" ON "investigation_cases" ("status");
 
@@ -9574,6 +9684,8 @@ CREATE INDEX "product_answers_question_id_idx" ON "product_answers" ("question_i
 
 CREATE UNIQUE INDEX "product_analytics_product_id_key" ON "product_analytics" ("product_id");
 
+CREATE INDEX "product_analytics_tenant_id_idx" ON "product_analytics" ("tenant_id");
+
 CREATE UNIQUE INDEX "product_search_index_product_id_key" ON "product_search_index" ("product_id");
 
 CREATE INDEX "product_search_index_searchable_text_idx" ON "product_search_index" ("searchable_text");
@@ -9638,7 +9750,11 @@ CREATE INDEX "purchase_orders_vendor_id_status_idx" ON "purchase_orders" ("vendo
 
 CREATE INDEX "workflows_trigger_is_active_idx" ON "workflows" ("trigger", "is_active");
 
+CREATE INDEX "workflows_tenant_id_idx" ON "workflows" ("tenant_id");
+
 CREATE INDEX "workflow_runs_workflow_id_status_idx" ON "workflow_runs" ("workflow_id", "status");
+
+CREATE INDEX "workflow_runs_tenant_id_idx" ON "workflow_runs" ("tenant_id");
 
 CREATE UNIQUE INDEX "api_keys_key_hash_key" ON "api_keys" ("key_hash");
 
@@ -9716,7 +9832,11 @@ CREATE INDEX "ai_copilot_messages_session_id_created_at_idx" ON "ai_copilot_mess
 
 CREATE INDEX "bi_reports_type_generated_at_idx" ON "bi_reports" ("type", "generated_at");
 
+CREATE INDEX "bi_reports_tenant_id_idx" ON "bi_reports" ("tenant_id");
+
 CREATE UNIQUE INDEX "revenue_forecasts_period_key" ON "revenue_forecasts" ("period");
+
+CREATE INDEX "revenue_forecasts_tenant_id_idx" ON "revenue_forecasts" ("tenant_id");
 
 CREATE UNIQUE INDEX "marketplace_health_date_key" ON "marketplace_health" ("date");
 
@@ -9728,9 +9848,13 @@ CREATE INDEX "sales_heatmaps_product_id_idx" ON "sales_heatmaps" ("product_id");
 
 CREATE UNIQUE INDEX "workflow_versions_workflow_id_version_key" ON "workflow_versions" ("workflow_id", "version");
 
+CREATE INDEX "workflow_versions_tenant_id_idx" ON "workflow_versions" ("tenant_id");
+
 CREATE INDEX "workflow_audit_logs_workflow_id_timestamp_idx" ON "workflow_audit_logs" ("workflow_id", "timestamp");
 
 CREATE INDEX "workflow_audit_logs_run_id_idx" ON "workflow_audit_logs" ("run_id");
+
+CREATE INDEX "workflow_audit_logs_tenant_id_idx" ON "workflow_audit_logs" ("tenant_id");
 
 CREATE UNIQUE INDEX "omnichannel_channels_name_key" ON "omnichannel_channels" ("name");
 
@@ -9812,6 +9936,8 @@ CREATE INDEX "customer_interactions_user_id_interaction_type_idx" ON "customer_i
 
 CREATE INDEX "customer_interactions_created_at_idx" ON "customer_interactions" ("created_at");
 
+CREATE INDEX "support_tickets_tenant_id_idx" ON "support_tickets" ("tenant_id");
+
 CREATE INDEX "support_tickets_user_id_status_idx" ON "support_tickets" ("user_id", "status");
 
 CREATE INDEX "support_tickets_status_priority_idx" ON "support_tickets" ("status", "priority");
@@ -9848,9 +9974,15 @@ CREATE INDEX "risk_adaptive_auths_user_id_risk_score_idx" ON "risk_adaptive_auth
 
 CREATE UNIQUE INDEX "data_catalogs_name_key" ON "data_catalogs" ("name");
 
+CREATE INDEX "data_catalogs_tenant_id_idx" ON "data_catalogs" ("tenant_id");
+
 CREATE INDEX "data_catalogs_classification_idx" ON "data_catalogs" ("classification");
 
+CREATE INDEX "data_classifications_tenant_id_idx" ON "data_classifications" ("tenant_id");
+
 CREATE INDEX "data_classifications_data_catalog_id_idx" ON "data_classifications" ("data_catalog_id");
+
+CREATE INDEX "data_lineages_tenant_id_idx" ON "data_lineages" ("tenant_id");
 
 CREATE INDEX "data_lineages_source_id_idx" ON "data_lineages" ("source_id");
 
@@ -10076,7 +10208,11 @@ CREATE UNIQUE INDEX "business_rule_templates_name_key" ON "business_rule_templat
 
 CREATE INDEX "business_rule_templates_domain_is_public_idx" ON "business_rule_templates" ("domain", "is_public");
 
+CREATE INDEX "knowledge_graph_nodes_tenant_id_idx" ON "knowledge_graph_nodes" ("tenant_id");
+
 CREATE INDEX "knowledge_graph_nodes_node_type_entity_type_entity_id_idx" ON "knowledge_graph_nodes" ("node_type", "entity_type", "entity_id");
+
+CREATE INDEX "knowledge_graph_edges_tenant_id_idx" ON "knowledge_graph_edges" ("tenant_id");
 
 CREATE INDEX "knowledge_graph_edges_from_node_id_edge_type_idx" ON "knowledge_graph_edges" ("from_node_id", "edge_type");
 
@@ -10088,13 +10224,23 @@ CREATE INDEX "semantic_embeddings_entity_type_idx" ON "semantic_embeddings" ("en
 
 CREATE INDEX "semantic_search_index_query_idx" ON "semantic_search_index" ("query");
 
+CREATE INDEX "knowledge_graph_insights_tenant_id_idx" ON "knowledge_graph_insights" ("tenant_id");
+
 CREATE INDEX "knowledge_graph_insights_insight_type_confidence_idx" ON "knowledge_graph_insights" ("insight_type", "confidence");
+
+CREATE INDEX "digital_twin_assets_tenant_id_idx" ON "digital_twin_assets" ("tenant_id");
 
 CREATE INDEX "digital_twin_assets_asset_type_status_idx" ON "digital_twin_assets" ("asset_type", "status");
 
+CREATE INDEX "digital_twin_events_tenant_id_idx" ON "digital_twin_events" ("tenant_id");
+
 CREATE INDEX "digital_twin_events_asset_id_event_type_idx" ON "digital_twin_events" ("asset_id", "event_type");
 
+CREATE INDEX "digital_twin_metrics_tenant_id_idx" ON "digital_twin_metrics" ("tenant_id");
+
 CREATE INDEX "digital_twin_metrics_asset_id_metric_name_timestamp_idx" ON "digital_twin_metrics" ("asset_id", "metric_name", "timestamp");
+
+CREATE INDEX "digital_twin_simulations_tenant_id_idx" ON "digital_twin_simulations" ("tenant_id");
 
 CREATE INDEX "digital_twin_simulations_asset_id_simulation_type_idx" ON "digital_twin_simulations" ("asset_id", "simulation_type");
 
@@ -10276,6 +10422,8 @@ CREATE UNIQUE INDEX "ai_training_datasets_name_key" ON "ai_training_datasets" ("
 
 CREATE INDEX "data_catalog_sharings_catalog_id_idx" ON "data_catalog_sharings" ("catalog_id");
 
+CREATE INDEX "enterprise_reports_tenant_id_idx" ON "enterprise_reports" ("tenant_id");
+
 CREATE INDEX "enterprise_reports_type_generated_at_idx" ON "enterprise_reports" ("type", "generated_at");
 
 CREATE UNIQUE INDEX "api_gateways_name_key" ON "api_gateways" ("name");
@@ -10287,6 +10435,8 @@ CREATE UNIQUE INDEX "api_lifecycles_api_id_version_key" ON "api_lifecycles" ("ap
 CREATE UNIQUE INDEX "api_marketplaces_api_id_key" ON "api_marketplaces" ("api_id");
 
 CREATE INDEX "api_analytics_api_id_period_idx" ON "api_analytics" ("api_id", "period");
+
+CREATE INDEX "api_analytics_tenant_id_idx" ON "api_analytics" ("tenant_id");
 
 CREATE UNIQUE INDEX "api_monetizations_api_id_key" ON "api_monetizations" ("api_id");
 
@@ -10346,15 +10496,23 @@ CREATE INDEX "search_indexes_entity_type_entity_id_idx" ON "search_indexes" ("en
 
 CREATE INDEX "search_indexes_locale_is_active_idx" ON "search_indexes" ("locale", "is_active");
 
+CREATE INDEX "search_indexes_tenant_id_idx" ON "search_indexes" ("tenant_id");
+
 CREATE INDEX "search_synonyms_term_locale_idx" ON "search_synonyms" ("term", "locale");
 
+CREATE INDEX "search_synonyms_tenant_id_idx" ON "search_synonyms" ("tenant_id");
+
 CREATE INDEX "search_suggestions_query_locale_idx" ON "search_suggestions" ("query", "locale");
+
+CREATE INDEX "search_suggestions_tenant_id_idx" ON "search_suggestions" ("tenant_id");
 
 CREATE INDEX "saved_searches_user_id_idx" ON "saved_searches" ("user_id");
 
 CREATE INDEX "search_analytics_created_at_idx" ON "search_analytics" ("created_at");
 
 CREATE INDEX "search_analytics_query_idx" ON "search_analytics" ("query");
+
+CREATE INDEX "search_analytics_tenant_id_idx" ON "search_analytics" ("tenant_id");
 
 CREATE INDEX "consent_records_user_id_consent_type_idx" ON "consent_records" ("user_id", "consent_type");
 
@@ -10430,9 +10588,13 @@ CREATE UNIQUE INDEX "governance_policies_name_key" ON "governance_policies" ("na
 
 CREATE INDEX "governance_policies_category_status_idx" ON "governance_policies" ("category", "status");
 
+CREATE INDEX "governance_policies_tenant_id_idx" ON "governance_policies" ("tenant_id");
+
 CREATE INDEX "sops_category_is_active_idx" ON "sops" ("category", "is_active");
 
 CREATE INDEX "compliance_checklists_regulation_status_idx" ON "compliance_checklists" ("regulation", "status");
+
+CREATE INDEX "compliance_checklists_tenant_id_idx" ON "compliance_checklists" ("tenant_id");
 
 CREATE INDEX "risk_register_category_status_idx" ON "risk_register" ("category", "status");
 
@@ -10440,7 +10602,11 @@ CREATE UNIQUE INDEX "technology_radar_name_key" ON "technology_radar" ("name");
 
 CREATE INDEX "technology_radar_quadrant_ring_idx" ON "technology_radar" ("quadrant", "ring");
 
+CREATE INDEX "ai_agents_tenant_id_idx" ON "ai_agents" ("tenant_id");
+
 CREATE INDEX "ai_agents_status_idx" ON "ai_agents" ("status");
+
+CREATE INDEX "ai_agent_tasks_tenant_id_idx" ON "ai_agent_tasks" ("tenant_id");
 
 CREATE INDEX "ai_agent_tasks_agent_id_status_idx" ON "ai_agent_tasks" ("agent_id", "status");
 
@@ -10462,17 +10628,31 @@ CREATE UNIQUE INDEX "ai_agent_departments_name_key" ON "ai_agent_departments" ("
 
 CREATE UNIQUE INDEX "ai_agent_departments_slug_key" ON "ai_agent_departments" ("slug");
 
+CREATE INDEX "ai_agent_departments_tenant_id_idx" ON "ai_agent_departments" ("tenant_id");
+
+CREATE INDEX "ai_agent_memories_tenant_id_idx" ON "ai_agent_memories" ("tenant_id");
+
 CREATE INDEX "ai_agent_memories_agent_id_memory_type_idx" ON "ai_agent_memories" ("agent_id", "memory_type");
+
+CREATE INDEX "ai_agent_tools_tenant_id_idx" ON "ai_agent_tools" ("tenant_id");
 
 CREATE INDEX "ai_agent_tools_agent_id_is_enabled_idx" ON "ai_agent_tools" ("agent_id", "is_enabled");
 
 CREATE UNIQUE INDEX "ai_agent_sessions_session_key_key" ON "ai_agent_sessions" ("session_key");
 
+CREATE INDEX "ai_agent_sessions_tenant_id_idx" ON "ai_agent_sessions" ("tenant_id");
+
 CREATE INDEX "ai_agent_sessions_agent_id_status_idx" ON "ai_agent_sessions" ("agent_id", "status");
+
+CREATE INDEX "ai_agent_prompt_versions_tenant_id_idx" ON "ai_agent_prompt_versions" ("tenant_id");
 
 CREATE INDEX "ai_agent_prompt_versions_agent_id_is_active_idx" ON "ai_agent_prompt_versions" ("agent_id", "is_active");
 
 CREATE UNIQUE INDEX "ai_agent_permissions_agent_id_resource_action_key" ON "ai_agent_permissions" ("agent_id", "resource", "action");
+
+CREATE INDEX "ai_agent_permissions_tenant_id_idx" ON "ai_agent_permissions" ("tenant_id");
+
+CREATE INDEX "ai_agent_metrics_tenant_id_idx" ON "ai_agent_metrics" ("tenant_id");
 
 CREATE INDEX "ai_agent_metrics_agent_id_period_idx" ON "ai_agent_metrics" ("agent_id", "period");
 
@@ -10516,17 +10696,31 @@ CREATE INDEX "mdm_quality_scores_record_id_idx" ON "mdm_quality_scores" ("record
 
 CREATE UNIQUE INDEX "policy_versions_policy_id_version_key" ON "policy_versions" ("policy_id", "version");
 
+CREATE INDEX "policy_versions_tenant_id_idx" ON "policy_versions" ("tenant_id");
+
 CREATE INDEX "policy_approvals_policy_id_level_idx" ON "policy_approvals" ("policy_id", "level");
+
+CREATE INDEX "policy_approvals_tenant_id_idx" ON "policy_approvals" ("tenant_id");
 
 CREATE INDEX "policy_enforcements_policy_id_enforced_idx" ON "policy_enforcements" ("policy_id", "enforced");
 
+CREATE INDEX "policy_enforcements_tenant_id_idx" ON "policy_enforcements" ("tenant_id");
+
 CREATE UNIQUE INDEX "compliance_dashboards_period_key" ON "compliance_dashboards" ("period");
+
+CREATE INDEX "compliance_dashboards_tenant_id_idx" ON "compliance_dashboards" ("tenant_id");
 
 CREATE INDEX "evidence_items_policy_id_idx" ON "evidence_items" ("policy_id");
 
+CREATE INDEX "content_assets_tenant_id_idx" ON "content_assets" ("tenant_id");
+
 CREATE INDEX "content_assets_asset_type_status_idx" ON "content_assets" ("asset_type", "status");
 
+CREATE INDEX "content_tags_tenant_id_idx" ON "content_tags" ("tenant_id");
+
 CREATE INDEX "content_tags_asset_id_tag_idx" ON "content_tags" ("asset_id", "tag");
+
+CREATE INDEX "content_classifications_tenant_id_idx" ON "content_classifications" ("tenant_id");
 
 CREATE INDEX "content_classifications_asset_id_idx" ON "content_classifications" ("asset_id");
 
@@ -10574,6 +10768,8 @@ CREATE INDEX "integration_connectors_provider_is_active_idx" ON "integration_con
 
 CREATE INDEX "connector_installations_connector_id_status_idx" ON "connector_installations" ("connector_id", "status");
 
+CREATE INDEX "digital_twin_networks_tenant_id_idx" ON "digital_twin_networks" ("tenant_id");
+
 CREATE INDEX "digital_twin_networks_network_type_is_active_idx" ON "digital_twin_networks" ("network_type", "is_active");
 
 CREATE INDEX "twin_replays_network_id_replay_type_idx" ON "twin_replays" ("network_id", "replay_type");
@@ -10610,7 +10806,11 @@ CREATE INDEX "marketplace_review_cases_listing_type_status_idx" ON "marketplace_
 
 CREATE UNIQUE INDEX "data_products_name_key" ON "data_products" ("name");
 
+CREATE INDEX "data_products_tenant_id_idx" ON "data_products" ("tenant_id");
+
 CREATE INDEX "data_products_domain_status_idx" ON "data_products" ("domain", "status");
+
+CREATE INDEX "data_contracts_tenant_id_idx" ON "data_contracts" ("tenant_id");
 
 CREATE INDEX "data_contracts_product_id_status_idx" ON "data_contracts" ("product_id", "status");
 
@@ -10650,17 +10850,25 @@ CREATE UNIQUE INDEX "governance_bodies_name_key" ON "governance_bodies" ("name")
 
 CREATE INDEX "governance_bodies_body_type_status_idx" ON "governance_bodies" ("body_type", "status");
 
+CREATE INDEX "governance_bodies_tenant_id_idx" ON "governance_bodies" ("tenant_id");
+
 CREATE UNIQUE INDEX "charter_members_body_id_user_id_key" ON "charter_members" ("body_id", "user_id");
 
 CREATE UNIQUE INDEX "gift_card_templates_slug_key" ON "gift_card_templates" ("slug");
 
 CREATE INDEX "gift_card_templates_is_active_idx" ON "gift_card_templates" ("is_active");
 
+CREATE INDEX "gift_card_templates_tenant_id_idx" ON "gift_card_templates" ("tenant_id");
+
 CREATE UNIQUE INDEX "gift_card_batches_batch_number_key" ON "gift_card_batches" ("batch_number");
+
+CREATE INDEX "gift_card_batches_tenant_id_idx" ON "gift_card_batches" ("tenant_id");
 
 CREATE INDEX "gift_card_batches_status_idx" ON "gift_card_batches" ("status");
 
 CREATE UNIQUE INDEX "gift_cards_code_key" ON "gift_cards" ("code");
+
+CREATE INDEX "gift_cards_tenant_id_idx" ON "gift_cards" ("tenant_id");
 
 CREATE INDEX "gift_cards_status_idx" ON "gift_cards" ("status");
 
@@ -10668,23 +10876,43 @@ CREATE INDEX "gift_cards_batch_id_idx" ON "gift_cards" ("batch_id");
 
 CREATE INDEX "gift_card_lifecycle_events_card_id_created_at_idx" ON "gift_card_lifecycle_events" ("card_id", "created_at");
 
+CREATE INDEX "gift_card_lifecycle_events_tenant_id_idx" ON "gift_card_lifecycle_events" ("tenant_id");
+
+CREATE INDEX "gift_card_listings_tenant_id_idx" ON "gift_card_listings" ("tenant_id");
+
 CREATE INDEX "gift_card_listings_template_id_is_active_idx" ON "gift_card_listings" ("template_id", "is_active");
+
+CREATE INDEX "gift_card_distributions_tenant_id_idx" ON "gift_card_distributions" ("tenant_id");
 
 CREATE INDEX "gift_card_distributions_card_id_status_idx" ON "gift_card_distributions" ("card_id", "status");
 
+CREATE INDEX "gift_card_redemptions_tenant_id_idx" ON "gift_card_redemptions" ("tenant_id");
+
 CREATE INDEX "gift_card_redemptions_card_id_status_idx" ON "gift_card_redemptions" ("card_id", "status");
+
+CREATE INDEX "corporate_gift_card_programs_tenant_id_idx" ON "corporate_gift_card_programs" ("tenant_id");
 
 CREATE INDEX "corporate_gift_card_programs_org_id_status_idx" ON "corporate_gift_card_programs" ("org_id", "status");
 
 CREATE INDEX "gift_card_security_checks_card_id_check_type_idx" ON "gift_card_security_checks" ("card_id", "check_type");
 
+CREATE INDEX "gift_card_security_checks_tenant_id_idx" ON "gift_card_security_checks" ("tenant_id");
+
+CREATE INDEX "ai_gift_card_recommendations_tenant_id_idx" ON "ai_gift_card_recommendations" ("tenant_id");
+
 CREATE INDEX "ai_gift_card_recommendations_user_id_idx" ON "ai_gift_card_recommendations" ("user_id");
 
 CREATE UNIQUE INDEX "gift_card_analytics_period_key" ON "gift_card_analytics" ("period");
 
+CREATE INDEX "gift_card_analytics_tenant_id_idx" ON "gift_card_analytics" ("tenant_id");
+
 CREATE UNIQUE INDEX "gift_card_providers_name_key" ON "gift_card_providers" ("name");
 
 CREATE INDEX "gift_card_providers_provider_type_is_active_idx" ON "gift_card_providers" ("provider_type", "is_active");
+
+CREATE INDEX "gift_card_providers_tenant_id_idx" ON "gift_card_providers" ("tenant_id");
+
+CREATE INDEX "external_gift_card_orders_tenant_id_idx" ON "external_gift_card_orders" ("tenant_id");
 
 CREATE INDEX "external_gift_card_orders_provider_id_status_idx" ON "external_gift_card_orders" ("provider_id", "status");
 
@@ -10707,6 +10935,8 @@ CREATE UNIQUE INDEX "global_readiness_scores_period_key" ON "global_readiness_sc
 CREATE UNIQUE INDEX "gift_card_merchant_onboardings_merchant_id_key" ON "gift_card_merchant_onboardings" ("merchant_id");
 
 CREATE INDEX "gift_card_merchant_onboardings_status_idx" ON "gift_card_merchant_onboardings" ("status");
+
+CREATE INDEX "gift_card_merchant_onboardings_tenant_id_idx" ON "gift_card_merchant_onboardings" ("tenant_id");
 
 CREATE UNIQUE INDEX "external_payment_sessions_idempotency_key_key" ON "external_payment_sessions" ("idempotency_key");
 
@@ -10742,19 +10972,29 @@ CREATE UNIQUE INDEX "ai_agent_profiles_agent_id_key" ON "ai_agent_profiles" ("ag
 
 CREATE UNIQUE INDEX "ai_agent_profiles_avatar_seed_key" ON "ai_agent_profiles" ("avatar_seed");
 
+CREATE INDEX "ai_agent_profiles_tenant_id_idx" ON "ai_agent_profiles" ("tenant_id");
+
 CREATE INDEX "ai_agent_profiles_agent_id_is_ai_labeled_idx" ON "ai_agent_profiles" ("agent_id", "is_ai_labeled");
 
 CREATE UNIQUE INDEX "customer_care_conversations_session_key_key" ON "customer_care_conversations" ("session_key");
+
+CREATE INDEX "customer_care_conversations_tenant_id_idx" ON "customer_care_conversations" ("tenant_id");
 
 CREATE INDEX "customer_care_conversations_customer_user_id_status_idx" ON "customer_care_conversations" ("customer_user_id", "status");
 
 CREATE INDEX "customer_care_conversations_current_agent_id_status_idx" ON "customer_care_conversations" ("current_agent_id", "status");
 
+CREATE INDEX "escalation_cases_tenant_id_idx" ON "escalation_cases" ("tenant_id");
+
 CREATE INDEX "escalation_cases_status_idx" ON "escalation_cases" ("status");
 
 CREATE UNIQUE INDEX "customer_care_analytics_agent_id_period_key" ON "customer_care_analytics" ("agent_id", "period");
 
+CREATE INDEX "customer_care_analytics_tenant_id_idx" ON "customer_care_analytics" ("tenant_id");
+
 CREATE INDEX "customer_care_analytics_period_idx" ON "customer_care_analytics" ("period");
+
+CREATE INDEX "agent_supervision_events_tenant_id_idx" ON "agent_supervision_events" ("tenant_id");
 
 CREATE INDEX "agent_supervision_events_agent_id_event_idx" ON "agent_supervision_events" ("agent_id", "event");
 

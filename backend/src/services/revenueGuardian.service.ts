@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -148,10 +149,10 @@ export async function registerRevenueWorkforce(tenantId?: number) {
   for (const emp of REVENUE_EMPLOYEES) {
     const existing = await prisma.aiAgent.findFirst({ where: { name: emp.name, agent_type: 'revenue_guardian' } });
     const agent = existing ?? await prisma.aiAgent.create({
-      data: { name: emp.name, agent_type: 'revenue_guardian', description: emp.desc, config: { role: emp.role, tenant_id: tenantId, permissions: [...AI_MAY], forbidden: [...AI_MUST_NOT], labeled_as_ai: true }, status: 'ACTIVE', is_public: false },
+      data: withTenantId({ name: emp.name, agent_type: 'revenue_guardian', description: emp.desc, config: { role: emp.role, tenant_id: tenantId, permissions: [...AI_MAY], forbidden: [...AI_MUST_NOT], labeled_as_ai: true }, status: 'ACTIVE', is_public: false } as never),
     });
     for (const p of AI_MAY) {
-      await prisma.aiAgentPermission.upsert({ where: { agent_id_resource_action: { agent_id: agent.id, resource: `revenue_${p}`, action: 'read' } }, create: { agent_id: agent.id, resource: `revenue_${p}`, action: 'read' }, update: {} }).catch(() => undefined);
+      await prisma.aiAgentPermission.upsert({ where: { agent_id_resource_action: { agent_id: agent.id, resource: `revenue_${p}`, action: 'read' } }, create: withTenantId({ agent_id: agent.id, resource: `revenue_${p}`, action: 'read' }), update: {} }).catch(() => undefined);
     }
     created.push({ role: emp.role, agentId: agent.id });
   }
