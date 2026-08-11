@@ -1,0 +1,106 @@
+import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Assessment Result Module
+// ============================================================
+
+/**
+ * Create a new Assessment Result
+ */
+export async function createAssessmentResult(input: {
+  assessmentId: number;
+  userId: number;
+  score: number;
+  answers?: Record<string, unknown>;
+  passed?: boolean;
+  completedAt?: Date;
+}) {
+  return prisma.assessmentResult.create({
+    data: withTenantId({
+      assessment_id: input.assessmentId,
+      user_id: input.userId,
+      score: input.score,
+      answers: input.answers as unknown as Record<string, unknown>,
+      passed: input.passed,
+      completed_at: input.completedAt,
+    }),
+  });
+}
+
+/**
+ * List all Assessment Results
+ */
+export async function listAssessmentResults(
+  assessmentId?: number,
+  userId?: number,
+  passed?: boolean
+) {
+  return prisma.assessmentResult.findMany({
+    where: {
+      assessment_id: assessmentId,
+      user_id: userId,
+      passed: passed,
+    },
+    orderBy: { completed_at: 'desc' },
+    take: 50,
+  });
+}
+
+/**
+ * Get a specific Assessment Result
+ */
+export async function getAssessmentResult(id: number) {
+  return prisma.assessmentResult.findUnique({
+    where: { id },
+  });
+}
+
+/**
+ * Get Assessment Result by assessment_id and user_id
+ */
+export async function getAssessmentResultByUser(assessmentId: number, userId: number) {
+  return prisma.assessmentResult.findUnique({
+    where: {
+      assessment_id_user_id: {
+        assessment_id: assessmentId,
+        user_id: userId,
+      },
+    },
+  });
+}
+
+/**
+ * Update an Assessment Result
+ */
+export async function updateAssessmentResult(
+  id: number,
+  input: {
+    score?: number;
+    answers?: Record<string, unknown>;
+    passed?: boolean;
+    completedAt?: Date;
+  }
+) {
+  const data: Record<string, unknown> = {};
+  if (input.score !== undefined) data.score = input.score;
+  if (input.answers !== undefined) data.answers = input.answers;
+  if (input.passed !== undefined) data.passed = input.passed;
+  if (input.completedAt !== undefined) data.completed_at = input.completedAt;
+
+  return prisma.assessmentResult.update({
+    where: { id },
+    data,
+  });
+}
+
+/**
+ * Delete an Assessment Result
+ */
+export async function deleteAssessmentResult(id: number) {
+  return prisma.assessmentResult.delete({
+    where: { id },
+  });
+}
