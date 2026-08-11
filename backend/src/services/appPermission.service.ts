@@ -1,0 +1,90 @@
+import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// App Permission Module
+// ============================================================
+
+/**
+ * Create a new App Permission
+ */
+export async function createAppPermission(input: {
+  appId: number;
+  permission: string;
+  description?: string;
+}) {
+  return prisma.appPermission.create({
+    data: withTenantId({
+      app_id: input.appId,
+      permission: input.permission,
+      description: input.description,
+    }),
+  });
+}
+
+/**
+ * List all App Permissions
+ */
+export async function listAppPermissions(appId?: number) {
+  return prisma.appPermission.findMany({
+    where: {
+      app_id: appId,
+    },
+    orderBy: { permission: 'asc' },
+    take: 50,
+  });
+}
+
+/**
+ * Get a specific App Permission
+ */
+export async function getAppPermission(id: number) {
+  return prisma.appPermission.findUnique({
+    where: { id },
+  });
+}
+
+/**
+ * Get App Permission by app_id and permission
+ */
+export async function getAppPermissionByKey(appId: number, permission: string) {
+  return prisma.appPermission.findUnique({
+    where: {
+      app_id_permission: {
+        app_id: appId,
+        permission: permission,
+      },
+    },
+  });
+}
+
+/**
+ * Update an App Permission
+ */
+export async function updateAppPermission(
+  id: number,
+  input: {
+    permission?: string;
+    description?: string;
+  }
+) {
+  const data: Record<string, unknown> = {};
+  if (input.permission !== undefined) data.permission = input.permission;
+  if (input.description !== undefined) data.description = input.description;
+
+  return prisma.appPermission.update({
+    where: { id },
+    data,
+  });
+}
+
+/**
+ * Delete an App Permission
+ */
+export async function deleteAppPermission(id: number) {
+  return prisma.appPermission.delete({
+    where: { id },
+  });
+}

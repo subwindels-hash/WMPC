@@ -1,0 +1,109 @@
+import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// App Store Version Module
+// ============================================================
+
+/**
+ * Create a new App Store Version
+ */
+export async function createAppStoreVersion(input: {
+  appId: number;
+  version: string;
+  changelog?: string;
+  fileUrl?: string;
+  isActive?: boolean;
+}) {
+  return prisma.appStoreVersion.create({
+    data: withTenantId({
+      app_id: input.appId,
+      version: input.version,
+      changelog: input.changelog,
+      file_url: input.fileUrl,
+      is_active: input.isActive !== undefined ? input.isActive : true,
+    }),
+  });
+}
+
+/**
+ * List all App Store Versions
+ */
+export async function listAppStoreVersions(appId?: number, isActive?: boolean) {
+  return prisma.appStoreVersion.findMany({
+    where: {
+      app_id: appId,
+      is_active: isActive,
+    },
+    orderBy: [{ app_id: 'asc' }, { version: 'desc' }],
+    take: 50,
+  });
+}
+
+/**
+ * Get a specific App Store Version
+ */
+export async function getAppStoreVersion(id: number) {
+  return prisma.appStoreVersion.findUnique({
+    where: { id },
+  });
+}
+
+/**
+ * Get App Store Version by app_id and version
+ */
+export async function getAppStoreVersionByKey(appId: number, version: string) {
+  return prisma.appStoreVersion.findUnique({
+    where: {
+      app_id_version: {
+        app_id: appId,
+        version: version,
+      },
+    },
+  });
+}
+
+/**
+ * Get latest version for an app
+ */
+export async function getLatestVersion(appId: number) {
+  return prisma.appStoreVersion.findFirst({
+    where: { app_id: appId },
+    orderBy: { version: 'desc' },
+  });
+}
+
+/**
+ * Update an App Store Version
+ */
+export async function updateAppStoreVersion(
+  id: number,
+  input: {
+    version?: string;
+    changelog?: string;
+    fileUrl?: string;
+    isActive?: boolean;
+  }
+) {
+  const data: Record<string, unknown> = {};
+  if (input.version !== undefined) data.version = input.version;
+  if (input.changelog !== undefined) data.changelog = input.changelog;
+  if (input.fileUrl !== undefined) data.file_url = input.fileUrl;
+  if (input.isActive !== undefined) data.is_active = input.isActive;
+
+  return prisma.appStoreVersion.update({
+    where: { id },
+    data,
+  });
+}
+
+/**
+ * Delete an App Store Version
+ */
+export async function deleteAppStoreVersion(id: number) {
+  return prisma.appStoreVersion.delete({
+    where: { id },
+  });
+}
