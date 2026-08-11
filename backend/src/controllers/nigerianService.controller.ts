@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as ng from '../services/nigerianService.service.js';
 import { NIGERIAN_PROVIDER_NAMES } from '../services/nigeria-providers/index.js';
+import { getVtpassPublicConfig, saveVtpassConfig } from '../services/nigeria-providers/vtpass.config.js';
+import { getVtpassBalance, listVtpassVariations, verifyVtpassCustomer } from '../services/nigeria-providers/vtpass.provider.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -37,6 +39,19 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
       throw createError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Send an Idempotency-Key header for every service purchase');
     }
     successResponse(res, await ng.purchaseService(req.user.userId, { ...data, idempotencyKey }), 201);
+  } catch (error) { next(error); }
+}
+
+const vtpassVerifySchema = z.object({
+  serviceType: z.enum(ng.NIGERIAN_SERVICE_TYPES),
+  productCode: z.string().trim().min(1).max(200),
+  destination: z.string().trim().min(1).max(255),
+});
+
+export async function verifyVtpassDestination(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await verifyVtpassCustomer(vtpassVerifySchema.parse(req.body)));
   } catch (error) { next(error); }
 }
 
@@ -84,4 +99,35 @@ export async function adminUpsertCatalog(req: Request, res: Response, next: Next
 
 export async function adminUsage(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await ng.usageDashboard()); } catch (error) { next(error); }
+}
+
+export async function adminGetVtpassConfig(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await getVtpassPublicConfig()); } catch (error) { next(error); }
+}
+
+const vtpassConfigSchema = z.object({
+  enabled: z.boolean().optional(),
+  environment: z.enum(['sandbox', 'live']).optional(),
+  timeoutMs: z.number().int().min(1_000).max(60_000).optional(),
+  apiKey: z.string().trim().min(1).max(500).optional(),
+  publicKey: z.string().trim().min(1).max(500).optional(),
+  secretKey: z.string().trim().min(1).max(500).optional(),
+});
+
+export async function adminSaveVtpassConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await saveVtpassConfig(req.user.userId, vtpassConfigSchema.parse(req.body)));
+  } catch (error) { next(error); }
+}
+
+export async function adminTestVtpass(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, { connected: true, balance: await getVtpassBalance(), currency: 'NGN' }); } catch (error) { next(error); }
+}
+
+export async function adminVtpassVariations(req: Request, res: Response, next: NextFunction) {
+  try {
+    const serviceId = z.string().trim().min(1).max(100).parse(req.query.serviceId);
+    successResponse(res, await listVtpassVariations(serviceId));
+  } catch (error) { next(error); }
 }

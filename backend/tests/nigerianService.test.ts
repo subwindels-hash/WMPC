@@ -47,7 +47,7 @@ describe('nigerian services: complete default catalog', () => {
     }
   });
 
-  it('defaults to a deterministic sandbox without pretending production adapters are live', () => {
+  it('defaults to a deterministic sandbox without pretending production adapters are live', async () => {
     for (const entry of defaultCatalog()) {
       expect(entry.provider).toBe('SANDBOX');
       expect(entry.label.length).toBeGreaterThan(0);
@@ -56,8 +56,9 @@ describe('nigerian services: complete default catalog', () => {
     expect(providerCapabilities('VTPASS')).toContain('ELECTRICITY');
     expect(providerCapabilities('TWILIO')).toContain('WHATSAPP');
     expect(providerCapabilities('AIRALO')).toContain('ESIM');
-    expect(getProvider('SANDBOX').isConfigured()).toBe(true);
-    expect(getProvider('VTPASS').isConfigured()).toBe(false);
+    expect(await getProvider('SANDBOX').isConfigured()).toBe(true);
+    // No credentials exist in unit-test context, so the real adapter fails closed.
+    expect(await getProvider('VTPASS').isConfigured()).toBe(false);
   });
 });
 
@@ -97,15 +98,15 @@ describe('nigerian services: idempotency and sensitive data', () => {
   });
 
   it('recursively redacts credentials and customer identifiers from provider responses', () => {
-    expect(redactProviderPayload({ token: 'x', data: { destination: '0801', status: 'ok' }, items: [{ api_key: 'secret' }] })).toEqual({
-      token: '[REDACTED]', data: { destination: '[REDACTED]', status: 'ok' }, items: [{ api_key: '[REDACTED]' }],
+    expect(redactProviderPayload({ token: 'x', purchased_code: 'PIN-123', customerName: 'Ada', data: { destination: '0801', status: 'ok' }, items: [{ api_key: 'secret' }] })).toEqual({
+      token: '[REDACTED]', purchased_code: '[REDACTED]', customerName: '[REDACTED]', data: { destination: '[REDACTED]', status: 'ok' }, items: [{ api_key: '[REDACTED]' }],
     });
   });
 });
 
 describe('nigerian services: provider idempotency contract', () => {
   it('returns the same sandbox reference for exact retries', async () => {
-    const input = { orderId: 42, requestId: 'NGSVC-42', serviceType: 'AIRTIME', destination: '08012345678', productCode: 'MTN', amount: 1000, currency: 'NGN' };
+    const input = { orderId: 42, requestId: 'NGSVC-42', requestedAt: new Date('2026-08-11T10:00:00Z'), serviceType: 'AIRTIME', destination: '08012345678', productCode: 'MTN', amount: 1000, currency: 'NGN' };
     const first = await sandboxProvider.purchase(input);
     const retry = await sandboxProvider.purchase(input);
     expect(first.externalRef).toBe('SBX-NGSVC-42');
@@ -114,7 +115,7 @@ describe('nigerian services: provider idempotency contract', () => {
   });
 
   it('supports deterministic asynchronous fulfilment and polling', async () => {
-    const result = await sandboxProvider.purchase({ orderId: 7, requestId: 'NGSVC-7', serviceType: 'ELECTRICITY', destination: 'meter', productCode: 'EEDC', amount: 5000, currency: 'NGN' });
+    const result = await sandboxProvider.purchase({ orderId: 7, requestId: 'NGSVC-7', requestedAt: new Date('2026-08-11T10:00:00Z'), serviceType: 'ELECTRICITY', destination: 'meter', productCode: 'EEDC', amount: 5000, currency: 'NGN' });
     expect(result.status).toBe('PROCESSING');
     expect((await sandboxProvider.checkStatus(result.externalRef!)).status).toBe('SUCCESS');
   });

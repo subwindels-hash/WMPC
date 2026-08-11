@@ -21,6 +21,7 @@ interface CatalogConfig {
 interface CatalogEntry {
   id: number;
   service_type: string;
+  provider: string;
   label: string;
   category: string;
   price_markup: string;
@@ -34,6 +35,7 @@ interface NgOrder {
   currency: string;
   status: string;
   external_ref: string | null;
+  fulfillment?: Record<string, unknown>;
   created_at: string;
 }
 interface ServiceQuote {
@@ -59,11 +61,14 @@ function Services() {
   const [orders, setOrders] = useState<NgOrder[]>([]);
   const [active, setActive] = useState<CatalogEntry | null>(null);
   const [destination, setDestination] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
   const [productCode, setProductCode] = useState('');
   const [amount, setAmount] = useState('');
   const [quote, setQuote] = useState<ServiceQuote | null>(null);
+  const [verifiedCustomer, setVerifiedCustomer] = useState<Record<string, unknown> | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [quoting, setQuoting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [purchasing, setPurchasing] = useState(false);
 
   async function load() {
@@ -79,22 +84,47 @@ function Services() {
   function resetPurchase(next: CatalogEntry | null = null) {
     setActive(next);
     setDestination('');
+    setContactPhone('');
     setProductCode('');
     setAmount('');
     setQuote(null);
+    setVerifiedCustomer(null);
     setIdempotencyKey('');
   }
 
   function editField(setter: (value: string) => void, value: string) {
     setter(value);
     setQuote(null);
+    setVerifiedCustomer(null);
     setIdempotencyKey('');
+  }
+
+  async function verifyDestination() {
+    if (!active || !destination.trim() || !productCode.trim()) {
+      toast.error('Select a provider product and enter the destination first'); return;
+    }
+    setVerifying(true);
+    try {
+      const response = await api.post('/ng/services/vtpass/verify', {
+        serviceType: active.service_type,
+        productCode,
+        destination,
+      });
+      setVerifiedCustomer(response.data.data.customer ?? {});
+      toast.success('Provider destination verified');
+    } catch (error: any) {
+      setVerifiedCustomer(null);
+      toast.error(error?.response?.data?.error?.message || 'Destination verification failed');
+    } finally { setVerifying(false); }
   }
 
   async function requestQuote(event: React.FormEvent) {
     event.preventDefault();
     if (!active) return;
     if (!destination.trim()) { toast.error('Destination is required'); return; }
+    if (active.provider === 'VTPASS' && !['AIRTIME', 'DATA', 'VTU'].includes(active.service_type) && !contactPhone.trim()) {
+      toast.error('A contact phone is required for VTPass fulfilment'); return;
+    }
     setQuoting(true);
     try {
       const response = await api.post('/ng/services/quote', {
@@ -121,6 +151,7 @@ function Services() {
         productCode: productCode || undefined,
         amount: amount ? Number(amount) : undefined,
         paymentMethod: 'WALLET',
+        ...(contactPhone ? { metadata: { contactPhone } } : {}),
       }, { headers: { 'Idempotency-Key': idempotencyKey } });
       toast.success(`${active.label} request accepted`);
       resetPurchase();
@@ -137,6 +168,7 @@ function Services() {
   }
 
   const products = active?.config?.products ?? [];
+  const vtpassVerificationRequired = active?.provider === 'VTPASS' && ['ELECTRICITY', 'WATER', 'CABLE_TV', 'EDUCATION'].includes(active.service_type);
 
   return (
     <div className="space-y-6">
@@ -152,7 +184,7 @@ function Services() {
               <span className="text-3xl">{ICON[entry.service_type] || '🧾'}</span>
               <div>
                 <p className="font-semibold text-gray-900">{entry.label}</p>
-                <p className="text-xs text-gray-400 capitalize">{entry.category}{Number(entry.price_markup) > 0 ? ` · +${entry.price_markup}%` : ''}</p>
+                <p className="text-xs text-gray-400 capitalize">{entry.category} · {entry.provider}{Number(entry.price_markup) > 0 ? ` · +${entry.price_markup}%` : ''}</p>
               </div>
             </div>
             <div className="mt-3"><Button size="sm" onClick={() => resetPurchase(entry)}>Get quote</Button></div>
@@ -169,6 +201,15 @@ function Services() {
               onChange={(event) => editField(setDestination, event.target.value)}
               autoComplete="off"
             />
+            {active.provider === 'VTPASS' && !['AIRTIME', 'DATA', 'VTU'].includes(active.service_type) && (
+              <Input
+                label="Contact phone for provider fulfilment"
+                type="tel"
+                value={contactPhone}
+                onChange={(event) => editField(setContactPhone, event.target.value)}
+                placeholder="e.g. 08012345678"
+              />
+            )}
             {products.length > 0 ? (
               <label className="space-y-1 text-sm font-medium text-gray-700">
                 <span className="block">{active.config?.productCodeLabel ?? 'Product'}</span>
@@ -189,11 +230,21 @@ function Services() {
               />
             )}
             <Input label="Face value (NGN)" type="number" min="0.01" step="0.01" value={amount} onChange={(event) => editField(setAmount, event.target.value)} />
-            <div className="sm:col-span-3 flex gap-2">
+            {active.provider === 'VTPASS' && products.length === 0 && (
+              <p className="sm:col-span-3 text-xs text-gray-500">VTPass product format: SERVICE:VARIATION, for example IKEDC:prepaid, mtn-data:plan-code or DSTV:bouquet-code.</p>
+            )}
+            <div className="sm:col-span-3 flex flex-wrap gap-2">
+              {vtpassVerificationRequired && <Button type="button" variant="secondary" isLoading={verifying} onClick={verifyDestination}>Verify destination</Button>}
               <Button type="submit" isLoading={quoting}>Calculate final price</Button>
               <Button type="button" variant="secondary" onClick={() => resetPurchase()}>Cancel</Button>
             </div>
           </form>
+
+          {verifiedCustomer && (
+            <Alert variant="success" title="Provider destination verified" className="mt-4">
+              <pre className="overflow-x-auto whitespace-pre-wrap text-xs">{JSON.stringify(verifiedCustomer, null, 2)}</pre>
+            </Alert>
+          )}
 
           {quote && (
             <Alert variant="info" title="Confirm your price" className="mt-4">
@@ -216,6 +267,9 @@ function Services() {
                 <div>
                   <p className="font-medium text-gray-900">{order.service_type.replace(/_/g, ' ')} · {order.destination} · {formatNaira(Number(order.amount))}</p>
                   <p className="text-xs text-gray-500">{formatDate(order.created_at)} · {order.status}{order.external_ref ? ` · ${order.external_ref}` : ''}</p>
+                  {order.fulfillment && Object.keys(order.fulfillment).length > 0 && (
+                    <pre className="mt-1 max-w-xl overflow-x-auto whitespace-pre-wrap rounded bg-green-50 p-2 text-xs text-green-900">{JSON.stringify(order.fulfillment, null, 2)}</pre>
+                  )}
                 </div>
                 {(order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}
               </div>

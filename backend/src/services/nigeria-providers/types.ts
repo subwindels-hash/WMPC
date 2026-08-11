@@ -9,6 +9,8 @@ export interface PurchaseInput {
   orderId: number;
   /** Stable across retries. Never replace with a timestamp. */
   requestId: string;
+  /** Original WMPC order/request timestamp; provider request ids derive from it. */
+  requestedAt: Date;
   serviceType: string;
   destination: string; // phone / meter / smartcard / beneficiary (not persisted raw for sensitive types)
   productCode?: string; // network/plan/biller code
@@ -24,6 +26,8 @@ export interface ProviderResult {
   message?: string;
   /** Raw provider payload for reconciliation. Callers redact it before storage. */
   raw?: Record<string, unknown>;
+  /** Tokens/PINs/cards to encrypt separately from provider logs. */
+  fulfillment?: Record<string, unknown>;
 }
 
 export interface Provider {
@@ -31,7 +35,11 @@ export interface Provider {
   /** Service types implemented by this adapter, or '*' for a sandbox/generic adapter. */
   supportedServices: readonly string[] | '*';
   /** False until the adapter has usable secret-backed credentials. */
-  isConfigured(): boolean;
+  isConfigured(): boolean | Promise<boolean>;
+  /** Validate provider-specific fields before any customer wallet debit. */
+  validatePurchase?(input: PurchaseInput): void;
+  /** Optional external biller/customer verification before wallet debit. */
+  preflightPurchase?(input: PurchaseInput): Promise<void>;
   /** Purchase/fulfil a service. May be async (returns PROCESSING + externalRef). */
   purchase(input: PurchaseInput): Promise<ProviderResult>;
   /** Poll the status of a previously initiated order. */

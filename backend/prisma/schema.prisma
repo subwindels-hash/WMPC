@@ -3056,6 +3056,7 @@ model NigerianServiceOrder {
   units            String?           // e.g. "1GB", "100 units"
   external_ref     String?           @map("external_ref") // provider transaction ref
   provider_response Json?             @map("provider_response") // redacted provider response for reconciliation
+  fulfillment_data String?            @db.Text @map("fulfillment_data") // AES-256-GCM encrypted token/PIN/card payload
   status           ServiceOrderStatus @default(PENDING)
   error            String?
   metadata         Json?

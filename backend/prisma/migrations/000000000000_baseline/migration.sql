@@ -1756,6 +1756,7 @@ CREATE TABLE "nigerian_service_orders" (
   "units" TEXT,
   "external_ref" TEXT,
   "provider_response" JSONB,
+  "fulfillment_data" TEXT,
   "status" "ServiceOrderStatus" NOT NULL DEFAULT 'PENDING',
   "error" TEXT,
   "metadata" JSONB,

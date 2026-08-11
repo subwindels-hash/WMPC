@@ -20,6 +20,10 @@ interface Usage {
   totalVolume: number; totalCount: number;
   recent: Array<{ id: number; service_type: string; destination: string; amount: string; status: string; created_at: string }>;
 }
+interface VtpassConfig {
+  enabled: boolean; environment: 'sandbox' | 'live'; timeoutMs: number; baseUrl: string;
+  configured: boolean; hasApiKey: boolean; hasPublicKey: boolean; hasSecretKey: boolean;
+}
 
 const SERVICE_TYPES = [
   'AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
@@ -33,14 +37,20 @@ function NgServices() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [draft, setDraft] = useState({ serviceType: 'AIRTIME', provider: 'SANDBOX', label: '', category: 'telecom', priceMarkup: '0', isEnabled: true });
+  const [vtpass, setVtpass] = useState<VtpassConfig | null>(null);
+  const [vtpassSecrets, setVtpassSecrets] = useState({ apiKey: '', publicKey: '', secretKey: '' });
+  const [savingVtpass, setSavingVtpass] = useState(false);
+  const [testingVtpass, setTestingVtpass] = useState(false);
 
   async function load() {
-    const [c, u] = await Promise.all([
+    const [c, u, v] = await Promise.all([
       api.get('/ng/admin/services').catch(() => null),
       api.get('/ng/admin/usage').catch(() => null),
+      api.get('/ng/admin/providers/vtpass').catch(() => null),
     ]);
     if (c?.data?.data) setCatalog(c.data.data);
     if (u?.data?.data) setUsage(u.data.data);
+    if (v?.data?.data) setVtpass(v.data.data);
   }
   useEffect(() => { load(); }, []);
 
@@ -53,6 +63,35 @@ function NgServices() {
       setDraft({ ...draft, label: '' });
       load();
     } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Failed'); }
+  }
+
+  async function saveVtpass(e: React.FormEvent) {
+    e.preventDefault();
+    if (!vtpass) return;
+    setSavingVtpass(true);
+    try {
+      const response = await api.put('/ng/admin/providers/vtpass', {
+        enabled: vtpass.enabled,
+        environment: vtpass.environment,
+        timeoutMs: vtpass.timeoutMs,
+        ...(vtpassSecrets.apiKey ? { apiKey: vtpassSecrets.apiKey } : {}),
+        ...(vtpassSecrets.publicKey ? { publicKey: vtpassSecrets.publicKey } : {}),
+        ...(vtpassSecrets.secretKey ? { secretKey: vtpassSecrets.secretKey } : {}),
+      });
+      setVtpass(response.data.data);
+      setVtpassSecrets({ apiKey: '', publicKey: '', secretKey: '' });
+      toast.success('VTPass configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'VTPass configuration failed'); }
+    finally { setSavingVtpass(false); }
+  }
+
+  async function testVtpass() {
+    setTestingVtpass(true);
+    try {
+      const response = await api.post('/ng/admin/providers/vtpass/test');
+      toast.success(`VTPass connected · wallet ${formatNaira(Number(response.data.data.balance))}`);
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'VTPass connection failed'); }
+    finally { setTestingVtpass(false); }
   }
 
   return (
@@ -68,6 +107,31 @@ function NgServices() {
           <Card title="Total orders"><p className="text-2xl font-bold text-gray-900">{usage.totalCount}</p></Card>
           <Card title="By type"><p className="text-xs text-gray-500">{usage.byType.map((t) => `${t.service_type}:${t._count}`).join(' · ') || '—'}</p></Card>
         </div>
+      )}
+
+      {vtpass && (
+        <Card title="VTPass provider" subtitle={`${vtpass.configured ? 'Credentials configured' : 'Credentials incomplete'} · ${vtpass.baseUrl}`}>
+          <form onSubmit={saveVtpass} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <label className="space-y-1 text-sm font-medium text-gray-700">
+                <span className="block">Environment</span>
+                <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={vtpass.environment} onChange={(e) => setVtpass({ ...vtpass, environment: e.target.value as 'sandbox' | 'live' })}>
+                  <option value="sandbox">Sandbox</option><option value="live">Live</option>
+                </select>
+              </label>
+              <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={vtpass.timeoutMs} onChange={(e) => setVtpass({ ...vtpass, timeoutMs: Number(e.target.value) })} />
+              <Input label={`API key ${vtpass.hasApiKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vtpassSecrets.apiKey} onChange={(e) => setVtpassSecrets({ ...vtpassSecrets, apiKey: e.target.value })} />
+              <Input label={`Public key ${vtpass.hasPublicKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vtpassSecrets.publicKey} onChange={(e) => setVtpassSecrets({ ...vtpassSecrets, publicKey: e.target.value })} />
+              <Input label={`Secret key ${vtpass.hasSecretKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vtpassSecrets.secretKey} onChange={(e) => setVtpassSecrets({ ...vtpassSecrets, secretKey: e.target.value })} />
+              <label className="flex items-center gap-2 pt-7 text-sm font-medium text-gray-700"><input type="checkbox" checked={vtpass.enabled} onChange={(e) => setVtpass({ ...vtpass, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" isLoading={savingVtpass}>Save encrypted configuration</Button>
+              <Button type="button" variant="secondary" isLoading={testingVtpass} disabled={!vtpass.configured || !vtpass.enabled} onClick={testVtpass}>Test connection & balance</Button>
+            </div>
+            <p className="text-xs text-gray-500">Keys are encrypted in WMPC SecretEntry and are never returned by this page. Test in sandbox before selecting Live.</p>
+          </form>
+        </Card>
       )}
 
       <Card title="Configure a service" subtitle="Production providers remain fail-closed until their secret-backed adapter is configured.">

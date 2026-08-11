@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { PrismaClient, Prisma, ServiceProvider } from '@prisma/client';
+import { PrismaClient, Prisma, ServiceProvider, type NigerianServiceOrder } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -122,16 +122,19 @@ export function quoteServicePurchase(input: {
 }): ServiceQuote {
   const serviceType = validateServiceType(input.serviceType);
   const config = input.config ?? {};
-  const productCode = input.productCode?.trim().toUpperCase() || null;
+  const requestedProductCode = input.productCode?.trim() || null;
   const products = Array.isArray(config.products) ? config.products : [];
+  const selectedProduct = requestedProductCode
+    ? products.find((product) => product.code.toUpperCase() === requestedProductCode.toUpperCase())
+    : undefined;
+  // Preserve provider variation-code casing while canonicalizing known catalog
+  // products to their server-owned code.
+  const productCode = selectedProduct?.code ?? requestedProductCode;
 
   if (config.productCodeRequired && !productCode) {
     throw createError(400, 'PRODUCT_CODE_REQUIRED', `${config.productCodeLabel ?? 'Product code'} is required`);
   }
 
-  const selectedProduct = productCode
-    ? products.find((product) => product.code.toUpperCase() === productCode)
-    : undefined;
   if (productCode && products.length > 0 && config.strictProductCodes !== false && !selectedProduct) {
     throw createError(400, 'INVALID_PRODUCT_CODE', `Unknown product code ${productCode}`);
   }
@@ -175,7 +178,7 @@ export function maskServiceDestination(serviceType: string, destination: string)
   return `${'*'.repeat(Math.min(12, normalized.length - 4))}${normalized.slice(-4)}`;
 }
 
-const REDACTED_KEY = /secret|token|password|authorization|api[-_]?key|nin|bvn|account|destination|document/i;
+const REDACTED_KEY = /secret|token|password|authorization|api[-_]?key|nin|bvn|account|destination|document|purchased[_-]?code|pin|cards?|customer|address|phone|email|meter|biller|unique[_-]?element|name/i;
 
 /** Remove credentials and sensitive identifiers before provider payload persistence. */
 export function redactProviderPayload(value: unknown, depth = 0): unknown {
@@ -191,6 +194,38 @@ export function redactProviderPayload(value: unknown, depth = 0): unknown {
 
 function safeMetadata(metadata: Record<string, unknown> | undefined): Prisma.InputJsonValue {
   return (redactProviderPayload(metadata ?? {}) ?? {}) as Prisma.InputJsonValue;
+}
+
+function fulfillmentMasterKey(): string {
+  const key = process.env.SECRETS_MASTER_KEY ?? process.env.JWT_ACCESS_SECRET;
+  if (!key) throw createError(500, 'SECRETS_KEY_MISSING', 'A secrets master key is required to protect service fulfilment credentials');
+  return key;
+}
+
+async function encryptFulfillment(fulfillment: Record<string, unknown> | undefined): Promise<string | undefined> {
+  if (!fulfillment || Object.keys(fulfillment).length === 0) return undefined;
+  const { encryptSecret } = await import('./secretsKeyManagement.service.js');
+  return encryptSecret(JSON.stringify(fulfillment), fulfillmentMasterKey());
+}
+
+async function customerOrderView(order: NigerianServiceOrder) {
+  let fulfillment: Record<string, unknown> | undefined;
+  if (order.fulfillment_data) {
+    try {
+      const { decryptSecret } = await import('./secretsKeyManagement.service.js');
+      fulfillment = JSON.parse(decryptSecret(order.fulfillment_data, fulfillmentMasterKey())) as Record<string, unknown>;
+    } catch {
+      fulfillment = { unavailable: true, message: 'Fulfilment credentials require support recovery' };
+    }
+  }
+  const {
+    metadata: _metadata,
+    provider_response: _providerResponse,
+    fulfillment_data: _fulfillmentData,
+    idempotency_key: _idempotencyKey,
+    ...customerSafeOrder
+  } = order;
+  return { ...customerSafeOrder, fulfillment };
 }
 
 function purchaseFingerprint(input: ServicePurchaseInput, quote: ServiceQuote): string {
@@ -359,9 +394,6 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
     config: asConfig(entry.config),
   });
   const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
-  if (!fulfillmentProvider.isConfigured()) {
-    throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${entry.provider} is not configured; no wallet debit was attempted`);
-  }
   const fingerprint = purchaseFingerprint(input, quote);
 
   let order = await prisma.nigerianServiceOrder.findUnique({
@@ -372,8 +404,31 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
     if (existingFingerprint !== fingerprint) {
       throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was already used for a different request');
     }
-    if (['SUCCESS', 'FAILED', 'REFUNDED'].includes(order.status) || (order.status === 'PROCESSING' && order.external_ref)) return order;
-  } else {
+    if (['SUCCESS', 'FAILED', 'REFUNDED'].includes(order.status) || (order.status === 'PROCESSING' && order.external_ref)) return customerOrderView(order);
+  }
+
+  // Only new/incomplete requests touch provider configuration or verification.
+  // A replay of an already-terminal idempotent request must remain available
+  // even when the external provider is temporarily down.
+  if (!(await fulfillmentProvider.isConfigured())) {
+    throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${entry.provider} is not configured; no wallet debit was attempted`);
+  }
+  const providerValidationInput: PurchaseInput = {
+    orderId: order?.id ?? 0,
+    requestId: order ? `NGSVC-${order.id}` : idempotencyKey,
+    requestedAt: order?.created_at ?? new Date(),
+    serviceType: quote.serviceType,
+    destination,
+    productCode: quote.productCode ?? undefined,
+    amount: quote.faceValue,
+    currency: quote.currency,
+    units: input.units,
+    metadata: input.metadata,
+  };
+  fulfillmentProvider.validatePurchase?.(providerValidationInput);
+  await fulfillmentProvider.preflightPurchase?.(providerValidationInput);
+
+  if (!order) {
     try {
       order = await prisma.nigerianServiceOrder.create({
         data: withTenantId({
@@ -447,15 +502,18 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
       where: { id: order.id, status: 'INITIATED' },
       data: { status: 'PROCESSING' },
     });
-    if (claimed.count === 0) return prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } });
+    if (claimed.count === 0) {
+      return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+    }
     order = await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } });
   } else if (order.status !== 'PROCESSING' || order.external_ref) {
-    return order;
+    return customerOrderView(order);
   }
 
   const providerInput: PurchaseInput = {
     orderId: order.id,
     requestId: `NGSVC-${order.id}`,
+    requestedAt: order.created_at,
     serviceType: order.service_type,
     destination,
     productCode: order.product_code ?? undefined,
@@ -481,6 +539,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
   }
 
   const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
+  const fulfillmentData = await encryptFulfillment(result.fulfillment);
   if (result.status === 'FAILED') {
     const refundCompleted = await refundWallet(userId, Number(order.amount), order.id, 'provider_failed', order.tenant_id);
     const refunded = await prisma.nigerianServiceOrder.update({
@@ -492,7 +551,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
       },
     });
     await log(order.id, 'error', `Provider ${order.provider}: FAILED`, order.tenant_id);
-    return refunded;
+    return customerOrderView(refunded);
   }
 
   const updated = await prisma.nigerianServiceOrder.update({
@@ -501,12 +560,13 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
       status: result.status,
       external_ref: result.externalRef ?? null,
       provider_response: providerResponse,
+      ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
       error: null,
       ...(result.status === 'SUCCESS' ? { fulfilled_at: new Date() } : {}),
     },
   });
   await log(order.id, 'info', `Provider ${order.provider}: ${result.status}`, order.tenant_id);
-  return updated;
+  return customerOrderView(updated);
 }
 
 export function canRefundServiceOrder(status: string): boolean {
@@ -550,7 +610,7 @@ export async function pollOrderStatus(orderId: number, userId: number) {
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
-  if (!order.external_ref || !['PROCESSING', 'INITIATED'].includes(order.status)) return order;
+  if (!order.external_ref || !['PROCESSING', 'INITIATED'].includes(order.status)) return customerOrderView(order);
 
   let result;
   try {
@@ -560,25 +620,36 @@ export async function pollOrderStatus(orderId: number, userId: number) {
     throw createError(502, 'PROVIDER_STATUS_ERROR', 'Unable to check provider status; no financial state was changed');
   }
   const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
+  const fulfillmentData = await encryptFulfillment(result.fulfillment);
   if (result.status === 'SUCCESS') {
     await log(orderId, 'info', 'Provider status: SUCCESS', order.tenant_id);
-    return prisma.nigerianServiceOrder.update({
+    const updated = await prisma.nigerianServiceOrder.update({
       where: { id: orderId },
-      data: { status: 'SUCCESS', error: null, provider_response: providerResponse, fulfilled_at: new Date() },
+      data: {
+        status: 'SUCCESS',
+        error: null,
+        provider_response: providerResponse,
+        ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
+        fulfilled_at: new Date(),
+      },
     });
+    return customerOrderView(updated);
   }
   if (result.status === 'FAILED') {
     await refundWallet(userId, Number(order.amount), orderId, 'provider_failed_on_poll', order.tenant_id);
-    return prisma.nigerianServiceOrder.update({
+    const updated = await prisma.nigerianServiceOrder.update({
       where: { id: orderId },
       data: { error: result.message ?? 'FAILED', provider_response: providerResponse },
     });
+    return customerOrderView(updated);
   }
-  return prisma.nigerianServiceOrder.update({ where: { id: orderId }, data: { provider_response: providerResponse } });
+  const updated = await prisma.nigerianServiceOrder.update({ where: { id: orderId }, data: { provider_response: providerResponse } });
+  return customerOrderView(updated);
 }
 
 export async function listMyOrders(userId: number) {
-  return prisma.nigerianServiceOrder.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100 });
+  const orders = await prisma.nigerianServiceOrder.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100 });
+  return Promise.all(orders.map(customerOrderView));
 }
 
 export async function getOrderLogs(orderId: number, userId: number) {
