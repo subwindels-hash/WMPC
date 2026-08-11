@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -41,7 +42,7 @@ export function colorBlindSafe(colors: Array<{ name: string; contrast_ratio: num
 export async function createAccessibilityAudit(url: string, violations: Array<Record<string, unknown>>, wcagVersion = '2.2', level = 'AA') {
   const v = (violations ?? []) as Array<{ impact: string }>;
   const scored = auditScore(v);
-  return prisma.accessibilityAudit.create({ data: { url, wcag_version: wcagVersion, level, status: scored.status, issues: violations as Prisma.InputJsonValue, score: scored.score } });
+  return prisma.accessibilityAudit.create({ data: withTenantId({ url, wcag_version: wcagVersion, level, status: scored.status, issues: violations as Prisma.InputJsonValue, score: scored.score }) });
 }
 
 export async function listAccessibilityAudits(status?: string) {
