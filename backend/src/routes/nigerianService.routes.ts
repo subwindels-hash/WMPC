@@ -5,8 +5,9 @@ import { requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
-// Public catalog read
+// Public catalog + authoritative quote (no customer data or payment mutation)
 router.get('/services', ngController.listCatalog);
+router.post('/services/quote', ngController.quote);
 
 // Authenticated customer
 router.use(authenticate);

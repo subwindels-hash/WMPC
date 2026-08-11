@@ -1,16 +1,19 @@
 // ============================================================
-// Session 8 — Nigerian Service Module: provider abstraction (Steps 96–100)
-// Swappable adapters (spec: Twilio, Vonage, Airalo, Truphone, + Nigerian
-// aggregators like VTPass). Each provider implements one interface so the
-// catalog can route a service type to any provider without touching callers.
+// Nigerian Services provider contract.
+// Every adapter receives an immutable WMPC request id and the provider-facing
+// face value (never the customer charge/markup). Providers must forward the
+// request id as their idempotency key/reference whenever their API supports it.
 // ============================================================
 
 export interface PurchaseInput {
   orderId: number;
+  /** Stable across retries. Never replace with a timestamp. */
+  requestId: string;
   serviceType: string;
-  destination: string; // phone / meter / smartcard / beneficiary
+  destination: string; // phone / meter / smartcard / beneficiary (not persisted raw for sensitive types)
   productCode?: string; // network/plan/biller code
-  amount: number; // face value
+  amount: number; // provider-facing face value, excluding WMPC markup
+  currency: string;
   units?: string;
   metadata?: Record<string, unknown>;
 }
@@ -19,14 +22,22 @@ export interface ProviderResult {
   status: 'SUCCESS' | 'PROCESSING' | 'FAILED';
   externalRef?: string;
   message?: string;
-  /** Raw provider payload for the log (no secrets). */
+  /** Raw provider payload for reconciliation. Callers redact it before storage. */
   raw?: Record<string, unknown>;
 }
 
 export interface Provider {
   name: string;
+  /** Service types implemented by this adapter, or '*' for a sandbox/generic adapter. */
+  supportedServices: readonly string[] | '*';
+  /** False until the adapter has usable secret-backed credentials. */
+  isConfigured(): boolean;
   /** Purchase/fulfil a service. May be async (returns PROCESSING + externalRef). */
   purchase(input: PurchaseInput): Promise<ProviderResult>;
-  /** Poll the status of a previously-initiated order. */
+  /** Poll the status of a previously initiated order. */
   checkStatus(externalRef: string): Promise<ProviderResult>;
+}
+
+export function providerSupports(provider: Provider, serviceType: string): boolean {
+  return provider.supportedServices === '*' || provider.supportedServices.includes(serviceType);
 }

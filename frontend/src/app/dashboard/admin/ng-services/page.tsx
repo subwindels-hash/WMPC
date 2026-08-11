@@ -21,6 +21,14 @@ interface Usage {
   recent: Array<{ id: number; service_type: string; destination: string; amount: string; status: string; created_at: string }>;
 }
 
+const SERVICE_TYPES = [
+  'AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
+  'EDUCATION', 'FLIGHT', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM',
+  'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL',
+  'ESIM', 'USAGE_MONITORING',
+];
+const PROVIDERS = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'];
+
 function NgServices() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -62,14 +70,27 @@ function NgServices() {
         </div>
       )}
 
-      <Card title="Configure a service">
-        <form onSubmit={save} className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-          <Input label="Service type" value={draft.serviceType} onChange={(e: any) => setDraft({ ...draft, serviceType: e.target.value })} />
-          <Input label="Label" value={draft.label} onChange={(e: any) => setDraft({ ...draft, label: e.target.value })} />
-          <Input label="Provider" value={draft.provider} onChange={(e: any) => setDraft({ ...draft, provider: e.target.value })} />
-          <Input label="Category" value={draft.category} onChange={(e: any) => setDraft({ ...draft, category: e.target.value })} />
-          <Input label="Markup %" type="number" value={draft.priceMarkup} onChange={(e: any) => setDraft({ ...draft, priceMarkup: e.target.value })} />
-          <div className="flex items-end"><Button type="submit" className="w-full">Save</Button></div>
+      <Card title="Configure a service" subtitle="Production providers remain fail-closed until their secret-backed adapter is configured.">
+        <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+          <label className="space-y-1 text-sm font-medium text-gray-700">
+            <span className="block">Service type</span>
+            <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={draft.serviceType} onChange={(e) => setDraft({ ...draft, serviceType: e.target.value })}>
+              {SERVICE_TYPES.map((type) => <option key={type} value={type}>{type.replace(/_/g, ' ')}</option>)}
+            </select>
+          </label>
+          <Input label="Label" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
+          <label className="space-y-1 text-sm font-medium text-gray-700">
+            <span className="block">Provider</span>
+            <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value })}>
+              {PROVIDERS.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
+            </select>
+          </label>
+          <Input label="Category" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+          <Input label="Markup %" type="number" min="0" max="100" step="0.01" value={draft.priceMarkup} onChange={(e) => setDraft({ ...draft, priceMarkup: e.target.value })} />
+          <div className="flex items-end gap-2">
+            <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" checked={draft.isEnabled} onChange={(e) => setDraft({ ...draft, isEnabled: e.target.checked })} /> Enabled</label>
+            <Button type="submit">Save</Button>
+          </div>
         </form>
       </Card>
 

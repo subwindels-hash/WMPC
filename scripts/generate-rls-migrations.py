@@ -111,26 +111,40 @@ CREATE POLICY tenant_isolation ON "{table_name}" FOR ALL TO wmpc_runtime
 """
 
 
-def get_table_name(model_name):
-    """Convert model name to table name (snake_case)."""
-    # Most models use the model name in lowercase
-    return model_name.lower() + "s"
+def get_table_name(model_name, model_content):
+    """Return Prisma's real database table name; never guess pluralization."""
+    mapped = re.search(r'@@map\("([^"]+)"\)', model_content)
+    return mapped.group(1) if mapped else model_name
 
 
 def parse_schema(filepath):
-    """Parse the schema file and return list of models with tenant_id."""
+    """Return (model_name, database_table_name) for tenant-attributed models."""
     with open(filepath, 'r') as f:
         content = f.read()
-    
+
     model_pattern = r'^model\s+(\w+)\s*\{(.*?)^}\s*$'
     model_matches = re.findall(model_pattern, content, re.MULTILINE | re.DOTALL)
-    
+
     models_with_tenant = []
     for model_name, model_content in model_matches:
         if 'tenant_id' in model_content and '@map("tenant_id")' in model_content:
-            models_with_tenant.append(model_name)
-    
+            models_with_tenant.append((model_name, get_table_name(model_name, model_content)))
+
     return models_with_tenant
+
+
+def existing_explicit_rls_tables():
+    """Read actual pre-batch migrations instead of relying on a stale model list."""
+    tables = set()
+    migrations = os.path.join(MIGRATIONS_DIR, '*', 'migration.sql')
+    import glob
+    for path in glob.glob(migrations):
+        if '_tenant_rls_batch_' in path:
+            continue
+        with open(path, 'r') as f:
+            sql = f.read()
+        tables.update(re.findall(r'ALTER TABLE(?: IF EXISTS)? "([^"]+)" (?:ENABLE|FORCE) ROW LEVEL SECURITY', sql))
+    return tables
 
 
 def generate_migrations():
@@ -138,9 +152,17 @@ def generate_migrations():
     print("Parsing schema...")
     models = parse_schema(SCHEMA_FILE)
     print(f"Found {len(models)} models with tenant_id")
-    
-    # Filter out models that already have RLS
-    models_needing_rls = [m for m in models if m not in EXISTING_RLS_MODELS and m not in SYSTEM_MODELS]
+
+    # Filter by real table coverage in explicit migrations. Hard-coded model
+    # lists drifted and previously produced 26 batches targeting nonexistent
+    # names such as `nigerianserviceorders` instead of @@map's
+    # `nigerian_service_orders`.
+    existing_tables = existing_explicit_rls_tables()
+    models_needing_rls = [
+        (model_name, table_name)
+        for model_name, table_name in models
+        if model_name not in SYSTEM_MODELS and table_name not in existing_tables
+    ]
     print(f"Models needing RLS migrations: {len(models_needing_rls)}")
     
     # Group models into batches of 20 per migration (to avoid too many files)
@@ -165,11 +187,11 @@ def generate_migrations():
         os.makedirs(migration_dir, exist_ok=True)
         
         # Generate migration SQL
-        migration_sql = """-- ============================================================
--- WMPC Additive Migration — Tenant RLS Batch {batch_num}
+        migration_sql = f"""-- ============================================================
+-- WMPC Additive Migration — Tenant RLS Batch {migration_number:02d}
 -- Session: P3 - Completing unfinished modules in batches
 --
--- This migration applies RLS to {count} tables that have tenant_id
+-- This migration applies RLS to {len(batch)} tables that have tenant_id
 -- but don't yet have RLS policies.
 --
 -- Depends on helpers app_current_tenant_id() / app_is_super_admin()
@@ -188,8 +210,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO wm
 
 """
         
-        for model in batch:
-            table_name = model.lower() + "s"
+        for _model_name, table_name in batch:
             migration_sql += f"-- ---------- {table_name} ----------\n"
             migration_sql += f'ALTER TABLE "{table_name}" ENABLE ROW LEVEL SECURITY;\n'
             migration_sql += "-- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),\n"

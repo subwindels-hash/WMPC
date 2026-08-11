@@ -167,7 +167,7 @@ CREATE TYPE "CartSessionStatus" AS ENUM ('ACTIVE', 'CONVERTED', 'ABANDONED');
 CREATE TYPE "RefundStatus" AS ENUM ('PENDING', 'APPROVED', 'PROCESSING', 'REJECTED', 'COMPLETED');
 
 -- Enum: NigerianServiceType
-CREATE TYPE "NigerianServiceType" AS ENUM ('AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET', 'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'BULK_SMS', 'ESIM');
+CREATE TYPE "NigerianServiceType" AS ENUM ('AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET', 'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING');
 
 -- Enum: ServiceOrderStatus
 CREATE TYPE "ServiceOrderStatus" AS ENUM ('PENDING', 'INITIATED', 'PROCESSING', 'SUCCESS', 'FAILED', 'REFUNDED');
@@ -1747,12 +1747,20 @@ CREATE TABLE "nigerian_service_orders" (
   "catalog_id" INTEGER,
   "destination" TEXT NOT NULL,
   "product_code" TEXT,
+  "face_value" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "amount" DECIMAL(12, 2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "payment_method" TEXT NOT NULL DEFAULT 'WALLET',
+  "payment_intent_id" INTEGER,
+  "idempotency_key" TEXT,
   "units" TEXT,
   "external_ref" TEXT,
+  "provider_response" JSONB,
   "status" "ServiceOrderStatus" NOT NULL DEFAULT 'PENDING',
   "error" TEXT,
   "metadata" JSONB,
+  "fulfilled_at" TIMESTAMP(3),
+  "refunded_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "nigerian_service_orders_pkey" PRIMARY KEY ("id")
@@ -10383,11 +10391,15 @@ CREATE INDEX "nigerian_service_catalog_service_type_is_enabled_idx" ON "nigerian
 
 CREATE INDEX "nigerian_service_catalog_tenant_id_idx" ON "nigerian_service_catalog" ("tenant_id");
 
+CREATE UNIQUE INDEX "nigerian_service_orders_user_id_idempotency_key_key" ON "nigerian_service_orders" ("user_id", "idempotency_key");
+
 CREATE INDEX "nigerian_service_orders_user_id_status_idx" ON "nigerian_service_orders" ("user_id", "status");
 
 CREATE INDEX "nigerian_service_orders_service_type_status_idx" ON "nigerian_service_orders" ("service_type", "status");
 
 CREATE INDEX "nigerian_service_orders_external_ref_idx" ON "nigerian_service_orders" ("external_ref");
+
+CREATE INDEX "nigerian_service_orders_payment_intent_id_idx" ON "nigerian_service_orders" ("payment_intent_id");
 
 CREATE INDEX "nigerian_service_orders_tenant_id_idx" ON "nigerian_service_orders" ("tenant_id");
 

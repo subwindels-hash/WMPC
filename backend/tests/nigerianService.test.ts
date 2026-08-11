@@ -1,7 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { applyMarkup, defaultCatalog } from '../src/services/nigerianService.service.js';
+import {
+  NIGERIAN_SERVICE_TYPES,
+  NIGERIAN_STATES_AND_FCT,
+  applyMarkup,
+  defaultCatalog,
+  maskServiceDestination,
+  normalizeIdempotencyKey,
+  quoteServicePurchase,
+  redactProviderPayload,
+} from '../src/services/nigerianService.service.js';
+import { sandboxProvider } from '../src/services/nigeria-providers/sandbox.provider.js';
+import { getProvider, providerCapabilities } from '../src/services/nigeria-providers/index.js';
 
-describe('nigerian services: markup pricing (pure)', () => {
+describe('nigerian services: markup pricing', () => {
   it('adds a percentage markup and rounds to 2 decimals', () => {
     expect(applyMarkup(100, 0)).toBe(100);
     expect(applyMarkup(100, 5)).toBe(105);
@@ -10,28 +21,101 @@ describe('nigerian services: markup pricing (pure)', () => {
   });
 
   it('ignores negative/non-finite markup and amounts', () => {
-    expect(applyMarkup(100, -10)).toBe(100); // negative markup clamped to 0
+    expect(applyMarkup(100, -10)).toBe(100);
     expect(applyMarkup(0, 5)).toBe(0);
     expect(applyMarkup(-50, 5)).toBe(0);
     expect(applyMarkup(NaN, 5)).toBe(0);
   });
 });
 
-describe('nigerian services: default catalog shape', () => {
-  it('seeds the core Nigerian service types', () => {
-    const types = defaultCatalog().map((c) => c.service_type);
-    expect(types).toContain('AIRTIME');
-    expect(types).toContain('DATA');
-    expect(types).toContain('ELECTRICITY');
-    expect(types).toContain('CABLE_TV');
-    expect(types).toContain('EDUCATION');
+describe('nigerian services: complete default catalog', () => {
+  it('contains every WMPC Nigerian service contract exactly once', () => {
+    const catalog = defaultCatalog();
+    const types = catalog.map((entry) => entry.service_type);
+    expect(new Set(types).size).toBe(types.length);
+    expect(types).toEqual(expect.arrayContaining([...NIGERIAN_SERVICE_TYPES]));
+    expect(types).toHaveLength(NIGERIAN_SERVICE_TYPES.length);
   });
 
-  it('every entry uses the sandbox provider + has a label + category', () => {
-    for (const c of defaultCatalog()) {
-      expect(c.provider).toBe('SANDBOX');
-      expect(c.label.length).toBeGreaterThan(0);
-      expect(c.category.length).toBeGreaterThan(0);
+  it('covers all 36 Nigerian states plus the FCT for electricity and water', () => {
+    expect(NIGERIAN_STATES_AND_FCT).toHaveLength(37);
+    expect(NIGERIAN_STATES_AND_FCT).toContain('Anambra');
+    expect(NIGERIAN_STATES_AND_FCT).toContain('FCT');
+    const entries = defaultCatalog().filter((entry) => ['ELECTRICITY', 'WATER'].includes(entry.service_type));
+    for (const entry of entries) {
+      expect(entry.config.coverage?.states).toHaveLength(37);
     }
+  });
+
+  it('defaults to a deterministic sandbox without pretending production adapters are live', () => {
+    for (const entry of defaultCatalog()) {
+      expect(entry.provider).toBe('SANDBOX');
+      expect(entry.label.length).toBeGreaterThan(0);
+      expect(entry.category.length).toBeGreaterThan(0);
+    }
+    expect(providerCapabilities('VTPASS')).toContain('ELECTRICITY');
+    expect(providerCapabilities('TWILIO')).toContain('WHATSAPP');
+    expect(providerCapabilities('AIRALO')).toContain('ESIM');
+    expect(getProvider('SANDBOX').isConfigured()).toBe(true);
+    expect(getProvider('VTPASS').isConfigured()).toBe(false);
+  });
+});
+
+describe('nigerian services: authoritative quote', () => {
+  it('separates provider face value from the customer charge', () => {
+    expect(quoteServicePurchase({ serviceType: 'AIRTIME', productCode: 'MTN', amount: 1000, markupPct: 2.5, config: { productCodeRequired: true, products: [{ code: 'MTN' }] } })).toEqual({
+      serviceType: 'AIRTIME', productCode: 'MTN', faceValue: 1000,
+      markupPercent: 2.5, markupAmount: 25, chargeAmount: 1025, currency: 'NGN',
+    });
+  });
+
+  it('uses a configured product price and rejects stale client prices', () => {
+    const config = { productCodeRequired: true, products: [{ code: 'WAEC', amount: 4500 }] };
+    expect(quoteServicePurchase({ serviceType: 'EDUCATION', productCode: 'waec', markupPct: 0, config }).faceValue).toBe(4500);
+    expect(() => quoteServicePurchase({ serviceType: 'EDUCATION', productCode: 'WAEC', amount: 4000, markupPct: 0, config })).toThrow(/authoritative service price/i);
+  });
+
+  it('enforces required/allowed products and configured amount limits', () => {
+    const config = { productCodeRequired: true, products: [{ code: 'IKEDC' }], minAmount: 100, maxAmount: 100_000 };
+    expect(() => quoteServicePurchase({ serviceType: 'ELECTRICITY', amount: 1000, markupPct: 0, config })).toThrow(/required/i);
+    expect(() => quoteServicePurchase({ serviceType: 'ELECTRICITY', productCode: 'FAKE', amount: 1000, markupPct: 0, config })).toThrow(/unknown product code/i);
+    expect(() => quoteServicePurchase({ serviceType: 'ELECTRICITY', productCode: 'IKEDC', amount: 50, markupPct: 0, config })).toThrow(/between 100 and 100000/i);
+  });
+});
+
+describe('nigerian services: idempotency and sensitive data', () => {
+  it('accepts only bounded URL-safe idempotency keys', () => {
+    expect(normalizeIdempotencyKey(' purchase:abc-123 ')).toBe('purchase:abc-123');
+    expect(() => normalizeIdempotencyKey('short')).toThrow(/8–128/);
+    expect(() => normalizeIdempotencyKey('bad key with spaces')).toThrow(/URL-safe/);
+  });
+
+  it('masks identity and bank destinations before persistence', () => {
+    expect(maskServiceDestination('NIN_BVN', '12345678901')).toBe('*******8901');
+    expect(maskServiceDestination('BANK_WITHDRAWAL', '0123456789')).toBe('******6789');
+    expect(maskServiceDestination('AIRTIME', '+2348012345678')).toBe('+2348012345678');
+  });
+
+  it('recursively redacts credentials and customer identifiers from provider responses', () => {
+    expect(redactProviderPayload({ token: 'x', data: { destination: '0801', status: 'ok' }, items: [{ api_key: 'secret' }] })).toEqual({
+      token: '[REDACTED]', data: { destination: '[REDACTED]', status: 'ok' }, items: [{ api_key: '[REDACTED]' }],
+    });
+  });
+});
+
+describe('nigerian services: provider idempotency contract', () => {
+  it('returns the same sandbox reference for exact retries', async () => {
+    const input = { orderId: 42, requestId: 'NGSVC-42', serviceType: 'AIRTIME', destination: '08012345678', productCode: 'MTN', amount: 1000, currency: 'NGN' };
+    const first = await sandboxProvider.purchase(input);
+    const retry = await sandboxProvider.purchase(input);
+    expect(first.externalRef).toBe('SBX-NGSVC-42');
+    expect(retry.externalRef).toBe(first.externalRef);
+    expect(first.status).toBe('SUCCESS');
+  });
+
+  it('supports deterministic asynchronous fulfilment and polling', async () => {
+    const result = await sandboxProvider.purchase({ orderId: 7, requestId: 'NGSVC-7', serviceType: 'ELECTRICITY', destination: 'meter', productCode: 'EEDC', amount: 5000, currency: 'NGN' });
+    expect(result.status).toBe('PROCESSING');
+    expect((await sandboxProvider.checkStatus(result.externalRef!)).status).toBe('SUCCESS');
   });
 });
