@@ -24,6 +24,16 @@ interface VtpassConfig {
   enabled: boolean; environment: 'sandbox' | 'live'; timeoutMs: number; baseUrl: string;
   configured: boolean; hasApiKey: boolean; hasPublicKey: boolean; hasSecretKey: boolean;
 }
+interface TwilioConfig {
+  enabled: boolean; timeoutMs: number; configured: boolean; hasAccountSid: boolean; hasAuthToken: boolean;
+  senderNumber?: string; messagingServiceSid?: string; verifyServiceSid?: string;
+  whatsappFrom?: string; voiceFrom?: string; voiceAnswerUrl?: string;
+}
+interface VonageConfig {
+  enabled: boolean; timeoutMs: number; senderId: string; brand: string; configured: boolean; voiceConfigured: boolean;
+  hasApiKey: boolean; hasApiSecret: boolean; hasPrivateKey: boolean;
+  applicationId?: string; voiceFrom?: string; voiceAnswerUrl?: string;
+}
 
 const SERVICE_TYPES = [
   'AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
@@ -41,16 +51,28 @@ function NgServices() {
   const [vtpassSecrets, setVtpassSecrets] = useState({ apiKey: '', publicKey: '', secretKey: '' });
   const [savingVtpass, setSavingVtpass] = useState(false);
   const [testingVtpass, setTestingVtpass] = useState(false);
+  const [twilio, setTwilio] = useState<TwilioConfig | null>(null);
+  const [twilioSecrets, setTwilioSecrets] = useState({ accountSid: '', authToken: '' });
+  const [savingTwilio, setSavingTwilio] = useState(false);
+  const [testingTwilio, setTestingTwilio] = useState(false);
+  const [vonage, setVonage] = useState<VonageConfig | null>(null);
+  const [vonageSecrets, setVonageSecrets] = useState({ apiKey: '', apiSecret: '', privateKey: '' });
+  const [savingVonage, setSavingVonage] = useState(false);
+  const [testingVonage, setTestingVonage] = useState(false);
 
   async function load() {
-    const [c, u, v] = await Promise.all([
+    const [c, u, v, t, n] = await Promise.all([
       api.get('/ng/admin/services').catch(() => null),
       api.get('/ng/admin/usage').catch(() => null),
       api.get('/ng/admin/providers/vtpass').catch(() => null),
+      api.get('/ng/admin/providers/twilio').catch(() => null),
+      api.get('/ng/admin/providers/vonage').catch(() => null),
     ]);
     if (c?.data?.data) setCatalog(c.data.data);
     if (u?.data?.data) setUsage(u.data.data);
     if (v?.data?.data) setVtpass(v.data.data);
+    if (t?.data?.data) setTwilio(t.data.data);
+    if (n?.data?.data) setVonage(n.data.data);
   }
   useEffect(() => { load(); }, []);
 
@@ -94,6 +116,63 @@ function NgServices() {
     finally { setTestingVtpass(false); }
   }
 
+  async function saveTwilio(e: React.FormEvent) {
+    e.preventDefault();
+    if (!twilio) return;
+    setSavingTwilio(true);
+    try {
+      const response = await api.put('/ng/admin/providers/twilio', {
+        enabled: twilio.enabled, timeoutMs: twilio.timeoutMs,
+        senderNumber: twilio.senderNumber || undefined,
+        messagingServiceSid: twilio.messagingServiceSid || undefined,
+        verifyServiceSid: twilio.verifyServiceSid || undefined,
+        whatsappFrom: twilio.whatsappFrom || undefined,
+        voiceFrom: twilio.voiceFrom || undefined,
+        voiceAnswerUrl: twilio.voiceAnswerUrl || undefined,
+        ...(twilioSecrets.accountSid ? { accountSid: twilioSecrets.accountSid } : {}),
+        ...(twilioSecrets.authToken ? { authToken: twilioSecrets.authToken } : {}),
+      });
+      setTwilio(response.data.data);
+      setTwilioSecrets({ accountSid: '', authToken: '' });
+      toast.success('Twilio configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Twilio configuration failed'); }
+    finally { setSavingTwilio(false); }
+  }
+
+  async function testTwilio() {
+    setTestingTwilio(true);
+    try { await api.post('/ng/admin/providers/twilio/test'); toast.success('Twilio account connection verified'); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Twilio connection failed'); }
+    finally { setTestingTwilio(false); }
+  }
+
+  async function saveVonage(e: React.FormEvent) {
+    e.preventDefault();
+    if (!vonage) return;
+    setSavingVonage(true);
+    try {
+      const response = await api.put('/ng/admin/providers/vonage', {
+        enabled: vonage.enabled, timeoutMs: vonage.timeoutMs, senderId: vonage.senderId, brand: vonage.brand,
+        applicationId: vonage.applicationId || undefined, voiceFrom: vonage.voiceFrom || undefined,
+        voiceAnswerUrl: vonage.voiceAnswerUrl || undefined,
+        ...(vonageSecrets.apiKey ? { apiKey: vonageSecrets.apiKey } : {}),
+        ...(vonageSecrets.apiSecret ? { apiSecret: vonageSecrets.apiSecret } : {}),
+        ...(vonageSecrets.privateKey ? { privateKey: vonageSecrets.privateKey } : {}),
+      });
+      setVonage(response.data.data);
+      setVonageSecrets({ apiKey: '', apiSecret: '', privateKey: '' });
+      toast.success('Vonage configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Vonage configuration failed'); }
+    finally { setSavingVonage(false); }
+  }
+
+  async function testVonage() {
+    setTestingVonage(true);
+    try { await api.post('/ng/admin/providers/vonage/test'); toast.success('Vonage account connection verified'); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Vonage connection failed'); }
+    finally { setTestingVonage(false); }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -130,6 +209,57 @@ function NgServices() {
               <Button type="button" variant="secondary" isLoading={testingVtpass} disabled={!vtpass.configured || !vtpass.enabled} onClick={testVtpass}>Test connection & balance</Button>
             </div>
             <p className="text-xs text-gray-500">Keys are encrypted in WMPC SecretEntry and are never returned by this page. Test in sandbox before selecting Live.</p>
+          </form>
+        </Card>
+      )}
+
+      {twilio && (
+        <Card title="Twilio communications" subtitle={twilio.configured ? 'Core credentials configured' : 'Credentials incomplete'}>
+          <form onSubmit={saveTwilio} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <Input label={`Account SID ${twilio.hasAccountSid ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={twilioSecrets.accountSid} onChange={(e) => setTwilioSecrets({ ...twilioSecrets, accountSid: e.target.value })} />
+              <Input label={`Auth token ${twilio.hasAuthToken ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={twilioSecrets.authToken} onChange={(e) => setTwilioSecrets({ ...twilioSecrets, authToken: e.target.value })} />
+              <Input label="SMS sender number" placeholder="+15017122661" value={twilio.senderNumber ?? ''} onChange={(e) => setTwilio({ ...twilio, senderNumber: e.target.value })} />
+              <Input label="Messaging Service SID" placeholder="MG…" value={twilio.messagingServiceSid ?? ''} onChange={(e) => setTwilio({ ...twilio, messagingServiceSid: e.target.value })} />
+              <Input label="Verify Service SID" placeholder="VA…" value={twilio.verifyServiceSid ?? ''} onChange={(e) => setTwilio({ ...twilio, verifyServiceSid: e.target.value })} />
+              <Input label="WhatsApp sender" placeholder="+14155238886" value={twilio.whatsappFrom ?? ''} onChange={(e) => setTwilio({ ...twilio, whatsappFrom: e.target.value })} />
+              <Input label="Voice sender" placeholder="+15017122661" value={twilio.voiceFrom ?? ''} onChange={(e) => setTwilio({ ...twilio, voiceFrom: e.target.value })} />
+              <Input label="Voice answer URL" type="url" placeholder="https://…/twiml" value={twilio.voiceAnswerUrl ?? ''} onChange={(e) => setTwilio({ ...twilio, voiceAnswerUrl: e.target.value })} />
+              <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={twilio.timeoutMs} onChange={(e) => setTwilio({ ...twilio, timeoutMs: Number(e.target.value) })} />
+              <label className="flex items-center gap-2 pt-7 text-sm font-medium text-gray-700"><input type="checkbox" checked={twilio.enabled} onChange={(e) => setTwilio({ ...twilio, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" isLoading={savingTwilio}>Save encrypted configuration</Button>
+              <Button type="button" variant="secondary" isLoading={testingTwilio} disabled={!twilio.configured || !twilio.enabled} onClick={testTwilio}>Test account</Button>
+            </div>
+            <p className="text-xs text-gray-500">Supports SMS, WhatsApp, Verify OTP, outbound voice and virtual-number provisioning. Account credentials are encrypted and never returned.</p>
+          </form>
+        </Card>
+      )}
+
+      {vonage && (
+        <Card title="Vonage communications" subtitle={`${vonage.configured ? 'Core credentials configured' : 'Credentials incomplete'} · ${vonage.voiceConfigured ? 'Voice ready' : 'Voice not configured'}`}>
+          <form onSubmit={saveVonage} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <Input label={`API key ${vonage.hasApiKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vonageSecrets.apiKey} onChange={(e) => setVonageSecrets({ ...vonageSecrets, apiKey: e.target.value })} />
+              <Input label={`API secret ${vonage.hasApiSecret ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vonageSecrets.apiSecret} onChange={(e) => setVonageSecrets({ ...vonageSecrets, apiSecret: e.target.value })} />
+              <Input label="SMS sender ID" value={vonage.senderId} onChange={(e) => setVonage({ ...vonage, senderId: e.target.value })} />
+              <Input label="Verify brand" value={vonage.brand} onChange={(e) => setVonage({ ...vonage, brand: e.target.value })} />
+              <Input label="Application ID" value={vonage.applicationId ?? ''} onChange={(e) => setVonage({ ...vonage, applicationId: e.target.value })} />
+              <Input label="Voice sender" placeholder="447700900000" value={vonage.voiceFrom ?? ''} onChange={(e) => setVonage({ ...vonage, voiceFrom: e.target.value })} />
+              <Input label="Voice answer URL" type="url" placeholder="https://…/ncco" value={vonage.voiceAnswerUrl ?? ''} onChange={(e) => setVonage({ ...vonage, voiceAnswerUrl: e.target.value })} />
+              <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={vonage.timeoutMs} onChange={(e) => setVonage({ ...vonage, timeoutMs: Number(e.target.value) })} />
+              <label className="sm:col-span-2 space-y-1 text-sm font-medium text-gray-700">
+                <span className="block">Private key {vonage.hasPrivateKey ? '(stored)' : ''}</span>
+                <textarea className="block min-h-24 w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-xs" value={vonageSecrets.privateKey} onChange={(e) => setVonageSecrets({ ...vonageSecrets, privateKey: e.target.value })} autoComplete="off" />
+              </label>
+              <label className="flex items-center gap-2 pt-7 text-sm font-medium text-gray-700"><input type="checkbox" checked={vonage.enabled} onChange={(e) => setVonage({ ...vonage, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" isLoading={savingVonage}>Save encrypted configuration</Button>
+              <Button type="button" variant="secondary" isLoading={testingVonage} disabled={!vonage.configured || !vonage.enabled} onClick={testVonage}>Test account</Button>
+            </div>
+            <p className="text-xs text-gray-500">SMS, Verify v2 OTP and Numbers use encrypted API credentials. Voice additionally requires an application/private key and generates short-lived RS256 JWTs.</p>
           </form>
         </Card>
       )}

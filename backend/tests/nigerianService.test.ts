@@ -98,8 +98,8 @@ describe('nigerian services: idempotency and sensitive data', () => {
   });
 
   it('recursively redacts credentials and customer identifiers from provider responses', () => {
-    expect(redactProviderPayload({ token: 'x', purchased_code: 'PIN-123', customerName: 'Ada', data: { destination: '0801', status: 'ok' }, items: [{ api_key: 'secret' }] })).toEqual({
-      token: '[REDACTED]', purchased_code: '[REDACTED]', customerName: '[REDACTED]', data: { destination: '[REDACTED]', status: 'ok' }, items: [{ api_key: '[REDACTED]' }],
+    expect(redactProviderPayload({ token: 'x', purchased_code: 'PIN-123', customerName: 'Ada', body: 'private message', to: '+234801', data: { destination: '0801', status: 'ok' }, items: [{ api_key: 'secret' }] })).toEqual({
+      token: '[REDACTED]', purchased_code: '[REDACTED]', customerName: '[REDACTED]', body: '[REDACTED]', to: '[REDACTED]', data: { destination: '[REDACTED]', status: 'ok' }, items: [{ api_key: '[REDACTED]' }],
     });
   });
 });

@@ -4,6 +4,10 @@ import * as ng from '../services/nigerianService.service.js';
 import { NIGERIAN_PROVIDER_NAMES } from '../services/nigeria-providers/index.js';
 import { getVtpassPublicConfig, saveVtpassConfig } from '../services/nigeria-providers/vtpass.config.js';
 import { getVtpassBalance, listVtpassVariations, verifyVtpassCustomer } from '../services/nigeria-providers/vtpass.provider.js';
+import { getTwilioPublicConfig, saveTwilioConfig } from '../services/nigeria-providers/twilio.config.js';
+import { testTwilioConnection } from '../services/nigeria-providers/twilio.provider.js';
+import { getVonagePublicConfig, saveVonageConfig } from '../services/nigeria-providers/vonage.config.js';
+import { testVonageConnection } from '../services/nigeria-providers/vonage.provider.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -52,6 +56,36 @@ export async function verifyVtpassDestination(req: Request, res: Response, next:
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     successResponse(res, await verifyVtpassCustomer(vtpassVerifySchema.parse(req.body)));
+  } catch (error) { next(error); }
+}
+
+export async function searchPhoneNumbers(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const query = z.object({
+      provider: z.enum(['TWILIO', 'VONAGE']).default('TWILIO'),
+      country: z.string().trim().length(2),
+      type: z.string().trim().max(30).optional(),
+      contains: z.string().trim().max(30).optional(),
+      features: z.string().trim().max(30).optional(),
+      limit: z.coerce.number().int().min(1).max(50).optional(),
+    }).parse(req.query);
+    successResponse(res, await ng.searchCommunicationNumbers(query));
+  } catch (error) { next(error); }
+}
+
+export async function verifyOtp(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { code } = z.object({ code: z.string().regex(/^[A-Za-z0-9]{4,10}$/) }).parse(req.body);
+    successResponse(res, await ng.verifyServiceOtp(req.user.userId, Number(req.params.id), code));
+  } catch (error) { next(error); }
+}
+
+export async function releaseNumber(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await ng.releaseVirtualNumber(req.user.userId, Number(req.params.id)));
   } catch (error) { next(error); }
 }
 
@@ -130,4 +164,55 @@ export async function adminVtpassVariations(req: Request, res: Response, next: N
     const serviceId = z.string().trim().min(1).max(100).parse(req.query.serviceId);
     successResponse(res, await listVtpassVariations(serviceId));
   } catch (error) { next(error); }
+}
+
+export async function adminGetTwilioConfig(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await getTwilioPublicConfig()); } catch (error) { next(error); }
+}
+
+const twilioConfigSchema = z.object({
+  enabled: z.boolean().optional(),
+  timeoutMs: z.number().int().min(1_000).max(60_000).optional(),
+  senderNumber: z.string().trim().max(30).optional(),
+  messagingServiceSid: z.string().trim().max(100).optional(),
+  verifyServiceSid: z.string().trim().max(100).optional(),
+  whatsappFrom: z.string().trim().max(30).optional(),
+  voiceFrom: z.string().trim().max(30).optional(),
+  voiceAnswerUrl: z.string().url().max(500).optional(),
+  accountSid: z.string().trim().max(100).optional(),
+  authToken: z.string().trim().max(500).optional(),
+});
+
+export async function adminSaveTwilioConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await saveTwilioConfig(req.user.userId, twilioConfigSchema.parse(req.body)));
+  } catch (error) { next(error); }
+}
+
+export async function adminTestTwilio(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await testTwilioConnection()); } catch (error) { next(error); }
+}
+
+export async function adminGetVonageConfig(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await getVonagePublicConfig()); } catch (error) { next(error); }
+}
+
+const vonageConfigSchema = z.object({
+  enabled: z.boolean().optional(), timeoutMs: z.number().int().min(1_000).max(60_000).optional(),
+  senderId: z.string().trim().max(15).optional(), brand: z.string().trim().max(18).optional(),
+  applicationId: z.string().trim().max(100).optional(), voiceFrom: z.string().trim().max(30).optional(),
+  voiceAnswerUrl: z.string().url().max(500).optional(), apiKey: z.string().trim().max(200).optional(),
+  apiSecret: z.string().trim().max(500).optional(), privateKey: z.string().min(1).max(10_000).optional(),
+});
+
+export async function adminSaveVonageConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await saveVonageConfig(req.user.userId, vonageConfigSchema.parse(req.body)));
+  } catch (error) { next(error); }
+}
+
+export async function adminTestVonage(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await testVonageConnection()); } catch (error) { next(error); }
 }

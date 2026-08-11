@@ -1757,11 +1757,13 @@ CREATE TABLE "nigerian_service_orders" (
   "external_ref" TEXT,
   "provider_response" JSONB,
   "fulfillment_data" TEXT,
+  "resource_status" TEXT,
   "status" "ServiceOrderStatus" NOT NULL DEFAULT 'PENDING',
   "error" TEXT,
   "metadata" JSONB,
   "fulfilled_at" TIMESTAMP(3),
   "refunded_at" TIMESTAMP(3),
+  "released_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "nigerian_service_orders_pkey" PRIMARY KEY ("id")
@@ -10401,6 +10403,8 @@ CREATE INDEX "nigerian_service_orders_service_type_status_idx" ON "nigerian_serv
 CREATE INDEX "nigerian_service_orders_external_ref_idx" ON "nigerian_service_orders" ("external_ref");
 
 CREATE INDEX "nigerian_service_orders_payment_intent_id_idx" ON "nigerian_service_orders" ("payment_intent_id");
+
+CREATE INDEX "nigerian_service_orders_provider_resource_status_idx" ON "nigerian_service_orders" ("provider", "resource_status");
 
 CREATE INDEX "nigerian_service_orders_tenant_id_idx" ON "nigerian_service_orders" ("tenant_id");
 

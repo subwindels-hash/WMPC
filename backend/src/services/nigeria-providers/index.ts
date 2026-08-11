@@ -3,6 +3,8 @@ import { providerSupports } from './types.js';
 import { ServiceProvider } from '@prisma/client';
 import { sandboxProvider } from './sandbox.provider.js';
 import { vtpassProvider } from './vtpass.provider.js';
+import { twilioProvider } from './twilio.provider.js';
+import { vonageProvider } from './vonage.provider.js';
 
 export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'] as const;
 
@@ -32,8 +34,8 @@ const notConfigured = (name: ServiceProvider): Provider => ({
 export const PROVIDER_REGISTRY: Record<ServiceProvider, Provider> = {
   SANDBOX: sandboxProvider,
   VTPASS: vtpassProvider,
-  TWILIO: notConfigured('TWILIO'),
-  VONAGE: notConfigured('VONAGE'),
+  TWILIO: twilioProvider,
+  VONAGE: vonageProvider,
   AIRALO: notConfigured('AIRALO'),
   TRUPHONE: notConfigured('TRUPHONE'),
 };

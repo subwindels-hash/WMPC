@@ -30,6 +30,11 @@ export interface ProviderResult {
   fulfillment?: Record<string, unknown>;
 }
 
+export interface ProviderStatusContext {
+  serviceType?: string;
+  orderId?: number;
+}
+
 export interface Provider {
   name: string;
   /** Service types implemented by this adapter, or '*' for a sandbox/generic adapter. */
@@ -43,7 +48,7 @@ export interface Provider {
   /** Purchase/fulfil a service. May be async (returns PROCESSING + externalRef). */
   purchase(input: PurchaseInput): Promise<ProviderResult>;
   /** Poll the status of a previously initiated order. */
-  checkStatus(externalRef: string): Promise<ProviderResult>;
+  checkStatus(externalRef: string, context?: ProviderStatusContext): Promise<ProviderResult>;
 }
 
 export function providerSupports(provider: Provider, serviceType: string): boolean {

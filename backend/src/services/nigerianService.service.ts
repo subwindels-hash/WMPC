@@ -178,7 +178,7 @@ export function maskServiceDestination(serviceType: string, destination: string)
   return `${'*'.repeat(Math.min(12, normalized.length - 4))}${normalized.slice(-4)}`;
 }
 
-const REDACTED_KEY = /secret|token|password|authorization|api[-_]?key|nin|bvn|account|destination|document|purchased[_-]?code|pin|cards?|customer|address|phone|email|meter|biller|unique[_-]?element|name/i;
+const REDACTED_KEY = /secret|token|password|authorization|api[-_]?key|nin|bvn|account|destination|document|purchased[_-]?code|pin|cards?|customer|address|phone|email|meter|biller|unique[_-]?element|name|message|body|text|^to$|^from$/i;
 
 /** Remove credentials and sensitive identifiers before provider payload persistence. */
 export function redactProviderPayload(value: unknown, depth = 0): unknown {
@@ -561,6 +561,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
       external_ref: result.externalRef ?? null,
       provider_response: providerResponse,
       ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
+      ...(order.service_type === 'VIRTUAL_NUMBER' && result.status === 'SUCCESS' ? { resource_status: 'ACTIVE' } : {}),
       error: null,
       ...(result.status === 'SUCCESS' ? { fulfilled_at: new Date() } : {}),
     },
@@ -614,7 +615,7 @@ export async function pollOrderStatus(orderId: number, userId: number) {
 
   let result;
   try {
-    result = await getProvider(order.provider, order.service_type).checkStatus(order.external_ref);
+    result = await getProvider(order.provider, order.service_type).checkStatus(order.external_ref, { serviceType: order.service_type, orderId });
   } catch {
     await log(orderId, 'warn', `Provider ${order.provider} status check failed`, order.tenant_id);
     throw createError(502, 'PROVIDER_STATUS_ERROR', 'Unable to check provider status; no financial state was changed');
@@ -630,6 +631,7 @@ export async function pollOrderStatus(orderId: number, userId: number) {
         error: null,
         provider_response: providerResponse,
         ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
+        ...(order.service_type === 'VIRTUAL_NUMBER' ? { resource_status: 'ACTIVE' } : {}),
         fulfilled_at: new Date(),
       },
     });
@@ -650,6 +652,73 @@ export async function pollOrderStatus(orderId: number, userId: number) {
 export async function listMyOrders(userId: number) {
   const orders = await prisma.nigerianServiceOrder.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100 });
   return Promise.all(orders.map(customerOrderView));
+}
+
+export async function verifyServiceOtp(userId: number, orderId: number, code: string) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type !== 'OTP') throw createError(400, 'NOT_OTP_ORDER', 'This order is not an OTP verification');
+  if (order.status === 'SUCCESS') return { approved: true, order: await customerOrderView(order), replay: true };
+  if (order.status !== 'PROCESSING' && order.status !== 'INITIATED') throw createError(409, 'OTP_NOT_ACTIVE', `OTP cannot be checked while order is ${order.status}`);
+
+  let checked: { approved: boolean; response: Record<string, unknown> };
+  if (order.provider === 'TWILIO') {
+    const { checkTwilioOtp } = await import('./nigeria-providers/twilio.provider.js');
+    checked = await checkTwilioOtp(order.destination, code);
+  } else if (order.provider === 'VONAGE') {
+    if (!order.external_ref) throw createError(409, 'OTP_REFERENCE_MISSING', 'Vonage verification reference is missing');
+    const { checkVonageOtp } = await import('./nigeria-providers/vonage.provider.js');
+    checked = await checkVonageOtp(order.external_ref, code);
+  } else {
+    throw createError(501, 'OTP_PROVIDER_UNSUPPORTED', `${order.provider} OTP check is not implemented`);
+  }
+  if (!checked.approved) return { approved: false, order: await customerOrderView(order) };
+  const updated = await prisma.nigerianServiceOrder.update({
+    where: { id: orderId },
+    data: { status: 'SUCCESS', fulfilled_at: new Date(), error: null, provider_response: redactProviderPayload(checked.response) as Prisma.InputJsonValue },
+  });
+  await log(orderId, 'info', `OTP approved by ${order.provider}`, order.tenant_id);
+  return { approved: true, order: await customerOrderView(updated) };
+}
+
+export async function searchCommunicationNumbers(input: { provider: string; country: string; type?: string; contains?: string; features?: string; limit?: number }) {
+  if (input.provider === 'TWILIO') {
+    const { searchTwilioNumbers } = await import('./nigeria-providers/twilio.provider.js');
+    const allowed = ['Local', 'Mobile', 'TollFree'];
+    const type = input.type && allowed.includes(input.type) ? input.type as 'Local' | 'Mobile' | 'TollFree' : undefined;
+    return searchTwilioNumbers({ ...input, type });
+  }
+  if (input.provider === 'VONAGE') {
+    const { searchVonageNumbers } = await import('./nigeria-providers/vonage.provider.js');
+    const allowed = ['landline', 'mobile-lvn', 'landline-toll-free'];
+    const type = input.type && allowed.includes(input.type) ? input.type as 'landline' | 'mobile-lvn' | 'landline-toll-free' : undefined;
+    return searchVonageNumbers({ country: input.country, type, features: input.features, pattern: input.contains, limit: input.limit });
+  }
+  throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${input.provider} number search is not implemented`);
+}
+
+export async function releaseVirtualNumber(userId: number, orderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type !== 'VIRTUAL_NUMBER') throw createError(400, 'NOT_VIRTUAL_NUMBER_ORDER', 'This order does not own a virtual number');
+  if (order.resource_status === 'RELEASED') return { released: true, replay: true, order: await customerOrderView(order) };
+  if (order.resource_status !== 'ACTIVE' || !order.external_ref) throw createError(409, 'NUMBER_NOT_ACTIVE', 'Virtual number is not active');
+  if (order.provider === 'TWILIO') {
+    const { releaseTwilioNumber } = await import('./nigeria-providers/twilio.provider.js');
+    await releaseTwilioNumber(order.external_ref);
+  } else if (order.provider === 'VONAGE') {
+    const { releaseVonageNumber } = await import('./nigeria-providers/vonage.provider.js');
+    await releaseVonageNumber(order.external_ref);
+  } else {
+    throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${order.provider} number release is not implemented`);
+  }
+  const updated = await prisma.nigerianServiceOrder.update({
+    where: { id: orderId }, data: { resource_status: 'RELEASED', released_at: new Date() },
+  });
+  await log(orderId, 'info', `Virtual number released through ${order.provider}`, order.tenant_id);
+  return { released: true, order: await customerOrderView(updated) };
 }
 
 export async function getOrderLogs(orderId: number, userId: number) {

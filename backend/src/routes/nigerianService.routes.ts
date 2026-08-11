@@ -13,8 +13,11 @@ router.post('/services/quote', ngController.quote);
 router.use(authenticate);
 router.post('/services/purchase', ngController.purchase);
 router.post('/services/vtpass/verify', ngController.verifyVtpassDestination);
+router.get('/services/phone-numbers/search', ngController.searchPhoneNumbers);
 router.get('/orders', ngController.listMyOrders);
 router.post('/orders/:id/poll', ngController.pollStatus);
+router.post('/orders/:id/verify-otp', ngController.verifyOtp);
+router.post('/orders/:id/release-number', ngController.releaseNumber);
 router.get('/orders/:id/logs', ngController.orderLogs);
 
 // Super-admin
@@ -25,5 +28,11 @@ router.get('/admin/providers/vtpass', requireRoles('ADMIN', 'SUPER_ADMIN'), ngCo
 router.put('/admin/providers/vtpass', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveVtpassConfig);
 router.post('/admin/providers/vtpass/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestVtpass);
 router.get('/admin/providers/vtpass/variations', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminVtpassVariations);
+router.get('/admin/providers/twilio', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetTwilioConfig);
+router.put('/admin/providers/twilio', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveTwilioConfig);
+router.post('/admin/providers/twilio/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestTwilio);
+router.get('/admin/providers/vonage', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetVonageConfig);
+router.put('/admin/providers/vonage', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveVonageConfig);
+router.post('/admin/providers/vonage/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestVonage);
 
 export { router as nigerianServiceRoutes };

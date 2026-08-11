@@ -35,6 +35,7 @@ interface NgOrder {
   currency: string;
   status: string;
   external_ref: string | null;
+  resource_status?: string | null;
   fulfillment?: Record<string, unknown>;
   created_at: string;
 }
@@ -62,7 +63,9 @@ function Services() {
   const [active, setActive] = useState<CatalogEntry | null>(null);
   const [destination, setDestination] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [message, setMessage] = useState('');
   const [productCode, setProductCode] = useState('');
+  const [otpCodes, setOtpCodes] = useState<Record<number, string>>({});
   const [amount, setAmount] = useState('');
   const [quote, setQuote] = useState<ServiceQuote | null>(null);
   const [verifiedCustomer, setVerifiedCustomer] = useState<Record<string, unknown> | null>(null);
@@ -85,6 +88,7 @@ function Services() {
     setActive(next);
     setDestination('');
     setContactPhone('');
+    setMessage('');
     setProductCode('');
     setAmount('');
     setQuote(null);
@@ -125,6 +129,9 @@ function Services() {
     if (active.provider === 'VTPASS' && !['AIRTIME', 'DATA', 'VTU'].includes(active.service_type) && !contactPhone.trim()) {
       toast.error('A contact phone is required for VTPass fulfilment'); return;
     }
+    if (((['TWILIO', 'VONAGE'].includes(active.provider) && active.service_type === 'SMS') || (active.provider === 'TWILIO' && active.service_type === 'WHATSAPP')) && !message.trim()) {
+      toast.error('Enter the message to send'); return;
+    }
     setQuoting(true);
     try {
       const response = await api.post('/ng/services/quote', {
@@ -151,7 +158,7 @@ function Services() {
         productCode: productCode || undefined,
         amount: amount ? Number(amount) : undefined,
         paymentMethod: 'WALLET',
-        ...(contactPhone ? { metadata: { contactPhone } } : {}),
+        ...((contactPhone || message) ? { metadata: { ...(contactPhone ? { contactPhone } : {}), ...(message ? { message } : {}) } } : {}),
       }, { headers: { 'Idempotency-Key': idempotencyKey } });
       toast.success(`${active.label} request accepted`);
       resetPurchase();
@@ -165,6 +172,22 @@ function Services() {
   async function poll(id: number) {
     try { await api.post(`/ng/orders/${id}/poll`); toast.success('Status refreshed'); await load(); }
     catch (error: any) { toast.error(error?.response?.data?.error?.message || 'Unable to refresh status'); }
+  }
+
+  async function verifyOtp(id: number) {
+    const code = otpCodes[id]?.trim();
+    if (!code) { toast.error('Enter the OTP code'); return; }
+    try {
+      const response = await api.post(`/ng/orders/${id}/verify-otp`, { code });
+      if (response.data.data.approved) { toast.success('Phone number verified'); setOtpCodes({ ...otpCodes, [id]: '' }); await load(); }
+      else toast.error('The code was not approved');
+    } catch (error: any) { toast.error(error?.response?.data?.error?.message || 'OTP verification failed'); }
+  }
+
+  async function releaseNumber(id: number) {
+    if (!globalThis.confirm('Release this virtual number? This cannot be undone.')) return;
+    try { await api.post(`/ng/orders/${id}/release-number`); toast.success('Virtual number released'); await load(); }
+    catch (error: any) { toast.error(error?.response?.data?.error?.message || 'Number release failed'); }
   }
 
   const products = active?.config?.products ?? [];
@@ -209,6 +232,12 @@ function Services() {
                 onChange={(event) => editField(setContactPhone, event.target.value)}
                 placeholder="e.g. 08012345678"
               />
+            )}
+            {((['TWILIO', 'VONAGE'].includes(active.provider) && active.service_type === 'SMS') || (active.provider === 'TWILIO' && active.service_type === 'WHATSAPP')) && (
+              <label className="sm:col-span-2 space-y-1 text-sm font-medium text-gray-700">
+                <span className="block">Message</span>
+                <textarea className="block min-h-24 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" maxLength={1600} value={message} onChange={(event) => editField(setMessage, event.target.value)} />
+              </label>
             )}
             {products.length > 0 ? (
               <label className="space-y-1 text-sm font-medium text-gray-700">
@@ -271,7 +300,16 @@ function Services() {
                     <pre className="mt-1 max-w-xl overflow-x-auto whitespace-pre-wrap rounded bg-green-50 p-2 text-xs text-green-900">{JSON.stringify(order.fulfillment, null, 2)}</pre>
                   )}
                 </div>
-                {(order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {order.service_type === 'OTP' && order.status === 'PROCESSING' && (
+                    <>
+                      <input className="w-28 rounded border border-gray-300 px-2 py-1.5 text-sm" inputMode="numeric" placeholder="OTP code" value={otpCodes[order.id] ?? ''} onChange={(event) => setOtpCodes({ ...otpCodes, [order.id]: event.target.value })} />
+                      <Button size="sm" onClick={() => verifyOtp(order.id)}>Verify</Button>
+                    </>
+                  )}
+                  {order.service_type === 'VIRTUAL_NUMBER' && order.resource_status === 'ACTIVE' && <Button size="sm" variant="danger" onClick={() => releaseNumber(order.id)}>Release</Button>}
+                  {(order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}
+                </div>
               </div>
             ))}
           </div>

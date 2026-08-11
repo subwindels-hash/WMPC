@@ -3056,12 +3056,14 @@ model NigerianServiceOrder {
   units            String?           // e.g. "1GB", "100 units"
   external_ref     String?           @map("external_ref") // provider transaction ref
   provider_response Json?             @map("provider_response") // redacted provider response for reconciliation
-  fulfillment_data String?            @db.Text @map("fulfillment_data") // AES-256-GCM encrypted token/PIN/card payload
+  fulfillment_data String?            @db.Text @map("fulfillment_data") // AES-256-GCM encrypted token/PIN/card/number payload
+  resource_status  String?            @map("resource_status") // ACTIVE|RELEASED for provider-managed lifecycle resources
   status           ServiceOrderStatus @default(PENDING)
   error            String?
   metadata         Json?
   fulfilled_at     DateTime?          @map("fulfilled_at")
   refunded_at      DateTime?          @map("refunded_at")
+  released_at      DateTime?          @map("released_at")
   created_at       DateTime           @default(now()) @map("created_at")
   updated_at       DateTime           @updatedAt @map("updated_at")
 
@@ -3073,6 +3075,7 @@ model NigerianServiceOrder {
   @@index([service_type, status])
   @@index([external_ref])
   @@index([payment_intent_id])
+  @@index([provider, resource_status])
   @@index([tenant_id])
   @@map("nigerian_service_orders")
 

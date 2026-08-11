@@ -2,7 +2,7 @@
 
 ## Status
 
-The **catalog and transaction core** and the **VTPass API adapter** are implemented. Production activation remains fail-closed until encrypted credentials are configured and VTPass sandbox/UAT certification is completed.
+The **catalog and transaction core**, **VTPass**, **Twilio**, and **Vonage** adapters are implemented. Production activation remains fail-closed until encrypted credentials are configured and each provider completes sandbox/UAT certification.
 
 ## Supported service contracts
 
@@ -31,14 +31,21 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 | `POST` | `/api/v1/ng/services/quote` | Public | Authoritative face value, markup and final charge |
 | `POST` | `/api/v1/ng/services/purchase` | Customer | Idempotent wallet purchase; requires `Idempotency-Key` |
 | `POST` | `/api/v1/ng/services/vtpass/verify` | Customer | Verify meter/smartcard/profile with VTPass before payment |
-| `GET` | `/api/v1/ng/orders` | Customer | Customer service orders + decrypted owner-only fulfilment tokens |
+| `GET` | `/api/v1/ng/services/phone-numbers/search` | Customer | Search Twilio or Vonage virtual-number inventory |
+| `GET` | `/api/v1/ng/orders` | Customer | Customer service orders + decrypted owner-only fulfilment tokens/numbers |
 | `POST` | `/api/v1/ng/orders/:id/poll` | Customer | Provider status refresh |
+| `POST` | `/api/v1/ng/orders/:id/verify-otp` | Customer | Complete Twilio Verify or Vonage Verify v2 challenge |
+| `POST` | `/api/v1/ng/orders/:id/release-number` | Customer | Release an owned Twilio/Vonage number, replay-safe |
 | `GET` | `/api/v1/ng/orders/:id/logs` | Customer | Sanitized order timeline |
 | `GET/PUT` | `/api/v1/ng/admin/services` | Admin | Catalog management |
 | `GET` | `/api/v1/ng/admin/usage` | Admin | Usage and transaction dashboard |
 | `GET/PUT` | `/api/v1/ng/admin/providers/vtpass` | Admin | Secret-free status / encrypted credential configuration |
 | `POST` | `/api/v1/ng/admin/providers/vtpass/test` | Admin | Authenticated balance/connection test |
 | `GET` | `/api/v1/ng/admin/providers/vtpass/variations` | Admin | Discover authoritative VTPass product variations |
+| `GET/PUT` | `/api/v1/ng/admin/providers/twilio` | Admin | Twilio secret-free status / encrypted configuration |
+| `POST` | `/api/v1/ng/admin/providers/twilio/test` | Admin | Test Twilio account authentication |
+| `GET/PUT` | `/api/v1/ng/admin/providers/vonage` | Admin | Vonage secret-free status / encrypted configuration |
+| `POST` | `/api/v1/ng/admin/providers/vonage/test` | Admin | Test Vonage account authentication |
 
 ## Money-safety contract
 
@@ -58,11 +65,13 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 
 - NIN/BVN, CAC, trademark and bank destinations are masked before persistence.
 - Provider responses are recursively stripped of credentials and customer PII before reconciliation storage.
-- Electricity tokens, education PINs and internet cards are stored separately with AES-256-GCM encryption and decrypted only in the owning customer's order response.
-- Adapter capabilities and provider-specific inputs are checked before any wallet debit.
-- VTPass credentials use WMPC `SecretEntry`; only enabled/environment/timeout status lives in `PlatformSetting`, and no admin read endpoint returns a key.
-- VTPass is constrained to its official sandbox/live base URLs, preventing administrator-configured SSRF destinations.
-- Twilio, Vonage, Airalo and Truphone remain unconfigured and fail before charging. The sandbox adapter is deterministic and performs no external call.
+- Electricity tokens, education PINs, internet cards and provisioned numbers are stored separately with AES-256-GCM encryption and decrypted only in the owning customer's order response.
+- Adapter capabilities, service-specific configuration and provider inputs are checked before any wallet debit.
+- VTPass, Twilio and Vonage credentials use WMPC `SecretEntry`; secret-free settings live in `PlatformSetting`, and no admin read endpoint returns a key.
+- Provider base URLs are code-owned official HTTPS endpoints. Admins cannot configure arbitrary API destinations.
+- Voice answer URLs are admin-owned, public HTTPS URLs; customer input cannot make Twilio/Vonage fetch arbitrary endpoints.
+- Interrupted provider create calls without a provider idempotency primitive remain `PROCESSING` for reconciliation and are never blindly retried or refunded.
+- Airalo and Truphone remain unconfigured and fail before charging. The sandbox adapter is deterministic and performs no external call.
 - Credentials must never be stored in catalog JSON.
 
 ## Database migration
@@ -79,6 +88,8 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 
 `20260811030000_vtpass_provider_adapter` adds encrypted fulfilment storage for provider tokens/PINs/cards.
 
+`20260811031500_communications_provider_lifecycle` adds provider-managed resource lifecycle state and release timestamps for Twilio/Vonage virtual numbers.
+
 The imported batch RLS migrations were also repaired to use actual Prisma `@@map` table names. A migration integrity test now rejects nonexistent RLS targets and explicitly verifies all three Nigerian Services tables.
 
 ## VTPass implementation
@@ -92,20 +103,39 @@ The imported batch RLS migrations were also repaired to use actual Prisma `@@map
 
 Official references: [authentication](https://vtpass.com/documentation/authentication/), [base URLs](https://vtpass.com/documentation/integrating-api/), [response codes](https://vtpass.com/documentation/response-codes/), and [transaction requery](https://vtpass.com/documentation/re-query-services/).
 
+## Twilio implementation
+
+- Programmable Messaging for SMS and WhatsApp, Verify v2 OTP start/check, outbound Voice calls, and IncomingPhoneNumber search/purchase/status/release.
+- Account SID/Auth Token are encrypted. SMS, Verify, WhatsApp and Voice settings are independently preflighted before charging.
+- Twilio resource SIDs drive status polling; phone-number SIDs drive replay-safe release.
+- Twilio create calls with uncertain transport outcomes are retained for reconciliation because those APIs do not expose a client idempotency key.
+
+Official references: [Messages](https://www.twilio.com/docs/messaging/api/message-resource), [Verify](https://www.twilio.com/docs/verify/api/verification), [Voice calls](https://www.twilio.com/docs/voice/api/call-resource), and [IncomingPhoneNumber](https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource).
+
+## Vonage implementation
+
+- SMS API, Verify v2 OTP workflows/check, JWT-authenticated outbound Voice, and Numbers API search/buy/cancel.
+- API key/secret and Voice private key are encrypted. Voice uses a five-minute RS256 application JWT generated server-side.
+- Virtual-number ownership is represented by a provider reference containing country and MSISDN and can be released exactly once.
+
+Official references: [SMS](https://developer.vonage.com/en/messaging/sms/code-snippets/send-an-sms), [Verify v2](https://developer.vonage.com/en/api/verify.v2), [Voice](https://developer.vonage.com/en/voice/voice-api/code-snippets/making-calls/make-an-outbound-call), and [Numbers](https://developer.vonage.com/en/api/numbers).
+
 ## Validation
 
 - VTPass adapter contract tests: **15/15 pass**.
-- Nigerian Services + VTPass + Session 8 + RLS integrity: **43/43 tests pass**.
+- Twilio adapter contract tests: **16/16 pass**.
+- Vonage adapter contract tests: **14/14 pass**.
+- Nigerian Services provider/core/RLS focused suite: **73/73 tests pass**.
 - Frontend typecheck: pass.
-- Baseline DDL drift check: pass (664 models, 71 enums, 6,227 columns).
+- Baseline DDL drift check: pass (664 models, 71 enums, 6,229 columns).
 - Changed-file ESLint: pass.
 
 ## Remaining go-live work
 
 This module is **not externally provider-certified** until the next slices are completed:
 
-1. Run VTPass sandbox/UAT with real credentials, provider test numbers, timeout/requery scenarios and wallet reconciliation; then obtain live provisioning/IP whitelisting.
-2. Implement Twilio/Vonage communication and number adapters.
+1. Run VTPass, Twilio and Vonage sandbox/UAT with real credentials, provider test cases and wallet reconciliation; obtain required live provisioning, sender/brand approval and regulatory number bundles.
+2. Add signed Twilio/Vonage delivery and call-status webhooks to reduce polling and automate uncertain-outcome reconciliation.
 3. Implement Airalo/Truphone eSIM adapters.
 4. Connect gateway-funded service orders to the existing payment-intent webhook flow; the current purchase mutation deliberately accepts wallet only.
 5. Add operational provider-health alerts and scheduled polling for orders that remain pending.
