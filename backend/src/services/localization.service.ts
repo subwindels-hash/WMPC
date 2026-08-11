@@ -78,6 +78,8 @@ export async function getFxRate(from: string, to: string): Promise<number> {
   const staticRates: Record<string, Record<string, number>> = {
     NGN: { USD: 0.00062, EUR: 0.00057, GBP: 0.00049, GHS: 0.0095, KES: 0.08, ZAR: 0.011 },
     USD: { NGN: 1600, EUR: 0.92, GBP: 0.79 },
+    EUR: { NGN: 1754.39, USD: 1.09, GBP: 0.86 },
+    GBP: { NGN: 2040.82, USD: 1.27, EUR: 1.16 },
   };
   return staticRates[from.toUpperCase()]?.[to.toUpperCase()] ?? 1;
 }

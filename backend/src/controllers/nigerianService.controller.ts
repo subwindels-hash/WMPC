@@ -8,14 +8,20 @@ import { getTwilioPublicConfig, saveTwilioConfig } from '../services/nigeria-pro
 import { testTwilioConnection } from '../services/nigeria-providers/twilio.provider.js';
 import { getVonagePublicConfig, saveVonageConfig } from '../services/nigeria-providers/vonage.config.js';
 import { testVonageConnection } from '../services/nigeria-providers/vonage.provider.js';
+import { getAiraloPublicConfig, saveAiraloConfig } from '../services/nigeria-providers/airalo.config.js';
+import { testAiraloConnection } from '../services/nigeria-providers/airalo.provider.js';
+import { getTruphonePublicConfig, saveTruphoneConfig } from '../services/nigeria-providers/truphone.config.js';
+import { testTruphoneConnection } from '../services/nigeria-providers/truphone.provider.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const quoteSchema = z.object({
   catalogId: z.number().int().positive().optional(),
   serviceType: z.enum(ng.NIGERIAN_SERVICE_TYPES),
-  productCode: z.string().trim().min(1).max(100).optional(),
+  productCode: z.string().trim().min(1).max(200).optional(),
+  destination: z.string().trim().min(1).max(255).optional(),
   amount: z.number().positive().max(20_000_000).optional(),
+  metadata: z.record(z.unknown()).optional(),
 });
 
 export async function listCatalog(_req: Request, res: Response, next: NextFunction) {
@@ -71,6 +77,29 @@ export async function searchPhoneNumbers(req: Request, res: Response, next: Next
       limit: z.coerce.number().int().min(1).max(50).optional(),
     }).parse(req.query);
     successResponse(res, await ng.searchCommunicationNumbers(query));
+  } catch (error) { next(error); }
+}
+
+export async function listEsimPackages(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const query = z.object({ provider: z.enum(['AIRALO', 'TRUPHONE']), country: z.string().trim().length(2).optional(), limit: z.coerce.number().int().min(1).max(500).optional() }).parse(req.query);
+    successResponse(res, await ng.listEsimPackages(query));
+  } catch (error) { next(error); }
+}
+
+export async function esimUsage(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await ng.getEsimUsage(req.user.userId, Number(req.params.id)));
+  } catch (error) { next(error); }
+}
+
+export async function esimInstructions(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const language = z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/).default('en').parse(req.query.language);
+    successResponse(res, await ng.getEsimInstructions(req.user.userId, Number(req.params.id), language));
   } catch (error) { next(error); }
 }
 
@@ -215,4 +244,26 @@ export async function adminSaveVonageConfig(req: Request, res: Response, next: N
 
 export async function adminTestVonage(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await testVonageConnection()); } catch (error) { next(error); }
+}
+
+export async function adminGetAiraloConfig(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await getAiraloPublicConfig()); } catch (error) { next(error); }
+}
+const airaloConfigSchema = z.object({ enabled: z.boolean().optional(), environment: z.enum(['sandbox', 'production']).optional(), timeoutMs: z.number().int().min(1000).max(60000).optional(), brandSettingsName: z.string().trim().max(100).optional(), clientId: z.string().trim().max(500).optional(), clientSecret: z.string().trim().max(1000).optional() });
+export async function adminSaveAiraloConfig(req: Request, res: Response, next: NextFunction) {
+  try { if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required'); successResponse(res, await saveAiraloConfig(req.user.userId, airaloConfigSchema.parse(req.body))); } catch (error) { next(error); }
+}
+export async function adminTestAiralo(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await testAiraloConnection()); } catch (error) { next(error); }
+}
+
+export async function adminGetTruphoneConfig(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await getTruphonePublicConfig()); } catch (error) { next(error); }
+}
+const truphoneConfigSchema = z.object({ enabled: z.boolean().optional(), timeoutMs: z.number().int().min(1000).max(60000).optional(), activationMode: z.enum(['first_usage', 'immediate']).optional(), clientId: z.string().trim().max(500).optional(), clientSecret: z.string().trim().max(1000).optional() });
+export async function adminSaveTruphoneConfig(req: Request, res: Response, next: NextFunction) {
+  try { if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required'); successResponse(res, await saveTruphoneConfig(req.user.userId, truphoneConfigSchema.parse(req.body))); } catch (error) { next(error); }
+}
+export async function adminTestTruphone(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await testTruphoneConnection()); } catch (error) { next(error); }
 }

@@ -47,6 +47,9 @@ interface ServiceQuote {
   markupAmount: number;
   chargeAmount: number;
   currency: string;
+  providerAmount?: number;
+  providerCurrency?: string;
+  exchangeRate?: number;
 }
 
 const ICON: Record<string, string> = {
@@ -66,6 +69,10 @@ function Services() {
   const [message, setMessage] = useState('');
   const [productCode, setProductCode] = useState('');
   const [otpCodes, setOtpCodes] = useState<Record<number, string>>({});
+  const [esimDetails, setEsimDetails] = useState<Record<number, unknown>>({});
+  const [esimSubscriber, setEsimSubscriber] = useState({ firstName: '', lastName: '', country: '' });
+  const [esimPackages, setEsimPackages] = useState<Array<{ productCode: string; label?: string; faceValue: number; currency: string }>>([]);
+  const [loadingPackages, setLoadingPackages] = useState(false);
   const [amount, setAmount] = useState('');
   const [quote, setQuote] = useState<ServiceQuote | null>(null);
   const [verifiedCustomer, setVerifiedCustomer] = useState<Record<string, unknown> | null>(null);
@@ -90,6 +97,8 @@ function Services() {
     setContactPhone('');
     setMessage('');
     setProductCode('');
+    setEsimSubscriber({ firstName: '', lastName: '', country: '' });
+    setEsimPackages([]);
     setAmount('');
     setQuote(null);
     setVerifiedCustomer(null);
@@ -101,6 +110,30 @@ function Services() {
     setQuote(null);
     setVerifiedCustomer(null);
     setIdempotencyKey('');
+  }
+
+  function providerMetadata(): Record<string, unknown> | undefined {
+    const data: Record<string, unknown> = {};
+    if (contactPhone) data.contactPhone = contactPhone;
+    if (message) data.message = message;
+    if (active?.provider === 'TRUPHONE') {
+      data.firstName = esimSubscriber.firstName;
+      data.lastName = esimSubscriber.lastName;
+      data.countryOfResidence = esimSubscriber.country.toUpperCase();
+      data.purchaseLocation = esimSubscriber.country.toUpperCase();
+    }
+    return Object.keys(data).length ? data : undefined;
+  }
+
+  async function loadEsimPackages() {
+    if (!active || !['AIRALO', 'TRUPHONE'].includes(active.provider)) return;
+    setLoadingPackages(true);
+    try {
+      const response = await api.get('/ng/services/esim/packages', { params: { provider: active.provider, country: esimSubscriber.country || undefined, limit: 100 } });
+      setEsimPackages(response.data.data ?? []);
+      toast.success(`${response.data.data?.length ?? 0} packages loaded`);
+    } catch (error: any) { toast.error(error?.response?.data?.error?.message || 'Unable to load eSIM packages'); }
+    finally { setLoadingPackages(false); }
   }
 
   async function verifyDestination() {
@@ -132,13 +165,19 @@ function Services() {
     if (((['TWILIO', 'VONAGE'].includes(active.provider) && active.service_type === 'SMS') || (active.provider === 'TWILIO' && active.service_type === 'WHATSAPP')) && !message.trim()) {
       toast.error('Enter the message to send'); return;
     }
+    if (['AIRALO', 'TRUPHONE'].includes(active.provider) && !productCode.trim()) { toast.error('Select an eSIM package'); return; }
+    if (active.provider === 'TRUPHONE' && (!esimSubscriber.firstName || !esimSubscriber.lastName || !/^[A-Za-z]{2}$/.test(esimSubscriber.country))) {
+      toast.error('1GLOBAL requires first name, last name and two-letter country'); return;
+    }
     setQuoting(true);
     try {
       const response = await api.post('/ng/services/quote', {
         catalogId: active.id,
         serviceType: active.service_type,
+        destination,
         productCode: productCode || undefined,
         amount: amount ? Number(amount) : undefined,
+        ...(providerMetadata() ? { metadata: providerMetadata() } : {}),
       });
       setQuote(response.data.data.quote);
       setIdempotencyKey(globalThis.crypto.randomUUID());
@@ -156,9 +195,9 @@ function Services() {
         serviceType: active.service_type,
         destination,
         productCode: productCode || undefined,
-        amount: amount ? Number(amount) : undefined,
+        amount: quote.faceValue,
         paymentMethod: 'WALLET',
-        ...((contactPhone || message) ? { metadata: { ...(contactPhone ? { contactPhone } : {}), ...(message ? { message } : {}) } } : {}),
+        ...(providerMetadata() ? { metadata: providerMetadata() } : {}),
       }, { headers: { 'Idempotency-Key': idempotencyKey } });
       toast.success(`${active.label} request accepted`);
       resetPurchase();
@@ -188,6 +227,11 @@ function Services() {
     if (!globalThis.confirm('Release this virtual number? This cannot be undone.')) return;
     try { await api.post(`/ng/orders/${id}/release-number`); toast.success('Virtual number released'); await load(); }
     catch (error: any) { toast.error(error?.response?.data?.error?.message || 'Number release failed'); }
+  }
+
+  async function loadEsimDetail(id: number, kind: 'usage' | 'instructions') {
+    try { const response = await api.get(`/ng/orders/${id}/esim/${kind}`); setEsimDetails({ ...esimDetails, [id]: response.data.data }); }
+    catch (error: any) { toast.error(error?.response?.data?.error?.message || `Unable to load eSIM ${kind}`); }
   }
 
   const products = active?.config?.products ?? [];
@@ -239,26 +283,32 @@ function Services() {
                 <textarea className="block min-h-24 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" maxLength={1600} value={message} onChange={(event) => editField(setMessage, event.target.value)} />
               </label>
             )}
-            {products.length > 0 ? (
+            {active.provider === 'TRUPHONE' && (
+              <>
+                <Input label="First name" value={esimSubscriber.firstName} onChange={(e) => setEsimSubscriber({ ...esimSubscriber, firstName: e.target.value })} />
+                <Input label="Last name" value={esimSubscriber.lastName} onChange={(e) => setEsimSubscriber({ ...esimSubscriber, lastName: e.target.value })} />
+                <Input label="Country (ISO-2)" maxLength={2} value={esimSubscriber.country} onChange={(e) => setEsimSubscriber({ ...esimSubscriber, country: e.target.value.toUpperCase() })} />
+              </>
+            )}
+            {['AIRALO', 'TRUPHONE'].includes(active.provider) ? (
+              <label className="space-y-1 text-sm font-medium text-gray-700">
+                <span className="block">Provider package</span>
+                <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={productCode} onChange={(e) => editField(setProductCode, e.target.value)}>
+                  <option value="">Select package…</option>
+                  {esimPackages.map((pkg) => <option key={pkg.productCode} value={pkg.productCode}>{pkg.label ?? pkg.productCode} · {pkg.currency} {pkg.faceValue}</option>)}
+                </select>
+                <Button type="button" size="sm" variant="secondary" isLoading={loadingPackages} onClick={loadEsimPackages}>Load packages</Button>
+              </label>
+            ) : products.length > 0 ? (
               <label className="space-y-1 text-sm font-medium text-gray-700">
                 <span className="block">{active.config?.productCodeLabel ?? 'Product'}</span>
-                <select
-                  className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  value={productCode}
-                  onChange={(event) => editField(setProductCode, event.target.value)}
-                >
+                <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900" value={productCode} onChange={(event) => editField(setProductCode, event.target.value)}>
                   <option value="">Select…</option>
                   {products.map((product) => <option key={product.code} value={product.code}>{product.label ?? product.code.replace(/_/g, ' ')}</option>)}
                 </select>
               </label>
-            ) : (
-              <Input
-                label={`${active.config?.productCodeLabel ?? 'Product code'}${active.config?.productCodeRequired ? '' : ' (optional)'}`}
-                value={productCode}
-                onChange={(event) => editField(setProductCode, event.target.value)}
-              />
-            )}
-            <Input label="Face value (NGN)" type="number" min="0.01" step="0.01" value={amount} onChange={(event) => editField(setAmount, event.target.value)} />
+            ) : <Input label={`${active.config?.productCodeLabel ?? 'Product code'}${active.config?.productCodeRequired ? '' : ' (optional)'}`} value={productCode} onChange={(event) => editField(setProductCode, event.target.value)} />}
+            {!['AIRALO', 'TRUPHONE'].includes(active.provider) && <Input label="Face value (NGN)" type="number" min="0.01" step="0.01" value={amount} onChange={(event) => editField(setAmount, event.target.value)} />}
             {active.provider === 'VTPASS' && products.length === 0 && (
               <p className="sm:col-span-3 text-xs text-gray-500">VTPass product format: SERVICE:VARIATION, for example IKEDC:prepaid, mtn-data:plan-code or DSTV:bouquet-code.</p>
             )}
@@ -278,6 +328,9 @@ function Services() {
           {quote && (
             <Alert variant="info" title="Confirm your price" className="mt-4">
               <div className="space-y-1">
+                {quote.providerAmount !== undefined && quote.providerCurrency && quote.providerCurrency !== quote.currency && (
+                  <p>Provider price: <strong>{quote.providerCurrency} {quote.providerAmount.toFixed(2)}</strong> · FX {quote.exchangeRate}</p>
+                )}
                 <p>Service value: <strong>{formatNaira(quote.faceValue)}</strong></p>
                 <p>WMPC markup ({quote.markupPercent}%): <strong>{formatNaira(quote.markupAmount)}</strong></p>
                 <p className="text-base">Wallet debit: <strong>{formatNaira(quote.chargeAmount)}</strong></p>
@@ -299,6 +352,7 @@ function Services() {
                   {order.fulfillment && Object.keys(order.fulfillment).length > 0 && (
                     <pre className="mt-1 max-w-xl overflow-x-auto whitespace-pre-wrap rounded bg-green-50 p-2 text-xs text-green-900">{JSON.stringify(order.fulfillment, null, 2)}</pre>
                   )}
+                  {esimDetails[order.id] !== undefined && <pre className="mt-1 max-w-xl overflow-x-auto whitespace-pre-wrap rounded bg-blue-50 p-2 text-xs text-blue-900">{JSON.stringify(esimDetails[order.id], null, 2)}</pre>}
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {order.service_type === 'OTP' && order.status === 'PROCESSING' && (
@@ -308,6 +362,7 @@ function Services() {
                     </>
                   )}
                   {order.service_type === 'VIRTUAL_NUMBER' && order.resource_status === 'ACTIVE' && <Button size="sm" variant="danger" onClick={() => releaseNumber(order.id)}>Release</Button>}
+                  {order.service_type === 'ESIM' && order.status === 'SUCCESS' && <><Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'usage')}>Usage</Button><Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'instructions')}>Install</Button></>}
                   {(order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}
                 </div>
               </div>

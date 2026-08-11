@@ -4,7 +4,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { withTenantId } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
-import type { PurchaseInput } from './nigeria-providers/types.js';
+import type { ProviderQuote, ProviderQuoteInput, PurchaseInput } from './nigeria-providers/types.js';
 
 const prisma = new PrismaClient();
 
@@ -44,6 +44,7 @@ export interface NigerianCatalogConfig {
   minAmount?: number;
   maxAmount?: number;
   fixedAmount?: number;
+  billingCurrency?: string;
   networks?: string[];
   billers?: string[];
   providers?: string[];
@@ -61,6 +62,9 @@ export interface ServiceQuote {
   markupAmount: number;
   chargeAmount: number;
   currency: string;
+  providerAmount?: number;
+  providerCurrency?: string;
+  exchangeRate?: number;
 }
 
 export interface ServicePurchaseInput {
@@ -168,17 +172,21 @@ export function quoteServicePurchase(input: {
 }
 
 const SENSITIVE_DESTINATION_TYPES = new Set<NigerianServiceTypeName>([
-  'NIN_BVN', 'CAC', 'TRADEMARK', 'BANK_WITHDRAWAL',
+  'NIN_BVN', 'CAC', 'TRADEMARK', 'BANK_WITHDRAWAL', 'ESIM',
 ]);
 
 export function maskServiceDestination(serviceType: string, destination: string): string {
   const normalized = destination.trim();
   if (!SENSITIVE_DESTINATION_TYPES.has(validateServiceType(serviceType))) return normalized;
+  if (serviceType.toUpperCase() === 'ESIM' && normalized.includes('@')) {
+    const [local, domain] = normalized.split('@');
+    return `${local.slice(0, 1)}***@${domain}`;
+  }
   if (normalized.length <= 4) return '*'.repeat(normalized.length);
   return `${'*'.repeat(Math.min(12, normalized.length - 4))}${normalized.slice(-4)}`;
 }
 
-const REDACTED_KEY = /secret|token|password|authorization|api[-_]?key|nin|bvn|account|destination|document|purchased[_-]?code|pin|cards?|customer|address|phone|email|meter|biller|unique[_-]?element|name|message|body|text|^to$|^from$/i;
+const REDACTED_KEY = /secret|token|password|authorization|api[-_]?key|nin|bvn|account|destination|document|purchased[_-]?code|pin|cards?|customer|address|phone|email|meter|biller|unique[_-]?element|name|message|body|text|^to$|^from$|iccid|matching[_-]?id|qrcode|qr[_-]?code|lpa|smdp|subscription|sharing|activation/i;
 
 /** Remove credentials and sensitive identifiers before provider payload persistence. */
 export function redactProviderPayload(value: unknown, depth = 0): unknown {
@@ -208,16 +216,18 @@ async function encryptFulfillment(fulfillment: Record<string, unknown> | undefin
   return encryptSecret(JSON.stringify(fulfillment), fulfillmentMasterKey());
 }
 
-async function customerOrderView(order: NigerianServiceOrder) {
-  let fulfillment: Record<string, unknown> | undefined;
-  if (order.fulfillment_data) {
-    try {
-      const { decryptSecret } = await import('./secretsKeyManagement.service.js');
-      fulfillment = JSON.parse(decryptSecret(order.fulfillment_data, fulfillmentMasterKey())) as Record<string, unknown>;
-    } catch {
-      fulfillment = { unavailable: true, message: 'Fulfilment credentials require support recovery' };
-    }
+async function decryptFulfillmentData(order: NigerianServiceOrder): Promise<Record<string, unknown> | undefined> {
+  if (!order.fulfillment_data) return undefined;
+  try {
+    const { decryptSecret } = await import('./secretsKeyManagement.service.js');
+    return JSON.parse(decryptSecret(order.fulfillment_data, fulfillmentMasterKey())) as Record<string, unknown>;
+  } catch {
+    return { unavailable: true, message: 'Fulfilment credentials require support recovery' };
   }
+}
+
+async function customerOrderView(order: NigerianServiceOrder) {
+  const fulfillment = await decryptFulfillmentData(order);
   const {
     metadata: _metadata,
     provider_response: _providerResponse,
@@ -238,6 +248,7 @@ function purchaseFingerprint(input: ServicePurchaseInput, quote: ServiceQuote): 
     chargeAmount: quote.chargeAmount,
     currency: quote.currency,
     units: input.units ?? null,
+    metadata: input.metadata ?? null,
     paymentMethod: (input.paymentMethod ?? 'WALLET').toUpperCase(),
   })).digest('hex');
 }
@@ -352,24 +363,60 @@ async function resolveCatalog(input: { catalogId?: number; serviceType: string }
   return entry;
 }
 
+async function resolveAuthoritativeQuote(
+  entry: Awaited<ReturnType<typeof resolveCatalog>>,
+  input: ProviderQuoteInput,
+  enforceConfirmedPrice: boolean,
+): Promise<{ quote: ServiceQuote; providerQuote?: ProviderQuote }> {
+  const provider = getProvider(entry.provider, entry.service_type);
+  const providerQuote = provider.quotePurchase ? await provider.quotePurchase(input) : undefined;
+  const config = asConfig(entry.config);
+  const billingCurrency = (config.billingCurrency ?? input.currency ?? 'NGN').toUpperCase();
+  let billingFaceValue = providerQuote?.faceValue ?? input.amount;
+  let exchangeRate = 1;
+  if (providerQuote && providerQuote.currency.toUpperCase() !== billingCurrency) {
+    const { getFxRate } = await import('./localization.service.js');
+    exchangeRate = await getFxRate(providerQuote.currency, billingCurrency);
+    if (!Number.isFinite(exchangeRate) || exchangeRate <= 0 || exchangeRate === 1) {
+      throw createError(503, 'FX_RATE_UNAVAILABLE', `No trusted ${providerQuote.currency}/${billingCurrency} FX rate is configured`);
+    }
+    billingFaceValue = roundMoney(providerQuote.faceValue * exchangeRate);
+  }
+  if (providerQuote && enforceConfirmedPrice && input.amount !== undefined && roundMoney(input.amount) !== roundMoney(Number(billingFaceValue))) {
+    throw createError(409, 'PRICE_CHANGED', `The authoritative billing price is ${roundMoney(Number(billingFaceValue))} ${billingCurrency}`);
+  }
+  const quote = quoteServicePurchase({
+    serviceType: entry.service_type,
+    productCode: providerQuote?.productCode ?? input.productCode,
+    amount: billingFaceValue,
+    markupPct: Number(entry.price_markup),
+    currency: billingCurrency,
+    config,
+  });
+  if (providerQuote) {
+    quote.providerAmount = providerQuote.faceValue;
+    quote.providerCurrency = providerQuote.currency.toUpperCase();
+    quote.exchangeRate = exchangeRate;
+  }
+  return { quote, providerQuote };
+}
+
 export async function getPurchaseQuote(input: {
   catalogId?: number;
   serviceType: string;
   productCode?: string;
+  destination?: string;
   amount?: number;
+  metadata?: Record<string, unknown>;
 }) {
   const entry = await resolveCatalog(input);
+  const resolved = await resolveAuthoritativeQuote(entry, input, false);
   return {
     catalogId: entry.id,
     provider: entry.provider,
     label: entry.label,
-    quote: quoteServicePurchase({
-      serviceType: entry.service_type,
-      productCode: input.productCode,
-      amount: input.amount,
-      markupPct: Number(entry.price_markup),
-      config: asConfig(entry.config),
-    }),
+    quote: resolved.quote,
+    providerDetails: resolved.providerQuote?.details,
   };
 }
 
@@ -386,13 +433,14 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
   }
   const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
   const entry = await resolveCatalog(input);
-  const quote = quoteServicePurchase({
+  const { quote, providerQuote } = await resolveAuthoritativeQuote(entry, {
     serviceType: entry.service_type,
     productCode: input.productCode,
+    destination,
     amount: input.amount,
-    markupPct: Number(entry.price_markup),
-    config: asConfig(entry.config),
-  });
+    currency: 'NGN',
+    metadata: input.metadata,
+  }, true);
   const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
   const fingerprint = purchaseFingerprint(input, quote);
 
@@ -441,6 +489,9 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
           face_value: quote.faceValue,
           amount: quote.chargeAmount,
           currency: quote.currency,
+          provider_amount: providerQuote?.faceValue,
+          provider_currency: providerQuote?.currency.toUpperCase(),
+          exchange_rate: quote.exchangeRate,
           payment_method: paymentMethod,
           idempotency_key: idempotencyKey,
           units: input.units,
@@ -517,8 +568,8 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
     serviceType: order.service_type,
     destination,
     productCode: order.product_code ?? undefined,
-    amount: Number(order.face_value),
-    currency: order.currency,
+    amount: Number(order.provider_amount ?? order.face_value),
+    currency: order.provider_currency ?? order.currency,
     units: order.units ?? undefined,
     metadata: input.metadata,
   };
@@ -561,7 +612,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
       external_ref: result.externalRef ?? null,
       provider_response: providerResponse,
       ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
-      ...(order.service_type === 'VIRTUAL_NUMBER' && result.status === 'SUCCESS' ? { resource_status: 'ACTIVE' } : {}),
+      ...(['VIRTUAL_NUMBER', 'ESIM'].includes(order.service_type) && result.status === 'SUCCESS' ? { resource_status: 'ACTIVE' } : {}),
       error: null,
       ...(result.status === 'SUCCESS' ? { fulfilled_at: new Date() } : {}),
     },
@@ -631,7 +682,7 @@ export async function pollOrderStatus(orderId: number, userId: number) {
         error: null,
         provider_response: providerResponse,
         ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
-        ...(order.service_type === 'VIRTUAL_NUMBER' ? { resource_status: 'ACTIVE' } : {}),
+        ...(['VIRTUAL_NUMBER', 'ESIM'].includes(order.service_type) ? { resource_status: 'ACTIVE' } : {}),
         fulfilled_at: new Date(),
       },
     });
@@ -696,6 +747,57 @@ export async function searchCommunicationNumbers(input: { provider: string; coun
     return searchVonageNumbers({ country: input.country, type, features: input.features, pattern: input.contains, limit: input.limit });
   }
   throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${input.provider} number search is not implemented`);
+}
+
+export async function listEsimPackages(input: { provider: string; country?: string; limit?: number }) {
+  if (input.provider === 'AIRALO') {
+    const { listAiraloPackages } = await import('./nigeria-providers/airalo.provider.js');
+    return listAiraloPackages({ country: input.country, limit: input.limit });
+  }
+  if (input.provider === 'TRUPHONE') {
+    const { listTruphonePackages } = await import('./nigeria-providers/truphone.provider.js');
+    return listTruphonePackages({ limit: input.limit });
+  }
+  throw createError(400, 'ESIM_PROVIDER_UNSUPPORTED', 'eSIM provider must be AIRALO or TRUPHONE');
+}
+
+async function ownedEsimOrder(userId: number, orderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type !== 'ESIM') throw createError(400, 'NOT_ESIM_ORDER', 'This order is not an eSIM order');
+  if (order.status !== 'SUCCESS') throw createError(409, 'ESIM_NOT_READY', 'eSIM is not provisioned yet');
+  const fulfillment = await decryptFulfillmentData(order);
+  if (!fulfillment || fulfillment.unavailable) throw createError(409, 'ESIM_CREDENTIALS_UNAVAILABLE', 'eSIM credentials are unavailable');
+  return { order, fulfillment };
+}
+
+export async function getEsimUsage(userId: number, orderId: number) {
+  const { order, fulfillment } = await ownedEsimOrder(userId, orderId);
+  if (order.provider === 'AIRALO') {
+    const iccid = String(fulfillment.iccid ?? '');
+    const { getAiraloUsage } = await import('./nigeria-providers/airalo.provider.js');
+    return { provider: order.provider, iccid, usage: await getAiraloUsage(iccid) };
+  }
+  if (order.provider === 'TRUPHONE') {
+    const subscriptionId = String(fulfillment.subscriptionId ?? '');
+    const { getTruphoneUsage } = await import('./nigeria-providers/truphone.provider.js');
+    return { provider: order.provider, subscriptionId, usage: await getTruphoneUsage(subscriptionId) };
+  }
+  throw createError(501, 'ESIM_USAGE_UNSUPPORTED', `${order.provider} usage lookup is not implemented`);
+}
+
+export async function getEsimInstructions(userId: number, orderId: number, language = 'en') {
+  const { order, fulfillment } = await ownedEsimOrder(userId, orderId);
+  if (order.provider === 'AIRALO') {
+    const { getAiraloInstructions } = await import('./nigeria-providers/airalo.provider.js');
+    return { provider: order.provider, fulfillment, instructions: await getAiraloInstructions(String(fulfillment.iccid ?? ''), language) };
+  }
+  if (order.provider === 'TRUPHONE') {
+    const { getTruphoneOrder } = await import('./nigeria-providers/truphone.provider.js');
+    return { provider: order.provider, fulfillment, order: await getTruphoneOrder(order.external_ref ?? '') };
+  }
+  return { provider: order.provider, fulfillment };
 }
 
 export async function releaseVirtualNumber(userId: number, orderId: number) {

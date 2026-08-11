@@ -2,7 +2,7 @@
 
 ## Status
 
-The **catalog and transaction core**, **VTPass**, **Twilio**, and **Vonage** adapters are implemented. Production activation remains fail-closed until encrypted credentials are configured and each provider completes sandbox/UAT certification.
+The **catalog and transaction core** plus **VTPass, Twilio, Vonage, Airalo, and 1GLOBAL Connect (Truphone)** adapters are implemented. Production activation remains fail-closed until encrypted credentials are configured and each provider completes sandbox/UAT certification.
 
 ## Supported service contracts
 
@@ -32,10 +32,13 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 | `POST` | `/api/v1/ng/services/purchase` | Customer | Idempotent wallet purchase; requires `Idempotency-Key` |
 | `POST` | `/api/v1/ng/services/vtpass/verify` | Customer | Verify meter/smartcard/profile with VTPass before payment |
 | `GET` | `/api/v1/ng/services/phone-numbers/search` | Customer | Search Twilio or Vonage virtual-number inventory |
-| `GET` | `/api/v1/ng/orders` | Customer | Customer service orders + decrypted owner-only fulfilment tokens/numbers |
+| `GET` | `/api/v1/ng/services/esim/packages` | Customer | Browse authoritative Airalo/1GLOBAL package pricing |
+| `GET` | `/api/v1/ng/orders` | Customer | Customer service orders + decrypted owner-only fulfilment tokens/numbers/eSIM credentials |
 | `POST` | `/api/v1/ng/orders/:id/poll` | Customer | Provider status refresh |
 | `POST` | `/api/v1/ng/orders/:id/verify-otp` | Customer | Complete Twilio Verify or Vonage Verify v2 challenge |
 | `POST` | `/api/v1/ng/orders/:id/release-number` | Customer | Release an owned Twilio/Vonage number, replay-safe |
+| `GET` | `/api/v1/ng/orders/:id/esim/usage` | Customer | Owner-only Airalo/1GLOBAL usage and balances |
+| `GET` | `/api/v1/ng/orders/:id/esim/instructions` | Customer | Owner-only QR/LPA installation instructions |
 | `GET` | `/api/v1/ng/orders/:id/logs` | Customer | Sanitized order timeline |
 | `GET/PUT` | `/api/v1/ng/admin/services` | Admin | Catalog management |
 | `GET` | `/api/v1/ng/admin/usage` | Admin | Usage and transaction dashboard |
@@ -46,20 +49,23 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 | `POST` | `/api/v1/ng/admin/providers/twilio/test` | Admin | Test Twilio account authentication |
 | `GET/PUT` | `/api/v1/ng/admin/providers/vonage` | Admin | Vonage secret-free status / encrypted configuration |
 | `POST` | `/api/v1/ng/admin/providers/vonage/test` | Admin | Test Vonage account authentication |
+| `GET/PUT/POST` | `/api/v1/ng/admin/providers/airalo[ /test]` | Admin | Airalo encrypted configuration and balance test |
+| `GET/PUT/POST` | `/api/v1/ng/admin/providers/truphone[ /test]` | Admin | 1GLOBAL encrypted configuration and catalogue test |
 
 ## Money-safety contract
 
 1. WMPC resolves an enabled catalog entry.
 2. The quote service computes the provider **face value** separately from the WMPC **customer charge**.
-3. Fixed catalog prices override client values; stale prices fail with `PRICE_CHANGED`.
-4. The purchase request requires an idempotency key unique per customer.
-5. The wallet uses deterministic reference `NGSVC-{orderId}`.
-6. Provider-specific validation and required VTPass biller verification happen before wallet debit.
-7. The provider receives only the face value and deterministic, date-prefixed request id.
-8. Failed provider fulfilment claims one refund using `NGREFUND-{orderId}`.
-9. Timeout, interrupted POST, duplicate and unclear VTPass responses remain `PROCESSING` and are requeried—never prematurely refunded.
-10. Refund failure is reported as reconciliation-required; the API never falsely says money was refunded.
-11. Successful/processing/failed/refunded states are replay-safe.
+3. Fixed catalog prices override client values; Airalo/1GLOBAL package prices are fetched authoritatively and stale prices fail with `PRICE_CHANGED`.
+4. Foreign provider prices retain provider amount/currency and an FX snapshot while the wallet is charged in configured billing currency—no silent 1:1 currency assumption.
+5. The purchase request requires an idempotency key unique per customer.
+6. The wallet uses deterministic reference `NGSVC-{orderId}`.
+7. Provider-specific validation and required VTPass biller verification happen before wallet debit.
+8. The provider receives only its original catalog amount/currency and deterministic request context.
+9. Failed provider fulfilment claims one refund using `NGREFUND-{orderId}`.
+10. Timeout, interrupted POST, duplicate and unclear provider responses remain `PROCESSING` for requery/reconciliation—never prematurely refunded.
+11. Refund failure is reported as reconciliation-required; the API never falsely says money was refunded.
+12. Successful/processing/failed/refunded states are replay-safe.
 
 ## Privacy and provider safety
 
@@ -67,12 +73,12 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 - Provider responses are recursively stripped of credentials and customer PII before reconciliation storage.
 - Electricity tokens, education PINs, internet cards and provisioned numbers are stored separately with AES-256-GCM encryption and decrypted only in the owning customer's order response.
 - Adapter capabilities, service-specific configuration and provider inputs are checked before any wallet debit.
-- VTPass, Twilio and Vonage credentials use WMPC `SecretEntry`; secret-free settings live in `PlatformSetting`, and no admin read endpoint returns a key.
-- Provider base URLs are code-owned official HTTPS endpoints. Admins cannot configure arbitrary API destinations.
+- VTPass, Twilio, Vonage, Airalo and 1GLOBAL credentials use WMPC `SecretEntry`; secret-free settings live in `PlatformSetting`, and no admin read endpoint returns a key.
+- Provider base/token URLs are code-owned official HTTPS endpoints. Admins cannot configure arbitrary API destinations.
 - Voice answer URLs are admin-owned, public HTTPS URLs; customer input cannot make Twilio/Vonage fetch arbitrary endpoints.
 - Interrupted provider create calls without a provider idempotency primitive remain `PROCESSING` for reconciliation and are never blindly retried or refunded.
-- Airalo and Truphone remain unconfigured and fail before charging. The sandbox adapter is deterministic and performs no external call.
-- Credentials must never be stored in catalog JSON.
+- 1GLOBAL top-up is intentionally fail-closed until its separate order contract is certified; only documented activation is enabled.
+- The sandbox adapter is deterministic and performs no external call. Credentials must never be stored in catalog JSON.
 
 ## Database migration
 
@@ -89,6 +95,8 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 `20260811030000_vtpass_provider_adapter` adds encrypted fulfilment storage for provider tokens/PINs/cards.
 
 `20260811031500_communications_provider_lifecycle` adds provider-managed resource lifecycle state and release timestamps for Twilio/Vonage virtual numbers.
+
+`20260811033000_esim_provider_pricing` records provider amount/currency and the provider-to-wallet FX snapshot for externally priced eSIMs.
 
 The imported batch RLS migrations were also repaired to use actual Prisma `@@map` table names. A migration integrity test now rejects nonexistent RLS targets and explicitly verifies all three Nigerian Services tables.
 
@@ -120,23 +128,41 @@ Official references: [Messages](https://www.twilio.com/docs/messaging/api/messag
 
 Official references: [SMS](https://developer.vonage.com/en/messaging/sms/code-snippets/send-an-sms), [Verify v2](https://developer.vonage.com/en/api/verify.v2), [Voice](https://developer.vonage.com/en/voice/voice-api/code-snippets/making-calls/make-an-outbound-call), and [Numbers](https://developer.vonage.com/en/api/numbers).
 
+## Airalo implementation
+
+- OAuth client-credentials token caching, package discovery, authoritative package pricing, synchronous eSIM order, ICCID top-up, order status, installation instructions, usage and balance health check.
+- ICCID, matching ID, LPA/QR data, direct-install URL and sharing details are encrypted separately from redacted provider logs.
+- Sandbox/production status is explicit; the official API host is fixed in code.
+
+Official references: [Partner API](https://developers.partners.airalo.com/), [order](https://developers.partners.airalo.com/submit-order-11883024e0), [installation](https://developers.partners.airalo.com/get-installation-instructions-11883029e0), and [usage](https://developers.partners.airalo.com/get-usage-data-text-voice-11883030e0).
+
+## 1GLOBAL Connect (Truphone) implementation
+
+- Connect V3 OAuth client-credentials with token caching, product-offering catalogue/price retrieval, activation orders, order polling, QR/LPA credential extraction and subscription product-balance usage.
+- Currency `unit_amount` is converted from documented minor units before the WMPC FX/billing calculation.
+- Activation supports first-usage or immediate modes. Top-up is deliberately disabled until separately certified.
+
+Official reference: [1GLOBAL Connect V3](https://docs.connect.1global.com/static/connect_v3.html).
+
 ## Validation
 
 - VTPass adapter contract tests: **15/15 pass**.
 - Twilio adapter contract tests: **16/16 pass**.
 - Vonage adapter contract tests: **14/14 pass**.
-- Nigerian Services provider/core/RLS focused suite: **73/73 tests pass**.
+- Airalo adapter contract tests: **7/7 pass**.
+- 1GLOBAL/Truphone adapter contract tests: **7/7 pass**.
+- Nigerian Services provider/core/RLS focused suite: **87/87 tests pass**.
 - Frontend typecheck: pass.
-- Baseline DDL drift check: pass (664 models, 71 enums, 6,229 columns).
+- Baseline DDL drift check: pass (664 models, 71 enums, 6,232 columns).
 - Changed-file ESLint: pass.
 
 ## Remaining go-live work
 
 This module is **not externally provider-certified** until the next slices are completed:
 
-1. Run VTPass, Twilio and Vonage sandbox/UAT with real credentials, provider test cases and wallet reconciliation; obtain required live provisioning, sender/brand approval and regulatory number bundles.
-2. Add signed Twilio/Vonage delivery and call-status webhooks to reduce polling and automate uncertain-outcome reconciliation.
-3. Implement Airalo/Truphone eSIM adapters.
+1. Run all five external providers through sandbox/UAT with real credentials and wallet/FX reconciliation; obtain required live provisioning, sender/brand approval and telecom compliance.
+2. Add signed provider delivery/usage/order webhooks to reduce polling and automate uncertain-outcome reconciliation.
+3. Certify and enable 1GLOBAL top-up plus Airalo refund/webhook contracts.
 4. Connect gateway-funded service orders to the existing payment-intent webhook flow; the current purchase mutation deliberately accepts wallet only.
 5. Add operational provider-health alerts and scheduled polling for orders that remain pending.
 6. Run PostgreSQL migration deployment and cross-tenant negative tests in staging.

@@ -34,6 +34,8 @@ interface VonageConfig {
   hasApiKey: boolean; hasApiSecret: boolean; hasPrivateKey: boolean;
   applicationId?: string; voiceFrom?: string; voiceAnswerUrl?: string;
 }
+interface AiraloConfig { enabled: boolean; environment: 'sandbox' | 'production'; timeoutMs: number; brandSettingsName?: string; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; baseUrl: string }
+interface TruphoneConfig { enabled: boolean; timeoutMs: number; activationMode: 'first_usage' | 'immediate'; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; apiBase: string }
 
 const SERVICE_TYPES = [
   'AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
@@ -59,20 +61,29 @@ function NgServices() {
   const [vonageSecrets, setVonageSecrets] = useState({ apiKey: '', apiSecret: '', privateKey: '' });
   const [savingVonage, setSavingVonage] = useState(false);
   const [testingVonage, setTestingVonage] = useState(false);
+  const [airalo, setAiralo] = useState<AiraloConfig | null>(null);
+  const [airaloSecrets, setAiraloSecrets] = useState({ clientId: '', clientSecret: '' });
+  const [truphone, setTruphone] = useState<TruphoneConfig | null>(null);
+  const [truphoneSecrets, setTruphoneSecrets] = useState({ clientId: '', clientSecret: '' });
+  const [savingEsim, setSavingEsim] = useState<string | null>(null);
 
   async function load() {
-    const [c, u, v, t, n] = await Promise.all([
+    const [c, u, v, t, n, a, g] = await Promise.all([
       api.get('/ng/admin/services').catch(() => null),
       api.get('/ng/admin/usage').catch(() => null),
       api.get('/ng/admin/providers/vtpass').catch(() => null),
       api.get('/ng/admin/providers/twilio').catch(() => null),
       api.get('/ng/admin/providers/vonage').catch(() => null),
+      api.get('/ng/admin/providers/airalo').catch(() => null),
+      api.get('/ng/admin/providers/truphone').catch(() => null),
     ]);
     if (c?.data?.data) setCatalog(c.data.data);
     if (u?.data?.data) setUsage(u.data.data);
     if (v?.data?.data) setVtpass(v.data.data);
     if (t?.data?.data) setTwilio(t.data.data);
     if (n?.data?.data) setVonage(n.data.data);
+    if (a?.data?.data) setAiralo(a.data.data);
+    if (g?.data?.data) setTruphone(g.data.data);
   }
   useEffect(() => { load(); }, []);
 
@@ -173,6 +184,26 @@ function NgServices() {
     finally { setTestingVonage(false); }
   }
 
+  async function saveAiralo(e: React.FormEvent) {
+    e.preventDefault(); if (!airalo) return; setSavingEsim('airalo');
+    try {
+      const response = await api.put('/ng/admin/providers/airalo', { enabled: airalo.enabled, environment: airalo.environment, timeoutMs: airalo.timeoutMs, brandSettingsName: airalo.brandSettingsName || undefined, ...(airaloSecrets.clientId ? { clientId: airaloSecrets.clientId } : {}), ...(airaloSecrets.clientSecret ? { clientSecret: airaloSecrets.clientSecret } : {}) });
+      setAiralo(response.data.data); setAiraloSecrets({ clientId: '', clientSecret: '' }); toast.success('Airalo configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Airalo configuration failed'); } finally { setSavingEsim(null); }
+  }
+  async function saveTruphone(e: React.FormEvent) {
+    e.preventDefault(); if (!truphone) return; setSavingEsim('truphone');
+    try {
+      const response = await api.put('/ng/admin/providers/truphone', { enabled: truphone.enabled, timeoutMs: truphone.timeoutMs, activationMode: truphone.activationMode, ...(truphoneSecrets.clientId ? { clientId: truphoneSecrets.clientId } : {}), ...(truphoneSecrets.clientSecret ? { clientSecret: truphoneSecrets.clientSecret } : {}) });
+      setTruphone(response.data.data); setTruphoneSecrets({ clientId: '', clientSecret: '' }); toast.success('1GLOBAL configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || '1GLOBAL configuration failed'); } finally { setSavingEsim(null); }
+  }
+  async function testEsim(provider: 'airalo' | 'truphone') {
+    setSavingEsim(`test-${provider}`);
+    try { await api.post(`/ng/admin/providers/${provider}/test`); toast.success(`${provider === 'airalo' ? 'Airalo' : '1GLOBAL'} connection verified`); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Provider connection failed'); } finally { setSavingEsim(null); }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -263,6 +294,32 @@ function NgServices() {
           </form>
         </Card>
       )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {airalo && <Card title="Airalo eSIM" subtitle={`${airalo.configured ? 'Credentials configured' : 'Credentials incomplete'} · ${airalo.environment}`}>
+          <form onSubmit={saveAiralo} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Input label={`Client ID ${airalo.hasClientId ? '(stored)' : ''}`} type="password" value={airaloSecrets.clientId} onChange={(e) => setAiraloSecrets({ ...airaloSecrets, clientId: e.target.value })} />
+              <Input label={`Client secret ${airalo.hasClientSecret ? '(stored)' : ''}`} type="password" value={airaloSecrets.clientSecret} onChange={(e) => setAiraloSecrets({ ...airaloSecrets, clientSecret: e.target.value })} />
+              <label className="space-y-1 text-sm font-medium text-gray-700"><span className="block">Mode</span><select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={airalo.environment} onChange={(e) => setAiralo({ ...airalo, environment: e.target.value as 'sandbox' | 'production' })}><option value="sandbox">Sandbox</option><option value="production">Production</option></select></label>
+              <Input label="Brand settings" value={airalo.brandSettingsName ?? ''} onChange={(e) => setAiralo({ ...airalo, brandSettingsName: e.target.value })} />
+              <label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={airalo.enabled} onChange={(e) => setAiralo({ ...airalo, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2"><Button type="submit" isLoading={savingEsim === 'airalo'}>Save</Button><Button type="button" variant="secondary" disabled={!airalo.enabled || !airalo.configured} isLoading={savingEsim === 'test-airalo'} onClick={() => testEsim('airalo')}>Test balance</Button></div>
+          </form>
+        </Card>}
+        {truphone && <Card title="1GLOBAL Connect (Truphone)" subtitle={truphone.configured ? 'Credentials configured' : 'Credentials incomplete'}>
+          <form onSubmit={saveTruphone} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Input label={`Client ID ${truphone.hasClientId ? '(stored)' : ''}`} type="password" value={truphoneSecrets.clientId} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, clientId: e.target.value })} />
+              <Input label={`Client secret ${truphone.hasClientSecret ? '(stored)' : ''}`} type="password" value={truphoneSecrets.clientSecret} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, clientSecret: e.target.value })} />
+              <label className="space-y-1 text-sm font-medium text-gray-700"><span className="block">Activation</span><select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={truphone.activationMode} onChange={(e) => setTruphone({ ...truphone, activationMode: e.target.value as 'first_usage' | 'immediate' })}><option value="first_usage">First usage</option><option value="immediate">Immediate</option></select></label>
+              <label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={truphone.enabled} onChange={(e) => setTruphone({ ...truphone, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2"><Button type="submit" isLoading={savingEsim === 'truphone'}>Save</Button><Button type="button" variant="secondary" disabled={!truphone.enabled || !truphone.configured} isLoading={savingEsim === 'test-truphone'} onClick={() => testEsim('truphone')}>Test catalogue</Button></div>
+          </form>
+        </Card>}
+      </div>
 
       <Card title="Configure a service" subtitle="Production providers remain fail-closed until their secret-backed adapter is configured.">
         <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">

@@ -94,6 +94,7 @@ describe('nigerian services: idempotency and sensitive data', () => {
   it('masks identity and bank destinations before persistence', () => {
     expect(maskServiceDestination('NIN_BVN', '12345678901')).toBe('*******8901');
     expect(maskServiceDestination('BANK_WITHDRAWAL', '0123456789')).toBe('******6789');
+    expect(maskServiceDestination('ESIM', 'buyer@example.com')).toBe('b***@example.com');
     expect(maskServiceDestination('AIRTIME', '+2348012345678')).toBe('+2348012345678');
   });
 

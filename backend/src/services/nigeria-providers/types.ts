@@ -35,6 +35,23 @@ export interface ProviderStatusContext {
   orderId?: number;
 }
 
+export interface ProviderQuoteInput {
+  serviceType: string;
+  productCode?: string;
+  destination?: string;
+  amount?: number;
+  currency?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface ProviderQuote {
+  faceValue: number;
+  currency: string;
+  productCode: string;
+  label?: string;
+  details?: Record<string, unknown>;
+}
+
 export interface Provider {
   name: string;
   /** Service types implemented by this adapter, or '*' for a sandbox/generic adapter. */
@@ -43,6 +60,8 @@ export interface Provider {
   isConfigured(): boolean | Promise<boolean>;
   /** Validate provider-specific fields before any customer wallet debit. */
   validatePurchase?(input: PurchaseInput): void;
+  /** Optional provider-owned catalog price; overrides client-supplied face value. */
+  quotePurchase?(input: ProviderQuoteInput): Promise<ProviderQuote>;
   /** Optional external biller/customer verification before wallet debit. */
   preflightPurchase?(input: PurchaseInput): Promise<void>;
   /** Purchase/fulfil a service. May be async (returns PROCESSING + externalRef). */

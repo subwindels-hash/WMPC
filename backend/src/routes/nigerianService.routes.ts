@@ -14,10 +14,13 @@ router.use(authenticate);
 router.post('/services/purchase', ngController.purchase);
 router.post('/services/vtpass/verify', ngController.verifyVtpassDestination);
 router.get('/services/phone-numbers/search', ngController.searchPhoneNumbers);
+router.get('/services/esim/packages', ngController.listEsimPackages);
 router.get('/orders', ngController.listMyOrders);
 router.post('/orders/:id/poll', ngController.pollStatus);
 router.post('/orders/:id/verify-otp', ngController.verifyOtp);
 router.post('/orders/:id/release-number', ngController.releaseNumber);
+router.get('/orders/:id/esim/usage', ngController.esimUsage);
+router.get('/orders/:id/esim/instructions', ngController.esimInstructions);
 router.get('/orders/:id/logs', ngController.orderLogs);
 
 // Super-admin
@@ -34,5 +37,11 @@ router.post('/admin/providers/twilio/test', requireRoles('ADMIN', 'SUPER_ADMIN')
 router.get('/admin/providers/vonage', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetVonageConfig);
 router.put('/admin/providers/vonage', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveVonageConfig);
 router.post('/admin/providers/vonage/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestVonage);
+router.get('/admin/providers/airalo', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetAiraloConfig);
+router.put('/admin/providers/airalo', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveAiraloConfig);
+router.post('/admin/providers/airalo/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestAiralo);
+router.get('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetTruphoneConfig);
+router.put('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveTruphoneConfig);
+router.post('/admin/providers/truphone/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestTruphone);
 
 export { router as nigerianServiceRoutes };

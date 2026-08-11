@@ -5,6 +5,8 @@ import { sandboxProvider } from './sandbox.provider.js';
 import { vtpassProvider } from './vtpass.provider.js';
 import { twilioProvider } from './twilio.provider.js';
 import { vonageProvider } from './vonage.provider.js';
+import { airaloProvider } from './airalo.provider.js';
+import { truphoneProvider } from './truphone.provider.js';
 
 export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'] as const;
 
@@ -14,30 +16,16 @@ const CAPABILITIES: Record<ServiceProvider, readonly string[] | '*'> = {
   TWILIO: ['VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP'],
   VONAGE: ['VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP'],
   AIRALO: ['ESIM', 'DATA'],
-  TRUPHONE: ['ESIM', 'DATA'],
+  TRUPHONE: ['ESIM'],
 };
-
-// Credentials are intentionally not accepted from API payloads or catalog
-// JSON. Until a concrete secret-backed adapter is registered, fail closed.
-const notConfigured = (name: ServiceProvider): Provider => ({
-  name,
-  supportedServices: CAPABILITIES[name],
-  isConfigured: () => false,
-  async purchase() {
-    throw new Error(`${name} provider not configured (configure its secret-backed adapter)`);
-  },
-  async checkStatus() {
-    throw new Error(`${name} provider not configured`);
-  },
-});
 
 export const PROVIDER_REGISTRY: Record<ServiceProvider, Provider> = {
   SANDBOX: sandboxProvider,
   VTPASS: vtpassProvider,
   TWILIO: twilioProvider,
   VONAGE: vonageProvider,
-  AIRALO: notConfigured('AIRALO'),
-  TRUPHONE: notConfigured('TRUPHONE'),
+  AIRALO: airaloProvider,
+  TRUPHONE: truphoneProvider,
 };
 
 export function getProvider(name: ServiceProvider, serviceType?: string): Provider {
