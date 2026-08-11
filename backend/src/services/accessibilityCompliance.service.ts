@@ -1,0 +1,91 @@
+import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
+
+const prisma = new PrismaClient();
+
+// ============================================================
+// Accessibility Compliance Module
+// ============================================================
+
+/**
+ * Create an accessibility compliance record
+ */
+export async function createAccessibilityCompliance(input: {
+  entityType: string;
+  entityId: number;
+  wcagVersion?: string;
+  level?: string;
+  status?: string;
+  issues?: Array<Record<string, unknown>>;
+}) {
+  return prisma.accessibilityCompliance.create({
+    data: withTenantId({
+      entity_type: input.entityType,
+      entity_id: input.entityId,
+      wcag_version: input.wcagVersion ?? '2.2',
+      level: input.level ?? 'AA',
+      status: input.status ?? 'FAIL',
+      issues: input.issues as unknown as Record<string, unknown>,
+    }),
+  });
+}
+
+/**
+ * List accessibility compliance records
+ */
+export async function listAccessibilityCompliance(entityType?: string, entityId?: number) {
+  return prisma.accessibilityCompliance.findMany({
+    where: {
+      ...(entityType ? { entity_type: entityType } : {}),
+      ...(entityId ? { entity_id: entityId } : {}),
+    },
+    orderBy: { checked_at: 'desc' },
+    take: 50,
+  });
+}
+
+/**
+ * Get a specific accessibility compliance record
+ */
+export async function getAccessibilityCompliance(id: number) {
+  return prisma.accessibilityCompliance.findUnique({
+    where: { id },
+  });
+}
+
+/**
+ * Update an accessibility compliance record
+ */
+export async function updateAccessibilityCompliance(
+  id: number,
+  input: {
+    entityType?: string;
+    entityId?: number;
+    wcagVersion?: string;
+    level?: string;
+    status?: string;
+    issues?: Array<Record<string, unknown>>;
+  }
+) {
+  const data: Record<string, unknown> = {};
+  if (input.entityType !== undefined) data.entity_type = input.entityType;
+  if (input.entityId !== undefined) data.entity_id = input.entityId;
+  if (input.wcagVersion !== undefined) data.wcag_version = input.wcagVersion;
+  if (input.level !== undefined) data.level = input.level;
+  if (input.status !== undefined) data.status = input.status;
+  if (input.issues !== undefined) data.issues = input.issues;
+
+  return prisma.accessibilityCompliance.update({
+    where: { id },
+    data,
+  });
+}
+
+/**
+ * Delete an accessibility compliance record
+ */
+export async function deleteAccessibilityCompliance(id: number) {
+  return prisma.accessibilityCompliance.delete({
+    where: { id },
+  });
+}

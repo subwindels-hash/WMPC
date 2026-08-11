@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -45,7 +46,7 @@ export function suggestedToolsForIntent(intent: string): string[] {
 export async function createSession(userId: number, role: string, contextType: string) {
   const validRoles = ['CUSTOMER', 'VENDOR', 'ADMIN'];
   if (!validRoles.includes(role)) throw createError(400, 'INVALID_ROLE', `Role must be ${validRoles.join(', ')}`);
-  return prisma.aiCopilotSession.create({ data: { user_id: userId, role, context_type: contextType, status: 'ACTIVE' } });
+  return prisma.aiCopilotSession.create({ data: withTenantId({ user_id: userId, role, context_type: contextType, status: 'ACTIVE' }) });
 }
 
 export async function sendMessage(sessionId: number, sender: string, message: string) {
@@ -58,14 +59,14 @@ export async function sendMessage(sessionId: number, sender: string, message: st
 
   // Save user message
   await prisma.aiCopilotMessage.create({
-    data: { session_id: sessionId, sender, message, intent: intent.intent, tools_used: tools as any },
+    data: withTenantId({ session_id: sessionId, sender, message, intent: intent.intent, tools_used: tools as any }),
   });
 
   // Simulate AI response (in prod, calls AiModel/AiAgent OS)
   const aiResponse = `AI Copilot (${session.context_type}) — intent: ${intent.intent} (${intent.confidence}% confidence). Tools: ${tools.join(', ')}. For "${message}", I suggest: ${intent.intent === 'product_search' ? 'Check our top-rated products in relevant categories' : intent.intent === 'seo_optimization' ? 'Use auto-generated SEO title/desc + Product schema + high-converting keywords' : 'Let me analyze and provide insights.'}`;
 
   const aiMsg = await prisma.aiCopilotMessage.create({
-    data: { session_id: sessionId, sender: 'ai', message: aiResponse, intent: intent.intent, tools_used: tools as any },
+    data: withTenantId({ session_id: sessionId, sender: 'ai', message: aiResponse, intent: intent.intent, tools_used: tools as any }),
   });
 
   return { userMessage: message, aiMessage: aiMsg, intent, tools };
