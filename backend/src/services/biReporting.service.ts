@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -59,7 +60,7 @@ export function nextRunAt(schedule: string, lastRun?: Date): Date {
 }
 
 export async function createBiReport(name: string, type: string, data: Record<string, unknown>, createdBy?: number) {
-  return prisma.biReport.create({ data: { name, type, data: data as any, created_by: createdBy } });
+  return prisma.biReport.create({ data: withTenantId({ name, type, data: data as any, created_by: createdBy }) });
 }
 
 export async function listBiReports(type?: string) {
@@ -69,7 +70,7 @@ export async function listBiReports(type?: string) {
 export async function generateRevenueForecast(period: string, predictedRevenue: number, confidence: number, factors?: Record<string, unknown>) {
   return prisma.revenueForecast.upsert({
     where: { period },
-    create: { period, predicted_revenue: predictedRevenue, confidence, factors: factors as any },
+    create: withTenantId({ period, predicted_revenue: predictedRevenue, confidence, factors: factors as any }),
     update: { predicted_revenue: predictedRevenue, confidence, factors: factors as any },
   });
 }

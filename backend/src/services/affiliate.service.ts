@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -39,12 +40,12 @@ export async function getOrCreateProgram(vendorId: number, input?: { commissionR
   }
 
   return prisma.affiliateProgram.create({
-    data: {
+    data: withTenantId({
       vendor_id: vendorId,
       commission_rate: input.commissionRate,
       min_payout: input.minPayout ?? 1000,
       description: input.description,
-    },
+    }),
   });
 }
 
@@ -87,12 +88,12 @@ export async function generateLink(programId: number, affiliateId: number) {
 
   const code = crypto.randomBytes(4).toString('hex');
   return prisma.affiliateLink.create({
-    data: {
+    data: withTenantId({
       program_id: programId,
       affiliate_id: affiliateId,
       code,
       url_path: `/r/${code}`,
-    },
+    }),
   });
 }
 
@@ -133,14 +134,14 @@ export async function attributeReferral(linkCode: string, orderId: number, refer
   const commissionAmount = Math.round(Number(link.program.commission_rate) * orderAmount) / 100;
 
   const referral = await prisma.affiliateReferral.create({
-    data: {
+    data: withTenantId({
       link_id: link.id,
       referred_user_id: referredUserId,
       order_id: orderId,
       commission_rate: link.program.commission_rate,
       commission_amount: commissionAmount,
       status: 'PENDING',
-    },
+    }),
   });
 
   await notify(link.affiliate_id, {
@@ -212,13 +213,13 @@ export async function requestPayout(affiliateId: number, payoutMethod: string) {
 
   const payout = await prisma.$transaction(async (tx) => {
     const created = await tx.affiliatePayout.create({
-      data: {
+      data: withTenantId({
         affiliate_id: affiliateId,
         amount: total,
         payout_method: payoutMethod,
         reference: `AFPAY-${Date.now()}-${affiliateId}`,
         status: 'PENDING',
-      },
+      }),
     });
     await tx.affiliateReferral.updateMany({
       where: { id: { in: eligible.map((r) => r.id) } },

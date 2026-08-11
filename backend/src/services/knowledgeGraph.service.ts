@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -69,13 +70,13 @@ export function recommendationReasoning(purchased: Array<{ category: string }>, 
 
 export async function createNode(nodeType: string, entityType?: string, entityId?: number, properties?: Record<string, unknown>, embeddingsId?: number) {
   if (!NODE_TYPES.includes(nodeType as any)) throw createError(400, 'INVALID_NODE_TYPE', `Node type must be ${NODE_TYPES.join(', ')}`);
-  return prisma.knowledgeGraphNode.create({ data: { node_type: nodeType, entity_type: entityType, entity_id: entityId, properties: properties as any ?? {}, embeddings_id: embeddingsId } });
+  return prisma.knowledgeGraphNode.create({ data: withTenantId({ node_type: nodeType, entity_type: entityType, entity_id: entityId, properties: properties as any ?? {}, embeddings_id: embeddingsId }) });
 }
 
 export async function createEdge(fromNodeId: number, toNodeId: number, edgeType: string, properties?: Record<string, unknown>, weight = 1.0) {
   if (!EDGE_TYPES.includes(edgeType as any)) throw createError(400, 'INVALID_EDGE_TYPE', `Edge type must be ${EDGE_TYPES.join(', ')}`);
   if (fromNodeId === toNodeId) throw createError(400, 'INVALID_EDGE', 'Self-loop not allowed');
-  return prisma.knowledgeGraphEdge.create({ data: { from_node_id: fromNodeId, to_node_id: toNodeId, edge_type: edgeType, properties: properties as any ?? {}, weight } });
+  return prisma.knowledgeGraphEdge.create({ data: withTenantId({ from_node_id: fromNodeId, to_node_id: toNodeId, edge_type: edgeType, properties: properties as any ?? {}, weight }) });
 }
 
 export async function semanticSearch(query: string, limit = 20) {
@@ -98,5 +99,5 @@ export async function listEdges(fromNodeId?: number, toNodeId?: number, edgeType
 }
 
 export async function createInsight(insightType: string, description: string, nodes: number[], confidence: number) {
-  return prisma.knowledgeGraphInsight.create({ data: { insight_type: insightType, description, nodes, confidence } });
+  return prisma.knowledgeGraphInsight.create({ data: withTenantId({ insight_type: insightType, description, nodes, confidence }) });
 }

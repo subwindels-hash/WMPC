@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -206,7 +207,7 @@ export async function assignIdentities(roster: Array<{ name: string; department:
     if (!agent) continue;
     const existing = await prisma.aiAgentProfile.findUnique({ where: { agent_id: agent.id } });
     if (existing) continue;
-    await prisma.aiAgentProfile.create({ data: { agent_id: agent.id, display_name: id.display_name, avatar_seed: id.avatar_seed, gender_presentation: id.gender_presentation, personality: id.personality, communication_style: id.communication_style, languages: id.languages, expertise: id.expertise, greeting: id.greeting, is_ai_labeled: true, model_config: { model: 'wmpc-care-v1', temperature: 0.7 } } });
+    await prisma.aiAgentProfile.create({ data: withTenantId({ agent_id: agent.id, display_name: id.display_name, avatar_seed: id.avatar_seed, gender_presentation: id.gender_presentation, personality: id.personality, communication_style: id.communication_style, languages: id.languages, expertise: id.expertise, greeting: id.greeting, is_ai_labeled: true, model_config: { model: 'wmpc-care-v1', temperature: 0.7 } }) });
     assigned.push({ display_name: id.display_name, avatar_seed: id.avatar_seed, agent_id: agent.id });
   }
   return { assigned: assigned.length, total: identities.length };
@@ -220,7 +221,7 @@ export async function listProfiles(department?: string) {
 
 export async function createCareConversation(input: { sessionKey: string; customerUserId?: number; agentId?: number; department?: string; language?: string; region?: string; priority?: string; greeting?: string }) {
   return prisma.customerCareConversation.create({
-    data: { session_key: input.sessionKey, customer_user_id: input.customerUserId, current_agent_id: input.agentId, department: input.department, language: input.language ?? 'en', region: input.region, priority: input.priority ?? 'NORMAL', context_summary: input.greeting, messages: [] },
+    data: withTenantId({ session_key: input.sessionKey, customer_user_id: input.customerUserId, current_agent_id: input.agentId, department: input.department, language: input.language ?? 'en', region: input.region, priority: input.priority ?? 'NORMAL', context_summary: input.greeting, messages: [] }),
   });
 }
 
@@ -242,7 +243,7 @@ export async function updateCareConversation(conversationId: number, data: { sta
 export async function createEscalation(input: { conversationId?: number; reason: string; history: Array<{ from: string; text: string }>; customer?: Record<string, unknown>; references?: Record<string, unknown>; aiAnalysis?: Record<string, unknown> }) {
   const built = buildEscalationCase({ reason: input.reason, messages: input.history, customer: input.customer, references: input.references, aiAnalysis: input.aiAnalysis });
   if (input.conversationId) await prisma.customerCareConversation.update({ where: { id: input.conversationId }, data: { status: 'ESCALATED' } });
-  return prisma.escalationCase.create({ data: { conversation_id: input.conversationId, reason: built.reason, conversation_history: built.conversation_history as Prisma.InputJsonValue, customer_info: built.customer_info as Prisma.InputJsonValue, references: built.references as Prisma.InputJsonValue, ai_analysis: built.ai_analysis as Prisma.InputJsonValue, recommended_action: built.recommended_action } });
+  return prisma.escalationCase.create({ data: withTenantId({ conversation_id: input.conversationId, reason: built.reason, conversation_history: built.conversation_history as Prisma.InputJsonValue, customer_info: built.customer_info as Prisma.InputJsonValue, references: built.references as Prisma.InputJsonValue, ai_analysis: built.ai_analysis as Prisma.InputJsonValue, recommended_action: built.recommended_action }) });
 }
 
 export async function listEscalations(status?: string) {
@@ -256,15 +257,19 @@ export async function resolveEscalation(caseId: number, resolvedBy?: number) {
 export async function upsertAnalytics(agentId: number, period: string, data: Partial<{ conversations: number; resolution_rate: number; escalation_rate: number; csat: number; avg_response_ms: number; recommendation_conversion: number; click_through: number; purchase_conversion: number; refund_resolution: number; accuracy: number }>) {
   const existing = await prisma.customerCareAnalytics.findUnique({ where: { agent_id_period: { agent_id: agentId, period } } });
   if (existing) return prisma.customerCareAnalytics.update({ where: { id: existing.id }, data: data as Prisma.InputJsonValue });
-  return prisma.customerCareAnalytics.create({ data: { agent_id: agentId, period, ...data } as any });
+  return prisma.customerCareAnalytics.create({ data: withTenantId({ agent_id: agentId, period, ...data } as any) });
 }
 
 export async function listAnalytics(period?: string) {
   return prisma.customerCareAnalytics.findMany({ where: period ? { period } : {}, orderBy: [{ period: 'desc' }, { agent_id: 'asc' }], take: 200 });
 }
 
+export async function recordSupervisionEvent(input: { agentId?: number; event: string; detail?: string; severity?: string }) {
+  return prisma.agentSupervisionEvent.create({ data: withTenantId({ agent_id: input.agentId, event: input.event, detail: input.detail, severity: input.severity ?? 'LOW' }) });
+}
+
 export async function createSupervisionEvent(agentId: number | undefined, event: string, detail: string, severity = 'LOW') {
-  return prisma.agentSupervisionEvent.create({ data: { agent_id: agentId, event, detail, severity } });
+  return prisma.agentSupervisionEvent.create({ data: withTenantId({ agent_id: agentId, event, detail, severity }) });
 }
 
 export async function listSupervisionEvents(event?: string, severity?: string) {

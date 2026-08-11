@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -44,7 +45,7 @@ export function failureProbability(metrics: Array<{ value: number; threshold: nu
 
 export async function createNetwork(name: string, networkType: string, nodes?: Array<Record<string, unknown>>, edges?: Array<Record<string, unknown>>) {
   if (!NETWORK_TYPES.includes(networkType as any)) throw createError(400, 'INVALID_NETWORK_TYPE', `network_type must be one of ${NETWORK_TYPES.join(', ')}`);
-  return prisma.digitalTwinNetwork.create({ data: { name, network_type: networkType, nodes: (nodes ?? []) as Prisma.InputJsonValue, edges: (edges ?? []) as Prisma.InputJsonValue } });
+  return prisma.digitalTwinNetwork.create({ data: withTenantId({ name, network_type: networkType, nodes: (nodes ?? []) as Prisma.InputJsonValue, edges: (edges ?? []) as Prisma.InputJsonValue }) });
 }
 
 export async function listNetworks(networkType?: string) {

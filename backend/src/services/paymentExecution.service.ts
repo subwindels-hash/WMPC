@@ -1,5 +1,6 @@
 import { PrismaClient, GatewayName, PaymentIntent, PaymentAttempt } from '@prisma/client';
 import crypto from 'crypto';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { gateways, settleGatewayPaymentSuccess } from './paymentGateway.service.js';
 import {
@@ -277,7 +278,7 @@ export async function settleIntentMoney(intent: {
   if (!existing) {
     try {
       await prisma.paymentTransaction.create({
-        data: {
+        data: withTenantId({
           user_id: userId,
           order_id: intent.order_id,
           gateway: provider as GatewayName,
@@ -286,7 +287,7 @@ export async function settleIntentMoney(intent: {
           currency: intent.currency ?? 'NGN',
           status: 'INITIATED',
           metadata: { source: 'payment_intent', intent_id: intent.id, intent_key: intent.intent_key },
-        },
+        }),
       });
     } catch (err) {
       if ((err as { code?: string }).code !== 'P2002') throw err; // P2002 = concurrent creation — treat as existing

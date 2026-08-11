@@ -7,6 +7,7 @@
  * No second support inbox, no second notification system.
  */
 import { createError } from '../../middleware/errorHandler.js';
+import { withTenantId } from '../../config/database.js';
 import { normalizeWaId } from './whatsApp.utils.js';
 import { resolveOrCreateIdentity } from './whatsApp.identity.service.js';
 
@@ -24,7 +25,7 @@ export async function getOrCreateContext(waIdRaw: string): Promise<CareContext> 
   let conv = await prisma.customerCareConversation.findUnique({ where: { session_key: sessionKey } });
   if (!conv) {
     conv = await prisma.customerCareConversation.create({
-      data: { session_key: sessionKey, customer_user_id: userId, department: 'MARKETPLACE', status: 'OPEN' },
+      data: withTenantId({ session_key: sessionKey, customer_user_id: userId, department: 'MARKETPLACE', status: 'OPEN' }),
     });
   }
   const messages = (conv.messages as unknown as Array<{ from: string; text: string }>) ?? [];

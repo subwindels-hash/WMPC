@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -45,7 +46,7 @@ export function deprecationDecision(monthsActive: number, usagePct: number): 'RE
 
 export async function createBody(name: string, bodyType: string, mandate?: string, members?: Array<Record<string, unknown>>) {
   if (!GOVERNANCE_BODIES.includes(bodyType as any)) throw createError(400, 'INVALID_BODY_TYPE', `body_type must be one of ${GOVERNANCE_BODIES.join(', ')}`);
-  return prisma.governanceBody.create({ data: { name, body_type: bodyType, mandate, members: (members ?? []) as Prisma.InputJsonValue } });
+  return prisma.governanceBody.create({ data: withTenantId({ name, body_type: bodyType, mandate, members: (members ?? []) as Prisma.InputJsonValue }) });
 }
 
 export async function listBodies(bodyType?: string) {

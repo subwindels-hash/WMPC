@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -74,7 +75,7 @@ export async function listMetadataSchemas(entityType?: string) {
 }
 
 export async function createPolicy(name: string, category: string, content: string, createdBy?: number) {
-  return prisma.governancePolicy.create({ data: { name, category, content, version: 1, created_by: createdBy } });
+  return prisma.governancePolicy.create({ data: withTenantId({ name, category, content, version: 1, created_by: createdBy }) });
 }
 
 export async function listPolicies(category?: string, status?: string) {
@@ -90,7 +91,7 @@ export async function listSops(category?: string) {
 }
 
 export async function createChecklist(name: string, regulation: string, items: Array<Record<string, unknown>>) {
-  return prisma.complianceChecklist.create({ data: { name, regulation, items: items as any } });
+  return prisma.complianceChecklist.create({ data: withTenantId({ name, regulation, items: items as any }) });
 }
 
 export async function listChecklists(regulation?: string) {

@@ -342,6 +342,7 @@ model LoginActivity {
 // ---- Audit Log (global, additive) ----
 
 model AuditLog {
+  tenant_id   Int?     @map("tenant_id")
   id           Int       @id @default(autoincrement())
   user_id      Int?      @map("user_id")
   role         String?
@@ -357,6 +358,7 @@ model AuditLog {
   @@index([entity_type, entity_id])
   @@index([created_at])
   @@map("audit_logs")
+  @@index([tenant_id])
 }
 
 // ============================================================
@@ -972,6 +974,9 @@ model SubscriptionPlan {
 
   subscriptions UserSubscription[]
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@map("subscription_plans")
 }
 
@@ -995,6 +1000,9 @@ model UserSubscription {
   plan                 SubscriptionPlan   @relation(fields: [plan_id], references: [id])
   invoices             SubscriptionInvoice[]
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([user_id])
   @@index([plan_id])
   @@index([status])
@@ -1016,6 +1024,9 @@ model SubscriptionInvoice {
 
   subscription         UserSubscription @relation(fields: [user_subscription_id], references: [id], onDelete: Cascade)
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([user_subscription_id])
   @@index([status])
   @@map("subscription_invoices")
@@ -1092,10 +1103,12 @@ model AffiliateProgram {
   description     String?
   created_at      DateTime    @default(now()) @map("created_at")
   updated_at      DateTime    @updatedAt @map("updated_at")
+  tenant_id       Int?        @map("tenant_id")
 
   vendor           User       @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
   links            AffiliateLink[]
 
+  @@index([tenant_id])
   @@map("affiliate_programs")
 }
 
@@ -1107,6 +1120,7 @@ model AffiliateLink {
   url_path     String?          @map("url_path")
   click_count  Int              @default(0) @map("click_count")
   created_at   DateTime         @default(now()) @map("created_at")
+  tenant_id    Int?             @map("tenant_id")
 
   program      AffiliateProgram @relation(fields: [program_id], references: [id], onDelete: Cascade)
   affiliate    User             @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
@@ -1114,6 +1128,7 @@ model AffiliateLink {
 
   @@unique([program_id, affiliate_id])
   @@index([affiliate_id])
+  @@index([tenant_id])
   @@map("affiliate_links")
 }
 
@@ -1129,12 +1144,14 @@ model AffiliateReferral {
   paid_at           DateTime?      @map("paid_at")
   created_at        DateTime       @default(now()) @map("created_at")
   updated_at        DateTime       @updatedAt @map("updated_at")
+  tenant_id         Int?           @map("tenant_id")
 
   link              AffiliateLink  @relation(fields: [link_id], references: [id], onDelete: Cascade)
 
   @@index([link_id])
   @@index([order_id])
   @@index([status])
+  @@index([tenant_id])
   @@map("affiliate_referrals")
 }
 
@@ -1147,11 +1164,13 @@ model AffiliatePayout {
   reference     String?      @unique
   paid_at       DateTime?    @map("paid_at")
   created_at    DateTime     @default(now()) @map("created_at")
+  tenant_id     Int?         @map("tenant_id")
 
   affiliate     User         @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
 
   @@index([affiliate_id])
   @@index([status])
+  @@index([tenant_id])
   @@map("affiliate_payouts")
 }
 
@@ -1291,6 +1310,7 @@ model NotificationPreference {
 
 model AnalyticsEvent {
   id         Int                @id @default(autoincrement())
+  tenant_id  Int?               @map("tenant_id")
   user_id    Int?               @map("user_id")
   vendor_id  Int?               @map("vendor_id")
   event_type AnalyticsEventType @map("event_type")
@@ -1309,6 +1329,7 @@ model AnalyticsEvent {
   @@index([event_type])
   @@index([entity_type, entity_id])
   @@index([created_at])
+  @@index([tenant_id])
   @@map("analytics_events")
 }
 
@@ -1329,6 +1350,9 @@ model PaymentTransaction {
 
   user              User                     @relation(fields: [user_id], references: [id])
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([user_id])
   @@index([order_id])
   @@index([gateway])
@@ -1499,10 +1523,12 @@ model CommissionRule {
   is_active   Boolean         @default(true) @map("is_active")
   created_at  DateTime        @default(now()) @map("created_at")
   updated_at  DateTime        @updatedAt @map("updated_at")
+  tenant_id   Int?            @map("tenant_id")
 
   @@index([scope])
   @@index([category_id])
   @@index([vendor_id])
+  @@index([tenant_id])
   @@map("commission_rules")
 }
 
@@ -1518,6 +1544,7 @@ model CommissionRecord {
   paid_at           DateTime?        @map("paid_at")
   created_at        DateTime         @default(now()) @map("created_at")
   updated_at        DateTime         @updatedAt @map("updated_at")
+  tenant_id         Int?             @map("tenant_id")
 
   order             Order            @relation(fields: [order_id], references: [id])
   vendor            User             @relation("CommissionVendor", fields: [vendor_id], references: [id])
@@ -1525,6 +1552,7 @@ model CommissionRecord {
   @@index([order_id])
   @@index([vendor_id])
   @@index([status])
+  @@index([tenant_id])
   @@map("commission_records")
 }
 
@@ -2044,6 +2072,7 @@ model FlashSale {
 // ---- Search history (Step 55 — recent searches) ----
 
 model SearchHistory {
+  tenant_id   Int?     @map("tenant_id")
   id         Int      @id @default(autoincrement())
   user_id    Int      @map("user_id")
   query      String
@@ -2054,6 +2083,7 @@ model SearchHistory {
   @@unique([user_id, query])
   @@index([user_id, created_at])
   @@map("search_history")
+  @@index([tenant_id])
 }
 
 // ---- Email templates (Step 58) ----
@@ -3101,6 +3131,8 @@ model ConversationReport {
   created_at      DateTime     @default(now()) @map("created_at")
   updated_at      DateTime     @updatedAt @map("updated_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([conversation_id])
   @@index([status])
   @@index([reporter_id])
@@ -3132,6 +3164,8 @@ model InvestigationCase {
   created_at      DateTime       @default(now()) @map("created_at")
   updated_at      DateTime       @updatedAt @map("updated_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([status])
   @@map("investigation_cases")
 }
@@ -3988,6 +4022,7 @@ model ProductAnswer {
 // ---- Analytics & Search ----
 model ProductAnalytics {
   id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
   product_id      Int      @unique @map("product_id")
   views           Int      @default(0)
   clicks          Int      @default(0)
@@ -3999,6 +4034,7 @@ model ProductAnalytics {
 
   product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
 
+  @@index([tenant_id])
   @@map("product_analytics")
 }
 
@@ -4361,6 +4397,7 @@ enum WorkflowTrigger {
 }
 
 model Workflow {
+  tenant_id   Int?     @map("tenant_id")
   id          Int              @id @default(autoincrement())
   name        String
   trigger     WorkflowTrigger
@@ -4377,9 +4414,11 @@ model Workflow {
 
   @@index([trigger, is_active])
   @@map("workflows")
+  @@index([tenant_id])
 }
 
 model WorkflowRun {
+  tenant_id   Int?     @map("tenant_id")
   id          Int      @id @default(autoincrement())
   workflow_id Int      @map("workflow_id")
   status      String   @default("PENDING") // PENDING | RUNNING | COMPLETED | FAILED
@@ -4393,6 +4432,7 @@ model WorkflowRun {
 
   @@index([workflow_id, status])
   @@map("workflow_runs")
+  @@index([tenant_id])
 }
 
 // ---- Step 141: Developer Platform (API Keys + Webhooks) ----
@@ -4778,6 +4818,7 @@ model AiCopilotMessage {
 
 model BiReport {
   id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
   name         String
   type         String   // revenue_forecast | profit_analysis | clv | churn | vendor_profitability | inventory | sales_forecast | marketplace_health | heatmap | geo | fraud | kpi | executive_summary | board
   data         Json     @default("{}")
@@ -4785,6 +4826,7 @@ model BiReport {
   created_by   Int?     @map("created_by")
 
   @@index([type, generated_at])
+  @@index([tenant_id])
   @@map("bi_reports")
 }
 
@@ -4796,6 +4838,8 @@ model RevenueForecast {
   factors           Json?    // { seasonality, trend, promo_impact }
   created_at        DateTime @default(now()) @map("created_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@unique([period])
   @@map("revenue_forecasts")
 }
@@ -4847,6 +4891,7 @@ model SalesHeatmap {
 // ---- Step 139: Workflow Automation Platform (BPMN-inspired enhancement) ----
 
 model WorkflowVersion {
+  tenant_id   Int?     @map("tenant_id")
   id          Int      @id @default(autoincrement())
   workflow_id Int      @map("workflow_id")
   version     Int
@@ -4859,9 +4904,11 @@ model WorkflowVersion {
 
   @@unique([workflow_id, version])
   @@map("workflow_versions")
+  @@index([tenant_id])
 }
 
 model WorkflowAuditLog {
+  tenant_id   Int?     @map("tenant_id")
   id          Int      @id @default(autoincrement())
   workflow_id Int      @map("workflow_id")
   run_id      Int?     @map("run_id")
@@ -4876,6 +4923,7 @@ model WorkflowAuditLog {
   @@index([workflow_id, timestamp])
   @@index([run_id])
   @@map("workflow_audit_logs")
+  @@index([tenant_id])
 }
 
 // ---- Step 140: Omnichannel Commerce Platform ----
@@ -5294,6 +5342,8 @@ model SupportTicket {
   resolved_at DateTime? @map("resolved_at")
   updated_at  DateTime @updatedAt @map("updated_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([user_id, status])
   @@index([status, priority])
   @@map("support_tickets")
@@ -5456,6 +5506,8 @@ model DataCatalog {
   lineage_sources DataLineage[] @relation("LineageSource")
   lineage_targets DataLineage[] @relation("LineageTarget")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([classification])
   @@map("data_catalogs")
 }
@@ -5471,6 +5523,8 @@ model DataClassification {
 
   catalog         DataCatalog @relation(fields: [data_catalog_id], references: [id], onDelete: Cascade)
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([data_catalog_id])
   @@map("data_classifications")
 }
@@ -5487,6 +5541,8 @@ model DataLineage {
   source      DataCatalog @relation("LineageSource", fields: [source_id], references: [id], onDelete: Cascade)
   target      DataCatalog @relation("LineageTarget", fields: [target_id], references: [id], onDelete: Cascade)
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([source_id])
   @@index([target_id])
   @@map("data_lineages")
@@ -6780,6 +6836,8 @@ model KnowledgeGraphNode {
   edges_from  KnowledgeGraphEdge[] @relation("EdgeFrom")
   edges_to    KnowledgeGraphEdge[] @relation("EdgeTo")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([node_type, entity_type, entity_id])
   @@map("knowledge_graph_nodes")
 }
@@ -6796,6 +6854,8 @@ model KnowledgeGraphEdge {
   from_node   KnowledgeGraphNode @relation("EdgeFrom", fields: [from_node_id], references: [id], onDelete: Cascade)
   to_node     KnowledgeGraphNode @relation("EdgeTo", fields: [to_node_id], references: [id], onDelete: Cascade)
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([from_node_id, edge_type])
   @@index([to_node_id, edge_type])
   @@map("knowledge_graph_edges")
@@ -6832,6 +6892,8 @@ model KnowledgeGraphInsight {
   confidence   Decimal  @default("0.00") @db.Decimal(5,2)
   created_at   DateTime @default(now()) @map("created_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([insight_type, confidence])
   @@map("knowledge_graph_insights")
 }
@@ -6851,6 +6913,8 @@ model DigitalTwinAsset {
   metrics      DigitalTwinMetric[]
   simulations  DigitalTwinSimulation[]
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([asset_type, status])
   @@map("digital_twin_assets")
 }
@@ -6864,6 +6928,8 @@ model DigitalTwinEvent {
 
   asset      DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([asset_id, event_type])
   @@map("digital_twin_events")
 }
@@ -6877,6 +6943,8 @@ model DigitalTwinMetric {
 
   asset       DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([asset_id, metric_name, timestamp])
   @@map("digital_twin_metrics")
 }
@@ -6891,6 +6959,8 @@ model DigitalTwinSimulation {
 
   asset           DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([asset_id, simulation_type])
   @@map("digital_twin_simulations")
 }
@@ -8059,6 +8129,8 @@ model EnterpriseReport {
   generated_at DateTime @default(now()) @map("generated_at")
   created_by   Int?     @map("created_by")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([type, generated_at])
   @@map("enterprise_reports")
 }
@@ -8114,6 +8186,7 @@ model ApiMarketplace {
 
 model ApiAnalytics {
   id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
   api_id       Int      @map("api_id")
   period       String
   calls_count  Int      @default(0) @map("calls_count")
@@ -8124,6 +8197,7 @@ model ApiAnalytics {
   gateway      ApiGateway @relation(fields: [api_id], references: [id], onDelete: Cascade)
 
   @@index([api_id, period])
+  @@index([tenant_id])
   @@map("api_analytics")
 }
 
@@ -8466,6 +8540,7 @@ model ArchitectureDecision {
 // ---- Step 171: Search Intelligence Platform (AI Knowledge Base, v4.7 merge) ----
 
 model SearchIndex {
+  tenant_id   Int?     @map("tenant_id")
   id             Int      @id @default(autoincrement())
   entity_type    String   @map("entity_type") // product|vendor|document|policy|contract|conversation|ticket|order
   entity_id      Int      @map("entity_id")
@@ -8481,9 +8556,11 @@ model SearchIndex {
   @@index([entity_type, entity_id])
   @@index([locale, is_active])
   @@map("search_indexes")
+  @@index([tenant_id])
 }
 
 model SearchSynonym {
+  tenant_id   Int?     @map("tenant_id")
   id         Int      @id @default(autoincrement())
   term       String
   synonyms   String[] @default([])
@@ -8493,9 +8570,11 @@ model SearchSynonym {
 
   @@index([term, locale])
   @@map("search_synonyms")
+  @@index([tenant_id])
 }
 
 model SearchSuggestion {
+  tenant_id   Int?     @map("tenant_id")
   id         Int      @id @default(autoincrement())
   query      String
   suggestion String
@@ -8506,6 +8585,7 @@ model SearchSuggestion {
 
   @@index([query, locale])
   @@map("search_suggestions")
+  @@index([tenant_id])
 }
 
 model SavedSearch {
@@ -8522,6 +8602,7 @@ model SavedSearch {
 }
 
 model SearchAnalytics {
+  tenant_id   Int?     @map("tenant_id")
   id            Int      @id @default(autoincrement())
   query         String
   user_id       Int?
@@ -8534,6 +8615,7 @@ model SearchAnalytics {
   @@index([created_at])
   @@index([query])
   @@map("search_analytics")
+  @@index([tenant_id])
 }
 
 // ---- Step 172: Consent & Privacy Preference Center ----
@@ -8945,6 +9027,7 @@ model MetadataField {
 }
 
 model GovernancePolicy {
+  tenant_id   Int?     @map("tenant_id")
   id             Int      @id @default(autoincrement())
   name           String   @unique
   category       String   // security|marketplace|ai_governance|privacy|compliance|data_retention|vendor|customer|financial|moderation
@@ -8959,6 +9042,7 @@ model GovernancePolicy {
 
   @@index([category, status])
   @@map("governance_policies")
+  @@index([tenant_id])
 }
 
 model Sop {
@@ -8975,6 +9059,7 @@ model Sop {
 }
 
 model ComplianceChecklist {
+  tenant_id   Int?     @map("tenant_id")
   id         Int      @id @default(autoincrement())
   name       String
   regulation String   // GDPR|CCPA|NDPR|LGPD|PCI-DSS|SOC2|ISO27001
@@ -8985,6 +9070,7 @@ model ComplianceChecklist {
 
   @@index([regulation, status])
   @@map("compliance_checklists")
+  @@index([tenant_id])
 }
 
 model RiskRegister {
@@ -9038,6 +9124,8 @@ model AiAgent {
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([status])
   @@map("ai_agents")
 }
@@ -9052,6 +9140,8 @@ model AiAgentTask {
   created_at  DateTime @default(now()) @map("created_at")
   completed_at DateTime? @map("completed_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, status])
   @@map("ai_agent_tasks")
 }
@@ -9147,6 +9237,8 @@ model AiAgentDepartment {
   description     String?
   created_at      DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@map("ai_agent_departments")
 }
 
@@ -9160,6 +9252,8 @@ model AiAgentMemory {
   expires_at  DateTime? @map("expires_at")
   created_at  DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, memory_type])
   @@map("ai_agent_memories")
 }
@@ -9173,6 +9267,8 @@ model AiAgentTool {
   is_enabled  Boolean  @default(true) @map("is_enabled")
   created_at  DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, is_enabled])
   @@map("ai_agent_tools")
 }
@@ -9188,6 +9284,8 @@ model AiAgentSession {
   ended_at     DateTime? @map("ended_at")
   created_at   DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, status])
   @@map("ai_agent_sessions")
 }
@@ -9202,6 +9300,8 @@ model AiAgentPromptVersion {
   created_by Int?
   created_at DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, is_active])
   @@map("ai_agent_prompt_versions")
 }
@@ -9213,6 +9313,8 @@ model AiAgentPermission {
   action     String   // read|write|refund|approve|escalate...
   created_at DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@unique([agent_id, resource, action])
   @@map("ai_agent_permissions")
 }
@@ -9227,6 +9329,8 @@ model AiAgentMetric {
   cost_units   Int      @default(0) @map("cost_units")
   created_at   DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, period])
   @@map("ai_agent_metrics")
 }
@@ -9498,6 +9602,7 @@ model MdmQualityScore {
 // ---- Step 186: Policy Management (Enterprise Audit & Compliance Center) ----
 
 model PolicyVersion {
+  tenant_id   Int?     @map("tenant_id")
   id             Int      @id @default(autoincrement())
   policy_id      Int      @map("policy_id") // FK to governance_policies (Step 180)
   version        Int
@@ -9509,9 +9614,11 @@ model PolicyVersion {
 
   @@unique([policy_id, version])
   @@map("policy_versions")
+  @@index([tenant_id])
 }
 
 model PolicyApproval {
+  tenant_id   Int?     @map("tenant_id")
   id          Int      @id @default(autoincrement())
   policy_id   Int      @map("policy_id")
   approver_id Int      @map("approver_id")
@@ -9523,9 +9630,11 @@ model PolicyApproval {
 
   @@index([policy_id, level])
   @@map("policy_approvals")
+  @@index([tenant_id])
 }
 
 model PolicyEnforcement {
+  tenant_id   Int?     @map("tenant_id")
   id          Int      @id @default(autoincrement())
   policy_id   Int      @map("policy_id")
   entity_type String   @map("entity_type")
@@ -9538,10 +9647,12 @@ model PolicyEnforcement {
 
   @@index([policy_id, enforced])
   @@map("policy_enforcements")
+  @@index([tenant_id])
 }
 
 model ComplianceDashboard {
   id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
   period          String
   policy_count    Int      @default(0) @map("policy_count")
   violations      Int      @default(0)
@@ -9550,6 +9661,7 @@ model ComplianceDashboard {
   created_at      DateTime @default(now()) @map("created_at")
 
   @@unique([period])
+  @@index([tenant_id])
   @@map("compliance_dashboards")
 }
 
@@ -9581,6 +9693,8 @@ model ContentAsset {
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([asset_type, status])
   @@map("content_assets")
 }
@@ -9593,6 +9707,8 @@ model ContentTag {
   tagger      String   @default("ai") // ai|human
   created_at  DateTime @default(now()) @map("created_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([asset_id, tag])
   @@map("content_tags")
 }
@@ -9606,6 +9722,8 @@ model ContentClassification {
   reviewed       Boolean  @default(false)
   created_at     DateTime @default(now()) @map("created_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([asset_id])
   @@map("content_classifications")
 }
@@ -9927,6 +10045,8 @@ model DigitalTwinNetwork {
   created_at    DateTime @default(now()) @map("created_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([network_type, is_active])
   @@map("digital_twin_networks")
 }
@@ -10174,6 +10294,8 @@ model DataProduct {
   created_at  DateTime @default(now()) @map("created_at")
   updated_at  DateTime @updatedAt @map("updated_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([domain, status])
   @@map("data_products")
 }
@@ -10187,6 +10309,8 @@ model DataContract {
   status        String   @default("ACTIVE") // ACTIVE|VIOLATED|DEPRECATED
   created_at    DateTime @default(now()) @map("created_at")
 
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([product_id, status])
   @@map("data_contracts")
 }
@@ -10382,6 +10506,7 @@ model MaturityAssessment {
 // ---- Step 270: Platform Governance Charter ----
 
 model GovernanceBody {
+  tenant_id   Int?     @map("tenant_id")
   id          Int      @id @default(autoincrement())
   name        String   @unique
   body_type   String   // architecture_board|ai_governance_council|security_review_board|data_governance_council|compliance_committee|platform_engineering_council|product_steering|cab
@@ -10392,6 +10517,7 @@ model GovernanceBody {
 
   @@index([body_type, status])
   @@map("governance_bodies")
+  @@index([tenant_id])
 }
 
 model CharterMember {
@@ -10417,8 +10543,10 @@ model GiftCardTemplate {
   currency    String   @default("NGN")
   is_active   Boolean  @default(true) @map("is_active")
   created_at  DateTime @default(now()) @map("created_at")
+  tenant_id   Int?     @map("tenant_id")
 
   @@index([is_active])
+  @@index([tenant_id])
   @@map("gift_card_templates")
 }
 
@@ -10432,6 +10560,9 @@ model GiftCardBatch {
   created_by   Int?
   created_at   DateTime @default(now()) @map("created_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([status])
   @@map("gift_card_batches")
 }
@@ -10450,6 +10581,9 @@ model GiftCard {
   activated_at DateTime? @map("activated_at")
   redeemed_at  DateTime? @map("redeemed_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([status])
   @@index([batch_id])
   @@map("gift_cards")
@@ -10462,8 +10596,10 @@ model GiftCardLifecycleEvent {
   actor       String?
   metadata    Json     @default("{}")
   created_at  DateTime @default(now()) @map("created_at")
+  tenant_id   Int?     @map("tenant_id")
 
   @@index([card_id, created_at])
+  @@index([tenant_id])
   @@map("gift_card_lifecycle_events")
 }
 
@@ -10477,6 +10613,9 @@ model GiftCardListing {
   is_active   Boolean  @default(true) @map("is_active")
   created_at  DateTime @default(now()) @map("created_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([template_id, is_active])
   @@map("gift_card_listings")
 }
@@ -10490,6 +10629,9 @@ model GiftCardDistribution {
   sent_at     DateTime? @map("sent_at")
   created_at  DateTime @default(now()) @map("created_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([card_id, status])
   @@map("gift_card_distributions")
 }
@@ -10504,6 +10646,9 @@ model GiftCardRedemption {
   status      String   @default("PENDING") // PENDING|COMPLETED|FAILED|PARTIAL
   created_at  DateTime @default(now()) @map("created_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([card_id, status])
   @@map("gift_card_redemptions")
 }
@@ -10518,6 +10663,9 @@ model CorporateGiftCardProgram {
   status      String   @default("ACTIVE") // ACTIVE|PAUSED|CLOSED
   created_at  DateTime @default(now()) @map("created_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([org_id, status])
   @@map("corporate_gift_card_programs")
 }
@@ -10530,8 +10678,10 @@ model GiftCardSecurityCheck {
   risk_score  Int      @default(0)
   action      String   @default("ALLOW") // ALLOW|FLAG|BLOCK
   created_at  DateTime @default(now()) @map("created_at")
+  tenant_id   Int?     @map("tenant_id")
 
   @@index([card_id, check_type])
+  @@index([tenant_id])
   @@map("gift_card_security_checks")
 }
 
@@ -10544,6 +10694,9 @@ model AiGiftCardRecommendation {
   confidence  Decimal  @db.Decimal(5,2) @default(70) @map("confidence")
   created_at  DateTime @default(now()) @map("created_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([user_id])
   @@map("ai_gift_card_recommendations")
 }
@@ -10557,6 +10710,9 @@ model GiftCardAnalytics {
   redemption_rate Decimal @db.Decimal(5,2) @default(0) @map("redemption_rate")
   created_at  DateTime @default(now()) @map("created_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@unique([period])
   @@map("gift_card_analytics")
 }
@@ -10569,8 +10725,10 @@ model GiftCardProvider {
   is_sandbox    Boolean  @default(true) @map("is_sandbox")
   is_active     Boolean  @default(true) @map("is_active")
   created_at    DateTime @default(now()) @map("created_at")
+  tenant_id     Int?     @map("tenant_id")
 
   @@index([provider_type, is_active])
+  @@index([tenant_id])
   @@map("gift_card_providers")
 }
 
@@ -10586,6 +10744,9 @@ model ExternalGiftCardOrder {
   created_at    DateTime @default(now()) @map("created_at")
   settled_at    DateTime? @map("settled_at")
 
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([provider_id, status])
   @@map("external_gift_card_orders")
 }
@@ -10731,8 +10892,10 @@ model GiftCardMerchantOnboarding {
   approved_at     DateTime? @map("approved_at")
   created_at      DateTime @default(now()) @map("created_at")
   updated_at      DateTime @updatedAt @map("updated_at")
+  tenant_id       Int?     @map("tenant_id")
 
   @@index([status])
+  @@index([tenant_id])
   @@map("gift_card_merchant_onboardings")
 }
 
@@ -10901,6 +11064,8 @@ model AiAgentProfile {
   created_at         DateTime @default(now()) @map("created_at")
   updated_at         DateTime @updatedAt @map("updated_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, is_ai_labeled])
   @@map("ai_agent_profiles")
 }
@@ -10921,6 +11086,8 @@ model CustomerCareConversation {
   created_at     DateTime @default(now()) @map("created_at")
   updated_at     DateTime @updatedAt @map("updated_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([customer_user_id, status])
   @@index([current_agent_id, status])
   @@map("customer_care_conversations")
@@ -10940,6 +11107,8 @@ model EscalationCase {
   created_at         DateTime @default(now()) @map("created_at")
   resolved_at        DateTime? @map("resolved_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([status])
   @@map("escalation_cases")
 }
@@ -10960,6 +11129,8 @@ model CustomerCareAnalytics {
   accuracy               Decimal  @db.Decimal(5,2) @default(0)
   created_at             DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@unique([agent_id, period])
   @@index([period])
   @@map("customer_care_analytics")
@@ -10973,6 +11144,8 @@ model AgentSupervisionEvent {
   severity    String   @default("LOW") // LOW|MEDIUM|HIGH|CRITICAL
   created_at  DateTime @default(now()) @map("created_at")
 
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
   @@index([agent_id, event])
   @@index([created_at])
   @@map("agent_supervision_events")

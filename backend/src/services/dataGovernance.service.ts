@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -75,7 +76,7 @@ export function generateComplianceReport(regulation: string, controls: Array<{ c
 }
 
 export async function createCatalogEntry(name: string, type: string, location: string, owner?: string, classification = 'internal', piiFields: string[] = []) {
-  return prisma.dataCatalog.create({ data: { name, type, location, owner, classification, pii_fields: piiFields } });
+  return prisma.dataCatalog.create({ data: withTenantId({ name, type, location, owner, classification, pii_fields: piiFields }) });
 }
 
 export async function listCatalog() {
@@ -84,7 +85,7 @@ export async function listCatalog() {
 
 export async function classifyField(catalogId: number, fieldName: string, sampleValue: string) {
   const result = classifyData(fieldName, sampleValue);
-  return prisma.dataClassification.create({ data: { data_catalog_id: catalogId, field_name: fieldName, classification: result.classification, pii_type: result.pii_type, confidence: result.confidence } });
+  return prisma.dataClassification.create({ data: withTenantId({ data_catalog_id: catalogId, field_name: fieldName, classification: result.classification, pii_type: result.pii_type, confidence: result.confidence }) });
 }
 
 export async function createRetentionPolicy(entityType: string, retentionDays: number, action: string) {

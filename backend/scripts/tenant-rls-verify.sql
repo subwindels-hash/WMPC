@@ -66,13 +66,126 @@ ORDER BY c.relname;
 
 -- Expect 6 rows, rls_enabled = true, rls_forced = false.
 
+-- 2d) P1 Analytics/BI tables (20260811000003_tenant_rls_analytics_bi)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'analytics_events','product_analytics','bi_reports','api_analytics'
+  )
+ORDER BY c.relname;
+
+-- Expect 4 rows, rls_enabled = true, rls_forced = false.
+
+-- 2e) P1 Affiliate/Commission tables (20260811000004_tenant_rls_affiliate_commission)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'affiliate_programs','affiliate_links','affiliate_referrals',
+    'affiliate_payouts','commission_rules','commission_records'
+  )
+ORDER BY c.relname;
+
+-- Expect 6 rows, rls_enabled = true, rls_forced = false.
+
+-- 2f) P1 Subscription/Gift Card/Payments tables (20260811000005_tenant_rls_subscription_giftcard_payments)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'subscription_plans','user_subscriptions','subscription_invoices',
+    'payment_transactions','gift_card_templates','gift_card_batches',
+    'gift_cards','gift_card_lifecycle_events','gift_card_listings',
+    'gift_card_distributions','gift_card_redemptions',
+    'corporate_gift_card_programs','gift_card_security_checks',
+    'ai_gift_card_recommendations','gift_card_analytics',
+    'gift_card_providers','external_gift_card_orders',
+    'gift_card_merchant_onboardings'
+  )
+ORDER BY c.relname;
+
+-- Expect 18 rows, rls_enabled = true, rls_forced = false.
+
+-- 2g) P2 Customer Care / AI Workforce tables (20260811000006_tenant_rls_customer_care_ai)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'conversation_reports','investigation_cases','support_tickets',
+    'ai_agents','ai_agent_tasks','ai_agent_departments','ai_agent_memories',
+    'ai_agent_tools','ai_agent_sessions','ai_agent_prompt_versions',
+    'ai_agent_permissions','ai_agent_metrics','ai_agent_profiles',
+    'customer_care_conversations','escalation_cases','customer_care_analytics',
+    'agent_supervision_events'
+  )
+ORDER BY c.relname;
+
+-- Expect 17 rows, rls_enabled = true, rls_forced = false.
+
+-- 2h) P2 Data Platform / Mesh / Content Intelligence tables (20260811000007_tenant_rls_data_platform_mesh_content)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'data_catalogs','data_classifications','data_lineages',
+    'knowledge_graph_nodes','knowledge_graph_edges','knowledge_graph_insights',
+    'digital_twin_assets','digital_twin_events','digital_twin_metrics',
+    'digital_twin_simulations','digital_twin_networks',
+    'data_products','data_contracts',
+    'enterprise_reports','revenue_forecasts',
+    'content_assets','content_tags','content_classifications'
+  )
+ORDER BY c.relname;
+
+-- Expect 18 rows, rls_enabled = true, rls_forced = false.
+
+-- 2i) P2 Workflow / Search Intelligence / Governance tables (20260811000008_tenant_rls_workflow_search_governance)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'workflows','workflow_runs','workflow_versions','workflow_audit_logs',
+    'search_history','search_indexes','search_synonyms','search_suggestions','search_analytics',
+    'governance_policies','compliance_checklists','policy_versions','policy_approvals',
+    'policy_enforcements','governance_bodies','compliance_dashboards','audit_logs'
+  )
+ORDER BY c.relname;
+
+-- Expect 17 rows, rls_enabled = true, rls_forced = false.
+
 -- 3) List policies (one per table)
 SELECT tablename, policyname, permissive, roles, cmd
 FROM pg_policies
 WHERE policyname = 'tenant_isolation'
 ORDER BY tablename;
 
--- Expect 45 rows (29 foundation + 10 core commerce + 6 communication), roles = {wmpc_runtime}, cmd = ALL.
+-- Expect 125 rows (29 foundation + 10 core commerce + 6 communication + 4 analytics/BI + 6 affiliate/commission + 18 subscription/gift-card/payments + 17 customer-care/AI + 18 data-platform/mesh/content + 17 workflow/search/governance),
+-- roles = {wmpc_runtime}, cmd = ALL.
 
 -- 4) Helper function presence
 SELECT proname FROM pg_proc WHERE proname IN ('app_current_tenant_id','app_is_super_admin');

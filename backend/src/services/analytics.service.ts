@@ -1,4 +1,5 @@
 import { PrismaClient, AnalyticsEventType } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -21,7 +22,7 @@ export async function trackEvent(input: {
   ipAddress?: string;
 }) {
   return prisma.analyticsEvent.create({
-    data: {
+    data: withTenantId({
       user_id: input.userId ?? undefined,
       vendor_id: input.vendorId ?? undefined,
       event_type: input.eventType,
@@ -30,7 +31,7 @@ export async function trackEvent(input: {
       session_id: input.sessionId,
       metadata: input.metadata ? JSON.parse(JSON.stringify(input.metadata)) : undefined,
       ip_address: input.ipAddress,
-    },
+    }),
   });
 }
 

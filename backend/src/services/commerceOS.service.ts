@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient();
 
@@ -7,7 +8,7 @@ const prisma = new PrismaClient();
 
 // ---- AI Agent OS (181) ----
 export async function registerAgent(input: { name: string; agentType?: string; description?: string; config?: Record<string, unknown> }) {
-  return prisma.aiAgent.create({ data: { name: input.name, agent_type: input.agentType ?? 'customer_support', description: input.description, config: (input.config ?? {}) as Prisma.InputJsonValue } });
+  return prisma.aiAgent.create({ data: withTenantId({ name: input.name, agent_type: input.agentType ?? 'customer_support', description: input.description, config: (input.config ?? {}) as Prisma.InputJsonValue }) });
 }
 export async function listAgents(status?: string) { return prisma.aiAgent.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } }); }
 export async function activateAgent(agentId: number) { return prisma.aiAgent.update({ where: { id: agentId }, data: { status: 'ACTIVE' } }); }
@@ -15,7 +16,7 @@ export async function dispatchTask(agentId: number, input: Record<string, unknow
   const agent = await prisma.aiAgent.findUnique({ where: { id: agentId } });
   if (!agent) throw createError(404, 'NOT_FOUND', 'Agent not found');
   if (agent.status !== 'ACTIVE') throw createError(400, 'NOT_ACTIVE', 'Agent is not active');
-  return prisma.aiAgentTask.create({ data: { agent_id: agentId, input: input as Prisma.InputJsonValue } });
+  return prisma.aiAgentTask.create({ data: withTenantId({ agent_id: agentId, input: input as Prisma.InputJsonValue }) });
 }
 export async function completeTask(taskId: number, output: Record<string, unknown>, costUnits: number) {
   const updated = await prisma.aiAgentTask.update({ where: { id: taskId }, data: { output: output as Prisma.InputJsonValue, cost_units: costUnits, status: 'COMPLETED', completed_at: new Date() } });

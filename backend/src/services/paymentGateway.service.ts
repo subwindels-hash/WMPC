@@ -1,5 +1,6 @@
 import { PrismaClient, GatewayName } from '@prisma/client';
 import crypto from 'crypto';
+import { withTenantId } from '../config/database.js';
 import { paystackGateway } from './gateways/paystack.gateway.js';
 import { flutterwaveGateway } from './gateways/flutterwave.gateway.js';
 import { stripeGateway } from './gateways/stripe.gateway.js';
@@ -75,7 +76,7 @@ export async function initializePayment(input: {
   });
 
   const transaction = await prisma.paymentTransaction.create({
-    data: {
+    data: withTenantId({
       user_id: input.userId,
       order_id: input.orderId,
       gateway: input.gateway,
@@ -84,7 +85,7 @@ export async function initializePayment(input: {
       currency: input.currency ?? 'NGN',
       status: 'INITIATED',
       metadata: result.raw ? JSON.parse(JSON.stringify(result.raw)) : undefined,
-    },
+    }),
   });
 
   return { ...result, transactionId: transaction.id };

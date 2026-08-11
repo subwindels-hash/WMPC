@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -154,7 +155,7 @@ export function visualProductDiscovery(imageEmbedding: number[], candidates: Arr
 // ---- Prisma wrappers (existing /commerce-os registerAgent/dispatchTask/completeTask reused) ----
 
 export async function createDepartment(name: string, slug: string, routingIntents: string[], description?: string) {
-  return prisma.aiAgentDepartment.create({ data: { name, slug, routing_intents: routingIntents, description } });
+  return prisma.aiAgentDepartment.create({ data: withTenantId({ name, slug, routing_intents: routingIntents, description }) });
 }
 
 export async function listDepartments() {
@@ -162,7 +163,7 @@ export async function listDepartments() {
 }
 
 export async function addMemory(agentId: number, key: string, value: string, memoryType = 'SHORT', importance = 5, expiresAt?: Date) {
-  return prisma.aiAgentMemory.create({ data: { agent_id: agentId, key, value, memory_type: memoryType, importance, expires_at: expiresAt } });
+  return prisma.aiAgentMemory.create({ data: withTenantId({ agent_id: agentId, key, value, memory_type: memoryType, importance, expires_at: expiresAt }) });
 }
 
 export async function listMemories(agentId: number, memoryType?: string) {
@@ -170,7 +171,7 @@ export async function listMemories(agentId: number, memoryType?: string) {
 }
 
 export async function addTool(agentId: number, toolName: string, description?: string, permissions?: string[]) {
-  return prisma.aiAgentTool.create({ data: { agent_id: agentId, tool_name: toolName, description, permissions: (permissions ?? []) as Prisma.InputJsonValue } });
+  return prisma.aiAgentTool.create({ data: withTenantId({ agent_id: agentId, tool_name: toolName, description, permissions: (permissions ?? []) as Prisma.InputJsonValue }) });
 }
 
 export async function listTools(agentId: number) {
@@ -178,7 +179,7 @@ export async function listTools(agentId: number) {
 }
 
 export async function openSession(agentId: number, sessionKey: string, participants: number[], context?: Record<string, unknown>) {
-  return prisma.aiAgentSession.create({ data: { agent_id: agentId, session_key: sessionKey, participants, context: (context ?? {}) as Prisma.InputJsonValue } });
+  return prisma.aiAgentSession.create({ data: withTenantId({ agent_id: agentId, session_key: sessionKey, participants, context: (context ?? {}) as Prisma.InputJsonValue }) });
 }
 
 export async function handoffSession(sessionId: number, toAgentId: number) {
@@ -186,24 +187,24 @@ export async function handoffSession(sessionId: number, toAgentId: number) {
     where: { id: sessionId },
     data: { status: 'HANDED_OFF', ended_at: new Date(), participants: { push: toAgentId } },
   });
-  return prisma.aiAgentSession.create({ data: { agent_id: toAgentId, session_key: `${session.session_key}-h${Date.now()}`, context: session.context as Prisma.InputJsonValue, participants: session.participants } });
+  return prisma.aiAgentSession.create({ data: withTenantId({ agent_id: toAgentId, session_key: `${session.session_key}-h${Date.now()}`, context: session.context as Prisma.InputJsonValue, participants: session.participants }) });
 }
 
 export async function addPromptVersion(agentId: number, version: number, prompt: string, config?: Record<string, unknown>, createdBy?: number) {
   await prisma.aiAgentPromptVersion.updateMany({ where: { agent_id: agentId, is_active: true }, data: { is_active: false } });
-  return prisma.aiAgentPromptVersion.create({ data: { agent_id: agentId, version, prompt, config: (config ?? {}) as Prisma.InputJsonValue, is_active: true, created_by: createdBy } });
+  return prisma.aiAgentPromptVersion.create({ data: withTenantId({ agent_id: agentId, version, prompt, config: (config ?? {}) as Prisma.InputJsonValue, is_active: true, created_by: createdBy }) });
 }
 
 export async function grantPermission(agentId: number, resource: string, action: string) {
   return prisma.aiAgentPermission.upsert({
     where: { agent_id_resource_action: { agent_id: agentId, resource, action } },
-    create: { agent_id: agentId, resource, action },
+    create: withTenantId({ agent_id: agentId, resource, action }),
     update: {},
   });
 }
 
 export async function recordMetric(agentId: number, period: string, tasks: number, avgLatencyMs: number, successRate: number, costUnits: number) {
-  return prisma.aiAgentMetric.create({ data: { agent_id: agentId, period, tasks, avg_latency_ms: avgLatencyMs, success_rate: successRate, cost_units: costUnits } });
+  return prisma.aiAgentMetric.create({ data: withTenantId({ agent_id: agentId, period, tasks, avg_latency_ms: avgLatencyMs, success_rate: successRate, cost_units: costUnits }) });
 }
 
 export async function registerCustomerCareWorkforce() {
@@ -212,7 +213,7 @@ export async function registerCustomerCareWorkforce() {
   for (const agent of roster) {
     const existing = await prisma.aiAgent.findFirst({ where: { name: agent.name, agent_type: 'customer_care' } });
     const record = existing ?? await prisma.aiAgent.create({
-      data: {
+      data: withTenantId({
         name: agent.name,
         agent_type: 'customer_care',
         description: `AI Customer Care Specialist — ${agent.specialization}`,
@@ -226,7 +227,7 @@ export async function registerCustomerCareWorkforce() {
         },
         status: 'ACTIVE',
         is_public: false,
-      },
+      }),
     });
     created.push({ name: record.name, department: agent.department, agentId: record.id });
   }

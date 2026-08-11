@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -298,7 +299,7 @@ export async function recordSearchHistory(userId: number, query: string) {
     await prisma.searchHistory.upsert({
       where: { user_id_query: { user_id: userId, query: normalized } },
       update: { created_at: new Date() }, // bump recency on re-search
-      create: { user_id: userId, query: normalized },
+      create: withTenantId({ user_id: userId, query: normalized }),
     });
   } catch {
     // best-effort

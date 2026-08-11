@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -78,7 +79,7 @@ export function webhookVerify(payload: Record<string, unknown>, secret: string, 
 // ---- Prisma wrappers (Steps 281–290) ----
 
 export async function createTemplate(name: string, slug: string, design?: Record<string, unknown>, denominations?: number[], currency = 'NGN') {
-  return prisma.giftCardTemplate.create({ data: { name, slug, design: (design ?? {}) as Prisma.InputJsonValue, denominations: denominations ?? [1000, 5000, 10000], currency } });
+  return prisma.giftCardTemplate.create({ data: withTenantId({ name, slug, design: (design ?? {}) as Prisma.InputJsonValue, denominations: denominations ?? [1000, 5000, 10000], currency }) });
 }
 
 export async function listTemplates() {
@@ -86,9 +87,9 @@ export async function listTemplates() {
 }
 
 export async function createBatch(templateId: number | undefined, quantity: number, denominations?: number[], createdBy?: number) {
-  const batch = await prisma.giftCardBatch.create({ data: { batch_number: generateBatchNumber(), template_id: templateId, quantity, denominations: denominations ?? [], status: 'GENERATING', created_by: createdBy } });
+  const batch = await prisma.giftCardBatch.create({ data: withTenantId({ batch_number: generateBatchNumber(), template_id: templateId, quantity, denominations: denominations ?? [], status: 'GENERATING', created_by: createdBy }) });
   for (let i = 0; i < quantity; i++) {
-    await prisma.giftCard.create({ data: { code: generateCardCode(), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] } });
+    await prisma.giftCard.create({ data: withTenantId({ code: generateCardCode(), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] }) });
   }
   return prisma.giftCardBatch.update({ where: { id: batch.id }, data: { status: 'READY' } });
 }
@@ -106,16 +107,16 @@ export async function activateCard(cardId: number, recipientEmail?: string, expi
   if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
   const t = cardLifecycle(card.status, 'ACTIVE');
   if (!t.allowed) throw createError(400, 'INVALID_TRANSITION', t.reason);
-  await prisma.giftCardLifecycleEvent.create({ data: { card_id: cardId, event: 'ACTIVATED', actor: 'system' } });
+  await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'ACTIVATED', actor: 'system' }) });
   return prisma.giftCard.update({ where: { id: cardId }, data: { status: 'ACTIVE', recipient_email: recipientEmail, expires_at: expiresAt ?? card.expires_at, activated_at: new Date() } });
 }
 
 export async function addLifecycleEvent(cardId: number, event: string, actor?: string, metadata?: Record<string, unknown>) {
-  return prisma.giftCardLifecycleEvent.create({ data: { card_id: cardId, event, actor, metadata: (metadata ?? {}) as Prisma.InputJsonValue } });
+  return prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event, actor, metadata: (metadata ?? {}) as Prisma.InputJsonValue }) });
 }
 
 export async function createListing(templateId: number, title: string, price: number, stock = 0, sellerId?: number) {
-  return prisma.giftCardListing.create({ data: { template_id: templateId, seller_id: sellerId, title, price, stock } });
+  return prisma.giftCardListing.create({ data: withTenantId({ template_id: templateId, seller_id: sellerId, title, price, stock }) });
 }
 
 export async function listListings() {
@@ -123,7 +124,7 @@ export async function listListings() {
 }
 
 export async function createDistribution(cardId: number, channel: string, recipient?: string) {
-  return prisma.giftCardDistribution.create({ data: { card_id: cardId, channel, recipient, status: 'QUEUED' } });
+  return prisma.giftCardDistribution.create({ data: withTenantId({ card_id: cardId, channel, recipient, status: 'QUEUED' }) });
 }
 
 export async function redeemCard(cardId: number, orderId: number | undefined, userId: number | undefined, amount: number) {
@@ -133,15 +134,15 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   const bal = redemptionBalance({ amount: Number(card.amount), status: card.status, redemptions });
   if (!bal.canRedeem) throw createError(400, 'NO_BALANCE', 'Card has no available balance');
   if (amount > bal.balance) throw createError(400, 'INSUFFICIENT_BALANCE', `amount exceeds balance ${bal.balance}`);
-  const redemption = await prisma.giftCardRedemption.create({ data: { card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: Math.round((bal.balance - amount) * 100) / 100, status: 'COMPLETED' } });
+  const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: Math.round((bal.balance - amount) * 100) / 100, status: 'COMPLETED' }) });
   const remaining = bal.balance - amount;
   if (remaining <= 0) await prisma.giftCard.update({ where: { id: cardId }, data: { status: 'REDEEMED', redeemed_at: new Date() } });
-  await prisma.giftCardLifecycleEvent.create({ data: { card_id: cardId, event: 'REDEEMED', actor: userId != null ? String(userId) : 'order' } });
+  await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'REDEEMED', actor: userId != null ? String(userId) : 'order' }) });
   return redemption;
 }
 
 export async function createCorporateProgram(name: string, budget: number, purpose?: string, orgId?: number) {
-  return prisma.corporateGiftCardProgram.create({ data: { name, budget, purpose, org_id: orgId } });
+  return prisma.corporateGiftCardProgram.create({ data: withTenantId({ name, budget, purpose, org_id: orgId }) });
 }
 
 export async function listCorporatePrograms() {
@@ -149,19 +150,19 @@ export async function listCorporatePrograms() {
 }
 
 export async function runSecurityCheck(cardId: number, checkType: string, riskScore = 0, action = 'ALLOW', result?: Record<string, unknown>) {
-  return prisma.giftCardSecurityCheck.create({ data: { card_id: cardId, check_type: checkType, risk_score: riskScore, action, result: (result ?? {}) as Prisma.InputJsonValue } });
+  return prisma.giftCardSecurityCheck.create({ data: withTenantId({ card_id: cardId, check_type: checkType, risk_score: riskScore, action, result: (result ?? {}) as Prisma.InputJsonValue }) });
 }
 
 export async function createAiRecommendation(userId: number, occasion: string | undefined, budget: number, pastGifts?: number[]) {
   const rec = aiRecommendAmount(occasion ?? 'general', budget, pastGifts ?? []);
-  return prisma.aiGiftCardRecommendation.create({ data: { user_id: userId, occasion, recommended_amount: rec.amount, reason: rec.reason, confidence: rec.confidence } });
+  return prisma.aiGiftCardRecommendation.create({ data: withTenantId({ user_id: userId, occasion, recommended_amount: rec.amount, reason: rec.reason, confidence: rec.confidence }) });
 }
 
 export async function upsertAnalytics(period: string, issued: number, redeemed: number, revenue: number) {
   const rate = analyticsSummary(period, issued, redeemed).redemptionRate;
   const existing = await prisma.giftCardAnalytics.findUnique({ where: { period } });
   if (existing) return prisma.giftCardAnalytics.update({ where: { id: existing.id }, data: { issued, redeemed, revenue, redemption_rate: rate } });
-  return prisma.giftCardAnalytics.create({ data: { period, issued, redeemed, revenue, redemption_rate: rate } });
+  return prisma.giftCardAnalytics.create({ data: withTenantId({ period, issued, redeemed, revenue, redemption_rate: rate }) });
 }
 
 export async function listAnalytics() {
@@ -169,7 +170,7 @@ export async function listAnalytics() {
 }
 
 export async function registerProvider(name: string, providerType: string, config?: Record<string, unknown>, isSandbox = true) {
-  return prisma.giftCardProvider.create({ data: { name, provider_type: providerType, config: (config ?? {}) as Prisma.InputJsonValue, is_sandbox: isSandbox } });
+  return prisma.giftCardProvider.create({ data: withTenantId({ name, provider_type: providerType, config: (config ?? {}) as Prisma.InputJsonValue, is_sandbox: isSandbox }) });
 }
 
 export async function listProviders(providerType?: string) {
@@ -179,7 +180,7 @@ export async function listProviders(providerType?: string) {
 export async function createExternalOrder(providerId: number, amount: number, currency = 'NGN', webhookToken?: string) {
   const provider = await prisma.giftCardProvider.findUnique({ where: { id: providerId } });
   if (!provider) throw createError(404, 'NOT_FOUND', 'Provider not found');
-  return prisma.externalGiftCardOrder.create({ data: { provider_id: providerId, amount, currency, webhook_token: webhookToken, status: 'AUTHORIZED' } });
+  return prisma.externalGiftCardOrder.create({ data: withTenantId({ provider_id: providerId, amount, currency, webhook_token: webhookToken, status: 'AUTHORIZED' }) });
 }
 
 export async function listExternalOrders(status?: string) {
@@ -223,7 +224,7 @@ export function keysRotated(lastRotated: Date | null, rotationDays: number, now 
 export async function createOnboarding(merchantId: number, businessName: string, contactEmail?: string) {
   const existing = await prisma.giftCardMerchantOnboarding.findUnique({ where: { merchant_id: merchantId } });
   if (existing) throw createError(400, 'ALREADY_ONBOARDED', 'Merchant already onboarded');
-  return prisma.giftCardMerchantOnboarding.create({ data: { merchant_id: merchantId, business_name: businessName, contact_email: contactEmail } });
+  return prisma.giftCardMerchantOnboarding.create({ data: withTenantId({ merchant_id: merchantId, business_name: businessName, contact_email: contactEmail }) });
 }
 
 export async function updateOnboardingStatus(onboardingId: number, status: string, approvedBy?: number) {
