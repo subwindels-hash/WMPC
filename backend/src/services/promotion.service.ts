@@ -134,3 +134,78 @@ export async function validateAndApply(promotionId: number, userId: number, base
   if (abuse.abused) throw createError(429, 'ABUSE_DETECTED', `Too many redemptions (${abuse.count}) in short window`);
   return { promotion: promo, discount, finalAmount: Math.max(0, Math.round((baseAmount - discount) * 100) / 100) };
 }
+
+// ---- Full Marketing Engine extensions ----
+// Campaign readiness: audience resolution, notification dispatch, analytics
+// and scheduled lifecycle. Reuses Campaign/Notification/Analytics tables.
+
+export interface PromotionCampaignInput {
+  name: string;
+  promotionId?: number;
+  segment?: 'ALL_CUSTOMERS' | 'ALL_VENDORS' | 'ALL' | string;
+  channel?: 'IN_APP' | 'EMAIL' | 'SMS' | 'PUSH';
+  subject: string;
+  body?: string;
+  scheduledAt?: Date;
+}
+
+export async function createPromotionCampaign(actorId: number, input: PromotionCampaignInput) {
+  const { createCampaign } = await import('./campaign.service.js');
+  return createCampaign(actorId, {
+    name: input.name,
+    segment: input.segment ?? 'ALL_CUSTOMERS',
+    channel: (input.channel ?? 'IN_APP') as any,
+    notificationType: 'PROMOTION' as any,
+    subject: input.subject,
+    body: input.body,
+    scheduledAt: input.scheduledAt,
+    promotionId: input.promotionId as any,
+  });
+}
+
+export async function activateScheduledPromotions(now = new Date()) {
+  const activated = await prisma.promotion.findMany({
+    where: { starts_at: { lte: now }, is_active: true },
+    select: { id: true },
+  });
+  await prisma.promotion.updateMany({
+    where: { id: { in: activated.map((p) => p.id) } },
+    data: { is_active: true },
+  });
+  const expired = await prisma.promotion.findMany({
+    where: { ends_at: { lt: now }, is_active: true },
+    select: { id: true },
+  });
+  await prisma.promotion.updateMany({
+    where: { id: { in: expired.map((p) => p.id) } },
+    data: { is_active: false },
+  });
+  return { activated: activated.length, expired: expired.length };
+}
+
+export async function promotionAnalytics(promotionId: number) {
+  const [promotion, usages, orders, revenueRows] = await Promise.all([
+    prisma.promotion.findUnique({ where: { id: promotionId } }),
+    prisma.promotionUsage.findMany({ where: { promotion_id: promotionId } }),
+    prisma.order.count({ where: { promotion_id: promotionId } }),
+    prisma.order.aggregate({
+      where: { promotion_id: promotionId, status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED'] } },
+      _sum: { total_amount: true },
+      _count: true,
+    }),
+  ]);
+  if (!promotion) throw createError(404, 'NOT_FOUND', 'Promotion not found');
+  const discountCost = usages.reduce((sum, u) => sum + Number(u.discount_applied), 0);
+  const revenue = Number(revenueRows._sum?.total_amount ?? 0);
+  return {
+    promotionId,
+    name: promotion.name,
+    usageCount: usages.length,
+    orderCount: orders,
+    paidOrderCount: revenueRows._count,
+    discountCost,
+    revenue,
+    roi: calculateROI(revenue, discountCost, 0),
+    abuseScore: promotion.abuse_score,
+  };
+}

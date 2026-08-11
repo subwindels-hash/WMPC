@@ -1,3 +1,4 @@
+import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
@@ -5,11 +6,40 @@ const prisma = new PrismaClient();
 
 // ============================================================
 // Session 16 Step 147 — Data Governance & Privacy
-// Data catalog/classification/lineage, retention policies, consent mgmt, privacy dashboard, data residency, masking/anonymization, right to access/delete/portability, data quality monitoring, compliance reporting (GDPR/CCPA/LGPD/etc)
 // ============================================================
 
 export const PII_TYPES = ['email', 'phone', 'address', 'financial', 'health', 'government_id', 'biometric'] as const;
 export const CLASSIFICATIONS = ['public', 'internal', 'confidential', 'restricted'] as const;
+
+function normalizeForHash(value: string): string {
+  return String(value ?? '').trim().toLowerCase();
+}
+
+function sha256(value: string, salt?: string): string {
+  const hash = createHash('sha256');
+  if (salt) hash.update(`${salt}:`);
+  hash.update(normalizeForHash(value));
+  return hash.digest('hex');
+}
+
+export function privacyHash(value: string, salt?: string): string {
+  return sha256(value, salt);
+}
+
+export function pseudonymize(value: string, salt = 'wmpc-pseudonym-v1'): string {
+  return `anon_${sha256(value, salt).slice(0, 24)}`;
+}
+
+export function secureToken(bytes = 32): string {
+  return randomBytes(bytes).toString('hex');
+}
+
+export function safeEqual(a: string, b: string): boolean {
+  const aBuf = Buffer.from(a);
+  const bBuf = Buffer.from(b);
+  if (aBuf.length !== bBuf.length) return false;
+  return timingSafeEqual(aBuf, bBuf);
+}
 
 export function classifyData(fieldName: string, sampleValue: string): { classification: string; pii_type?: string; confidence: number } {
   const lower = fieldName.toLowerCase();
@@ -48,21 +78,24 @@ export function maskField(value: string, maskingType: string, pattern?: string):
       if (value.length <= 4) return '*'.repeat(value.length);
       return value.slice(0, 2) + '*'.repeat(value.length - 4) + value.slice(-2);
     }
-    case 'hash': {
-      // Simple hash stub
-      let hash = 0;
-      for (let i = 0; i < value.length; i++) hash = ((hash << 5) - hash) + value.charCodeAt(i);
-      return `hash_${Math.abs(hash).toString(36)}`;
+    case 'hash':
+      return `sha256_${sha256(value).slice(0, 32)}`;
+    case 'email': {
+      const [name, domain] = value.includes('@') ? value.split('@') : [value, ''];
+      if (!domain) return maskField(value, 'partial');
+      return `${name.slice(0, 2)}${'*'.repeat(Math.max(2, name.length - 2))}@${domain}`;
+    }
+    case 'phone': {
+      const digits = value.replace(/\D/g, '');
+      return digits.length > 4 ? `${'*'.repeat(digits.length - 4)}${digits.slice(-4)}` : '*'.repeat(digits.length);
     }
     default: return pattern ? pattern.replace('{value}', value.slice(-4)) : value;
   }
 }
 
 export function anonymize(value: string): { original_hash: string; anonymized: string } {
-  let hash = 0;
-  for (let i = 0; i < value.length; i++) hash = ((hash << 5) - hash) + value.charCodeAt(i);
-  const original_hash = Math.abs(hash).toString(36);
-  return { original_hash, anonymized: `anon_${original_hash}` };
+  const original_hash = sha256(value);
+  return { original_hash, anonymized: pseudonymize(value) };
 }
 
 export function qualityScore(metrics: { completeness: number; accuracy: number; consistency: number; timeliness: number }): number {

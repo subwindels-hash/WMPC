@@ -7,7 +7,7 @@ const prisma = new PrismaClient();
 // Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
 // Capability registry + vendor configuration + insights layered on
 // the existing unified product architecture (Session 14: ProductType
-// enum with 12 types on the single products table + extension tables
+// enum with 13 types on the single products table + extension tables
 // DigitalProduct/EventTicket/ServiceProduct/SubscriptionPlan/Course/
 // Booking/Bundle/Membership/Stream/Installment/Community). Every type
 // shares Vendor/Catalog/Categories/Orders/Wallet/Ledger/Escrow/
@@ -28,6 +28,7 @@ export const PRODUCT_TYPES = [
   { type: 'STREAM', name: 'Streaming Products', desc: 'Video/audio/live streaming, replay, DRM, adaptive streaming, watermarking' },
   { type: 'INSTALLMENT', name: 'Flexible Payment Products', desc: 'Deposits, installment schedules, reminders, early payoff, auto-collection' },
   { type: 'COMMUNITY', name: 'Communities', desc: 'Paid communities, plans, private discussions, live chats, events, AI moderation' },
+  { type: 'ANIMAL', name: 'Animal & Livestock', desc: 'Livestock, poultry, fish/aquaculture, goats, sheep, cattle and permitted farm animals with health docs, geo-restrictions and specialized fulfillment' },
 ] as const;
 
 export const SHARED_FOUNDATION = [
@@ -56,6 +57,7 @@ const SPECIALIZED: Record<string, string[]> = {
   STREAM: ['Video/audio/live streaming', 'Replay access', 'DRM where supported', 'Adaptive streaming', 'Playback tracking', 'Content protection + optional watermarking', 'Device compatibility'],
   INSTALLMENT: ['Custom deposits', 'Installment schedules', 'Payment reminders', 'Outstanding balance tracking', 'Early payoff', 'Late payment handling', 'Automatic payment collection', 'Financing analytics'],
   COMMUNITY: ['Membership plans (monthly/annual)', 'Private discussions + live chats', 'Events + exclusive content', 'AI moderation', 'Member roles', 'Community analytics + management'],
+  ANIMAL: ['Species/breed/sex/age/weight attributes', 'Animal ID/tag/batch/farm IDs', 'Health/vaccination/transport permits', 'Vendor-provided vs WMPC-verified docs', 'Animal-seller eligibility workflow', 'Geo and category restrictions', 'Per-head/per-kg pricing', 'Pickup/farm collection/approved animal transport', 'Animal order handover and confirmation'],
 };
 
 export function capabilityMatrix(type: string): { type: string; shared: string[]; specialized: string[]; ai: string[]; affiliateEligible: boolean } {

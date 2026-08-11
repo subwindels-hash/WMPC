@@ -16,7 +16,7 @@ import { fetchWallet } from '@/store/walletSlice';
 import { formatNaira } from '@/lib/constants';
 import { checkoutSignature, groupOrderKey, resolveCheckoutKey, clearCheckoutKey } from '@/lib/checkout';
 
-type PaymentMethod = 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE';
+type PaymentMethod = 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE' | 'GIFT_CARD';
 
 function Checkout() {
   const router = useRouter();
@@ -180,6 +180,7 @@ function Checkout() {
                 { value: 'WALLET', label: 'Wallet', icon: '💰', desc: `Balance: ${formatNaira(walletBalance)}` },
                 { value: 'PAYSTACK', label: 'Paystack', icon: '💳', desc: 'Card payment via Paystack' },
                 { value: 'FLUTTERWAVE', label: 'Flutterwave', icon: '🏦', desc: 'Card/bank via Flutterwave' },
+                { value: 'GIFT_CARD', label: 'Gift Card', icon: '🎁', desc: 'Redeem WMPC gift card' },
               ] as { value: PaymentMethod; label: string; icon: string; desc: string }[]).map((pm) => (
                 <button
                   key={pm.value}
@@ -197,8 +198,6 @@ function Checkout() {
               ))}
             </div>
 
-            {/* Gift card input — UI seam. Redemption lands with the Gift Card
-                Platform (Session 25); the code is captured on the order meanwhile. */}
             <div className="mt-5 pt-5 border-t border-gray-100">
               <Input
                 label="Gift card code (optional)"
@@ -207,7 +206,7 @@ function Checkout() {
                 placeholder="WMPC-GC-XXXX"
               />
               <p className="mt-1 text-xs text-gray-400">
-                Gift card redemption activates with the Gift Card Platform. Your code is saved on the order.
+                Gift card is validated at checkout and redeemed when payment completes. Choose Gift Card as payment method if it covers the total.
               </p>
             </div>
 

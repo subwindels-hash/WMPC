@@ -7,9 +7,12 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', notificationController.getMyNotifications);
+router.get('/history', notificationController.history);
+router.post('/archive-all', notificationController.archiveAll);
+router.put('/:id/archive', notificationController.archive);
+router.put('/:id/unarchive', notificationController.unarchive);
 router.get('/preferences', notificationController.getPreferences);
 router.put('/preferences', notificationController.updatePreference);
-router.post('/read-all', notificationController.markAllRead);
 router.put('/:id/read', notificationController.markRead);
 router.delete('/:id', notificationController.deleteNotification);
 

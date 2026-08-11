@@ -4,16 +4,14 @@ const prisma = new PrismaClient();
 
 // ============================================================
 // Session 15 Step 136 — Vendor Success Center
-// Vendor CRM, performance dashboard, health score, AI business coach, learning center, certification, SLA monitoring, revenue analytics, satisfaction metrics, benchmarking.
-// Reuses VendorSla, VendorPerformance, VendorHealthScore, CertificationProgram, AnalyticsEvent.
 // ============================================================
 
 export function scoreVendorHealth(input: {
-  onTimeRate: number; // 0-100
-  fulfillmentRate: number; // 0-100
-  responseTimeHours: number; // lower is better, target 24h
-  rating: number; // 0-5
-  revenueTrend: number; // -100 to +100, positive = growing
+  onTimeRate: number;
+  fulfillmentRate: number;
+  responseTimeHours: number;
+  rating: number;
+  revenueTrend: number;
 }): { overall: number; level: 'HEALTHY' | 'AT_RISK' | 'CRITICAL'; factors: Record<string, number> } {
   const responseScore = Math.max(0, 100 - (input.responseTimeHours / 24) * 50);
   const ratingScore = (input.rating / 5) * 100;
@@ -24,17 +22,7 @@ export function scoreVendorHealth(input: {
   if (overall < 50) level = 'CRITICAL';
   else if (overall < 75) level = 'AT_RISK';
 
-  return {
-    overall,
-    level,
-    factors: {
-      on_time: input.onTimeRate,
-      fulfillment: input.fulfillmentRate,
-      response: Math.round(responseScore),
-      satisfaction: Math.round(ratingScore),
-      revenue_trend: Math.round(trendScore),
-    },
-  };
+  return { overall, level, factors: { on_time: input.onTimeRate, fulfillment: input.fulfillmentRate, response: Math.round(responseScore), satisfaction: Math.round(ratingScore), revenue_trend: Math.round(trendScore) } };
 }
 
 export function benchmarkVendor(vendorRevenue: number, avgRevenue: number): { percentile: number; vs_avg: number; rank: 'TOP_10' | 'ABOVE_AVG' | 'AVG' | 'BELOW_AVG' } {
@@ -53,53 +41,72 @@ export function benchmarkVendor(vendorRevenue: number, avgRevenue: number): { pe
   return { percentile, vs_avg: Math.round(vs_avg * 100) / 100, rank };
 }
 
-export async function getVendorPerformance(vendorId: number, period?: string) {
-  if (period) {
-    return prisma.vendorPerformance.findUnique({ where: { vendor_id_period: { vendor_id: vendorId, period } } });
+function periodRange(period: string): { gte: Date; lt: Date } {
+  const now = new Date();
+  if (/^\d{4}-\d{2}$/.test(period)) {
+    const [year, month] = period.split('-').map(Number);
+    const start = new Date(year, month - 1, 1);
+    return { gte: start, lt: new Date(year, month, 1) };
   }
+  if (/^\d{4}-Q[1-4]$/.test(period)) {
+    const quarter = Number(period.slice(-1));
+    const year = Number(period.slice(0, 4));
+    const startMonth = (quarter - 1) * 3;
+    return { gte: new Date(year, startMonth, 1), lt: new Date(year, startMonth + 3, 1) };
+  }
+  if (/^\d{4}$/.test(period)) {
+    const year = Number(period);
+    return { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
+  }
+  return { gte: new Date(now.getFullYear(), now.getMonth(), 1), lt: new Date(now.getFullYear(), now.getMonth() + 1, 1) };
+}
+
+export async function getAverageVendorRevenue(period?: string): Promise<{ avgRevenue: number; vendorCount: number; totalRevenue: number; period: string }> {
+  const effectivePeriod = period ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const range = periodRange(effectivePeriod);
+  const rows = await prisma.order.groupBy({
+    by: ['vendor_id'],
+    where: {
+      created_at: range,
+      status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'] },
+    },
+    _sum: { total_amount: true },
+  });
+  const revenues = rows.map((r) => Number(r._sum.total_amount ?? 0)).filter((v) => v > 0);
+  const totalRevenue = Math.round(revenues.reduce((sum, v) => sum + v, 0) * 100) / 100;
+  const avgRevenue = revenues.length ? Math.round((totalRevenue / revenues.length) * 100) / 100 : 0;
+  return { avgRevenue, vendorCount: revenues.length, totalRevenue, period: effectivePeriod };
+}
+
+const now = new Date();
+
+export async function getVendorPerformance(vendorId: number, period?: string) {
+  if (period) return prisma.vendorPerformance.findUnique({ where: { vendor_id_period: { vendor_id: vendorId, period } } });
   return prisma.vendorPerformance.findMany({ where: { vendor_id: vendorId }, orderBy: { period: 'desc' }, take: 12 });
 }
 
 export async function recordPerformance(vendorId: number, period: string, input: { revenue: number; orders: number; rating: number; fulfillmentRate: number; responseTimeHours: number }) {
-  const avgRevenue = 100000; // stub avg — in prod aggregated from all vendors
-  const bench = benchmarkVendor(input.revenue, avgRevenue);
+  const benchmarkData = await getAverageVendorRevenue(period);
+  const bench = benchmarkVendor(input.revenue, benchmarkData.avgRevenue);
   const health = scoreVendorHealth({ onTimeRate: 95, fulfillmentRate: input.fulfillmentRate, responseTimeHours: input.responseTimeHours, rating: input.rating, revenueTrend: bench.vs_avg });
 
   const perf = await prisma.vendorPerformance.upsert({
     where: { vendor_id_period: { vendor_id: vendorId, period } },
-    create: {
-      vendor_id: vendorId,
-      period,
-      revenue: input.revenue,
-      orders: input.orders,
-      rating: input.rating,
-      fulfillment_rate: input.fulfillmentRate,
-      response_time_hours: input.responseTimeHours,
-      score: health.overall,
-      benchmarking: bench as any,
-    },
-    update: {
-      revenue: input.revenue,
-      orders: input.orders,
-      rating: input.rating,
-      fulfillment_rate: input.fulfillmentRate,
-      response_time_hours: input.responseTimeHours,
-      score: health.overall,
-      benchmarking: bench as any,
-    },
+    create: { vendor_id: vendorId, period, revenue: input.revenue, orders: input.orders, rating: input.rating, fulfillment_rate: input.fulfillmentRate, response_time_hours: input.responseTimeHours, score: health.overall, benchmarking: { ...bench, marketplaceAvgRevenue: benchmarkData.avgRevenue, marketplaceVendorCount: benchmarkData.vendorCount } as any },
+    update: { revenue: input.revenue, orders: input.orders, rating: input.rating, fulfillment_rate: input.fulfillmentRate, response_time_hours: input.responseTimeHours, score: health.overall, benchmarking: { ...bench, marketplaceAvgRevenue: benchmarkData.avgRevenue, marketplaceVendorCount: benchmarkData.vendorCount } as any },
   });
 
-  await prisma.vendorHealthScore.upsert({
-    where: { vendor_id: vendorId },
-    create: { vendor_id: vendorId, overall_score: health.overall, factors: health.factors as any, level: health.level },
-    update: { overall_score: health.overall, factors: health.factors as any, level: health.level },
-  });
-
+  await prisma.vendorHealthScore.upsert({ where: { vendor_id: vendorId }, create: { vendor_id: vendorId, overall_score: health.overall, factors: health.factors as any, level: health.level }, update: { overall_score: health.overall, factors: health.factors as any, level: health.level } });
   return perf;
 }
 
-export async function getHealthScore(vendorId: number) {
-  return prisma.vendorHealthScore.findUnique({ where: { vendor_id: vendorId } });
+export async function getHealthScore(vendorId: number) { return prisma.vendorHealthScore.findUnique({ where: { vendor_id: vendorId } }); }
+
+export async function getVendorBenchmark(vendorId: number, period?: string) {
+  const effectivePeriod = period ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [perf, avg] = await Promise.all([getVendorPerformance(vendorId, effectivePeriod), getAverageVendorRevenue(effectivePeriod)]);
+  if (Array.isArray(perf) || !perf) return { period: effectivePeriod, benchmark: Array.isArray(perf) ? perf[0]?.benchmarking ?? null : null, marketplace: avg };
+  return { period: effectivePeriod, benchmark: perf.benchmarking, marketplace: avg };
 }
 
 export async function aiBusinessCoachSuggestion(vendorId: number): Promise<Array<{ area: string; suggestion: string; impact: 'HIGH' | 'MEDIUM' | 'LOW' }>> {

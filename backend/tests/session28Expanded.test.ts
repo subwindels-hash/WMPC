@@ -4,9 +4,9 @@ import { PRODUCT_TYPES, SHARED_FOUNDATION, AI_COMMERCE_FEATURES, capabilityMatri
 // Session 28 — Unified Commerce Product Engine capability helpers (no DB)
 
 describe('unified commerce product types', () => {
-  it('all 12 product types registered', () => {
-    expect(PRODUCT_TYPES).toHaveLength(12);
-    expect(PRODUCT_TYPES.map(p => p.type)).toEqual(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY']);
+  it('all 13 product types registered', () => {
+    expect(PRODUCT_TYPES).toHaveLength(13);
+    expect(PRODUCT_TYPES.map(p => p.type)).toEqual(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL']);
     expect(commerceTypeValid('COURSE')).toBe(true);
     expect(commerceTypeValid('HOLOGRAM')).toBe(false);
   });

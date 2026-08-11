@@ -33,3 +33,10 @@ export async function coach(req: Request, res: Response, next: NextFunction) {
     successResponse(res, await svc.aiBusinessCoachSuggestion(req.user.userId));
   } catch (e) { next(e); }
 }
+
+export async function benchmark(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth required');
+    successResponse(res, await svc.getVendorBenchmark(req.user.userId, req.query.period as string | undefined));
+  } catch (e) { next(e); }
+}

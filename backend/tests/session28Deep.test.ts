@@ -11,16 +11,16 @@ import {
 
 // ============================================================
 // Session 28 — Deep Audit repair tests (Step 129 / v4.9)
-// Pure helpers only, no DB. Locks the 12-type capability matrix
+// Pure helpers only, no DB. Locks the 13-type capability matrix
 // (all 12 types present, 17 shared foundations, affiliate
 // eligibility rules) after the S28 tracker audit.
 // ============================================================
 
-describe('unified commerce engine: 12-type capability matrix (v4.9)', () => {
-  it('covers all 12 product types with the shared foundation', () => {
-    expect(PRODUCT_TYPES).toHaveLength(12);
+describe('unified commerce engine: 13-type capability matrix (v4.9)', () => {
+  it('covers all 13 product types with the shared foundation', () => {
+    expect(PRODUCT_TYPES).toHaveLength(13);
     const types = PRODUCT_TYPES.map((t) => t.type);
-    expect(types).toEqual(expect.arrayContaining(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY']));
+    expect(types).toEqual(expect.arrayContaining(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL']));
     expect(SHARED_FOUNDATION.length).toBe(17); // the documented shared foundation
   });
 

@@ -12,12 +12,13 @@ const createOrderSchema = z.object({
     quantity: z.number().int().positive(),
     unitPrice: z.number().positive(),
   })).min(1),
-  paymentMethod: z.enum(['WALLET', 'PAYSTACK', 'FLUTTERWAVE', 'STRIPE', 'PAYPAL']),
+  paymentMethod: z.enum(['WALLET', 'PAYSTACK', 'FLUTTERWAVE', 'STRIPE', 'PAYPAL', 'GIFT_CARD']),
   shippingAddress: z.any().optional(),
   notes: z.string().optional(),
   currency: z.string().length(3).optional(),
   discount: z.number().min(0).optional(),
   couponCode: z.string().optional(),
+  giftCardCode: z.string().optional(),
   idempotencyKey: z.string().min(8).max(128).optional(),
 });
 
@@ -48,6 +49,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       currency: data.currency,
       discount: data.discount,
       couponCode: data.couponCode,
+      giftCardCode: data.giftCardCode,
       idempotencyKey,
     });
 
@@ -89,10 +91,19 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       }
     }
 
+    if (data.paymentMethod === 'GIFT_CARD') {
+      const { payOrderWithGiftCard } = await import('../services/giftCardCheckout.service.js');
+      await payOrderWithGiftCard({
+        customerId: req.user.userId,
+        vendorId: data.vendorId,
+        orderId: order.id,
+      });
+    }
+
     successResponse(res, order, 201);
 
     // Session 34 — wire legacy checkout to Payment Intent engine (carried item #1)
-    if (data.paymentMethod !== 'WALLET') {
+    if (data.paymentMethod !== 'WALLET' && data.paymentMethod !== 'GIFT_CARD') {
       try {
         const { createPaymentIntentForOrder } = await import('../services/order.service.js');
         await createPaymentIntentForOrder(order);

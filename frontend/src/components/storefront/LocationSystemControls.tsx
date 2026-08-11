@@ -1,25 +1,33 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Card from '@/components/ui/Card';
+import api from '@/lib/api';
 
 /**
- * Session 4 — Location System Controls widget (Steps 34–35).
- *
- * Placeholder control surface on the admin dashboards for the Location Control
- * Module. In Session 4 it surfaces the integration points the admin will own
- * once the module ships (Session 10): country enable/disable, shipping-zone
- * governance, region pricing, and location analytics. No geography tables or
- * Geo-IP exist yet — this is the documented seam, not a partial implementation.
+ * Location Control Module status surface.
+ * Shows live integration state for country controls, shipping-zone governance,
+ * region pricing, location analytics and Geo-IP detection.
  */
 export default function LocationSystemControls() {
+  const [geo, setGeo] = useState<Record<string, unknown> | null>(null);
+  const [detected, setDetected] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    api.get('/locations/geo/status').then((r) => setGeo(r.data?.data ?? null)).catch(() => undefined);
+    api.get('/locations/detect').then((r) => setDetected(r.data?.data ?? null)).catch(() => undefined);
+  }, []);
+
   const controls = [
-    { label: 'Country enable/disable', status: 'Plugged in by Location Control Module', icon: '🌍' },
-    { label: 'Shipping-zone governance', status: 'Reuses validateShippingZone seam', icon: '🚚' },
-    { label: 'Region-based pricing', status: 'Reserved for Session 10', icon: '💲' },
-    { label: 'Location analytics', status: 'Reserved for Session 10', icon: '📊' },
+    { label: 'Country enable/disable', status: 'Live via /locations/admin/countries', icon: '🌍', href: '/data-governance' },
+    { label: 'Shipping-zone governance', status: 'Live via product/vendor shipping rules', icon: '🚚', href: '/delivery' },
+    { label: 'Region-based pricing', status: 'Live via /locations/region-pricing', icon: '💲', href: '/global-readiness' },
+    { label: 'Location analytics', status: 'Live via /locations/admin/analytics', icon: '📊', href: '/reports' },
+    { label: 'Geo-IP detection', status: geo ? `Header/default detector — ${geo.defaultCountry}` : 'Loading…', icon: '📡', href: '/iam' },
   ];
+
   return (
-    <Card title="Location system controls" subtitle="Vendor Location Control Module — Session 10 integration">
+    <Card title="Location system controls" subtitle="Location Control Module — active integrations">
       <div className="space-y-3">
         {controls.map((c) => (
           <div key={c.label} className="flex items-center justify-between rounded-lg border border-gray-100 p-3">
@@ -30,11 +38,16 @@ export default function LocationSystemControls() {
                 <p className="text-xs text-gray-500">{c.status}</p>
               </div>
             </div>
-            <span className="text-xs px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-              Upcoming
-            </span>
+            <a href={c.href} className="text-xs rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-1 hover:bg-emerald-100">
+              Live
+            </a>
           </div>
         ))}
+        {detected && (
+          <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
+            Detected session country: <strong>{String(detected.countryIso2 ?? 'unknown')}</strong> via <strong>{String(detected.source ?? 'unknown')}</strong>
+          </div>
+        )}
       </div>
     </Card>
   );

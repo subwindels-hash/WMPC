@@ -11,6 +11,8 @@ export async function getMyNotifications(req: Request, res: Response, next: Next
       page: z.coerce.number().int().min(1).optional(),
       limit: z.coerce.number().int().min(1).max(100).optional(),
       unreadOnly: z.coerce.boolean().optional(),
+      type: z.string().optional(),
+      archived: z.coerce.boolean().optional(),
     }).parse(req.query);
     const result = await notificationService.getMyNotifications(req.user.userId, query);
     successResponse(res, result.items, 200, result.meta && { ...result.meta, unread: result.unread });
@@ -47,6 +49,37 @@ export async function deleteNotification(req: Request, res: Response, next: Next
   } catch (error) {
     next(error);
   }
+}
+
+
+export async function archive(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await notificationService.archiveNotification(req.user.userId, Number(req.params.id)));
+  } catch (error) { next(error); }
+}
+
+export async function archiveAll(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await notificationService.archiveAllNotifications(req.user.userId));
+  } catch (error) { next(error); }
+}
+
+export async function unarchive(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await notificationService.unarchiveNotification(req.user.userId, Number(req.params.id)));
+  } catch (error) { next(error); }
+}
+
+export async function history(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const query = z.object({ page: z.coerce.number().int().min(1).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), type: z.string().optional() }).parse(req.query);
+    const result = await notificationService.getNotificationHistory(req.user.userId, query);
+    successResponse(res, result.items, 200, { ...result.meta, unread: result.unread });
+  } catch (error) { next(error); }
 }
 
 export async function getPreferences(req: Request, res: Response, next: NextFunction) {

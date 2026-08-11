@@ -28,17 +28,25 @@ export default function LocationSelector({ compact = false }: { compact?: boolea
       setLoc(stored);
     } else {
       // Auto-detect via Geo-IP
-      api.get('/locations/detect').then((res) => {
+      api.get('/locations/resolve').then((res) => {
         const detected = res.data?.data;
         if (detected?.countryId) {
           api.get('/locations/countries').then((c) => {
             const country = (c.data?.data ?? []).find((x: Country) => x.id === detected.countryId);
             const next: CustomerLocation = {
               country: country?.iso2 || detected.countryIso2 || undefined,
+              state: detected.state?.name,
+              city: detected.city?.name,
+              countryId: detected.countryId,
+              stateId: detected.state?.id,
+              cityId: detected.city?.id,
               source: detected.source === 'geoip' ? 'geo' : (detected.source as 'manual' | 'profile'),
             };
             saveCustomerLocation(next);
             setLoc(next);
+            if (detected.state?.id) {
+              api.get(`/locations/countries/${detected.countryId}/states`).then((r) => setStates(r.data?.data ?? [])).catch(() => undefined);
+            }
           }).catch(() => undefined);
         }
       }).catch(() => undefined);

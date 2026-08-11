@@ -13,7 +13,7 @@ const prisma = new PrismaClient();
 
 export const PRODUCT_TYPES = [
   'PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE',
-  'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY',
+  'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL',
 ] as const;
 
 export function isValidProductType(type: string): type is ProductType {
@@ -96,6 +96,7 @@ export async function getWithType(productId: number) {
       membership_extension: true,
       stream_extension: true,
       community_extension: true,
+      animal_extension: true,
     },
   });
 }
@@ -171,6 +172,16 @@ export async function createStreamExtension(vendorId: number, productId: number,
 export async function createCommunityExtension(vendorId: number, productId: number, input: { description?: string; accessType?: string }) {
   await assertOwnsAndType(vendorId, productId, 'COMMUNITY');
   return prisma.communityProduct.create({ data: { product_id: productId, description: input.description, access_type: input.accessType ?? 'PAID' } });
+}
+
+export async function createAnimalExtension(vendorId: number, productId: number, input: Record<string, unknown>) {
+  await assertOwnsAndType(vendorId, productId, 'ANIMAL');
+  const { createAnimalListing } = await import('./animalMarketplace.service.js');
+  const restInput: unknown = input;
+  const rest = { ...(restInput as Record<string, unknown>) };
+  delete rest.vendorId;
+  delete rest.productId;
+  return createAnimalListing(Object.assign({ vendorId, productId }, rest) as never);
 }
 
 async function assertOwnsAndType(vendorId: number, productId: number, expectedType: ProductType) {

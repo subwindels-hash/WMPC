@@ -51,6 +51,7 @@ export default function ProductDetailPage() {
 
   const images = (product.images as { images?: string[] } | null)?.images ?? [];
   const foodAttrs = product.food_attributes as Record<string, unknown> | null;
+  const animal = product.animal_extension as Record<string, any> | null;
   const vendorName = detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor';
   // Session 6 Deep Batch 2 — flash-sale display. display_price is the exact
   // price checkout charges server-side; cart carries it for price coherence.
@@ -196,6 +197,26 @@ export default function ProductDetailPage() {
                     </div>
                   ))}
                 </dl>
+              </div>
+            )}
+
+            {animal && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                <p className="text-xs font-semibold uppercase text-emerald-800">Animal &amp; Livestock details</p>
+                <p className="mt-1 text-sm text-emerald-900">
+                  {animal.animal_category?.replace(/_/g, ' ')} • {animal.species || 'Species unavailable'} • {animal.breed || 'Breed unavailable'} • {animal.sex || 'Sex unavailable'}
+                </p>
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                  <div><dt className="text-gray-500">Age</dt><dd>{animal.age_value != null ? `${animal.age_value} ${animal.age_unit}` : 'Unavailable'}</dd></div>
+                  <div><dt className="text-gray-500">Weight</dt><dd>{animal.weight_value != null ? `${animal.weight_value} ${animal.weight_unit}` : 'Unavailable'}</dd></div>
+                  <div><dt className="text-gray-500">Pricing</dt><dd>{formatNaira(unitPrice)} per {animal.pricing_unit || 'HEAD'}</dd></div>
+                  <div><dt className="text-gray-500">Availability</dt><dd>{animal.availability || 'Unavailable'}</dd></div>
+                </dl>
+                <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
+                  {animal.fulfillment_options?.map((f: string) => <span key={f} className="rounded-full bg-white px-2 py-0.5 border">{f.replace(/_/g, ' ')}</span>)}
+                  <span className={`rounded-full px-2 py-0.5 ${animal.document_status === 'VERIFIED' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>Documents: {animal.document_status}</span>
+                </div>
+                <p className="mt-2 text-xs text-amber-800">WMPC does not verify vendor-provided health, breed or certification data unless explicitly marked WMPC/admin verified.</p>
               </div>
             )}
 

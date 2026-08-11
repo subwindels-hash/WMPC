@@ -28,6 +28,8 @@ export interface Product {
   rating_count: number;
   sales_count: number;
   food_attributes?: Record<string, unknown> | null;
+  animal_extension?: Record<string, any> | null;
+  product_type?: string;
   category?: ProductCategory | null;
   vendor?: ProductVendor;
   // Session 6 Deep Batch 2 — additive flash-sale display fields (server

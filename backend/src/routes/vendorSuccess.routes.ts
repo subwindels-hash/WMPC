@@ -8,6 +8,7 @@ router.use(authenticate);
 router.get('/performance', c.performance);
 router.get('/health-score', c.healthScore);
 router.post('/performance', c.record);
+router.get('/benchmark', c.benchmark);
 router.get('/coach', c.coach);
 
 export { router as vendorSuccessRoutes };

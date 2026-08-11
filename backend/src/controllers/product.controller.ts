@@ -12,7 +12,8 @@ const createProductSchema = z.object({
   stock: z.number().int().min(0).optional(),
   images: z.array(z.string().url()).optional(),
   tags: z.array(z.string().max(40)).max(20).optional(),
-  status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK']).optional(),
+  productType: z.enum(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL']).optional(),
+  status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'PENDING_REVIEW', 'REJECTED', 'SUSPENDED', 'SOLD', 'EXPIRED', 'PUBLISHED', 'FEATURED', 'ARCHIVED']).optional(),
 });
 
 const updateProductSchema = createProductSchema.partial();
@@ -26,6 +27,11 @@ const listSchema = z.object({
   minPrice: z.coerce.number().optional(),
   maxPrice: z.coerce.number().optional(),
   tags: z.string().optional(),
+  productType: z.string().optional(),
+  animalCategory: z.string().optional(),
+  species: z.string().optional(),
+  breed: z.string().optional(),
+  sex: z.string().optional(),
 });
 
 export async function createProduct(req: Request, res: Response, next: NextFunction) {
@@ -85,7 +91,7 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
     const result = await productService.listProducts({
       ...query,
       tags: query.tags?.split(',').filter(Boolean),
-    });
+    } as never);
     successResponse(res, result.items, 200, result.meta);
   } catch (error) {
     next(error);

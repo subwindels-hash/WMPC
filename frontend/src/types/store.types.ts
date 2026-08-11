@@ -68,5 +68,8 @@ export interface CustomerLocation {
   country?: string;
   state?: string;
   city?: string;
+  countryId?: number;
+  stateId?: number;
+  cityId?: number;
   source?: 'geo' | 'manual' | 'profile';
 }

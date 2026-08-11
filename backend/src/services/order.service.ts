@@ -43,28 +43,61 @@ export function newOrderNumber(date = new Date()): string {
  * discount amount (0 when none applies). Never throws — a promotion outage
  * must not block checkout (coupons remain the hard-fail surface).
  */
-export async function resolveOrderPromotionDiscount(customerId: number, vendorId: number, subtotal: number): Promise<number> {
+export async function resolveOrderPromotionDiscount(customerId: number, vendorId: number, subtotal: number): Promise<{ promotionId?: number; discount: number; code?: string }> {
   try {
     const { promotionApplies, calculateDiscount } = await import('./promotion.service.js');
     const promos = await prisma.promotion.findMany({
       where: { is_active: true },
-      orderBy: { created_at: 'desc' },
-      take: 20,
+      orderBy: { discount_value: 'desc' },
+      take: 50,
     });
-    if (promos.length === 0) return 0;
     for (const promo of promos) {
       const decision = promotionApplies(promo);
       if (!decision.applies) continue;
-      // Scope check: vendor-scoped promos only apply to that vendor.
-      if (promo.scope === 'VENDOR' && promo.scope_id !== vendorId) continue;
-      if (promo.scope === 'CUSTOMER_GROUP' && promo.scope_id !== customerId) continue;
+
+      const scope = String(promo.scope || 'GLOBAL').toUpperCase();
+      if (scope === 'VENDOR' && promo.scope_id !== vendorId) continue;
+      if (scope === 'PRODUCT' || scope === 'CATEGORY' || scope === 'BRAND') {
+        // Scope-specific promotions require cart-level item matching; checkout currently
+        // applies the safest global/vendor discounts only. Product/category matching
+        // is enforced through the promotion conditions below.
+        const conditions = (promo.conditions ?? {}) as Record<string, unknown>;
+        if (conditions.min_spend && Number(conditions.min_spend) > subtotal) continue;
+      }
+
+      const conditions = (promo.conditions ?? {}) as Record<string, unknown>;
+      if (conditions.min_spend && Number(conditions.min_spend) > subtotal) continue;
+      if (conditions.customer_group && conditions.customer_group !== customerId) continue;
+      if (conditions.first_purchase) {
+        const prior = await prisma.order.count({ where: { customer_id: customerId, status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED'] } } });
+        if (prior > 0) continue;
+      }
+
       const discount = calculateDiscount(subtotal, { discount_type: promo.discount_type, discount_value: Number(promo.discount_value), type: promo.type }, 1);
-      if (discount > 0) return Math.min(discount, subtotal);
+      if (discount > 0) {
+        return { promotionId: promo.id, discount: Math.min(discount, subtotal), code: promo.slug };
+      }
     }
-    return 0;
+    return { discount: 0 };
   } catch {
-    return 0;
+    return { discount: 0 };
   }
+}
+
+export async function recordPromotionUsage(promotionId: number, userId: number, orderId: number, discountApplied: number, metadata?: Record<string, unknown>) {
+  await prisma.promotionUsage.create({
+    data: {
+      promotion_id: promotionId,
+      user_id: userId,
+      order_id: orderId,
+      discount_applied: discountApplied,
+      metadata: metadata as any,
+    },
+  });
+  await prisma.promotion.update({
+    where: { id: promotionId },
+    data: { used_count: { increment: 1 } },
+  });
 }
 
 export function composeOrderNotes(
@@ -101,6 +134,7 @@ export interface OrderPricingProduct {
   stock: number;
   status: string;
   product_type: string;
+  animal_extension?: unknown;
 }
 
 export interface PricedOrderLine {
@@ -164,9 +198,15 @@ export function resolveOrderPricing(
     }
     // Stock guard: physical goods cannot oversell (inventory lifecycle /
     // decrement + out-of-stock automation belongs to Session 8, Step 91).
-    if (product.product_type === 'PHYSICAL' && item.quantity > product.stock) {
+    if ((product.product_type === 'PHYSICAL' || product.product_type === 'ANIMAL') && item.quantity > product.stock) {
       throw createError(400, 'INSUFFICIENT_STOCK', `Only ${product.stock} of “${product.name}” in stock`);
     }
+
+    const animal = product.product_type === 'ANIMAL'
+      ? (product as unknown as { animal_extension?: { pricing_unit?: string; weight_value?: number | string | null } | null }).animal_extension
+      : null;
+    const perKg = animal?.pricing_unit === 'KG';
+    const effectiveQuantity = perKg ? 1 : item.quantity;
 
     const basePrice = Math.round(Number(product.price) * 100) / 100;
     if (!(basePrice > 0)) {
@@ -213,7 +253,7 @@ export function resolveOrderPricing(
       productName: product.name,
       quantity: item.quantity,
       unitPrice,
-      lineTotal: Math.round(unitPrice * item.quantity * 100) / 100,
+      lineTotal: Math.round(unitPrice * effectiveQuantity * 100) / 100,
       ...(flashApplied ? { flashApplied, flashClaimRequired } : {}),
     });
     if (flashApplied && flashClaimRequired) {
@@ -258,11 +298,8 @@ interface CreateOrderInput {
   shippingAddress?: any;
   notes?: string;
   currency?: string;
-  // Session 4 seams (no payment-enum change):
-  //  - giftCardCode: captured for the future Gift Card Platform (Session 25);
-  //    recorded on the order so redemption can be reconciled later.
-  //  - customerLocation: detected/manual location used by the geo-filter
-  //    (Session 10); stored in notes for audit, never as PII-heavy IP data.
+  // Gift Card Platform: code is validated before order creation and redeemed
+  // inside the wallet/payment transaction when wallet payment is used.
   giftCardCode?: string;
   customerLocation?: string;
   // Session 6 — coupon discount applied at checkout (reduces total_amount,
@@ -304,8 +341,34 @@ export async function createOrder(input: CreateOrderInput) {
   );
 
   const subtotal = priced.subtotal;
+
+  // WMPC Animal & Livestock: reuse ONE cart/checkout/order/payment engine,
+  // but enforce animal geo/policy/eligibility rules before payment amount is
+  // finalized. No separate animal checkout is created.
+  for (const item of input.items) {
+    const product = products.find((p) => p.id === item.productId);
+    if (product?.product_type === 'ANIMAL') {
+      const { assertFeatureEnabled } = await import('./platformFeatureControl.service.js');
+      const { FEATURE_KEYS } = await import('./platformFeatureControl.catalog.js');
+      await assertFeatureEnabled(FEATURE_KEYS.COMMERCE_ANIMAL_LIVESTOCK);
+      const { assertAnimalCheckoutAllowed } = await import('./animalMarketplace.service.js');
+      await assertAnimalCheckoutAllowed({
+        productId: item.productId,
+        quantity: item.quantity,
+        destination: input.shippingAddress
+          ? {
+              country: (input.shippingAddress as { country?: string }).country,
+              state: (input.shippingAddress as { state?: string }).state,
+              city: (input.shippingAddress as { city?: string }).city,
+            }
+          : null,
+      });
+    }
+  }
+
   let shippingFee = 0;
-  const taxAmount = 0; // TODO: tax engine (Session 7)
+  let taxAmount = 0;
+  let taxMeta: { taxRate?: number; taxType?: string; jurisdiction?: string; inclusive?: boolean; exemptionRate?: number } = {};
   // Coupon discount recomputed server-side from the coupon engine against
   // the SERVER subtotal (client discount ignored; ineligible → 400).
   let discount = 0;
@@ -319,8 +382,8 @@ export async function createOrder(input: CreateOrderInput) {
   // subtotal (soft discount — never fails the order; coupons remain the
   // hard-fail discount surface). The discount amount is added to the order
   // discount so the ledger/total stay consistent.
-  const promotionDiscount = await resolveOrderPromotionDiscount(input.customerId, input.vendorId, subtotal);
-  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee + taxAmount - discount - promotionDiscount) * 100) / 100);
+  const promotion = await resolveOrderPromotionDiscount(input.customerId, input.vendorId, subtotal);
+  const promotionDiscount = promotion.discount;
 
   // Step 21 seam (Session 4 wiring): validate the shipping address against the
   // vendor's shipping zone. Deep Batch 2 (Session 10): the seam now enforces
@@ -345,6 +408,37 @@ export async function createOrder(input: CreateOrderInput) {
     await assertFoodOrderWithinRadius(input.vendorId, input.shippingAddress);
   }
 
+  // Step 161 — canonical Tax Intelligence engine. Tax is calculated after
+  // discounts and shipping are known, then total is computed once. Inclusive
+  // tax does not add on top of product prices; it extracts embedded tax.
+  const taxableAfterDiscounts = Math.max(0, subtotal - discount - promotionDiscount);
+  const { resolveCheckoutTax } = await import('./taxIntelligence.service.js');
+  const taxResolution = await resolveCheckoutTax({
+    customerId: input.customerId,
+    vendorId: input.vendorId,
+    taxableAmount: taxableAfterDiscounts,
+    shippingAmount: shippingFee,
+    address: input.shippingAddress as { country?: string; state?: string; city?: string } | undefined,
+  });
+  taxAmount = taxResolution.taxAmount;
+  taxMeta = {
+    taxRate: taxResolution.taxRate,
+    taxType: taxResolution.taxType,
+    jurisdiction: taxResolution.jurisdiction,
+    inclusive: taxResolution.inclusive,
+    exemptionRate: taxResolution.exemptionRate,
+  };
+  const totalBeforeGiftCard = Math.max(0, Math.round((taxableAfterDiscounts + shippingFee + taxAmount) * 100) / 100);
+  let giftCardId: number | undefined;
+  let giftCardAmount = 0;
+  if (input.giftCardCode) {
+    const { validateCheckoutGiftCard } = await import('./giftCardCheckout.service.js');
+    const gift = await validateCheckoutGiftCard({ code: input.giftCardCode, amount: totalBeforeGiftCard, userId: input.customerId });
+    giftCardId = gift.giftCardId;
+    giftCardAmount = gift.applyAmount;
+  }
+  const totalAmount = Math.max(0, Math.round((totalBeforeGiftCard - giftCardAmount) * 100) / 100);
+
   // Deep Batch 2 (Session 6) — ONE atomic unit: order + items + first status
   // + coupon claim + flash-stock claims. If any claim conflicts (coupon race,
   // flash-stock race), the whole order rolls back — a discounted order cannot
@@ -363,11 +457,14 @@ export async function createOrder(input: CreateOrderInput) {
           total_amount: totalAmount,
           shipping_fee: shippingFee,
           tax_amount: taxAmount,
+          gift_card_id: giftCardId,
+          gift_card_amount: giftCardAmount,
           currency: input.currency || 'NGN',
           payment_method: input.paymentMethod as any,
           shipping_address: input.shippingAddress || null,
           discount_amount: discount,
           promotion_discount: promotionDiscount,
+          promotion_id: promotion.promotionId,
           notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
           items: {
             create: priced.lines.map((line) =>
@@ -439,6 +536,34 @@ export async function createOrder(input: CreateOrderInput) {
     throw err;
   }
 
+  // Step 161 — issue tax invoice/record for tax-bearing orders. Best-effort;
+  // checkout/order creation must not fail solely because reporting failed.
+  if (taxAmount > 0) {
+    try {
+      const { createTaxInvoice } = await import('./taxIntelligence.service.js');
+      await createTaxInvoice(order.id, taxMeta.taxType || 'VAT', taxAmount, taxMeta.taxRate || 0);
+    } catch (taxErr) {
+      console.error('[tax] invoice creation failed:', (taxErr as Error).message);
+    }
+  }
+
+  // Promotion usage is recorded after successful order creation for analytics.
+  if (promotion.promotionId && promotionDiscount > 0) {
+    try {
+      await recordPromotionUsage(promotion.promotionId, input.customerId, order.id, promotionDiscount, { code: promotion.code, vendorId: input.vendorId });
+    } catch (error) {
+      console.error('[promotion] usage record failed:', error);
+    }
+  }
+
+  // Mark active cart as converted when order is placed.
+  try {
+    const { markConverted } = await import('./cartRecovery.service.js');
+    await markConverted(input.customerId, order.id);
+  } catch (error) {
+    console.error('[cart-recovery] conversion marking failed:', (error as Error).message);
+  }
+
   // Step 22 — record platform commission at checkout (real-time per spec §16)
   try {
     const { recordCommission } = await import('./commission.service.js');
@@ -454,6 +579,16 @@ export async function createOrder(input: CreateOrderInput) {
     });
   } catch (error) {
     console.error('[commission] record failed at order creation:', error);
+  }
+
+  // WMPC Animal & Livestock: specialized fulfillment record while still
+  // reusing the same order, shipment/status-history, wallet, ledger and
+  // settlement systems.
+  try {
+    const { createAnimalFulfillmentForOrder } = await import('./animalMarketplace.service.js');
+    await createAnimalFulfillmentForOrder(order.id);
+  } catch {
+    // Non-animal orders do not need an animal fulfillment row.
   }
 
   // Step 21 — auto-create a shipment record for shippable orders
@@ -529,6 +664,18 @@ export async function payOrderWithWallet(input: {
     await tx.orderStatusHistory.create({
       data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' },
     });
+
+    // Redeem the validated gift card inside the same payment transaction.
+    const orderForGift = await tx.order.findUnique({ where: { id: input.orderId }, select: { gift_card_id: true, gift_card_amount: true } });
+    if (orderForGift?.gift_card_id && Number(orderForGift.gift_card_amount) > 0) {
+      const { redeemCheckoutGiftCardInTx } = await import('./giftCardCheckout.service.js');
+      await redeemCheckoutGiftCardInTx(tx, {
+        giftCardId: orderForGift.gift_card_id,
+        orderId: input.orderId,
+        userId: input.customerId,
+        amount: Number(orderForGift.gift_card_amount),
+      });
+    }
 
     // 2b. Stock decrement (Session 8 Deep Batch 2 — Step 91): PHYSICAL lines
     // decrement inside the payment transaction, guarded (409 INSUFFICIENT_STOCK

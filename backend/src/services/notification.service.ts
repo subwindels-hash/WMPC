@@ -49,11 +49,13 @@ export async function notify(
 
 // ---- In-app notification center ----
 
-export async function getMyNotifications(userId: number, query: { page?: number; limit?: number; unreadOnly?: boolean }) {
+export async function getMyNotifications(userId: number, query: { page?: number; limit?: number; unreadOnly?: boolean; type?: string; archived?: boolean }) {
   const { page, limit, skip } = getPagination(query);
   const where = {
     user_id: userId,
     ...(query.unreadOnly ? { read_at: null } : {}),
+    ...(query.type ? { type: query.type as NotificationType } : {}),
+    archived: query.archived === true,
   };
 
   const [items, total, unread] = await Promise.all([
@@ -103,6 +105,28 @@ export async function deleteNotification(userId: number, notificationId: number)
   if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
   await prisma.notification.delete({ where: { id: notificationId } });
   return { deleted: true };
+}
+
+
+export async function archiveNotification(userId: number, notificationId: number) {
+  const notification = await prisma.notification.findFirst({ where: { id: notificationId, user_id: userId } });
+  if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
+  return prisma.notification.update({ where: { id: notificationId }, data: { archived: true, read_at: notification.read_at ?? new Date() } });
+}
+
+export async function archiveAllNotifications(userId: number) {
+  const result = await prisma.notification.updateMany({ where: { user_id: userId, archived: false }, data: { archived: true, read_at: new Date() } });
+  return { updated: result.count };
+}
+
+export async function unarchiveNotification(userId: number, notificationId: number) {
+  const notification = await prisma.notification.findFirst({ where: { id: notificationId, user_id: userId } });
+  if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
+  return prisma.notification.update({ where: { id: notificationId }, data: { archived: false } });
+}
+
+export async function getNotificationHistory(userId: number, query: { page?: number; limit?: number; type?: string }) {
+  return getMyNotifications(userId, { ...query, archived: false });
 }
 
 // ---- Notification preferences ----

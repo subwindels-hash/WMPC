@@ -18,5 +18,6 @@ router.post('/:id/extension/booking', c.createBookingExt);
 router.post('/:id/extension/membership', c.createMembershipExt);
 router.post('/:id/extension/stream', c.createStreamExt);
 router.post('/:id/extension/community', c.createCommunityExt);
+router.post('/:id/extension/animal', c.createAnimalExt);
 
 export { router as unifiedProductRoutes };

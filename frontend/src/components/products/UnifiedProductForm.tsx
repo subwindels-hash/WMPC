@@ -25,6 +25,16 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
   const [installmentTotal, setInstallmentTotal] = useState(0);
   const [installmentDeposit, setInstallmentDeposit] = useState(0);
   const [installmentCount, setInstallmentCount] = useState(3);
+  const [animalCategory, setAnimalCategory] = useState('GOATS');
+  const [species, setSpecies] = useState('');
+  const [breed, setBreed] = useState('');
+  const [sex, setSex] = useState('UNKNOWN');
+  const [ageValue, setAgeValue] = useState<number>(0);
+  const [ageUnit, setAgeUnit] = useState('MONTHS');
+  const [weightValue, setWeightValue] = useState<number>(0);
+  const [weightUnit, setWeightUnit] = useState('KG');
+  const [pricingUnit, setPricingUnit] = useState('HEAD');
+  const [fulfillmentOptions, setFulfillmentOptions] = useState('CUSTOMER_PICKUP,FARM_COLLECTION');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string>('');
 
@@ -52,6 +62,22 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
       if (type === 'INSTALLMENT') {
         payload.installment = { totalAmount: Number(installmentTotal) || Number(price), depositAmount: Number(installmentDeposit), installments: Number(installmentCount) };
       }
+      if (type === 'ANIMAL') {
+        payload.animal = {
+          animalCategory,
+          species,
+          breed,
+          sex,
+          ageValue: Number(ageValue),
+          ageUnit,
+          weightValue: Number(weightValue),
+          weightUnit,
+          pricingUnit,
+          quantity: Number(stock),
+          fulfillmentOptions: fulfillmentOptions.split(',').map((x) => x.trim()).filter(Boolean),
+          publish: true,
+        };
+      }
       await onSubmit(payload);
       setResult('✅ Product created — unified engine: polymorphic product_type + inherited wallet/escrow/search/analytics');
     } catch (err: any) {
@@ -64,7 +90,7 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl">
       <div>
-        <h3 className="font-semibold mb-3">1. Choose Product Type (12 types — unified engine)</h3>
+        <h3 className="font-semibold mb-3">1. Choose Product Type (13 types — unified engine)</h3>
         <ProductTypeSelector value={type} onChange={setType} />
         <p className="text-xs text-gray-500 mt-2">Single `products` table + thin extension tables. Every type inherits Vendor Management, Orders, Wallet, Ledger, Escrow, Payments, Tax, Coupons, Affiliate (v4.8), AI Search, Analytics, Notifications, Reviews, Permissions, Audit Logs.</p>
       </div>
@@ -119,6 +145,27 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
             <input type="number" className="border rounded p-2" placeholder="Count" value={installmentCount} onChange={e => setInstallmentCount(Number(e.target.value))} />
           </div>
           <p className="text-xs text-gray-500">Each installment is a scheduled ledger entry (existing double-entry). Reminders via Notification Center.</p>
+        </div>
+      )}
+
+      {type === 'ANIMAL' && (
+        <div className="border rounded p-4 bg-emerald-50 dark:bg-emerald-900/10 space-y-3">
+          <h4 className="font-semibold">Animal &amp; Livestock — unified catalog, cart, checkout, wallet, order and fulfillment</h4>
+          <p className="text-xs text-gray-600">Health, permit and certification records are vendor-provided until WMPC/admin verification is recorded. The module never fabricates missing legal or health data.</p>
+          <div className="grid md:grid-cols-3 gap-3">
+            <select className="border rounded p-2" value={animalCategory} onChange={(e) => setAnimalCategory(e.target.value)}>
+              {['LIVESTOCK','POULTRY','BIRDS','FISH_AQUACULTURE','RABBITS','GOATS','SHEEP','CATTLE','OTHER'].map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
+            </select>
+            <input className="border rounded p-2" placeholder="Species" value={species} onChange={(e) => setSpecies(e.target.value)} />
+            <input className="border rounded p-2" placeholder="Breed" value={breed} onChange={(e) => setBreed(e.target.value)} />
+            <select className="border rounded p-2" value={sex} onChange={(e) => setSex(e.target.value)}><option>MALE</option><option>FEMALE</option><option>UNKNOWN</option></select>
+            <input type="number" className="border rounded p-2" placeholder="Age value" value={ageValue} onChange={(e) => setAgeValue(Number(e.target.value))} />
+            <select className="border rounded p-2" value={ageUnit} onChange={(e) => setAgeUnit(e.target.value)}><option>DAYS</option><option>WEEKS</option><option>MONTHS</option><option>YEARS</option></select>
+            <input type="number" className="border rounded p-2" placeholder="Weight" value={weightValue} onChange={(e) => setWeightValue(Number(e.target.value))} />
+            <select className="border rounded p-2" value={weightUnit} onChange={(e) => setWeightUnit(e.target.value)}><option>KG</option><option>LB</option><option>HEAD</option></select>
+            <select className="border rounded p-2" value={pricingUnit} onChange={(e) => setPricingUnit(e.target.value)}><option>HEAD</option><option>KG</option><option>LOT</option><option>UNIT</option></select>
+          </div>
+          <input className="w-full border rounded p-2" placeholder="Fulfillment options comma-separated: CUSTOMER_PICKUP,FARM_COLLECTION,APPROVED_ANIMAL_TRANSPORT" value={fulfillmentOptions} onChange={(e) => setFulfillmentOptions(e.target.value)} />
         </div>
       )}
 

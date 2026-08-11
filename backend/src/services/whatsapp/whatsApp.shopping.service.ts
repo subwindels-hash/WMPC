@@ -15,6 +15,13 @@ import type { CartSessionItem } from './whatsApp.cart.js';
 export async function searchWmpcProducts(message: string, opts: { limit?: number } = {}) {
   const { q, maxPrice } = searchQueryFromMessage(message);
   if (!q && maxPrice === undefined) throw createError(400, 'EMPTY_SEARCH', 'Describe what you are looking for.');
+  const animalTerms = ['goat', 'goats', 'cattle', 'cow', 'sheep', 'livestock', 'poultry', 'bird', 'birds', 'fish', 'aquaculture', 'rabbit', 'rabbits'];
+  const lower = message.toLowerCase();
+  if (animalTerms.some((term) => lower.includes(term))) {
+    const { listAnimalListings } = await import('../animalMarketplace.service.js');
+    const category = lower.includes('goat') ? 'GOATS' : lower.includes('cattle') || lower.includes('cow') ? 'CATTLE' : lower.includes('sheep') ? 'SHEEP' : lower.includes('poultry') ? 'POULTRY' : lower.includes('bird') ? 'BIRDS' : (lower.includes('fish') || lower.includes('aquaculture')) ? 'FISH_AQUACULTURE' : lower.includes('rabbit') ? 'RABBITS' : undefined;
+    return listAnimalListings({ q: q || message, category, maxPrice, pickupAvailable: lower.includes('pickup') || lower.includes('near'), deliveryAvailable: lower.includes('deliver'), limit: opts.limit ?? 5, page: 1 });
+  }
   const { searchProducts } = await import('../search.service.js');
   const query: Record<string, unknown> = { q: q || '', limit: opts.limit ?? 10 };
   if (maxPrice !== undefined) query.maxPrice = maxPrice;

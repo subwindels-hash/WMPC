@@ -11,6 +11,8 @@ router.get('/countries/:countryId/states', locationController.listStates);
 router.get('/states/:stateId/cities', locationController.listCities);
 router.get('/search', locationController.search);
 router.get('/detect', locationController.detect);
+router.get('/geo/status', locationController.geoStatus);
+router.get('/resolve', locationController.resolve);
 
 // Authenticated: vendor product locations + defaults + region pricing
 router.use(authenticate);

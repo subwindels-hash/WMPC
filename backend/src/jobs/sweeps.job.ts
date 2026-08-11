@@ -67,3 +67,13 @@ export function startSweepSchedulers(): void {
 
   console.log('[SweepSchedulers] provider-health-rollup (15m) added');
 }
+
+  // Campaign and promotion scheduler — every 5 minutes.
+  setInterval(() => {
+    import('../services/campaign.service.js')
+      .then(({ activateScheduledCampaigns }) => activateScheduledCampaigns())
+      .catch((err: Error) => console.error('[sweep] campaign dispatch failed:', err.message));
+    import('../services/promotion.service.js')
+      .then(({ activateScheduledPromotions }) => activateScheduledPromotions())
+      .catch((err: Error) => console.error('[sweep] promotion lifecycle failed:', err.message));
+  }, 5 * 60 * 1000).unref();
