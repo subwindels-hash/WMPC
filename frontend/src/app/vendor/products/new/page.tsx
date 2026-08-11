@@ -33,6 +33,7 @@ export default function NewProductPage() {
       MEMBERSHIP: 'membership',
       STREAM: 'stream',
       COMMUNITY: 'community',
+      ANIMAL: 'animal',
     };
     const extKey = extMap[data.product_type];
     if (extKey) {
@@ -43,6 +44,7 @@ export default function NewProductPage() {
       if (data.product_type === 'MEMBERSHIP') extPayload = { tierName: data.tierName, benefits: data.benefits };
       if (data.product_type === 'STREAM') extPayload = { drmEnabled: false };
       if (data.product_type === 'COMMUNITY') extPayload = { description: data.description, accessType: 'PAID' };
+      if (data.product_type === 'ANIMAL') extPayload = data.animal;
 
       await fetch(`${apiUrl}/api/v1/unified-products/${productId}/extension/${extKey}`, {
         method: 'POST',
@@ -63,7 +65,7 @@ export default function NewProductPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">New Product — Unified Commerce Product Engine (12 types)</h1>
+      <h1 className="text-2xl font-bold mb-6">New Product — Unified Commerce Product Engine (13 types)</h1>
       <UnifiedProductForm onSubmit={handleSubmit} />
     </div>
   );

@@ -28,8 +28,38 @@ export async function upsertActiveCart(userId: number, items: CartSessionItem[])
   return prisma.cartSession.create({ data: { user_id: userId, items: items as never, total } });
 }
 
-export async function markConverted(userId: number) {
-  await prisma.cartSession.updateMany({ where: { user_id: userId, status: 'ACTIVE' }, data: { status: 'CONVERTED' } });
+export async function markConverted(userId: number, orderId?: number) {
+  const active = await prisma.cartSession.findFirst({ where: { user_id: userId, status: 'ACTIVE' } });
+  if (!active) return { updated: 0 };
+  return prisma.cartSession.update({
+    where: { id: active.id },
+    data: {
+      status: 'CONVERTED',
+      converted_at: new Date(),
+      converted_order_id: orderId,
+      items: active.items as never,
+    },
+  });
+}
+
+export async function cartRecoveryAnalytics(days = 30) {
+  const since = new Date(Date.now() - days * 86400000);
+  const [created, converted, reminders] = await Promise.all([
+    prisma.cartSession.count({ where: { created_at: { gte: since } } }),
+    prisma.cartSession.count({ where: { created_at: { gte: since }, status: 'CONVERTED' } }),
+    prisma.cartSession.aggregate({
+      where: { created_at: { gte: since } },
+      _count: true,
+      _sum: { total: true },
+    }),
+  ]);
+  return {
+    days,
+    createdCarts: created,
+    convertedCarts: converted,
+    conversionRate: created ? Math.round((converted / created) * 10000) / 100 : 0,
+    recoveredRevenue: Number(reminders._sum.total ?? 0),
+  };
 }
 
 /**
@@ -65,8 +95,10 @@ export async function sweepAbandonedCarts(now = new Date()) {
           await notify(c.user_id, {
             type: 'PROMOTION',
             title: `You left ${items.length} item(s) in your cart`,
-            body: 'Complete your purchase before they sell out.',
+            body: r.key === '1h' ? 'Your cart is waiting — complete checkout now.' : r.key === '24h' ? 'Still interested? These items may sell out.' : 'Last reminder: finish checkout or save your cart for later.',
+            data: { cartId: c.id, total: Number(c.total), ctaUrl: '/checkout', reminder: r.key },
           });
+          await prisma.cartSession.updateMany({ where: { id: c.id, status: 'ACTIVE' }, data: { status: r.key === '72h' ? 'ABANDONED' : 'ACTIVE' } });
           sent++;
         } catch { /* non-fatal */ }
       }

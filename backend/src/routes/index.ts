@@ -182,6 +182,8 @@ import { financialEventsRoutes } from './financialEvents.routes.js';
 import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
 import { whatsAppRoutes } from './whatsApp.routes.js';
 import { windelsRoutes } from './windels.routes.js';
+import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
+import { announcementRoutes } from './announcement.routes.js';
 
 export const router = Router();
 
@@ -222,6 +224,10 @@ router.use('/orders', orderRoutes);
 router.use('/escrow', escrowRoutes);
 router.use('/wallet', walletRoutes);
 router.use('/fraud', fraudRoutes);
+
+// WMPC Animal & Livestock commerce capability — extends, never duplicates.
+router.use('/animal-marketplace', animalMarketplaceRoutes);
+router.use('/announcements', announcementRoutes);
 
 // Session 3 routes
 router.use('/products', productRoutes);

@@ -392,6 +392,9 @@ model Order {
   // Session 15 Deep Batch 2 — promotion discount applied at checkout (Step 130,
   // soft discount vs the coupon hard discount). Auditable additive column.
   promotion_discount Decimal   @default("0.00") @db.Decimal(12, 2) @map("promotion_discount")
+  gift_card_id    Int?         @map("gift_card_id")
+  gift_card_amount Decimal      @default("0.00") @db.Decimal(12, 2) @map("gift_card_amount")
+  promotion_id    Int?         @map("promotion_id")
   currency        String       @default("NGN") @db.Char(3)
   payment_method  PaymentMethod @map("payment_method")
   payment_reference String?    @map("payment_reference") // External gateway ref
@@ -408,6 +411,9 @@ model Order {
   vendor          User         @relation("OrderVendor", fields: [vendor_id], references: [id])
   items           OrderItem[]
   escrow          EscrowLedger?
+  animal_fulfillment AnimalFulfillment?
+  gift_card_redemptions GiftCardRedemption[]
+  promotion_usages PromotionUsage[]
   status_history  OrderStatusHistory[]
   shipment        Shipment?
   commission_records CommissionRecord[]
@@ -441,6 +447,7 @@ model OrderItem {
   created_at    DateTime @default(now()) @map("created_at")
 
   order         Order   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product       Product @relation(fields: [product_id], references: [id])
 
   @@index([order_id])
   @@index([product_id])
@@ -661,6 +668,7 @@ enum ProductType {
   STREAM
   INSTALLMENT
   COMMUNITY
+  ANIMAL
 }
 
 enum ProductStatus {
@@ -670,6 +678,9 @@ enum ProductStatus {
   OUT_OF_STOCK
   PENDING_REVIEW
   REJECTED
+  SUSPENDED
+  SOLD
+  EXPIRED
   PUBLISHED
   FEATURED
   ARCHIVED
@@ -749,12 +760,16 @@ enum NotificationType {
   PROMOTION
   SYSTEM
   AFFILIATE
+  ANNOUNCEMENT
+  SECURITY
 }
 
 enum NotificationChannel {
   IN_APP
   EMAIL
   SMS
+  PUSH
+  WHATSAPP
 }
 
 enum ChatMessageType {
@@ -918,6 +933,7 @@ model Product {
   membership_extension MembershipProduct?
   stream_extension     StreamProduct?
   community_extension  CommunityProduct?
+  animal_extension     AnimalProduct?
 
   // Session 14 enterprise catalog — brands/tags/collections/media/inventory/shipping/SEO/pricing
   brand_id             Int?                 @map("brand_id")
@@ -947,6 +963,7 @@ model Product {
   analytics            ProductAnalytics?
   search_index         ProductSearchIndex?
   status_history       ProductStatusHistory[]
+  order_items          OrderItem[]
   capture_sessions     Product360CaptureSession[]
 
   // Session 14 product-type deep extensions
@@ -1330,6 +1347,7 @@ model Notification {
   body       String?
   data       Json?
   read_at    DateTime?          @map("read_at")
+  archived   Boolean            @default(false)
   created_at DateTime           @default(now()) @map("created_at")
 
   user       User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -2535,6 +2553,7 @@ model Campaign {
   scheduled_at  DateTime?      @map("scheduled_at")
   sent_at       DateTime?      @map("sent_at")
   sent_count    Int            @default(0) @map("sent_count")
+  promotion_id  Int?           @map("promotion_id")
   created_by    Int?           @map("created_by")
   created_at    DateTime       @default(now()) @map("created_at")
   updated_at    DateTime       @updatedAt @map("updated_at")
@@ -2543,6 +2562,185 @@ model Campaign {
   @@index([tenant_id])
   @@map("campaigns")
 
+}
+
+// ============================================================
+// WMPC Announcement Bar & Promotional Notification System
+// Extends the existing Notification Center, Campaign/Promotion,
+// Communication Hub, Analytics, Audit and Feature Control systems.
+// No duplicate notification or campaign platform.
+// ============================================================
+
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  EXPIRED
+  ARCHIVED
+}
+
+enum AnnouncementType {
+  PROMOTIONAL
+  INFORMATIONAL
+  EMERGENCY_SYSTEM
+  FEATURE_UPDATE
+  EVENT
+  VENDOR_PROMOTION
+}
+
+enum AnnouncementPriority {
+  CRITICAL_SYSTEM
+  SECURITY
+  IMPORTANT_PLATFORM
+  PROMOTIONAL
+  VENDOR_PROMOTION
+  GENERAL_INFORMATION
+}
+
+model Announcement {
+  id                   Int                   @id @default(autoincrement())
+  tenant_id            Int?                  @map("tenant_id")
+  title                String
+  message              String                @db.Text
+  type                 AnnouncementType      @default(INFORMATIONAL)
+  status               AnnouncementStatus    @default(DRAFT)
+  priority             AnnouncementPriority  @default(GENERAL_INFORMATION)
+  image_url            String?               @map("image_url")
+  icon                 String?
+  cta_text             String?               @map("cta_text")
+  cta_destination      String?               @map("cta_destination")
+  internal_url         String?               @map("internal_url")
+  external_url         String?               @map("external_url")
+  coupon_code          String?               @map("coupon_code")
+  campaign_id          Int?                  @map("campaign_id")
+  vendor_id            Int?                  @map("vendor_id")
+  locations            String[]              @default(["HOMEPAGE", "MARKETPLACE", "CUSTOMER_DASHBOARD", "VENDOR_DASHBOARD"])
+  channels             String[]              @default(["IN_APP"])
+  target_audience      Json?                 @map("target_audience")
+  language             String                @default("en")
+  style                Json?
+  start_at             DateTime?             @map("start_at")
+  end_at               DateTime?             @map("end_at")
+  display_position     String                @default("TOP") @map("display_position")
+  rotation_seconds     Int?                  @map("rotation_seconds")
+  max_shown            Int                   @default(1) @map("max_shown")
+  dismissible          Boolean               @default(true)
+  is_vendor_announcement Boolean             @default(false) @map("is_vendor_announcement")
+  requires_moderation  Boolean               @default(false) @map("requires_moderation")
+  moderation_status    String                @default("APPROVED") @map("moderation_status")
+  created_by           Int?                  @map("created_by")
+  updated_by           Int?                  @map("updated_by")
+  published_at         DateTime?             @map("published_at")
+  created_at           DateTime              @default(now()) @map("created_at")
+  updated_at           DateTime              @updatedAt @map("updated_at")
+
+  notifications        AnnouncementNotification[]
+  impressions          AnnouncementImpression[]
+  clicks               AnnouncementClick[]
+  dismissals           AnnouncementDismissal[]
+  audit_logs           AnnouncementAuditLog[]
+
+  @@index([status, start_at, end_at])
+  @@index([type, priority])
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("announcements")
+}
+
+model AnnouncementNotification {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  user_id         Int      @map("user_id")
+  notification_id Int?     @map("notification_id")
+  channel         String   @default("in_app")
+  status          String   @default("PENDING")
+  sent_at         DateTime? @map("sent_at")
+  delivered_at    DateTime? @map("delivered_at")
+  failed_reason   String?  @map("failed_reason")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@unique([announcement_id, user_id, channel])
+  @@index([user_id, status])
+  @@index([tenant_id])
+  @@map("announcement_notifications")
+}
+
+model AnnouncementImpression {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  user_id         Int?     @map("user_id")
+  location        String?
+  anonymous_id    String?  @map("anonymous_id")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@index([announcement_id, created_at])
+  @@index([tenant_id])
+  @@map("announcement_impressions")
+}
+
+model AnnouncementClick {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  user_id         Int?     @map("user_id")
+  destination     String?
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@index([announcement_id, created_at])
+  @@index([tenant_id])
+  @@map("announcement_clicks")
+}
+
+model AnnouncementDismissal {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  user_id         Int      @map("user_id")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@unique([announcement_id, user_id])
+  @@index([tenant_id])
+  @@map("announcement_dismissals")
+}
+
+model AnnouncementAuditLog {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  action          String
+  actor_id        Int?     @map("actor_id")
+  before_data     Json?    @map("before_data")
+  after_data      Json?    @map("after_data")
+  ip_address      String?  @map("ip_address")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@index([announcement_id, created_at])
+  @@index([tenant_id])
+  @@map("announcement_audit_logs")
+}
+
+model AnnouncementFrequencyState {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @map("user_id")
+  channel         String
+  period          String
+  count           Int      @default(0)
+  window_start    DateTime @map("window_start")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, channel, period])
+  @@index([tenant_id])
+  @@map("announcement_frequency_states")
 }
 // ============================================================
 // Session 8: Nigerian Services & Extended Features (Steps 90–100) — batch 1
@@ -2688,6 +2886,8 @@ model CartSession {
   reminder_1h_sent_at      DateTime?        @map("reminder_1h_sent_at")
   reminder_24h_sent_at     DateTime?        @map("reminder_24h_sent_at")
   reminder_72h_sent_at     DateTime?        @map("reminder_72h_sent_at")
+  converted_at             DateTime?        @map("converted_at")
+  converted_order_id       Int?             @map("converted_order_id")
   created_at               DateTime         @default(now()) @map("created_at")
   updated_at               DateTime         @updatedAt @map("updated_at")
 
@@ -3822,6 +4022,149 @@ model CommunityProduct {
   @@index([tenant_id])
   @@map("community_products")
 
+}
+// ============================================================
+// WMPC Animal & Livestock commerce capability
+// Thin 1:1 extension on the unified Product table. Reuses catalog,
+// cart, checkout, payment, wallet/ledger, order, fulfillment,
+// reviews, CRM, notifications, analytics and WhatsApp commerce.
+// ============================================================
+
+model AnimalProduct {
+  id                    Int       @id @default(autoincrement())
+  tenant_id             Int?      @map("tenant_id")
+  product_id            Int       @unique @map("product_id")
+  animal_category       String    @map("animal_category") // LIVESTOCK|POULTRY|BIRDS|FISH_AQUACULTURE|RABBITS|GOATS|SHEEP|CATTLE|OTHER
+  species               String?
+  breed                 String?
+  sex                   String?   // MALE|FEMALE|UNKNOWN
+  age_value             Decimal?  @db.Decimal(10,2) @map("age_value")
+  age_unit              String?   @map("age_unit") // DAYS|WEEKS|MONTHS|YEARS
+  date_of_birth         DateTime? @map("date_of_birth")
+  weight_value          Decimal?  @db.Decimal(10,2) @map("weight_value")
+  weight_unit           String?   @map("weight_unit") // KG|LB|HEAD
+  quantity              Int       @default(1)
+  health_info           Json?     @map("health_info")
+  location              Json?
+  asking_price          Decimal?  @db.Decimal(12,2) @map("asking_price")
+  pricing_unit          String    @default("HEAD") @map("pricing_unit") // HEAD|KG|LOT|UNIT
+  availability          String    @default("AVAILABLE") // AVAILABLE|RESERVED|SOLD|PICKUP_ONLY
+  seller_info           Json?     @map("seller_info")
+  fulfillment_options   String[]  @default(["VENDOR_PICKUP", "CUSTOMER_PICKUP"]) @map("fulfillment_options")
+  required_documents    String[]  @default([]) @map("required_documents")
+  permits_certifications Json?   @map("permits_certifications")
+  terms_conditions      String?   @map("terms_conditions")
+  animal_id             String?   @map("animal_id")
+  tag_number            String?   @map("tag_number")
+  batch_id              String?   @map("batch_id")
+  farm_id               String?   @map("farm_id")
+  breed_registration    String?   @map("breed_registration")
+  certification_number  String?   @map("certification_number")
+  documents_provided    Json?     @map("documents_provided")
+  document_status       String    @default("VENDOR_PROVIDED") @map("document_status") // VENDOR_PROVIDED|PENDING_REVIEW|VERIFIED|REJECTED
+  verification_status   String    @default("NOT_SUBMITTED") @map("verification_status") // NOT_SUBMITTED|PENDING|VERIFIED|REJECTED
+  admin_notes           String?   @map("admin_notes")
+  metadata              Json?
+  created_at            DateTime  @default(now()) @map("created_at")
+  updated_at            DateTime  @updatedAt @map("updated_at")
+
+  product               Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([animal_category, verification_status])
+  @@index([tenant_id])
+  @@map("animal_products")
+}
+
+model AnimalSellerEligibility {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  vendor_id             Int      @unique @map("vendor_id")
+  status                String   @default("NOT_APPLIED") // NOT_APPLIED|PENDING|UNDER_REVIEW|APPROVED|REJECTED|SUSPENDED|RESTRICTED
+  requested_categories  String[] @default([]) @map("requested_categories")
+  allowed_categories    String[] @default([]) @map("allowed_categories")
+  restricted_categories String[] @default([]) @map("restricted_categories")
+  application_data      Json?    @map("application_data")
+  reviewer_id           Int?     @map("reviewer_id")
+  review_note           String?  @map("review_note")
+  reviewed_at           DateTime? @map("reviewed_at")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@index([vendor_id, status])
+  @@index([tenant_id])
+  @@map("animal_seller_eligibility")
+}
+
+model AnimalPolicy {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  is_active             Boolean  @default(true) @map("is_active")
+  require_approval      Boolean  @default(true) @map("require_approval")
+  require_documentation Boolean  @default(false) @map("require_documentation")
+  require_seller_verification Boolean @default(true) @map("require_seller_verification")
+  allowed_categories    String[] @default([]) @map("allowed_categories")
+  restricted_categories String[] @default([]) @map("restricted_categories")
+  prohibited_categories String[] @default([]) @map("prohibited_categories")
+  allowed_countries     String[] @default([]) @map("allowed_countries")
+  restricted_countries  String[] @default([]) @map("restricted_countries")
+  allowed_states        String[] @default([]) @map("allowed_states")
+  restricted_states     String[] @default([]) @map("restricted_states")
+  allowed_cities        String[] @default([]) @map("allowed_cities")
+  restricted_cities     String[] @default([]) @map("restricted_cities")
+  pickup_only_regions   String[] @default([]) @map("pickup_only_regions")
+  delivery_enabled_regions String[] @default([]) @map("delivery_enabled_regions")
+  min_age_months        Decimal? @db.Decimal(10,2) @map("min_age_months")
+  max_age_months        Decimal? @db.Decimal(10,2) @map("max_age_months")
+  min_quantity          Int?     @map("min_quantity")
+  max_quantity          Int?     @map("max_quantity")
+  transport_rules       Json?    @map("transport_rules")
+  documentation_requirements Json? @map("documentation_requirements")
+  fulfillment_methods   String[] @default(["VENDOR_PICKUP", "CUSTOMER_PICKUP"]) @map("fulfillment_methods")
+  updated_by            Int?     @map("updated_by")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, is_active])
+  @@map("animal_policies")
+}
+
+model AnimalPolicyAudit {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  policy_id      Int?     @map("policy_id")
+  action         String
+  changed_by     Int?     @map("changed_by")
+  before_data    Json?    @map("before_data")
+  after_data     Json?    @map("after_data")
+  reason         String?
+  ip_address     String?  @map("ip_address")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([policy_id, created_at])
+  @@index([tenant_id])
+  @@map("animal_policy_audits")
+}
+
+model AnimalFulfillment {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  order_id           Int      @unique @map("order_id")
+  method             String   @default("CUSTOMER_PICKUP") // VENDOR_PICKUP|CUSTOMER_PICKUP|APPROVED_ANIMAL_TRANSPORT|SPECIALIZED_DELIVERY|FARM_COLLECTION
+  status             String   @default("ARRANGED") // ARRANGED|VENDOR_CONFIRMED|TRANSPORT_ARRANGED|HANDED_OVER|CUSTOMER_CONFIRMED|COMPLETED|CANCELLED
+  transport_provider String?  @map("transport_provider")
+  pickup_address     String?  @map("pickup_address")
+  delivery_address   Json?    @map("delivery_address")
+  scheduled_at       DateTime? @map("scheduled_at")
+  handed_over_at     DateTime? @map("handed_over_at")
+  confirmed_at       DateTime? @map("confirmed_at")
+  notes              String?
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  order              Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, status])
+  @@map("animal_fulfillments")
 }
 // ============================================================
 // Session 14 Expanded — Enterprise Product Catalog & Merchandising Engine (Step 129)
@@ -4969,6 +5312,7 @@ model PromotionUsage {
   created_at      DateTime @default(now()) @map("created_at")
 
   promotion       Promotion @relation(fields: [promotion_id], references: [id], onDelete: Cascade)
+  order           Order?    @relation(fields: [order_id], references: [id], onDelete: SetNull)
 
   @@index([promotion_id, user_id])
   @@index([order_id])
@@ -11395,7 +11739,6 @@ model ConnectorInstallation {
   id            Int      @id @default(autoincrement())
   tenant_id      Int?     @map("tenant_id")
   connector_id  Int      @map("connector_id")
-  tenant_id     Int?
   config        Json     @default("{}") // OAuth tokens, endpoints
   status        String   @default("INSTALLING") // INSTALLING|CONNECTED|ERROR|DISCONNECTED
   last_checked_at DateTime? @map("last_checked_at")
@@ -11580,7 +11923,6 @@ model AgentInstallation {
   id             Int      @id @default(autoincrement())
   tenant_id      Int?     @map("tenant_id")
   listing_id     Int      @map("listing_id")
-  tenant_id      Int?
   user_id        Int?
   granted_permissions Json @default("[]") @map("granted_permissions")
   status         String   @default("INSTALLED") // INSTALLED|ACTIVE|SUSPENDED|UNINSTALLED
@@ -12101,6 +12443,7 @@ model GiftCardRedemption {
   id          Int      @id @default(autoincrement())
   card_id     Int      @map("card_id")
   order_id    Int?     @map("order_id")
+  order       Order?   @relation(fields: [order_id], references: [id], onDelete: SetNull)
   user_id     Int?     @map("user_id")
   amount      Decimal  @db.Decimal(12,2) @map("amount")
   balance_after Decimal @db.Decimal(12,2) @map("balance_after")

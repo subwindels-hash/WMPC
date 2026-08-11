@@ -46,6 +46,39 @@ export function utilizationRate(used: number, total: number): number {
   return Math.round((used / total) * 10000) / 100;
 }
 
+
+export function simulateMaintenance(input: { currentHealth: number; failureRiskPct: number; maintenanceWindowHours?: number; redundancy?: boolean }) {
+  const currentHealth = Math.max(0, Math.min(100, Number(input.currentHealth) || 0));
+  const risk = Math.max(0, Math.min(100, Number(input.failureRiskPct) || 0));
+  const redundancyBonus = input.redundancy ? 10 : 0;
+  const postMaintenanceHealth = Math.min(100, currentHealth + (100 - currentHealth) * 0.65 + redundancyBonus);
+  const residualRisk = Math.max(0, risk * (input.redundancy ? 0.35 : 0.55));
+  const priority = risk >= 70 || currentHealth < 50 ? 'HIGH' : risk >= 40 ? 'MEDIUM' : 'LOW';
+  return {
+    preHealth: Math.round(currentHealth * 100) / 100,
+    postHealth: Math.round(postMaintenanceHealth * 100) / 100,
+    residualRisk: Math.round(residualRisk * 100) / 100,
+    maintenanceWindowHours: input.maintenanceWindowHours ?? 4,
+    priority,
+    recommendation: priority === 'HIGH' ? 'Schedule emergency maintenance' : priority === 'MEDIUM' ? 'Plan maintenance within the next cycle' : 'Continue normal monitoring',
+  };
+}
+
+export function simulateWhatIf(input: { baselineUtilization: number; loadIncreasePct: number; capacityAddedPct?: number; days?: number }) {
+  const baseline = Math.max(0, Math.min(100, Number(input.baselineUtilization) || 0));
+  const increase = Math.max(0, Number(input.loadIncreasePct) || 0);
+  const addedCapacity = Math.max(0, Number(input.capacityAddedPct) || 0);
+  const projectedUtilization = Math.round(Math.min(100, baseline * (1 + increase / 100) / (1 + addedCapacity / 100)) * 100) / 100;
+  const daysUntilSaturation = projectedUtilization >= 100 ? 0 : Math.ceil((100 - projectedUtilization) / Math.max(0.1, increase / Math.max(1, input.days ?? 30)));
+  return {
+    projectedUtilization,
+    saturates: projectedUtilization >= 85,
+    atRisk: projectedUtilization >= 95,
+    daysUntilSaturation,
+    recommendation: projectedUtilization >= 95 ? 'Immediate capacity expansion required' : projectedUtilization >= 85 ? 'Plan capacity expansion' : 'No immediate capacity action required',
+  };
+}
+
 export async function createTwinAsset(assetType: string, name: string, properties?: Record<string, unknown>, status = 'HEALTHY') {
   if (!ASSET_TYPES.includes(assetType as any)) throw createError(400, 'INVALID_ASSET_TYPE', `Asset type must be ${ASSET_TYPES.join(', ')}`);
   return prisma.digitalTwinAsset.create({ data: withTenantId({ asset_type: assetType, name, properties: properties as any ?? {}, status }) });
@@ -75,8 +108,28 @@ export async function simulate(assetId: number, simulationType: string, input: R
     const history = (input.history as Array<{ timestamp: string; value: number }>) ?? [];
     const threshold = Number(input.threshold ?? 90);
     result = predictFailure(history.map(h => ({ timestamp: new Date(h.timestamp), value: h.value })), threshold);
+  } else if (simulationType === 'maintenance') {
+    result = simulateMaintenance({
+      currentHealth: Number(input.currentHealth ?? 70),
+      failureRiskPct: Number(input.failureRiskPct ?? 20),
+      maintenanceWindowHours: Number(input.maintenanceWindowHours ?? 4),
+      redundancy: Boolean(input.redundancy),
+    });
+  } else if (simulationType === 'what_if' || simulationType === 'scenario') {
+    result = simulateWhatIf({
+      baselineUtilization: Number(input.baselineUtilization ?? 60),
+      loadIncreasePct: Number(input.loadIncreasePct ?? 0),
+      capacityAddedPct: Number(input.capacityAddedPct ?? 0),
+      days: Number(input.days ?? 30),
+    });
   } else {
     result = { simulated: true, input };
+  }
+
+  const derivedStatus = simulationType === 'failure' && (result as { willFail?: boolean }).willFail ? 'DEGRADED' : simulationType === 'maintenance' ? 'DEGRADED' : undefined;
+  if (derivedStatus) {
+    await prisma.digitalTwinAsset.update({ where: { id: assetId }, data: { status: derivedStatus, last_sync_at: new Date() } });
+    await prisma.digitalTwinEvent.create({ data: withTenantId({ asset_id: assetId, event_type: 'maintenance', data: { simulationType, result } as Prisma.InputJsonValue }) });
   }
   return prisma.digitalTwinSimulation.create({ data: withTenantId({ asset_id: assetId, simulation_type: simulationType, input: input as any, result: result as any }) });
 }

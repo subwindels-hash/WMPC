@@ -1,0 +1,119 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
+import { createError } from '../middleware/errorHandler.js';
+
+const prisma = new PrismaClient();
+
+/**
+ * Validate a gift card for checkout without redeeming it yet.
+ * The redemption happens inside wallet/checkout so no balance is double-spent.
+ */
+export async function validateCheckoutGiftCard(input: { code: string; amount: number; userId?: number }) {
+  if (!input.code?.trim()) throw createError(400, 'GIFT_CARD_CODE_REQUIRED', 'Gift card code is required');
+  if (!Number.isFinite(input.amount) || input.amount <= 0) throw createError(400, 'INVALID_AMOUNT', 'Gift card amount must be positive');
+
+  const card = await prisma.giftCard.findFirst({ where: { code: input.code.trim() } });
+  if (!card) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
+
+  const now = new Date();
+  if (card.expires_at && card.expires_at < now) throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card has expired');
+  if (card.status !== 'ACTIVE') throw createError(400, 'GIFT_CARD_UNAVAILABLE', `Gift card is ${card.status}`);
+
+  const redemptions = await prisma.giftCardRedemption.findMany({ where: { card_id: card.id, status: { in: ['COMPLETED', 'PARTIAL'] } } });
+  const used = redemptions.reduce((sum, r) => sum + Number(r.amount), 0);
+  const balance = Math.round((Number(card.amount) - used) * 100) / 100;
+  if (balance <= 0) throw createError(400, 'GIFT_CARD_EMPTY', 'Gift card has no remaining balance');
+
+  const applyAmount = Math.round(Math.min(balance, input.amount) * 100) / 100;
+  return {
+    giftCardId: card.id,
+    code: card.code,
+    balance,
+    applyAmount,
+    remainingAfter: Math.round((balance - applyAmount) * 100) / 100,
+    currency: card.currency,
+    status: card.status,
+  };
+}
+
+/**
+ * Redeem gift card inside checkout/payment transaction.
+ * tx is Prisma transaction client from caller.
+ */
+export async function redeemCheckoutGiftCardInTx(tx: any, input: { giftCardId: number; orderId: number; userId: number; amount: number }) {
+  const card = await tx.giftCard.findUnique({ where: { id: input.giftCardId } });
+  if (!card) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
+  if (card.status !== 'ACTIVE') throw createError(400, 'GIFT_CARD_UNAVAILABLE', `Gift card is ${card.status}`);
+
+  const existing = await tx.giftCardRedemption.findFirst({ where: { order_id: input.orderId, card_id: input.giftCardId, status: { in: ['COMPLETED', 'PARTIAL'] } } });
+  if (existing) return existing;
+
+  const redemptions = await tx.giftCardRedemption.findMany({ where: { card_id: card.id, status: { in: ['COMPLETED', 'PARTIAL'] } } });
+  const used = redemptions.reduce((sum: number, r: any) => sum + Number(r.amount), 0);
+  const balance = Math.round((Number(card.amount) - used) * 100) / 100;
+  const amount = Math.round(Math.min(balance, input.amount) * 100) / 100;
+  if (amount <= 0) throw createError(400, 'GIFT_CARD_EMPTY', 'Gift card has no remaining balance');
+
+  // Conditional claim prevents concurrent overspend.
+  const claimed = await tx.$executeRawUnsafe(
+    `UPDATE gift_cards
+     SET status = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN 'REDEEMED' ELSE status END,
+         redeemed_at = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN NOW() ELSE redeemed_at END
+     WHERE id = $2 AND status = 'ACTIVE'
+       AND amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) >= $1`,
+    amount, input.giftCardId
+  );
+  if (claimed === 0) throw createError(409, 'GIFT_CARD_BALANCE_RACE', 'Gift card balance changed concurrently or is insufficient');
+
+  return tx.giftCardRedemption.create({
+    data: withTenantId({
+      card_id: input.giftCardId,
+      order_id: input.orderId,
+      user_id: input.userId,
+      amount,
+      balance_after: Math.round((balance - amount) * 100) / 100,
+      status: amount >= balance ? 'COMPLETED' : 'PARTIAL',
+    }),
+  });
+}
+
+export async function redeemCheckoutGiftCard(input: { giftCardId: number; orderId: number; userId: number; amount: number }) {
+  return prisma.$transaction((tx) => redeemCheckoutGiftCardInTx(tx, input));
+}
+
+/**
+ * Release a gift-card redemption if checkout/payment fails after reservation.
+ */
+export async function releaseCheckoutGiftCard(orderId: number) {
+  const redemptions = await prisma.giftCardRedemption.findMany({ where: { order_id: orderId, status: { in: ['COMPLETED', 'PARTIAL'] } } });
+  for (const redemption of redemptions) {
+    await prisma.$transaction(async (tx) => {
+      await tx.giftCardRedemption.update({ where: { id: redemption.id }, data: { status: 'FAILED' } });
+      await tx.giftCard.update({ where: { id: redemption.card_id }, data: { status: 'ACTIVE', redeemed_at: null } });
+      await tx.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: redemption.card_id, event: 'RELEASED', actor: 'system', metadata: { orderId, amount: Number(redemption.amount) } as unknown as Prisma.InputJsonValue }) });
+    });
+  }
+  return { released: redemptions.length };
+}
+
+/**
+ * Pay order with gift card (standalone or covering full remaining total).
+ */
+export async function payOrderWithGiftCard(input: { customerId: number; vendorId: number; orderId: number }) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({ where: { id: input.orderId } });
+    if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+    if (!order.gift_card_id || Number(order.gift_card_amount) < Number(order.total_amount)) {
+      throw createError(400, 'GIFT_CARD_INSUFFICIENT', 'Gift card does not cover order total; use wallet for remainder');
+    }
+    if (order.status !== 'PENDING') throw createError(409, 'ORDER_STATE_CHANGED', 'Order is not pending payment');
+
+    const paidAt = new Date();
+    await tx.order.updateMany({ where: { id: input.orderId, status: 'PENDING' }, data: { status: 'PAID', paid_at: paidAt } });
+    await tx.orderStatusHistory.create({ data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Gift card payment confirmed' } });
+    await redeemCheckoutGiftCardInTx(tx, { giftCardId: order.gift_card_id, orderId: input.orderId, userId: input.customerId, amount: Number(order.total_amount) });
+
+    // Stock decrement and escrow/ledger can follow standard order paid hooks.
+    return tx.order.findUniqueOrThrow({ where: { id: input.orderId } });
+  });
+}

@@ -38,6 +38,89 @@ function escapeLike(input: string): string {
   return input.replace(/[\\%_]/g, '\\$&');
 }
 
+export interface SearchableProduct {
+  name: string;
+  description?: string | null;
+  tags: string[];
+  category?: { name?: string | null } | null;
+  vendor?: { vendor_profile?: { business_name?: string | null; is_verified?: boolean } } | null;
+  average_rating?: number | { toString(): string };
+  rating_count?: number;
+  sales_count?: number;
+  created_at?: Date | string;
+}
+
+function normalizeTerm(value: string): string {
+  return value.toLowerCase().trim();
+}
+
+function tokenize(value?: string | null): string[] {
+  return (value ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function tokenOverlap(queryTokens: string[], targetTokens: string[]): number {
+  if (!queryTokens.length) return 0;
+  const target = new Set(targetTokens);
+  return queryTokens.filter((token) => target.has(token)).length;
+}
+
+/**
+ * Deterministic product relevance score. Higher is better.
+ *
+ * Signals:
+ * - exact title (100)
+ * - title prefix (60)
+ * - all query tokens in title (45)
+ * - partial title token overlap (25)
+ * - description/tags/category/vendor signals
+ * - popularity tie-breaks (small contribution to avoid overriding text relevance)
+ */
+export function relevanceScore(product: SearchableProduct, rawQuery: string): number {
+  const query = normalizeTerm(rawQuery);
+  if (!query) return 0;
+  const queryTokens = tokenize(query);
+  const title = normalizeTerm(product.name);
+  const titleTokens = tokenize(product.name);
+  const description = normalizeTerm(product.description ?? '');
+  const tags = (product.tags ?? []).map(normalizeTerm);
+  const category = normalizeTerm(product.category?.name ?? '');
+  const vendor = normalizeTerm(product.vendor?.vendor_profile?.business_name ?? '');
+
+  let score = 0;
+  if (title === query) score += 100;
+  if (title.startsWith(query)) score += 60;
+  const allTitleTokens = tokenOverlap(queryTokens, titleTokens);
+  if (queryTokens.length > 0 && allTitleTokens === queryTokens.length) score += 45;
+  score += tokenOverlap(queryTokens, titleTokens) * 12;
+  if (description.includes(query)) score += 8;
+  if (tags.includes(query)) score += 18;
+  if (tags.some((tag) => tag.includes(query))) score += 8;
+  if (category.includes(query)) score += 12;
+  if (vendor.includes(query)) score += 6;
+
+  const rating = Number(product.average_rating ?? 0) || 0;
+  const ratingCount = Number(product.rating_count ?? 0) || 0;
+  const sales = Number(product.sales_count ?? 0) || 0;
+  score += Math.min(rating * 2, 10);
+  score += Math.min(Math.log10(ratingCount + 1) * 2, 6);
+  score += Math.min(Math.log10(sales + 1), 8);
+  if (product.vendor?.vendor_profile?.is_verified) score += 2;
+  return Math.round(score * 100) / 100;
+}
+
+export function sortByRelevance<T extends SearchableProduct>(items: T[], query: string): T[] {
+  return [...items].sort((a, b) => {
+    const diff = relevanceScore(b, query) - relevanceScore(a, query);
+    if (diff !== 0) return diff;
+    const ratingDiff = (Number(b.average_rating ?? 0) || 0) - (Number(a.average_rating ?? 0) || 0);
+    if (ratingDiff !== 0) return ratingDiff;
+    const salesDiff = (Number(b.sales_count ?? 0) || 0) - (Number(a.sales_count ?? 0) || 0);
+    if (salesDiff !== 0) return salesDiff;
+    return new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime();
+  });
+}
+
+
 export async function searchProducts(query: SearchQuery) {
   const { page, limit, skip } = getPagination(query);
   const q = query.q?.trim();
@@ -52,7 +135,6 @@ export async function searchProducts(query: SearchQuery) {
       { tags: { has: q } },
     ];
     // Boost exact-name matches (relevance)
-    where.name_boost = undefined; // placeholder — actual boost below in ordering
     void like;
   }
   if (query.categoryId) where.category_id = query.categoryId;
@@ -130,14 +212,7 @@ export async function searchProducts(query: SearchQuery) {
 
     // Client-side relevance boost (same rule as the non-geo path)
     if (q && query.sort !== 'price_asc' && query.sort !== 'price_desc' && query.sort !== 'newest') {
-      const lower = q.toLowerCase();
-      pool.sort((a, b) => {
-        const aName = a.name.toLowerCase();
-        const bName = b.name.toLowerCase();
-        const aStarts = aName.startsWith(lower) ? 2 : aName.includes(lower) ? 1 : 0;
-        const bStarts = bName.startsWith(lower) ? 2 : bName.includes(lower) ? 1 : 0;
-        return bStarts - aStarts;
-      });
+      pool = sortByRelevance(pool as never, q) as typeof pool;
     }
 
     const total = pool.length;
@@ -168,16 +243,10 @@ export async function searchProducts(query: SearchQuery) {
     prisma.product.count({ where }),
   ]);
 
-  // Client-side relevance boost: name startsWith/contains rank first
+  // Deterministic relevance ranking.
   if (q && query.sort !== 'price_asc' && query.sort !== 'price_desc' && query.sort !== 'newest') {
-    const lower = q.toLowerCase();
-    items.sort((a, b) => {
-      const aName = a.name.toLowerCase();
-      const bName = b.name.toLowerCase();
-      const aStarts = aName.startsWith(lower) ? 2 : aName.includes(lower) ? 1 : 0;
-      const bStarts = bName.startsWith(lower) ? 2 : bName.includes(lower) ? 1 : 0;
-      return bStarts - aStarts;
-    });
+    const ranked = sortByRelevance(items as never, q);
+    ranked.forEach((item, index) => { (items as unknown[])[index] = item; });
   }
 
   // Session 6 Deep Batch 2 — flash-price coherence with the product page.

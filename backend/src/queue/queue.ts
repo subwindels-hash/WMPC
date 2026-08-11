@@ -106,11 +106,11 @@ export function getFinancialEventQueue(): Queue {
 
 export interface NotificationJobPayload {
   userId: number;
-  type: 'ORDER' | 'WALLET' | 'ESCROW' | 'SUBSCRIPTION' | 'EVENT' | 'CHAT' | 'FRAUD' | 'DELIVERY' | 'PROMOTION' | 'SYSTEM' | 'AFFILIATE';
+  type: 'ORDER' | 'WALLET' | 'ESCROW' | 'SUBSCRIPTION' | 'EVENT' | 'CHAT' | 'FRAUD' | 'DELIVERY' | 'PROMOTION' | 'SYSTEM' | 'AFFILIATE' | 'ANNOUNCEMENT' | 'SECURITY';
   title: string;
   body?: string;
   data?: Record<string, unknown>;
-  channels?: ('IN_APP' | 'EMAIL' | 'SMS')[];
+  channels?: ('IN_APP' | 'EMAIL' | 'SMS' | 'PUSH' | 'WHATSAPP')[];
 }
 
 export interface SubscriptionRenewalJobPayload {

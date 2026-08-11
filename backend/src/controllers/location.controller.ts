@@ -89,3 +89,28 @@ export async function adminToggleCountry(req: Request, res: Response, next: Next
 export async function analytics(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await location.locationAnalytics()); } catch (e) { next(e); }
 }
+
+export async function geoStatus(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await geoIp.geoIpStatus()); } catch (e) { next(e); }
+}
+
+export async function resolve(req: Request, res: Response, next: NextFunction) {
+  try {
+    const detected = await geoIp.detectCountry(req.ip, req.headers as never);
+    let state = null;
+    let city = null;
+    if (detected.countryId) {
+      const headerState = req.headers['x-vercel-ip-country-region'] || req.headers['cf-region'];
+      const stateName = Array.isArray(headerState) ? headerState[0] : headerState;
+      if (stateName && typeof stateName === 'string') {
+        state = await location.findStateByName(detected.countryId, stateName);
+      }
+      const headerCity = req.headers['x-vercel-ip-city'] || req.headers['cf-ipcity'];
+      const cityName = Array.isArray(headerCity) ? headerCity[0] : headerCity;
+      if (cityName && typeof cityName === 'string' && state?.id) {
+        city = await location.findCityByName(state.id, decodeURIComponent(cityName));
+      }
+    }
+    successResponse(res, { ...detected, state, city });
+  } catch (e) { next(e); }
+}

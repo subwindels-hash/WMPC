@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { isValidProductType, variationPrice, extensionTableFor, PRODUCT_TYPES } from '../src/services/unifiedProduct.service.js';
 
 describe('unified product: type validation', () => {
-  it('accepts all 12 product types', () => {
-    const types = ['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY'];
+  it('accepts all 13 product types', () => {
+    const types = ['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL'];
     for (const t of types) expect(isValidProductType(t)).toBe(true);
-    expect(PRODUCT_TYPES).toHaveLength(12);
+    expect(PRODUCT_TYPES).toHaveLength(13);
   });
 
   it('rejects invalid types', () => {

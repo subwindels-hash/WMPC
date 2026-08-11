@@ -1,26 +1,26 @@
 import { PrismaClient, NotificationChannel, NotificationType } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { recordDelivery, updateDeliveryStatus } from './notificationCenter.service.js';
 
 const prisma = new PrismaClient();
 
 // ============================================================
-// Session 7 follow-up — Growth notification campaigns (Step 76)
-// Lightweight precursor to the Session 15 Promotion & Marketing Engine.
-// Resolves an audience segment to user ids and enqueues via the existing
-// notification queue (notify()). Capped to protect the queue.
+// Growth notification campaigns + Promotion Engine campaign dispatch.
+// Resolves audience segments, respects user preferences, records
+// delivery status, and supports scheduled activation/expiry.
 // ============================================================
 
-/** Resolve an audience segment to user ids. Pure-ish (DB read). */
+const MAX_RECIPIENTS_PER_SEND = 5000;
+
 export async function resolveSegment(segment: string): Promise<number[]> {
   const where: Record<string, unknown> = { account_status: 'ACTIVE' };
   if (segment === 'ALL_CUSTOMERS') where.role = { name: 'CUSTOMER' };
   else if (segment === 'ALL_VENDORS') where.role = { name: 'VENDOR' };
-  // ALL → no role filter
-  const users = await prisma.user.findMany({ where, select: { id: true }, take: 5000 });
+  else if (segment === 'NEW_USERS') where.created_at = { gte: new Date(Date.now() - 30 * 86400000) };
+  else if (segment === 'VERIFIED_VENDORS') where.vendor_profile = { is_verified: true };
+  const users = await prisma.user.findMany({ where, select: { id: true }, take: MAX_RECIPIENTS_PER_SEND });
   return users.map((u) => u.id);
 }
-
-const MAX_RECIPIENTS_PER_SEND = 2000;
 
 export async function createCampaign(
   creatorId: number,
@@ -32,6 +32,7 @@ export async function createCampaign(
     subject: string;
     body?: string;
     scheduledAt?: Date;
+    promotionId?: number;
   }
 ) {
   if (!input.name.trim() || !input.subject.trim()) {
@@ -46,6 +47,7 @@ export async function createCampaign(
       subject: input.subject.trim(),
       body: input.body,
       scheduled_at: input.scheduledAt,
+      promotion_id: input.promotionId,
       created_by: creatorId,
       status: input.scheduledAt ? 'QUEUED' : 'DRAFT',
     },
@@ -56,11 +58,19 @@ export async function listCampaigns() {
   return prisma.campaign.findMany({ orderBy: { created_at: 'desc' } });
 }
 
-/**
- * Send (or schedule) a campaign: resolve the segment and enqueue a notify()
- * job per recipient via the existing notification queue. Idempotent-ish:
- * re-sending a SENT campaign re-queues. Capped at MAX_RECIPIENTS_PER_SEND.
- */
+async function userAllowsChannel(userId: number, channel: string): Promise<boolean> {
+  if (channel === 'IN_APP') return true;
+  const prefs = await prisma.notificationPreferenceEnhanced.findFirst({ where: { user_id: userId, channel } });
+  if (prefs) return prefs.enabled;
+  const legacy = await prisma.notificationPreference.findFirst({ where: { user_id: userId, channel: channel as NotificationChannel } });
+  if (legacy) {
+    if (channel === 'EMAIL') return legacy.email_enabled;
+    if (channel === 'SMS') return legacy.sms_enabled;
+    if (channel === 'IN_APP') return legacy.in_app_enabled;
+  }
+  return channel === 'EMAIL';
+}
+
 export async function sendCampaign(campaignId: number) {
   const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
   if (!campaign) throw createError(404, 'CAMPAIGN_NOT_FOUND', 'Campaign not found');
@@ -71,20 +81,70 @@ export async function sendCampaign(campaignId: number) {
   await prisma.campaign.update({ where: { id: campaignId }, data: { status: 'SENDING' } });
 
   try {
-    const userIds = (await resolveSegment(campaign.segment)).slice(0, MAX_RECIPIENTS_PER_SEND);
+    const userIds = await resolveSegment(campaign.segment);
     const { notify } = await import('./notification.service.js');
-    const channel = campaign.channel as NotificationChannel;
-    const type = campaign.notification_type as NotificationType;
+    const channel = campaign.channel.toLowerCase() as 'in_app' | 'email' | 'sms' | 'push' | 'whatsapp';
+    let sent = 0;
+    let failed = 0;
+
     for (const userId of userIds) {
-      // Best-effort enqueue; individual failures don't abort the campaign.
-      await notify(userId, { type, title: campaign.subject, body: campaign.body ?? undefined, channels: [channel] }).catch(() => undefined);
+      try {
+        const allowed = await userAllowsChannel(userId, channel);
+        if (!allowed) continue;
+        const notification = await notify(userId, {
+          type: campaign.notification_type,
+          title: campaign.subject,
+          body: campaign.body ?? undefined,
+          channels: [campaign.channel],
+          data: { campaignId, promotionId: campaign.promotion_id },
+        });
+        // Notification is enqueued through the existing queue; delivery status
+        // is materialized by the worker/notification-center tables.
+        sent++;
+      } catch (error) {
+        failed++;
+        console.error('[campaign] recipient failed:', (error as Error).message);
+      }
     }
+
     return prisma.campaign.update({
       where: { id: campaignId },
-      data: { status: 'SENT', sent_at: new Date(), sent_count: userIds.length },
+      data: { status: 'SENT', sent_at: new Date(), sent_count: sent },
     });
   } catch (err) {
     await prisma.campaign.update({ where: { id: campaignId }, data: { status: 'QUEUED' } });
     throw err;
   }
+}
+
+export async function activateScheduledCampaigns(now = new Date()) {
+  const due = await prisma.campaign.findMany({
+    where: { status: 'QUEUED', scheduled_at: { lte: now } },
+    select: { id: true },
+  });
+  const results = [];
+  for (const row of due) {
+    try {
+      results.push(await sendCampaign(row.id));
+    } catch (error) {
+      console.error('[campaign] scheduled send failed:', (error as Error).message);
+    }
+  }
+  return { activated: due.length, sent: results.length };
+}
+
+export async function campaignAnalytics(campaignId: number) {
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
+  if (!campaign) throw createError(404, 'CAMPAIGN_NOT_FOUND', 'Campaign not found');
+  const deliveries = await prisma.notificationDelivery.groupBy({
+    by: ['channel', 'status'],
+    where: { notification_id: { in: await prisma.notification.findMany({ where: { data: { path: ['campaignId'], equals: campaignId } }, select: { id: true } }).then(rows => rows.map(r => r.id)) } },
+    _count: true,
+  });
+  return {
+    campaignId,
+    status: campaign.status,
+    sentCount: campaign.sent_count,
+    deliveries,
+  };
 }

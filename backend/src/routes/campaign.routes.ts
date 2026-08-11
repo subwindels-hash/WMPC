@@ -10,5 +10,6 @@ router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'));
 router.get('/', campaignController.listCampaigns);
 router.post('/', campaignController.createCampaign);
 router.post('/:id/send', campaignController.sendCampaign);
+router.get('/:id/analytics', campaignController.analytics);
 
 export { router as campaignRoutes };

@@ -11,6 +11,7 @@ export const PRODUCT_TYPES = [
   { value: 'STREAM', label: 'Streaming', icon: '📺', desc: 'Video/audio/live streaming, replay, DRM, adaptive, playback tracking' },
   { value: 'INSTALLMENT', label: 'Flexible Payment (Installment)', icon: '💳', desc: 'Custom deposits, installment schedules, reminders, early payoff' },
   { value: 'COMMUNITY', label: 'Community', icon: '👥', desc: 'Paid access, discussions, live chat, roles, moderation, AI moderation' },
+  { value: 'ANIMAL', label: 'Animal & Livestock', icon: '🐄', desc: 'Livestock, poultry, fish/aquaculture, goats, sheep, cattle and permitted farm animals with health docs and pickup/transport fulfillment' },
 ] as const;
 
 export type ProductType = typeof PRODUCT_TYPES[number]['value'];

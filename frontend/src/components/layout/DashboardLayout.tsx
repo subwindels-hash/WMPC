@@ -1,5 +1,6 @@
 'use client';
 
+import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import { ReactNode } from 'react';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
@@ -11,6 +12,7 @@ interface DashboardLayoutProps {
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <div className="min-h-screen bg-gray-50">
+      <AnnouncementBar />
       <Navbar />
       <div className="flex">
         <Sidebar />

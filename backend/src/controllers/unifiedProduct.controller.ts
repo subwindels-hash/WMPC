@@ -53,3 +53,6 @@ export async function createStreamExt(req: Request, res: Response, next: NextFun
 export async function createCommunityExt(req: Request, res: Response, next: NextFunction) {
   try { if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required'); successResponse(res, await svc.createCommunityExtension(req.user.userId, Number(req.params.id), extSchema.parse(req.body)), 201); } catch (e) { next(e); }
 }
+export async function createAnimalExt(req: Request, res: Response, next: NextFunction) {
+  try { if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required'); successResponse(res, await svc.createAnimalExtension(req.user.userId, Number(req.params.id), extSchema.parse(req.body)), 201); } catch (e) { next(e); }
+}

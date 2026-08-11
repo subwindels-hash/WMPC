@@ -40,6 +40,7 @@ export interface CreateProductInput {
   images?: string[];
   tags?: string[];
   status?: ProductStatus;
+  productType?: 'PHYSICAL' | 'DIGITAL' | 'EVENT_TICKET' | 'SUBSCRIPTION' | 'SERVICE' | 'COURSE' | 'BOOKING' | 'BUNDLE' | 'MEMBERSHIP' | 'STREAM' | 'INSTALLMENT' | 'COMMUNITY' | 'ANIMAL';
 }
 
 export async function createProduct(input: CreateProductInput) {
@@ -64,7 +65,8 @@ export async function createProduct(input: CreateProductInput) {
       stock: input.stock ?? 0,
       images: input.images ? { images: input.images } : undefined,
       tags: input.tags ?? [],
-      status: input.status ?? 'ACTIVE',
+      ...(input.productType ? { product_type: input.productType } : {}),
+      status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
   });
 }
@@ -105,6 +107,7 @@ export async function getProduct(productId: number, includeInactive = false, cus
     include: {
       vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, is_verified: true, logo_url: true } } } },
       category: { select: { id: true, name: true, slug: true } },
+      animal_extension: true,
     },
   });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
@@ -131,6 +134,11 @@ export async function listProducts(query: {
   minPrice?: number;
   maxPrice?: number;
   tags?: string[];
+  productType?: string;
+  animalCategory?: string;
+  species?: string;
+  breed?: string;
+  sex?: string;
 }) {
   const { page, limit, skip } = getPagination(query);
 
@@ -153,6 +161,15 @@ export async function listProducts(query: {
   if (query.tags?.length) {
     where.tags = { hasEvery: query.tags };
   }
+  if (query.productType) where.product_type = query.productType.toUpperCase();
+  if (query.animalCategory || query.species || query.breed || query.sex) {
+    where.animal_extension = {
+      ...(query.animalCategory ? { animal_category: query.animalCategory.toUpperCase() } : {}),
+      ...(query.species ? { species: { contains: query.species, mode: 'insensitive' } } : {}),
+      ...(query.breed ? { breed: { contains: query.breed, mode: 'insensitive' } } : {}),
+      ...(query.sex ? { sex: query.sex.toUpperCase() } : {}),
+    };
+  }
 
   const [rawItems, total] = await Promise.all([
     prisma.product.findMany({
@@ -160,6 +177,7 @@ export async function listProducts(query: {
       include: {
         category: { select: { id: true, name: true, slug: true } },
         vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+        animal_extension: true,
       },
       orderBy: [{ average_rating: 'desc' }, { sales_count: 'desc' }, { created_at: 'desc' }],
       skip,
