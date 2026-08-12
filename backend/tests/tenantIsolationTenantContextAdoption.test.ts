@@ -1987,3 +1987,124 @@ describe('module 33 — coupons/flash-sales/promotions read posture', () => {
   });
 });
 
+// ------------------------------------------------------------------
+// Module 34 (2026-08-12) — Appointments / Bookings / Learning / Courses
+// read posture.
+// Vendor calendars + upcoming bookings + enrollments + course
+// progress are USER-owned (record-derived tenant). Chapter listing
+// is a PUBLIC by-product-id mall preview. Tutorials / skill
+// assessments / certification assessments / AI-assistant logs are
+// public or platform catalogs.
+// Evidence: scripts/pg-evidence/learning-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §30.
+// ------------------------------------------------------------------
+describe('module 34 — appointments/bookings/courses/learning read posture', () => {
+  it('appointment.service: listVendorAppointments + upcomingForUser run under the record-derived tenant', () => {
+    const svc = read('src/services/appointment.service.ts');
+    expect((svc.match(/withTenantContext\(appointmentUserContext\(await resolveAppointmentUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'appointment.user'");
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(svc).toContain('export async function resolveAppointmentUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listVendorAppointments', 'upcomingForUser']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter appointmentUserContext`).toContain('withTenantContext(appointmentUserContext(');
+    }
+  });
+
+  it('courseLesson.service: listChapters platform-scoped; hasCourseAccess + getEnrollment record-derived', () => {
+    const svc = read('src/services/courseLesson.service.ts');
+    expect((svc.match(/withTenantContext\(coursePlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(courseUserContext\(await resolveCourseUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'course.public'");
+    expect(svc).toContain("serviceIdentity: 'course.user'");
+    expect(svc).toContain('export async function resolveCourseUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const listStart = svc.indexOf('export async function listChapters');
+    const listBody = svc.slice(listStart, svc.indexOf('export async function enrollCourse'));
+    expect(listBody).toContain('withTenantContext(coursePlatformContext()');
+    for (const fn of ['hasCourseAccess', 'getEnrollment']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter courseUserContext`).toContain('withTenantContext(courseUserContext(');
+    }
+  });
+
+  it('courseProgress.service: getProgress runs under the record-derived tenant', () => {
+    const svc = read('src/services/courseProgress.service.ts');
+    expect((svc.match(/withTenantContext\(courseProgressUserContext\(await resolveCourseProgressUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'courseProgress.user'");
+    expect(svc).toContain('export async function resolveCourseProgressUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const start = svc.indexOf('export async function getProgress');
+    const body = svc.slice(start, start + 1500);
+    expect(body).toContain('withTenantContext(courseProgressUserContext(');
+  });
+
+  it('knowledgeLearning.service: listTutorials + listSkillAssessments run platform-scoped', () => {
+    const svc = read('src/services/knowledgeLearning.service.ts');
+    expect((svc.match(/withTenantContext\(knowledgeLearningPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'knowledgeLearning.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listTutorials', 'listSkillAssessments']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter knowledgeLearningPlatformContext`).toContain('withTenantContext(knowledgeLearningPlatformContext()');
+    }
+  });
+
+  it('assessment + aiLearningAssistant: public list/get run platform-scoped', () => {
+    const assess = read('src/services/assessment.service.ts');
+    expect((assess.match(/withTenantContext\(assessmentPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(assess).toContain("serviceIdentity: 'assessment.public'");
+    expect(assess).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listAssessments', 'getAssessment']) {
+      const start = assess.indexOf(`export async function ${fn}`);
+      const next = assess.indexOf('\nexport ', start + 10);
+      const body = assess.slice(start, next > 0 ? next : start + 1200);
+      expect(body, `${fn} must enter assessmentPlatformContext`).toContain('withTenantContext(assessmentPlatformContext()');
+    }
+    const ai = read('src/services/aiLearningAssistant.service.ts');
+    expect((ai.match(/withTenantContext\(aiLearningAssistantPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(ai).toContain("serviceIdentity: 'aiLearningAssistant.public'");
+    expect(ai).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listAiLearningAssistants', 'getAiLearningAssistant']) {
+      const start = ai.indexOf(`export async function ${fn}`);
+      const next = ai.indexOf('\nexport ', start + 10);
+      const body = ai.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter aiLearningAssistantPlatformContext`).toContain('withTenantContext(aiLearningAssistantPlatformContext()');
+    }
+  });
+
+  it('no RLS-bound appointment/course/learning read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/appointment.service.ts', 'listVendorAppointments'],
+      ['src/services/appointment.service.ts', 'upcomingForUser'],
+      ['src/services/courseLesson.service.ts', 'hasCourseAccess'],
+      ['src/services/courseLesson.service.ts', 'listChapters'],
+      ['src/services/courseLesson.service.ts', 'getEnrollment'],
+      ['src/services/courseProgress.service.ts', 'getProgress'],
+      ['src/services/knowledgeLearning.service.ts', 'listTutorials'],
+      ['src/services/knowledgeLearning.service.ts', 'listSkillAssessments'],
+      ['src/services/assessment.service.ts', 'listAssessments'],
+      ['src/services/assessment.service.ts', 'getAssessment'],
+      ['src/services/aiLearningAssistant.service.ts', 'listAiLearningAssistants'],
+      ['src/services/aiLearningAssistant.service.ts', 'getAiLearningAssistant'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(appointment|courseChapter|courseLesson|courseEnrollment|digitalAccess|order|digitalCourseProgress|tutorial|skillAssessment|assessment|aiLearningAssistant)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

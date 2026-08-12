@@ -1,8 +1,48 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 34 (2026-08-12) — Hosted courses read posture.
+// listChapters is a PUBLIC by-product-id mall preview (content
+// stripped unless includeContent). hasCourseAccess + getEnrollment
+// are the USER's OWN access/orders/enrollment served to header-less
+// clients (record-derived via authIdentityContext, module-12
+// doctrine). Nested hasCourseAccess from enrollCourse reuses the
+// outer tenant tx (no new SET LOCAL).
+// ------------------------------------------------------------------
+export function coursePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'course.public',
+    requestId: undefined,
+  };
+}
+
+export function courseUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'course.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveCourseUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 14 Step 129 — Hosted Courses & Learning (deep)
@@ -93,15 +133,20 @@ export async function createLesson(vendorId: number, productId: number, input: {
  * paid course content was accessible without purchase.
  */
 export async function hasCourseAccess(userId: number, productId: number): Promise<boolean> {
-  const [dpAccess, paidOrder] = await Promise.all([
-    prisma.digitalAccess.findFirst({
-      where: { user_id: userId, revoked: false, digital_product: { product_id: productId } },
-    }),
-    prisma.order.findFirst({
-      where: { customer_id: userId, status: { notIn: ['CANCELLED', 'REFUNDED'] }, items: { some: { product_id: productId } } },
-    }),
-  ]);
-  return Boolean(dpAccess || paidOrder);
+  // Module 34 — the user's OWN access/orders under the user's OWN tenant.
+  // Nested from enrollCourse reuses the outer tenant tx (no new SET LOCAL).
+  return withTenantContext(courseUserContext(await resolveCourseUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const [dpAccess, paidOrder] = await Promise.all([
+      prisma.digitalAccess.findFirst({
+        where: { user_id: userId, revoked: false, digital_product: { product_id: productId } },
+      }),
+      prisma.order.findFirst({
+        where: { customer_id: userId, status: { notIn: ['CANCELLED', 'REFUNDED'] }, items: { some: { product_id: productId } } },
+      }),
+    ]);
+    return Boolean(dpAccess || paidOrder);
+  });
 }
 
 /** Whether full lesson content may be shown for a given access level. Pure (unit-tested). */
@@ -117,16 +162,20 @@ export function courseContentAllowed(hasAccess: boolean): boolean {
  * access the caller gets a title/position/duration preview only.
  */
 export async function listChapters(productId: number, opts: { includeContent?: boolean } = {}) {
-  const chapters = await prisma.courseChapter.findMany({
-    where: { product_id: productId },
-    orderBy: { position: 'asc' },
-    include: { lessons: { orderBy: { position: 'asc' } } },
+  // Module 34 — public by-product-id mall preview (content stripped unless includeContent).
+  return withTenantContext(coursePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const chapters = await prisma.courseChapter.findMany({
+      where: { product_id: productId },
+      orderBy: { position: 'asc' },
+      include: { lessons: { orderBy: { position: 'asc' } } },
+    });
+    if (opts.includeContent) return chapters;
+    return chapters.map((ch) => ({
+      ...ch,
+      lessons: ch.lessons.map(({ video_url, audio_url, body, quiz, assignment, ...rest }) => rest),
+    }));
   });
-  if (opts.includeContent) return chapters;
-  return chapters.map((ch) => ({
-    ...ch,
-    lessons: ch.lessons.map(({ video_url, audio_url, body, quiz, assignment, ...rest }) => rest),
-  }));
 }
 
 export async function enrollCourse(productId: number, userId: number) {
@@ -175,5 +224,9 @@ export async function updateProgress(productId: number, userId: number, complete
   });}
 
 export async function getEnrollment(productId: number, userId: number) {
-  return prisma.courseEnrollment.findUnique({ where: { product_id_user_id: { product_id: productId, user_id: userId } } });
+  // Module 34 — the user's OWN enrollment under the user's OWN tenant.
+  return withTenantContext(courseUserContext(await resolveCourseUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.courseEnrollment.findUnique({ where: { product_id_user_id: { product_id: productId, user_id: userId } } });
+  });
 }

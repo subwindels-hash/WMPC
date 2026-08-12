@@ -903,3 +903,46 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `flash_sales`, `promotions`, `promotion_usages`, `campaigns`
 (public + by-code + admin paths) are now FORCE-flippable.
 
+## 30. Module 34 — Appointments / Bookings / Courses / Learning read posture (2026-08-12, this session)
+
+Vendor calendars + upcoming bookings + enrollments + course
+progress are the USER's OWN data served to header-less clients.
+Chapter listing is a PUBLIC by-product-id mall preview.
+Tutorials / skill assessments / certification assessments /
+AI-assistant logs are platform catalogs. Post-FORCE an unscoped
+base read returns zero rows and booking / course / academy
+surfaces would empty.
+
+**Probe (`scripts/pg-evidence/learning-read-probe.mjs`):**
+```
+owner tenant context reads its OWN appointments + enrollments + progress
+NULL-GUC read sees NO appointment/chapter/tutorial/assessment rows (guardrail)
+platform context sees BOTH tenants' chapters + tutorials + skills + assessments + assistant logs
+FORCE: owner tenant context still reads its OWN appointments + enrollments
+FORCE: platform context still sees BOTH tenants' learning/catalog rows
+FORCE: tenant 2 cannot see tenant 1 appointments under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 6 tests):**
+- `appointment.service.ts`: `listVendorAppointments` / `upcomingForUser`
+  → `appointmentUserContext(<user tenant>)` via
+  `resolveAppointmentUserTenant()`.
+- `courseLesson.service.ts`: `listChapters` → `coursePlatformContext()`;
+  `hasCourseAccess` / `getEnrollment` → `courseUserContext(<user tenant>)`.
+  Nested `hasCourseAccess` from `enrollCourse` reuses the outer tenant tx.
+- `courseProgress.service.ts`: `getProgress` →
+  `courseProgressUserContext(<user tenant>)`.
+- `knowledgeLearning.service.ts`: `listTutorials` /
+  `listSkillAssessments` → `knowledgeLearningPlatformContext()`.
+- `assessment.service.ts`: `listAssessments` / `getAssessment` →
+  `assessmentPlatformContext()`.
+- `aiLearningAssistant.service.ts`: `listAiLearningAssistants` /
+  `getAiLearningAssistant` → `aiLearningAssistantPlatformContext()`.
+- `learningPlatform.service.ts` is writers-only (left unwrapped).
+
+**FORCE-readiness consequence:** `appointments`, `course_chapters`,
+`course_enrollments`, `digital_course_progress`, `tutorials`,
+`skill_assessments`, `assessments`, `ai_learning_assistants`
+(user + public + catalog paths) are now FORCE-flippable.
+

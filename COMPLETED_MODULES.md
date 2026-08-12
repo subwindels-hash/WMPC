@@ -258,6 +258,15 @@
    - **FORCE-readiness**: coupon + flash-sale + promotion + campaign tables (public + by-code + admin paths) now FORCE-flippable
    - Pins: 5 new tests (module-33 block; suite 148)
 
+34. **Appointments / Bookings / Learning / Courses read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Vendor calendars + upcoming bookings + enrollments + course progress are the USER's OWN data** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **Chapter listing is a PUBLIC by-product-id mall preview** (`GET /:productId/chapters` is unauth; content stripped unless `includeContent`). Nested `hasCourseAccess` from `enrollCourse` reuses the outer tenant tx
+   - **Tutorials / skill assessments are a platform academy catalog** (AUTH but not user-filtered). Certification assessments + AI-assistant logs are PUBLIC by-id / list surfaces. `learningPlatform.service` is writers-only (left unwrapped)
+   - **Fix**: `listVendorAppointments` / `upcomingForUser` → `appointmentUserContext(<user tenant>)`; `listChapters` → `coursePlatformContext()`; `hasCourseAccess` / `getEnrollment` → `courseUserContext(<user tenant>)`; `getProgress` → `courseProgressUserContext(<user tenant>)`; `listTutorials` / `listSkillAssessments` → `knowledgeLearningPlatformContext()`; `listAssessments` / `getAssessment` → `assessmentPlatformContext()`; `listAiLearningAssistants` / `getAiLearningAssistant` → `aiLearningAssistantPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/learning-read-probe.mjs` — appointments / course_chapters / course_enrollments / tutorials / assessments / ai_learning_assistants
+   - **FORCE-readiness**: appointment + course + academy + assessment tables (user + public + catalog paths) now FORCE-flippable
+   - Pins: 6 new tests (module-34 block; suite 154)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

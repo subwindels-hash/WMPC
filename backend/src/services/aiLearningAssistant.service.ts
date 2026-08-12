@@ -1,7 +1,26 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 34 (2026-08-12) — AI learning-assistant read posture.
+// GET / + GET /:id are PUBLIC read-only listing/detail surfaces
+// (aiLearningAssistant.routes.ts). Optional userId is a filter,
+// not an auth-bound "my logs" path. Post-FORCE an unscoped base
+// read returns zero rows.
+// ------------------------------------------------------------------
+export function aiLearningAssistantPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'aiLearningAssistant.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // AI Learning Assistant Module
@@ -39,13 +58,17 @@ export async function createAiLearningAssistant(input: {
  * List learning assistant interactions
  */
 export async function listAiLearningAssistants(userId?: number, search?: string) {
-  return prisma.aiLearningAssistant.findMany({
-    where: {
-      ...(userId ? { user_id: userId } : {}),
-      ...(search ? { query: { contains: search, mode: 'insensitive' as const } } : {}),
-    },
-    orderBy: { created_at: 'desc' },
-    take: 50,
+  // Module 34 — public/admin listing (optional userId is a filter, not a user-owned path).
+  return withTenantContext(aiLearningAssistantPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiLearningAssistant.findMany({
+      where: {
+        ...(userId ? { user_id: userId } : {}),
+        ...(search ? { query: { contains: search, mode: 'insensitive' as const } } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
   });
 }
 
@@ -53,8 +76,12 @@ export async function listAiLearningAssistants(userId?: number, search?: string)
  * Get a specific interaction by ID
  */
 export async function getAiLearningAssistant(id: number) {
-  return prisma.aiLearningAssistant.findUnique({
-    where: { id },
+  // Module 34 — public by-id read (id is the credential).
+  return withTenantContext(aiLearningAssistantPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiLearningAssistant.findUnique({
+      where: { id },
+    });
   });
 }
 

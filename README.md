@@ -135,6 +135,8 @@ SHOP/
 
 - ✅ **Session 74** — Coupons / Flash Sales / Promotions read posture: by-code coupon validation + public flash/promo listings platform-scoped; vendor coupon lists record-derived; campaign consoles platform-scoped. See `COMPLETED_MODULES.md` #33.
 
+- ✅ **Session 75** — Appointments / Bookings / Learning / Courses read posture: vendor/customer appointments + enrollments + course progress record-derived; public chapter listing + academy/assessment catalogs platform-scoped. See `COMPLETED_MODULES.md` #34.
+
 ## Validation
 
 ```bash

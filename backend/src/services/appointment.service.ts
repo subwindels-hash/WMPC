@@ -1,8 +1,36 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 34 (2026-08-12) — Appointments / bookings read posture.
+// Vendor calendars + the customer's upcoming bookings are USER-owned
+// rows served to header-less clients (mobile, API). Reads resolve the
+// caller's OWN tenant (record-derived via authIdentityContext,
+// module-12 doctrine) — a NULL GUC would return zero rows post-FORCE
+// and the booking UI would silently empty.
+// ------------------------------------------------------------------
+export function appointmentUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'appointment.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveAppointmentUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 14 Step 129 — Appointment Bookings (deep)
@@ -49,10 +77,14 @@ export function generateSlotsForDay(date: Date, availability: AvailabilityRule, 
 }
 
 export async function listVendorAppointments(vendorId: number, productId?: number) {
-  return prisma.appointment.findMany({
-    where: { vendor_id: vendorId, ...(productId ? { product_id: productId } : {}) },
-    orderBy: { slot_start: 'asc' },
-    take: 100,
+  // Module 34 — the vendor's OWN appointments under the vendor's OWN tenant.
+  return withTenantContext(appointmentUserContext(await resolveAppointmentUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appointment.findMany({
+      where: { vendor_id: vendorId, ...(productId ? { product_id: productId } : {}) },
+      orderBy: { slot_start: 'asc' },
+      take: 100,
+    });
   });
 }
 
@@ -134,9 +166,13 @@ export async function cancelAppointment(appointmentId: number, actorId: number) 
   });}
 
 export async function upcomingForUser(userId: number) {
-  return prisma.appointment.findMany({
-    where: { customer_id: userId, slot_start: { gte: new Date() }, status: { notIn: ['CANCELLED'] } },
-    orderBy: { slot_start: 'asc' },
-    include: { product: { select: { name: true } } },
+  // Module 34 — the customer's OWN upcoming bookings under the customer's OWN tenant.
+  return withTenantContext(appointmentUserContext(await resolveAppointmentUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appointment.findMany({
+      where: { customer_id: userId, slot_start: { gte: new Date() }, status: { notIn: ['CANCELLED'] } },
+      orderBy: { slot_start: 'asc' },
+      include: { product: { select: { name: true } } },
+    });
   });
 }
