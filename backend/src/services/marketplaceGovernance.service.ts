@@ -1,8 +1,27 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 48 (2026-08-12) — Workflow / Governance read posture.
+// listReviewCases is an AUTH admin console
+// (GET /marketplace-governance/review-cases). The queue spans
+// tenants — constructed directly (ambient ALS always wins
+// inside getServiceContext).
+// ------------------------------------------------------------------
+export function marketplaceGovernancePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'marketplaceGovernance.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 21 Step 250 — Platform Marketplace Governance
@@ -52,7 +71,11 @@ export async function createReviewCase(listingType: string, listingId: number, r
   });}
 
 export async function listReviewCases(status?: string) {
+  // Module 48 — AUTH admin marketplace-review queue (spans tenants).
+  return withTenantContext(marketplaceGovernancePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.marketplaceReviewCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function resolveReviewCase(caseId: number, verdict: string, reviewedBy: number) {

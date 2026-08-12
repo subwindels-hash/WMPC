@@ -3063,3 +3063,134 @@ describe('module 47 — whatsapp commerce read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 48 (2026-08-12) — Workflow / Governance read posture.
+// Workflow lists, governance bodies/policies/SOPs/checklists/
+// risks/radar, policy versions/approvals/enforcements/evidence,
+// marketplace review cases, and command-center dashboards/alerts
+// are AUTH admin consoles. seedExampleWorkflows stays a seed
+// writer. upsertComplianceDashboard stays get-or-CREATE.
+// Identity / contract lists stay for later modules.
+// Evidence: scripts/pg-evidence/workflow-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §44.
+// ------------------------------------------------------------------
+describe('module 48 — workflow/governance read posture', () => {
+  it('workflow.service: admin lists platform-scoped; seed stays writer; writers ambient', () => {
+    const svc = read('src/services/workflow.service.ts');
+    expect((svc.match(/withTenantContext\(workflowPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'workflow.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listWorkflows', 'listRuns', 'listVersions', 'auditLogs']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter workflowPlatformContext`).toContain('withTenantContext(workflowPlatformContext()');
+    }
+    const seed = svc.slice(svc.indexOf('export async function seedExampleWorkflows'));
+    expect(seed).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(seed).not.toContain('withTenantContext(');
+    expect((svc.match(/withTenantContext\(getServiceContext\('workflow\.service'\)/g) ?? []).length).toBe(4);
+  });
+
+  it('governanceCharter + marketplaceGovernance: admin lists platform-scoped; writers ambient', () => {
+    const ch = read('src/services/governanceCharter.service.ts');
+    expect((ch.match(/withTenantContext\(governanceCharterPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(ch).toContain("serviceIdentity: 'governanceCharter.admin'");
+    expect(ch).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listBodies', 'listCharterMembers']) {
+      const start = ch.indexOf(`export async function ${fn}`);
+      const next = ch.indexOf('\nexport ', start + 10);
+      const body = ch.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter governanceCharterPlatformContext`).toContain('withTenantContext(governanceCharterPlatformContext()');
+    }
+    expect((ch.match(/withTenantContext\(getServiceContext\('governanceCharter\.service'\)/g) ?? []).length).toBe(2);
+
+    const mg = read('src/services/marketplaceGovernance.service.ts');
+    expect((mg.match(/withTenantContext\(marketplaceGovernancePlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(mg).toContain("serviceIdentity: 'marketplaceGovernance.admin'");
+    const rc = mg.slice(mg.indexOf('export async function listReviewCases'), mg.indexOf('export async function resolveReviewCase'));
+    expect(rc).toContain('withTenantContext(marketplaceGovernancePlatformContext()');
+    expect((mg.match(/withTenantContext\(getServiceContext\('marketplaceGovernance\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('governanceRepository + policyManagement: admin catalogs platform-scoped; dashboard stays writer', () => {
+    const repo = read('src/services/governanceRepository.service.ts');
+    expect((repo.match(/withTenantContext\(governanceRepositoryPlatformContext\(\)/g) ?? []).length).toBe(6);
+    expect(repo).toContain("serviceIdentity: 'governanceRepository.admin'");
+    expect(repo).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listMetadataSchemas', 'listPolicies', 'listSops', 'listChecklists', 'listRisks', 'listRadar']) {
+      const start = repo.indexOf(`export async function ${fn}`);
+      const next = repo.indexOf('\nexport ', start + 10);
+      const body = repo.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter governanceRepositoryPlatformContext`).toContain('withTenantContext(governanceRepositoryPlatformContext()');
+    }
+    expect((repo.match(/withTenantContext\(getServiceContext\('governanceRepository\.service'\)/g) ?? []).length).toBe(6);
+
+    const pol = read('src/services/policyManagement.service.ts');
+    expect((pol.match(/withTenantContext\(policyManagementPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(pol).toContain("serviceIdentity: 'policyManagement.admin'");
+    for (const fn of ['listPolicyVersions', 'listPolicyApprovals', 'listEnforcements', 'listEvidence']) {
+      const start = pol.indexOf(`export async function ${fn}`);
+      const next = pol.indexOf('\nexport ', start + 10);
+      const body = pol.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter policyManagementPlatformContext`).toContain('withTenantContext(policyManagementPlatformContext()');
+    }
+    const dash = pol.slice(pol.indexOf('export async function upsertComplianceDashboard'), pol.indexOf('export async function attachEvidence'));
+    expect(dash).toContain("withTenantContext(getServiceContext('policyManagement.service')");
+    expect(dash).not.toContain('policyManagementPlatformContext');
+    expect((pol.match(/withTenantContext\(getServiceContext\('policyManagement\.service'\)/g) ?? []).length).toBe(5);
+  });
+
+  it('commerceOS command-center: dashboards/alerts platform-scoped; identity/contract stay later', () => {
+    const cos = read('src/services/commerceOS.service.ts');
+    expect((cos.match(/withTenantContext\(commerceOsCommandPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect((cos.match(/withTenantContext\(commerceOsAgentPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(cos).toContain("serviceIdentity: 'commerceOS.command'");
+    expect(cos).toContain("serviceIdentity: 'commerceOS.admin'");
+    const db = cos.slice(cos.indexOf('export async function listDashboards'), cos.indexOf('export async function createAlert'));
+    expect(db).toContain('withTenantContext(commerceOsCommandPlatformContext()');
+    const al = cos.slice(cos.indexOf('export async function listAlerts'), cos.indexOf('export async function acknowledgeAlert'));
+    expect(al).toContain('withTenantContext(commerceOsCommandPlatformContext()');
+    const id = cos.slice(cos.indexOf('export async function listIdentities'), cos.indexOf('export async function addCredential'));
+    expect(id).not.toContain('withTenantContext(');
+    const ct = cos.slice(cos.indexOf('export async function listContracts'), cos.indexOf('export async function executeContract'));
+    expect(ct).not.toContain('withTenantContext(');
+    expect((cos.match(/withTenantContext\(getServiceContext\('commerceOS\.service'\)/g) ?? []).length).toBe(12);
+  });
+
+  it('no RLS-bound workflow/governance read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/workflow.service.ts', 'listWorkflows'],
+      ['src/services/workflow.service.ts', 'listRuns'],
+      ['src/services/workflow.service.ts', 'listVersions'],
+      ['src/services/workflow.service.ts', 'auditLogs'],
+      ['src/services/governanceCharter.service.ts', 'listBodies'],
+      ['src/services/governanceCharter.service.ts', 'listCharterMembers'],
+      ['src/services/governanceRepository.service.ts', 'listMetadataSchemas'],
+      ['src/services/governanceRepository.service.ts', 'listPolicies'],
+      ['src/services/governanceRepository.service.ts', 'listSops'],
+      ['src/services/governanceRepository.service.ts', 'listChecklists'],
+      ['src/services/governanceRepository.service.ts', 'listRisks'],
+      ['src/services/governanceRepository.service.ts', 'listRadar'],
+      ['src/services/policyManagement.service.ts', 'listPolicyVersions'],
+      ['src/services/policyManagement.service.ts', 'listPolicyApprovals'],
+      ['src/services/policyManagement.service.ts', 'listEnforcements'],
+      ['src/services/policyManagement.service.ts', 'listEvidence'],
+      ['src/services/marketplaceGovernance.service.ts', 'listReviewCases'],
+      ['src/services/commerceOS.service.ts', 'listDashboards'],
+      ['src/services/commerceOS.service.ts', 'listAlerts'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(workflow|workflowRun|workflowVersion|workflowAuditLog|governanceBody|charterMember|metadataSchema|governancePolicy|sop|complianceChecklist|riskRegister|technologyRadar|policyVersion|policyApproval|policyEnforcement|evidenceItem|marketplaceReviewCase|commandCenterDashboard|operationalAlert)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

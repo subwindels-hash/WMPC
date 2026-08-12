@@ -9,8 +9,9 @@ const prisma = new PrismaClient();
 
 // ------------------------------------------------------------------
 // Module 46 (2026-08-12) — Commerce OS AI-workforce read posture.
-// listAgents / listTasks are AUTH AI-agent consoles. Identity /
-// contract / command-center lists stay for later modules.
+// listAgents / listTasks are AUTH AI-agent consoles. Command-center
+// dashboards / alerts are wrapped in module 48. Identity / contract
+// lists stay for later modules (user-profile / legal).
 // ------------------------------------------------------------------
 export function commerceOsAgentPlatformContext(): RequestContext {
   return {
@@ -19,6 +20,22 @@ export function commerceOsAgentPlatformContext(): RequestContext {
     platformRole: 'SUPER_ADMIN',
     tenantRole: null,
     serviceIdentity: 'commerceOS.admin',
+    requestId: undefined,
+  };
+}
+
+// ------------------------------------------------------------------
+// Module 48 (2026-08-12) — Command-center dashboards / alerts are
+// AUTH admin consoles. Distinct identity from the AI-agent catalog
+// so module-46 pins stay at 2 commerceOsAgentPlatformContext wraps.
+// ------------------------------------------------------------------
+export function commerceOsCommandPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'commerceOS.command',
     requestId: undefined,
   };
 }
@@ -132,7 +149,13 @@ export async function createDashboard(input: { name: string; description?: strin
 
   return prisma.commandCenterDashboard.create({ data: { name: input.name, description: input.description, widgets: (input.widgets ?? []) as Prisma.InputJsonValue } });
   });}
-export async function listDashboards() { return prisma.commandCenterDashboard.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } }); }
+export async function listDashboards() {
+  // Module 48 — AUTH admin command-center dashboard catalog (spans tenants).
+  return withTenantContext(commerceOsCommandPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.commandCenterDashboard.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } });
+  });
+}
 export async function createAlert(input: { severity?: string; source?: string; title: string; description: string; entityType?: string; entityId?: number }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -142,7 +165,11 @@ export async function createAlert(input: { severity?: string; source?: string; t
   return prisma.operationalAlert.create({ data: { severity: input.severity ?? 'MEDIUM', source: input.source ?? 'system', title: input.title, description: input.description, entity_type: input.entityType, entity_id: input.entityId } });
   });}
 export async function listAlerts(status?: string, severity?: string) {
+  // Module 48 — AUTH admin operational-alert console (spans tenants).
+  return withTenantContext(commerceOsCommandPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.operationalAlert.findMany({ where: { ...(status ? { status } : {}), ...(severity ? { severity } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 export async function acknowledgeAlert(alertId: number, userId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

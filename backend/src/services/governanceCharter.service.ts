@@ -1,8 +1,27 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 48 (2026-08-12) — Workflow / Governance read posture.
+// listBodies / listCharterMembers are AUTH admin consoles
+// (GET /governance/bodies). Bodies have globally unique names,
+// so the catalog spans tenants — constructed directly
+// (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function governanceCharterPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'governanceCharter.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 21 Step 270 — Platform Governance Charter
@@ -55,7 +74,11 @@ export async function createBody(name: string, bodyType: string, mandate?: strin
   });}
 
 export async function listBodies(bodyType?: string) {
+  // Module 48 — AUTH admin governance-body catalog (unique names span tenants).
+  return withTenantContext(governanceCharterPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.governanceBody.findMany({ where: bodyType ? { body_type: bodyType, status: 'ACTIVE' } : { status: 'ACTIVE' }, orderBy: { name: 'asc' } });
+  });
 }
 
 export async function addCharterMember(bodyId: number, userId: number, role = 'MEMBER') {
@@ -68,5 +91,9 @@ export async function addCharterMember(bodyId: number, userId: number, role = 'M
   });}
 
 export async function listCharterMembers(bodyId: number) {
+  // Module 48 — AUTH admin charter-member console (spans tenants).
+  return withTenantContext(governanceCharterPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.charterMember.findMany({ where: { body_id: bodyId } });
+  });
 }

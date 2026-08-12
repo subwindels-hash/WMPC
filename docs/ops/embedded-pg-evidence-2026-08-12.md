@@ -1372,3 +1372,48 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 **FORCE-readiness consequence:** `identity_federations`,
 `cart_sessions` (WhatsApp paths) are now FORCE-flippable.
 
+## 44. Module 48 — Workflow / Governance read posture (2026-08-12, this session)
+
+Workflow lists / runs / versions / audit logs are AUTH ADMIN+
+consoles. Governance bodies / policies / SOPs / checklists /
+risks / radar, policy versions / approvals / enforcements /
+evidence, marketplace review cases, and command-center
+dashboards / alerts are AUTH admin catalogs. Policy + body
+names are globally unique, so lists span tenants.
+`seedExampleWorkflows` stays a seed writer.
+`upsertComplianceDashboard` stays get-or-CREATE. Identity /
+contract lists stay for later modules.
+
+**Probe (`scripts/pg-evidence/workflow-read-probe.mjs`):**
+```
+owner tenant context reads its OWN workflow + run + policy + body + checklist
+NULL-GUC read sees NO workflow/governance rows (guardrail)
+platform context sees BOTH tenants' workflows + runs + policies + bodies + checklists
+FORCE: owner tenant context still reads its OWN workflow + run + policy + body + checklist
+FORCE: platform context still sees BOTH tenants' workflows + runs + policies + bodies + checklists
+FORCE: tenant 2 cannot see tenant 1 workflow/run/policy under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `workflow.service.ts`: `listWorkflows` / `listRuns` /
+  `listVersions` / `auditLogs` → `workflowPlatformContext()`.
+  `seedExampleWorkflows` stays a seed writer.
+- `governanceCharter.service.ts`: `listBodies` /
+  `listCharterMembers` → `governanceCharterPlatformContext()`.
+- `governanceRepository.service.ts`: 6 catalogs →
+  `governanceRepositoryPlatformContext()`.
+- `policyManagement.service.ts`: 4 lists →
+  `policyManagementPlatformContext()`. `upsertComplianceDashboard`
+  stays get-or-CREATE.
+- `marketplaceGovernance.service.ts`: `listReviewCases` →
+  `marketplaceGovernancePlatformContext()`.
+- `commerceOS.service.ts`: `listDashboards` / `listAlerts` →
+  `commerceOsCommandPlatformContext()`. Identity / contract
+  lists stay for later modules.
+
+**FORCE-readiness consequence:** `workflows`, `workflow_runs`,
+`governance_policies`, `governance_bodies`,
+`compliance_checklists` (admin catalog paths) are now
+FORCE-flippable.
+
