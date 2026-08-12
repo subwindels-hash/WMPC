@@ -5,6 +5,7 @@ import api from '@/lib/api';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import MarketplaceHome from '@/components/marketplace-home/MarketplaceHome';
 import EnterpriseHome from '@/components/enterprise-home/EnterpriseHome';
+import CommerceHome from '@/components/commerce-home/CommerceHome';
 import ClassicHomepage from './ClassicHomepage';
 
 /**
@@ -70,5 +71,6 @@ export default function HomepageRenderer() {
   const template: HomepageTemplate = homepage?.template ?? FALLBACK_TEMPLATE;
   if (template === 'MARKETPLACE') return <MarketplaceHome />;
   if (template === 'ENTERPRISE') return <EnterpriseHome />;
+  if (template === 'COMMERCE') return <CommerceHome />;
   return <ClassicHomepage homepage={homepage} />;
 }

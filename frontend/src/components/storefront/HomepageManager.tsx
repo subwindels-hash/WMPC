@@ -38,6 +38,16 @@ const ENTERPRISE_SECTION_LABELS: Record<string, string> = {
   featuredVendors: 'Featured vendors', giftCards: 'Gift cards', trust: 'Trust & safety', reviews: 'Customer reviews', discover: 'Discover',
 };
 
+const COMMERCE_SECTION_LABELS: Record<string, string> = {
+  hero: 'Hero carousel', quickCards: 'Quick shopping cards', liveNow: 'Live Now (tabs)', flashDeals: 'Flash sale',
+  todaysDeals: "Today's deals", shopByCategory: 'Shop by category', bestSellers: 'Best sellers', trending: 'Trending now',
+  recommended: 'Recommended for you', continueShopping: 'Continue shopping', buyAgain: 'Buy again',
+  featuredVendors: 'Featured vendors', shopLocal: 'Shop near you', stories: 'Vendor stories',
+  creatorShopping: 'Creator shopping', aiShopping: 'AI shopping + compare', services: 'Services marketplace',
+  digital: 'Digital products', food: 'Food near you', agriculture: 'Agriculture & livestock',
+  giftCards: 'Gift cards', trust: 'Trust & safety', delivery: 'Delivery & logistics',
+};
+
 const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   CLASSIC: 'Hero banner + category rail + shuffled product grid.',
   MINIMAL: 'Clean single-column grid, typographic.',
@@ -46,10 +56,13 @@ const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   DEALS: 'Flash-deals-first layout with countdowns.',
   MARKETPLACE: 'Premium WMPC marketplace with responsive hero, live commerce, subscriptions, products, vendors and announcements.',
   ENTERPRISE: 'Enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI.',
+  COMMERCE: 'Amazon-inspired commerce marketplace: search-first header, mega menu, deals, live shopping, local/services/food/agriculture, AI.',
 };
 
 function sectionLabels(template: HomepageTemplate): Record<string, string> {
-  return template === 'ENTERPRISE' ? ENTERPRISE_SECTION_LABELS : MARKETPLACE_SECTION_LABELS;
+  if (template === 'ENTERPRISE') return ENTERPRISE_SECTION_LABELS;
+  if (template === 'COMMERCE') return COMMERCE_SECTION_LABELS;
+  return MARKETPLACE_SECTION_LABELS;
 }
 
 function defaultSlides(template: HomepageTemplate): HeroSlide[] {

@@ -1,0 +1,140 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useDispatch, useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { selectCartCount, setCartOpen } from '@/store/cartSlice';
+import MarketplaceIcon, { type MarketplaceIconName } from '@/components/marketplace-home/MarketplaceIcon';
+import type { HomeCategory } from '@/components/marketplace-home/types';
+
+const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName }> = [
+  { label: "Today's Deals", href: '/products?deals=1', icon: 'star' },
+  { label: 'Best Sellers', href: '/products?sort=best-selling', icon: 'quality' },
+  { label: 'New Arrivals', href: '/products?sort=newest', icon: 'plus' },
+  { label: 'Live Shopping', href: '/live', icon: 'play' },
+  { label: 'Vendors', href: '/store', icon: 'shop' },
+  { label: 'Services', href: '/services', icon: 'support' },
+  { label: 'Gift Cards', href: '/gift-cards', icon: 'heart' },
+  { label: 'AI Shopping', href: '/search?ai=1', icon: 'search' },
+  { label: 'Sell on WMPC', href: '/vendor', icon: 'wallet' },
+  { label: 'Become a Creator', href: '/creator', icon: 'user' },
+  { label: 'WMPC Community', href: '/community', icon: 'messages' },
+  { label: 'My Account', href: '/profile', icon: 'user' },
+];
+
+function MenuSheet({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onEscape);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onEscape); document.body.style.overflow = ''; };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[88] lg:hidden" role="dialog" aria-modal="true" aria-label="Marketplace menu">
+      <button aria-label="Close menu" onClick={onClose} className="absolute inset-0 h-full w-full bg-slate-950/50 backdrop-blur-sm" />
+      <div className="absolute inset-y-0 left-0 w-[86vw] max-w-sm overflow-y-auto bg-white pb-10 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <strong className="text-sm font-extrabold text-slate-900">Menu</strong>
+          <button onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
+        </div>
+        <div className="grid grid-cols-2 gap-1 p-3">
+          {MENU_LINKS.map(link => (
+            <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><MarketplaceIcon name={link.icon} className="h-4 w-4" /></span>
+              <span className="min-w-0 truncate">{link.label}</span>
+            </Link>
+          ))}
+        </div>
+        <Link href="/live" onClick={onClose} className="mx-3 mt-2 flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-xs font-extrabold text-white">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-white" />LIVE SHOPPING
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function CategoriesSheet({ categories, onClose }: { categories: HomeCategory[]; onClose: () => void }) {
+  useEffect(() => {
+    const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onEscape);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onEscape); document.body.style.overflow = ''; };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[88] lg:hidden" role="dialog" aria-modal="true" aria-label="Categories">
+      <button aria-label="Close categories" onClick={onClose} className="absolute inset-0 h-full w-full bg-slate-950/50 backdrop-blur-sm" />
+      <div className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-2xl bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
+          <strong className="text-sm font-extrabold text-slate-900">All Categories</strong>
+          <button onClick={onClose} aria-label="Close categories" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
+        </div>
+        <div className="grid grid-cols-3 gap-1 p-3">
+          {categories.map(category => (
+            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-violet-50 to-indigo-100 text-xl">{category.icon || '◈'}</span>
+              <span className="w-full truncate">{category.name}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function MobileCommerceNav({ categories, menuOpen, onMenuClose }: { categories: HomeCategory[]; menuOpen: boolean; onMenuClose: () => void }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const dispatch = useDispatch();
+  const count = useSelector((state: RootState) => selectCartCount(state.cart.items));
+  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+
+  useEffect(() => { setCategoriesOpen(false); }, [pathname]);
+
+  const items: Array<{ key: string; label: string; icon: MarketplaceIconName }> = [
+    { key: 'home', label: 'Home', icon: 'home' },
+    { key: 'categories', label: 'Categories', icon: 'grid' },
+    { key: 'search', label: 'Search', icon: 'search' },
+    { key: 'live', label: 'Live', icon: 'play' },
+    { key: 'cart', label: 'Cart', icon: 'cart' },
+    { key: 'account', label: 'Account', icon: 'user' },
+  ];
+
+  return (
+    <>
+      {menuOpen && <MenuSheet onClose={onMenuClose} />}
+      {categoriesOpen && <CategoriesSheet categories={categories} onClose={() => setCategoriesOpen(false)} />}
+      <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[84] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
+        <div className="grid h-16 grid-cols-6">
+          {items.map(item => {
+            const active = item.key === 'categories' ? categoriesOpen
+              : item.key === 'home' ? pathname === '/'
+              : item.key === 'live' ? pathname.startsWith('/live')
+              : item.key === 'search' ? pathname.startsWith('/search')
+              : item.key === 'account' ? pathname.startsWith('/profile') || pathname.startsWith('/account')
+              : false;
+            const content = (
+              <span className="relative">
+                <MarketplaceIcon name={item.icon} className="h-5 w-5" />
+                {item.key === 'cart' && count > 0 && <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-700 px-1 text-[8px] font-bold text-white">{count > 99 ? '99+' : count}</span>}
+                {item.key === 'live' && <span className="absolute -right-1.5 -top-1 h-2 w-2 animate-pulse rounded-full bg-rose-500 ring-2 ring-white" />}
+              </span>
+            );
+            if (item.key === 'categories') {
+              return <button key={item.key} onClick={() => setCategoriesOpen(value => !value)} aria-expanded={categoriesOpen} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}>{content}<span>{item.label}</span></button>;
+            }
+            if (item.key === 'search') {
+              return <button key={item.key} onClick={() => router.push('/search')} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}>{content}<span>{item.label}</span></button>;
+            }
+            if (item.key === 'cart') {
+              return <button key={item.key} onClick={() => dispatch(setCartOpen(true))} aria-label={`Cart, ${count} items`} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}>{content}<span>{item.label}</span></button>;
+            }
+            return <Link key={item.key} href={item.key === 'home' ? '/' : item.key === 'live' ? '/live' : isAuthenticated ? '/profile' : '/login'} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`} aria-current={active ? 'page' : undefined}>{content}<span>{item.label}</span></Link>;
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}

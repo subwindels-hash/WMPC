@@ -1661,6 +1661,7 @@ enum HomepageTemplate {
   DEALS     // flash-deals-first layout
   MARKETPLACE // premium WMPC marketplace: hero/live/subscriptions/products/vendors/announcements
   ENTERPRISE // enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI
+  COMMERCE  // Amazon-inspired dense commerce homepage: search-first, deals, live, local, services, food, agriculture, AI
 }
 
 enum StoreSettingCategory {
