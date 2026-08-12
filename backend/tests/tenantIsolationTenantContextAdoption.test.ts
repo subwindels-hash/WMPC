@@ -312,7 +312,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 864 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 863 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -332,6 +332,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // from the ambient getServiceContext wrapper to the explicit
     // catalogPlatformContext()/catalogWriteContext() factories (catalog
     // read posture — see the module-13 block).
+    // -1 since module 32 (2026-08-12): blog.getPost moved from the ambient
+    // getServiceContext wrapper to blogPlatformContext (public by-slug).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -349,7 +351,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(864);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24)
+    expect(spans).toBe(863);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -1809,6 +1811,82 @@ describe('module 31 — forum/community discussions read posture', () => {
       const body = srcF.slice(start, next > 0 ? next : start + 2500);
       const wrapperAt = body.indexOf('withTenantContext(');
       const firstRead = body.search(/prisma\.(forumCategory|forumTopic|forumPost|communityMember|communityPost)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 32 (2026-08-12) — Blog / CMS / Page Builder read posture.
+// Blog categories / posts / by-slug detail, published pages / by-slug
+// pages, landing-page catalog, and published FAQ are PUBLIC marketplace
+// CMS surfaces. getPost moved off the ambient getServiceContext wrapper
+// (census 864 → 863). uniqueSlug is platform-scoped; nested from
+// createPost reuses the outer tenant tx.
+// Evidence: scripts/pg-evidence/blog-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §28.
+// ------------------------------------------------------------------
+describe('module 32 — blog/cms/page-builder read posture', () => {
+  it('blog.service: public listings + by-slug getPost run platform-scoped', () => {
+    const svc = read('src/services/blog.service.ts');
+    expect((svc.match(/withTenantContext\(blogPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'blog.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('Categories / published posts / by-slug detail are a PUBLIC marketplace');
+    for (const fn of ['listCategories', 'listPosts', 'getPost']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter blogPlatformContext`).toContain('withTenantContext(blogPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('blog\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('pageBuilder.service: listPages + getPage run platform-scoped', () => {
+    const svc = read('src/services/pageBuilder.service.ts');
+    expect((svc.match(/withTenantContext\(pageBuilderPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'pageBuilder.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listPages', 'getPage']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter pageBuilderPlatformContext`).toContain('withTenantContext(pageBuilderPlatformContext()');
+    }
+  });
+
+  it('cms.service: listLandingPages + listFaq run platform-scoped', () => {
+    const svc = read('src/services/cms.service.ts');
+    expect((svc.match(/withTenantContext\(cmsPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'cms.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listLandingPages', 'listFaq']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter cmsPlatformContext`).toContain('withTenantContext(cmsPlatformContext()');
+    }
+  });
+
+  it('no RLS-bound blog/cms/page read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/blog.service.ts', 'listCategories'],
+      ['src/services/blog.service.ts', 'listPosts'],
+      ['src/services/blog.service.ts', 'getPost'],
+      ['src/services/pageBuilder.service.ts', 'listPages'],
+      ['src/services/pageBuilder.service.ts', 'getPage'],
+      ['src/services/cms.service.ts', 'listLandingPages'],
+      ['src/services/cms.service.ts', 'listFaq'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(blogCategory|blogPost|page|landingPage|faqItem)\.(findUnique|findFirst|findMany|count)/);
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);

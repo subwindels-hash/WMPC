@@ -833,3 +833,36 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `forum_posts`, `community_members`, `community_posts` (public +
 by-id paths) are now FORCE-flippable.
 
+## 28. Module 32 — Blog / CMS / Page Builder read posture (2026-08-12, this session)
+
+Blog categories / published posts / by-slug detail, published pages,
+landing-page catalog, and published FAQ are PUBLIC marketplace CMS
+surfaces. `getPost` moved off the ambient `getServiceContext` wrapper
+so header-less clients resolve any tenant's post. Post-FORCE an
+unscoped base read returns zero rows and the blog / pages / FAQ
+would empty.
+
+**Probe (`scripts/pg-evidence/blog-read-probe.mjs`):**
+```
+owner tenant context reads its OWN blog posts
+NULL-GUC read sees NO blog/page rows (guardrail)
+platform context sees BOTH tenants' blog + pages + landing + FAQ
+FORCE: owner tenant context still reads its OWN blog posts
+FORCE: platform context still sees BOTH tenants' blog + pages + landing + FAQ
+FORCE: tenant 2 cannot see tenant 1 blog posts under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `blog.service.ts`: `listCategories` / `listPosts` / `getPost` /
+  `uniqueSlug` → `blogPlatformContext()`. Nested `uniqueSlug` from
+  `createPost` reuses the outer tenant tx. Census 864 → 863.
+- `pageBuilder.service.ts`: `listPages` / `getPage` →
+  `pageBuilderPlatformContext()`.
+- `cms.service.ts`: `listLandingPages` / `listFaq` →
+  `cmsPlatformContext()`.
+
+**FORCE-readiness consequence:** `blog_categories`, `blog_posts`,
+`pages`, `page_blocks`, `landing_pages`, `faq_items` (public +
+by-slug paths) are now FORCE-flippable.
+

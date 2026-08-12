@@ -131,6 +131,8 @@ SHOP/
 
 - ✅ **Session 72** — Forum / Community discussions read posture: public category/topic/post listing + by-id ownership checks platform-scoped; paid-community member/post listings platform-scoped (product id is the credential). See `COMPLETED_MODULES.md` #31.
 
+- ✅ **Session 73** — Blog / CMS / Page Builder read posture: public blog listing + by-slug detail, published pages, landing-page catalog, and FAQ platform-scoped. `getPost` moved off the ambient wrapper. See `COMPLETED_MODULES.md` #32.
+
 ## Validation
 
 ```bash
