@@ -129,47 +129,47 @@ describe('P2 customer care / AI workforce - operational scripts', () => {
 describe('P2 customer care / AI workforce - service withTenantId stamping', () => {
   it('aiAgentOs.service stamps tenant_id on dept/memory/tool/session/prompt/permission/metric/agent create paths', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/aiAgentOs.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(8);
   });
 
   it('commerceOS.service stamps tenant_id on aiAgent + aiAgentTask creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/commerceOS.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect((src.match(/withTenantId\(\{/g) || []).length).toBeGreaterThanOrEqual(2);
   });
 
   it('customer360.service stamps tenant_id on supportTicket create', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/customer360.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toContain('withTenantId({');
   });
 
   it('customerCareWorkforce.service stamps tenant_id on care/escalation/analytics/supervision/agentProfile creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/customerCareWorkforce.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(5);
   });
 
   it('securityComm.service stamps tenant_id on conversationReport + investigationCase creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/securityComm.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
   });
 
   it('revenueGuardian.service stamps tenant_id on agent + permission create paths', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/revenueGuardian.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
   });
 
   it('whatsApp.care.service stamps tenant_id on customerCareConversation create', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/whatsapp/whatsApp.care.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/\.\.\/config\/database\.js';/);
     expect(src).toContain('withTenantId({');
   });
 });

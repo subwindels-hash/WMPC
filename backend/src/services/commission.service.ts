@@ -1,5 +1,5 @@
 import { PrismaClient, CommissionScope, CommissionStatus } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -47,6 +47,11 @@ export async function resolveCommissionRate(input: { vendorId: number; categoryI
 // ---- Record at checkout ----
 
 export async function recordCommission(input: { orderId: number; vendorId: number; orderAmount: number; categoryId?: number | null }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('commission.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const result = await resolveCommissionRate({
     vendorId: input.vendorId,
     categoryId: input.categoryId,
@@ -64,7 +69,7 @@ export async function recordCommission(input: { orderId: number; vendorId: numbe
       status: 'PENDING',
     }),
   });
-}
+  });}
 
 // ---- Settlement (called when escrow releases a vendor payment) — Deep Batch 2 hardened ----
 // Double-settle is structurally impossible: each record is first claimed
@@ -72,11 +77,16 @@ export async function recordCommission(input: { orderId: number; vendorId: numbe
 // a concurrent race gets count=0 and skips the wallet movement.
 
 export async function settleCommissionForOrder(orderId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('commission.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const records = await prisma.commissionRecord.findMany({ where: { order_id: orderId, status: 'PENDING' } });
   const settled: number[] = [];
 
   for (const record of records) {
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await (async (tx) => {
       // 1. Conditional claim (atomic) — concurrent settles lose here.
       const claim = await tx.commissionRecord.updateMany({
         where: { id: record.id, status: 'PENDING' },
@@ -113,12 +123,12 @@ export async function settleCommissionForOrder(orderId: number) {
         },
       });
       return true;
-    });
+    })(dbtx);
     if (result) settled.push(record.id);
   }
 
   return { settled };
-}
+  });}
 
 // ---- Queries ----
 
@@ -185,6 +195,11 @@ export async function createRule(input: {
   rate: number;
   priority?: number;
 }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('commission.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (input.rate < 0 || input.rate > 100) throw createError(400, 'INVALID_RATE', 'Rate must be between 0 and 100');
   if (input.scope === 'CATEGORY' && !input.categoryId) throw createError(400, 'CATEGORY_REQUIRED', 'Category rules need a categoryId');
   if (input.scope === 'VENDOR' && !input.vendorId) throw createError(400, 'VENDOR_REQUIRED', 'Vendor rules need a vendorId');
@@ -198,9 +213,14 @@ export async function createRule(input: {
       priority: input.priority ?? 10,
     }),
   });
-}
+  });}
 
 export async function updateRule(ruleId: number, data: { name?: string; rate?: number; isActive?: boolean; priority?: number }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('commission.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.commissionRule.update({
     where: { id: ruleId },
     data: {
@@ -210,7 +230,7 @@ export async function updateRule(ruleId: number, data: { name?: string; rate?: n
       ...(data.priority !== undefined ? { priority: data.priority } : {}),
     },
   });
-}
+  });}
 
 export async function listRules() {
   const rules = await prisma.commissionRule.findMany({

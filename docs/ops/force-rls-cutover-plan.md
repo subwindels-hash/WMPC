@@ -48,8 +48,8 @@ return withTenantContext(getServiceContext('<service.id>'), async (dbtx) => {
 |---|---|---|---|
 | 1 | Money path: `escrow.service` (5), `wallet.service` (7), `paymentGateway.service` (4) | 16 functions | ✅ 2026-08-12 — tests: `tenantIsolationTenantContextAdoption.test.ts` |
 | 2 | Order/checkout core: `order.service` (4), `cartRecovery.service` (2), `refund.service` (6), `paymentIntentEngine.service` (15), `subscription.service` (8), `subscriptionCommerce.service` (2), `giftCardCheckout.service` (3) | 40 functions | ✅ 2026-08-12 — engine create-paths thread `input.tenantId` into the service context (ambient request context still wins); intentional exclusions pinned: `sweepAbandonedCarts` (batch loop — one giant tx would be a regression), `scheduleRenewal` (queue-only), in-tx helpers (`*InTx`) stay caller-scoped, `createPaymentIntentForOrder` is a pure delegator |
-| 3 | Product/catalog, vendor, logistics, commission/payout services | — | pending |
-| 4 | Remainder (~197 service files with base-client writes; **27** `prisma.$transaction` sites remain after phases 1–2 — pinned, burn down only) | — | pending |
+| 3 | Product/catalog (product 5, productApproval 2, productBrand 3, productInventory 2, productMedia 6, productPricing 3, productSeo 2, productTag 5), vendor (vendorSettlement 15, vendorSla 1, vendorStore 1, vendorSuccess 1), logistics (deliveryFramework 7, logisticsNetwork 5), commission (4) | 57 functions | ✅ 2026-08-12 — settlement create-paths thread `input.tenantId` overrides; `decrementOrderStock`/`restockOrder` in-tx helpers stay caller-scoped (pinned) |
+| 4 | Remainder (~182 service files with base-client writes; **25** `prisma.$transaction` sites remain after phases 1–3 — pinned, burn down only) | — | pending |
 | 5 | Switch runtime role to `wmpc_runtime` (non-owner) | — | pending — needs staging evidence |
 | 6 | `ALTER TABLE … FORCE ROW LEVEL SECURITY` per domain, owner-bypass closed | — | pending — needs staging evidence per domain |
 

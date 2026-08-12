@@ -99,13 +99,13 @@ describe('P1 analytics/bi - operational scripts', () => {
 describe('P1 analytics/bi - service withTenantId stamping', () => {
   it('analytics service stamps tenant_id on trackEvent creates', () => {
     const analytics = fs.readFileSync(path.join(__dirname, '../src/services/analytics.service.ts'), 'utf8');
-    expect(analytics).toContain("import { withTenantId } from '../config/database.js'");
+    expect(analytics).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(analytics).toContain('withTenantId({');
   });
 
   it('biReporting service stamps tenant_id on createBiReport', () => {
     const bi = fs.readFileSync(path.join(__dirname, '../src/services/biReporting.service.ts'), 'utf8');
-    expect(bi).toContain("import { withTenantId } from '../config/database.js'");
+    expect(bi).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(bi).toContain('withTenantId({');
   });
 });

@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -51,6 +51,11 @@ export async function getSlaConfig(vendorId: number) {
 }
 
 export async function updateSlaConfig(vendorId: number, input: Partial<{ onTimeTargetPct: number; fulfillmentTargetPct: number; maxResponseHours: number }>) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSla.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.vendorSla.upsert({
     where: { vendor_id: vendorId },
     update: {
@@ -65,7 +70,7 @@ export async function updateSlaConfig(vendorId: number, input: Partial<{ onTimeT
       max_response_hours: input.maxResponseHours ?? 24,
     },
   });
-}
+  });}
 
 /**
  * Compute a vendor's metrics from their orders + derive the SLA score.

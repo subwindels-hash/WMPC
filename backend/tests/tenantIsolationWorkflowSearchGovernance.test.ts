@@ -129,14 +129,14 @@ describe('P2 workflow/search/governance - operational scripts', () => {
 describe('P2 workflow/search/governance - service withTenantId stamping', () => {
   it('workflow.service stamps tenant_id on workflow/version/run/audit-log creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/workflow.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(6);
   });
 
   it('searchIntelligence.service stamps tenant_id on searchIndex/synonym/suggestion/analytics creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/searchIntelligence.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
     // savedSearch is out of module scope
@@ -145,19 +145,19 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
 
   it('search.service stamps tenant_id on searchHistory upsert create-branch', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/search.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toMatch(/searchHistory\.upsert\([\s\S]*?create:\s*withTenantId\(/);
   });
 
   it('governanceCharter.service stamps tenant_id on governanceBody create (charterMember out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/governanceCharter.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toMatch(/prisma\.governanceBody\.create\(\{\s*data:\s*withTenantId\(/);
   });
 
   it('governanceRepository.service stamps tenant_id on governancePolicy/complianceChecklist creates (metadataSchema/sop/risk/radar out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/governanceRepository.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
     expect(src).not.toMatch(/prisma\.metadataSchema\.create\(\{\s*data:\s*withTenantId\(/);
@@ -165,7 +165,7 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
 
   it('policyManagement.service stamps tenant_id on policyVersion/approval/enforcement/complianceDashboard (evidenceItem out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/policyManagement.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
     expect(src).not.toMatch(/prisma\.evidenceItem\.create\(\{\s*data:\s*withTenantId\(/);
@@ -173,7 +173,7 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
 
   it('adminAudit.service stamps tenant_id on centralized auditLog writer (other direct auditLog callers inherit null-tenant visible-only behavior until migrated)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/adminAudit.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toMatch(/prisma\.auditLog\.create\([\s\S]*?data:\s*withTenantId\(/);
   });
 });

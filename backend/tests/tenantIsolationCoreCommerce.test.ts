@@ -115,12 +115,12 @@ describe('P0 core commerce - service withTenantId stamping', () => {
   const media = fs.readFileSync(path.join(__dirname, '../src/services/productMedia.service.ts'), 'utf8');
 
   it('auth service stamps user + nested vendor profile', () => {
-    expect(auth).toContain("import { withTenantId } from '../config/database.js'");
+    expect(auth).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(auth).toContain('withTenantId({');
   });
 
   it('product service stamps product creates', () => {
-    expect(product).toContain("import { withTenantId } from '../config/database.js'");
+    expect(product).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(product).toContain('withTenantId({');
   });
 
@@ -140,7 +140,7 @@ describe('P0 core commerce - service withTenantId stamping', () => {
   });
 
   it('product media service stamps media creates', () => {
-    expect(media).toContain("import { withTenantId } from '../config/database.js'");
+    expect(media).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(media).toContain('withTenantId({');
   });
 });

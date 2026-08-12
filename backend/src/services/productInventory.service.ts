@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -156,6 +156,11 @@ export function transactionBalance(before: number, change: number, type: 'IN' | 
 }
 
 export async function getOrCreateInventory(productId: number, vendorId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productInventory.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   let inv = await prisma.productInventory.findUnique({ where: { product_id: productId } });
@@ -171,9 +176,14 @@ export async function getOrCreateInventory(productId: number, vendorId: number) 
     });
   }
   return inv;
-}
+  });}
 
 export async function adjustInventory(productId: number, vendorId: number, input: { type: string; quantity: number; note?: string; reference?: string }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productInventory.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const inv = await getOrCreateInventory(productId, vendorId);
   const type = input.type.toUpperCase() as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGED' | 'RESERVED' | 'UNRESERVED';
   let newQty = inv.quantity;
@@ -236,7 +246,7 @@ export async function adjustInventory(productId: number, vendorId: number, input
   await prisma.product.update({ where: { id: productId }, data: { stock: newAvailable } });
 
   return updated;
-}
+  });}
 
 export async function inventoryHistory(productId: number, vendorId: number) {
   const product = await prisma.product.findUnique({ where: { id: productId } });

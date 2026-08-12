@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -74,48 +74,83 @@ export function referencePatternsValid(patterns: string[]): { ok: boolean; inval
 // ---- Prisma wrappers ----
 
 export async function createRepository(step: number, category: string, name: string, description?: string, url?: string) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (step < 221 || step > 240) throw createError(400, 'INVALID_STEP', 'step must be 221-240');
   if (!REPO_CATEGORIES.includes(category as any)) throw createError(400, 'INVALID_CATEGORY', `category must be one of ${REPO_CATEGORIES.join(', ')}`);
   return prisma.deliveryRepository.create({ data: { step, category, name, description, url, status: 'DRAFT' } });
-}
+  });}
 
 export async function listRepositories(category?: string, status?: string) {
   return prisma.deliveryRepository.findMany({ where: { ...(category ? { category } : {}), ...(status ? { status } : {}) }, orderBy: { step: 'asc' } });
 }
 
 export async function markPopulated(repoId: number, artifactCount: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.deliveryRepository.update({ where: { id: repoId }, data: { status: 'POPULATED', artifact_count: artifactCount } });
-}
+  });}
 
 export async function addReferenceImplementation(repoId: number, artifact: string, pattern = 'clean_architecture', contentUrl?: string) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const v = referencePatternsValid([pattern]);
   if (!v.ok) throw createError(400, 'INVALID_PATTERN', v.invalid.join(', '));
   return prisma.referenceImplementation.create({ data: { repo_id: repoId, artifact, pattern, content_url: contentUrl } });
-}
+  });}
 
 export async function listReferenceImplementations(repoId?: number) {
   return prisma.referenceImplementation.findMany({ where: repoId ? { repo_id: repoId } : {}, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function createPipelineStage(name: string, stage = 'code', gatePassed = false) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.devSecOpsPipeline.create({ data: { name, stage, gate_passed: gatePassed, last_run_at: new Date() } });
-}
+  });}
 
 export async function listPipelines(stage?: string) {
   return prisma.devSecOpsPipeline.findMany({ where: stage ? { stage } : {}, orderBy: [{ stage: 'asc' }, { name: 'asc' }] });
 }
 
 export async function setGatePassed(pipelineId: number, passed: boolean) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.devSecOpsPipeline.update({ where: { id: pipelineId }, data: { gate_passed: passed, last_run_at: new Date() } });
-}
+  });}
 
 export async function createEvolutionReview(reviewType: string, period: string, findings?: Array<Record<string, unknown>>, actions?: Array<Record<string, unknown>>) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.evolutionReview.create({ data: { review_type: reviewType, period, findings: (findings ?? []) as Prisma.InputJsonValue, actions: (actions ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function completeEvolutionReview(reviewId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.evolutionReview.update({ where: { id: reviewId }, data: { status: 'COMPLETED', conducted_at: new Date() } });
-}
+  });}
 
 export async function listEvolutionReviews(reviewType?: string) {
   return prisma.evolutionReview.findMany({ where: reviewType ? { review_type: reviewType } : {}, orderBy: { created_at: 'desc' }, take: 50 });

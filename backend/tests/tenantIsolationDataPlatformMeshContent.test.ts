@@ -131,28 +131,28 @@ describe('P2 data platform / mesh / content intelligence - operational scripts',
 describe('P2 data platform / mesh / content intelligence - service withTenantId stamping', () => {
   it('dataGovernance.service stamps tenant_id on dataCatalog + dataClassification creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/dataGovernance.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
   });
 
   it('dataMesh.service stamps tenant_id on dataProduct + dataContract creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/dataMesh.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
   });
 
   it('digitalTwin.service stamps tenant_id on digital-twin asset/event/metric/simulation creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/digitalTwin.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
   });
 
   it('digitalTwinPlatform.service stamps tenant_id on digitalTwinNetwork create (twinReplay not in module scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/digitalTwinPlatform.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toContain('prisma.digitalTwinNetwork.create');
     // Only digitalTwinNetwork in this module's scope is wrapped; twinReplay is not a P2-7 table
     const netWrap = (src.match(/prisma\.digitalTwinNetwork\.create\(\{\s*data:\s*withTenantId\(/g) || []).length;
@@ -161,7 +161,7 @@ describe('P2 data platform / mesh / content intelligence - service withTenantId 
 
   it('knowledgeGraph.service stamps tenant_id on node/edge/insight creates (semanticSearchIndex out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/knowledgeGraph.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(3);
     // semanticSearchIndex.create is not in P2-7 scope and should NOT be wrapped
@@ -170,14 +170,14 @@ describe('P2 data platform / mesh / content intelligence - service withTenantId 
 
   it('contentIntelligence.service stamps tenant_id on contentAsset/contentTag/contentClassification (transcodeJob out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/contentIntelligence.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(3);
   });
 
   it('biReporting.service stamps tenant_id on revenueForecast upsert create-branch; enterpriseReport has no service writer yet', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/biReporting.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     // revenueForecast.upsert uses withTenantId on the create payload
     expect(src).toMatch(/revenueForecast\.upsert\([\s\S]*?create:\s*withTenantId\(/);
     // enterpriseReport (EnterpriseReport model) has no service-layer create path yet; future writers must adopt withTenantId

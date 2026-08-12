@@ -80,6 +80,37 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     // on the scoped tx — it declares no shadow alias (would be an unused var).
     aliasFree: ['redeemCheckoutGiftCard'],
   },
+  // ---- Phase 3 (2026-08-12): catalog / vendor / logistics / payout ----
+  { file: 'src/services/product.service.ts', serviceId: 'product.service', wrappers: 5,
+    writers: ['createProduct', 'updateProduct', 'deleteProduct', 'createCategory', 'bulkCreateProducts'] },
+  { file: 'src/services/productApproval.service.ts', serviceId: 'productApproval.service', wrappers: 2,
+    writers: ['transitionProductStatus', 'adminApprove'] },
+  { file: 'src/services/productBrand.service.ts', serviceId: 'productBrand.service', wrappers: 3,
+    writers: ['createBrand', 'updateBrand', 'deleteBrand'] },
+  { file: 'src/services/productInventory.service.ts', serviceId: 'productInventory.service', wrappers: 2,
+    writers: ['getOrCreateInventory', 'adjustInventory'] },
+  { file: 'src/services/productMedia.service.ts', serviceId: 'productMedia.service', wrappers: 6,
+    writers: ['addMedia', 'add360Images', 'add3DModel', 'createCaptureSession', 'addCaptureFrame', 'completeCaptureSession'] },
+  { file: 'src/services/productPricing.service.ts', serviceId: 'productPricing.service', wrappers: 3,
+    writers: ['createPricingRule', 'recordPriceChange', 'createDiscountRule'] },
+  { file: 'src/services/productSeo.service.ts', serviceId: 'productSeo.service', wrappers: 2,
+    writers: ['getOrCreateSeo', 'updateSeo'] },
+  { file: 'src/services/productTag.service.ts', serviceId: 'productTag.service', wrappers: 5,
+    writers: ['createTag', 'tagProduct', 'untagProduct', 'createCollection', 'addToCollection'] },
+  { file: 'src/services/vendorSettlement.service.ts', serviceId: 'vendorSettlement.service', wrappers: 15,
+    writers: ['emitSettlementEvent', 'upsertSettlementAccount', 'upsertSettlementRule', 'createVendorSettlement', 'checkEligibility', 'approveSettlement', 'createTransferInstruction', 'submitTransfer', 'completeTransfer', 'failTransfer', 'holdSettlement', 'releaseSettlement', 'createBatch', 'submitBatch', 'recordFundsCheck'] },
+  { file: 'src/services/vendorSla.service.ts', serviceId: 'vendorSla.service', wrappers: 1,
+    writers: ['updateSlaConfig'] },
+  { file: 'src/services/vendorStore.service.ts', serviceId: 'vendorStore.service', wrappers: 1,
+    writers: ['updateStoreSettings'] },
+  { file: 'src/services/vendorSuccess.service.ts', serviceId: 'vendorSuccess.service', wrappers: 1,
+    writers: ['recordPerformance'] },
+  { file: 'src/services/deliveryFramework.service.ts', serviceId: 'deliveryFramework.service', wrappers: 7,
+    writers: ['createRepository', 'markPopulated', 'addReferenceImplementation', 'createPipelineStage', 'setGatePassed', 'createEvolutionReview', 'completeEvolutionReview'] },
+  { file: 'src/services/logisticsNetwork.service.ts', serviceId: 'logisticsNetwork.service', wrappers: 5,
+    writers: ['createCourier', 'createFleet', 'createRoute', 'trackDelivery', 'logColdChain'] },
+  { file: 'src/services/commission.service.ts', serviceId: 'commission.service', wrappers: 4,
+    writers: ['recordCommission', 'settleCommissionForOrder', 'createRule', 'updateRule'] },
 ];
 
 describe('module 8 withTenantContext adoption — money path', () => {
@@ -157,7 +188,9 @@ describe('module 8 withTenantContext adoption — money path', () => {
   it('burn-down: base-client $transaction sites regress tracker', () => {
     // 46 sites existed before module 8; phase 1 converted 8 (escrow 3,
     // wallet 4, paymentGateway 1), phase 2 converted 11 (order 3, refund 2,
-    // subscription 3, giftCardCheckout 3 incl. non-async/`return` shapes).
+    // subscription 3, giftCardCheckout 3 incl. non-async/`return` shapes),
+    // phase 3 converted 2 (vendorSettlement.completeTransfer,
+    // commission.settleCommissionForOrder).
     // Follow-on adoption modules must only reduce this number.
     let remaining = 0;
     const walk = (dir: string): void => {
@@ -173,8 +206,8 @@ describe('module 8 withTenantContext adoption — money path', () => {
       }
     };
     walk(path.join(backendRoot, 'src'));
-    expect(remaining).toBeLessThanOrEqual(27);
-    expect(remaining).toBe(27); // pin exactly; lower it as adoption lands
+    expect(remaining).toBeLessThanOrEqual(25);
+    expect(remaining).toBe(25); // pin exactly; lower it as adoption lands
   });
 });
 
@@ -219,5 +252,46 @@ describe('module 8 phase 2 — order/checkout core specifics', () => {
     expect(db).toContain('getServiceContext(serviceIdentity?: string, overrides?: Partial<TenantContext>)');
     // ambient request context always wins — overrides apply only off-request
     expect(db).toContain('if (ambient) return ambient;');
+  });
+});
+
+describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
+  it('settlement create-paths carry explicit tenantId into the service context', () => {
+    const src = read('src/services/vendorSettlement.service.ts');
+    for (const fn of ['emitSettlementEvent', 'upsertSettlementAccount', 'upsertSettlementRule', 'createVendorSettlement', 'createBatch', 'recordFundsCheck']) {
+      const m = src.match(new RegExp(`async function ${fn}\\s*\\(`));
+      expect(m, `${fn} present`).toBeTruthy();
+      const window = src.slice(m!.index!, m!.index! + 1200);
+      expect(
+        window.includes("getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null })"),
+        `${fn} must thread input.tenantId into the out-of-request service context`
+      ).toBe(true);
+    }
+  });
+
+  it('productInventory in-tx helpers stay caller-scoped (no self-wrap)', () => {
+    const src = read('src/services/productInventory.service.ts');
+    const bodyOf = (fn: string): string => {
+      const m = new RegExp(`async function ${fn}\\s*\\(`).exec(src);
+      expect(m, `${fn} present`).toBeTruthy();
+      const openBrace = src.indexOf('{', m!.index + m![0].length);
+      let depth = 0;
+      let i = openBrace;
+      for (; i < src.length; i++) {
+        if (src[i] === '{') depth++;
+        else if (src[i] === '}') {
+          depth--;
+          if (depth === 0) break;
+        }
+      }
+      return src.slice(m!.index, i + 1);
+    };
+    for (const fn of ['decrementOrderStock', 'restockOrder']) {
+      const body = bodyOf(fn);
+      // signature keeps tx: Prisma.TransactionClient param...
+      expect(body.slice(0, 200)).toContain('tx: Prisma.TransactionClient');
+      // ...and no self-wrap inside the function body
+      expect(body).not.toContain('withTenantContext(getServiceContext');
+    }
   });
 });

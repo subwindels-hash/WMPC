@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -60,6 +60,11 @@ export function priceHistoryNote(oldPrice: number, newPrice: number, reason?: st
 }
 
 export async function createPricingRule(vendorId: number, productId: number, input: { ruleType: string; minQty?: number; maxQty?: number; price: number; currency?: string; validFrom?: string; validUntil?: string }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productPricing.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.productPricingRule.create({
@@ -74,13 +79,18 @@ export async function createPricingRule(vendorId: number, productId: number, inp
       valid_until: input.validUntil ? new Date(input.validUntil) : undefined,
     },
   });
-}
+  });}
 
 export async function listPricingRules(productId: number) {
   return prisma.productPricingRule.findMany({ where: { product_id: productId }, orderBy: { min_qty: 'asc' } });
 }
 
 export async function recordPriceChange(productId: number, vendorId: number, oldPrice: number, newPrice: number, reason?: string, changedBy?: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productPricing.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const [history, _product] = await Promise.all([
@@ -90,9 +100,14 @@ export async function recordPriceChange(productId: number, vendorId: number, old
     prisma.product.update({ where: { id: productId }, data: { price: newPrice } }),
   ]);
   return history;
-}
+  });}
 
 export async function createDiscountRule(vendorId: number, productId: number, input: { discountType: 'percentage' | 'fixed'; value: number; minPurchase?: number; maxDiscount?: number; startsAt?: string; endsAt?: string }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productPricing.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (input.discountType === 'percentage' && (input.value <= 0 || input.value > 90)) throw createError(400, 'INVALID_DISCOUNT', 'Percentage must be 1-90');
@@ -107,7 +122,7 @@ export async function createDiscountRule(vendorId: number, productId: number, in
       ends_at: input.endsAt ? new Date(input.endsAt) : undefined,
     },
   });
-}
+  });}
 
 export async function computeFinalPrice(productId: number, quantity: number, userTier?: string, countryCode?: string) {
   const product = await prisma.product.findUnique({ where: { id: productId } });
