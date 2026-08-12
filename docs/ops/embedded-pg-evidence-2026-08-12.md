@@ -1105,3 +1105,38 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `app_store_versions`, `themes`, `theme_packages` (public + by-id/slug
 paths) are now FORCE-flippable.
 
+## 36. Module 40 — Vendor Store / SLA / Success read posture (2026-08-12, this session)
+
+SLA score, performance, and health are the VENDOR's OWN console
+served to header-less clients. Marketplace revenue average is a
+platform-wide benchmark. Post-FORCE an unscoped base read returns
+zero rows and the vendor success center would empty.
+`getStoreSettings` / `getSlaConfig` stay get-or-CREATE writers.
+
+**Probe (`scripts/pg-evidence/vendor-read-probe.mjs`):**
+```
+owner tenant context reads its OWN sla + performance + health + store settings
+NULL-GUC read sees NO vendor console rows (guardrail)
+platform context sees BOTH tenants' performance + sla (marketplace benchmark)
+FORCE: owner tenant context still reads its OWN sla + performance + health + store settings
+FORCE: platform context still sees BOTH tenants' performance + sla
+FORCE: tenant 2 cannot see tenant 1 sla/performance under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `vendorSla.service.ts`: `getVendorSlaScore` →
+  `vendorSlaUserContext(<vendor tenant>)`. Nested `getSlaConfig`
+  reuses the outer vendor-tenant tx.
+- `vendorSuccess.service.ts`: `getVendorPerformance` /
+  `getHealthScore` / `aiBusinessCoachSuggestion` →
+  `vendorSuccessUserContext(<vendor tenant>)`;
+  `getAverageVendorRevenue` → `vendorSuccessPlatformContext()`.
+  Nested average from `recordPerformance` reuses the outer tenant tx.
+- `vendorStore.service.ts`: `getStoreSettings` stays get-or-CREATE.
+
+**FORCE-readiness consequence:** `vendor_slas`,
+`vendor_performances`, `vendor_health_scores`,
+`vendor_store_settings` (vendor + marketplace-benchmark paths) are
+now FORCE-flippable.
+

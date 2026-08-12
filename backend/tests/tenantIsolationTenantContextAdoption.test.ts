@@ -112,11 +112,13 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     writers: ['emitSettlementEvent', 'upsertSettlementAccount', 'upsertSettlementRule', 'createVendorSettlement', 'checkEligibility', 'approveSettlement', 'createTransferInstruction', 'submitTransfer', 'completeTransfer', 'failTransfer', 'holdSettlement', 'releaseSettlement', 'createBatch', 'submitBatch', 'recordFundsCheck'] },
   { file: 'src/services/vendorSla.service.ts', serviceId: 'vendorSla.service', wrappers: 2,
     // getSlaConfig is a get-or-CREATE (writes on miss) — writer, adopted in phase 4 sweep.
+    readerAliases: 1, // getVendorSlaScore (module 40) — vendor read wrapper
     writers: ['getSlaConfig', 'updateSlaConfig'] },
   { file: 'src/services/vendorStore.service.ts', serviceId: 'vendorStore.service', wrappers: 2,
     // getStoreSettings is a get-or-CREATE — writer, adopted in phase 4 sweep.
     writers: ['getStoreSettings', 'updateStoreSettings'] },
   { file: 'src/services/vendorSuccess.service.ts', serviceId: 'vendorSuccess.service', wrappers: 1,
+    readerAliases: 3, // getAverageVendorRevenue + getVendorPerformance + getHealthScore (module 40)
     writers: ['recordPerformance'] },
   { file: 'src/services/deliveryFramework.service.ts', serviceId: 'deliveryFramework.service', wrappers: 7,
     readerAliases: 2, // listRepositories + listReferenceImplementations (module 19) — platform read wrappers
@@ -2436,6 +2438,79 @@ describe('module 39 — app store/theme studio read posture', () => {
       const body = srcF.slice(start, next > 0 ? next : start + 2500);
       const wrapperAt = body.indexOf('withTenantContext(');
       const firstRead = body.search(/prisma\.(appStoreApp|appStoreVersion|themePackage|theme)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 40 (2026-08-12) — Vendor Store / SLA / Success read posture.
+// getVendorSlaScore + getVendorPerformance + getHealthScore are the
+// VENDOR's OWN console (record-derived tenant). getAverageVendorRevenue
+// is a marketplace-wide benchmark (platform). getStoreSettings /
+// getSlaConfig stay get-or-CREATE writers. getVendorBenchmark is an
+// orchestrator (calls the two wrapped helpers as separate txs).
+// Evidence: scripts/pg-evidence/vendor-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §36.
+// ------------------------------------------------------------------
+describe('module 40 — vendor store/sla/success read posture', () => {
+  it('vendorSla.service: getVendorSlaScore runs under the record-derived tenant; getSlaConfig stays get-or-CREATE', () => {
+    const svc = read('src/services/vendorSla.service.ts');
+    expect((svc.match(/withTenantContext\(vendorSlaUserContext\(await resolveVendorSlaUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'vendorSla.user'");
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(svc).toContain('export async function resolveVendorSlaUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const start = svc.indexOf('export async function getVendorSlaScore');
+    const body = svc.slice(start, svc.indexOf('function round2'));
+    expect(body).toContain('withTenantContext(vendorSlaUserContext(');
+    expect((svc.match(/withTenantContext\(getServiceContext\('vendorSla\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('vendorSuccess.service: performance + health record-derived; marketplace average platform-scoped', () => {
+    const svc = read('src/services/vendorSuccess.service.ts');
+    expect((svc.match(/withTenantContext\(vendorSuccessUserContext\(await resolveVendorSuccessUserTenant\(/g) ?? []).length).toBe(3);
+    expect((svc.match(/withTenantContext\(vendorSuccessPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'vendorSuccess.user'");
+    expect(svc).toContain("serviceIdentity: 'vendorSuccess.public'");
+    expect(svc).toContain('export async function resolveVendorSuccessUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['getVendorPerformance', 'getHealthScore', 'aiBusinessCoachSuggestion']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter vendorSuccessUserContext`).toContain('withTenantContext(vendorSuccessUserContext(');
+    }
+    const avgStart = svc.indexOf('export async function getAverageVendorRevenue');
+    const avgBody = svc.slice(avgStart, svc.indexOf('export async function getVendorPerformance'));
+    expect(avgBody).toContain('withTenantContext(vendorSuccessPlatformContext()');
+  });
+
+  it('vendorStore.service: getStoreSettings stays get-or-CREATE (writer); assertVendor stays identity-scoped', () => {
+    const svc = read('src/services/vendorStore.service.ts');
+    const start = svc.indexOf('export async function getStoreSettings');
+    const body = svc.slice(start, svc.indexOf('export async function updateStoreSettings'));
+    expect(body).toContain("withTenantContext(getServiceContext('vendorStore.service')");
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    expect((svc.match(/withTenantContext\(getServiceContext\('vendorStore\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('no RLS-bound vendor sla/success read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/vendorSla.service.ts', 'getVendorSlaScore'],
+      ['src/services/vendorSuccess.service.ts', 'getAverageVendorRevenue'],
+      ['src/services/vendorSuccess.service.ts', 'getVendorPerformance'],
+      ['src/services/vendorSuccess.service.ts', 'getHealthScore'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(order|vendorSla|vendorPerformance|vendorHealthScore)\.(findUnique|findFirst|findMany|count|groupBy)/);
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);

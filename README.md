@@ -147,6 +147,8 @@ SHOP/
 
 - ✅ **Session 80** — App Store / Theme Studio read posture: public app catalog + by-id/slug + versions + theme packages/themes platform-scoped. See `COMPLETED_MODULES.md` #39.
 
+- ✅ **Session 81** — Vendor Store / SLA / Success read posture: vendor SLA score + performance + health record-derived; marketplace revenue average platform-scoped. See `COMPLETED_MODULES.md` #40.
+
 ## Validation
 
 ```bash
