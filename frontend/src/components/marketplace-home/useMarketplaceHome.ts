@@ -3,29 +3,14 @@
 import { useEffect, useState } from 'react';
 import api, { getAccessToken } from '@/lib/api';
 import type { Product } from '@/types/product.types';
-import type { HomeAnnouncement, HomeCategory, HomeLiveStream, HomeVendor, MarketplaceHomeData } from './types';
+import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
 import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_STREAMS } from './demoData';
+import { vendorsFromProducts } from './vendorDerivation';
 
 const CATEGORY_ICONS: Record<string, string> = {
   electronics: '📱', fashion: '👕', 'home-kitchen': '🏠', beauty: '💄', sports: '⚽',
   books: '📚', automotive: '🚙', 'baby-kids': '🧸', phones: '📱', computers: '💻', food: '🍲', digital: '🎧',
 };
-
-function vendorsFromProducts(products: Product[]): HomeVendor[] {
-  const map = new Map<number, { name: string; ratings: number[]; reviews: number; logo?: string | null }>();
-  for (const product of products) {
-    if (!product.vendor?.id) continue;
-    const name = product.vendor.vendor_profile?.business_name || 'WMPC Vendor';
-    const current = map.get(product.vendor.id) ?? { name, ratings: [], reviews: 0, logo: product.vendor.vendor_profile?.logo_url };
-    current.ratings.push(Number(product.average_rating) || 0);
-    current.reviews += Number(product.rating_count) || 0;
-    map.set(product.vendor.id, current);
-  }
-  return Array.from(map.entries()).map(([id, vendor]) => ({
-    id, name: vendor.name, rating: vendor.ratings.reduce((sum: number, value: number) => sum + value, 0) / Math.max(1, vendor.ratings.length),
-    reviews: vendor.reviews, logo: vendor.logo, initials: vendor.name.split(/\s+/).map((part: string) => part[0]).join('').slice(0, 2).toUpperCase(),
-  })).sort((a, b) => b.rating - a.rating || b.reviews - a.reviews).slice(0, 8);
-}
 
 const initial: MarketplaceHomeData = { products: [], categories: [], streams: [], announcements: [], vendors: [], homepage: null, walletBalance: null };
 

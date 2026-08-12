@@ -15,7 +15,11 @@ interface HeroSlide {
   description: string;
   ctaText: string;
   ctaUrl: string;
+  ctaSecondaryText: string;
+  ctaSecondaryUrl: string;
   image: string;
+  badge: string;
+  countdownTo: string;
   active: boolean;
   startAt: string;
   endAt: string;
@@ -26,6 +30,14 @@ const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   featuredProducts: 'Featured products', promotions: 'Promotional cards', topVendors: 'Top vendors', announcements: 'Announcements',
 };
 
+const ENTERPRISE_SECTION_LABELS: Record<string, string> = {
+  hero: 'Hero promotion', quickCategories: 'Quick categories', flashSale: 'Flash sale', trending: 'Trending now',
+  popularCategories: 'Popular categories', recommended: 'Recommended for you', liveShopping: 'Live shopping',
+  bestSellers: 'Best sellers', newArrivals: 'New arrivals', popularStores: 'Popular stores', nearby: 'Near you',
+  services: 'Services', creators: 'Creators', videoShopping: 'Video shopping', digital: 'Digital marketplace',
+  featuredVendors: 'Featured vendors', giftCards: 'Gift cards', trust: 'Trust & safety', reviews: 'Customer reviews', discover: 'Discover',
+};
+
 const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   CLASSIC: 'Hero banner + category rail + shuffled product grid.',
   MINIMAL: 'Clean single-column grid, typographic.',
@@ -33,24 +45,34 @@ const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   EDITORIAL: 'Magazine-style sections + curated collections.',
   DEALS: 'Flash-deals-first layout with countdowns.',
   MARKETPLACE: 'Premium WMPC marketplace with responsive hero, live commerce, subscriptions, products, vendors and announcements.',
+  ENTERPRISE: 'Enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI.',
 };
 
-function defaultSlides(): HeroSlide[] {
+function sectionLabels(template: HomepageTemplate): Record<string, string> {
+  return template === 'ENTERPRISE' ? ENTERPRISE_SECTION_LABELS : MARKETPLACE_SECTION_LABELS;
+}
+
+function defaultSlides(template: HomepageTemplate): HeroSlide[] {
+  const image = template === 'ENTERPRISE' ? '/images/enterprise-hero-tech.jpg' : '/images/marketplace-hero-purple.jpg';
+  const heading = template === 'ENTERPRISE' ? 'Big Deals. Great Products. One Marketplace.' : 'Big Deals. Bigger Savings.';
   return [{
-    eyebrow: 'MEGA DEALS', heading: 'Big Deals. Bigger Savings.',
+    eyebrow: template === 'ENTERPRISE' ? 'WMPC ENTERPRISE MARKETPLACE' : 'MEGA DEALS', heading,
     description: 'Shop top products from trusted vendors and save more today.',
-    ctaText: 'Shop Now', ctaUrl: '/products?deals=1', image: '/images/marketplace-hero-purple.jpg',
-    active: true, startAt: '', endAt: '',
+    ctaText: 'Shop Now', ctaUrl: '/products', ctaSecondaryText: 'Explore Deals', ctaSecondaryUrl: '/products?deals=1',
+    image, badge: '', countdownTo: '', active: true, startAt: '', endAt: '',
   }];
 }
 
-function normalizeSlides(config: Record<string, unknown> | null): HeroSlide[] {
+function normalizeSlides(config: Record<string, unknown> | null, template: HomepageTemplate): HeroSlide[] {
   const hero = ((config ?? {}).hero ?? {}) as Record<string, any>;
+  const defaultImage = template === 'ENTERPRISE' ? '/images/enterprise-hero-tech.jpg' : '/images/marketplace-hero-purple.jpg';
   if (Array.isArray(hero?.slides) && hero.slides.length) {
     return hero.slides.map((slide: any) => ({
       eyebrow: String(slide.eyebrow ?? ''), heading: String(slide.heading ?? ''),
       description: String(slide.description ?? ''), ctaText: String(slide.ctaText ?? ''),
-      ctaUrl: String(slide.ctaUrl ?? '/products'), image: String(slide.image ?? '/images/marketplace-hero-purple.jpg'),
+      ctaUrl: String(slide.ctaUrl ?? '/products'), ctaSecondaryText: String(slide.ctaSecondaryText ?? ''),
+      ctaSecondaryUrl: String(slide.ctaSecondaryUrl ?? ''), image: String(slide.image ?? defaultImage),
+      badge: String(slide.badge ?? ''), countdownTo: String(slide.countdownTo ?? ''),
       active: slide.active !== false, startAt: String(slide.startAt ?? ''), endAt: String(slide.endAt ?? ''),
     }));
   }
@@ -58,20 +80,22 @@ function normalizeSlides(config: Record<string, unknown> | null): HeroSlide[] {
     return [{
       eyebrow: String(hero.eyebrow ?? ''), heading: String(hero.heading),
       description: String(hero.description ?? ''), ctaText: String(hero.ctaText ?? ''),
-      ctaUrl: String(hero.ctaUrl ?? '/products'), image: String(hero.image ?? '/images/marketplace-hero-purple.jpg'),
+      ctaUrl: String(hero.ctaUrl ?? '/products'), ctaSecondaryText: String(hero.ctaSecondaryText ?? ''),
+      ctaSecondaryUrl: String(hero.ctaSecondaryUrl ?? ''), image: String(hero.image ?? defaultImage),
+      badge: String(hero.badge ?? ''), countdownTo: String(hero.countdownTo ?? ''),
       active: true, startAt: '', endAt: '',
     }];
   }
-  return defaultSlides();
+  return defaultSlides(template);
 }
 
 function MarketplaceHeroEditor({ homepage, onSave }: { homepage: Homepage; onSave: (config: Record<string, unknown>) => Promise<void> }) {
-  const [slides, setSlides] = useState<HeroSlide[]>(() => normalizeSlides(homepage.config));
+  const [slides, setSlides] = useState<HeroSlide[]>(() => normalizeSlides(homepage.config, homepage.template));
   const [saving, setSaving] = useState(false);
 
   const update = (index: number, patch: Partial<HeroSlide>) => setSlides(prev => prev.map((slide, i) => (i === index ? { ...slide, ...patch } : slide)));
   const remove = (index: number) => setSlides(prev => prev.filter((_, i) => i !== index));
-  const add = () => setSlides(prev => [...prev, { ...(prev[0] ?? defaultSlides()[0]), eyebrow: 'NEW CAMPAIGN', heading: 'New Campaign', active: true, startAt: '', endAt: '' }]);
+  const add = () => setSlides(prev => [...prev, { ...(prev[0] ?? defaultSlides(homepage.template)[0]), eyebrow: 'NEW CAMPAIGN', heading: 'New Campaign', active: true, startAt: '', endAt: '' }]);
 
   async function save() {
     setSaving(true);
@@ -111,7 +135,11 @@ function MarketplaceHeroEditor({ homepage, onSave }: { homepage: Homepage; onSav
             <div className="grid grid-cols-2 gap-1">
               <input value={slide.ctaText} onChange={event => update(index, { ctaText: event.target.value })} placeholder="Button text" className={inputClass} />
               <input value={slide.ctaUrl} onChange={event => update(index, { ctaUrl: event.target.value })} placeholder="Button URL" className={inputClass} />
-              <input value={slide.image} onChange={event => update(index, { image: event.target.value })} placeholder="Image path" className={`${inputClass} col-span-2`} />
+              <input value={slide.ctaSecondaryText} onChange={event => update(index, { ctaSecondaryText: event.target.value })} placeholder="Secondary button text" className={inputClass} />
+              <input value={slide.ctaSecondaryUrl} onChange={event => update(index, { ctaSecondaryUrl: event.target.value })} placeholder="Secondary button URL" className={inputClass} />
+              <input value={slide.image} onChange={event => update(index, { image: event.target.value })} placeholder="Image path" className={inputClass} />
+              <input value={slide.badge} onChange={event => update(index, { badge: event.target.value })} placeholder="Promo badge (optional)" className={inputClass} />
+              <input type="datetime-local" value={slide.countdownTo ? slide.countdownTo.slice(0, 16) : ''} onChange={event => update(index, { countdownTo: event.target.value })} aria-label={`Slide ${index + 1} countdown ends`} className={inputClass} />
               <input type="datetime-local" value={slide.startAt ? slide.startAt.slice(0, 16) : ''} onChange={event => update(index, { startAt: event.target.value })} aria-label={`Slide ${index + 1} starts at`} className={inputClass} />
               <input type="datetime-local" value={slide.endAt ? slide.endAt.slice(0, 16) : ''} onChange={event => update(index, { endAt: event.target.value })} aria-label={`Slide ${index + 1} ends at`} className={inputClass} />
             </div>
@@ -207,14 +235,15 @@ export default function HomepageManager() {
               </div>
               <p className="mt-1 text-xs text-gray-500">{TEMPLATE_DESC[hp.template]}</p>
               <p className="mt-1 text-[10px] uppercase tracking-wide text-gray-400">{hp.template}</p>
-              {hp.template === 'MARKETPLACE' && (() => {
-                const fallback: MarketplaceSection[] = Object.keys(MARKETPLACE_SECTION_LABELS).map((key, order) => ({ key, enabled: true, order: (order + 1) * 10 }));
+              {(hp.template === 'MARKETPLACE' || hp.template === 'ENTERPRISE') && (() => {
+                const labels = sectionLabels(hp.template);
+                const fallback: MarketplaceSection[] = Object.keys(labels).map((key, order) => ({ key, enabled: true, order: (order + 1) * 10 }));
                 const rawSections: unknown[] = Array.isArray((hp.config as any)?.sections) ? (hp.config as any).sections : fallback;
                 const sections: MarketplaceSection[] = rawSections
                   .map((section: any) => ({ key: String(section.key), enabled: section.enabled !== false, order: Number(section.order ?? 0) }))
                   .sort((a: MarketplaceSection, b: MarketplaceSection) => a.order - b.order);
                 const update = (next: MarketplaceSection[]) => saveMarketplaceSections(hp, next.map((section: MarketplaceSection, index: number) => ({ ...section, order: (index + 1) * 10 })));
-                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{MARKETPLACE_SECTION_LABELS[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/></div>;
+                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{labels[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/></div>;
               })()}
               <div className="mt-3">
                 <Button

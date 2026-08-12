@@ -2,7 +2,7 @@
 
 import { Product } from './product.types';
 
-export type HomepageTemplate = 'CLASSIC' | 'MINIMAL' | 'BOLD' | 'EDITORIAL' | 'DEALS' | 'MARKETPLACE';
+export type HomepageTemplate = 'CLASSIC' | 'MINIMAL' | 'BOLD' | 'EDITORIAL' | 'DEALS' | 'MARKETPLACE' | 'ENTERPRISE';
 
 export interface Homepage {
   id: number;

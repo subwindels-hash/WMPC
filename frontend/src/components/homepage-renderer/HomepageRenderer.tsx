@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import MarketplaceHome from '@/components/marketplace-home/MarketplaceHome';
+import EnterpriseHome from '@/components/enterprise-home/EnterpriseHome';
 import ClassicHomepage from './ClassicHomepage';
 
 /**
@@ -15,6 +16,8 @@ import ClassicHomepage from './ClassicHomepage';
  *
  *   MARKETPLACE → the premium WMPC marketplace variant (hero / live /
  *                 subscriptions / products / vendors / announcements).
+ *   ENTERPRISE  → the enterprise WMPC marketplace (mega menus, flash deals,
+ *                 livestream commerce, stores/services/creators/digital/AI).
  *   CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS → the classic storefront
  *                 renderer with template-specific presentation.
  *
@@ -66,5 +69,6 @@ export default function HomepageRenderer() {
 
   const template: HomepageTemplate = homepage?.template ?? FALLBACK_TEMPLATE;
   if (template === 'MARKETPLACE') return <MarketplaceHome />;
+  if (template === 'ENTERPRISE') return <EnterpriseHome />;
   return <ClassicHomepage homepage={homepage} />;
 }

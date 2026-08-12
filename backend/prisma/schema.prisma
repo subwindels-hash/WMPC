@@ -1660,6 +1660,7 @@ enum HomepageTemplate {
   EDITORIAL // magazine-style sections + curated collections
   DEALS     // flash-deals-first layout
   MARKETPLACE // premium WMPC marketplace: hero/live/subscriptions/products/vendors/announcements
+  ENTERPRISE // enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI
 }
 
 enum StoreSettingCategory {

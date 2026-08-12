@@ -9,6 +9,7 @@
 `frontend/src/app/page.tsx` renders `HomepageRenderer`, which resolves the active homepage from the public `GET /storefront/homepage` endpoint and renders the matching template:
 
 - **MARKETPLACE** → the premium WMPC marketplace homepage (components below).
+- **ENTERPRISE** → the enterprise WMPC marketplace homepage (mega menus, flash deals, live commerce, stores/services/creators/digital/AI — see `ENTERPRISE_HOMEPAGE.md`).
 - **CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS** → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states).
 - API unreachable → falls back to the premium marketplace template with offline demo content.
 
