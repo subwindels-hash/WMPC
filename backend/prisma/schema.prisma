@@ -1662,6 +1662,7 @@ enum HomepageTemplate {
   MARKETPLACE // premium WMPC marketplace: hero/live/subscriptions/products/vendors/announcements
   ENTERPRISE // enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI
   COMMERCE  // Amazon-inspired dense commerce homepage: search-first, deals, live, local, services, food, agriculture, AI
+  SOURCING  // 1688-inspired wholesale/sourcing homepage: category sidebar + hero + account panel, wholesale/manufacturers/global sourcing, live, deals
 }
 
 enum StoreSettingCategory {

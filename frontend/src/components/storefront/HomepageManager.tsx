@@ -48,6 +48,14 @@ const COMMERCE_SECTION_LABELS: Record<string, string> = {
   giftCards: 'Gift cards', trust: 'Trust & safety', delivery: 'Delivery & logistics',
 };
 
+const SOURCING_SECTION_LABELS: Record<string, string> = {
+  quickServices: 'Quick services', flashSale: 'Flash sale', liveNow: 'Live Now', trending: 'Trending products',
+  wholesale: 'Wholesale direct', manufacturers: 'Find a manufacturer', verifiedSellers: 'Verified sellers',
+  newArrivals: 'New arrivals', dealsByCategory: 'Deals by category', recommended: 'Recommended for you',
+  nearby: 'Shop near you', globalSourcing: 'Global sourcing', creators: 'Creator shopping',
+  sellerCta: 'Become a seller', promoBanner: 'Promotional banner',
+};
+
 const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   CLASSIC: 'Hero banner + category rail + shuffled product grid.',
   MINIMAL: 'Clean single-column grid, typographic.',
@@ -57,11 +65,13 @@ const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   MARKETPLACE: 'Premium WMPC marketplace with responsive hero, live commerce, subscriptions, products, vendors and announcements.',
   ENTERPRISE: 'Enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI.',
   COMMERCE: 'Amazon-inspired commerce marketplace: search-first header, mega menu, deals, live shopping, local/services/food/agriculture, AI.',
+  SOURCING: '1688-inspired sourcing marketplace: category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, live.',
 };
 
 function sectionLabels(template: HomepageTemplate): Record<string, string> {
   if (template === 'ENTERPRISE') return ENTERPRISE_SECTION_LABELS;
   if (template === 'COMMERCE') return COMMERCE_SECTION_LABELS;
+  if (template === 'SOURCING') return SOURCING_SECTION_LABELS;
   return MARKETPLACE_SECTION_LABELS;
 }
 
