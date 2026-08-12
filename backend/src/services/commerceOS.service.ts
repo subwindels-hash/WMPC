@@ -10,8 +10,8 @@ const prisma = new PrismaClient();
 // ------------------------------------------------------------------
 // Module 46 (2026-08-12) — Commerce OS AI-workforce read posture.
 // listAgents / listTasks are AUTH AI-agent consoles. Command-center
-// dashboards / alerts are wrapped in module 48. Identity / contract
-// lists stay for later modules (user-profile / legal).
+// dashboards / alerts are wrapped in module 48. Contract lists are
+// wrapped in module 52. Identity lists stay for user-profile.
 // ------------------------------------------------------------------
 export function commerceOsAgentPlatformContext(): RequestContext {
   return {
@@ -36,6 +36,21 @@ export function commerceOsCommandPlatformContext(): RequestContext {
     platformRole: 'SUPER_ADMIN',
     tenantRole: null,
     serviceIdentity: 'commerceOS.command',
+    requestId: undefined,
+  };
+}
+
+// ------------------------------------------------------------------
+// Module 52 (2026-08-12) — Contract-lifecycle list is an AUTH legal
+// console. Distinct identity so module-46/48 pins stay put.
+// ------------------------------------------------------------------
+export function commerceOsLegalPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'commerceOS.legal',
     requestId: undefined,
   };
 }
@@ -126,7 +141,11 @@ export async function createContract(input: { title: string; contractType?: stri
   return prisma.contract.create({ data: { title: input.title, contract_type: input.contractType ?? 'VENDOR_AGREEMENT', counterparty: input.counterparty, value: input.value, file_url: input.fileUrl, start_date: input.startDate ? new Date(input.startDate) : null, end_date: input.endDate ? new Date(input.endDate) : null, metadata: input.metadata as Prisma.InputJsonValue } });
   });}
 export async function listContracts(status?: string, contractType?: string) {
+  // Module 52 — AUTH admin contract-lifecycle console (spans tenants).
+  return withTenantContext(commerceOsLegalPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.contract.findMany({ where: { ...(status ? { status } : {}), ...(contractType ? { contract_type: contractType } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 export async function executeContract(contractId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

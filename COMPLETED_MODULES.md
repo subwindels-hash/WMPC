@@ -404,6 +404,14 @@
    - **FORCE-readiness**: announcements + announcement_impressions (public + analytics paths) now FORCE-flippable
    - Pins: 3 new tests (module-51 block; suite 218)
 
+52. **Legal / Compliance pages read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public ToS / privacy / cookie / vendor-agreement pages are CROSS-TENANT mall surfaces** (`GET /legal/documents`, `GET /legal/documents/:type`) — post-FORCE an unscoped read empties every legal page. type+version is globally unique
+   - **Acceptance status needs the full active catalog** (platform). My data-requests + GDPR export + consents / privacy-requests are the USER's OWN data. Accessibility list/get are PUBLIC; audits + commerceOS contracts are AUTH admin consoles. Identity lists stay for user-profile
+   - **Fix**: `listDocuments` / `getActiveDocument` / `getAcceptanceStatus` / `listAllDataRequests` → `legalPlatformContext()`; `listMyDataRequests` / `exportUserData` → `legalUserContext(<user tenant>)`; `listConsents` / `listPrivacyRequests` → `consentUserContext(<user tenant>)`; accessibility list/get → `accessibilityCompliancePlatformContext()`; `listAccessibilityAudits` → `accessibilityFrameworkPlatformContext()`; `listContracts` → `commerceOsLegalPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/legal-read-probe.mjs` — legal_documents / data_requests / consent_records / accessibility_compliances
+   - **FORCE-readiness**: legal-document + GDPR-request + consent + accessibility-compliance tables (public + user + admin paths) now FORCE-flippable
+   - Pins: 4 new tests (module-52 block; suite 222)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

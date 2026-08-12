@@ -1,8 +1,48 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, LegalDocumentType, DataRequestType } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 52 (2026-08-12) — Legal / Compliance pages read posture.
+// listDocuments / getActiveDocument are PUBLIC legal pages
+// (GET /legal/documents, GET /legal/documents/:type). Acceptance
+// status needs the full active catalog (platform). My data-requests
+// + GDPR export are the USER's OWN data. Admin data-request list
+// is a platform console. Constructed directly (ambient ALS always
+// wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function legalPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'legal.public',
+    requestId: undefined,
+  };
+}
+
+export function legalUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'legal.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveLegalUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 7 — Legal & compliance (Step 79)
@@ -26,19 +66,27 @@ export function pendingAcceptance(
 // ---- Documents (admin CRUD; public read active) ----
 
 export async function listDocuments(opts: { activeOnly?: boolean } = {}) {
+  // Module 52 — public/admin legal-document catalog (type+version unique; spans tenants).
+  return withTenantContext(legalPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.legalDocument.findMany({
     where: opts.activeOnly ? { is_active: true } : {},
     orderBy: [{ type: 'asc' }, { effective_at: 'desc' }],
   });
+  });
 }
 
 export async function getActiveDocument(type: string) {
+  // Module 52 — public by-type legal page (type is the credential).
+  return withTenantContext(legalPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const doc = await prisma.legalDocument.findFirst({
     where: { type: type as LegalDocumentType, is_active: true },
     orderBy: { effective_at: 'desc' },
   });
   if (!doc) throw createError(404, 'NOT_FOUND', 'No active document of that type');
   return doc;
+  });
 }
 
 export async function publishDocument(
@@ -74,6 +122,10 @@ export async function publishDocument(
 // ---- Acceptance ----
 
 export async function getAcceptanceStatus(userId: number) {
+  // Module 52 — needs the full active catalog (platform) then filters
+  // acceptances by the caller's own userId (no cross-tenant disclosure).
+  return withTenantContext(legalPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const active = await prisma.legalDocument.findMany({
     where: { is_active: true },
     orderBy: { type: 'asc' },
@@ -86,6 +138,7 @@ export async function getAcceptanceStatus(userId: number) {
     ),
     accepted: accepted.map((a) => a.document_id),
   };
+  });
 }
 
 export async function acceptDocument(userId: number, documentId: number, ipAddress?: string) {
@@ -120,11 +173,19 @@ export async function createDataRequest(userId: number, type: string, note?: str
   });}
 
 export async function listMyDataRequests(userId: number) {
+  // Module 52 — the user's OWN GDPR request inbox.
+  return withTenantContext(legalUserContext(await resolveLegalUserTenant(userId)), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.dataRequest.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function listAllDataRequests() {
+  // Module 52 — AUTH admin GDPR-request console (spans tenants).
+  return withTenantContext(legalPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.dataRequest.findMany({ orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function fulfillDataRequest(requestId: number, adminId: number) {
@@ -142,6 +203,9 @@ export async function fulfillDataRequest(requestId: number, adminId: number) {
 // ---- GDPR export: assemble a user's data into a JSON object ----
 
 export async function exportUserData(userId: number) {
+  // Module 52 — the user's OWN GDPR export (record-derived tenant).
+  return withTenantContext(legalUserContext(await resolveLegalUserTenant(userId)), async (dbtx) => {
+  const prisma = dbtx;
   const [user, orders, reviews, wallet, wishlist, notifications, searchHistory] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
@@ -156,5 +220,6 @@ export async function exportUserData(userId: number) {
   ]);
   if (!user) throw createError(404, 'NOT_FOUND', 'User not found');
   return { user, orders, reviews, wallet, wishlist, notifications, searchHistory, exportedAt: new Date().toISOString() };
+  });
 }
 

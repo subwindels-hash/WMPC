@@ -3160,8 +3160,6 @@ describe('module 48 — workflow/governance read posture', () => {
     expect(al).toContain('withTenantContext(commerceOsCommandPlatformContext()');
     const id = cos.slice(cos.indexOf('export async function listIdentities'), cos.indexOf('export async function addCredential'));
     expect(id).not.toContain('withTenantContext(');
-    const ct = cos.slice(cos.indexOf('export async function listContracts'), cos.indexOf('export async function executeContract'));
-    expect(ct).not.toContain('withTenantContext(');
     expect((cos.match(/withTenantContext\(getServiceContext\('commerceOS\.service'\)/g) ?? []).length).toBe(12);
   });
 
@@ -3458,6 +3456,114 @@ describe('module 51 — announcements read posture', () => {
       if (firstRead === -1) continue;
       expect(wrapperAt, `${fn}: missing wrapper`).toBeGreaterThan(-1);
       expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 52 (2026-08-12) — Legal / Compliance pages read posture.
+// Public ToS/privacy/cookie pages + admin document list are PLATFORM.
+// Acceptance status needs the full active catalog (platform).
+// My data-requests + GDPR export + consents/privacy-requests are
+// USER-owned. Accessibility list/get + audits are public/admin
+// catalogs. commerceOS listContracts is an AUTH legal console.
+// Identity lists stay for user-profile. Evidence:
+// scripts/pg-evidence/legal-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §48.
+// ------------------------------------------------------------------
+describe('module 52 — legal/compliance pages read posture', () => {
+  it('legal.service: documents/acceptance/admin-requests platform; my-requests + export record-derived', () => {
+    const svc = read('src/services/legal.service.ts');
+    expect((svc.match(/withTenantContext\(legalPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect((svc.match(/withTenantContext\(legalUserContext\(await resolveLegalUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'legal.public'");
+    expect(svc).toContain("serviceIdentity: 'legal.user'");
+    expect(svc).toContain('export async function resolveLegalUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listDocuments', 'getActiveDocument', 'getAcceptanceStatus', 'listAllDataRequests']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter legalPlatformContext`).toContain('withTenantContext(legalPlatformContext()');
+    }
+    for (const fn of ['listMyDataRequests', 'exportUserData']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter legalUserContext`).toContain('withTenantContext(legalUserContext(');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('legal\.service'\)/g) ?? []).length).toBe(4);
+  });
+
+  it('consentPrivacy.service: consents + privacy requests run under the record-derived tenant', () => {
+    const svc = read('src/services/consentPrivacy.service.ts');
+    expect((svc.match(/withTenantContext\(consentUserContext\(await resolveConsentUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'consentPrivacy.user'");
+    expect(svc).toContain('export async function resolveConsentUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listConsents', 'listPrivacyRequests']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter consentUserContext`).toContain('withTenantContext(consentUserContext(');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('consentPrivacy\.service'\)/g) ?? []).length).toBe(4);
+  });
+
+  it('accessibility + commerceOS contracts: catalogs platform-scoped; identities stay later', () => {
+    const ac = read('src/services/accessibilityCompliance.service.ts');
+    expect((ac.match(/withTenantContext\(accessibilityCompliancePlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(ac).toContain("serviceIdentity: 'accessibilityCompliance.public'");
+    for (const fn of ['listAccessibilityCompliance', 'getAccessibilityCompliance']) {
+      const start = ac.indexOf(`export async function ${fn}`);
+      const next = ac.indexOf('\nexport ', start + 10);
+      const body = ac.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter accessibilityCompliancePlatformContext`).toContain('withTenantContext(accessibilityCompliancePlatformContext()');
+    }
+    expect((ac.match(/withTenantContext\(getServiceContext\('accessibilityCompliance\.service'\)/g) ?? []).length).toBe(3);
+
+    const fw = read('src/services/accessibilityFramework.service.ts');
+    expect((fw.match(/withTenantContext\(accessibilityFrameworkPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(fw).toContain("serviceIdentity: 'accessibilityFramework.admin'");
+    const audits = fw.slice(fw.indexOf('export async function listAccessibilityAudits'));
+    expect(audits).toContain('withTenantContext(accessibilityFrameworkPlatformContext()');
+    expect((fw.match(/withTenantContext\(getServiceContext\('accessibilityFramework\.service'\)/g) ?? []).length).toBe(1);
+
+    const cos = read('src/services/commerceOS.service.ts');
+    expect((cos.match(/withTenantContext\(commerceOsLegalPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(cos).toContain("serviceIdentity: 'commerceOS.legal'");
+    const ct = cos.slice(cos.indexOf('export async function listContracts'), cos.indexOf('export async function executeContract'));
+    expect(ct).toContain('withTenantContext(commerceOsLegalPlatformContext()');
+    const id = cos.slice(cos.indexOf('export async function listIdentities'), cos.indexOf('export async function addCredential'));
+    expect(id).not.toContain('withTenantContext(');
+    expect((cos.match(/withTenantContext\(getServiceContext\('commerceOS\.service'\)/g) ?? []).length).toBe(12);
+  });
+
+  it('no RLS-bound legal/compliance read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/legal.service.ts', 'listDocuments'],
+      ['src/services/legal.service.ts', 'getActiveDocument'],
+      ['src/services/legal.service.ts', 'getAcceptanceStatus'],
+      ['src/services/legal.service.ts', 'listMyDataRequests'],
+      ['src/services/legal.service.ts', 'listAllDataRequests'],
+      ['src/services/legal.service.ts', 'exportUserData'],
+      ['src/services/consentPrivacy.service.ts', 'listConsents'],
+      ['src/services/consentPrivacy.service.ts', 'listPrivacyRequests'],
+      ['src/services/accessibilityCompliance.service.ts', 'listAccessibilityCompliance'],
+      ['src/services/accessibilityCompliance.service.ts', 'getAccessibilityCompliance'],
+      ['src/services/accessibilityFramework.service.ts', 'listAccessibilityAudits'],
+      ['src/services/commerceOS.service.ts', 'listContracts'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(legalDocument|legalAcceptance|dataRequest|user|order|review|wallet|wishlistItem|notification|searchHistory|consentRecord|privacyRequest|accessibilityCompliance|accessibilityAudit|contract)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
     }
   });
 });

@@ -1,7 +1,26 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 52 (2026-08-12) — Legal / Compliance pages read posture.
+// listAccessibilityCompliance / getAccessibilityCompliance are
+// PUBLIC read-only routes (GET /accessibility-compliance).
+// Constructed directly (ambient ALS always wins inside
+// getServiceContext).
+// ------------------------------------------------------------------
+export function accessibilityCompliancePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'accessibilityCompliance.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Accessibility Compliance Module
@@ -39,6 +58,9 @@ export async function createAccessibilityCompliance(input: {
  * List accessibility compliance records
  */
 export async function listAccessibilityCompliance(entityType?: string, entityId?: number) {
+  // Module 52 — public accessibility-compliance catalog (spans tenants).
+  return withTenantContext(accessibilityCompliancePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.accessibilityCompliance.findMany({
     where: {
       ...(entityType ? { entity_type: entityType } : {}),
@@ -47,14 +69,19 @@ export async function listAccessibilityCompliance(entityType?: string, entityId?
     orderBy: { checked_at: 'desc' },
     take: 50,
   });
+  });
 }
 
 /**
  * Get a specific accessibility compliance record
  */
 export async function getAccessibilityCompliance(id: number) {
+  // Module 52 — public by-id accessibility-compliance detail (id is the credential).
+  return withTenantContext(accessibilityCompliancePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.accessibilityCompliance.findUnique({
     where: { id },
+  });
   });
 }
 

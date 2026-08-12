@@ -1532,3 +1532,41 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `announcement_impressions` (public + analytics paths) are now
 FORCE-flippable.
 
+## 48. Module 52 — Legal / Compliance pages read posture
+(2026-08-12, this session)
+
+Public ToS / privacy / cookie pages are CROSS-TENANT mall
+surfaces. Acceptance status needs the full active catalog.
+My data-requests + GDPR export + consents / privacy-requests
+are the USER's OWN data. Accessibility list/get are PUBLIC;
+audits + commerceOS contracts are AUTH admin consoles.
+Identity lists stay for user-profile.
+
+**Probe (`scripts/pg-evidence/legal-read-probe.mjs`):**
+```
+owner tenant context reads its OWN legal doc + data request + consent + a11y row
+NULL-GUC read sees NO legal/compliance rows (guardrail)
+platform context sees BOTH tenants' legal docs + requests + consents + a11y rows
+FORCE: owner tenant context still reads its OWN legal doc + data request + consent + a11y row
+FORCE: platform context still sees BOTH tenants' legal docs + a11y rows (public pages)
+FORCE: tenant 2 cannot see tenant 1 data-request/consent under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `legal.service.ts`: 4 catalog/admin reads →
+  `legalPlatformContext()`; my-requests + export →
+  `legalUserContext(<user tenant>)`.
+- `consentPrivacy.service.ts`: consents + privacy-requests →
+  `consentUserContext(<user tenant>)`.
+- `accessibilityCompliance.service.ts` /
+  `accessibilityFramework.service.ts`: list/get + audits →
+  platform contexts.
+- `commerceOS.service.ts`: `listContracts` →
+  `commerceOsLegalPlatformContext()`.
+
+**FORCE-readiness consequence:** `legal_documents`,
+`data_requests`, `consent_records`,
+`accessibility_compliances` (public + user + admin paths)
+are now FORCE-flippable.
+
