@@ -95,6 +95,8 @@ SHOP/
 
 - ✅ **Session 54** — Storefront/catalog read posture: marketplace catalog classified as a cross-tenant mall — all 7 public catalog read functions now run under `catalogPlatformContext()` (SUPER_ADMIN GUC) so FORCE flips won't empty the feed; `recordProductView` fixed (views now attributed to the product's own tenant — header-less view tracking was silently dropping every event). Probe 10/10 incl. FORCE simulation on products/product_views/flash_sales/order_items. Suite 1,471 tests. See `COMPLETED_MODULES.md` #13.
 
+- ✅ **Session 55** — Search/geo read posture: search classified as a cross-tenant marketplace surface — `searchProducts`/`autocomplete`/`trendingSearches` now run under `searchPlatformContext()` (SUPER_ADMIN GUC), `recentSearches` tenant-scoped, search-index listing + product-location reads (display rules, region pricing, effective price) platform-scoped. Probe 8/8 incl. FORCE simulation on the search tables. Suite 1,476 tests. See `COMPLETED_MODULES.md` #14.
+
 ## Validation
 
 ```bash

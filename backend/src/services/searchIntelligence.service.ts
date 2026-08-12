@@ -1,7 +1,26 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+/**
+ * Module 14 — the search-index catalog is platform-level (indexes span all
+ * tenants; the admin panel reads them across tenants). Post-FORCE an
+ * unscoped base read would return zero rows for a platform super-admin
+ * (NULL GUC). Constructed directly — the ambient request context always
+ * wins inside getServiceContext.
+ */
+export function searchIndexPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'searchIntelligence.index',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 19 Step 171 — Search Intelligence Platform (AI Knowledge Base, v4.7 merge)
@@ -116,7 +135,11 @@ export async function indexEntity(entityType: string, entityId: number, content:
   });}
 
 export async function listSearchIndexes(entityType?: string) {
-  return prisma.searchIndex.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { updated_at: 'desc' }, take: 50 });
+  // Module 14 — platform-level index catalog read.
+  return withTenantContext(searchIndexPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.searchIndex.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { updated_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function createSynonym(term: string, synonyms: string[], locale = 'en') {

@@ -277,3 +277,36 @@ STOREFRONT READ-POSTURE PROBE: 10/10 passed
 **FORCE-readiness consequence:** `products`, `product_views`, `flash_sales`,
 and `order_items` (catalog read/write paths) are now FORCE-flippable. Adoption
 census re-pinned 863 → 862 (recordProductView left the ambient wrapper).
+
+## 10. Module 14 — Search/geo read posture (2026-08-12, same session)
+
+Search is a cross-tenant marketplace surface (mall semantics, like the catalog —
+module 13): results, autocomplete, and trending span every tenant's ACTIVE
+products/analytics. Post-FORCE, unscoped base reads would return zero rows and
+search would silently empty.
+
+**Probe (8/8, idempotent — `scripts/pg-evidence/search-read-probe.mjs`):**
+```
+PASS  search platform context sees BOTH tenants' products — rows=[9101,9102]
+PASS  tenant context sees only its own products — rows=[9101]
+PASS  NULL-GUC search read sees NO tenant products (guardrail) — rows=0
+PASS  FORCE: search platform context sees the whole mall (search+trend+region) — search=2 trend=2
+PASS  FORCE: tenant context sees only its own products — rows=[9101]
+PASS  FORCE: NULL-GUC search read returns ZERO rows (the failure the module prevents) — rows=0
+PASS  FORCE: user OWN tenant context reads their history — rows=[{"query":"widget"}]
+PASS  FORCE: ANOTHER tenant context sees nothing of the user history — rows=0
+SEARCH READ-POSTURE PROBE: 8/8 passed
+```
+
+**Changes (pinned by 5 tests, census 863, suite 1,476 tests):**
+- `search.service.ts`: `searchProducts` / `autocomplete` / `trendingSearches`
+  → `searchPlatformContext()` (SUPER_ADMIN GUC); `recentSearches` → tenant-
+  ambient wrapper (user's own RLS-bound history).
+- `searchIntelligence.service.ts`: `listSearchIndexes` → `searchIndexPlatformContext()`.
+- `location.service.ts`: `getProductDisplayRules` / `getRegionPricing` /
+  `effectivePrice` / `enrichWithRegionPricing` → `locationPlatformContext()`.
+  Geo reference tables (countries/states/cities) are platform-global — unwrapped.
+
+**FORCE-readiness consequence:** `search_history`, `search_indexes`,
+`analytics_events`, and `product_region_pricing` (search/location paths) are now
+FORCE-flippable.

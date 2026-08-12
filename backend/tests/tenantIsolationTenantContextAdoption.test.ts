@@ -296,7 +296,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 862 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 863 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -306,6 +306,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // getServiceContext wrapper with the explicit authIdentityContext() /
     // authUserWriteContext() factories (auth identity read posture — all
     // still inside withTenantContext; see the module-12 block).
+    // +1 since module 14 (2026-08-12): search.service recentSearches (user's
+    // own RLS-bound history) gained an ambient getServiceContext wrapper.
     // -1 since module 13 (2026-08-12): storefront recordProductView moved
     // from the ambient getServiceContext wrapper to the explicit
     // catalogPlatformContext()/catalogWriteContext() factories (catalog
@@ -327,7 +329,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(862);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10) - 5 (module 12) - 1 (module 13)
+    expect(spans).toBe(863);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10) - 5 (module 12) - 1 (module 13) + 1 (module 14)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -734,5 +736,88 @@ describe('module 13 — storefront/catalog read posture', () => {
   it('non-homepage storefront writer remains tenant-ambient (1 getServiceContext wrapper intact)', () => {
     const n = (svc.match(/withTenantContext\(getServiceContext\('storefront\.service'\)/g) ?? []).length;
     expect(n).toBe(1);
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 14 (2026-08-12) — Search/geo read posture.
+// Search is a CROSS-TENANT marketplace surface: results, autocomplete,
+// and trending span every tenant's ACTIVE products/analytics (mall
+// semantics, like the catalog — module 13). Post-FORCE, unscoped base
+// reads would return zero rows. Public search reads run under the
+// explicit searchPlatformContext() (SUPER_ADMIN GUC); user-scoped
+// history stays tenant-ambient (getServiceContext). Search-intelligence
+// index listing and product-location reads (display rules, region
+// pricing, effective price, enrichment) are product-owned rows read from
+// public surfaces — platform context (locationPlatformContext /
+// searchIndexPlatformContext).
+// Evidence: scripts/pg-evidence/search-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §10.
+// ------------------------------------------------------------------
+describe('module 14 — search/geo read posture', () => {
+  it('search.service: 3 public cross-tenant reads + 1 user-scoped history read are wrapped', () => {
+    const svc = read('src/services/search.service.ts');
+    // searchPlatformContext is used by searchProducts, autocomplete, trendingSearches
+    expect((svc.match(/withTenantContext\(searchPlatformContext\(\)/g) ?? []).length).toBe(3);
+    // recentSearches (user's own history) uses the tenant-ambient context
+    const recentStart = svc.indexOf('export async function recentSearches');
+    const recentBody = svc.slice(recentStart, svc.indexOf('export async function clearSearchHistory', recentStart));
+    expect(recentBody).toContain("withTenantContext(getServiceContext('search.service')");
+    expect(recentBody).not.toContain('searchPlatformContext');
+    // recordSearchHistory + clearSearchHistory remain ambient (2 pre-existing) + recentSearches = 3 total
+    expect((svc.match(/withTenantContext\(getServiceContext\('search\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('search.service: searchPlatformContext has the explicit SUPER_ADMIN shape', () => {
+    const svc = read('src/services/search.service.ts');
+    expect(svc).toContain("serviceIdentity: 'search.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('Search is a CROSS-TENANT marketplace surface');
+  });
+
+  it('searchIntelligence.service: listSearchIndexes runs platform-scoped', () => {
+    const svc = read('src/services/searchIntelligence.service.ts');
+    const start = svc.indexOf('export async function listSearchIndexes');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(searchIndexPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'searchIntelligence.index'");
+  });
+
+  it('location.service: 4 product-location public reads run platform-scoped', () => {
+    const svc = read('src/services/location.service.ts');
+    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(4);
+    for (const fn of ['getProductDisplayRules', 'getRegionPricing', 'effectivePrice', 'enrichWithRegionPricing']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter locationPlatformContext`).toContain('withTenantContext(locationPlatformContext()');
+    }
+    // geo reference tables stay unwrapped (platform-global) — listCountries/listStates/listCities unchanged
+    expect(svc).toContain('platform-global and stay unwrapped');
+  });
+
+  it('no RLS-bound read runs before its function\'s wrapper open (FORCE-safe)', () => {
+    const funcs: Array<[string, string]> = [
+      ['src/services/search.service.ts', 'searchProducts'],
+      ['src/services/search.service.ts', 'autocomplete'],
+      ['src/services/search.service.ts', 'trendingSearches'],
+      ['src/services/search.service.ts', 'recentSearches'],
+      ['src/services/searchIntelligence.service.ts', 'listSearchIndexes'],
+      ['src/services/location.service.ts', 'getProductDisplayRules'],
+      ['src/services/location.service.ts', 'getRegionPricing'],
+      ['src/services/location.service.ts', 'effectivePrice'],
+      ['src/services/location.service.ts', 'enrichWithRegionPricing'],
+    ];
+    for (const [f, fn] of funcs) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 4000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(product|productView|flashSale|orderItem|analyticsEvent|searchHistory|searchIndex|productDisplayLocation|productRegionPricing)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
   });
 });

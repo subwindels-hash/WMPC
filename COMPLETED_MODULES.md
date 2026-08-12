@@ -101,6 +101,15 @@
    - **FORCE-readiness**: `products`, `product_views`, `flash_sales`, `order_items` (catalog read paths) now FORCE-flippable — evidence doc §9
    - Pins: 5 new tests in `tenantIsolationTenantContextAdoption.test.ts` (71 tests; adoption census 863 → 862 — recordProductView left the ambient wrapper)
 
+14. **Search/geo read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Search is a cross-tenant marketplace surface** (mall semantics, like the catalog — module 13): results, autocomplete, and trending span every tenant's ACTIVE products/analytics; post-FORCE unscoped base reads would return zero rows and search would return empty
+   - **Fix** (`search.service.ts`): `searchProducts`, `autocomplete`, `trendingSearches` run under the explicit `searchPlatformContext()` (SUPER_ADMIN GUC); `recentSearches` (user's OWN RLS-bound history) gained a tenant-ambient wrapper so post-FORCE the tenant GUC serves the right rows; `recordSearchHistory`/`clearSearchHistory` were already ambient
+   - **`searchIntelligence.service.ts`**: `listSearchIndexes` (admin panel) runs under `searchIndexPlatformContext()`
+   - **`location.service.ts`**: the 4 product-owned public reads (`getProductDisplayRules`, `getRegionPricing`, `effectivePrice`, `enrichWithRegionPricing`) run under `locationPlatformContext()`; geo reference tables (countries/states/cities) are platform-global and stay unwrapped
+   - **Evidence**: `scripts/pg-evidence/search-read-probe.mjs` — **8/8 PASS incl. FORCE simulation** on products/analytics_events/product_region_pricing/search_history/search_indexes (platform context sees the whole mall; tenant context sees own rows; NULL-GUC zero rows; user history readable under own tenant, invisible under another). Idempotent
+   - **FORCE-readiness**: search-domain tables (`search_history`, `search_indexes`, `analytics_events`, `product_region_pricing` paths) now FORCE-flippable — evidence doc §10
+   - Pins: 5 new tests (module-14 block; adoption census 863 — recentSearches added an ambient wrapper; suite 1,476 tests)
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
