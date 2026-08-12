@@ -97,6 +97,8 @@ SHOP/
 
 - ✅ **Session 55** — Search/geo read posture: search classified as a cross-tenant marketplace surface — `searchProducts`/`autocomplete`/`trendingSearches` now run under `searchPlatformContext()` (SUPER_ADMIN GUC), `recentSearches` tenant-scoped, search-index listing + product-location reads (display rules, region pricing, effective price) platform-scoped. Probe 8/8 incl. FORCE simulation on the search tables. Suite 1,476 tests. See `COMPLETED_MODULES.md` #14.
 
+- ✅ **Session 56** — Food/vendor-storefront read posture: the public vendor menu page now serves tenant-owned menus via `foodPlatformContext()` (SUPER_ADMIN GUC); vendor-authenticated reads (own menus, kitchen queue) tenant-ambient; vendor-guard identity lookups use `authIdentityContext()`. Probe 6/6 incl. FORCE simulation on the food tables. Suite 1,480 tests. See `COMPLETED_MODULES.md` #15.
+
 ## Validation
 
 ```bash

@@ -310,3 +310,30 @@ SEARCH READ-POSTURE PROBE: 8/8 passed
 **FORCE-readiness consequence:** `search_history`, `search_indexes`,
 `analytics_events`, and `product_region_pricing` (search/location paths) are now
 FORCE-flippable.
+
+## 11. Module 15 — Food/vendor-storefront read posture (2026-08-12, same session)
+
+The PUBLIC vendor menu page (`GET /food/vendors/:vendorId/menu`, no auth) shows a
+vendor's food_menus/menu_categories/dishes — tenant-owned rows served without any
+tenant header. Post-FORCE, an unscoped base read would return zero rows and every
+vendor menu page would empty.
+
+**Probe (6/6, idempotent — `scripts/pg-evidence/food-read-probe.mjs`):**
+```
+PASS  food platform context serves vendor 1 menu (public page) — rows=[9901]
+PASS  NULL-GUC read sees NO vendor menu (guardrail — public page must use the platform context) — rows=0
+PASS  FORCE: food platform context serves the whole public menu (menu+categories+dishes) — menu=1 cats=1 dishes=1
+PASS  FORCE: vendor tenant context sees its own menu — rows=[9901]
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+PASS  FORCE: tenant 2 sees only its own menu (9902) — rows=[9902]
+FOOD READ-POSTURE PROBE: 6/6 passed
+```
+
+**Changes (pinned by 4 tests, census 865, suite 1,480 tests):**
+- `food.service.ts`: `getVendorMenu` → `foodPlatformContext()` (SUPER_ADMIN GUC);
+  `listMenus` / `listKitchenQueue` (vendor's own authenticated data) → tenant-
+  ambient wrappers; `assertFoodVendor` → `authIdentityContext()`.
+- `vendorStore.service.ts`: `assertVendor` → `authIdentityContext()`.
+
+**FORCE-readiness consequence:** `food_menus`, `menu_categories`, `dishes`,
+`kitchen_orders` are now FORCE-flippable.

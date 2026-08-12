@@ -296,7 +296,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 863 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 865 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -306,6 +306,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // getServiceContext wrapper with the explicit authIdentityContext() /
     // authUserWriteContext() factories (auth identity read posture — all
     // still inside withTenantContext; see the module-12 block).
+    // +2 since module 15 (2026-08-12): food.service listMenus + listKitchenQueue
+    // (vendor's own authenticated reads) gained ambient wrappers.
     // +1 since module 14 (2026-08-12): search.service recentSearches (user's
     // own RLS-bound history) gained an ambient getServiceContext wrapper.
     // -1 since module 13 (2026-08-12): storefront recordProductView moved
@@ -329,7 +331,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(863);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10) - 5 (module 12) - 1 (module 13) + 1 (module 14)
+    expect(spans).toBe(865);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -818,6 +820,56 @@ describe('module 14 — search/geo read posture', () => {
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 15 (2026-08-12) — Food/vendor-storefront read posture.
+// The PUBLIC vendor menu page (`GET /food/vendors/:vendorId/menu`)
+// shows a vendor's food_menus/menu_categories/dishes — tenant-owned
+// rows served without any tenant header. Post-FORCE, an unscoped base
+// read would return zero rows and every vendor menu page would empty.
+// Public menu reads run under the explicit foodPlatformContext()
+// (SUPER_ADMIN GUC); vendor-authenticated reads (own menus, kitchen
+// queue) are tenant-ambient; vendor-guard identity lookups use
+// authIdentityContext() (module 12).
+// Evidence: scripts/pg-evidence/food-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §11.
+// ------------------------------------------------------------------
+describe('module 15 — food/vendor-storefront read posture', () => {
+  it('food.service: public menu read platform-scoped, vendor reads tenant-ambient, guards identity-scoped', () => {
+    const svc = read('src/services/food.service.ts');
+    expect((svc.match(/withTenantContext\(foodPlatformContext\(\)/g) ?? []).length).toBe(1);
+    // listMenus + listKitchenQueue (vendor's OWN data, authenticated)
+    expect((svc.match(/withTenantContext\(getServiceContext\('food\.service'\)/g) ?? []).length).toBe(8); // 6 pre-existing writers + listMenus + listKitchenQueue
+    // assertFoodVendor identity read
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('food.service: foodPlatformContext has the explicit SUPER_ADMIN shape', () => {
+    const svc = read('src/services/food.service.ts');
+    expect(svc).toContain("serviceIdentity: 'food.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('PUBLIC vendor menu page');
+  });
+
+  it('vendorStore.service: assertVendor identity read is platform-scoped', () => {
+    const svc = read('src/services/vendorStore.service.ts');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('no RLS-bound food read runs before its function\'s wrapper open', () => {
+    const svc = read('src/services/food.service.ts');
+    for (const fn of ['getVendorMenu', 'listMenus', 'listKitchenQueue']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(foodMenu|menuCategory|dish|kitchenOrder|product)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
     }
   });
 });

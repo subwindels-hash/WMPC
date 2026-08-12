@@ -110,6 +110,13 @@
    - **FORCE-readiness**: search-domain tables (`search_history`, `search_indexes`, `analytics_events`, `product_region_pricing` paths) now FORCE-flippable — evidence doc §10
    - Pins: 5 new tests (module-14 block; adoption census 863 — recentSearches added an ambient wrapper; suite 1,476 tests)
 
+15. **Food/vendor-storefront read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **The PUBLIC vendor menu page** (`GET /food/vendors/:vendorId/menu`, no auth) shows a vendor's food_menus/menu_categories/dishes — tenant-owned rows served without any tenant header; post-FORCE an unscoped base read would return zero rows and every vendor menu page would empty
+   - **Fix** (`food.service.ts`): `getVendorMenu` runs under the explicit `foodPlatformContext()` (SUPER_ADMIN GUC); vendor-authenticated reads (`listMenus`, `listKitchenQueue`) gained tenant-ambient wrappers; `assertFoodVendor` + `vendorStore.assertVendor` identity lookups use `authIdentityContext()` (module 12 doctrine)
+   - **Evidence**: `scripts/pg-evidence/food-read-probe.mjs` — **6/6 PASS incl. FORCE simulation** on food_menus/menu_categories/dishes/kitchen_orders (platform context serves the public menu; tenant contexts see own rows; NULL-GUC zero rows). Idempotent
+   - **FORCE-readiness**: food tables now FORCE-flippable — evidence doc §11
+   - Pins: 4 new tests (module-15 block; adoption census 865 — listMenus + listKitchenQueue added ambient wrappers; suite 1,480 tests)
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
