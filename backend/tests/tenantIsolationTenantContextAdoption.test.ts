@@ -1581,3 +1581,72 @@ describe('module 27 — gift cards read posture', () => {
   });
 });
 
+// ------------------------------------------------------------------
+// Module 28 (2026-08-12) — Reviews/ratings read posture.
+// Product-review listing is a PUBLIC cross-tenant mall surface;
+// listMyReviews is the user's OWN data (record-derived tenant);
+// adminListReviews is a platform-wide moderation console. App-store
+// reviews + average rating are public product-facing data (by-id /
+// by-user lookups use the ids as credentials).
+// Evidence: scripts/pg-evidence/review-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §24.
+// ------------------------------------------------------------------
+describe('module 28 — reviews/ratings read posture', () => {
+  it('review.service: listProductReviews + adminListReviews run platform-scoped', () => {
+    const svc = read('src/services/review.service.ts');
+    expect((svc.match(/withTenantContext\(reviewPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'review.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listProductReviews', 'adminListReviews']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter reviewPlatformContext`).toContain('withTenantContext(reviewPlatformContext()');
+    }
+  });
+
+  it('review.service: listMyReviews runs under the record-derived tenant', () => {
+    const svc = read('src/services/review.service.ts');
+    expect((svc.match(/withTenantContext\(reviewUserContext\(await resolveReviewUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'review.user'");
+    expect(svc).toContain('export async function resolveReviewUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('appReview.service: 4 public/by-id reads run under appReviewPlatformContext', () => {
+    const svc = read('src/services/appReview.service.ts');
+    expect((svc.match(/withTenantContext\(appReviewPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'appReview.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listAppReviews', 'getAppReview', 'getAppReviewByUser', 'getAverageRating']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1200);
+      expect(body, `${fn} must enter appReviewPlatformContext`).toContain('withTenantContext(appReviewPlatformContext()');
+    }
+  });
+
+  it('no RLS-bound review read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/review.service.ts', 'listProductReviews'],
+      ['src/services/review.service.ts', 'listMyReviews'],
+      ['src/services/review.service.ts', 'adminListReviews'],
+      ['src/services/appReview.service.ts', 'listAppReviews'],
+      ['src/services/appReview.service.ts', 'getAppReview'],
+      ['src/services/appReview.service.ts', 'getAppReviewByUser'],
+      ['src/services/appReview.service.ts', 'getAverageRating'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(review|appReview)\.(findUnique|findFirst|findMany|count|aggregate)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+

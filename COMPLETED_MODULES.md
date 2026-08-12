@@ -208,6 +208,15 @@
    - **FORCE-readiness**: gift-card + external-payment tables (mall + admin + by-code paths) now FORCE-flippable
    - Pins: 5 new tests (module-27 block; readerAliases: giftCardCheckout +1; suite 127)
 
+28. **Reviews / Ratings read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Product-review listing is a PUBLIC cross-tenant mall surface** (any tenant's PUBLISHED reviews must show on the product page) — post-FORCE an unscoped read empties every product's review rail
+   - **listMyReviews is the USER's OWN data** served to header-less clients (mobile, API) — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **Admin moderation listing is PLATFORM-wide**. App-store reviews + average rating are public product-facing data (by-id / by-user lookups use the ids as credentials)
+   - **Fix**: `listProductReviews` + `adminListReviews` → `reviewPlatformContext()`; `listMyReviews` → `reviewUserContext(<user tenant>)` via `resolveReviewUserTenant()`; `listAppReviews` / `getAppReview` / `getAppReviewByUser` / `getAverageRating` → `appReviewPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/review-read-probe.mjs` — reviews/review_helpful/app_reviews (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `reviews` / `review_helpful` / `app_reviews` (public + user + admin paths) now FORCE-flippable
+   - Pins: 4 new tests (module-28 block; suite 131)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

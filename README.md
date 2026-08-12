@@ -123,6 +123,8 @@ SHOP/
 
 - ✅ **Session 68** — Gift Cards read posture: public templates/listings + by-code checkout validation platform-scoped; admin/merchant gift-card + external-payment consoles platform-scoped. WINDELS gateway gift-card reads stay on module 16. See `COMPLETED_MODULES.md` #27.
 
+- ✅ **Session 69** — Reviews/ratings read posture: product-page reviews + admin moderation platform-scoped; my-reviews record-derived (owner's tenant); app-store reviews/averages platform-scoped. See `COMPLETED_MODULES.md` #28.
+
 ## Validation
 
 ```bash

@@ -714,3 +714,34 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `gift_card_listings`, `gift_card_redemptions`,
 `external_payment_sessions`, `merchant_settlements` (mall + admin +
 by-code paths) are now FORCE-flippable.
+
+## 24. Module 28 — Reviews/ratings read posture (2026-08-12, this session)
+
+Product-review listing is a PUBLIC cross-tenant mall surface (any
+tenant's PUBLISHED reviews must show on the product page).
+listMyReviews is the USER's OWN data served to header-less clients.
+Admin moderation listing + app-store reviews/averages are
+PLATFORM-wide / public product-facing. Post-FORCE an unscoped base
+read returns zero rows and every product review rail would empty.
+
+**Probe (`scripts/pg-evidence/review-read-probe.mjs`):**
+```
+owner tenant context reads its OWN reviews
+NULL-GUC read sees NO reviews (guardrail)
+platform context sees BOTH tenants' product reviews + app reviews
+FORCE: owner tenant context still reads its OWN reviews
+FORCE: platform context still sees BOTH tenants' product reviews + app reviews
+FORCE: tenant 2 cannot see tenant 1 reviews under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `review.service.ts`: `listProductReviews` / `adminListReviews` →
+  `reviewPlatformContext()`; `listMyReviews` →
+  `reviewUserContext(<user tenant>)` via `resolveReviewUserTenant()`.
+- `appReview.service.ts`: `listAppReviews` / `getAppReview` /
+  `getAppReviewByUser` / `getAverageRating` →
+  `appReviewPlatformContext()`.
+
+**FORCE-readiness consequence:** `reviews`, `review_helpful`,
+`app_reviews` (public + user + admin paths) are now FORCE-flippable.

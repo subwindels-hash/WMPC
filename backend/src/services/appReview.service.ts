@@ -1,7 +1,27 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 28 (2026-08-12) — App-store review/rating read posture.
+// App reviews + average rating are PUBLIC product-facing data on
+// the app store (cross-tenant mall). By-id and by-user lookups use
+// the ids as credentials. All reads run under the explicit
+// SUPER_ADMIN context (constructed directly — ambient ALS always
+// wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function appReviewPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'appReview.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // App Review Module
@@ -35,14 +55,18 @@ export async function createAppReview(input: {
  * List all App Reviews
  */
 export async function listAppReviews(appId?: number, userId?: number, rating?: number) {
-  return prisma.appReview.findMany({
-    where: {
-      app_id: appId,
-      user_id: userId,
-      rating: rating,
-    },
-    orderBy: { created_at: 'desc' },
-    take: 50,
+  // Module 28 — public app-store reviews span the mall.
+  return withTenantContext(appReviewPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appReview.findMany({
+      where: {
+        app_id: appId,
+        user_id: userId,
+        rating: rating,
+      },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
   });
 }
 
@@ -50,8 +74,12 @@ export async function listAppReviews(appId?: number, userId?: number, rating?: n
  * Get a specific App Review
  */
 export async function getAppReview(id: number) {
-  return prisma.appReview.findUnique({
-    where: { id },
+  // Module 28 — by-id lookup (id is the credential).
+  return withTenantContext(appReviewPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appReview.findUnique({
+      where: { id },
+    });
   });
 }
 
@@ -59,11 +87,15 @@ export async function getAppReview(id: number) {
  * Get App Review by app_id and user_id
  */
 export async function getAppReviewByUser(appId: number, userId: number) {
-  return prisma.appReview.findFirst({
-    where: {
-      app_id: appId,
-      user_id: userId,
-    },
+  // Module 28 — by-app+user lookup (ids are the credential).
+  return withTenantContext(appReviewPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appReview.findFirst({
+      where: {
+        app_id: appId,
+        user_id: userId,
+      },
+    });
   });
 }
 
@@ -110,13 +142,17 @@ export async function deleteAppReview(id: number) {
  * Get average rating for an app
  */
 export async function getAverageRating(appId: number) {
-  const result = await prisma.appReview.aggregate({
-    where: { app_id: appId },
-    _avg: { rating: true },
-    _count: { _all: true },
+  // Module 28 — public app-store average spans every tenant's reviews.
+  return withTenantContext(appReviewPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const result = await prisma.appReview.aggregate({
+      where: { app_id: appId },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+    return {
+      average: result._avg.rating || 0,
+      count: result._count._all || 0,
+    };
   });
-  return {
-    average: result._avg.rating || 0,
-    count: result._count._all || 0,
-  };
 }
