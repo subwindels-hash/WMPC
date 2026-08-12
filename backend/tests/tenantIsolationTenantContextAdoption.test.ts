@@ -2182,3 +2182,51 @@ describe('module 35 — digital products/creator read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 36 (2026-08-12) — Show Love read posture.
+// productLikeCount / vendorFollowerCount are PUBLIC by-id mall
+// counts. listLoveReceived is the user's OWN gift inbox
+// (record-derived tenant).
+// Evidence: scripts/pg-evidence/showlove-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §32.
+// ------------------------------------------------------------------
+describe('module 36 — show love read posture', () => {
+  it('showLove.service: productLikeCount + vendorFollowerCount run platform-scoped', () => {
+    const svc = read('src/services/showLove.service.ts');
+    expect((svc.match(/withTenantContext\(showLovePlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'showLove.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['productLikeCount', 'vendorFollowerCount']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter showLovePlatformContext`).toContain('withTenantContext(showLovePlatformContext()');
+    }
+  });
+
+  it('showLove.service: listLoveReceived runs under the record-derived tenant', () => {
+    const svc = read('src/services/showLove.service.ts');
+    expect((svc.match(/withTenantContext\(showLoveUserContext\(await resolveShowLoveUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'showLove.user'");
+    expect(svc).toContain('export async function resolveShowLoveUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const start = svc.indexOf('export async function listLoveReceived');
+    const body = svc.slice(start);
+    expect(body).toContain('withTenantContext(showLoveUserContext(');
+  });
+
+  it('no RLS-bound show-love read runs before its wrapper open', () => {
+    const svc = read('src/services/showLove.service.ts');
+    for (const fn of ['productLikeCount', 'vendorFollowerCount', 'listLoveReceived']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(productLike|vendorFollow|showLovePayment)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

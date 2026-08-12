@@ -139,6 +139,8 @@ SHOP/
 
 - ✅ **Session 76** — Digital Products / Creator read posture: vendor catalog + buyer library + creator stats record-derived; by-key license verify + public leaderboard platform-scoped. See `COMPLETED_MODULES.md` #35.
 
+- ✅ **Session 77** — Show Love read posture: received-gift inbox record-derived; product like counts + vendor follower counts platform-scoped. See `COMPLETED_MODULES.md` #36.
+
 ## Validation
 
 ```bash

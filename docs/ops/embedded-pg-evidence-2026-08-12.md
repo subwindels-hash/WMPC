@@ -981,3 +981,29 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `license_keys` (user + by-key + leaderboard paths) are now
 FORCE-flippable.
 
+## 32. Module 36 — Show Love read posture (2026-08-12, this session)
+
+Received gifts are the USER's OWN inbox served to header-less
+clients. Product like counts + vendor follower counts are PUBLIC
+by-id mall counts. Post-FORCE an unscoped base read returns zero
+rows and the gift inbox / social-proof counters would empty.
+
+**Probe (`scripts/pg-evidence/showlove-read-probe.mjs`):**
+```
+owner tenant context reads its OWN received gifts
+NULL-GUC read sees NO gift/like/follow rows (guardrail)
+platform context sees BOTH tenants' likes + follows + gifts
+FORCE: owner tenant context still reads its OWN received gifts
+FORCE: platform context still sees BOTH tenants' likes + follows
+FORCE: tenant 2 cannot see tenant 1 received gifts under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `showLove.service.ts`: `productLikeCount` / `vendorFollowerCount`
+  → `showLovePlatformContext()`; `listLoveReceived` →
+  `showLoveUserContext(<user tenant>)`.
+
+**FORCE-readiness consequence:** `product_likes`, `vendor_follows`,
+`show_love_payments` (public + user paths) are now FORCE-flippable.
+

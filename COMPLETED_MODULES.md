@@ -276,6 +276,14 @@
    - **FORCE-readiness**: digital-product + access + license-key tables (user + by-key + leaderboard paths) now FORCE-flippable
    - Pins: 4 new tests (module-35 block; suite 158)
 
+36. **Show Love read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Received gifts are the USER's OWN inbox** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **Product like counts + vendor follower counts are PUBLIC by-id mall counts** (any tenant's social proof must show on the product/vendor page)
+   - **Fix**: `productLikeCount` / `vendorFollowerCount` → `showLovePlatformContext()`; `listLoveReceived` → `showLoveUserContext(<user tenant>)`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/showlove-read-probe.mjs` — product_likes / vendor_follows / show_love_payments
+   - **FORCE-readiness**: like / follow / gift tables (public + user paths) now FORCE-flippable
+   - Pins: 3 new tests (module-36 block; suite 161)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
