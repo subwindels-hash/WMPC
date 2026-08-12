@@ -56,6 +56,18 @@ const SOURCING_SECTION_LABELS: Record<string, string> = {
   sellerCta: 'Become a seller', promoBanner: 'Promotional banner',
 };
 
+const B2B_SECTION_LABELS: Record<string, string> = {
+  hero: 'Hero carousel', quickLinks: 'Quick marketplace links', flashDeals: 'Flash deals',
+  liveShopping: 'Live shopping', categoriesForYou: 'Categories for you', trending: 'Trending products',
+  topDeals: 'Top deals', newArrivals: 'New arrivals', verifiedVendors: 'Verified WMPC vendors',
+  manufacturers: 'Discover manufacturers', wholesale: 'Wholesale & bulk buying', rfq: 'Request for quotation',
+  shopWithPhoto: 'Shop with a photo', aiAssistant: 'AI shopping assistant', voiceShopping: 'Voice shopping',
+  shopNearYou: 'Shop near you', shopNigeria: 'Shop Nigeria', bestSellers: 'Best sellers',
+  inspiration: 'Product inspiration', liveNow: 'Live Now', services: 'Services marketplace',
+  recommended: 'Recommended for you', frequentlySearched: 'Frequently searched',
+  trust: 'Shop with confidence', appPromo: 'App download promo',
+};
+
 const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   CLASSIC: 'Hero banner + category rail + shuffled product grid.',
   MINIMAL: 'Clean single-column grid, typographic.',
@@ -66,12 +78,14 @@ const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   ENTERPRISE: 'Enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI.',
   COMMERCE: 'Amazon-inspired commerce marketplace: search-first header, mega menu, deals, live shopping, local/services/food/agriculture, AI.',
   SOURCING: '1688-inspired sourcing marketplace: category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, live.',
+  B2B: 'Alibaba-inspired B2B/B2C global marketplace: utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration.',
 };
 
 function sectionLabels(template: HomepageTemplate): Record<string, string> {
   if (template === 'ENTERPRISE') return ENTERPRISE_SECTION_LABELS;
   if (template === 'COMMERCE') return COMMERCE_SECTION_LABELS;
   if (template === 'SOURCING') return SOURCING_SECTION_LABELS;
+  if (template === 'B2B') return B2B_SECTION_LABELS;
   return MARKETPLACE_SECTION_LABELS;
 }
 
@@ -258,7 +272,7 @@ export default function HomepageManager() {
               </div>
               <p className="mt-1 text-xs text-gray-500">{TEMPLATE_DESC[hp.template]}</p>
               <p className="mt-1 text-[10px] uppercase tracking-wide text-gray-400">{hp.template}</p>
-              {(hp.template === 'MARKETPLACE' || hp.template === 'ENTERPRISE') && (() => {
+              {(hp.template === 'MARKETPLACE' || hp.template === 'ENTERPRISE' || hp.template === 'COMMERCE' || hp.template === 'SOURCING' || hp.template === 'B2B') && (() => {
                 const labels = sectionLabels(hp.template);
                 const fallback: MarketplaceSection[] = Object.keys(labels).map((key, order) => ({ key, enabled: true, order: (order + 1) * 10 }));
                 const rawSections: unknown[] = Array.isArray((hp.config as any)?.sections) ? (hp.config as any).sections : fallback;

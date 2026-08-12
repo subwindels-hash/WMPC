@@ -7,6 +7,7 @@ import MarketplaceHome from '@/components/marketplace-home/MarketplaceHome';
 import EnterpriseHome from '@/components/enterprise-home/EnterpriseHome';
 import CommerceHome from '@/components/commerce-home/CommerceHome';
 import SourcingHome from '@/components/sourcing-home/SourcingHome';
+import B2BHome from '@/components/b2b-home/B2BHome';
 import ClassicHomepage from './ClassicHomepage';
 
 /**
@@ -74,5 +75,6 @@ export default function HomepageRenderer() {
   if (template === 'ENTERPRISE') return <EnterpriseHome />;
   if (template === 'COMMERCE') return <CommerceHome />;
   if (template === 'SOURCING') return <SourcingHome />;
+  if (template === 'B2B') return <B2BHome />;
   return <ClassicHomepage homepage={homepage} />;
 }

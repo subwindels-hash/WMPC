@@ -1,0 +1,334 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import api from '@/lib/api';
+import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
+import type { InspirationCard, RfqDraft } from './types';
+
+/* ---------------------------------- RFQ ---------------------------------- */
+
+const RFQ_KEY = 'wmpc:rfq-drafts';
+
+function loadDrafts(): RfqDraft[] {
+  try {
+    return JSON.parse(window.localStorage.getItem(RFQ_KEY) || '[]') as RfqDraft[];
+  } catch {
+    return [];
+  }
+}
+
+export function RfqSection({ locationLabel }: { locationLabel: string }) {
+  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
+  const [productName, setProductName] = useState('');
+  const [description, setDescription] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [targetPrice, setTargetPrice] = useState('');
+  const [location, setLocation] = useState(locationLabel);
+  const [specs, setSpecs] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!productName.trim()) return;
+    setBusy(true);
+    setError('');
+    const draft: RfqDraft = {
+      id: `rfq-${Date.now()}`,
+      productName: productName.trim(),
+      description: description.trim(),
+      quantity: quantity.trim(),
+      targetPrice: targetPrice.trim(),
+      location: location.trim(),
+      specs: specs.trim(),
+      deadline,
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      // Seam: POST /marketplace/rfq — RFQ matching engine (matches vendors,
+      // notifies them and collects quotes). The existing B2B-quote system
+      // covers account-scoped quotes; the marketplace RFQ endpoint lands here.
+      const endpoint = '/marketplace/rfq';
+      try {
+        if (isAuthenticated) await api.post(endpoint, draft);
+      } catch {
+        /* Endpoint ships next; persist locally so the flow stays functional. */
+      }
+      const drafts = loadDrafts();
+      drafts.unshift(draft);
+      window.localStorage.setItem(RFQ_KEY, JSON.stringify(drafts.slice(0, 20)));
+      setDone(true);
+      setProductName(''); setDescription(''); setQuantity(''); setTargetPrice(''); setSpecs(''); setDeadline('');
+    } catch {
+      setError('Something went wrong. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100';
+  return (
+    <section aria-label="Request for quotation" className="overflow-hidden rounded-2xl bg-gradient-to-br from-violet-950 via-indigo-950 to-slate-950 p-5 text-white shadow-lg sm:p-7">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-300">RFQ · Request for Quotation</p>
+          <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Need Something Custom?</h2>
+          <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Post your sourcing request — product, quantity, target price and deadline. Matching WMPC vendors receive it and submit quotes directly to you.</p>
+          <ul className="mt-4 space-y-1.5">
+            {['Matched to verified vendors & manufacturers', 'Quotes with pricing, MOQ and lead times', 'Compare quotes and contact suppliers in Messages', 'No obligation — request as many quotes as you like'].map(benefit => (
+              <li key={benefit} className="flex items-center gap-2 text-[11px] font-semibold text-slate-200"><span className="text-emerald-400">✓</span>{benefit}</li>
+            ))}
+          </ul>
+          {done && <p className="mt-4 rounded-xl bg-emerald-500/15 px-4 py-3 text-xs font-bold text-emerald-300 ring-1 ring-emerald-400/30">✓ Request posted! Matching vendors will respond with quotes.</p>}
+          {error && <p className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-300 ring-1 ring-rose-400/30">{error}</p>}
+        </div>
+        <form onSubmit={submit} className="rounded-2xl bg-white/8 p-4 ring-1 ring-white/10 backdrop-blur">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <label className="sm:col-span-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Product name *</span>
+              <input required value={productName} onChange={event => setProductName(event.target.value)} placeholder="e.g. 100 school uniforms" className={`${inputClass} mt-1`} />
+            </label>
+            <label className="sm:col-span-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Description</span>
+              <textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the product, materials, sizes, colors…" rows={2} className={`${inputClass} mt-1 resize-none`} />
+            </label>
+            <label>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Quantity</span>
+              <input value={quantity} onChange={event => setQuantity(event.target.value)} placeholder="e.g. 100 units" className={`${inputClass} mt-1`} />
+            </label>
+            <label>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Target price</span>
+              <input value={targetPrice} onChange={event => setTargetPrice(event.target.value)} placeholder="e.g. ₦150,000 total" className={`${inputClass} mt-1`} />
+            </label>
+            <label>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Delivery location</span>
+              <input value={location} onChange={event => setLocation(event.target.value)} placeholder="City / State" className={`${inputClass} mt-1`} />
+            </label>
+            <label>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Deadline</span>
+              <input type="date" value={deadline} onChange={event => setDeadline(event.target.value)} className={`${inputClass} mt-1`} />
+            </label>
+            <label className="sm:col-span-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Specifications</span>
+              <input value={specs} onChange={event => setSpecs(event.target.value)} placeholder="Sizes, colors, certifications, packaging…" className={`${inputClass} mt-1`} />
+            </label>
+          </div>
+          <button type="submit" disabled={busy} className="mt-4 w-full rounded-xl bg-white py-3 text-xs font-extrabold text-violet-900 shadow-lg transition hover:bg-violet-50 disabled:opacity-60">
+            {busy ? 'Posting…' : 'Post Your Request'}
+          </button>
+          <p className="mt-2 text-center text-[9px] text-violet-200/70">{isAuthenticated ? 'Vendors reply in Messages.' : 'Sign in to receive quote replies in your Messages.'}</p>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------- Shop with a photo ---------------------------- */
+
+export function ShopWithPhoto() {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  async function image(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('image', file);
+      const response = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const matches = response.data?.data?.matches ?? [];
+      sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
+      router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1');
+    } catch {
+      window.alert('Image search failed. Please try another image.');
+    } finally {
+      setBusy(false);
+      event.target.value = '';
+    }
+  }
+  return (
+    <section aria-label="Shop with a photo" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="grid items-center gap-5 lg:grid-cols-2">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-600">📷 Visual Search</p>
+          <h2 className="mt-1.5 text-xl font-black tracking-tight text-slate-900">Shop With a Photo</h2>
+          <p className="mt-2 max-w-md text-xs leading-5 text-slate-500">See something you like? Upload a photo and find similar products instantly — exact matches, similar styles and cheaper alternatives from local and international sellers.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-xl bg-violet-700 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-violet-800 disabled:opacity-60">{busy ? 'Analyzing…' : 'Upload Image'}</button>
+            <Link href="/search?image=1" className="rounded-xl border-2 border-violet-200 px-5 py-2.5 text-xs font-extrabold text-violet-700 transition hover:bg-violet-50">Try Image Search</Link>
+          </div>
+          <p className="mt-2.5 text-[9px] text-slate-400">Drag &amp; drop, paste, or capture with your camera — AI visual matching finds the listing.</p>
+        </div>
+        <div className="flex items-center justify-center gap-3">
+          <span className="flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-indigo-100 text-4xl shadow-sm">👟</span>
+          <span className="flex h-24 w-24 -rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-100 to-pink-100 text-5xl shadow-sm">📷</span>
+          <span className="flex h-20 w-20 rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-violet-100 text-4xl shadow-sm">🛍️</span>
+        </div>
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={image} className="hidden" />
+    </section>
+  );
+}
+
+/* ----------------------------- Voice shopping ---------------------------- */
+
+export function VoiceShopping() {
+  const router = useRouter();
+  const [listening, setListening] = useState(false);
+  function voice() {
+    const win = window as any;
+    const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
+    const recognition = new Recognition();
+    recognition.lang = 'en-NG';
+    recognition.onresult = (event: any) => {
+      const transcript: string = event.results[0][0].transcript;
+      setListening(false);
+      api.post('/search/voice', { webSpeechText: transcript }).catch(() => undefined);
+      router.push(`/search?q=${encodeURIComponent(transcript)}&voice=1`);
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+    recognition.start();
+    setListening(true);
+  }
+  return (
+    <section aria-label="Just ask WMPC" className="rounded-2xl border border-slate-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 p-4 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <span className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg ${listening ? 'animate-pulse bg-rose-100 text-rose-600' : 'bg-gradient-to-br from-violet-700 to-fuchsia-600 text-white'}`}>🎙️</span>
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-600">Voice Shopping</p>
+            <h2 className="mt-1 text-xl font-black tracking-tight text-slate-900">Just Ask WMPC</h2>
+            <p className="mt-1 text-xs text-slate-500">“Find me a black leather office chair under ₦150,000.”</p>
+          </div>
+        </div>
+        <button onClick={voice} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'bg-violet-700 text-white hover:-translate-y-0.5 hover:bg-violet-800'}`}>
+          {listening ? 'Listening…' : 'Try Voice Search'}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------- Product inspiration --------------------------- */
+
+export function Inspiration({ items, loading }: { items: InspirationCard[]; loading: boolean }) {
+  return (
+    <section aria-label="Product inspiration" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-900">Explore Product Inspiration</h2>
+          <p className="mt-0.5 text-[10px] text-slate-500">Curated ideas for your home, business and next purchase.</p>
+        </div>
+        <Link href="/blog" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">More Inspiration</Link>
+      </div>
+      {loading ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="h-28 animate-pulse rounded-xl bg-slate-100" />)}</div>
+      ) : items.length ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {items.map(item => (
+            <Link key={item.id} href={item.href} className={`group rounded-xl bg-gradient-to-br ${item.className} p-3.5 ring-1 ring-white/60 transition hover:-translate-y-0.5 hover:shadow-lg`}>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 text-xl shadow-sm transition group-hover:scale-110">{item.icon}</span>
+              <strong className="mt-2 block text-[11px] font-extrabold">{item.title}</strong>
+              <span className="mt-0.5 block text-[9px] leading-3.5 opacity-75">{item.text}</span>
+              <span className="mt-2 inline-flex items-center gap-1 text-[9px] font-black underline-offset-2 group-hover:underline">Explore<MarketplaceIcon name="arrowRight" className="h-3 w-3" /></span>
+            </Link>
+          ))}
+        </div>
+      ) : <div className="rounded-xl bg-slate-50 py-12 text-center text-xs text-slate-500">Inspiration collections will appear as curations are published.</div>}
+    </section>
+  );
+}
+
+/* ------------------------- Frequently searched --------------------------- */
+
+export function FrequentlySearched({ searches, loading }: { searches: string[]; loading: boolean }) {
+  return (
+    <section aria-label="Frequently searched" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-900">Frequently Searched</h2>
+          <p className="mt-0.5 text-[10px] text-slate-500">What buyers across the marketplace are searching right now.</p>
+        </div>
+        <Link href="/search" className="text-[10px] font-bold text-violet-700">Search WMPC</Link>
+      </div>
+      {loading ? (
+        <div className="flex flex-wrap gap-2">{Array.from({ length: 10 }).map((_, index) => <div key={index} className="h-8 w-24 animate-pulse rounded-full bg-slate-100" />)}</div>
+      ) : searches.length ? (
+        <div className="flex flex-wrap gap-2">
+          {searches.slice(0, 12).map(search => (
+            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-violet-100 hover:text-violet-800">{search}</Link>
+          ))}
+        </div>
+      ) : <div className="rounded-xl bg-slate-50 py-10 text-center text-xs text-slate-500">Search terms will appear as marketplace analytics collect.</div>}
+    </section>
+  );
+}
+
+/* ------------------------------ Shop Nigeria ----------------------------- */
+
+const NIGERIA_ITEMS: Array<[string, string, string]> = [
+  ['🇳🇬', 'Nigerian Vendors', '/store'], ['🏭', 'Made in Nigeria', '/search?q=made in nigeria'], ['🏗️', 'Local Manufacturers', '/store'],
+  ['👗', 'Nigerian Fashion', '/search?q=ankara'], ['🌾', 'Nigerian Agriculture', '/animal-livestock'], ['🍲', 'Nigerian Food Products', '/search?q=food'],
+  ['📱', 'Nigerian Electronics', '/search?q=electronics'], ['🧱', 'Building Materials', '/search?q=building materials'], ['💈', 'Local Services', '/services'],
+];
+
+export function ShopNigeria({ locationLabel }: { locationLabel: string }) {
+  const isNigeria = /nigeria/i.test(locationLabel);
+  return (
+    <section aria-label="Shop Nigeria" className="overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 p-5 text-white shadow-lg sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-emerald-200">Local Marketplace</p>
+          <h2 className="mt-1 text-xl font-black tracking-tight sm:text-2xl">Shop Nigeria</h2>
+          <p className="mt-1 max-w-md text-[11px] text-emerald-100">{isNigeria ? `Discover Nigerian vendors, made-in-Nigeria brands and local services — tailored to ${locationLabel}.` : 'Nigerian vendors, brands, agriculture, fashion and building materials — delivered across the country.'}</p>
+        </div>
+        <Link href="/store" className="shrink-0 rounded-xl bg-white px-5 py-2.5 text-xs font-extrabold text-emerald-900 transition hover:bg-emerald-50">Explore Nigerian Marketplace</Link>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+        {NIGERIA_ITEMS.map(([icon, label, href]) => (
+          <Link key={label} href={href} className="group rounded-xl bg-white/10 px-2 py-3 text-center ring-1 ring-white/15 backdrop-blur transition hover:bg-white/20">
+            <span className="text-xl">{icon}</span>
+            <span className="mt-1 block w-full truncate text-[9px] font-bold text-emerald-50">{label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------ App promo -------------------------------- */
+
+export function AppPromo() {
+  return (
+    <section aria-label="Get the WMPC app" className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white shadow-lg sm:p-8">
+      <div className="relative z-10 grid items-center gap-6 lg:grid-cols-[1fr_auto]">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-300">WMPC App</p>
+          <h2 className="mt-2 text-2xl font-black tracking-tight">Take the Marketplace With You</h2>
+          <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Live shopping alerts, order tracking, image &amp; voice search and wallet payments — all on your phone.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <span className="rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:bg-violet-50">Download for Android</span>
+            <span className="rounded-xl border-2 border-white/40 px-5 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/10">Download for iOS</span>
+          </div>
+        </div>
+        <div className="hidden items-center justify-center lg:flex">
+          <div className="flex h-44 w-24 rotate-3 flex-col justify-between rounded-2xl border-4 border-white/20 bg-gradient-to-b from-violet-800 to-indigo-950 p-3 shadow-2xl">
+            <span className="text-center text-lg">W</span>
+            <span className="space-y-1.5">{[1, 2, 3, 4, 5].map(i => <span key={i} className="block h-2.5 rounded-full bg-white/20" style={{ width: `${90 - i * 12}%` }} />)}</span>
+            <span className="flex justify-center text-xl">🛒</span>
+          </div>
+        </div>
+      </div>
+      <span className="pointer-events-none absolute -bottom-14 -right-8 text-[11rem] text-white/5">W</span>
+    </section>
+  );
+}

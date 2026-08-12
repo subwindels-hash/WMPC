@@ -22,6 +22,7 @@ const TEMPLATE_LABEL: Record<HomepageTemplate, string> = {
   ENTERPRISE: 'WMPC Enterprise Marketplace',
   COMMERCE: 'WMPC Marketplace Commerce',
   SOURCING: 'WMPC Sourcing Marketplace',
+  B2B: 'WMPC Global B2B Marketplace',
 };
 
 const TEMPLATE_ACCENT: Record<HomepageTemplate, string> = {
@@ -34,6 +35,7 @@ const TEMPLATE_ACCENT: Record<HomepageTemplate, string> = {
   ENTERPRISE: 'from-slate-950 via-indigo-950 to-violet-950',
   COMMERCE: 'from-amber-500 via-orange-500 to-violet-700',
   SOURCING: 'from-rose-500 via-violet-700 to-indigo-900',
+  B2B: 'from-orange-600 via-rose-600 to-violet-800',
 };
 
 function Storefront() {

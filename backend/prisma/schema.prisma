@@ -1663,6 +1663,7 @@ enum HomepageTemplate {
   ENTERPRISE // enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI
   COMMERCE  // Amazon-inspired dense commerce homepage: search-first, deals, live, local, services, food, agriculture, AI
   SOURCING  // 1688-inspired wholesale/sourcing homepage: category sidebar + hero + account panel, wholesale/manufacturers/global sourcing, live, deals
+  B2B      // Alibaba-inspired B2B/B2C global marketplace: utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration
 }
 
 enum StoreSettingCategory {
