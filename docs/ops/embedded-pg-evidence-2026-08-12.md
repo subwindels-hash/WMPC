@@ -1270,3 +1270,31 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `channel_orders`, `edge_devices`, `offline_queues` (admin
 catalog paths) are now FORCE-flippable.
 
+## 41. Module 45 — Image / Voice Search read posture (2026-08-12, this session)
+
+`searchByImage` is a PUBLIC mall surface (any tenant's indexed
+product must match). Voice STT has no Prisma and feeds
+`searchProducts` (module 14). Post-FORCE an unscoped base read
+empties visual search.
+
+**Probe (`scripts/pg-evidence/imagesearch-read-probe.mjs`):**
+```
+owner tenant context reads its OWN visual index + product
+NULL-GUC read sees NO visual-index/product rows (guardrail)
+platform context sees BOTH tenants' visual indexes + products
+FORCE: owner tenant context still reads its OWN visual index + product
+FORCE: platform context still sees BOTH tenants' visual indexes + products
+FORCE: tenant 2 cannot see tenant 1 visual index/product under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `imageSearch.service.ts`: `searchByImage` →
+  `imageSearchPlatformContext()` (hash/sharp stays outside the
+  tenant tx). Writers stay ambient.
+- `voiceSearch.service.ts`: `transcribeAudio` stays unwrapped
+  (no Prisma; feeds module-14 `searchProducts`).
+
+**FORCE-readiness consequence:** `product_visual_index` (public
+image-search path) is now FORCE-flippable.
+

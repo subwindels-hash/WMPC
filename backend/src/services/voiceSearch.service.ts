@@ -19,6 +19,8 @@ export async function transcribeAudio(input: {
   language?: string;
   webSpeechText?: string; // sent by the client when using the browser engine
 }): Promise<TranscribeResult> {
+  // Intentionally NOT wrapped in withTenantContext: no Prisma — STT only.
+  // The controller then calls searchProducts (module 14 platform wrap).
   // Path 1: browser already transcribed via Web Speech API
   if (input.webSpeechText?.trim()) {
     return { text: input.webSpeechText.trim(), provider: 'web-speech', language: input.language };

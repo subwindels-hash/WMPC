@@ -2842,3 +2842,48 @@ describe('module 44 — omnichannel/pos-edge read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 45 (2026-08-12) — Image / Voice Search read posture.
+// searchByImage is a PUBLIC mall surface. Voice STT has no Prisma
+// (feeds searchProducts — module 14). Writers stay ambient (phase 4).
+// Evidence: scripts/pg-evidence/imagesearch-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §41.
+// ------------------------------------------------------------------
+describe('module 45 — image/voice search read posture', () => {
+  it('imageSearch.service: searchByImage runs platform-scoped; writers stay ambient', () => {
+    const svc = read('src/services/imageSearch.service.ts');
+    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'imageSearch.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('public visual-search mall');
+    const start = svc.indexOf('export async function searchByImage');
+    const next = svc.indexOf('\nexport ', start + 10);
+    const body = svc.slice(start, next > 0 ? next : start + 2500);
+    expect(body).toContain('withTenantContext(imageSearchPlatformContext()');
+    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('voiceSearch.service: transcribeAudio stays unwrapped (no Prisma; feeds module-14 search)', () => {
+    const svc = read('src/services/voiceSearch.service.ts');
+    expect(svc).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(svc).not.toContain('withTenantContext(');
+    expect(svc).not.toContain('PrismaClient');
+    expect(svc).not.toContain('prisma.');
+    const start = svc.indexOf('export async function transcribeAudio');
+    const body = svc.slice(start);
+    expect(body).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(body).not.toContain('withTenantContext(');
+  });
+
+  it('no RLS-bound visual-index read runs before its wrapper open', () => {
+    const svc = read('src/services/imageSearch.service.ts');
+    const start = svc.indexOf('export async function searchByImage');
+    const next = svc.indexOf('\nexport ', start + 10);
+    const body = svc.slice(start, next > 0 ? next : start + 2500);
+    const wrapperAt = body.indexOf('withTenantContext(');
+    const firstRead = body.search(/prisma\.(productVisualIndex|product)\.(findUnique|findFirst|findMany|count)/);
+    expect(wrapperAt).toBeGreaterThan(-1);
+    expect(firstRead, 'searchByImage: read before wrapper open').toBeGreaterThan(wrapperAt);
+  });
+});

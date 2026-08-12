@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import sharp from 'sharp';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -9,6 +10,24 @@ const prisma = new PrismaClient();
 // "Find similar products": an uploaded photo is resized to 8×8 grayscale,
 // averaged, and hashed (64 bits). Products are matched by Hamming distance
 // on their cover-image hash — robust to resizing/compression, fast to scan.
+
+// ------------------------------------------------------------------
+// Module 45 (2026-08-12) — Image / Voice Search read posture.
+// searchByImage is a PUBLIC mall surface (POST /search/image).
+// Visual-index rows + included products span tenants — constructed
+// directly (ambient ALS always wins inside getServiceContext).
+// Voice STT has no Prisma; it feeds searchProducts (module 14).
+// ------------------------------------------------------------------
+export function imageSearchPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'imageSearch.public',
+    requestId: undefined,
+  };
+}
 
 const HASH_BITS = 64;
 const MAX_HAMMING_DISTANCE = 12; // 0 = identical, 12 = fairly tolerant
@@ -72,6 +91,8 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
   const limit = opts.limit ?? 12;
   const maxDistance = opts.maxDistance ?? MAX_HAMMING_DISTANCE;
 
+  // Hash is CPU/sharp — stay OUTSIDE the tenant tx (same hoist as
+  // payment-provider I/O). The visual-index scan is the FORCE-sensitive read.
   let queryHash: string;
   try {
     queryHash = await averageHash(imageBuffer);
@@ -79,6 +100,9 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
     throw createError(400, 'INVALID_IMAGE', 'Could not process the image');
   }
 
+  // Module 45 — public visual-search mall (any tenant's indexed product must match).
+  return withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const indexed = await prisma.productVisualIndex.findMany({
     include: { product: { include: { category: { select: { id: true, name: true } }, vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } } } } },
     take: 500,
@@ -97,6 +121,7 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
     queryHash,
     matches: scored.map((r) => ({ product: r.product, similarity: Math.max(0, Math.round((1 - r.distance / HASH_BITS) * 100)) })),
   };
+  });
 }
 
 // ---- Reindex all products (background job hook) ----

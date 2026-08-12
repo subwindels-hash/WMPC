@@ -157,6 +157,8 @@ SHOP/
 
 - ✅ **Session 85** — Omnichannel / POS edge read posture: admin channel catalog + channel-order lists platform-scoped; POS/edge device + offline-queue consoles platform-scoped. See `COMPLETED_MODULES.md` #44.
 
+- ✅ **Session 86** — Image / Voice Search read posture: public visual-search mall platform-scoped; voice STT has no Prisma and feeds module-14 search. See `COMPLETED_MODULES.md` #45.
+
 ## Validation
 
 ```bash
