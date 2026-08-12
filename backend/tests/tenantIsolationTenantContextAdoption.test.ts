@@ -64,6 +64,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     file: 'src/services/subscription.service.ts',
     serviceId: 'subscription.service',
     wrappers: 8,
+    readerAliases: 4, // listPlans + getMySubscription + listMyInvoices + adminListSubscriptions (module 22)
     writers: ['createPlan', 'updatePlan', 'subscribe', 'cancelSubscription', 'pauseSubscription', 'resumeSubscription', 'upgradeDowngrade', 'renewSubscription'],
   },
   {
@@ -1186,5 +1187,38 @@ describe('module 21 — events/community read posture', () => {
     expect((svc.match(/withTenantContext\(streamUserContext\(await resolveStreamUserTenant\(/g) ?? []).length).toBe(1);
     expect(svc).toContain("serviceIdentity: 'stream.public'");
     expect(svc).toContain("serviceIdentity: 'stream.user'");
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 22 (2026-08-12) — Subscription/billing read posture.
+// Plan LISTING is a PUBLIC cross-tenant surface (any tenant's active
+// plans must show on the pricing page) — platform scope. User-owned
+// reads (my subscription, my invoices) and customer-owned installment
+// plans resolve the caller's OWN tenant (record-derived via
+// authIdentityContext, module-12 doctrine). Admin subscription listing
+// is a platform-wide console.
+// Evidence: scripts/pg-evidence/subscription-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §18.
+// ------------------------------------------------------------------
+describe('module 22 — subscription/billing read posture', () => {
+  it('subscription.service: public plan listing + admin console run platform-scoped', () => {
+    const svc = read('src/services/subscription.service.ts');
+    expect((svc.match(/withTenantContext\(subscriptionPlatformContext\(\)/g) ?? []).length).toBe(2); // listPlans + adminListSubscriptions
+    expect(svc).toContain("serviceIdentity: 'subscription.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('subscription.service: user-owned reads (getMySubscription, listMyInvoices) run under the record-derived tenant', () => {
+    const svc = read('src/services/subscription.service.ts');
+    expect((svc.match(/withTenantContext\(subscriptionUserContext\(await resolveSubscriptionUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('export async function resolveSubscriptionUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('installment.service: listCustomerPlans runs under the record-derived tenant', () => {
+    const svc = read('src/services/installment.service.ts');
+    expect((svc.match(/withTenantContext\(installmentUserContext\(await resolveInstallmentUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'installment.user'");
   });
 });

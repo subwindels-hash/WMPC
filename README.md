@@ -111,6 +111,8 @@ SHOP/
 
 - ✅ **Session 62** — Events/community read posture: public event listing/detail + admin console platform-scoped; my-tickets/vendor-events record-derived (owner's tenant); stream sessions public-scoped + playback record-derived. Probe 7/7 incl. FORCE simulation on events/tickets/streams. Suite 1,502 tests. See `COMPLETED_MODULES.md` #21.
 
+- ✅ **Session 63** — Subscription/billing read posture: public plan listing + admin console platform-scoped; my-subscription/my-invoices + customer installment plans record-derived (owner's tenant). Probe 7/7 incl. FORCE simulation on subscription tables. Suite 1,505 tests. See `COMPLETED_MODULES.md` #22.
+
 ## Validation
 
 ```bash

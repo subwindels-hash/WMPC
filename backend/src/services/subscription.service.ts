@@ -1,5 +1,7 @@
 import { PrismaClient, Prisma, BillingCycle, SubscriptionStatus } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
@@ -32,10 +34,51 @@ export function renewalReferenceFor(subscriptionId: number, periodStart: Date): 
 
 // ---- Plans ----
 
+// ------------------------------------------------------------------
+// Module 22 (2026-08-12) — Subscription/billing read posture.
+// Plan LISTING is a PUBLIC cross-tenant surface (any tenant's active
+// plans must show on the pricing page) — platform scope. User-owned
+// reads (my subscription, my invoices) resolve the caller's OWN tenant
+// (record-derived via authIdentityContext, module-12 doctrine). Admin
+// listing is a platform-wide console.
+// ------------------------------------------------------------------
+export function subscriptionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'subscription.public',
+    requestId: undefined,
+  };
+}
+
+export function subscriptionUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'subscription.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveSubscriptionUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
+
 export async function listPlans(includeInactive = false) {
-  return prisma.subscriptionPlan.findMany({
-    where: includeInactive ? {} : { is_active: true },
-    orderBy: { price: 'asc' },
+  // Module 22 — public cross-tenant plan listing (pricing page).
+  return withTenantContext(subscriptionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.subscriptionPlan.findMany({
+      where: includeInactive ? {} : { is_active: true },
+      orderBy: { price: 'asc' },
+    });
   });
 }
 
@@ -208,13 +251,17 @@ async function chargeFromWallet(
 // ---- Manage ----
 
 export async function getMySubscription(userId: number) {
-  const subscription = await prisma.userSubscription.findFirst({
-    where: { user_id: userId, status: { in: ['ACTIVE', 'PAST_DUE', 'PAUSED'] } },
-    include: { plan: true, invoices: { orderBy: { created_at: 'desc' }, take: 12 } },
-    orderBy: { created_at: 'desc' },
+  // Module 22 — the user's OWN subscription under the user's OWN tenant.
+  return withTenantContext(subscriptionUserContext(await resolveSubscriptionUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const subscription = await prisma.userSubscription.findFirst({
+      where: { user_id: userId, status: { in: ['ACTIVE', 'PAST_DUE', 'PAUSED'] } },
+      include: { plan: true, invoices: { orderBy: { created_at: 'desc' }, take: 12 } },
+      orderBy: { created_at: 'desc' },
+    });
+    if (!subscription) return null;
+    return subscription;
   });
-  if (!subscription) return null;
-  return subscription;
 }
 
 export async function cancelSubscription(userId: number, opts: { atPeriodEnd?: boolean } = {}) {
@@ -393,34 +440,42 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
 // ---- Invoices ----
 
 export async function listMyInvoices(userId: number, query: { page?: number; limit?: number }) {
-  const subscription = await prisma.userSubscription.findFirst({ where: { user_id: userId } });
-  if (!subscription) return { items: [], meta: paginationMeta(1, 20, 0) };
+  // Module 22 — the user's OWN invoices under the user's OWN tenant.
+  return withTenantContext(subscriptionUserContext(await resolveSubscriptionUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const subscription = await prisma.userSubscription.findFirst({ where: { user_id: userId } });
+    if (!subscription) return { items: [], meta: paginationMeta(1, 20, 0) };
 
-  const { page, limit, skip } = getPagination(query);
-  const where = { user_subscription_id: subscription.id };
-  const [items, total] = await Promise.all([
-    prisma.subscriptionInvoice.findMany({ where, orderBy: { created_at: 'desc' }, skip, take: limit }),
-    prisma.subscriptionInvoice.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+    const { page, limit, skip } = getPagination(query);
+    const where = { user_subscription_id: subscription.id };
+    const [items, total] = await Promise.all([
+      prisma.subscriptionInvoice.findMany({ where, orderBy: { created_at: 'desc' }, skip, take: limit }),
+      prisma.subscriptionInvoice.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 // ---- Admin ----
 
 export async function adminListSubscriptions(query: { page?: number; limit?: number; status?: SubscriptionStatus }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = query.status ? { status: query.status } : {};
-  const [items, total] = await Promise.all([
-    prisma.userSubscription.findMany({
-      where,
-      include: { user: { select: { id: true, email: true, first_name: true, last_name: true } }, plan: true },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.userSubscription.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 22 — platform-wide admin subscription console.
+  return withTenantContext(subscriptionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = query.status ? { status: query.status } : {};
+    const [items, total] = await Promise.all([
+      prisma.userSubscription.findMany({
+        where,
+        include: { user: { select: { id: true, email: true, first_name: true, last_name: true } }, plan: true },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.userSubscription.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 // ---- Renewal (used by the scheduled job and tests) ----

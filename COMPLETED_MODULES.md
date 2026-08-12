@@ -163,6 +163,13 @@
    - **FORCE-readiness**: events tables now FORCE-flippable — evidence doc §17
    - Pins: 3 new tests (module-21 block; suite 1,502 tests)
 
+22. **Subscription/billing read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Plan listing is a PUBLIC cross-tenant surface** (any tenant's active plans must show on the pricing page) — post-FORCE unscoped base reads return zero rows and the pricing page would empty
+   - **Fix**: `listPlans` + `adminListSubscriptions` → `subscriptionPlatformContext()` (SUPER_ADMIN GUC); user-owned reads (`getMySubscription`, `listMyInvoices`) → `subscriptionUserContext(<owner tenant>)` via `resolveSubscriptionUserTenant()` (authIdentityContext, module-12 doctrine); `installment.listCustomerPlans` (customer's own) → `installmentUserContext(<customer tenant>)`
+   - **Evidence**: `scripts/pg-evidence/subscription-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on subscription_plans/user_subscriptions/subscription_invoices (platform context sees both tenants' active plans; owner tenant reads own subscription; NULL-GUC zero rows; cross-tenant denial). Idempotent
+   - **FORCE-readiness**: subscription tables now FORCE-flippable — evidence doc §18
+   - Pins: 3 new tests + readerAliases census (+4 subscription); suite 1,505 tests
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

@@ -521,3 +521,31 @@ EVENT READ-POSTURE PROBE: 7/7 passed
 
 **FORCE-readiness consequence:** `events`, `event_tickets`, `ticket_purchases`,
 `stream_sessions` (public + user paths) are now FORCE-flippable.
+
+## 18. Module 22 — Subscription/billing read posture (2026-08-12, same session)
+
+Plan LISTING is a PUBLIC cross-tenant surface (any tenant's active plans must
+show on the pricing page). Post-FORCE unscoped base reads return zero rows and
+the pricing page would empty.
+
+**Probe (7/7, idempotent — `scripts/pg-evidence/subscription-read-probe.mjs`):**
+```
+PASS  platform context sees BOTH tenants' active plans (public pricing page) — rows=[9901,9902]
+PASS  NULL-GUC read sees NO plans (guardrail — public listing must use the platform context) — rows=0
+PASS  owner tenant context reads its OWN subscription (my subscription) — rows=[9801]
+PASS  FORCE: platform context still sees BOTH tenants' active plans — rows=[9901,9902]
+PASS  FORCE: owner tenant context still reads its OWN subscription — rows=[9801]
+PASS  FORCE: tenant 1 cannot see tenant 2 plan under its own GUC — rows=0
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+SUBSCRIPTION READ-POSTURE PROBE: 7/7 passed
+```
+
+**Changes (pinned by 3 tests, suite 1,505 tests):**
+- `subscription.service.ts`: `listPlans` / `adminListSubscriptions` →
+  `subscriptionPlatformContext()`; `getMySubscription` / `listMyInvoices` →
+  `subscriptionUserContext(<owner tenant>)` via `resolveSubscriptionUserTenant()`.
+- `installment.service.ts`: `listCustomerPlans` →
+  `installmentUserContext(<customer tenant>)` via `resolveInstallmentUserTenant()`.
+
+**FORCE-readiness consequence:** `subscription_plans`, `user_subscriptions`,
+`subscription_invoices` (public + user paths) are now FORCE-flippable.
