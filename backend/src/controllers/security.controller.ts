@@ -6,6 +6,7 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { verifyPassword } from '../utils/hash.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -91,11 +92,17 @@ export async function revokeDevice(req: Request, res: Response, next: NextFuncti
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const deviceId = Number(req.params.id);
-    const device = await prisma.deviceFingerprint.findFirst({
-      where: { id: deviceId, user_id: req.user.userId },
+    const userId = req.user.userId;
+    // FORCE-RLS phase 5a: ownership check + delete in ONE tenant-scoped tx
+    // (ambient request ALS context) — TOCTOU-safe and tenant-checked.
+    await withTenantContext(getServiceContext('controller.security'), async (dbtx) => {
+      const prisma = dbtx;
+      const device = await prisma.deviceFingerprint.findFirst({
+        where: { id: deviceId, user_id: userId },
+      });
+      if (!device) throw createError(404, 'NOT_FOUND', 'Device not found');
+      await prisma.deviceFingerprint.delete({ where: { id: deviceId } });
     });
-    if (!device) throw createError(404, 'NOT_FOUND', 'Device not found');
-    await prisma.deviceFingerprint.delete({ where: { id: deviceId } });
     successResponse(res, { revoked: true });
   } catch (error) {
     next(error);

@@ -1,8 +1,17 @@
-import { PrismaClient } from '@prisma/client';
 import { releaseEscrow } from '../services/escrow.service.js';
-import { recordAdminAudit } from '../services/adminAudit.service.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
 
-const prisma = new PrismaClient();
+// ------------------------------------------------------------------
+// FORCE-RLS phase 5a (2026-08-12): this job is platform-level code with
+// NO request ALS context, and it sweeps across ALL tenants.
+//  • Discovery reads run under a platform context (platformRole
+//    'SUPER_ADMIN' GUC) so they keep working after per-domain FORCE flips
+//    (a NULL-tenant GUC would hide every tenant-stamped row).
+//  • Per-row writes run under that row's OWN tenant GUC so WITH CHECK
+//    passes and created rows (events, audit) are tenant-attributed.
+//  • The loop is intentionally NOT one big transaction — each escrow is
+//    its own short tx (giant-tx regression is pinned by tests).
+// ------------------------------------------------------------------
 
 /**
  * Escrow Lifecycle Job (Session 2, Steps 6–7 — Deep Batch 2)
@@ -20,13 +29,18 @@ export async function runEscrowReleaseJob() {
 
   const now = new Date();
 
-  const readyToRelease = await prisma.escrowLedger.findMany({
-    where: {
-      status: 'HELD',
-      auto_release_at: { lte: now },
-    },
-    include: { order: true },
-  });
+  // Cross-tenant discovery read under the platform context (see header).
+  const readyToRelease = await withTenantContext(
+    getServiceContext('job.escrowRelease', { platformRole: 'SUPER_ADMIN' }),
+    async (dbtx) =>
+      dbtx.escrowLedger.findMany({
+        where: {
+          status: 'HELD',
+          auto_release_at: { lte: now },
+        },
+        include: { order: true },
+      }),
+  );
 
   let released = 0;
   let blocked = 0;
@@ -35,63 +49,96 @@ export async function runEscrowReleaseJob() {
   for (const escrow of readyToRelease) {
     try {
       if (escrow.order.status === 'DELIVERED' || escrow.order.status === 'COMPLETED') {
-        await releaseEscrow(escrow.id, 0, 'Auto-released after delivery confirmation period');
-        // Auto-release completes the order lifecycle when still on DELIVERED
-        if (escrow.order.status === 'DELIVERED') {
-          await prisma.order.update({
-            where: { id: escrow.order_id },
-            data: {
-              status: 'COMPLETED',
-              status_history: {
-                create: { status: 'COMPLETED', changed_by: 0, note: 'Auto-completed on escrow release' },
-              },
-            },
-          }).catch(() => null); // order may already be COMPLETED concurrently
-        }
+        // Release + auto-complete under this escrow's OWN tenant GUC.
+        // releaseEscrow's internal withTenantContext reuses this tx and the
+        // ALS context, so its withTenantId stamps attribute to this tenant.
+        await withTenantContext(
+          getServiceContext('job.escrowRelease', { tenantId: escrow.tenant_id ?? null }),
+          async (dbtx) => {
+            const prisma = dbtx;
+            await releaseEscrow(escrow.id, 0, 'Auto-released after delivery confirmation period');
+            // Auto-release completes the order lifecycle when still on DELIVERED
+            if (escrow.order.status === 'DELIVERED') {
+              await prisma.order
+                .update({
+                  where: { id: escrow.order_id },
+                  data: {
+                    status: 'COMPLETED',
+                    status_history: {
+                      create: {
+                        status: 'COMPLETED',
+                        changed_by: 0,
+                        // Nested create must carry the row's tenant for WITH CHECK.
+                        tenant_id: escrow.tenant_id ?? null,
+                        note: 'Auto-completed on escrow release',
+                      },
+                    },
+                  },
+                })
+                .catch(() => null); // order may already be COMPLETED concurrently
+            }
+          },
+        );
         released++;
       } else {
-        // Failed-delivery refund trigger: freeze + event + audit (admin reviews)
-        const guard = await prisma.escrowLedger.updateMany({
-          where: { id: escrow.id, status: 'HELD' },
-          data: { status: 'FROZEN', frozen_by: 0, frozen_at: now },
-        });
-        if (guard.count === 0) continue; // raced by a concurrent handler
-        await prisma.escrowEvent.create({
-          data: {
-            escrow_id: escrow.id,
-            event_type: 'refund_trigger',
-            performed_by: 0,
-            note: `Failed-delivery refund trigger: order #${escrow.order.order_number} is ${escrow.order.status} past auto-release — frozen for admin refund review`,
+        // Failed-delivery refund trigger: freeze + event + audit in ONE
+        // short transaction under the escrow's tenant GUC (admin reviews).
+        const frozen = await withTenantContext(
+          getServiceContext('job.escrowRelease', { tenantId: escrow.tenant_id ?? null }),
+          async (dbtx) => {
+            const prisma = dbtx;
+            const guard = await prisma.escrowLedger.updateMany({
+              where: { id: escrow.id, status: 'HELD' },
+              data: { status: 'FROZEN', frozen_by: 0, frozen_at: now },
+            });
+            if (guard.count === 0) return false; // raced by a concurrent handler
+            await prisma.escrowEvent.create({
+              data: {
+                escrow_id: escrow.id,
+                event_type: 'refund_trigger',
+                performed_by: 0,
+                // Created row must satisfy WITH CHECK under FORCE RLS.
+                tenant_id: escrow.tenant_id ?? null,
+                note: `Failed-delivery refund trigger: order #${escrow.order.order_number} is ${escrow.order.status} past auto-release — frozen for admin refund review`,
+              },
+            });
+            await prisma.auditLog.create({
+              data: {
+                // Explicit tenant stamp: cron jobs have no request ALS context,
+                // so attribute from the escrow ledger row itself.
+                tenant_id: escrow.tenant_id ?? null,
+                user_id: 0,
+                action_type: 'escrow_failed_delivery_trigger',
+                entity_type: 'escrow',
+                entity_id: escrow.id,
+                metadata: { orderId: escrow.order_id, orderStatus: escrow.order.status, orderNumber: escrow.order.order_number },
+              },
+            });
+            return true;
           },
-        });
-        await prisma.auditLog.create({
-          data: {
-            // Explicit tenant stamp: cron jobs have no request ALS context,
-            // so attribute from the escrow ledger row itself.
-            tenant_id: escrow.tenant_id ?? null,
-            user_id: 0,
-            action_type: 'escrow_failed_delivery_trigger',
-            entity_type: 'escrow',
-            entity_id: escrow.id,
-            metadata: { orderId: escrow.order_id, orderStatus: escrow.order.status, orderNumber: escrow.order.order_number },
-          },
-        });
+        );
+        if (!frozen) continue;
         refundTriggers++;
       }
     } catch (err) {
       // Stranded-funds visibility (was silent before Deep Batch 2)
       blocked++;
       console.error(`[EscrowReleaseJob] Error processing escrow ${escrow.id}:`, (err as Error).message);
-      await prisma.escrowEvent
-        .create({
-          data: {
-            escrow_id: escrow.id,
-            event_type: 'release_blocked',
-            performed_by: 0,
-            note: `Auto-release blocked: ${(err as Error).message}`,
-          },
-        })
-        .catch(() => null);
+      await withTenantContext(
+        getServiceContext('job.escrowRelease', { tenantId: escrow.tenant_id ?? null }),
+        async (dbtx) => {
+          const prisma = dbtx;
+          await prisma.escrowEvent.create({
+            data: {
+              escrow_id: escrow.id,
+              event_type: 'release_blocked',
+              performed_by: 0,
+              tenant_id: escrow.tenant_id ?? null,
+              note: `Auto-release blocked: ${(err as Error).message}`,
+            },
+          });
+        },
+      ).catch(() => null);
     }
   }
 

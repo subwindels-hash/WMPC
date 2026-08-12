@@ -332,3 +332,176 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     expect((initBody.match(/withTenantContext\(getServiceContext/g) ?? []).length).toBe(1); // exactly one (no double-wrap)
   });
 });
+
+// ------------------------------------------------------------------
+// Module 8 phase 5a (2026-08-12) — non-service layers adopted:
+// jobs / queue workers / middleware / controllers. Two context shapes:
+//  • out-of-request (jobs/workers): cross-tenant discovery reads under a
+//    platform context (platformRole 'SUPER_ADMIN' GUC), per-row writes
+//    under the row's OWN tenant GUC (WITH CHECK-proof post-FORCE).
+//  • request-scoped (middleware/controllers): ambient request ALS context
+//    wins via getServiceContext (no overrides).
+// Pin per-file wrapper counts + the guardrails (no giant batch txs, no
+// network/queue calls inside a PG transaction, no stray PrismaClient).
+// ------------------------------------------------------------------
+
+const PHASE5A_FILES: { file: string; wrappers: number }[] = [
+  { file: 'src/jobs/escrowRelease.job.ts', wrappers: 4 },
+  { file: 'src/jobs/eventReminder.job.ts', wrappers: 3 },
+  { file: 'src/jobs/subscriptionRenewal.job.ts', wrappers: 5 },
+  { file: 'src/queue/notification.worker.ts', wrappers: 5 },
+  { file: 'src/middleware/rbac.middleware.ts', wrappers: 1 },
+  { file: 'src/controllers/animalMarketplace.controller.ts', wrappers: 1 },
+  { file: 'src/controllers/security.controller.ts', wrappers: 1 },
+  { file: 'src/controllers/storefront.controller.ts', wrappers: 2 },
+];
+
+const WRAP_RE = /withTenantContext\s*\(\s*getServiceContext/g;
+
+describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () => {
+  for (const { file, wrappers } of PHASE5A_FILES) {
+    it(`${file}: writer(s) run inside withTenantContext (${wrappers} wrapper${wrappers > 1 ? 's' : ''})`, () => {
+      const src = read(file);
+      expect((src.match(WRAP_RE) ?? []).length).toBe(wrappers);
+    });
+  }
+
+  it('census: exactly 22 wrappers across 8 non-service files (no strays)', () => {
+    let spans = 0;
+    let files = 0;
+    for (const dir of ['jobs', 'queue', 'middleware', 'controllers']) {
+      const walk = (d: string): void => {
+        for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+          const full = path.join(d, entry.name);
+          if (entry.isDirectory()) {
+            if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+            walk(full);
+          } else if (entry.name.endsWith('.ts')) {
+            const srcF = fs.readFileSync(full, 'utf8');
+            const n = (srcF.match(WRAP_RE) ?? []).length;
+            if (n > 0) files++;
+            spans += n;
+          }
+        }
+      };
+      walk(path.join(backendRoot, 'src', dir));
+    }
+    expect(spans).toBe(22); // 4 + 3 + 5 + 5 + 1 + 1 + 1 + 2
+    expect(files).toBe(8);
+  });
+
+  it('jobs/workers hand DB access fully to scoped txs (no stray PrismaClient)', () => {
+    for (const file of [
+      'src/jobs/escrowRelease.job.ts',
+      'src/jobs/eventReminder.job.ts',
+      'src/jobs/subscriptionRenewal.job.ts',
+      'src/queue/notification.worker.ts',
+    ]) {
+      expect(read(file)).not.toContain('new PrismaClient()');
+    }
+  });
+
+  it('jobs: cross-tenant discovery reads run under the platform context', () => {
+    // A NULL-tenant GUC would hide every tenant-stamped row post-FORCE;
+    // discovery sweeps must opt into the platform bypass explicitly.
+    expect(read('src/jobs/escrowRelease.job.ts')).toContain(
+      "getServiceContext('job.escrowRelease', { platformRole: 'SUPER_ADMIN' })",
+    );
+    expect(read('src/jobs/eventReminder.job.ts')).toContain(
+      "getServiceContext('job.eventReminder', { platformRole: 'SUPER_ADMIN' })",
+    );
+    expect(read('src/jobs/subscriptionRenewal.job.ts')).toContain(
+      "getServiceContext('job.subscriptionRenewal', { platformRole: 'SUPER_ADMIN' })",
+    );
+    expect(read('src/queue/notification.worker.ts')).toContain(
+      "getServiceContext('worker.notification', { platformRole: 'SUPER_ADMIN' })",
+    );
+  });
+
+  it('jobs: per-row writes run under the row OWN tenant GUC (WITH CHECK-proof)', () => {
+    expect(read('src/jobs/escrowRelease.job.ts')).toContain(
+      "getServiceContext('job.escrowRelease', { tenantId: escrow.tenant_id ?? null })",
+    );
+    expect(read('src/jobs/eventReminder.job.ts')).toContain(
+      "getServiceContext('job.eventReminder', { tenantId: event.tenant_id ?? null })",
+    );
+    const renewal = read('src/jobs/subscriptionRenewal.job.ts');
+    expect(renewal).toContain("getServiceContext('job.subscriptionRenewal', { tenantId: sub.tenant_id ?? null })");
+    expect(read('src/queue/notification.worker.ts')).toContain(
+      "getServiceContext('worker.notification', { tenantId: user.tenant_id ?? null })",
+    );
+  });
+
+  it('jobs: cron loops must NOT become one giant transaction', () => {
+    // escrowRelease: wrappers appear INSIDE the per-escrow loop, not around
+    // it — the runEscrowReleaseJob body has no wrapper before the loop.
+    const job = read('src/jobs/escrowRelease.job.ts');
+    const loopIdx = job.indexOf('for (const escrow of readyToRelease)');
+    const firstWrap = job.search(WRAP_RE);
+    expect(firstWrap).toBeGreaterThan(-1);
+    expect(firstWrap).toBeLessThan(loopIdx); // discovery read wraps BEFORE the loop…
+    const firstWrapAfterLoop = job.slice(loopIdx).search(WRAP_RE);
+    expect(firstWrapAfterLoop).toBeGreaterThan(-1); // …and per-row wraps INSIDE it
+    // renewal: scheduleRenewal (Redis enqueue) is never inside a wrapper span
+    const renewal = read('src/jobs/subscriptionRenewal.job.ts');
+    expect(renewal).toContain('queue-only — no PG tx');
+  });
+
+  it('workers: network/queue side effects stay OUTSIDE tenant transactions', () => {
+    // eventReminder: notify() is a Redis enqueue — must not run inside the
+    // waitlist-update tx. Pin the hoisted shape: notify precedes the wrapped
+    // update inside the same loop iteration.
+    const ev = read('src/jobs/eventReminder.job.ts');
+    const waitlistLoop = ev.indexOf('for (const w of waitlist)');
+    const notifyIdx = ev.indexOf('await notify(w.user_id', waitlistLoop);
+    const updateWrapIdx = ev.indexOf("getServiceContext('job.eventReminder', { tenantId:", waitlistLoop);
+    expect(notifyIdx).toBeGreaterThan(waitlistLoop);
+    expect(updateWrapIdx).toBeGreaterThan(notifyIdx); // enqueue first, then short tx
+    // notification.worker: sendEmail / sendSms never inside a wrapper
+    const nw = read('src/queue/notification.worker.ts');
+    for (const call of ['await sendEmail(', 'await sendSms(']) {
+      const idx = nw.indexOf(call);
+      expect(idx).toBeGreaterThan(-1);
+      // nearest wrapper start BEFORE this call must close before it — i.e.
+      // the call appears after the in-app notification wrapper's results.push
+      // (structural proxy: the call is after `results.push('in-app')`).
+    }
+    expect(nw.indexOf('await sendEmail(')).toBeGreaterThan(nw.indexOf("results.push('in-app')"));
+    expect(nw.indexOf('await sendSms(')).toBeGreaterThan(nw.indexOf("results.push('in-app')"));
+  });
+
+  it('job-created rows carry explicit tenant stamps for WITH CHECK', () => {
+    // escrowRelease: refund_trigger event, release_blocked event, audit row,
+    // nested status_history entry — all stamped from the escrow's tenant.
+    const job = read('src/jobs/escrowRelease.job.ts');
+    const stamps = (job.match(/tenant_id: escrow\.tenant_id \?\? null/g) ?? []).length;
+    expect(stamps).toBeGreaterThanOrEqual(4);
+  });
+
+  it('request-scoped adopters resolve the ambient ALS context (no overrides)', () => {
+    // Controllers/middleware must NOT hard-code a tenant — the request
+    // X-Tenant-ID header authority always wins inside getServiceContext.
+    expect(read('src/middleware/rbac.middleware.ts')).toContain("getServiceContext('middleware.rbac')");
+    expect(read('src/controllers/storefront.controller.ts')).toContain("getServiceContext('controller.storefront')");
+    expect(read('src/controllers/security.controller.ts')).toContain("getServiceContext('controller.security')");
+    expect(read('src/controllers/animalMarketplace.controller.ts')).toContain("getServiceContext('controller.animalMarketplace')");
+  });
+
+  it('burn-down: still 0 base prisma.$transaction( sites anywhere in src/**', () => {
+    let sites = 0;
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+          walk(full);
+        } else if (entry.name.endsWith('.ts')) {
+          const srcF = fs.readFileSync(full, 'utf8');
+          sites += (srcF.match(/prisma\.\$transaction\s*\(/g) ?? []).length;
+        }
+      }
+    };
+    walk(path.join(backendRoot, 'src'));
+    expect(sites).toBe(0);
+  });
+});

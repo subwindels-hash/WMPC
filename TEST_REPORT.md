@@ -5,7 +5,7 @@
 | Suite | Result |
 |---|---|
 | `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS — `71 enums · 664 tables · 6,241 cols · 335 uniq · 1,278 idx · 276 FK` — 000000000000_baseline matches schema |
-| `npm --prefix backend test` | ✅ **139 files passing | 31 DB-gated skipped (170 total) · 1,432 tests passed · 0 errors** — incl. 20 `tenantIsolation*`/`tenantRls*` files / 231 tests |
+| `npm --prefix backend test` | ✅ **139 files passing | 31 DB-gated skipped (170 total) · 1,449 tests passed · 0 errors** — incl. 20 `tenantIsolation*`/`tenantRls*` files / 248 tests (52 in `tenantIsolationTenantContextAdoption.test.ts` after the phase-5a pins) |
 | `npm --prefix backend run lint` | ✅ clean (`eslint src/ tests/`) |
 | `npm --prefix backend run typecheck` | ✅ clean (`tsc --noEmit`, 0 errors) |
 | `npm --prefix frontend run build` | pending |
@@ -66,11 +66,20 @@ All sessions 2–32 pure-helper tests continue to pass, including:
 Sample run (post-stub-engine, post-OOM-fix):
 
 ```
-Test Files  138 passed | 31 skipped (169)
-     Tests  1432 passed (1954)
+Test Files  139 passed | 31 skipped (170)
+     Tests  1449 passed (1971)
      Errors  0
-  Duration  ~95s (transform + collect + tests)
+  Duration  ~89s (transform + collect + tests)
 ```
+
+Latest run (2026-08-12, FORCE-RLS phase 5a — jobs/queue/middleware/controllers adoption):
+5a added 17 contract tests (35 → 52 in `tenantIsolationTenantContextAdoption.test.ts`): per-file wrapper
+pins (escrowRelease.job 4, eventReminder.job 3, subscriptionRenewal.job 5, notification.worker 5,
+rbac.middleware 1, animalMarketplace.controller 1, security.controller 1, storefront.controller 2),
+non-service census (22 wrappers / 8 files — no strays), no-stray-`PrismaClient` in job/worker files,
+platform-context discovery reads + per-row tenant writer scopes for out-of-request code, giant-tx and
+network-in-tx guardrails, explicit tenant stamps on job-created rows, and the src-wide
+`prisma.$transaction(` = 0 burn-down pin.
 
 Generation for offline CI:
 

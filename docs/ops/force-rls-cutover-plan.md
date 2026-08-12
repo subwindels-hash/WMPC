@@ -1,6 +1,6 @@
 # FORCE RLS Cutover Plan — `withTenantContext` Adoption Rollout
 
-**Status**: phase 1 (money path) adopted 2026-08-12. Phases 2+ pending.
+**Status**: phases 1–4 (all services) + 5a (jobs/queue/middleware/controllers) adopted 2026-08-12. Phase 5b (runtime role switch) and 6 (per-domain FORCE flips) pending staging evidence.
 **Guardrail**: nothing in this document may be marked done without the repo's
 certification trio (baseline:check + tsc + eslint + full vitest) green AND —
 for any FORCE flip — staging PostgreSQL evidence attached.
@@ -50,8 +50,30 @@ return withTenantContext(getServiceContext('<service.id>'), async (dbtx) => {
 | 2 | Order/checkout core: `order.service` (4), `cartRecovery.service` (2), `refund.service` (6), `paymentIntentEngine.service` (15), `subscription.service` (8), `subscriptionCommerce.service` (2), `giftCardCheckout.service` (3) | 40 functions | ✅ 2026-08-12 — engine create-paths thread `input.tenantId` into the service context (ambient request context still wins); intentional exclusions pinned: `sweepAbandonedCarts` (batch loop — one giant tx would be a regression), `scheduleRenewal` (queue-only), in-tx helpers (`*InTx`) stay caller-scoped, `createPaymentIntentForOrder` is a pure delegator |
 | 3 | Product/catalog (product 5, productApproval 2, productBrand 3, productInventory 2, productMedia 6, productPricing 3, productSeo 2, productTag 5), vendor (vendorSettlement 15, vendorSla 1, vendorStore 1, vendorSuccess 1), logistics (deliveryFramework 7, logisticsNetwork 5), commission (4) | 57 functions | ✅ 2026-08-12 — settlement create-paths thread `input.tenantId` overrides; `decrementOrderStock`/`restockOrder` in-tx helpers stay caller-scoped (pinned) |
 | 4 | Remainder — all unadopted service writers swept (191 files incl. 8 array-form `$transaction([...])` batches rewritten to sequential in-tx statements, 4 `return prisma.$transaction(` shapes, whatsApp dynamic prisma rebinds removed); **0 base `prisma.$transaction(` sites remain in src/** | 755 net functions | ✅ 2026-08-12 — census pins: 870 wrappers / 212 adopted files; exclusions documented (`sweepAbandonedCarts` batch loop; `*InTx` helpers caller-scoped). **Runtime-role caveats**: jobs/workers/controllers/middleware direct writes remain on base client by explicit-not-yet-migrated design (queue workers + jobs carry no ALS; scheduled enforcement arrives with the `wmpc_runtime` role switch + service-identity rollout), and non-service layers (scripts/jobs) are catalogued for phase 5 |
-| 5 | Switch runtime role to `wmpc_runtime` (non-owner) | — | pending — needs staging evidence |
-| 6 | `ALTER TABLE … FORCE ROW LEVEL SECURITY` per domain, owner-bypass closed | — | pending — needs staging evidence per domain |
+| 5a | Adopt non-service writers: `escrowRelease.job` (4 spans: platform-scoped discovery read + per-escrow release/freeze txs under the row's tenant GUC, created rows tenant-stamped), `eventReminder.job` (3), `subscriptionRenewal.job` (5), `notification.worker` (5), `rbac.middleware` (1), `security.controller` (1), `storefront.controller` (2), `animalMarketplace.controller` (1) | 22 spans / 8 files | ✅ 2026-08-12 — two context shapes: out-of-request (jobs/workers) use `getServiceContext('<id>', { platformRole: 'SUPER_ADMIN' })` for cross-tenant discovery reads and `{ tenantId: <row.tenant_id> }` per-row writer scopes (no ALS exists there); request-scoped (middleware/controllers) resolve the ambient ALS context with no overrides. Stray base clients removed from all 4 job/worker files (incl. the per-call `new PrismaClient()` in `animalMarketplace.getMyEligibility`); guardrails pinned: cron loops stay per-row txs (never one giant tx), `notify`/`scheduleRenewal`/email/SMS never inside a PG tx. Read-paths of request-scoped code stay base-client by phase 1–4 posture — post-FORCE read-scoping is phase-6-adjacent and rolls out domain-by-domain with staging evidence |
+| 5b | Switch runtime role to `wmpc_runtime` (non-owner) | — | pending — needs staging evidence; verified phase-5a prerequisite: every `withTenantContext` tx already issues `SET LOCAL ROLE "wmpc_runtime"`, so ENABLED-but-not-FORCED policies already govern all adopted write paths today; remaining owner-bypass surface = base-client reads + the 19 platform-global tables |
+| 6 | `ALTER TABLE … FORCE ROW LEVEL SECURITY` per domain, owner-bypass closed | — | pending — needs staging evidence per domain. Schema state: 29 foundation tables already carry FORCE; 616 batch tables are ENABLE-only with deferred-FORCE comments; flip order = backfill-complete domain order |
+
+## Phase-5a context-shape reference (jobs / workers — no ALS exists)
+
+```ts
+// Cross-tenant discovery read (sweeps enumerate ALL tenants):
+await withTenantContext(
+  getServiceContext('job.<id>', { platformRole: 'SUPER_ADMIN' }),
+  async (dbtx) => dbtx.<model>.findMany({ … }),
+);
+
+// Per-row work under the row's OWN tenant GUC (WITH CHECK-proof):
+await withTenantContext(
+  getServiceContext('job.<id>', { tenantId: row.tenant_id ?? null }),
+  async (dbtx) => { const prisma = dbtx; /* writes — creates MUST stamp tenant_id */ },
+);
+```
+
+Never run `notify`/queue enqueues/email/SMS/provider calls inside a tenant tx;
+never wrap a whole cron loop in one transaction (per-row txs only);
+request-scoped code (controllers/middleware) uses bare
+`getServiceContext('<id>')` — the ambient request context always wins.
 
 ## Per-domain adoption checklist (phases 2–4)
 
