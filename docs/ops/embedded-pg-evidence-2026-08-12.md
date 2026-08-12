@@ -769,3 +769,34 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 **FORCE-readiness consequence:** `wishlist_items` (user read paths)
 are now FORCE-flippable.
 
+## 26. Module 30 — Nigerian Services read posture (2026-08-12, this session)
+
+Public catalog + quote page is a marketplace surface. listMyOrders /
+order logs / eSIM ownership are the USER's OWN data. Admin usage +
+reconciliation dashboards are PLATFORM-wide. Webhook lookup by
+provider ref is by-credential. Post-FORCE an unscoped base read
+returns zero rows and the services shop / my-orders page would empty.
+
+**Probe (`scripts/pg-evidence/nigerian-service-read-probe.mjs`):**
+```
+owner tenant context reads its OWN service orders
+NULL-GUC read sees NO service orders (guardrail)
+platform context sees BOTH tenants' catalog + orders
+FORCE: owner tenant context still reads its OWN service orders
+FORCE: platform context still sees BOTH tenants' catalog + orders
+FORCE: tenant 2 cannot see tenant 1 service orders under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `nigerianService.service.ts`: `listCatalog` / `getPurchaseQuote` /
+  `resolveCatalog` / `applyProviderWebhookResult` /
+  `serviceReconciliationDashboard` / `usageDashboard` →
+  `nigerianServicePlatformContext()`; `listMyOrders` / `getOrderLogs` /
+  `resumeMyGatewayService` / `ownedEsimOrder` →
+  `nigerianServiceUserContext(<user tenant>)`.
+
+**FORCE-readiness consequence:** `nigerian_service_catalog`,
+`nigerian_service_orders`, `nigerian_service_logs` (public + user +
+admin paths) are now FORCE-flippable.
+

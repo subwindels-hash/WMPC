@@ -1691,3 +1691,65 @@ describe('module 29 — wishlist read posture', () => {
   });
 });
 
+// ------------------------------------------------------------------
+// Module 30 (2026-08-12) — Nigerian Services read posture.
+// Public catalog + quote page is a marketplace surface; my-orders /
+// order logs / eSIM ownership / resume-my-gateway are the user's OWN
+// data (record-derived); admin usage + reconciliation dashboards are
+// platform-wide; webhook lookup by provider ref is by-credential.
+// Evidence: scripts/pg-evidence/nigerian-service-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §26.
+// ------------------------------------------------------------------
+describe('module 30 — nigerian services read posture', () => {
+  it('nigerianService.service: catalog/quote/admin/webhook reads run platform-scoped', () => {
+    const svc = read('src/services/nigerianService.service.ts');
+    expect((svc.match(/withTenantContext\(nigerianServicePlatformContext\(\)/g) ?? []).length).toBe(6);
+    expect(svc).toContain("serviceIdentity: 'nigerianService.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listCatalog', 'getPurchaseQuote', 'serviceReconciliationDashboard', 'usageDashboard', 'applyProviderWebhookResult']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter nigerianServicePlatformContext`).toContain('withTenantContext(nigerianServicePlatformContext()');
+    }
+  });
+
+  it('nigerianService.service: user-owned reads run under the record-derived tenant', () => {
+    const svc = read('src/services/nigerianService.service.ts');
+    expect((svc.match(/withTenantContext\(nigerianServiceUserContext\(await resolveNigerianServiceUserTenant\(/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'nigerianService.user'");
+    expect(svc).toContain('export async function resolveNigerianServiceUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listMyOrders', 'getOrderLogs', 'resumeMyGatewayService']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter nigerianServiceUserContext`).toContain('withTenantContext(nigerianServiceUserContext(');
+    }
+  });
+
+  it('no RLS-bound nigerian-service read runs before its wrapper open', () => {
+    const checks = [
+      'listCatalog',
+      'getPurchaseQuote',
+      'listMyOrders',
+      'getOrderLogs',
+      'resumeMyGatewayService',
+      'serviceReconciliationDashboard',
+      'usageDashboard',
+      'applyProviderWebhookResult',
+    ];
+    const svc = read('src/services/nigerianService.service.ts');
+    for (const fn of checks) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(nigerianServiceCatalog|nigerianServiceOrder|nigerianServiceLog|paymentTransaction)\.(findUnique|findFirst|findMany|count|groupBy|aggregate)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+

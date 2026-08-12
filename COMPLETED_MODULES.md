@@ -224,6 +224,14 @@
    - **FORCE-readiness**: `wishlist_items` (user read paths) now FORCE-flippable
    - Pins: 2 new tests (module-29 block; suite 133)
 
+30. **Nigerian Services read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public catalog + quote page is a marketplace surface** (any tenant's enabled airtime/bills/eSIM services must show) — post-FORCE an unscoped read empties the services shop
+   - **listMyOrders / order logs / eSIM ownership / resume-my-gateway are the USER's OWN data** (record-derived tenant). Admin usage + reconciliation dashboards are PLATFORM-wide. Webhook lookup by provider ref is by-credential
+   - **Fix**: `listCatalog` / `getPurchaseQuote` / `resolveCatalog` / `applyProviderWebhookResult` / `serviceReconciliationDashboard` / `usageDashboard` → `nigerianServicePlatformContext()`; `listMyOrders` / `getOrderLogs` / `resumeMyGatewayService` / `ownedEsimOrder` → `nigerianServiceUserContext(<user tenant>)`. Nested `resolveCatalog` from purchase writers reuses the outer tenant tx. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/nigerian-service-read-probe.mjs` — nigerian_service_catalog/orders/logs
+   - **FORCE-readiness**: Nigerian-service tables (public + user + admin paths) now FORCE-flippable
+   - Pins: 3 new tests (module-30 block; suite 136)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

@@ -2,11 +2,52 @@ import crypto from 'node:crypto';
 import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { authIdentityContext } from './auth.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
 import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, PurchaseInput } from './nigeria-providers/types.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 30 (2026-08-12) — Nigerian Services read posture.
+// The public catalog + quote page is a marketplace surface (any
+// tenant's enabled services must show). listMyOrders / order logs /
+// eSIM ownership are the USER's OWN data (record-derived tenant).
+// Admin usage + reconciliation dashboards are PLATFORM-wide.
+// Webhook lookup by provider ref is by-credential (platform).
+// Nested resolveCatalog from purchase writers reuses the outer
+// tenant tx (no new SET LOCAL).
+// ------------------------------------------------------------------
+export function nigerianServicePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'nigerianService.public',
+    requestId: undefined,
+  };
+}
+
+export function nigerianServiceUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'nigerianService.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveNigerianServiceUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 export const NIGERIAN_SERVICE_TYPES = [
   'AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
@@ -313,9 +354,13 @@ export function defaultCatalog() {
 
 export async function listCatalog(opts: { enabledOnly?: boolean } = {}) {
   await ensureDefaultCatalog();
-  return prisma.nigerianServiceCatalog.findMany({
-    where: opts.enabledOnly ? { is_enabled: true } : {},
-    orderBy: [{ category: 'asc' }, { label: 'asc' }],
+  // Module 30 — public catalog spans the mall.
+  return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.nigerianServiceCatalog.findMany({
+      where: opts.enabledOnly ? { is_enabled: true } : {},
+      orderBy: [{ category: 'asc' }, { label: 'asc' }],
+    });
   });
 }
 
@@ -382,16 +427,21 @@ export async function upsertCatalogEntry(adminId: number, input: {
 
 async function resolveCatalog(input: { catalogId?: number; serviceType: string }) {
   const serviceType = validateServiceType(input.serviceType);
-  const entry = await prisma.nigerianServiceCatalog.findFirst({
-    where: {
-      ...(input.catalogId ? { id: input.catalogId } : {}),
-      service_type: serviceType,
-      is_enabled: true,
-    },
-    orderBy: { id: 'asc' },
+  // Module 30 — catalog lookup is a public/checkout seam. Nested calls
+  // from purchase writers reuse the outer tenant tx (no new GUC).
+  return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const entry = await prisma.nigerianServiceCatalog.findFirst({
+      where: {
+        ...(input.catalogId ? { id: input.catalogId } : {}),
+        service_type: serviceType,
+        is_enabled: true,
+      },
+      orderBy: { id: 'asc' },
+    });
+    if (!entry) throw createError(404, 'SERVICE_UNAVAILABLE', 'This service is not available');
+    return entry;
   });
-  if (!entry) throw createError(404, 'SERVICE_UNAVAILABLE', 'This service is not available');
-  return entry;
 }
 
 async function resolveAuthoritativeQuote(
@@ -440,15 +490,18 @@ export async function getPurchaseQuote(input: {
   amount?: number;
   metadata?: Record<string, unknown>;
 }) {
-  const entry = await resolveCatalog(input);
-  const resolved = await resolveAuthoritativeQuote(entry, input, false);
-  return {
-    catalogId: entry.id,
-    provider: entry.provider,
-    label: entry.label,
-    quote: resolved.quote,
-    providerDetails: resolved.providerQuote?.details,
-  };
+  // Module 30 — public quote page. Nested resolveCatalog reuses this tx.
+  return withTenantContext(nigerianServicePlatformContext(), async () => {
+    const entry = await resolveCatalog(input);
+    const resolved = await resolveAuthoritativeQuote(entry, input, false);
+    return {
+      catalogId: entry.id,
+      provider: entry.provider,
+      label: entry.label,
+      quote: resolved.quote,
+      providerDetails: resolved.providerQuote?.details,
+    };
+  });
 }
 
 // ---- Purchase processing ----
@@ -843,12 +896,17 @@ export async function resumeGatewayServiceAfterWalletCredit(
   });}
 
 export async function resumeMyGatewayService(userId: number, serviceOrderId: number) {
-  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
-  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
-  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
-  if (!order.payment_reference) throw createError(409, 'PAYMENT_REFERENCE_MISSING', 'Order has no gateway payment reference');
-  const transaction = await prisma.paymentTransaction.findFirst({ where: { gateway_reference: order.payment_reference, user_id: userId } });
-  if (!transaction) throw createError(409, 'PAYMENT_TRANSACTION_MISSING', 'Verified payment transaction has not arrived yet');
+  // Module 30 — the user's OWN order under the user's OWN tenant.
+  const { order, transaction } = await withTenantContext(nigerianServiceUserContext(await resolveNigerianServiceUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
+    if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+    if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+    if (!order.payment_reference) throw createError(409, 'PAYMENT_REFERENCE_MISSING', 'Order has no gateway payment reference');
+    const transaction = await prisma.paymentTransaction.findFirst({ where: { gateway_reference: order.payment_reference, user_id: userId } });
+    if (!transaction) throw createError(409, 'PAYMENT_TRANSACTION_MISSING', 'Verified payment transaction has not arrived yet');
+    return { order, transaction };
+  });
   return resumeGatewayServiceAfterWalletCredit(userId, serviceOrderId, transaction.id, order.payment_reference);
 }
 
@@ -979,7 +1037,10 @@ async function applyProviderResultToOrder(order: NigerianServiceOrder, result: P
   });}
 
 export async function applyProviderWebhookResult(provider: string, externalRef: string, result: ProviderResult, source = 'webhook') {
-  const order = await prisma.nigerianServiceOrder.findFirst({ where: { provider: provider as ServiceProvider, external_ref: externalRef } });
+  // Module 30 — webhook lookup by provider ref (the ref is the credential).
+  const order = await withTenantContext(nigerianServicePlatformContext(), async (dbtx) =>
+    dbtx.nigerianServiceOrder.findFirst({ where: { provider: provider as ServiceProvider, external_ref: externalRef } }),
+  );
   if (!order) throw createError(404, 'SERVICE_ORDER_NOT_FOUND', `No ${provider} service order matches ${externalRef}`);
   return applyProviderResultToOrder(order, result, source);
 }
@@ -1042,18 +1103,26 @@ export async function runServiceReconciliationSweep(input: { limit?: number; now
   });}
 
 export async function serviceReconciliationDashboard() {
-  const [byStatus, due, errors, oldest] = await Promise.all([
-    prisma.nigerianServiceOrder.groupBy({ by: ['status'], _count: true }),
-    prisma.nigerianServiceOrder.count({ where: { status: { in: ['INITIATED', 'PROCESSING'] }, OR: [{ next_reconciliation_at: null }, { next_reconciliation_at: { lte: new Date() } }] } }),
-    prisma.nigerianServiceOrder.count({ where: { reconciliation_error: { not: null }, status: { in: ['INITIATED', 'PROCESSING'] } } }),
-    prisma.nigerianServiceOrder.findMany({ where: { status: { in: ['INITIATED', 'PROCESSING'] } }, orderBy: { created_at: 'asc' }, take: 20 }),
-  ]);
-  return { byStatus, due, errors, oldest };
+  // Module 30 — admin reconciliation console is platform-wide.
+  return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [byStatus, due, errors, oldest] = await Promise.all([
+      prisma.nigerianServiceOrder.groupBy({ by: ['status'], _count: true }),
+      prisma.nigerianServiceOrder.count({ where: { status: { in: ['INITIATED', 'PROCESSING'] }, OR: [{ next_reconciliation_at: null }, { next_reconciliation_at: { lte: new Date() } }] } }),
+      prisma.nigerianServiceOrder.count({ where: { reconciliation_error: { not: null }, status: { in: ['INITIATED', 'PROCESSING'] } } }),
+      prisma.nigerianServiceOrder.findMany({ where: { status: { in: ['INITIATED', 'PROCESSING'] } }, orderBy: { created_at: 'asc' }, take: 20 }),
+    ]);
+    return { byStatus, due, errors, oldest };
+  });
 }
 
 export async function listMyOrders(userId: number) {
-  const orders = await prisma.nigerianServiceOrder.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100 });
-  return Promise.all(orders.map(customerOrderView));
+  // Module 30 — the user's OWN service orders under the user's OWN tenant.
+  return withTenantContext(nigerianServiceUserContext(await resolveNigerianServiceUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const orders = await prisma.nigerianServiceOrder.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100 });
+    return Promise.all(orders.map(customerOrderView));
+  });
 }
 
 export async function verifyServiceOtp(userId: number, orderId: number, code: string) {
@@ -1118,14 +1187,17 @@ export async function listEsimPackages(input: { provider: string; country?: stri
 }
 
 async function ownedEsimOrder(userId: number, orderId: number) {
-  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
-  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
-  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
-  if (order.service_type !== 'ESIM') throw createError(400, 'NOT_ESIM_ORDER', 'This order is not an eSIM order');
-  if (order.status !== 'SUCCESS') throw createError(409, 'ESIM_NOT_READY', 'eSIM is not provisioned yet');
-  const fulfillment = await decryptFulfillmentData(order);
-  if (!fulfillment || fulfillment.unavailable) throw createError(409, 'ESIM_CREDENTIALS_UNAVAILABLE', 'eSIM credentials are unavailable');
-  return { order, fulfillment };
+  // Module 30 — the user's OWN eSIM order under the user's OWN tenant.
+  return withTenantContext(nigerianServiceUserContext(await resolveNigerianServiceUserTenant(userId)), async (dbtx) => {
+    const order = await dbtx.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+    if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
+    if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+    if (order.service_type !== 'ESIM') throw createError(400, 'NOT_ESIM_ORDER', 'This order is not an eSIM order');
+    if (order.status !== 'SUCCESS') throw createError(409, 'ESIM_NOT_READY', 'eSIM is not provisioned yet');
+    const fulfillment = await decryptFulfillmentData(order);
+    if (!fulfillment || fulfillment.unavailable) throw createError(409, 'ESIM_CREDENTIALS_UNAVAILABLE', 'eSIM credentials are unavailable');
+    return { order, fulfillment };
+  });
 }
 
 export async function getEsimUsage(userId: number, orderId: number) {
@@ -1185,20 +1257,28 @@ export async function releaseVirtualNumber(userId: number, orderId: number) {
   });}
 
 export async function getOrderLogs(orderId: number, userId: number) {
-  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
-  if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
-  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
-  return prisma.nigerianServiceLog.findMany({ where: { order_id: orderId }, orderBy: { created_at: 'asc' } });
+  // Module 30 — the user's OWN order logs under the user's OWN tenant.
+  return withTenantContext(nigerianServiceUserContext(await resolveNigerianServiceUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+    if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
+    if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+    return prisma.nigerianServiceLog.findMany({ where: { order_id: orderId }, orderBy: { created_at: 'asc' } });
+  });
 }
 
 export async function usageDashboard() {
-  const [byStatus, byType, totalVolume, recent] = await Promise.all([
-    prisma.nigerianServiceOrder.groupBy({ by: ['status'], _count: true, _sum: { amount: true } }),
-    prisma.nigerianServiceOrder.groupBy({ by: ['service_type'], _count: true, _sum: { amount: true } }),
-    prisma.nigerianServiceOrder.aggregate({ _sum: { amount: true }, _count: true }),
-    prisma.nigerianServiceOrder.findMany({ orderBy: { created_at: 'desc' }, take: 20 }),
-  ]);
-  return { byStatus, byType, totalVolume: Number(totalVolume._sum.amount ?? 0), totalCount: totalVolume._count, recent };
+  // Module 30 — admin usage console is platform-wide.
+  return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [byStatus, byType, totalVolume, recent] = await Promise.all([
+      prisma.nigerianServiceOrder.groupBy({ by: ['status'], _count: true, _sum: { amount: true } }),
+      prisma.nigerianServiceOrder.groupBy({ by: ['service_type'], _count: true, _sum: { amount: true } }),
+      prisma.nigerianServiceOrder.aggregate({ _sum: { amount: true }, _count: true }),
+      prisma.nigerianServiceOrder.findMany({ orderBy: { created_at: 'desc' }, take: 20 }),
+    ]);
+    return { byStatus, byType, totalVolume: Number(totalVolume._sum.amount ?? 0), totalCount: totalVolume._count, recent };
+  });
 }
 
 async function log(orderId: number, level: string, message: string, tenantId?: number | null) {

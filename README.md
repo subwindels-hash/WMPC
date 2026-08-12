@@ -127,6 +127,8 @@ SHOP/
 
 - ✅ **Session 70** — Wishlist read posture: my-wishlist + membership check record-derived (owner's tenant). See `COMPLETED_MODULES.md` #29.
 
+- ✅ **Session 71** — Nigerian Services read posture: public catalog/quote + admin dashboards platform-scoped; my-orders/logs/eSIM ownership record-derived. See `COMPLETED_MODULES.md` #30.
+
 ## Validation
 
 ```bash
