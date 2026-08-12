@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma, BillingCycle, SubscriptionStatus } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
@@ -48,6 +48,11 @@ export async function createPlan(input: {
   features?: string[];
   trialDays?: number;
 }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.subscriptionPlan.create({
     data: withTenantId({
       name: input.name,
@@ -59,7 +64,7 @@ export async function createPlan(input: {
       trial_days: input.trialDays ?? 0,
     }),
   });
-}
+  });}
 
 export async function updatePlan(planId: number, data: {
   name?: string;
@@ -68,6 +73,11 @@ export async function updatePlan(planId: number, data: {
   isActive?: boolean;
   features?: string[];
 }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.subscriptionPlan.update({
     where: { id: planId },
     data: {
@@ -78,11 +88,16 @@ export async function updatePlan(planId: number, data: {
       ...(data.features !== undefined ? { features: { features: data.features } } : {}),
     },
   });
-}
+  });}
 
 // ---- Subscribe ----
 
 export async function subscribe(userId: number, planId: number, opts: { paymentMethod?: string } = {}) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const plan = await prisma.subscriptionPlan.findFirst({
     where: { id: planId, is_active: true },
   });
@@ -103,7 +118,7 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
     periodEnd.setDate(periodEnd.getDate() + plan.trial_days);
   }
 
-  const subscription = await prisma.$transaction(async (tx) => {
+  const subscription = await (async (tx) => {
     const sub = await tx.userSubscription.create({
       data: withTenantId({
         user_id: userId,
@@ -132,7 +147,7 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
     }
 
     return sub;
-  });
+  })(dbtx);
 
   await notify(userId, {
     type: 'SUBSCRIPTION',
@@ -145,7 +160,7 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
   await recordAdminAudit(userId, 'subscription_subscribe', 'user_subscription', subscription.id, { plan_id: planId});
 
   return subscription;
-}
+  });}
 
 // ---- Internal: charge wallet inside an existing transaction ----
 // Guarded conditional debit: available ≥ amount is enforced in the WHERE
@@ -203,6 +218,11 @@ export async function getMySubscription(userId: number) {
 }
 
 export async function cancelSubscription(userId: number, opts: { atPeriodEnd?: boolean } = {}) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const subscription = await prisma.userSubscription.findFirst({
     where: { user_id: userId, status: { in: ['ACTIVE', 'PAST_DUE', 'PAUSED'] } },
     include: { plan: true },
@@ -239,9 +259,14 @@ export async function cancelSubscription(userId: number, opts: { atPeriodEnd?: b
     where: { id: subscription.id },
     include: { plan: true },
   });
-}
+  });}
 
 export async function pauseSubscription(userId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const subscription = await prisma.userSubscription.findFirst({
     where: { user_id: userId, status: 'ACTIVE' },
   });
@@ -256,9 +281,14 @@ export async function pauseSubscription(userId: number) {
     body: 'Your subscription is paused. Renewals are suspended until you resume.',
   });
   return updated;
-}
+  });}
 
 export async function resumeSubscription(userId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const subscription = await prisma.userSubscription.findFirst({
     where: { user_id: userId, status: 'PAUSED' },
   });
@@ -273,9 +303,14 @@ export async function resumeSubscription(userId: number) {
     body: 'Your subscription is active again.',
   });
   return updated;
-}
+  });}
 
 export async function upgradeDowngrade(userId: number, newPlanId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const current = await prisma.userSubscription.findFirst({
     where: { user_id: userId, status: 'ACTIVE' },
     include: { plan: true },
@@ -298,7 +333,7 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
   const remainingMs = Math.max(0, current.current_period_end.getTime() - now.getTime());
   const refund = Math.round(Number(current.plan.price) * (remainingMs / periodTotal) * 100) / 100;
 
-  await prisma.$transaction(async (tx) => {
+  await (async (tx) => {
     if (refund > 0) {
       const wallet = await ensureWallet(userId);
       await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: refund } } });
@@ -344,7 +379,7 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
     });
 
     await chargeFromWallet(tx, userId, current.id, Number(newPlan.price), `Plan change: ${current.plan.name} → ${newPlan.name}`);
-  });
+  })(dbtx);
 
   await notify(userId, {
     type: 'SUBSCRIPTION',
@@ -353,7 +388,7 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
   });
 
   return getMySubscription(userId);
-}
+  });}
 
 // ---- Invoices ----
 
@@ -391,6 +426,11 @@ export async function adminListSubscriptions(query: { page?: number; limit?: num
 // ---- Renewal (used by the scheduled job and tests) ----
 
 export async function renewSubscription(userSubscriptionId: number): Promise<{ renewed: boolean; reason?: string }> {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const sub = await prisma.userSubscription.findUnique({
     where: { id: userSubscriptionId },
     include: { plan: true },
@@ -417,7 +457,7 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
 
   try {
     const renewalRef = renewalReferenceFor(sub.id, nextPeriodStart);
-    await prisma.$transaction(async (tx) => {
+    await (async (tx) => {
       // Deep Batch 2 — conditional period claim: a duplicate/retried renewal
       // (e.g. from a re-added job) loses this guard before any invoice or
       // wallet movement is created.
@@ -448,7 +488,7 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
           payment_reference: renewalRef,
         },
       });
-    });
+    })(dbtx);
 
     await notify(sub.user_id, {
       type: 'SUBSCRIPTION',
@@ -473,7 +513,7 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
     });
     return { renewed: false, reason: error?.code === 'INSUFFICIENT_BALANCE' ? 'insufficient_balance' : 'charge_failed' };
   }
-}
+  });}
 
 export async function scheduleRenewal(userSubscriptionId: number, delayMs: number) {
   await getSubscriptionQueue().add(

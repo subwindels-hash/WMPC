@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
@@ -10,6 +10,11 @@ const prisma = new PrismaClient();
 // source logic (auto-selects escrow/vendor-wallet/gateway by order state).
 
 export async function requestRefund(userId: number, orderId: number, reason: string) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('refund.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!reason.trim()) throw createError(400, 'INVALID_INPUT', 'A reason is required');
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
@@ -17,7 +22,7 @@ export async function requestRefund(userId: number, orderId: number, reason: str
   const existing = await prisma.refund.findFirst({ where: { order_id: orderId, status: { in: ['PENDING', 'APPROVED'] } } });
   if (existing) throw createError(409, 'REFUND_EXISTS', 'A refund is already in progress for this order');
   return prisma.refund.create({ data: { order_id: orderId, amount: order.total_amount, reason: reason.trim() } });
-}
+  });}
 
 export async function listRefunds(opts: { userId?: number; status?: string } = {}) {
   const where: Record<string, unknown> = {};
@@ -54,6 +59,11 @@ export function canClaimRefund(status: string): boolean {
  *      adapter exists, so never silently "complete"; claim is reverted (no money moved)
  */
 export async function approveRefund(refundId: number, adminId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('refund.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const refund = await prisma.refund.findUnique({
     where: { id: refundId },
     include: { order: { include: { escrow: true } } },
@@ -103,13 +113,18 @@ export async function approveRefund(refundId: number, adminId: number) {
   }
 
   return prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
-}
+  });}
 
 async function approveFromEscrow(
   order: { id: number; status: string; customer_id: number },
   refund: { id: number; amount: unknown; order_id: number },
   adminId: number
 ) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('refund.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Existing guarded escrow refund (its own transaction; escrow status claim
   // makes double-refund impossible). Idempotent recovery: an earlier attempt
   // that refunded escrow but crashed before completing → escrow already
@@ -120,19 +135,24 @@ async function approveFromEscrow(
     await refundEscrow(escrow.id, adminId, `Approved refund #${refund.id}`);
   }
   await completeRefundRecord(order.id, refund.id);
-}
+  });}
 
 async function approveFromVendorWallet(
   order: { id: number; status: string; customer_id: number; vendor_id: number },
   refund: { id: number; amount: unknown; order_id: number },
   adminId: number
 ) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('refund.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // ONE transaction: guarded vendor debit + atomic customer credit + REFUND
   // ledger legs + conditional order claim + restock. Any failure rolls back —
   // the caller reverts the PROCESSING claim so the admin can retry.
   const amount = Number(refund.amount);
   const reference = `RFND-${refund.id}`;
-  await prisma.$transaction(async (tx) => {
+  await (async (tx) => {
     const vendorWallet = await tx.wallet.upsert({
       where: { user_id: order.vendor_id },
       update: {},
@@ -175,14 +195,19 @@ async function approveFromVendorWallet(
       data: { status: 'COMPLETED', processed_by: adminId },
     });
     if (done.count === 0) throw createError(409, 'REFUND_STATE_CHANGED', 'Refund state changed concurrently');
-  });
-}
+  })(dbtx);
+  });}
 
 async function completeRefundRecord(orderId: number, refundId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('refund.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Completion tx for the escrow path (money already moved via refundEscrow):
   // conditional order claim + restock + refund COMPLETED. If this fails the
   // refund stays PROCESSING and the recovery path re-completes idempotently.
-  await prisma.$transaction(async (tx) => {
+  await (async (tx) => {
     await tx.order.updateMany({
       where: { id: orderId, status: { notIn: ['REFUNDED', 'CANCELLED'] } },
       data: { status: 'REFUNDED' },
@@ -194,10 +219,15 @@ async function completeRefundRecord(orderId: number, refundId: number) {
       data: { status: 'COMPLETED' },
     });
     if (done.count === 0) throw createError(409, 'REFUND_STATE_CHANGED', 'Refund state changed concurrently');
-  });
-}
+  })(dbtx);
+  });}
 
 export async function rejectRefund(refundId: number, adminId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('refund.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const refund = await prisma.refund.findUnique({ where: { id: refundId } });
   if (!refund) throw createError(404, 'REFUND_NOT_FOUND', 'Refund not found');
   if (!canClaimRefund(refund.status)) throw createError(400, 'INVALID_STATUS', `Refund is ${refund.status}`);
@@ -207,4 +237,4 @@ export async function rejectRefund(refundId: number, adminId: number) {
   });
   if (rejected.count === 0) throw createError(409, 'REFUND_STATE_CHANGED', 'Refund state changed concurrently');
   return prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
-}
+  });}

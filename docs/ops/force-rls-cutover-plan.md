@@ -47,9 +47,9 @@ return withTenantContext(getServiceContext('<service.id>'), async (dbtx) => {
 | Phase | Scope | Writers adopted | Status |
 |---|---|---|---|
 | 1 | Money path: `escrow.service` (5), `wallet.service` (7), `paymentGateway.service` (4) | 16 functions | ✅ 2026-08-12 — tests: `tenantIsolationTenantContextAdoption.test.ts` |
-| 2 | Order/checkout core: `order.service`, `checkout*`, `cart*`, `refund.service`, `paymentIntentEngine.service`, `subscription.service` | — | pending |
+| 2 | Order/checkout core: `order.service` (4), `cartRecovery.service` (2), `refund.service` (6), `paymentIntentEngine.service` (15), `subscription.service` (8), `subscriptionCommerce.service` (2), `giftCardCheckout.service` (3) | 40 functions | ✅ 2026-08-12 — engine create-paths thread `input.tenantId` into the service context (ambient request context still wins); intentional exclusions pinned: `sweepAbandonedCarts` (batch loop — one giant tx would be a regression), `scheduleRenewal` (queue-only), in-tx helpers (`*InTx`) stay caller-scoped, `createPaymentIntentForOrder` is a pure delegator |
 | 3 | Product/catalog, vendor, logistics, commission/payout services | — | pending |
-| 4 | Remainder (~200 service files with base-client writes; 38 `prisma.$transaction` sites remained after phase 1 — pinned, burn down only) | — | pending |
+| 4 | Remainder (~197 service files with base-client writes; **27** `prisma.$transaction` sites remain after phases 1–2 — pinned, burn down only) | — | pending |
 | 5 | Switch runtime role to `wmpc_runtime` (non-owner) | — | pending — needs staging evidence |
 | 6 | `ALTER TABLE … FORCE ROW LEVEL SECURITY` per domain, owner-bypass closed | — | pending — needs staging evidence per domain |
 

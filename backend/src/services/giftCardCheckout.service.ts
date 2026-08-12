@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -78,29 +78,45 @@ export async function redeemCheckoutGiftCardInTx(tx: any, input: { giftCardId: n
 }
 
 export async function redeemCheckoutGiftCard(input: { giftCardId: number; orderId: number; userId: number; amount: number }) {
-  return prisma.$transaction((tx) => redeemCheckoutGiftCardInTx(tx, input));
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardCheckout.service'), async (dbtx) => {
+    // The in-tx helper runs directly on the scoped tx (was a base-client
+    // $transaction wrapper — one transaction, same statements).
+    return redeemCheckoutGiftCardInTx(dbtx, input);
+  });
 }
 
 /**
  * Release a gift-card redemption if checkout/payment fails after reservation.
  */
 export async function releaseCheckoutGiftCard(orderId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardCheckout.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const redemptions = await prisma.giftCardRedemption.findMany({ where: { order_id: orderId, status: { in: ['COMPLETED', 'PARTIAL'] } } });
   for (const redemption of redemptions) {
-    await prisma.$transaction(async (tx) => {
+    await (async (tx) => {
       await tx.giftCardRedemption.update({ where: { id: redemption.id }, data: { status: 'FAILED' } });
       await tx.giftCard.update({ where: { id: redemption.card_id }, data: { status: 'ACTIVE', redeemed_at: null } });
       await tx.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: redemption.card_id, event: 'RELEASED', actor: 'system', metadata: { orderId, amount: Number(redemption.amount) } as unknown as Prisma.InputJsonValue }) });
-    });
+    })(dbtx);
   }
   return { released: redemptions.length };
-}
+  });}
 
 /**
  * Pay order with gift card (standalone or covering full remaining total).
  */
 export async function payOrderWithGiftCard(input: { customerId: number; vendorId: number; orderId: number }) {
-  return prisma.$transaction(async (tx) => {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardCheckout.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  return (async (tx) => {
     const order = await tx.order.findUnique({ where: { id: input.orderId } });
     if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
     if (!order.gift_card_id || Number(order.gift_card_amount) < Number(order.total_amount)) {
@@ -115,5 +131,5 @@ export async function payOrderWithGiftCard(input: { customerId: number; vendorId
 
     // Stock decrement and escrow/ledger can follow standard order paid hooks.
     return tx.order.findUniqueOrThrow({ where: { id: input.orderId } });
-  });
-}
+  })(dbtx);
+});}

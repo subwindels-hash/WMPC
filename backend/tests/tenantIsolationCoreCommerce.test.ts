@@ -125,7 +125,7 @@ describe('P0 core commerce - service withTenantId stamping', () => {
   });
 
   it('order service stamps order + nested items', () => {
-    expect(order).toContain("import { withTenantId } from '../config/database.js'");
+    expect(order).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(order).toContain('withTenantId({');
   });
 

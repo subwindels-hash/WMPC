@@ -15,7 +15,7 @@ function read(rel: string): string {
   return fs.readFileSync(path.join(backendRoot, rel), 'utf8');
 }
 
-const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: string[] }[] = [
+const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: string[]; aliasFree?: string[] }[] = [
   {
     file: 'src/services/escrow.service.ts',
     serviceId: 'escrow.service',
@@ -34,13 +34,59 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     wrappers: 4,
     writers: ['initializePayment', 'verifyPayment', 'settleGatewayPaymentSuccess', 'settleSuccessfulPayment'],
   },
+  // ---- Phase 2 (2026-08-12): order / checkout core ----
+  {
+    file: 'src/services/order.service.ts',
+    serviceId: 'order.service',
+    wrappers: 4,
+    writers: ['recordPromotionUsage', 'createOrder', 'payOrderWithWallet', 'updateOrderStatus'],
+  },
+  {
+    file: 'src/services/cartRecovery.service.ts',
+    serviceId: 'cartRecovery.service',
+    wrappers: 2,
+    writers: ['upsertActiveCart', 'markConverted'],
+  },
+  {
+    file: 'src/services/refund.service.ts',
+    serviceId: 'refund.service',
+    wrappers: 6,
+    writers: ['requestRefund', 'approveRefund', 'rejectRefund', 'approveFromEscrow', 'approveFromVendorWallet', 'completeRefundRecord'],
+  },
+  {
+    file: 'src/services/paymentIntentEngine.service.ts',
+    serviceId: 'paymentIntentEngine.service',
+    wrappers: 15,
+    writers: ['createPaymentIntent', 'updateIntentStatus', 'selectProvider', 'recordAttempt', 'upsertProviderAccount', 'recordHealth', 'createGeoRule', 'createReconciliation', 'createReconciliationCase', 'resolveReconciliationCase', 'createDispute', 'resolveDispute', 'ingestWebhook', 'markWebhookProcessed', 'upsertCurrencyRule'],
+  },
+  {
+    file: 'src/services/subscription.service.ts',
+    serviceId: 'subscription.service',
+    wrappers: 8,
+    writers: ['createPlan', 'updatePlan', 'subscribe', 'cancelSubscription', 'pauseSubscription', 'resumeSubscription', 'upgradeDowngrade', 'renewSubscription'],
+  },
+  {
+    file: 'src/services/subscriptionCommerce.service.ts',
+    serviceId: 'subscriptionCommerce.service',
+    wrappers: 2,
+    writers: ['createBox', 'recordUsage'],
+  },
+  {
+    file: 'src/services/giftCardCheckout.service.ts',
+    serviceId: 'giftCardCheckout.service',
+    wrappers: 3,
+    writers: ['redeemCheckoutGiftCard', 'releaseCheckoutGiftCard', 'payOrderWithGiftCard'],
+    // redeemCheckoutGiftCard delegates straight to redeemCheckoutGiftCardInTx
+    // on the scoped tx — it declares no shadow alias (would be an unused var).
+    aliasFree: ['redeemCheckoutGiftCard'],
+  },
 ];
 
 describe('module 8 withTenantContext adoption — money path', () => {
-  for (const { file, serviceId, wrappers, writers } of MONEY_PATH) {
+  for (const { file, serviceId, wrappers, writers, aliasFree } of MONEY_PATH) {
     it(`${file}: every writer runs inside withTenantContext`, () => {
       const src = read(file);
-      const hits = src.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'\\)`, 'g')) ?? [];
+      const hits = src.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`, 'g')) ?? [];
       expect(hits.length, `${file} wrapper count`).toBe(writers.length);
       expect(wrappers).toBe(writers.length);
       for (const fn of writers) {
@@ -48,8 +94,9 @@ describe('module 8 withTenantContext adoption — money path', () => {
         expect(m, `${fn} present`).toBeTruthy();
         // The wrapper must appear shortly after the function opening.
         const window = src.slice(m!.index!, m!.index! + 4000);
+        const enters = window.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`));
         expect(
-          window.includes(`withTenantContext(getServiceContext('${serviceId}')`),
+          enters !== null,
           `${fn} must enter withTenantContext`
         ).toBe(true);
       }
@@ -57,8 +104,11 @@ describe('module 8 withTenantContext adoption — money path', () => {
       // `prisma.$transaction(` in these services were converted to run on
       // the tenant-scoped tx (IIFE on dbtx).
       expect(src.match(/prisma\.\$transaction\(/g) ?? []).toEqual([]);
-      // The shadow alias must exist per wrapper so body text is unchanged.
-      expect(src.match(/const prisma = dbtx;/g)?.length ?? 0).toBe(writers.length);
+      // The shadow alias must exist per wrapper so body text is unchanged —
+      // except documented alias-free delegators (pure in-tx hand-offs).
+      const expectedAliases = writers.length - (aliasFree?.length ?? 0);
+      for (const fn of aliasFree ?? []) expect(writers).toContain(fn);
+      expect(src.match(/const prisma = dbtx;/g)?.length ?? 0).toBe(expectedAliases);
     });
   }
 
@@ -105,8 +155,10 @@ describe('module 8 withTenantContext adoption — money path', () => {
   });
 
   it('burn-down: base-client $transaction sites regress tracker', () => {
-    // 46 sites existed before module 8; 8 converted (escrow 3, wallet 4,
-    // paymentGateway 1). Follow-on adoption modules must only reduce this.
+    // 46 sites existed before module 8; phase 1 converted 8 (escrow 3,
+    // wallet 4, paymentGateway 1), phase 2 converted 11 (order 3, refund 2,
+    // subscription 3, giftCardCheckout 3 incl. non-async/`return` shapes).
+    // Follow-on adoption modules must only reduce this number.
     let remaining = 0;
     const walk = (dir: string): void => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -121,7 +173,51 @@ describe('module 8 withTenantContext adoption — money path', () => {
       }
     };
     walk(path.join(backendRoot, 'src'));
-    expect(remaining).toBeLessThanOrEqual(38);
-    expect(remaining).toBe(38); // pin exactly; lower it as adoption lands
+    expect(remaining).toBeLessThanOrEqual(27);
+    expect(remaining).toBe(27); // pin exactly; lower it as adoption lands
+  });
+});
+
+describe('module 8 phase 2 — order/checkout core specifics', () => {
+  it('engine create-paths carry explicit tenantId into the service context', () => {
+    const src = read('src/services/paymentIntentEngine.service.ts');
+    for (const fn of ['createPaymentIntent', 'upsertProviderAccount', 'createGeoRule', 'createReconciliationCase', 'createDispute']) {
+      const m = src.match(new RegExp(`async function ${fn}\\s*\\(`));
+      expect(m, `${fn} present`).toBeTruthy();
+      const window = src.slice(m!.index!, m!.index! + 1200);
+      expect(
+        window.includes("getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null })"),
+        `${fn} must thread input.tenantId into the out-of-request service context`
+      ).toBe(true);
+    }
+  });
+
+  it('intentional exclusions stay un-wrapped (documented, reviewed)', () => {
+    // sweepAbandonedCarts: batch reminder loop — wrapping it in ONE
+    // transaction would hold locks across hundreds of notify round-trips;
+    // its per-reminder claims are already race-safe conditional updateMany.
+    const cart = read('src/services/cartRecovery.service.ts');
+    const sweep = cart.slice(cart.indexOf('async function sweepAbandonedCarts'));
+    expect(sweep).not.toContain('withTenantContext(');
+    // scheduleRenewal only enqueues onto BullMQ (no prisma writes).
+    const sub = read('src/services/subscription.service.ts');
+    const sched = sub.slice(sub.indexOf('async function scheduleRenewal'));
+    expect(sched).not.toContain('withTenantContext(');
+    // In-tx helpers keep caller-provided tx params (no self-wrap):
+    const gift = read('src/services/giftCardCheckout.service.ts');
+    const inTx = gift.slice(gift.indexOf('async function redeemCheckoutGiftCardInTx'), gift.indexOf('async function redeemCheckoutGiftCard('));
+    expect(inTx).not.toContain('withTenantContext(');
+    expect(inTx).toContain('tx:');
+    // createPaymentIntentForOrder is a pure delegator to the adopted engine.
+    const order = read('src/services/order.service.ts');
+    const deleg = order.slice(order.indexOf('async function createPaymentIntentForOrder'));
+    expect(deleg).not.toContain('withTenantContext(');
+  });
+
+  it('getServiceContext supports tenant overrides for out-of-request callers', () => {
+    const db = read('src/config/database.ts');
+    expect(db).toContain('getServiceContext(serviceIdentity?: string, overrides?: Partial<TenantContext>)');
+    // ambient request context always wins — overrides apply only off-request
+    expect(db).toContain('if (ambient) return ambient;');
   });
 });
