@@ -1,7 +1,26 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 53 (2026-08-12) — Monetization read posture.
+// listApiMonetizations / getApiMonetization / getApiMonetizationByApiId
+// are PUBLIC read-only routes (GET /api-monetization*). api_id is
+// unique. Constructed directly (ambient ALS always wins inside
+// getServiceContext).
+// ------------------------------------------------------------------
+export function apiMonetizationPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'apiMonetization.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // API Monetization Module
@@ -35,6 +54,9 @@ export async function createApiMonetization(input: {
  * List all API Monetization entries
  */
 export async function listApiMonetizations(apiId?: number, pricingModel?: string) {
+  // Module 53 — public API-pricing catalog (spans tenants).
+  return withTenantContext(apiMonetizationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.apiMonetization.findMany({
     where: {
       api_id: apiId,
@@ -43,14 +65,19 @@ export async function listApiMonetizations(apiId?: number, pricingModel?: string
     orderBy: { created_at: 'desc' },
     take: 50,
   });
+  });
 }
 
 /**
  * Get a specific API Monetization entry
  */
 export async function getApiMonetization(id: number) {
+  // Module 53 — public by-id API-pricing detail (id is the credential).
+  return withTenantContext(apiMonetizationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.apiMonetization.findUnique({
     where: { id },
+  });
   });
 }
 
@@ -58,8 +85,12 @@ export async function getApiMonetization(id: number) {
  * Get API Monetization by api_id
  */
 export async function getApiMonetizationByApiId(apiId: number) {
+  // Module 53 — public by-api-id pricing (api id is the credential).
+  return withTenantContext(apiMonetizationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.apiMonetization.findUnique({
     where: { api_id: apiId },
+  });
   });
 }
 

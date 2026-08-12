@@ -1,9 +1,29 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 53 (2026-08-12) — Monetization read posture.
+// listFeatured / listBanners are PUBLIC mall surfaces
+// (GET /monetization/featured, GET /monetization/banners) and the
+// admin banner console. quoteFeaturedPlacement only reads
+// platform_settings (platform-global, no tenant_id). Constructed
+// directly (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function monetizationPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'monetization.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 6 follow-up — Platform monetization (Step 67)
@@ -44,6 +64,8 @@ export function featuredReferenceFor(productId: number, startAt: Date, endAt: Da
 }
 
 async function resolveFeaturedDailyRate(): Promise<number> {
+  // Intentionally NOT wrapped in withTenantContext: platform_settings
+  // is platform-global (no tenant_id) — same as branding footer.
   try {
     const row = await prisma.platformSetting.findUnique({ where: { key: 'featured_placement_daily_rate' } });
     const raw = (row?.value as { rate?: unknown } | null)?.rate;
@@ -55,6 +77,8 @@ async function resolveFeaturedDailyRate(): Promise<number> {
 
 /** Public quote for the vendor UI — server-priced, no side effects. */
 export async function quoteFeaturedPlacement(input: { startAt?: Date; endAt: Date }) {
+  // Intentionally NOT wrapped in withTenantContext: only reads
+  // platform_settings via resolveFeaturedDailyRate (platform-global).
   const startAt = input.startAt ?? new Date();
   if (input.endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
   const dailyRate = await resolveFeaturedDailyRate();
@@ -63,6 +87,9 @@ export async function quoteFeaturedPlacement(input: { startAt?: Date; endAt: Dat
 }
 
 export async function listFeatured(opts: { vendorId?: number; activeOnly?: boolean } = {}) {
+  // Module 53 — public featured-placement mall (any tenant's slot must show).
+  return withTenantContext(monetizationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const where: Record<string, unknown> = {};
   if (opts.vendorId) where.vendor_id = opts.vendorId;
   if (opts.activeOnly) {
@@ -74,6 +101,7 @@ export async function listFeatured(opts: { vendorId?: number; activeOnly?: boole
     where,
     include: { product: { select: { id: true, name: true, price: true, vendor_id: true } } },
     orderBy: { end_at: 'asc' },
+  });
   });
 }
 
@@ -194,6 +222,9 @@ export async function createFeaturedPlacement(
 // ---- Banner ads ----
 
 export async function listBanners(opts: { activeOnly?: boolean; placement?: string } = {}) {
+  // Module 53 — public banner mall + admin console (spans tenants).
+  return withTenantContext(monetizationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const where: Record<string, unknown> = {};
   if (opts.placement) where.placement = opts.placement;
   if (opts.activeOnly) {
@@ -202,6 +233,7 @@ export async function listBanners(opts: { activeOnly?: boolean; placement?: stri
     where.end_at = { gte: new Date() };
   }
   return prisma.bannerAd.findMany({ where, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function createBanner(

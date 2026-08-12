@@ -167,6 +167,7 @@ SHOP/
 - ✅ **Session 91** — Tax / AML / Financial Crime read posture: checkout tax + tax-rule catalog + AML/compliance-check + financial-overview/event-bus consoles platform-scoped. See `COMPLETED_MODULES.md` #50.
 - ✅ **Session 92** — Announcements read posture: public catalog + homepage bar + by-id analytics platform-scoped. See `COMPLETED_MODULES.md` #51.
 - ✅ **Session 93** — Legal / Compliance pages read posture: public ToS/privacy pages + admin request console platform-scoped; my GDPR/consent inbox record-derived. See `COMPLETED_MODULES.md` #52.
+- ✅ **Session 94** — Monetization read posture: public featured placements + banner ads + API-pricing catalog platform-scoped. See `COMPLETED_MODULES.md` #53.
 
 ## Validation
 

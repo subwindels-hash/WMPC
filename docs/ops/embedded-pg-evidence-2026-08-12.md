@@ -1570,3 +1570,31 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `accessibility_compliances` (public + user + admin paths)
 are now FORCE-flippable.
 
+## 49. Module 53 — Monetization read posture (2026-08-12, this session)
+
+Featured placements + banner ads are PUBLIC mall surfaces
+and the admin banner console. API-pricing list / by-id /
+by-api-id are PUBLIC. `quoteFeaturedPlacement` only reads
+`platform_settings` (platform-global) and stays unwrapped.
+
+**Probe (`scripts/pg-evidence/monetization-read-probe.mjs`):**
+```
+owner tenant context reads its OWN featured placement + banner + api pricing
+NULL-GUC read sees NO monetization rows (guardrail)
+platform context sees BOTH tenants' featured + live bar + banners + api pricing
+FORCE: owner tenant context still reads its OWN featured + banner + api pricing
+FORCE: platform context still sees BOTH tenants' featured + banners + api pricing
+FORCE: tenant 2 cannot see tenant 1 featured/banner under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `monetization.service.ts`: `listFeatured` / `listBanners` →
+  `monetizationPlatformContext()`. Quote stays unwrapped.
+- `apiMonetization.service.ts`: list / by-id / by-api-id →
+  `apiMonetizationPlatformContext()`.
+
+**FORCE-readiness consequence:** `featured_placements`,
+`banner_ads`, `api_monetizations` (public + admin paths)
+are now FORCE-flippable.
+

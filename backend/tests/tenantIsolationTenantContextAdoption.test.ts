@@ -3567,3 +3567,66 @@ describe('module 52 — legal/compliance pages read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 53 (2026-08-12) — Monetization read posture.
+// listFeatured / listBanners are PUBLIC mall surfaces (and the
+// admin banner console). API-pricing list/by-id/by-api-id are
+// PUBLIC. quoteFeaturedPlacement only reads platform_settings
+// (unwrapped). Evidence:
+// scripts/pg-evidence/monetization-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §49.
+// ------------------------------------------------------------------
+describe('module 53 — monetization read posture', () => {
+  it('monetization.service: featured + banners platform-scoped; quote stays unwrapped; writers ambient', () => {
+    const svc = read('src/services/monetization.service.ts');
+    expect((svc.match(/withTenantContext\(monetizationPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'monetization.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listFeatured', 'listBanners']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter monetizationPlatformContext`).toContain('withTenantContext(monetizationPlatformContext()');
+    }
+    const quote = svc.slice(svc.indexOf('export async function quoteFeaturedPlacement'), svc.indexOf('export async function listFeatured'));
+    expect(quote).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(quote).not.toContain('withTenantContext(');
+    expect((svc.match(/withTenantContext\(getServiceContext\('monetization\.service'\)/g) ?? []).length).toBe(4);
+  });
+
+  it('apiMonetization.service: list + by-id + by-api-id platform-scoped; writers ambient', () => {
+    const svc = read('src/services/apiMonetization.service.ts');
+    expect((svc.match(/withTenantContext\(apiMonetizationPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'apiMonetization.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listApiMonetizations', 'getApiMonetization', 'getApiMonetizationByApiId']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter apiMonetizationPlatformContext`).toContain('withTenantContext(apiMonetizationPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('apiMonetization\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('no RLS-bound monetization read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/monetization.service.ts', 'listFeatured'],
+      ['src/services/monetization.service.ts', 'listBanners'],
+      ['src/services/apiMonetization.service.ts', 'listApiMonetizations'],
+      ['src/services/apiMonetization.service.ts', 'getApiMonetization'],
+      ['src/services/apiMonetization.service.ts', 'getApiMonetizationByApiId'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(featuredPlacement|bannerAd|apiMonetization|product)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
