@@ -800,3 +800,36 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `nigerian_service_orders`, `nigerian_service_logs` (public + user +
 admin paths) are now FORCE-flippable.
 
+## 27. Module 31 — Forum / Community discussions read posture (2026-08-12, this session)
+
+Categories / topics / posts are a PUBLIC marketplace surface (any
+tenant's discussion must show on `GET /forum/*`). By-id ownership
+checks use the topic/post id as the credential. Paid-community
+member + post listings are public by-product-id. Post-FORCE an
+unscoped base read returns zero rows and the forum / community
+space would empty.
+
+**Probe (`scripts/pg-evidence/forum-read-probe.mjs`):**
+```
+owner tenant context reads its OWN forum topics
+NULL-GUC read sees NO forum rows (guardrail)
+platform context sees BOTH tenants' forum + community discussion rows
+FORCE: owner tenant context still reads its OWN forum topics
+FORCE: platform context still sees BOTH tenants' forum + community discussion rows
+FORCE: tenant 2 cannot see tenant 1 forum topics under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `forum.service.ts`: `listCategories` / `listTopics` / `getTopic` /
+  `listPosts` / `uniqueTopicSlug` / `assertTopicAuthor` /
+  `assertPostAuthor` → `forumPlatformContext()`. Nested
+  `uniqueTopicSlug` from `createTopic` reuses the outer tenant tx.
+- `communityMember.service.ts`: `listMembers` / `listPosts` →
+  `communityMemberPlatformContext()`.
+- `communityPlatform.service.ts` has no discussion reads (writers-only).
+
+**FORCE-readiness consequence:** `forum_categories`, `forum_topics`,
+`forum_posts`, `community_members`, `community_posts` (public +
+by-id paths) are now FORCE-flippable.
+

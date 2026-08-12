@@ -1753,3 +1753,66 @@ describe('module 30 — nigerian services read posture', () => {
   });
 });
 
+// ------------------------------------------------------------------
+// Module 31 (2026-08-12) — Forum / Community discussions read posture.
+// Categories / topics / posts are a PUBLIC marketplace surface (any
+// tenant's discussion must show on GET /forum/*). By-id ownership
+// checks use the topic/post id as the credential. Paid-community
+// member + post listings are public by-product-id (product id is the
+// credential). communityPlatform.service has no discussion reads.
+// Evidence: scripts/pg-evidence/forum-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §27.
+// ------------------------------------------------------------------
+describe('module 31 — forum/community discussions read posture', () => {
+  it('forum.service: public listings + by-id ownership checks run platform-scoped', () => {
+    const svc = read('src/services/forum.service.ts');
+    expect((svc.match(/withTenantContext\(forumPlatformContext\(\)/g) ?? []).length).toBe(7);
+    expect(svc).toContain("serviceIdentity: 'forum.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('Categories / topics / posts are a PUBLIC marketplace surface');
+    for (const fn of ['listCategories', 'listTopics', 'getTopic', 'listPosts', 'assertTopicAuthor', 'assertPostAuthor']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter forumPlatformContext`).toContain('withTenantContext(forumPlatformContext()');
+    }
+  });
+
+  it('communityMember.service: listMembers + listPosts run platform-scoped (by-product-id)', () => {
+    const svc = read('src/services/communityMember.service.ts');
+    expect((svc.match(/withTenantContext\(communityMemberPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'communityMember.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listMembers', 'listPosts']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter communityMemberPlatformContext`).toContain('withTenantContext(communityMemberPlatformContext()');
+    }
+  });
+
+  it('no RLS-bound forum/community read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/forum.service.ts', 'listCategories'],
+      ['src/services/forum.service.ts', 'listTopics'],
+      ['src/services/forum.service.ts', 'getTopic'],
+      ['src/services/forum.service.ts', 'listPosts'],
+      ['src/services/forum.service.ts', 'assertTopicAuthor'],
+      ['src/services/forum.service.ts', 'assertPostAuthor'],
+      ['src/services/communityMember.service.ts', 'listMembers'],
+      ['src/services/communityMember.service.ts', 'listPosts'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(forumCategory|forumTopic|forumPost|communityMember|communityPost)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+

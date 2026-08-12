@@ -129,6 +129,8 @@ SHOP/
 
 - ✅ **Session 71** — Nigerian Services read posture: public catalog/quote + admin dashboards platform-scoped; my-orders/logs/eSIM ownership record-derived. See `COMPLETED_MODULES.md` #30.
 
+- ✅ **Session 72** — Forum / Community discussions read posture: public category/topic/post listing + by-id ownership checks platform-scoped; paid-community member/post listings platform-scoped (product id is the credential). See `COMPLETED_MODULES.md` #31.
+
 ## Validation
 
 ```bash

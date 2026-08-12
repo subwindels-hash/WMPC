@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -11,6 +12,28 @@ const prisma = new PrismaClient();
 // Enterprise Community & Collaboration Platform (Step 168) extends — not
 // replaces — this forum (moderation roles, badges, reputation, AI assistant).
 // ============================================================
+
+// ------------------------------------------------------------------
+// Module 31 (2026-08-12) — Forum / Community discussions read posture.
+// Categories / topics / posts are a PUBLIC marketplace surface (any
+// tenant's discussion must show on GET /forum/*). By-id ownership
+// checks (assertTopicAuthor / assertPostAuthor) use the topic/post id
+// as the credential. Slug uniqueness spans the mall
+// (@@unique([category_id, slug])) — uniqueTopicSlug is platform-scoped;
+// nested calls from createTopic reuse the outer tenant tx (no new SET
+// LOCAL). There is no "my topics" list — user-owned forum reads are
+// not a surface. communityPlatform.service writers stay ambient.
+// ------------------------------------------------------------------
+export function forumPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'forum.public',
+    requestId: undefined,
+  };
+}
 
 function slugify(input: string): string {
   return input
@@ -25,18 +48,27 @@ async function uniqueTopicSlug(categoryId: number, title: string): Promise<strin
   const base = slugify(title) || 'topic';
   let slug = base;
   let i = 1;
-  while (await prisma.forumTopic.findUnique({ where: { category_id_slug: { category_id: categoryId, slug } } })) {
-    slug = `${base}-${i++}`;
-  }
-  return slug;
+  // Module 31 — slug uniqueness spans the mall. Nested calls from
+  // createTopic reuse the outer tenant tx (no new GUC).
+  return withTenantContext(forumPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    while (await prisma.forumTopic.findUnique({ where: { category_id_slug: { category_id: categoryId, slug } } })) {
+      slug = `${base}-${i++}`;
+    }
+    return slug;
+  });
 }
 
 // ---- Categories (read public; write admin/super-admin) ----
 
 export async function listCategories() {
-  return prisma.forumCategory.findMany({
-    orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
-    include: { _count: { select: { topics: true } } },
+  // Module 31 — public category rail spans the mall.
+  return withTenantContext(forumPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.forumCategory.findMany({
+      orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+      include: { _count: { select: { topics: true } } },
+    });
   });
 }
 
@@ -55,32 +87,40 @@ export async function createCategory(name: string, description?: string) {
 export async function listTopics(categoryId: number | undefined, page = 1, limit = 20) {
   const { skip } = getPagination({ page, limit });
   const where = categoryId ? { category_id: categoryId } : {};
-  const [items, total] = await Promise.all([
-    prisma.forumTopic.findMany({
-      where,
+  // Module 31 — public topic listing spans the mall.
+  return withTenantContext(forumPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [items, total] = await Promise.all([
+      prisma.forumTopic.findMany({
+        where,
+        include: {
+          author: { select: { id: true, first_name: true, last_name: true } },
+          category: { select: { id: true, name: true, slug: true } },
+        },
+        orderBy: [{ is_pinned: 'desc' }, { updated_at: 'desc' }],
+        skip,
+        take: limit,
+      }),
+      prisma.forumTopic.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
+}
+
+export async function getTopic(topicId: number) {
+  // Module 31 — by-id topic page (topic id is the credential).
+  return withTenantContext(forumPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const topic = await prisma.forumTopic.findUnique({
+      where: { id: topicId },
       include: {
         author: { select: { id: true, first_name: true, last_name: true } },
         category: { select: { id: true, name: true, slug: true } },
       },
-      orderBy: [{ is_pinned: 'desc' }, { updated_at: 'desc' }],
-      skip,
-      take: limit,
-    }),
-    prisma.forumTopic.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
-}
-
-export async function getTopic(topicId: number) {
-  const topic = await prisma.forumTopic.findUnique({
-    where: { id: topicId },
-    include: {
-      author: { select: { id: true, first_name: true, last_name: true } },
-      category: { select: { id: true, name: true, slug: true } },
-    },
+    });
+    if (!topic) throw createError(404, 'TOPIC_NOT_FOUND', 'Topic not found');
+    return topic;
   });
-  if (!topic) throw createError(404, 'TOPIC_NOT_FOUND', 'Topic not found');
-  return topic;
 }
 
 export async function createTopic(authorId: number, input: { categoryId: number; title: string; body: string }) {
@@ -125,17 +165,21 @@ export async function incrementTopicViews(topicId: number): Promise<void> {
 
 export async function listPosts(topicId: number, page = 1, limit = 50) {
   const { skip } = getPagination({ page, limit });
-  const [items, total] = await Promise.all([
-    prisma.forumPost.findMany({
-      where: { topic_id: topicId },
-      include: { author: { select: { id: true, first_name: true, last_name: true } } },
-      orderBy: { created_at: 'asc' },
-      skip,
-      take: limit,
-    }),
-    prisma.forumPost.count({ where: { topic_id: topicId } }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 31 — public reply listing (topic id is the credential).
+  return withTenantContext(forumPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [items, total] = await Promise.all([
+      prisma.forumPost.findMany({
+        where: { topic_id: topicId },
+        include: { author: { select: { id: true, first_name: true, last_name: true } } },
+        orderBy: { created_at: 'asc' },
+        skip,
+        take: limit,
+      }),
+      prisma.forumPost.count({ where: { topic_id: topicId } }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function createPost(authorId: number, topicId: number, body: string) {
@@ -165,7 +209,10 @@ export async function createPost(authorId: number, topicId: number, body: string
 
 export async function assertTopicAuthor(topicId: number, userId: number, roleName: string): Promise<void> {
   if (roleName === 'ADMIN' || roleName === 'SUPER_ADMIN') return;
-  const topic = await prisma.forumTopic.findUnique({ where: { id: topicId }, select: { author_id: true } });
+  // Module 31 — by-id ownership check (topic id is the credential).
+  const topic = await withTenantContext(forumPlatformContext(), async (dbtx) =>
+    dbtx.forumTopic.findUnique({ where: { id: topicId }, select: { author_id: true } }),
+  );
   if (!topic || topic.author_id !== userId) {
     throw createError(403, 'FORBIDDEN', 'You can only modify your own topics');
   }
@@ -173,7 +220,10 @@ export async function assertTopicAuthor(topicId: number, userId: number, roleNam
 
 export async function assertPostAuthor(postId: number, userId: number, roleName: string): Promise<void> {
   if (roleName === 'ADMIN' || roleName === 'SUPER_ADMIN') return;
-  const post = await prisma.forumPost.findUnique({ where: { id: postId }, select: { author_id: true } });
+  // Module 31 — by-id ownership check (post id is the credential).
+  const post = await withTenantContext(forumPlatformContext(), async (dbtx) =>
+    dbtx.forumPost.findUnique({ where: { id: postId }, select: { author_id: true } }),
+  );
   if (!post || post.author_id !== userId) {
     throw createError(403, 'FORBIDDEN', 'You can only modify your own posts');
   }
