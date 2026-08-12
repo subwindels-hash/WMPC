@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma, FinancialDomainEvent } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getFinancialEventQueue, FinancialEventJobPayload } from '../queue/queue.js';
@@ -6,6 +7,24 @@ import { env } from '../config/env.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.
+// listFinancialEvents / getFinancialEvent / financialEventDashboard
+// are AUTH admin consoles (GET /financial-events*). The bus spans
+// tenants — constructed directly (ambient ALS always wins inside
+// getServiceContext). replayFinancialEvent stays a writer.
+// ------------------------------------------------------------------
+export function financialEventsPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'financialEvents.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 32 — Financial Event Bus
@@ -284,6 +303,9 @@ export async function dispatchFinancialEvent(eventId: number): Promise<Financial
 
 /** Replay a stored event (ADMIN) — consumers are idempotent by event_key side effects. */
 export async function replayFinancialEvent(eventId: number): Promise<FinancialDomainEvent> {
+  // Intentionally NOT wrapped in withTenantContext: writer that delegates
+  // to dispatchFinancialEvent (already ambient-wrapped). The existence
+  // check uses the base client; dispatch re-reads inside its own tx.
   const event = await prisma.financialDomainEvent.findUnique({ where: { id: eventId } });
   if (!event) throw createError(404, 'NOT_FOUND', 'Financial event not found');
   return dispatchFinancialEvent(eventId);
@@ -292,6 +314,9 @@ export async function replayFinancialEvent(eventId: number): Promise<FinancialDo
 // ---- Reads ----
 
 export async function listFinancialEvents(query: { type?: string; status?: string; tenantId?: number; page?: number; limit?: number }) {
+  // Module 50 — AUTH admin financial-event console (spans tenants).
+  return withTenantContext(financialEventsPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const { page, limit, skip } = getPagination(query);
   const where: Prisma.FinancialDomainEventWhereInput = {
     ...(query.type ? { event_type: query.type } : {}),
@@ -303,15 +328,23 @@ export async function listFinancialEvents(query: { type?: string; status?: strin
     prisma.financialDomainEvent.count({ where }),
   ]);
   return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function getFinancialEvent(id: number) {
+  // Module 50 — AUTH admin financial-event by-id (id is the credential).
+  return withTenantContext(financialEventsPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const event = await prisma.financialDomainEvent.findUnique({ where: { id } });
   if (!event) throw createError(404, 'NOT_FOUND', 'Financial event not found');
   return event;
+  });
 }
 
 export async function financialEventDashboard(tenantId?: number) {
+  // Module 50 — AUTH admin financial-event dashboard (spans tenants).
+  return withTenantContext(financialEventsPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const where = tenantId ? { tenant_id: tenantId } : {};
   const events = await prisma.financialDomainEvent.findMany({ where, orderBy: { occurred_at: 'desc' }, take: 500 });
   const byType: Record<string, number> = {};
@@ -330,4 +363,5 @@ export async function financialEventDashboard(tenantId?: number) {
     async: env.FINANCIAL_EVENTS_ASYNC === 'true',
     recent: events.slice(0, 10),
   };
+  });
 }

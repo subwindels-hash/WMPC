@@ -3300,3 +3300,113 @@ describe('module 49 — data platform/mesh read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.
+// Tax-rule catalog + checkout tax resolution + AI suggestion are
+// PLATFORM (jurisdiction+type unique). AML list/by-id/high-risk/stats
+// and compliance-check lists are AUTH control-center consoles.
+// Financial overview + event-bus list/get/dashboard are ADMIN consoles.
+// resolveAddressTaxLocation stays unwrapped (geo platform-global).
+// replayFinancialEvent stays a writer. operations.listComplianceChecks
+// delegates. Evidence: scripts/pg-evidence/tax-aml-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §46.
+// ------------------------------------------------------------------
+describe('module 50 — tax/aml/financial-crime read posture', () => {
+  it('taxIntelligence: rules + checkout + AI suggestion platform-scoped; geo stays unwrapped', () => {
+    const svc = read('src/services/taxIntelligence.service.ts');
+    expect((svc.match(/withTenantContext\(taxPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'taxIntelligence.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['resolveCheckoutTax', 'listTaxRules', 'aiTaxRecommendation']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter taxPlatformContext`).toContain('withTenantContext(taxPlatformContext()');
+    }
+    const geo = svc.slice(svc.indexOf('export async function resolveAddressTaxLocation'), svc.indexOf('export async function resolveCheckoutTax'));
+    expect(geo).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(geo).not.toContain('withTenantContext(');
+    expect((svc.match(/withTenantContext\(getServiceContext\('taxIntelligence\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('amlTransactionMonitoring: list/by-id/high-risk/stats platform-scoped; writers ambient', () => {
+    const svc = read('src/services/amlTransactionMonitoring.service.ts');
+    expect((svc.match(/withTenantContext\(amlPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'amlTransactionMonitoring.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listAmlTransactionMonitoring', 'getAmlTransactionMonitoring', 'getHighRiskAmlTransactions', 'getAmlStatistics']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter amlPlatformContext`).toContain('withTenantContext(amlPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('amlTransactionMonitoring\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('financialCrime + operations: check list platform-scoped; controller has no PrismaClient', () => {
+    const svc = read('src/services/financialCrime.service.ts');
+    expect((svc.match(/withTenantContext\(financialCrimePlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'financialCrime.admin'");
+    const list = svc.slice(svc.indexOf('export async function listComplianceChecks'), svc.indexOf('export async function createComplianceCheck'));
+    expect(list).toContain('withTenantContext(financialCrimePlatformContext()');
+    expect((svc.match(/withTenantContext\(getServiceContext\('financialCrime\.service'\)/g) ?? []).length).toBe(4);
+    const ctrl = read('src/controllers/financialCrime.controller.ts');
+    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).toContain('svc.listComplianceChecks');
+    const ops = read('src/services/operations.service.ts');
+    const opList = ops.slice(ops.indexOf('export async function listComplianceChecks'), ops.indexOf('export async function resolveCheck'));
+    expect(opList).toContain("import('./financialCrime.service.js')");
+    expect(opList).not.toContain('prisma.complianceCheck');
+  });
+
+  it('financialOverview + financialEvents: admin consoles platform-scoped; replay stays writer', () => {
+    const ov = read('src/services/financialOverview.service.ts');
+    expect((ov.match(/withTenantContext\(financialOverviewPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(ov).toContain("serviceIdentity: 'financialOverview.admin'");
+    const go = ov.slice(ov.indexOf('export async function getFinancialOverview'), ov.indexOf('export function assertAdmin'));
+    expect(go).toContain('withTenantContext(financialOverviewPlatformContext()');
+
+    const ev = read('src/services/financialEvents.service.ts');
+    expect((ev.match(/withTenantContext\(financialEventsPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(ev).toContain("serviceIdentity: 'financialEvents.admin'");
+    for (const fn of ['listFinancialEvents', 'getFinancialEvent', 'financialEventDashboard']) {
+      const start = ev.indexOf(`export async function ${fn}`);
+      const next = ev.indexOf('\nexport ', start + 10);
+      const body = ev.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter financialEventsPlatformContext`).toContain('withTenantContext(financialEventsPlatformContext()');
+    }
+    const replay = ev.slice(ev.indexOf('export async function replayFinancialEvent'), ev.indexOf('export async function listFinancialEvents'));
+    expect(replay).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(replay).not.toContain('withTenantContext(');
+    expect((ev.match(/withTenantContext\(getServiceContext\('financialEvents\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('no RLS-bound tax/AML/financial-crime read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/taxIntelligence.service.ts', 'resolveCheckoutTax'],
+      ['src/services/taxIntelligence.service.ts', 'listTaxRules'],
+      ['src/services/taxIntelligence.service.ts', 'aiTaxRecommendation'],
+      ['src/services/amlTransactionMonitoring.service.ts', 'listAmlTransactionMonitoring'],
+      ['src/services/amlTransactionMonitoring.service.ts', 'getAmlTransactionMonitoring'],
+      ['src/services/amlTransactionMonitoring.service.ts', 'getHighRiskAmlTransactions'],
+      ['src/services/amlTransactionMonitoring.service.ts', 'getAmlStatistics'],
+      ['src/services/financialCrime.service.ts', 'listComplianceChecks'],
+      ['src/services/financialOverview.service.ts', 'getFinancialOverview'],
+      ['src/services/financialEvents.service.ts', 'listFinancialEvents'],
+      ['src/services/financialEvents.service.ts', 'getFinancialEvent'],
+      ['src/services/financialEvents.service.ts', 'financialEventDashboard'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 4000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(taxRule|taxJurisdiction|taxExemption|amlTransactionMonitoring|complianceCheck|order|escrowLedger|commissionRecord|financialDomainEvent)\.(findUnique|findFirst|findMany|count|groupBy|aggregate)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

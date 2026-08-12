@@ -1459,3 +1459,47 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `knowledge_graph_nodes`, `digital_twin_networks` (admin
 catalog paths) are now FORCE-flippable.
 
+## 46. Module 50 — Tax / AML / Financial Crime read posture
+(2026-08-12, this session)
+
+Tax-rule catalog + checkout tax resolution are PLATFORM
+surfaces (jurisdiction+type unique). AML list / by-id /
+high-risk / statistics and compliance-check lists are AUTH
+control-center consoles. Financial overview + event-bus
+list/get/dashboard are ADMIN consoles. Geo location stays
+unwrapped (countries/states/cities are platform-global).
+`replayFinancialEvent` stays a writer. Controller
+`listChecks` no longer constructs `new PrismaClient()`.
+
+**Probe (`scripts/pg-evidence/tax-aml-read-probe.mjs`):**
+```
+owner tenant context reads its OWN tax rule + AML row + compliance check + financial event
+NULL-GUC read sees NO tax/AML rows (guardrail)
+platform context sees BOTH tenants' tax rules + AML rows + checks + events
+FORCE: owner tenant context still reads its OWN tax rule + AML row + check + event
+FORCE: platform context still sees BOTH tenants' tax rules + AML rows + checks + events
+FORCE: tenant 2 cannot see tenant 1 tax/AML/check under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `taxIntelligence.service.ts`: `listTaxRules` /
+  `resolveCheckoutTax` / `aiTaxRecommendation` →
+  `taxPlatformContext()`. Geo location stays unwrapped.
+- `amlTransactionMonitoring.service.ts`: 4 reads →
+  `amlPlatformContext()`.
+- `financialCrime.service.ts`: `listComplianceChecks` →
+  `financialCrimePlatformContext()`. Controller no longer
+  constructs `new PrismaClient()`. `operations.listComplianceChecks`
+  delegates.
+- `financialOverview.service.ts`: `getFinancialOverview` →
+  `financialOverviewPlatformContext()`.
+- `financialEvents.service.ts`: `listFinancialEvents` /
+  `getFinancialEvent` / `financialEventDashboard` →
+  `financialEventsPlatformContext()`. Replay stays a writer.
+
+**FORCE-readiness consequence:** `tax_rules`,
+`aml_transaction_monitorings`, `compliance_checks`,
+`financial_domain_events` (checkout + admin paths) are now
+FORCE-flippable.
+

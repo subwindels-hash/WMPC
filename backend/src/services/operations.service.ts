@@ -45,13 +45,8 @@ export async function createComplianceCheck(userId: number, input: { checkType: 
   return createComplianceCheck(userId, input.checkType, input.provider);
 }
 export async function listComplianceChecks(opts: { userId?: number; status?: string } = {}) {
-  // The canonical financialCrime service has no list surface; this read-only
-  // helper queries the same complianceCheck table (no divergent writes).
-  return prisma.complianceCheck.findMany({
-    where: { ...(opts.userId ? { user_id: opts.userId } : {}), ...(opts.status ? { status: opts.status } : {}) },
-    orderBy: { created_at: 'desc' },
-    take: 50,
-  });
+  const { listComplianceChecks } = await import('./financialCrime.service.js');
+  return listComplianceChecks(opts);
 }
 export async function resolveCheck(checkId: number, reviewerId: number, status: string, riskLevel: string, result?: Record<string, unknown>) {
   const { updateComplianceCheck } = await import('./financialCrime.service.js');
