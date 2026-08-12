@@ -1,8 +1,25 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 46 (2026-08-12) — AI Agent OS read posture.
+// Departments / memories / tools are AUTH workforce catalogs
+// (by-agent-id or unscoped). Writers stay ambient (phase 4).
+// ------------------------------------------------------------------
+export function aiAgentOsPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'aiAgentOs.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 20 Step 181 — AI Agent Operating System (AI Agent OS)
@@ -164,7 +181,11 @@ export async function createDepartment(name: string, slug: string, routingIntent
   });}
 
 export async function listDepartments() {
+  // Module 46 — AUTH admin department catalog (spans tenants).
+  return withTenantContext(aiAgentOsPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.aiAgentDepartment.findMany({ orderBy: { name: 'asc' } });
+  });
 }
 
 export async function addMemory(agentId: number, key: string, value: string, memoryType = 'SHORT', importance = 5, expiresAt?: Date) {
@@ -177,7 +198,11 @@ export async function addMemory(agentId: number, key: string, value: string, mem
   });}
 
 export async function listMemories(agentId: number, memoryType?: string) {
+  // Module 46 — AUTH by-agent-id memory list (agent id is the credential).
+  return withTenantContext(aiAgentOsPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.aiAgentMemory.findMany({ where: { agent_id: agentId, ...(memoryType ? { memory_type: memoryType } : {}) }, orderBy: { importance: 'desc' }, take: 50 });
+  });
 }
 
 export async function addTool(agentId: number, toolName: string, description?: string, permissions?: string[]) {
@@ -190,7 +215,11 @@ export async function addTool(agentId: number, toolName: string, description?: s
   });}
 
 export async function listTools(agentId: number) {
+  // Module 46 — AUTH by-agent-id tool list (agent id is the credential).
+  return withTenantContext(aiAgentOsPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.aiAgentTool.findMany({ where: { agent_id: agentId, is_enabled: true } });
+  });
 }
 
 export async function openSession(agentId: number, sessionKey: string, participants: number[], context?: Record<string, unknown>) {

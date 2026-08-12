@@ -1,10 +1,27 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient();
 
 // Session 20 — AI Agent OS (181), Digital Identity (182),
 // Contract Lifecycle (184), Command Center (190).
+
+// ------------------------------------------------------------------
+// Module 46 (2026-08-12) — Commerce OS AI-workforce read posture.
+// listAgents / listTasks are AUTH AI-agent consoles. Identity /
+// contract / command-center lists stay for later modules.
+// ------------------------------------------------------------------
+export function commerceOsAgentPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'commerceOS.admin',
+    requestId: undefined,
+  };
+}
 
 // ---- AI Agent OS (181) ----
 export async function registerAgent(input: { name: string; agentType?: string; description?: string; config?: Record<string, unknown> }) {
@@ -15,7 +32,13 @@ export async function registerAgent(input: { name: string; agentType?: string; d
 
   return prisma.aiAgent.create({ data: withTenantId({ name: input.name, agent_type: input.agentType ?? 'customer_support', description: input.description, config: (input.config ?? {}) as Prisma.InputJsonValue }) });
   });}
-export async function listAgents(status?: string) { return prisma.aiAgent.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } }); }
+export async function listAgents(status?: string) {
+  // Module 46 — AUTH admin AI-agent catalog (spans tenants).
+  return withTenantContext(commerceOsAgentPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.aiAgent.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } });
+  });
+}
 export async function activateAgent(agentId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -45,7 +68,11 @@ export async function completeTask(taskId: number, output: Record<string, unknow
   return updated;
   });}
 export async function listTasks(agentId?: number, status?: string) {
+  // Module 46 — AUTH admin AI-agent task console (spans tenants).
+  return withTenantContext(commerceOsAgentPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.aiAgentTask.findMany({ where: { ...(agentId ? { agent_id: agentId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 // ---- Digital Identity (182) ----

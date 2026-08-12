@@ -1,9 +1,46 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 46 (2026-08-12) — Customer Care workforce read posture.
+// Agent profiles / escalations / analytics / supervision are AUTH
+// admin consoles (not user-filtered). listCareConversations splits
+// customer-owned (record-derived) vs admin platform.
+// ------------------------------------------------------------------
+export function customerCarePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'customerCareWorkforce.admin',
+    requestId: undefined,
+  };
+}
+
+export function customerCareUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'customerCareWorkforce.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveCustomerCareUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 27 — 200 AI Customer Care Agent Workforce & Visual
@@ -219,9 +256,13 @@ export async function assignIdentities(roster: Array<{ name: string; department:
   });}
 
 export async function listProfiles(department?: string) {
+  // Module 46 — AUTH admin care-agent catalog (spans tenants).
+  return withTenantContext(customerCarePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const agents = await prisma.aiAgent.findMany({ where: department ? { agent_type: 'customer_care', config: { path: ['department'], equals: department } as any } : { agent_type: 'customer_care' }, orderBy: { name: 'asc' } });
   const profiles = await prisma.aiAgentProfile.findMany({ where: { agent_id: { in: agents.map(a => a.id) } } });
   return profiles.map(p => ({ ...p, department: agents.find(a => a.id === p.agent_id)?.config ? (agents.find(a => a.id === p.agent_id)!.config as any).department : '—' }));
+  });
 }
 
 export async function createCareConversation(input: { sessionKey: string; customerUserId?: number; agentId?: number; department?: string; language?: string; region?: string; priority?: string; greeting?: string }) {
@@ -248,7 +289,15 @@ export async function appendCareMessage(conversationId: number, message: { from:
   });}
 
 export async function listCareConversations(customerUserId?: number, status?: string) {
+  // Module 46 — customer-filtered lists are the USER's OWN desk;
+  // unscoped lists are the admin console.
+  const ctx = customerUserId
+    ? customerCareUserContext(await resolveCustomerCareUserTenant(customerUserId))
+    : customerCarePlatformContext();
+  return withTenantContext(ctx, async (dbtx) => {
+  const prisma = dbtx;
   return prisma.customerCareConversation.findMany({ where: { ...(customerUserId ? { customer_user_id: customerUserId } : {}), ...(status ? { status } : {}) }, orderBy: { updated_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function updateCareConversation(conversationId: number, data: { status?: string; currentAgentId?: number; satisfaction?: number; contextSummary?: string; department?: string }) {
@@ -272,7 +321,11 @@ export async function createEscalation(input: { conversationId?: number; reason:
   });}
 
 export async function listEscalations(status?: string) {
+  // Module 46 — AUTH admin escalation console (spans tenants).
+  return withTenantContext(customerCarePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.escalationCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function resolveEscalation(caseId: number, resolvedBy?: number) {
@@ -296,7 +349,11 @@ export async function upsertAnalytics(agentId: number, period: string, data: Par
   });}
 
 export async function listAnalytics(period?: string) {
+  // Module 46 — AUTH admin care-analytics console (spans tenants).
+  return withTenantContext(customerCarePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.customerCareAnalytics.findMany({ where: period ? { period } : {}, orderBy: [{ period: 'desc' }, { agent_id: 'asc' }], take: 200 });
+  });
 }
 
 export async function recordSupervisionEvent(input: { agentId?: number; event: string; detail?: string; severity?: string }) {
@@ -318,5 +375,9 @@ export async function createSupervisionEvent(agentId: number | undefined, event:
   });}
 
 export async function listSupervisionEvents(event?: string, severity?: string) {
+  // Module 46 — AUTH admin supervision console (spans tenants).
+  return withTenantContext(customerCarePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.agentSupervisionEvent.findMany({ where: { ...(event ? { event } : {}), ...(severity ? { severity } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }

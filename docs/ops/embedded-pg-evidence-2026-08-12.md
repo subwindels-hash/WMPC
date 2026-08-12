@@ -1298,3 +1298,42 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 **FORCE-readiness consequence:** `product_visual_index` (public
 image-search path) is now FORCE-flippable.
 
+## 42. Module 46 — Customer Care / AI Workforce / Support Tickets
+read posture (2026-08-12, this session)
+
+CRM timeline + unified 360 view are the USER's OWN data.
+Care-agent / escalation / analytics / supervision consoles and
+AI-OS department/memory/tool + commerce-OS agent/task lists are
+AUTH admin catalogs. `listCareConversations` splits customer vs
+admin. `getOrCreate360Profile` stays get-or-CREATE.
+
+**Probe (`scripts/pg-evidence/customercare-read-probe.mjs`):**
+```
+owner tenant context reads its OWN ticket + timeline + care conversation
+NULL-GUC read sees NO care/workforce rows (guardrail)
+platform context sees BOTH tenants' tickets + timelines + conversations + segments + departments
+FORCE: owner tenant context still reads its OWN ticket + timeline + care conversation
+FORCE: platform context still sees BOTH tenants' tickets + conversations + segments + departments
+FORCE: tenant 2 cannot see tenant 1 tickets/conversations under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `customer360.service.ts`: `getTimeline` →
+  `customer360UserContext(<user tenant>)`. `getOrCreate360Profile`
+  stays get-or-CREATE.
+- `crm360.service.ts`: `listSegments` → `crm360PlatformContext()`;
+  `customer360` → `crm360UserContext(<user tenant>)`.
+- `customerCareWorkforce.service.ts`: 4 admin lists →
+  `customerCarePlatformContext()`; `listCareConversations` split.
+- `aiAgentOs.service.ts`: `listDepartments` / `listMemories` /
+  `listTools` → `aiAgentOsPlatformContext()`.
+- `commerceOS.service.ts`: `listAgents` / `listTasks` →
+  `commerceOsAgentPlatformContext()`. Identity / contract /
+  command-center lists stay for later modules.
+
+**FORCE-readiness consequence:** `support_tickets`,
+`customer_interactions`, `customer_care_conversations`,
+`customer_segments`, `ai_agent_departments` (user + admin paths)
+are now FORCE-flippable.
+

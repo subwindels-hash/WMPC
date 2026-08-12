@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
 
@@ -9,6 +11,29 @@ const prisma = new PrismaClient();
 // Tracks purchase/browsing/wishlist/cart history, communication timeline, support tickets, refunds/returns, loyalty/rewards, LTV, churn risk, segments, campaign history, preferred channels, AI customer score.
 // AI CRM: auto-segments, predicts churn, suggests campaigns/offers, identifies upsell, generates insights.
 // ============================================================
+
+// ------------------------------------------------------------------
+// Module 46 (2026-08-12) — Customer Care / AI Workforce / Support
+// Tickets read posture. getTimeline is the USER's OWN CRM timeline
+// (record-derived tenant). getOrCreate360Profile stays get-or-CREATE.
+// ------------------------------------------------------------------
+export function customer360UserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'customer360.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveCustomer360UserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 export function buildCustomerTimeline(events: Array<{ type: string; date: string; channel?: string; summary?: string }>): Array<{ type: string; date: string; channel?: string; summary?: string }> {
   return events.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -100,7 +125,11 @@ export async function recordInteraction(userId: number, interactionType: string,
   });}
 
 export async function getTimeline(userId: number, limit = 50) {
+  // Module 46 — the user's OWN CRM timeline under the user's OWN tenant.
+  return withTenantContext(customer360UserContext(await resolveCustomer360UserTenant(userId)), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.customerInteraction.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: limit });
+  });
 }
 
 export async function createSupportTicket(userId: number, subject: string, description: string, priority = 'MEDIUM') {

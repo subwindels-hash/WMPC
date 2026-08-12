@@ -2887,3 +2887,105 @@ describe('module 45 — image/voice search read posture', () => {
     expect(firstRead, 'searchByImage: read before wrapper open').toBeGreaterThan(wrapperAt);
   });
 });
+
+// ------------------------------------------------------------------
+// Module 46 (2026-08-12) — Customer Care / AI Workforce / Support
+// Tickets read posture.
+// getTimeline + crm360.customer360 are USER-owned. listSegments +
+// care-agent/escalation/analytics/supervision + AI-OS catalogs +
+// commerce-OS agent/task lists are AUTH admin consoles.
+// listCareConversations splits customer vs admin.
+// getOrCreate360Profile stays get-or-CREATE.
+// Evidence: scripts/pg-evidence/customercare-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §42.
+// ------------------------------------------------------------------
+describe('module 46 — customer care/ai workforce/support tickets read posture', () => {
+  it('customer360 + crm360: timeline/360 record-derived; segments platform; getOrCreate stays writer', () => {
+    const c360 = read('src/services/customer360.service.ts');
+    expect((c360.match(/withTenantContext\(customer360UserContext\(await resolveCustomer360UserTenant\(/g) ?? []).length).toBe(1);
+    expect(c360).toContain("serviceIdentity: 'customer360.user'");
+    expect(c360).toContain('export async function resolveCustomer360UserTenant(userId: number): Promise<number | null>');
+    expect(c360).toContain('withTenantContext(authIdentityContext()');
+    const tl = c360.slice(c360.indexOf('export async function getTimeline'), c360.indexOf('export async function createSupportTicket'));
+    expect(tl).toContain('withTenantContext(customer360UserContext(');
+    expect((c360.match(/withTenantContext\(getServiceContext\('customer360\.service'\)/g) ?? []).length).toBe(4);
+
+    const crm = read('src/services/crm360.service.ts');
+    expect((crm.match(/withTenantContext\(crm360PlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((crm.match(/withTenantContext\(crm360UserContext\(await resolveCrm360UserTenant\(/g) ?? []).length).toBe(1);
+    expect(crm).toContain("serviceIdentity: 'crm360.admin'");
+    expect(crm).toContain("serviceIdentity: 'crm360.user'");
+    expect((crm.match(/withTenantContext\(getServiceContext\('crm360\.service'\)/g) ?? []).length).toBe(1);
+  });
+
+  it('customerCareWorkforce: admin lists platform-scoped; conversations split user vs admin', () => {
+    const svc = read('src/services/customerCareWorkforce.service.ts');
+    expect((svc.match(/withTenantContext\(customerCarePlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'customerCareWorkforce.admin'");
+    expect(svc).toContain("serviceIdentity: 'customerCareWorkforce.user'");
+    expect(svc).toContain('export async function resolveCustomerCareUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listProfiles', 'listEscalations', 'listAnalytics', 'listSupervisionEvents']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter customerCarePlatformContext`).toContain('withTenantContext(customerCarePlatformContext()');
+    }
+    const conv = svc.slice(svc.indexOf('export async function listCareConversations'), svc.indexOf('export async function updateCareConversation'));
+    expect(conv).toContain('customerCareUserContext(await resolveCustomerCareUserTenant(');
+    expect(conv).toContain('customerCarePlatformContext()');
+    expect((svc.match(/withTenantContext\(getServiceContext\('customerCareWorkforce\.service'\)/g) ?? []).length).toBe(9);
+  });
+
+  it('aiAgentOs + commerceOS: workforce catalogs platform-scoped; writers stay ambient', () => {
+    const os = read('src/services/aiAgentOs.service.ts');
+    expect((os.match(/withTenantContext\(aiAgentOsPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(os).toContain("serviceIdentity: 'aiAgentOs.admin'");
+    expect(os).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listDepartments', 'listMemories', 'listTools']) {
+      const start = os.indexOf(`export async function ${fn}`);
+      const next = os.indexOf('\nexport ', start + 10);
+      const body = os.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter aiAgentOsPlatformContext`).toContain('withTenantContext(aiAgentOsPlatformContext()');
+    }
+    expect((os.match(/withTenantContext\(getServiceContext\('aiAgentOs\.service'\)/g) ?? []).length).toBe(9);
+
+    const cos = read('src/services/commerceOS.service.ts');
+    expect((cos.match(/withTenantContext\(commerceOsAgentPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(cos).toContain("serviceIdentity: 'commerceOS.admin'");
+    const ag = cos.slice(cos.indexOf('export async function listAgents'), cos.indexOf('export async function activateAgent'));
+    expect(ag).toContain('withTenantContext(commerceOsAgentPlatformContext()');
+    const tk = cos.slice(cos.indexOf('export async function listTasks'), cos.indexOf('export async function createIdentity'));
+    expect(tk).toContain('withTenantContext(commerceOsAgentPlatformContext()');
+    expect((cos.match(/withTenantContext\(getServiceContext\('commerceOS\.service'\)/g) ?? []).length).toBe(12);
+  });
+
+  it('no RLS-bound care/workforce read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/customer360.service.ts', 'getTimeline'],
+      ['src/services/crm360.service.ts', 'listSegments'],
+      ['src/services/crm360.service.ts', 'customer360'],
+      ['src/services/customerCareWorkforce.service.ts', 'listProfiles'],
+      ['src/services/customerCareWorkforce.service.ts', 'listCareConversations'],
+      ['src/services/customerCareWorkforce.service.ts', 'listEscalations'],
+      ['src/services/customerCareWorkforce.service.ts', 'listAnalytics'],
+      ['src/services/customerCareWorkforce.service.ts', 'listSupervisionEvents'],
+      ['src/services/aiAgentOs.service.ts', 'listDepartments'],
+      ['src/services/aiAgentOs.service.ts', 'listMemories'],
+      ['src/services/aiAgentOs.service.ts', 'listTools'],
+      ['src/services/commerceOS.service.ts', 'listAgents'],
+      ['src/services/commerceOS.service.ts', 'listTasks'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(customerInteraction|customerSegment|order|review|wallet|wishlistItem|loyaltyAccount|searchHistory|aiAgent|aiAgentProfile|customerCareConversation|escalationCase|customerCareAnalytics|agentSupervisionEvent|aiAgentDepartment|aiAgentMemory|aiAgentTool|aiAgentTask)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

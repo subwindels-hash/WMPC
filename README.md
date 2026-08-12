@@ -159,6 +159,8 @@ SHOP/
 
 - ✅ **Session 86** — Image / Voice Search read posture: public visual-search mall platform-scoped; voice STT has no Prisma and feeds module-14 search. See `COMPLETED_MODULES.md` #45.
 
+- ✅ **Session 87** — Customer Care / AI Workforce / Support Tickets read posture: CRM timeline + 360 view record-derived; care-agent/escalation/analytics/supervision + AI-OS catalogs + agent/task lists platform-scoped. See `COMPLETED_MODULES.md` #46.
+
 ## Validation
 
 ```bash
