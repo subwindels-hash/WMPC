@@ -18,6 +18,8 @@ export interface CareContext {
 
 /** Get (or create) the persistent customer-care conversation for a wa_id. */
 export async function getOrCreateContext(waIdRaw: string): Promise<CareContext> {
+  // Module 47 — get-or-CREATE writer (already ambient). Nested
+  // resolveOrCreateIdentity reuses this tenant tx.
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('whatsapp.whatsApp.care.service'), async (dbtx) => {

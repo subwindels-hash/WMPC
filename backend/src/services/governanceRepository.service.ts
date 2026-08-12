@@ -1,8 +1,27 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 48 (2026-08-12) — Workflow / Governance read posture.
+// Policy / SOP / checklist / risk / radar / metadata catalogs
+// are AUTH admin consoles (GET /governance/*). Policy names
+// are globally unique, so lists span tenants — constructed
+// directly (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function governanceRepositoryPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'governanceRepository.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 19 Step 180 — Metadata, Governance & Architecture Repository
@@ -76,7 +95,11 @@ export async function createMetadataSchema(entityType: string, name: string, fie
   });}
 
 export async function listMetadataSchemas(entityType?: string) {
+  // Module 48 — AUTH admin metadata-schema catalog (spans tenants).
+  return withTenantContext(governanceRepositoryPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.metadataSchema.findMany({ where: entityType ? { entity_type: entityType, is_active: true } : { is_active: true }, orderBy: { entity_type: 'asc' } });
+  });
 }
 
 export async function createPolicy(name: string, category: string, content: string, createdBy?: number) {
@@ -89,7 +112,11 @@ export async function createPolicy(name: string, category: string, content: stri
   });}
 
 export async function listPolicies(category?: string, status?: string) {
+  // Module 48 — AUTH admin policy catalog (unique names span tenants).
+  return withTenantContext(governanceRepositoryPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.governancePolicy.findMany({ where: { ...(category ? { category } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function createSop(title: string, category: string, steps: Array<Record<string, unknown>>) {
@@ -102,7 +129,11 @@ export async function createSop(title: string, category: string, steps: Array<Re
   });}
 
 export async function listSops(category?: string) {
+  // Module 48 — AUTH admin SOP catalog (spans tenants).
+  return withTenantContext(governanceRepositoryPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.sop.findMany({ where: category ? { category, is_active: true } : { is_active: true }, orderBy: { title: 'asc' } });
+  });
 }
 
 export async function createChecklist(name: string, regulation: string, items: Array<Record<string, unknown>>) {
@@ -115,7 +146,11 @@ export async function createChecklist(name: string, regulation: string, items: A
   });}
 
 export async function listChecklists(regulation?: string) {
+  // Module 48 — AUTH admin compliance-checklist catalog (spans tenants).
+  return withTenantContext(governanceRepositoryPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.complianceChecklist.findMany({ where: regulation ? { regulation } : {}, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function createRisk(title: string, category: string, likelihood: number, impact: number, mitigation?: string, owner?: number) {
@@ -129,7 +164,11 @@ export async function createRisk(title: string, category: string, likelihood: nu
   });}
 
 export async function listRisks(category?: string) {
+  // Module 48 — AUTH admin risk-register console (spans tenants).
+  return withTenantContext(governanceRepositoryPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.riskRegister.findMany({ where: category ? { category } : {}, orderBy: { score: 'desc' }, take: 50 });
+  });
 }
 
 export async function addRadarEntry(name: string, quadrant: string, ring: string, description?: string) {
@@ -142,5 +181,9 @@ export async function addRadarEntry(name: string, quadrant: string, ring: string
   });}
 
 export async function listRadar(quadrant?: string) {
+  // Module 48 — AUTH admin technology-radar catalog (unique names span tenants).
+  return withTenantContext(governanceRepositoryPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.technologyRadar.findMany({ where: quadrant ? { quadrant } : {}, orderBy: { quadrant: 'asc', ring: 'asc' } });
+  });
 }

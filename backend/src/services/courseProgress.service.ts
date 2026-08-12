@@ -1,8 +1,35 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 34 (2026-08-12) — Course progress read posture.
+// getProgress is the USER's OWN tracker served to header-less
+// clients (creator dashboard). Reads resolve the caller's OWN
+// tenant (record-derived via authIdentityContext, module-12
+// doctrine) — a NULL GUC would return zero rows post-FORCE.
+// ------------------------------------------------------------------
+export function courseProgressUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'courseProgress.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveCourseProgressUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // Session 9 — Lightweight course progress tracker (Step 103/110 precursor).
 // The full Hosted Courses engine (lessons/chapters/quizzes) is Step 129 (S14);
@@ -32,5 +59,9 @@ export async function upsertProgress(userId: number, digitalProductId: number, p
   });}
 
 export async function getProgress(userId: number, digitalProductId: number) {
-  return prisma.digitalCourseProgress.findUnique({ where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } } });
+  // Module 34 — the user's OWN course progress under the user's OWN tenant.
+  return withTenantContext(courseProgressUserContext(await resolveCourseProgressUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.digitalCourseProgress.findUnique({ where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } } });
+  });
 }

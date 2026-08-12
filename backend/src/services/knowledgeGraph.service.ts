@@ -1,8 +1,28 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 49 (2026-08-12) — Data Platform / Mesh read posture.
+// listNodes / listEdges / semanticSearch are AUTH admin consoles
+// (GET /knowledge-graph/*). The graph spans tenants — constructed
+// directly (ambient ALS always wins inside getServiceContext).
+// semanticSearch moved off the ambient getServiceContext wrapper
+// (census 863 → 862).
+// ------------------------------------------------------------------
+export function knowledgeGraphPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'knowledgeGraph.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 17 Step 159 — Knowledge Graph & Semantic Intelligence
@@ -90,9 +110,9 @@ export async function createEdge(fromNodeId: number, toNodeId: number, edgeType:
   });}
 
 export async function semanticSearch(query: string, limit = 20) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('knowledgeGraph.service'), async (dbtx) => {
+  // Module 49 — AUTH admin semantic search (graph spans tenants).
+  // Moved off ambient getServiceContext so FORCE does not empty the desk.
+  return withTenantContext(knowledgeGraphPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const nodes = await prisma.knowledgeGraphNode.findMany({ take: 100, orderBy: { created_at: 'desc' } });
@@ -106,11 +126,19 @@ export async function semanticSearch(query: string, limit = 20) {
   });}
 
 export async function listNodes(nodeType?: string) {
+  // Module 49 — AUTH admin knowledge-graph node catalog (spans tenants).
+  return withTenantContext(knowledgeGraphPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.knowledgeGraphNode.findMany({ where: nodeType ? { node_type: nodeType } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function listEdges(fromNodeId?: number, toNodeId?: number, edgeType?: string) {
+  // Module 49 — AUTH admin knowledge-graph edge catalog (spans tenants).
+  return withTenantContext(knowledgeGraphPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.knowledgeGraphEdge.findMany({ where: { ...(fromNodeId ? { from_node_id: fromNodeId } : {}), ...(toNodeId ? { to_node_id: toNodeId } : {}), ...(edgeType ? { edge_type: edgeType } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function createInsight(insightType: string, description: string, nodes: number[], confidence: number) {

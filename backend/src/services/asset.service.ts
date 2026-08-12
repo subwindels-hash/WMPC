@@ -1,7 +1,25 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 41 (2026-08-12) — Media / Files read posture.
+// listAssets / getAsset are PUBLIC read-only routes
+// (GET /assets, GET /assets/:id). Post-FORCE an unscoped base
+// read returns zero rows and the asset register empties.
+// ------------------------------------------------------------------
+export function assetPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'asset.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Asset Module
@@ -52,15 +70,19 @@ export async function listAssets(
   location?: string,
   assignedTo?: number
 ) {
-  return prisma.asset.findMany({
-    where: {
-      asset_type: assetType,
-      status: status,
-      location: location,
-      assigned_to: assignedTo,
-    },
-    orderBy: { created_at: 'desc' },
-    take: 50,
+  // Module 41 — public asset register (any tenant's asset must show).
+  return withTenantContext(assetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.asset.findMany({
+      where: {
+        asset_type: assetType,
+        status: status,
+        location: location,
+        assigned_to: assignedTo,
+      },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
   });
 }
 
@@ -68,8 +90,12 @@ export async function listAssets(
  * Get a specific Asset
  */
 export async function getAsset(id: number) {
-  return prisma.asset.findUnique({
-    where: { id },
+  // Module 41 — public by-id asset lookup (id is the credential).
+  return withTenantContext(assetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.asset.findUnique({
+      where: { id },
+    });
   });
 }
 

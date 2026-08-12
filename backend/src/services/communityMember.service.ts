@@ -1,8 +1,27 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 31 (2026-08-12) — Forum / Community discussions read posture.
+// Paid-community member + post listings are PUBLIC by-product-id
+// surfaces (product id is the credential; GET /community/:id/members
+// and /posts have no auth). Post-FORCE an unscoped base read returns
+// zero rows and every community space would empty.
+// ------------------------------------------------------------------
+export function communityMemberPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'communityMember.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 14 Step 129 — Community Products (deep)
@@ -62,7 +81,11 @@ export async function joinCommunity(productId: number, userId: number) {
   });}
 
 export async function listMembers(productId: number) {
-  return prisma.communityMember.findMany({ where: { product_id: productId, is_banned: false }, orderBy: { joined_at: 'asc' } });
+  // Module 31 — public community roster (product id is the credential).
+  return withTenantContext(communityMemberPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.communityMember.findMany({ where: { product_id: productId, is_banned: false }, orderBy: { joined_at: 'asc' } });
+  });
 }
 
 export async function createPost(productId: number, authorId: number, input: { title?: string; body: string }) {
@@ -81,7 +104,11 @@ export async function createPost(productId: number, authorId: number, input: { t
   });}
 
 export async function listPosts(productId: number, limit = 50) {
-  return prisma.communityPost.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' }, take: limit });
+  // Module 31 — public community discussion feed (product id is the credential).
+  return withTenantContext(communityMemberPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.communityPost.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' }, take: limit });
+  });
 }
 
 export async function moderateMember(productId: number, actorId: number, targetUserId: number, action: 'ban' | 'unban' | 'promote' | 'demote', newRole?: string) {

@@ -1,9 +1,27 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, NotificationChannel, NotificationType } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordDelivery, updateDeliveryStatus } from './notificationCenter.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 33 (2026-08-12) — Coupons / Flash Sales / Promotions read posture.
+// Campaign listing + analytics are ADMIN consoles (platform-wide).
+// activateScheduledCampaigns stays unwrapped (batch loop that calls
+// sendCampaign — same exclusion as sweepAbandonedCarts).
+// ------------------------------------------------------------------
+export function campaignPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'campaign.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Growth notification campaigns + Promotion Engine campaign dispatch.
@@ -61,7 +79,11 @@ export async function createCampaign(
   });}
 
 export async function listCampaigns() {
-  return prisma.campaign.findMany({ orderBy: { created_at: 'desc' } });
+  // Module 33 — admin campaign console is platform-wide.
+  return withTenantContext(campaignPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.campaign.findMany({ orderBy: { created_at: 'desc' } });
+  });
 }
 
 async function userAllowsChannel(userId: number, channel: string): Promise<boolean> {
@@ -129,6 +151,9 @@ export async function sendCampaign(campaignId: number) {
   });}
 
 export async function activateScheduledCampaigns(now = new Date()) {
+  // Intentionally NOT wrapped in withTenantContext: batch loop that
+  // calls sendCampaign (each send is its own adopted writer tx). Same
+  // exclusion as sweepAbandonedCarts.
   const due = await prisma.campaign.findMany({
     where: { status: 'QUEUED', scheduled_at: { lte: now } },
     select: { id: true },
@@ -145,6 +170,9 @@ export async function activateScheduledCampaigns(now = new Date()) {
 }
 
 export async function campaignAnalytics(campaignId: number) {
+  // Module 33 — admin campaign analytics is platform-wide.
+  return withTenantContext(campaignPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
   if (!campaign) throw createError(404, 'CAMPAIGN_NOT_FOUND', 'Campaign not found');
   const deliveries = await prisma.notificationDelivery.groupBy({
@@ -158,4 +186,5 @@ export async function campaignAnalytics(campaignId: number) {
     sentCount: campaign.sent_count,
     deliveries,
   };
+  });
 }

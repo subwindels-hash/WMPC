@@ -1,8 +1,27 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 49 (2026-08-12) — Data Platform / Mesh / Content Intelligence
+// read posture. listCatalog + quality/compliance reports are AUTH
+// admin consoles (GET /data-governance/*). Catalog names are
+// globally unique, so lists span tenants — constructed directly
+// (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function dataGovernancePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'dataGovernance.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 16 Step 147 — Data Governance & Privacy
@@ -118,7 +137,27 @@ export async function createCatalogEntry(name: string, type: string, location: s
   });}
 
 export async function listCatalog() {
+  // Module 49 — AUTH admin data-catalog (unique names span tenants).
+  return withTenantContext(dataGovernancePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.dataCatalog.findMany({ orderBy: { name: 'asc' } });
+  });
+}
+
+export async function listQualityReports() {
+  // Module 49 — AUTH admin quality-report console (spans tenants).
+  return withTenantContext(dataGovernancePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.dataQualityReport.findMany({ orderBy: { generated_at: 'desc' }, take: 50 });
+  });
+}
+
+export async function listComplianceReports() {
+  // Module 49 — AUTH admin compliance-report console (spans tenants).
+  return withTenantContext(dataGovernancePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.complianceReport.findMany({ orderBy: { generated_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function classifyField(catalogId: number, fieldName: string, sampleValue: string) {

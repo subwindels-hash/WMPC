@@ -1,8 +1,27 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 49 (2026-08-12) — Data Platform / Mesh read posture.
+// listDataProducts / listDataContracts are AUTH admin consoles
+// (GET /data-mesh/*). Product names are globally unique, so the
+// catalog spans tenants — constructed directly (ambient ALS
+// always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function dataMeshPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'dataMesh.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 21 Step 261 — Data Governance & Data Mesh Platform
@@ -52,7 +71,11 @@ export async function createDataProduct(name: string, domain: string, schema?: R
   });}
 
 export async function listDataProducts(domain?: string, status?: string) {
+  // Module 49 — AUTH admin data-product catalog (unique names span tenants).
+  return withTenantContext(dataMeshPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.dataProduct.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { name: 'asc' } });
+  });
 }
 
 export async function createDataContract(productId: number, consumer: string, schemaVersion: string, guarantees?: Record<string, unknown>) {
@@ -67,5 +90,9 @@ export async function createDataContract(productId: number, consumer: string, sc
   });}
 
 export async function listDataContracts(productId?: number) {
+  // Module 49 — AUTH admin data-contract console (spans tenants).
+  return withTenantContext(dataMeshPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.dataContract.findMany({ where: productId ? { product_id: productId } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }

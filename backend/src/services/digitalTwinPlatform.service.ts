@@ -1,8 +1,27 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 49 (2026-08-12) — Data Platform / Mesh read posture.
+// listNetworks / listReplays are AUTH admin consoles
+// (GET /digital-twin-platform/*). The twin-network catalog spans
+// tenants — constructed directly (ambient ALS always wins
+// inside getServiceContext).
+// ------------------------------------------------------------------
+export function digitalTwinNetworkPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'digitalTwinPlatform.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 21 Step 243 — Digital Twin Platform (extends Step 160)
@@ -54,7 +73,11 @@ export async function createNetwork(name: string, networkType: string, nodes?: A
   });}
 
 export async function listNetworks(networkType?: string) {
+  // Module 49 — AUTH admin twin-network catalog (spans tenants).
+  return withTenantContext(digitalTwinNetworkPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.digitalTwinNetwork.findMany({ where: networkType ? { network_type: networkType, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  });
 }
 
 export async function updateNetworkHealth(networkId: number, healthScore: number) {
@@ -78,5 +101,9 @@ export async function createReplay(networkId: number | undefined, replayType: st
   });}
 
 export async function listReplays(networkId?: number) {
+  // Module 49 — AUTH admin twin-replay console (spans tenants).
+  return withTenantContext(digitalTwinNetworkPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.twinReplay.findMany({ where: networkId ? { network_id: networkId } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }

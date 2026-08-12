@@ -1,8 +1,27 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 52 (2026-08-12) — Legal / Compliance pages read posture.
+// listAccessibilityAudits is an AUTH admin console
+// (GET /accessibility/audits). The queue spans tenants —
+// constructed directly (ambient ALS always wins inside
+// getServiceContext).
+// ------------------------------------------------------------------
+export function accessibilityFrameworkPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'accessibilityFramework.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 21 Step 263 — Accessibility & Inclusive Design Framework
@@ -51,5 +70,9 @@ export async function createAccessibilityAudit(url: string, violations: Array<Re
   });}
 
 export async function listAccessibilityAudits(status?: string) {
+  // Module 52 — AUTH admin accessibility-audit console (spans tenants).
+  return withTenantContext(accessibilityFrameworkPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.accessibilityAudit.findMany({ where: status ? { status } : {}, orderBy: { generated_at: 'desc' }, take: 50 });
+  });
 }

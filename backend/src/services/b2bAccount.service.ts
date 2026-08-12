@@ -1,7 +1,43 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 43 (2026-08-12) — B2B read posture.
+// Account list / by-id / by-reg-number are PUBLIC read-only routes.
+// getB2BAccountsByOwner is the owner's OWN register (record-derived).
+// ------------------------------------------------------------------
+export function b2bAccountPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'b2bAccount.public',
+    requestId: undefined,
+  };
+}
+
+export function b2bAccountUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'b2bAccount.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveB2BAccountUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // B2B Account Module
@@ -47,18 +83,22 @@ export async function listB2BAccounts(
   ownerId?: number,
   search?: string
 ) {
-  return prisma.b2BAccount.findMany({
-    where: {
-      status: status,
-      owner_id: ownerId,
-      OR: search ? [
-        { company_name: { contains: search, mode: 'insensitive' } },
-        { reg_number: { contains: search, mode: 'insensitive' } },
-        { contact_email: { contains: search, mode: 'insensitive' } },
-      ] : undefined,
-    },
-    orderBy: { created_at: 'desc' },
-    take: 50,
+  // Module 43 — public account register (any tenant's company must show).
+  return withTenantContext(b2bAccountPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BAccount.findMany({
+      where: {
+        status: status,
+        owner_id: ownerId,
+        OR: search ? [
+          { company_name: { contains: search, mode: 'insensitive' } },
+          { reg_number: { contains: search, mode: 'insensitive' } },
+          { contact_email: { contains: search, mode: 'insensitive' } },
+        ] : undefined,
+      },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
   });
 }
 
@@ -66,8 +106,12 @@ export async function listB2BAccounts(
  * Get a specific B2B Account
  */
 export async function getB2BAccount(id: number) {
-  return prisma.b2BAccount.findUnique({
-    where: { id },
+  // Module 43 — public by-id account lookup (id is the credential).
+  return withTenantContext(b2bAccountPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BAccount.findUnique({
+      where: { id },
+    });
   });
 }
 
@@ -75,8 +119,12 @@ export async function getB2BAccount(id: number) {
  * Get B2B Account by registration number
  */
 export async function getB2BAccountByRegNumber(regNumber: string) {
-  return prisma.b2BAccount.findUnique({
-    where: { reg_number: regNumber },
+  // Module 43 — by-reg-number lookup (reg number is the globally unique credential).
+  return withTenantContext(b2bAccountPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BAccount.findUnique({
+      where: { reg_number: regNumber },
+    });
   });
 }
 
@@ -84,9 +132,13 @@ export async function getB2BAccountByRegNumber(regNumber: string) {
  * Get B2B Accounts by owner
  */
 export async function getB2BAccountsByOwner(ownerId: number) {
-  return prisma.b2BAccount.findMany({
-    where: { owner_id: ownerId },
-    orderBy: { created_at: 'desc' },
+  // Module 43 — the owner's OWN accounts under the owner's OWN tenant.
+  return withTenantContext(b2bAccountUserContext(await resolveB2BAccountUserTenant(ownerId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BAccount.findMany({
+      where: { owner_id: ownerId },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 

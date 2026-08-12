@@ -1,9 +1,48 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 36 (2026-08-12) — Show Love read posture.
+// productLikeCount / vendorFollowerCount are PUBLIC by-id mall
+// counts (any tenant's likes/follows must show on the product /
+// vendor page). listLoveReceived is the USER's OWN gift inbox
+// served to header-less clients (record-derived tenant,
+// module-12 doctrine).
+// ------------------------------------------------------------------
+export function showLovePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'showLove.public',
+    requestId: undefined,
+  };
+}
+
+export function showLoveUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'showLove.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveShowLoveUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 8 — Show Love (Step 92)
@@ -37,7 +76,11 @@ export async function unlikeProduct(userId: number, productId: number) {
   });}
 
 export async function productLikeCount(productId: number) {
-  return prisma.productLike.count({ where: { product_id: productId } });
+  // Module 36 — public by-product-id mall count.
+  return withTenantContext(showLovePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.productLike.count({ where: { product_id: productId } });
+  });
 }
 
 // ---- Follows ----
@@ -67,7 +110,11 @@ export async function unfollowVendor(userId: number, vendorId: number) {
   });}
 
 export async function vendorFollowerCount(vendorId: number) {
-  return prisma.vendorFollow.count({ where: { vendor_id: vendorId } });
+  // Module 36 — public by-vendor-id mall count.
+  return withTenantContext(showLovePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.vendorFollow.count({ where: { vendor_id: vendorId } });
+  });
 }
 
 // ---- Monetary gifting ----
@@ -163,9 +210,13 @@ export async function sendLove(input: {
   });}
 
 export async function listLoveReceived(userId: number) {
-  return prisma.showLovePayment.findMany({
-    where: { to_user_id: userId },
-    orderBy: { created_at: 'desc' },
-    take: 50,
+  // Module 36 — the user's OWN received gifts under the user's OWN tenant.
+  return withTenantContext(showLoveUserContext(await resolveShowLoveUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.showLovePayment.findMany({
+      where: { to_user_id: userId },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
   });
 }

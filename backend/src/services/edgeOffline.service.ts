@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -11,6 +12,23 @@ const prisma = new PrismaClient();
 // inference where supported, bandwidth optimization, intelligent sync
 // policies. POS reuses Step 126/omnichannel channels — no second POS core.
 // ============================================================
+
+// ------------------------------------------------------------------
+// Module 44 (2026-08-12) — Omnichannel / POS edge read posture.
+// listDevices / listQueue are AUTH admin consoles (GET /edge/devices,
+// GET /edge/queue) — not user-filtered. POS reuses omnichannel
+// channels; these lists must span tenants post-FORCE.
+// ------------------------------------------------------------------
+export function edgeOfflinePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'edgeOffline.admin',
+    requestId: undefined,
+  };
+}
 
 export const SYNC_MODES = ['HYBRID','PUSH','PULL','MANUAL'] as const;
 
@@ -60,7 +78,11 @@ export async function registerDevice(name: string, deviceType: string, location?
   });}
 
 export async function listDevices(deviceType?: string, status?: string) {
+  // Module 44 — AUTH admin POS/edge device catalog (spans tenants).
+  return withTenantContext(edgeOfflinePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.edgeDevice.findMany({ where: { ...(deviceType ? { device_type: deviceType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function upsertCache(deviceId: number, entityType: string, entityId: number, data: Record<string, unknown>, version = 1, expiresAt?: Date) {
@@ -84,7 +106,11 @@ export async function enqueueOperation(deviceId: number, operation: string, payl
   });}
 
 export async function listQueue(deviceId?: number, status?: string) {
+  // Module 44 — AUTH admin offline-queue console (spans tenants).
+  return withTenantContext(edgeOfflinePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.offlineQueue.findMany({ where: { ...(deviceId ? { device_id: deviceId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'asc' }, take: 100 });
+  });
 }
 
 export async function markSynced(queueId: number) {

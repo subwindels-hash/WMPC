@@ -1,8 +1,26 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 33 (2026-08-12) — Coupons / Flash Sales / Promotions read posture.
+// GET /flash-sales is PUBLIC (active deals across the mall). Vendor
+// `mine=true` still filters by vendor_id inside the platform scope.
+// Checkout claim/release helpers stay caller-scoped (InTx).
+// ------------------------------------------------------------------
+export function flashSalePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'flashSale.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 6 — Flash sales (Step 52)
@@ -151,10 +169,14 @@ export async function listFlashSales(opts: { vendorId?: number; activeOnly?: boo
     where.is_active = true;
     where.ends_at = { gt: new Date() };
   }
-  return prisma.flashSale.findMany({
-    where,
-    include: { product: { select: { id: true, name: true, vendor_id: true, price: true } } },
-    orderBy: { ends_at: 'asc' },
+  // Module 33 — public deals page spans the mall.
+  return withTenantContext(flashSalePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.flashSale.findMany({
+      where,
+      include: { product: { select: { id: true, name: true, vendor_id: true, price: true } } },
+      orderBy: { ends_at: 'asc' },
+    });
   });
 }
 

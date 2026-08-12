@@ -1,9 +1,49 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 35 (2026-08-12) — Digital products / creator read posture.
+// verifyLicense is a by-key lookup (the license key is the credential,
+// unique across the mall). listMyDigitalProducts is the vendor's OWN
+// catalog; myLibrary is the buyer's OWN access rows — both served to
+// header-less clients via record-derived tenant (module-12 doctrine).
+// grantAccessForOrder stays unwrapped (fulfillment writer called from
+// payment/order settlement; grantAccess is already ambient-wrapped).
+// ------------------------------------------------------------------
+export function digitalProductPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'digitalProduct.public',
+    requestId: undefined,
+  };
+}
+
+export function digitalProductUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'digitalProduct.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveDigitalProductUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 9 — Digital creator product module (Step 101)
@@ -36,13 +76,17 @@ export function downloadAllowed(used: number, max: number | null): boolean {
 
 /** Verify a license key format + DB assignment. */
 export async function verifyLicense(userId: number, key: string) {
-  const license = await prisma.licenseKey.findUnique({ where: { key: key.trim().toUpperCase() } });
-  if (!license) throw createError(404, 'LICENSE_NOT_FOUND', 'License key not found');
-  if (license.status === 'REVOKED') throw createError(400, 'LICENSE_REVOKED', 'License has been revoked');
-  if (license.assigned_to_user_id && license.assigned_to_user_id !== userId) {
-    throw createError(403, 'LICENSE_NOT_YOURS', 'License assigned to another user');
-  }
-  return license;
+  // Module 35 — by-key lookup (the license key is the credential).
+  return withTenantContext(digitalProductPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const license = await prisma.licenseKey.findUnique({ where: { key: key.trim().toUpperCase() } });
+    if (!license) throw createError(404, 'LICENSE_NOT_FOUND', 'License key not found');
+    if (license.status === 'REVOKED') throw createError(400, 'LICENSE_REVOKED', 'License has been revoked');
+    if (license.assigned_to_user_id && license.assigned_to_user_id !== userId) {
+      throw createError(403, 'LICENSE_NOT_YOURS', 'License assigned to another user');
+    }
+    return license;
+  });
 }
 
 // ---- Vendor: create / manage digital products ----
@@ -77,10 +121,14 @@ export async function createDigitalProduct(
   });}
 
 export async function listMyDigitalProducts(vendorId: number) {
-  return prisma.digitalProduct.findMany({
-    where: { product: { vendor_id: vendorId } },
-    include: { product: { select: { id: true, name: true, price: true } } },
-    orderBy: { created_at: 'desc' },
+  // Module 35 — the vendor's OWN digital catalog under the vendor's OWN tenant.
+  return withTenantContext(digitalProductUserContext(await resolveDigitalProductUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.digitalProduct.findMany({
+      where: { product: { vendor_id: vendorId } },
+      include: { product: { select: { id: true, name: true, price: true } } },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 
@@ -169,6 +217,8 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
 
 /** Grant digital access for every digital item in a paid order. Best-effort. */
 export async function grantAccessForOrder(orderId: number) {
+  // Intentionally NOT wrapped in withTenantContext: fulfillment writer called
+  // from payment/order settlement; per-item grantAccess already ambient-wraps.
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
   if (!order) return { granted: 0 };
   let granted = 0;
@@ -193,10 +243,14 @@ export async function grantAccessForOrder(orderId: number) {
 
 /** List a user's digital library (access rows). */
 export async function myLibrary(userId: number) {
-  return prisma.digitalAccess.findMany({
-    where: { user_id: userId, revoked: false },
-    include: { digital_product: { include: { product: { select: { id: true, name: true, images: true } } } } },
-    orderBy: { created_at: 'desc' },
+  // Module 35 — the buyer's OWN library under the buyer's OWN tenant.
+  return withTenantContext(digitalProductUserContext(await resolveDigitalProductUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.digitalAccess.findMany({
+      where: { user_id: userId, revoked: false },
+      include: { digital_product: { include: { product: { select: { id: true, name: true, images: true } } } } },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 

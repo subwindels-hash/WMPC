@@ -1,8 +1,26 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 41 (2026-08-12) — Media / Files read posture.
+// DAM listing + tags/classifications-by-asset-id + transcode
+// jobs are AUTH but not user-filtered. Post-FORCE an unscoped
+// base read returns zero rows and the content library empties.
+// ------------------------------------------------------------------
+export function contentIntelligencePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'contentIntelligence.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 20 Step 187 — Content Intelligence Platform
@@ -69,7 +87,11 @@ export async function registerContentAsset(fileUrl: string, assetType?: string, 
   });}
 
 export async function listContentAssets(assetType?: string, status?: string) {
-  return prisma.contentAsset.findMany({ where: { ...(assetType ? { asset_type: assetType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 41 — AUTH DAM catalog (not user-filtered; any tenant's asset must show).
+  return withTenantContext(contentIntelligencePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.contentAsset.findMany({ where: { ...(assetType ? { asset_type: assetType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function tagAsset(assetId: number, tag: string, confidence = 80, tagger = 'ai') {
@@ -82,7 +104,11 @@ export async function tagAsset(assetId: number, tag: string, confidence = 80, ta
   });}
 
 export async function listTags(assetId: number) {
-  return prisma.contentTag.findMany({ where: { asset_id: assetId }, orderBy: { confidence: 'desc' } });
+  // Module 41 — tags-by-asset-id (asset id is the credential).
+  return withTenantContext(contentIntelligencePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.contentTag.findMany({ where: { asset_id: assetId }, orderBy: { confidence: 'desc' } });
+  });
 }
 
 export async function classifyAsset(assetId: number, classification: string, confidence = 75, method = 'ai') {
@@ -95,7 +121,11 @@ export async function classifyAsset(assetId: number, classification: string, con
   });}
 
 export async function listClassifications(assetId: number) {
-  return prisma.contentClassification.findMany({ where: { asset_id: assetId }, orderBy: { confidence: 'desc' } });
+  // Module 41 — classifications-by-asset-id (asset id is the credential).
+  return withTenantContext(contentIntelligencePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.contentClassification.findMany({ where: { asset_id: assetId }, orderBy: { confidence: 'desc' } });
+  });
 }
 
 export async function createTranscodeJob(assetId: number, format: string, resolution?: string) {
@@ -108,5 +138,9 @@ export async function createTranscodeJob(assetId: number, format: string, resolu
   });}
 
 export async function listTranscodeJobs(assetId?: number, status?: string) {
-  return prisma.transcodeJob.findMany({ where: { ...(assetId ? { asset_id: assetId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 41 — AUTH transcode console (not user-filtered).
+  return withTenantContext(contentIntelligencePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.transcodeJob.findMany({ where: { ...(assetId ? { asset_id: assetId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }

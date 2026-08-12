@@ -1,10 +1,29 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 25 (2026-08-12) — Wallet/escrow/payments read posture.
+// Admin payment-engine consoles (intents, attempts, geo rules,
+// reconciliations, disputes, webhooks, health) span ALL tenants.
+// Several of these tables already carry FORCE RLS (foundation) —
+// an unscoped base read returns ZERO rows TODAY, not just post-FORCE.
+// ------------------------------------------------------------------
+export function paymentIntentPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'paymentIntentEngine.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 32 hook — important intent transitions are published to
@@ -215,7 +234,11 @@ export async function createPaymentIntent(input: { intentKey: string; tenantId?:
   });}
 
 export async function listIntents(tenantId?: number, status?: string) {
-  return prisma.paymentIntent.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 25 — admin intent console (payment_intents is foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.paymentIntent.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function updateIntentStatus(intentId: number, status: string, context?: { recentFailureCount?: number; recoveryCaseId?: number }) {
@@ -280,7 +303,11 @@ export async function recordAttempt(input: { intentId: number; attemptNumber: nu
   });}
 
 export async function listAttempts(intentId?: number, provider?: string) {
-  return prisma.paymentAttempt.findMany({ where: { ...(intentId ? { intent_id: intentId } : {}), ...(provider ? { provider } : {}) }, orderBy: { created_at: 'asc' }, take: 100 });
+  // Module 25 — admin attempt console (foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.paymentAttempt.findMany({ where: { ...(intentId ? { intent_id: intentId } : {}), ...(provider ? { provider } : {}) }, orderBy: { created_at: 'asc' }, take: 100 });
+  });
 }
 
 export async function upsertProviderAccount(input: { tenantId?: number; provider: string; isActive?: boolean; countries?: string[]; currencies?: string[]; methods?: string[]; feePercent?: number; fixedFee?: number; settlementSupported?: boolean; config?: Record<string, unknown> }) {
@@ -318,7 +345,11 @@ export async function recordHealth(input: { provider: string; period: string; su
   });}
 
 export async function listHealth(provider?: string) {
-  return prisma.providerHealthMetric.findMany({ where: provider ? { provider } : {}, orderBy: { period: 'desc' }, take: 100 });
+  // Module 25 — admin provider-health console (foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.providerHealthMetric.findMany({ where: provider ? { provider } : {}, orderBy: { period: 'desc' }, take: 100 });
+  });
 }
 
 export async function createGeoRule(input: { tenantId?: number; country?: string; currency?: string; paymentMethod?: string; productType?: string; transactionType?: string; preferredProvider?: string; priority?: number }) {
@@ -331,7 +362,11 @@ export async function createGeoRule(input: { tenantId?: number; country?: string
   });}
 
 export async function listGeoRules(tenantId?: number) {
-  return prisma.geoBillingRule.findMany({ where: tenantId ? { tenant_id: tenantId } : {}, orderBy: { priority: 'asc' }, take: 100 });
+  // Module 25 — admin geo-billing console (foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.geoBillingRule.findMany({ where: tenantId ? { tenant_id: tenantId } : {}, orderBy: { priority: 'asc' }, take: 100 });
+  });
 }
 
 export async function createReconciliation(input: { intentId?: number; providerTransactionId?: string; wmpcAmount: number; providerAmount: number; notes?: string }) {
@@ -361,7 +396,11 @@ export async function createReconciliation(input: { intentId?: number; providerT
   });}
 
 export async function listReconciliations(status?: string) {
-  return prisma.reconciliationRecord.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 25 — admin reconciliation console (foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.reconciliationRecord.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function createReconciliationCase(input: { recordId?: number; tenantId?: number; caseType: string; detail?: string }) {
@@ -376,7 +415,11 @@ export async function createReconciliationCase(input: { recordId?: number; tenan
   });}
 
 export async function listReconciliationCases(status?: string) {
-  return prisma.reconciliationCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 25 — admin reconciliation-case console (foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.reconciliationCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function resolveReconciliationCase(caseId: number) {
@@ -411,7 +454,11 @@ export async function createDispute(input: { tenantId?: number; intentId?: numbe
   });}
 
 export async function listDisputes(tenantId?: number, status?: string) {
-  return prisma.paymentDispute.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 25 — admin dispute console (foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.paymentDispute.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function resolveDispute(disputeId: number, status: string) {
@@ -440,7 +487,11 @@ export async function ingestWebhook(input: { provider: string; eventId?: string;
   });}
 
 export async function listWebhookEvents(provider?: string, status?: string) {
-  return prisma.webhookInboundEvent.findMany({ where: { ...(provider ? { provider } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 25 — admin webhook-inbox console (foundation FORCE).
+  return withTenantContext(paymentIntentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.webhookInboundEvent.findMany({ where: { ...(provider ? { provider } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function markWebhookProcessed(eventId: number) {

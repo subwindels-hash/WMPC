@@ -607,3 +607,1039 @@ LOYALTY READ-POSTURE PROBE: 7/7 passed
 
 **FORCE-readiness consequence:** `loyalty_accounts`, `loyalty_transactions`,
 `product_bundles` (public + user paths) are now FORCE-flippable.
+
+## 21. Module 25 — Wallet/escrow/payments read posture (2026-08-12, this session)
+
+Wallet balance + ledger + payment-transaction history are the USER's OWN
+data served to header-less clients (mobile, API). Admin wallet/escrow
+totals and payment-engine consoles (intents/attempts/geo/recon/disputes/
+webhooks/health) are PLATFORM-wide. Several engine tables already carry
+**foundation FORCE** — an unscoped base read returns zero rows TODAY
+(live empty-console bug), not just post-FORCE.
+
+**Probe (`scripts/pg-evidence/wallet-read-probe.mjs`):**
+```
+owner tenant context reads its OWN wallet + ledger + payment history
+NULL-GUC read sees NO wallet (guardrail)
+platform context sees BOTH tenants' escrows + payment intents (admin console)
+FORCE: owner tenant context still reads its OWN wallet + ledger + payments
+FORCE: platform context still sees BOTH tenants' escrows + intents
+FORCE: tenant 2 cannot see tenant 1 wallet under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 6 tests):**
+- `wallet.service.ts`: `getWallet` / `reconcileWallet` / `getTransactionHistory`
+  → `walletUserContext(<user tenant>)` via `resolveWalletUserTenant()`;
+  `getWalletStats` → `walletPlatformContext()`.
+- `escrow.service.ts`: `listEscrow` / `getEscrowStats` → `escrowPlatformContext()`.
+- `paymentGateway.service.ts`: `myPaymentTransactions` → `paymentUserContext(<user tenant>)`.
+- `paymentIntentEngine.service.ts`: 8 admin list consoles →
+  `paymentIntentPlatformContext()` (SUPER_ADMIN GUC).
+
+**FORCE-readiness consequence:** `wallets`, `wallet_ledger`, `escrow_ledger`,
+`payment_transactions` (user + admin paths) are now FORCE-flippable.
+Foundation payment-engine tables were already FORCE; they are now readable
+via the platform context.
+
+## 22. Module 26 — Orders/checkout read posture (2026-08-12, this session)
+
+getOrder is a by-id lookup (order id + RBAC is the credential). listOrders
+for CUSTOMER/VENDOR is the user's OWN data; ADMIN lists + refund/return
+consoles + cart-recovery analytics are PLATFORM-wide. Post-FORCE an
+unscoped base read returns zero rows and order pages / refund queues
+would empty.
+
+**Probe (`scripts/pg-evidence/order-read-probe.mjs`):**
+```
+owner tenant context reads its OWN order by id + list
+NULL-GUC read sees NO order (guardrail)
+platform context sees BOTH tenants' orders + refunds + returns + carts
+FORCE: owner tenant context still reads its OWN order by id + list
+FORCE: platform context still sees BOTH tenants' orders + refunds
+FORCE: tenant 2 cannot see tenant 1 order under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 6 tests):**
+- `order.service.ts`: `getOrder` / `resolveOrderPromotionDiscount` →
+  `orderPlatformContext()`; `listOrders` → platform for ADMIN/SUPER_ADMIN,
+  `orderUserContext(<user tenant>)` for CUSTOMER/VENDOR.
+- `refund.service.ts`: `listRefunds` → user vs admin contexts.
+- `returnRequest.service.ts`: `listReturns` → user vs admin contexts.
+- `cartRecovery.service.ts`: `cartRecoveryAnalytics` →
+  `cartRecoveryPlatformContext()`. `sweepAbandonedCarts` stays unwrapped.
+
+**FORCE-readiness consequence:** `orders`, `refunds`, `return_requests`,
+`cart_sessions` (user + admin paths) are now FORCE-flippable.
+
+## 23. Module 27 — Gift Cards read posture (2026-08-12, this session)
+
+Templates + marketplace listings are PUBLIC cross-tenant mall surfaces
+(any tenant's active card design must show). validateCheckoutGiftCard
+is a by-code lookup (the code is the credential, redeemed across
+tenants). Admin/merchant consoles (batches/cards/corporate/analytics/
+providers/external orders/onboardings + payment sessions/settlements/
+chargebacks/attempts) are PLATFORM-wide. Post-FORCE an unscoped base
+read returns zero rows and the gift-card shop / settlement console
+would empty.
+
+**Probe (`scripts/pg-evidence/giftcard-read-probe.mjs`):**
+```
+owner tenant context reads its OWN card by code + template
+NULL-GUC read sees NO gift card (guardrail)
+platform context sees BOTH tenants' templates + listings + cards + sessions + settlements
+FORCE: owner tenant context still reads its OWN card by code + template
+FORCE: platform context still sees BOTH tenants' templates + cards + sessions + settlements
+FORCE: tenant 2 cannot see tenant 1 card under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `giftCardPlatform.service.ts`: `listTemplates` / `listBatches` /
+  `listCards` / `listListings` / `listCorporatePrograms` /
+  `listAnalytics` / `listProviders` / `listExternalOrders` /
+  `listOnboardings` → `giftCardPlatformContext()`.
+- `giftCardCheckout.service.ts`: `validateCheckoutGiftCard` →
+  `giftCardCheckoutPlatformContext()`. Nested calls from `createOrder`
+  reuse the outer tenant tx (no new GUC). `redeemCheckoutGiftCardInTx`
+  stays caller-scoped.
+- `externalGiftCardPayment.service.ts`: `listPaymentSessions` /
+  `listSettlements` / `listScheduleConfigs` / `listChargebacks` /
+  `listAttempts` → `externalGiftCardPlatformContext()`.
+- WINDELS gateway `validateGiftCard` / `getGiftCardTransactionStatus`
+  stay on `gatewayPlatformContext()` (module 16 — not duplicated).
+
+**FORCE-readiness consequence:** `gift_cards`, `gift_card_templates`,
+`gift_card_listings`, `gift_card_redemptions`,
+`external_payment_sessions`, `merchant_settlements` (mall + admin +
+by-code paths) are now FORCE-flippable.
+
+## 24. Module 28 — Reviews/ratings read posture (2026-08-12, this session)
+
+Product-review listing is a PUBLIC cross-tenant mall surface (any
+tenant's PUBLISHED reviews must show on the product page).
+listMyReviews is the USER's OWN data served to header-less clients.
+Admin moderation listing + app-store reviews/averages are
+PLATFORM-wide / public product-facing. Post-FORCE an unscoped base
+read returns zero rows and every product review rail would empty.
+
+**Probe (`scripts/pg-evidence/review-read-probe.mjs`):**
+```
+owner tenant context reads its OWN reviews
+NULL-GUC read sees NO reviews (guardrail)
+platform context sees BOTH tenants' product reviews + app reviews
+FORCE: owner tenant context still reads its OWN reviews
+FORCE: platform context still sees BOTH tenants' product reviews + app reviews
+FORCE: tenant 2 cannot see tenant 1 reviews under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `review.service.ts`: `listProductReviews` / `adminListReviews` →
+  `reviewPlatformContext()`; `listMyReviews` →
+  `reviewUserContext(<user tenant>)` via `resolveReviewUserTenant()`.
+- `appReview.service.ts`: `listAppReviews` / `getAppReview` /
+  `getAppReviewByUser` / `getAverageRating` →
+  `appReviewPlatformContext()`.
+
+**FORCE-readiness consequence:** `reviews`, `review_helpful`,
+`app_reviews` (public + user + admin paths) are now FORCE-flippable.
+
+## 25. Module 29 — Wishlist read posture (2026-08-12, this session)
+
+Wishlist items are the USER's OWN data served to header-less clients
+(mobile, API). Post-FORCE a NULL-GUC read returns zero rows and the
+wishlist would silently empty.
+
+**Probe (`scripts/pg-evidence/wishlist-read-probe.mjs`):**
+```
+owner tenant context reads its OWN wishlist + membership check
+NULL-GUC read sees NO wishlist (guardrail)
+platform context sees BOTH tenants' wishlist items
+FORCE: owner tenant context still reads its OWN wishlist + membership check
+FORCE: tenant 2 cannot see tenant 1 wishlist under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 2 tests):**
+- `wishlist.service.ts`: `getMyWishlist` / `isInWishlist` →
+  `wishlistUserContext(<user tenant>)` via `resolveWishlistUserTenant()`.
+
+**FORCE-readiness consequence:** `wishlist_items` (user read paths)
+are now FORCE-flippable.
+
+## 26. Module 30 — Nigerian Services read posture (2026-08-12, this session)
+
+Public catalog + quote page is a marketplace surface. listMyOrders /
+order logs / eSIM ownership are the USER's OWN data. Admin usage +
+reconciliation dashboards are PLATFORM-wide. Webhook lookup by
+provider ref is by-credential. Post-FORCE an unscoped base read
+returns zero rows and the services shop / my-orders page would empty.
+
+**Probe (`scripts/pg-evidence/nigerian-service-read-probe.mjs`):**
+```
+owner tenant context reads its OWN service orders
+NULL-GUC read sees NO service orders (guardrail)
+platform context sees BOTH tenants' catalog + orders
+FORCE: owner tenant context still reads its OWN service orders
+FORCE: platform context still sees BOTH tenants' catalog + orders
+FORCE: tenant 2 cannot see tenant 1 service orders under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `nigerianService.service.ts`: `listCatalog` / `getPurchaseQuote` /
+  `resolveCatalog` / `applyProviderWebhookResult` /
+  `serviceReconciliationDashboard` / `usageDashboard` →
+  `nigerianServicePlatformContext()`; `listMyOrders` / `getOrderLogs` /
+  `resumeMyGatewayService` / `ownedEsimOrder` →
+  `nigerianServiceUserContext(<user tenant>)`.
+
+**FORCE-readiness consequence:** `nigerian_service_catalog`,
+`nigerian_service_orders`, `nigerian_service_logs` (public + user +
+admin paths) are now FORCE-flippable.
+
+## 27. Module 31 — Forum / Community discussions read posture (2026-08-12, this session)
+
+Categories / topics / posts are a PUBLIC marketplace surface (any
+tenant's discussion must show on `GET /forum/*`). By-id ownership
+checks use the topic/post id as the credential. Paid-community
+member + post listings are public by-product-id. Post-FORCE an
+unscoped base read returns zero rows and the forum / community
+space would empty.
+
+**Probe (`scripts/pg-evidence/forum-read-probe.mjs`):**
+```
+owner tenant context reads its OWN forum topics
+NULL-GUC read sees NO forum rows (guardrail)
+platform context sees BOTH tenants' forum + community discussion rows
+FORCE: owner tenant context still reads its OWN forum topics
+FORCE: platform context still sees BOTH tenants' forum + community discussion rows
+FORCE: tenant 2 cannot see tenant 1 forum topics under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `forum.service.ts`: `listCategories` / `listTopics` / `getTopic` /
+  `listPosts` / `uniqueTopicSlug` / `assertTopicAuthor` /
+  `assertPostAuthor` → `forumPlatformContext()`. Nested
+  `uniqueTopicSlug` from `createTopic` reuses the outer tenant tx.
+- `communityMember.service.ts`: `listMembers` / `listPosts` →
+  `communityMemberPlatformContext()`.
+- `communityPlatform.service.ts` has no discussion reads (writers-only).
+
+**FORCE-readiness consequence:** `forum_categories`, `forum_topics`,
+`forum_posts`, `community_members`, `community_posts` (public +
+by-id paths) are now FORCE-flippable.
+
+## 28. Module 32 — Blog / CMS / Page Builder read posture (2026-08-12, this session)
+
+Blog categories / published posts / by-slug detail, published pages,
+landing-page catalog, and published FAQ are PUBLIC marketplace CMS
+surfaces. `getPost` moved off the ambient `getServiceContext` wrapper
+so header-less clients resolve any tenant's post. Post-FORCE an
+unscoped base read returns zero rows and the blog / pages / FAQ
+would empty.
+
+**Probe (`scripts/pg-evidence/blog-read-probe.mjs`):**
+```
+owner tenant context reads its OWN blog posts
+NULL-GUC read sees NO blog/page rows (guardrail)
+platform context sees BOTH tenants' blog + pages + landing + FAQ
+FORCE: owner tenant context still reads its OWN blog posts
+FORCE: platform context still sees BOTH tenants' blog + pages + landing + FAQ
+FORCE: tenant 2 cannot see tenant 1 blog posts under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `blog.service.ts`: `listCategories` / `listPosts` / `getPost` /
+  `uniqueSlug` → `blogPlatformContext()`. Nested `uniqueSlug` from
+  `createPost` reuses the outer tenant tx. Census 864 → 863.
+- `pageBuilder.service.ts`: `listPages` / `getPage` →
+  `pageBuilderPlatformContext()`.
+- `cms.service.ts`: `listLandingPages` / `listFaq` →
+  `cmsPlatformContext()`.
+
+**FORCE-readiness consequence:** `blog_categories`, `blog_posts`,
+`pages`, `page_blocks`, `landing_pages`, `faq_items` (public +
+by-slug paths) are now FORCE-flippable.
+
+## 29. Module 33 — Coupons / Flash Sales / Promotions read posture (2026-08-12, this session)
+
+By-code coupon validation is a checkout seam (code is the credential).
+Public flash-sale deals + promotion listing are mall surfaces.
+Vendor coupon lists are the vendor's OWN data. Campaign listing +
+analytics are ADMIN consoles. Post-FORCE an unscoped base read
+returns zero rows and checkout coupon apply / deals pages / campaign
+consoles would empty.
+
+**Probe (`scripts/pg-evidence/promo-read-probe.mjs`):**
+```
+owner tenant context reads its OWN coupons
+NULL-GUC read sees NO coupon/flash/promo rows (guardrail)
+platform context sees BOTH tenants' coupons + flash sales + promotions + campaigns
+FORCE: owner tenant context still reads its OWN coupons
+FORCE: platform context still sees BOTH tenants' promo-engine rows
+FORCE: tenant 2 cannot see tenant 1 coupons under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `coupon.service.ts`: `validateCouponForUser` + admin `listCoupons` →
+  `couponPlatformContext()`; vendor `listCoupons` →
+  `couponUserContext(<vendor tenant>)`. Nested validate from
+  `createOrder` reuses the outer tenant tx.
+- `flashSale.service.ts`: `listFlashSales` → `flashSalePlatformContext()`.
+  `claimFlashStock` / `releaseFlashStock` stay caller-scoped.
+- `promotion.service.ts`: `listPromotions` / `validateAndApply` /
+  `promotionAnalytics` / unique slug → `promotionPlatformContext()`.
+- `campaign.service.ts`: `listCampaigns` / `campaignAnalytics` →
+  `campaignPlatformContext()`. `activateScheduledCampaigns` stays
+  unwrapped (batch loop).
+
+**FORCE-readiness consequence:** `coupons`, `coupon_usages`,
+`flash_sales`, `promotions`, `promotion_usages`, `campaigns`
+(public + by-code + admin paths) are now FORCE-flippable.
+
+## 30. Module 34 — Appointments / Bookings / Courses / Learning read posture (2026-08-12, this session)
+
+Vendor calendars + upcoming bookings + enrollments + course
+progress are the USER's OWN data served to header-less clients.
+Chapter listing is a PUBLIC by-product-id mall preview.
+Tutorials / skill assessments / certification assessments /
+AI-assistant logs are platform catalogs. Post-FORCE an unscoped
+base read returns zero rows and booking / course / academy
+surfaces would empty.
+
+**Probe (`scripts/pg-evidence/learning-read-probe.mjs`):**
+```
+owner tenant context reads its OWN appointments + enrollments + progress
+NULL-GUC read sees NO appointment/chapter/tutorial/assessment rows (guardrail)
+platform context sees BOTH tenants' chapters + tutorials + skills + assessments + assistant logs
+FORCE: owner tenant context still reads its OWN appointments + enrollments
+FORCE: platform context still sees BOTH tenants' learning/catalog rows
+FORCE: tenant 2 cannot see tenant 1 appointments under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 6 tests):**
+- `appointment.service.ts`: `listVendorAppointments` / `upcomingForUser`
+  → `appointmentUserContext(<user tenant>)` via
+  `resolveAppointmentUserTenant()`.
+- `courseLesson.service.ts`: `listChapters` → `coursePlatformContext()`;
+  `hasCourseAccess` / `getEnrollment` → `courseUserContext(<user tenant>)`.
+  Nested `hasCourseAccess` from `enrollCourse` reuses the outer tenant tx.
+- `courseProgress.service.ts`: `getProgress` →
+  `courseProgressUserContext(<user tenant>)`.
+- `knowledgeLearning.service.ts`: `listTutorials` /
+  `listSkillAssessments` → `knowledgeLearningPlatformContext()`.
+- `assessment.service.ts`: `listAssessments` / `getAssessment` →
+  `assessmentPlatformContext()`.
+- `aiLearningAssistant.service.ts`: `listAiLearningAssistants` /
+  `getAiLearningAssistant` → `aiLearningAssistantPlatformContext()`.
+- `learningPlatform.service.ts` is writers-only (left unwrapped).
+
+**FORCE-readiness consequence:** `appointments`, `course_chapters`,
+`course_enrollments`, `digital_course_progress`, `tutorials`,
+`skill_assessments`, `assessments`, `ai_learning_assistants`
+(user + public + catalog paths) are now FORCE-flippable.
+
+## 31. Module 35 — Digital products / creator read posture (2026-08-12, this session)
+
+Vendor digital catalogs + buyer libraries + creator stats are the
+USER's OWN data served to header-less clients. License-key verify
+is a by-key lookup (the key is the credential). The creator
+leaderboard is a PUBLIC mall ranking. Post-FORCE an unscoped base
+read returns zero rows and the library / vendor catalog /
+leaderboard would empty.
+
+**Probe (`scripts/pg-evidence/creator-read-probe.mjs`):**
+```
+owner tenant context reads its OWN digital products + library
+NULL-GUC read sees NO digital-product/license rows (guardrail)
+platform context sees the license by key + BOTH tenants' digital products + access rows
+FORCE: owner tenant context still reads its OWN digital products + library
+FORCE: platform context still sees the license by key + BOTH tenants' digital products
+FORCE: tenant 2 cannot see tenant 1 digital products under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `digitalProduct.service.ts`: `verifyLicense` →
+  `digitalProductPlatformContext()`; `listMyDigitalProducts` /
+  `myLibrary` → `digitalProductUserContext(<user tenant>)`.
+  `grantAccessForOrder` stays unwrapped (fulfillment writer).
+- `creatorAnalytics.service.ts`: `creatorStats` →
+  `creatorAnalyticsUserContext(<vendor tenant>)`;
+  `creatorLeaderboard` → `creatorAnalyticsPlatformContext()`.
+- `creatorOnboarding.service.ts` `getOnboarding` is get-or-create
+  (writer, already ambient).
+
+**FORCE-readiness consequence:** `digital_products`, `digital_access`,
+`license_keys` (user + by-key + leaderboard paths) are now
+FORCE-flippable.
+
+## 32. Module 36 — Show Love read posture (2026-08-12, this session)
+
+Received gifts are the USER's OWN inbox served to header-less
+clients. Product like counts + vendor follower counts are PUBLIC
+by-id mall counts. Post-FORCE an unscoped base read returns zero
+rows and the gift inbox / social-proof counters would empty.
+
+**Probe (`scripts/pg-evidence/showlove-read-probe.mjs`):**
+```
+owner tenant context reads its OWN received gifts
+NULL-GUC read sees NO gift/like/follow rows (guardrail)
+platform context sees BOTH tenants' likes + follows + gifts
+FORCE: owner tenant context still reads its OWN received gifts
+FORCE: platform context still sees BOTH tenants' likes + follows
+FORCE: tenant 2 cannot see tenant 1 received gifts under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `showLove.service.ts`: `productLikeCount` / `vendorFollowerCount`
+  → `showLovePlatformContext()`; `listLoveReceived` →
+  `showLoveUserContext(<user tenant>)`.
+
+**FORCE-readiness consequence:** `product_likes`, `vendor_follows`,
+`show_love_payments` (public + user paths) are now FORCE-flippable.
+
+## 33. Module 37 — Warehouse / Inventory read posture (2026-08-12, this session)
+
+Inventory history, low-stock, warehouses, stock, pick lists, and
+transfers are the VENDOR's OWN fulfillment console served to
+header-less clients. Bins-by-warehouse-id is a by-id lookup
+(warehouse id is the credential). Post-FORCE an unscoped base
+read returns zero rows and the warehouse console would empty.
+
+**Probe (`scripts/pg-evidence/inventory-read-probe.mjs`):**
+```
+owner tenant context reads its OWN inventory + ledger + warehouses
+NULL-GUC read sees NO inventory/warehouse rows (guardrail)
+platform context sees BOTH tenants' inventory + bins + warehouses
+FORCE: owner tenant context still reads its OWN inventory + warehouses + stock + picks
+FORCE: platform context still sees BOTH tenants' bins + inventory
+FORCE: tenant 2 cannot see tenant 1 inventory/warehouses under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `productInventory.service.ts`: `inventoryHistory` / `listLowStock`
+  → `inventoryUserContext(<vendor tenant>)`. `getOrCreateInventory`
+  stays a get-or-CREATE writer. `decrementOrderStock` / `restockOrder`
+  stay caller-scoped (InTx).
+- `warehouse.service.ts`: `listWarehouses` / `listStock` /
+  `listPickLists` / `listTransfers` → `warehouseUserContext(<vendor
+  tenant>)`; `listBins` → `warehousePlatformContext()`.
+
+**FORCE-readiness consequence:** `product_inventory`,
+`product_inventory_transactions`, `warehouses`, `warehouse_items`,
+`pick_lists`, `warehouse_bins` (vendor + by-id paths) are now
+FORCE-flippable.
+
+## 34. Module 38 — Animal Marketplace read posture (2026-08-12, this session)
+
+Public listings, by-id detail, the active animal policy, and the
+checkout seam are CROSS-TENANT mall surfaces. Admin analytics is
+platform-wide. Post-FORCE an unscoped base read returns zero rows
+and the animal shop would empty.
+
+**Probe (`scripts/pg-evidence/animal-read-probe.mjs`):**
+```
+owner tenant context reads its OWN animal listing + policy + eligibility
+NULL-GUC read sees NO animal listing/policy/eligibility rows (guardrail)
+platform context sees BOTH tenants' listings + policies + by-id listing
+FORCE: owner tenant context still reads its OWN animal listing + policy + eligibility
+FORCE: platform context still sees BOTH tenants' listings + policies
+FORCE: tenant 2 cannot see tenant 1 animal listing/policy under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `animalMarketplace.service.ts`: `getActiveAnimalPolicy` /
+  `listAnimalListings` / `getAnimalListing` /
+  `assertAnimalCheckoutAllowed` / `animalAnalytics` →
+  `animalPlatformContext()`. Nested policy reads from writers reuse
+  the outer tenant tx. `searchAnimalAssistant` only delegates.
+
+**FORCE-readiness consequence:** `animal_products`,
+`animal_policies`, `animal_seller_eligibility` (public + checkout +
+admin paths) are now FORCE-flippable.
+
+## 35. Module 39 — App Store / Theme Studio read posture (2026-08-12, this session)
+
+App catalog + by-id/slug + version list/by-id/by-key/latest are
+PUBLIC mall surfaces. Theme packages + Theme parent listing are
+public catalogs. Post-FORCE an unscoped base read returns zero
+rows and the extension store / theme picker would empty.
+`getBrandingFooterConfig` reads `platform_settings` (platform-global,
+no tenant_id) and stays unwrapped.
+
+**Probe (`scripts/pg-evidence/appstore-read-probe.mjs`):**
+```
+owner tenant context reads its OWN app + theme package
+NULL-GUC read sees NO app/theme rows (guardrail)
+platform context sees BOTH tenants' apps + versions + themes + packages
+FORCE: owner tenant context still reads its OWN app
+FORCE: platform context still sees BOTH tenants' app-store + theme catalogs
+FORCE: tenant 2 cannot see tenant 1 apps/themes under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `appStore.service.ts`: `listApps` → `appStorePlatformContext()`.
+- `appStoreApp.service.ts`: `listAppStoreApps` / `getAppStoreApp` /
+  `getAppStoreAppBySlug` → `appStoreAppPlatformContext()`.
+- `appStoreVersion.service.ts`: `listAppStoreVersions` /
+  `getAppStoreVersion` / `getAppStoreVersionByKey` /
+  `getLatestVersion` → `appStoreVersionPlatformContext()`.
+- `themeStudio.service.ts`: `listPackages` →
+  `themeStudioPlatformContext()`. Branding footer stays unwrapped.
+- `ecosystem.service.ts`: `listThemes` → `ecosystemPlatformContext()`.
+  `listApps` only delegates to `appStore.listApps`.
+
+**FORCE-readiness consequence:** `app_store_apps`,
+`app_store_versions`, `themes`, `theme_packages` (public + by-id/slug
+paths) are now FORCE-flippable.
+
+## 36. Module 40 — Vendor Store / SLA / Success read posture (2026-08-12, this session)
+
+SLA score, performance, and health are the VENDOR's OWN console
+served to header-less clients. Marketplace revenue average is a
+platform-wide benchmark. Post-FORCE an unscoped base read returns
+zero rows and the vendor success center would empty.
+`getStoreSettings` / `getSlaConfig` stay get-or-CREATE writers.
+
+**Probe (`scripts/pg-evidence/vendor-read-probe.mjs`):**
+```
+owner tenant context reads its OWN sla + performance + health + store settings
+NULL-GUC read sees NO vendor console rows (guardrail)
+platform context sees BOTH tenants' performance + sla (marketplace benchmark)
+FORCE: owner tenant context still reads its OWN sla + performance + health + store settings
+FORCE: platform context still sees BOTH tenants' performance + sla
+FORCE: tenant 2 cannot see tenant 1 sla/performance under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `vendorSla.service.ts`: `getVendorSlaScore` →
+  `vendorSlaUserContext(<vendor tenant>)`. Nested `getSlaConfig`
+  reuses the outer vendor-tenant tx.
+- `vendorSuccess.service.ts`: `getVendorPerformance` /
+  `getHealthScore` / `aiBusinessCoachSuggestion` →
+  `vendorSuccessUserContext(<vendor tenant>)`;
+  `getAverageVendorRevenue` → `vendorSuccessPlatformContext()`.
+  Nested average from `recordPerformance` reuses the outer tenant tx.
+- `vendorStore.service.ts`: `getStoreSettings` stays get-or-CREATE.
+
+**FORCE-readiness consequence:** `vendor_slas`,
+`vendor_performances`, `vendor_health_scores`,
+`vendor_store_settings` (vendor + marketplace-benchmark paths) are
+now FORCE-flippable.
+
+## 37. Module 41 — Media / Files read posture (2026-08-12, this session)
+
+Product-page media is a PUBLIC by-product-id mall gallery. Asset
+register + assignments are public read-only routes. DAM + document
+library + EAM lists are AUTH but not user-filtered. Post-FORCE an
+unscoped base read returns zero rows and every product media rail
+/ asset register / DAM console would empty.
+
+**Probe (`scripts/pg-evidence/media-read-probe.mjs`):**
+```
+owner tenant context reads its OWN product media + asset
+NULL-GUC read sees NO media/files rows (guardrail)
+platform context sees BOTH tenants' media + assets + assignments + DAM + documents
+FORCE: owner tenant context still reads its OWN product media + asset
+FORCE: platform context still sees BOTH tenants' media + assets + assignments + DAM + documents
+FORCE: tenant 2 cannot see tenant 1 media/assets under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `productMedia.service.ts`: `listMedia` →
+  `productMediaPlatformContext()`.
+- `asset.service.ts`: `listAssets` / `getAsset` →
+  `assetPlatformContext()`.
+- `assetAssignment.service.ts`: `listAssetAssignments` /
+  `getAssetAssignment` / `getCurrentAssignment` →
+  `assetAssignmentPlatformContext()`.
+- `contentIntelligence.service.ts`: `listContentAssets` /
+  `listTags` / `listClassifications` / `listTranscodeJobs` →
+  `contentIntelligencePlatformContext()`.
+- `documentManagement.service.ts`: `listDocuments` / `getDocument`
+  → `documentManagementPlatformContext()`.
+- `enterpriseAsset.service.ts`: `listAssets` / `listMaintenance`
+  → `enterpriseAssetPlatformContext()`.
+
+**FORCE-readiness consequence:** `product_media`, `assets`,
+`asset_assignments`, `content_assets`, `managed_documents`
+(public + by-id + AUTH-catalog paths) are now FORCE-flippable.
+
+## 38. Module 42 — Livestream read posture (2026-08-12, this session)
+
+Public livestream catalog + by-id detail are CROSS-TENANT mall
+surfaces. vendorStreams is the VENDOR's OWN console. Post-FORCE an
+unscoped base read returns zero rows and the live shop / vendor
+console would empty. Product stream sessions stay on module 21.
+
+**Probe (`scripts/pg-evidence/livestream-read-probe.mjs`):**
+```
+owner tenant context reads its OWN livestream
+NULL-GUC read sees NO livestream rows (guardrail)
+platform context sees BOTH tenants' livestreams (public catalog + by-id)
+FORCE: owner tenant context still reads its OWN livestream
+FORCE: platform context still sees BOTH tenants' livestreams
+FORCE: tenant 2 cannot see tenant 1 livestreams under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `livestream.service.ts`: `listStreams` / `getStream` →
+  `livestreamPlatformContext()`; `vendorStreams` →
+  `livestreamUserContext(<vendor tenant>)`. Writers stay ambient.
+
+**FORCE-readiness consequence:** `live_streams`,
+`live_stream_products` (public + vendor paths) are now
+FORCE-flippable.
+
+## 39. Module 43 — B2B read posture (2026-08-12, this session)
+
+Admin / unscoped account + PO + quote lists are PLATFORM consoles.
+Owner/vendor-filtered lists are the USER's OWN data. Public by-id /
+by-reg / by-quote-number + quote consoles are mall/credential
+lookups. Post-FORCE an unscoped base read empties the B2B desk.
+`procurementDashboard` stays get-or-CREATE.
+
+**Probe (`scripts/pg-evidence/b2b-read-probe.mjs`):**
+```
+owner tenant context reads its OWN account + PO + quote
+NULL-GUC read sees NO b2b rows (guardrail)
+platform context sees BOTH tenants' accounts + POs + quotes
+FORCE: owner tenant context still reads its OWN account + PO + quote
+FORCE: platform context still sees BOTH tenants' accounts + POs + quotes
+FORCE: tenant 2 cannot see tenant 1 accounts/POs under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `b2b.service.ts`: `listB2BAccounts` / `listPurchaseOrders` /
+  `listQuotes` split platform vs `b2bUserContext(<owner/vendor
+  tenant>)`; `listTeams` → `b2bPlatformContext()`.
+- `b2bAccount.service.ts`: list / by-id / by-reg →
+  `b2bAccountPlatformContext()`; by-owner →
+  `b2bAccountUserContext(<owner tenant>)`.
+- `b2bQuote.service.ts`: 7 public/console reads →
+  `b2bQuotePlatformContext()`.
+- `procurement.service.ts`: 4 list consoles →
+  `procurementPlatformContext()`. Controller lists no longer
+  construct a per-request `PrismaClient`.
+
+**FORCE-readiness consequence:** `b2b_accounts`,
+`purchase_orders`, `b2b_quotes` (public + owner + admin paths)
+are now FORCE-flippable.
+
+## 40. Module 44 — Omnichannel / POS edge read posture (2026-08-12, this session)
+
+Channel catalog + channel-order lists are AUTH admin consoles
+(channel names are globally unique). POS/edge device + offline-
+queue lists are AUTH consoles (not user-filtered). Post-FORCE an
+unscoped base read empties the omnichannel / POS desk.
+
+**Probe (`scripts/pg-evidence/omnichannel-read-probe.mjs`):**
+```
+owner tenant context reads its OWN channel + order + POS device + queue
+NULL-GUC read sees NO omnichannel/POS rows (guardrail)
+platform context sees BOTH tenants' channels + orders + devices + queues
+FORCE: owner tenant context still reads its OWN channel + order + device + queue
+FORCE: platform context still sees BOTH tenants' channels + orders + devices + queues
+FORCE: tenant 2 cannot see tenant 1 channels/orders under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `omnichannel.service.ts`: `listChannels` / `listChannelOrders`
+  → `omnichannelPlatformContext()`. Writers stay ambient.
+- `edgeOffline.service.ts`: `listDevices` / `listQueue` →
+  `edgeOfflinePlatformContext()`. Writers stay ambient.
+
+**FORCE-readiness consequence:** `omnichannel_channels`,
+`channel_orders`, `edge_devices`, `offline_queues` (admin
+catalog paths) are now FORCE-flippable.
+
+## 41. Module 45 — Image / Voice Search read posture (2026-08-12, this session)
+
+`searchByImage` is a PUBLIC mall surface (any tenant's indexed
+product must match). Voice STT has no Prisma and feeds
+`searchProducts` (module 14). Post-FORCE an unscoped base read
+empties visual search.
+
+**Probe (`scripts/pg-evidence/imagesearch-read-probe.mjs`):**
+```
+owner tenant context reads its OWN visual index + product
+NULL-GUC read sees NO visual-index/product rows (guardrail)
+platform context sees BOTH tenants' visual indexes + products
+FORCE: owner tenant context still reads its OWN visual index + product
+FORCE: platform context still sees BOTH tenants' visual indexes + products
+FORCE: tenant 2 cannot see tenant 1 visual index/product under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `imageSearch.service.ts`: `searchByImage` →
+  `imageSearchPlatformContext()` (hash/sharp stays outside the
+  tenant tx). Writers stay ambient.
+- `voiceSearch.service.ts`: `transcribeAudio` stays unwrapped
+  (no Prisma; feeds module-14 `searchProducts`).
+
+**FORCE-readiness consequence:** `product_visual_index` (public
+image-search path) is now FORCE-flippable.
+
+## 42. Module 46 — Customer Care / AI Workforce / Support Tickets
+read posture (2026-08-12, this session)
+
+CRM timeline + unified 360 view are the USER's OWN data.
+Care-agent / escalation / analytics / supervision consoles and
+AI-OS department/memory/tool + commerce-OS agent/task lists are
+AUTH admin catalogs. `listCareConversations` splits customer vs
+admin. `getOrCreate360Profile` stays get-or-CREATE.
+
+**Probe (`scripts/pg-evidence/customercare-read-probe.mjs`):**
+```
+owner tenant context reads its OWN ticket + timeline + care conversation
+NULL-GUC read sees NO care/workforce rows (guardrail)
+platform context sees BOTH tenants' tickets + timelines + conversations + segments + departments
+FORCE: owner tenant context still reads its OWN ticket + timeline + care conversation
+FORCE: platform context still sees BOTH tenants' tickets + conversations + segments + departments
+FORCE: tenant 2 cannot see tenant 1 tickets/conversations under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `customer360.service.ts`: `getTimeline` →
+  `customer360UserContext(<user tenant>)`. `getOrCreate360Profile`
+  stays get-or-CREATE.
+- `crm360.service.ts`: `listSegments` → `crm360PlatformContext()`;
+  `customer360` → `crm360UserContext(<user tenant>)`.
+- `customerCareWorkforce.service.ts`: 4 admin lists →
+  `customerCarePlatformContext()`; `listCareConversations` split.
+- `aiAgentOs.service.ts`: `listDepartments` / `listMemories` /
+  `listTools` → `aiAgentOsPlatformContext()`.
+- `commerceOS.service.ts`: `listAgents` / `listTasks` →
+  `commerceOsAgentPlatformContext()`. Identity / contract /
+  command-center lists stay for later modules.
+
+**FORCE-readiness consequence:** `support_tickets`,
+`customer_interactions`, `customer_care_conversations`,
+`customer_segments`, `ai_agent_departments` (user + admin paths)
+are now FORCE-flippable.
+
+## 43. Module 47 — WhatsApp Commerce read posture (2026-08-12, this session)
+
+wa_id federation is PLATFORM identity resolution. Cart +
+order-by-number are the USER's OWN data. The WhatsApp channel
+row is a globally unique catalog. `secret_entries` is
+platform-global (no tenant_id). get-or-CREATE identity/care
+writers stay ambient.
+
+**Probe (`scripts/pg-evidence/whatsapp-read-probe.mjs`):**
+```
+owner tenant context reads its OWN federation + cart + order
+NULL-GUC read sees NO whatsapp commerce rows (guardrail)
+platform context sees BOTH tenants' federations + carts + orders
+FORCE: owner tenant context still reads its OWN federation + cart + order
+FORCE: platform context still sees BOTH tenants' federations (wa_id lookup)
+FORCE: tenant 2 cannot see tenant 1 cart/order under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `whatsApp.config.service.ts`: `getChannel` →
+  `whatsAppConfigPlatformContext()`. `secret_entries` stays
+  unwrapped.
+- `whatsApp.identity.service.ts`: `resolveUserForWaId` /
+  `isVerifiedIdentity` → `whatsAppIdentityPlatformContext()`.
+  `resolveOrCreateIdentity` stays get-or-CREATE.
+- `whatsApp.cart.ts`: `getCartForUser` →
+  `whatsAppCartUserContext(<user tenant>)`.
+- `whatsApp.shopping.service.ts`: `findOrderByNumber` →
+  `orderUserContext(<user tenant>)`. Search/product/listOrders
+  only delegate.
+
+**FORCE-readiness consequence:** `identity_federations`,
+`cart_sessions` (WhatsApp paths) are now FORCE-flippable.
+
+## 44. Module 48 — Workflow / Governance read posture (2026-08-12, this session)
+
+Workflow lists / runs / versions / audit logs are AUTH ADMIN+
+consoles. Governance bodies / policies / SOPs / checklists /
+risks / radar, policy versions / approvals / enforcements /
+evidence, marketplace review cases, and command-center
+dashboards / alerts are AUTH admin catalogs. Policy + body
+names are globally unique, so lists span tenants.
+`seedExampleWorkflows` stays a seed writer.
+`upsertComplianceDashboard` stays get-or-CREATE. Identity /
+contract lists stay for later modules.
+
+**Probe (`scripts/pg-evidence/workflow-read-probe.mjs`):**
+```
+owner tenant context reads its OWN workflow + run + policy + body + checklist
+NULL-GUC read sees NO workflow/governance rows (guardrail)
+platform context sees BOTH tenants' workflows + runs + policies + bodies + checklists
+FORCE: owner tenant context still reads its OWN workflow + run + policy + body + checklist
+FORCE: platform context still sees BOTH tenants' workflows + runs + policies + bodies + checklists
+FORCE: tenant 2 cannot see tenant 1 workflow/run/policy under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `workflow.service.ts`: `listWorkflows` / `listRuns` /
+  `listVersions` / `auditLogs` → `workflowPlatformContext()`.
+  `seedExampleWorkflows` stays a seed writer.
+- `governanceCharter.service.ts`: `listBodies` /
+  `listCharterMembers` → `governanceCharterPlatformContext()`.
+- `governanceRepository.service.ts`: 6 catalogs →
+  `governanceRepositoryPlatformContext()`.
+- `policyManagement.service.ts`: 4 lists →
+  `policyManagementPlatformContext()`. `upsertComplianceDashboard`
+  stays get-or-CREATE.
+- `marketplaceGovernance.service.ts`: `listReviewCases` →
+  `marketplaceGovernancePlatformContext()`.
+- `commerceOS.service.ts`: `listDashboards` / `listAlerts` →
+  `commerceOsCommandPlatformContext()`. Identity / contract
+  lists stay for later modules.
+
+**FORCE-readiness consequence:** `workflows`, `workflow_runs`,
+`governance_policies`, `governance_bodies`,
+`compliance_checklists` (admin catalog paths) are now
+FORCE-flippable.
+
+## 45. Module 49 — Data Platform / Mesh / Content Intelligence
+read posture (2026-08-12, this session)
+
+Data catalog / quality / compliance reports, data products /
+contracts, twin assets / networks / replays, and knowledge-graph
+nodes / edges / semantic search are AUTH admin catalogs.
+Catalog + data-product names are globally unique, so lists span
+tenants. Content-intelligence DAM lists stay on module 41. BI
+reports stay on module 17. `semanticSearch` moved off ambient
+`getServiceContext` (census 863 → 862). Controller quality /
+compliance reports no longer construct `new PrismaClient()`.
+
+**Probe (`scripts/pg-evidence/dataplatform-read-probe.mjs`):**
+```
+owner tenant context reads its OWN catalog + product + twin + node + network
+NULL-GUC read sees NO data-platform rows (guardrail)
+platform context sees BOTH tenants' catalogs + products + twins + nodes + networks
+FORCE: owner tenant context still reads its OWN catalog + product + twin + node + network
+FORCE: platform context still sees BOTH tenants' catalogs + products + twins + nodes + networks
+FORCE: tenant 2 cannot see tenant 1 catalog/product/twin under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `dataGovernance.service.ts`: `listCatalog` /
+  `listQualityReports` / `listComplianceReports` →
+  `dataGovernancePlatformContext()`. Controller no longer
+  constructs `new PrismaClient()`.
+- `dataMesh.service.ts`: `listDataProducts` /
+  `listDataContracts` → `dataMeshPlatformContext()`.
+- `digitalTwin.service.ts`: `listTwinAssets` →
+  `digitalTwinPlatformContext()`.
+- `digitalTwinPlatform.service.ts`: `listNetworks` /
+  `listReplays` → `digitalTwinNetworkPlatformContext()`.
+- `knowledgeGraph.service.ts`: `listNodes` / `listEdges` /
+  `semanticSearch` → `knowledgeGraphPlatformContext()`.
+
+**FORCE-readiness consequence:** `data_catalogs`,
+`data_products`, `digital_twin_assets`,
+`knowledge_graph_nodes`, `digital_twin_networks` (admin
+catalog paths) are now FORCE-flippable.
+
+## 46. Module 50 — Tax / AML / Financial Crime read posture
+(2026-08-12, this session)
+
+Tax-rule catalog + checkout tax resolution are PLATFORM
+surfaces (jurisdiction+type unique). AML list / by-id /
+high-risk / statistics and compliance-check lists are AUTH
+control-center consoles. Financial overview + event-bus
+list/get/dashboard are ADMIN consoles. Geo location stays
+unwrapped (countries/states/cities are platform-global).
+`replayFinancialEvent` stays a writer. Controller
+`listChecks` no longer constructs `new PrismaClient()`.
+
+**Probe (`scripts/pg-evidence/tax-aml-read-probe.mjs`):**
+```
+owner tenant context reads its OWN tax rule + AML row + compliance check + financial event
+NULL-GUC read sees NO tax/AML rows (guardrail)
+platform context sees BOTH tenants' tax rules + AML rows + checks + events
+FORCE: owner tenant context still reads its OWN tax rule + AML row + check + event
+FORCE: platform context still sees BOTH tenants' tax rules + AML rows + checks + events
+FORCE: tenant 2 cannot see tenant 1 tax/AML/check under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `taxIntelligence.service.ts`: `listTaxRules` /
+  `resolveCheckoutTax` / `aiTaxRecommendation` →
+  `taxPlatformContext()`. Geo location stays unwrapped.
+- `amlTransactionMonitoring.service.ts`: 4 reads →
+  `amlPlatformContext()`.
+- `financialCrime.service.ts`: `listComplianceChecks` →
+  `financialCrimePlatformContext()`. Controller no longer
+  constructs `new PrismaClient()`. `operations.listComplianceChecks`
+  delegates.
+- `financialOverview.service.ts`: `getFinancialOverview` →
+  `financialOverviewPlatformContext()`.
+- `financialEvents.service.ts`: `listFinancialEvents` /
+  `getFinancialEvent` / `financialEventDashboard` →
+  `financialEventsPlatformContext()`. Replay stays a writer.
+
+**FORCE-readiness consequence:** `tax_rules`,
+`aml_transaction_monitorings`, `compliance_checks`,
+`financial_domain_events` (checkout + admin paths) are now
+FORCE-flippable.
+
+## 47. Module 51 — Announcements read posture (2026-08-12, this session)
+
+Public catalog + homepage bar are CROSS-TENANT mall surfaces.
+analytics is an AUTH by-id console. `getActiveBar` moved off
+ambient `getServiceContext` (census 862 → 861) so FORCE does
+not empty the homepage rail. `resolveAudience` stays a
+dispatch helper.
+
+**Probe (`scripts/pg-evidence/announcement-read-probe.mjs`):**
+```
+owner tenant context reads its OWN announcement + impression
+NULL-GUC read sees NO announcement rows (guardrail)
+platform context sees BOTH tenants' announcements + bar + impressions
+FORCE: owner tenant context still reads its OWN announcement + impression
+FORCE: platform context still sees BOTH tenants' announcements (public bar)
+FORCE: tenant 2 cannot see tenant 1 announcement/impression under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `announcement.service.ts`: `listAnnouncements` /
+  `getActiveBar` / `analytics` →
+  `announcementPlatformContext()`. `resolveAudience` stays
+  unwrapped.
+
+**FORCE-readiness consequence:** `announcements`,
+`announcement_impressions` (public + analytics paths) are now
+FORCE-flippable.
+
+## 48. Module 52 — Legal / Compliance pages read posture
+(2026-08-12, this session)
+
+Public ToS / privacy / cookie pages are CROSS-TENANT mall
+surfaces. Acceptance status needs the full active catalog.
+My data-requests + GDPR export + consents / privacy-requests
+are the USER's OWN data. Accessibility list/get are PUBLIC;
+audits + commerceOS contracts are AUTH admin consoles.
+Identity lists stay for user-profile.
+
+**Probe (`scripts/pg-evidence/legal-read-probe.mjs`):**
+```
+owner tenant context reads its OWN legal doc + data request + consent + a11y row
+NULL-GUC read sees NO legal/compliance rows (guardrail)
+platform context sees BOTH tenants' legal docs + requests + consents + a11y rows
+FORCE: owner tenant context still reads its OWN legal doc + data request + consent + a11y row
+FORCE: platform context still sees BOTH tenants' legal docs + a11y rows (public pages)
+FORCE: tenant 2 cannot see tenant 1 data-request/consent under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `legal.service.ts`: 4 catalog/admin reads →
+  `legalPlatformContext()`; my-requests + export →
+  `legalUserContext(<user tenant>)`.
+- `consentPrivacy.service.ts`: consents + privacy-requests →
+  `consentUserContext(<user tenant>)`.
+- `accessibilityCompliance.service.ts` /
+  `accessibilityFramework.service.ts`: list/get + audits →
+  platform contexts.
+- `commerceOS.service.ts`: `listContracts` →
+  `commerceOsLegalPlatformContext()`.
+
+**FORCE-readiness consequence:** `legal_documents`,
+`data_requests`, `consent_records`,
+`accessibility_compliances` (public + user + admin paths)
+are now FORCE-flippable.
+
+## 49. Module 53 — Monetization read posture (2026-08-12, this session)
+
+Featured placements + banner ads are PUBLIC mall surfaces
+and the admin banner console. API-pricing list / by-id /
+by-api-id are PUBLIC. `quoteFeaturedPlacement` only reads
+`platform_settings` (platform-global) and stays unwrapped.
+
+**Probe (`scripts/pg-evidence/monetization-read-probe.mjs`):**
+```
+owner tenant context reads its OWN featured placement + banner + api pricing
+NULL-GUC read sees NO monetization rows (guardrail)
+platform context sees BOTH tenants' featured + live bar + banners + api pricing
+FORCE: owner tenant context still reads its OWN featured + banner + api pricing
+FORCE: platform context still sees BOTH tenants' featured + banners + api pricing
+FORCE: tenant 2 cannot see tenant 1 featured/banner under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `monetization.service.ts`: `listFeatured` / `listBanners` →
+  `monetizationPlatformContext()`. Quote stays unwrapped.
+- `apiMonetization.service.ts`: list / by-id / by-api-id →
+  `apiMonetizationPlatformContext()`.
+
+**FORCE-readiness consequence:** `featured_placements`,
+`banner_ads`, `api_monetizations` (public + admin paths)
+are now FORCE-flippable.
+
+## 50. Module 54 — User profile read posture (2026-08-12, this session)
+
+`GET /users/profile` is the USER's OWN header-less profile.
+`listUsers` / `getUserById` are ADMIN consoles. Digital
+credentials + verifiable credentials are AUTH by-id catalogs
+(identity id / holder userId is the credential). Provider
+catalog is AUTH and not user-filtered. `listAttempts` splits
+user vs admin. `commerceOS.listIdentities` is the leftover
+AUTH unscoped catalog. Notification prefs stay get-or-CREATE;
+2FA challenge stays auth-adjacent (module 12).
+
+**Probe (`scripts/pg-evidence/userprofile-read-probe.mjs`):**
+```
+owner tenant context reads its OWN user + identity + credential + VC + attempt
+NULL-GUC read sees NO user-profile rows (guardrail)
+platform context sees BOTH tenants' users + identities + credentials + attempts + providers
+FORCE: owner tenant context still reads its OWN user + identity + credential + VC + attempt
+FORCE: platform context still sees BOTH tenants' users + identities + credentials + attempts
+FORCE: tenant 2 cannot see tenant 1 user/identity under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `user.service.ts`: `getUserProfile` →
+  `userProfileUserContext(<user tenant>)` via
+  `resolveUserProfileUserTenant()`; `listUsers` /
+  `getUserById` → `userAdminPlatformContext()`.
+- `digitalIdentity.service.ts`: `listCredentials` /
+  `listVerifiableCredentials` →
+  `digitalIdentityPlatformContext()`.
+- `identityVerification.service.ts`: `listProviders` +
+  unscoped `listAttempts` →
+  `identityVerificationPlatformContext()`; user-scoped
+  `listAttempts` → `identityVerificationUserContext`.
+- `commerceOS.service.ts`: `listIdentities` →
+  `commerceOsIdentityPlatformContext()` (distinct identity
+  so module-46/48/52 pins stay put). Census stays 861.
+
+**FORCE-readiness consequence:** `users`,
+`digital_identities`, `digital_credentials`,
+`verifiable_credentials`, `verification_attempts`,
+`verification_providers` (own-profile + by-id + admin
+paths) are now FORCE-flippable. This was the last
+unfinished FORCE-RLS read-posture module.
+

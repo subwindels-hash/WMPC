@@ -1,8 +1,26 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.
+// getFinancialOverview is an AUTH ADMIN+ console (GET /admin/financial-
+// overview). Aggregates orders/escrow/commissions across tenants —
+// constructed directly (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function financialOverviewPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'financialOverview.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 4 — Financial overview (Steps 34–35)
@@ -58,6 +76,9 @@ function round4(n: number): number {
  * commission balances are point-in-time snapshots).
  */
 export async function getFinancialOverview(opts: { from?: Date; to?: Date } = {}) {
+  // Module 50 — AUTH admin financial-overview console (spans tenants).
+  return withTenantContext(financialOverviewPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const to = opts.to ?? new Date();
   const from = opts.from ?? new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
 
@@ -101,6 +122,7 @@ export async function getFinancialOverview(opts: { from?: Date; to?: Date } = {}
     commissionsPaid: Number(commPaidAgg._sum.commission_amount ?? 0),
     orderCount: paidOrderCount, // scope consistent with grossVolume (paid+)
     paidOrderCount,
+  });
   });
 }
 

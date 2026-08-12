@@ -1,7 +1,25 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.
+// AML list / by-id / high-risk / statistics are PLATFORM control-
+// center consoles (a crime actor crosses tenants). Constructed
+// directly (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function amlPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'amlTransactionMonitoring.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // AML Transaction Monitoring Module
@@ -46,6 +64,9 @@ export async function listAmlTransactionMonitoring(
   userId?: number,
   status?: string
 ) {
+  // Module 50 — AUTH admin AML console (spans tenants).
+  return withTenantContext(amlPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.amlTransactionMonitoring.findMany({
     where: {
       ...(userId ? { user_id: userId } : {}),
@@ -54,14 +75,19 @@ export async function listAmlTransactionMonitoring(
     orderBy: { detected_at: 'desc' },
     take: 50,
   });
+  });
 }
 
 /**
  * Get a specific AML transaction monitoring record by ID
  */
 export async function getAmlTransactionMonitoring(id: number) {
+  // Module 50 — AUTH admin AML by-id (id is the credential; spans tenants).
+  return withTenantContext(amlPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.amlTransactionMonitoring.findUnique({
     where: { id },
+  });
   });
 }
 
@@ -116,6 +142,9 @@ export async function deleteAmlTransactionMonitoring(id: number) {
  * Get high-risk AML transactions
  */
 export async function getHighRiskAmlTransactions(threshold: number = 70) {
+  // Module 50 — AUTH admin high-risk AML console (spans tenants).
+  return withTenantContext(amlPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.amlTransactionMonitoring.findMany({
     where: {
       risk_score: { gte: threshold },
@@ -124,12 +153,16 @@ export async function getHighRiskAmlTransactions(threshold: number = 70) {
     orderBy: [{ risk_score: 'desc' }, { detected_at: 'desc' }],
     take: 50,
   });
+  });
 }
 
 /**
  * Get AML statistics
  */
 export async function getAmlStatistics() {
+  // Module 50 — AUTH admin AML statistics console (spans tenants).
+  return withTenantContext(amlPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const [total, byStatus, riskAvg] = await Promise.all([
     prisma.amlTransactionMonitoring.count(),
     prisma.amlTransactionMonitoring.groupBy({
@@ -146,4 +179,5 @@ export async function getAmlStatistics() {
     byStatus,
     averageRiskScore: riskAvg._avg.risk_score ?? 0,
   };
+  });
 }

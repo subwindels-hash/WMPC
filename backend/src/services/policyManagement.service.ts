@@ -1,8 +1,27 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 48 (2026-08-12) — Workflow / Governance read posture.
+// Policy versions / approvals / enforcements / evidence are AUTH
+// admin consoles (GET /policies/:id/*). upsertComplianceDashboard
+// stays get-or-CREATE. Constructed directly (ambient ALS always
+// wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function policyManagementPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'policyManagement.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 20 Step 186 — Policy Management Platform
@@ -62,7 +81,11 @@ export async function createPolicyVersion(policyId: number, version: number, con
   });}
 
 export async function listPolicyVersions(policyId: number) {
+  // Module 48 — AUTH admin policy-version console (spans tenants).
+  return withTenantContext(policyManagementPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.policyVersion.findMany({ where: { policy_id: policyId }, orderBy: { version: 'desc' } });
+  });
 }
 
 export async function addPolicyApproval(policyId: number, approverId: number, level = 1, comments?: string) {
@@ -75,7 +98,11 @@ export async function addPolicyApproval(policyId: number, approverId: number, le
   });}
 
 export async function listPolicyApprovals(policyId: number) {
+  // Module 48 — AUTH admin policy-approval console (spans tenants).
+  return withTenantContext(policyManagementPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.policyApproval.findMany({ where: { policy_id: policyId }, orderBy: { level: 'asc' } });
+  });
 }
 
 export async function recordEnforcement(policyId: number, entityType: string, entityId: number, rule: string, enforced: boolean, result?: Record<string, unknown>) {
@@ -88,7 +115,11 @@ export async function recordEnforcement(policyId: number, entityType: string, en
   });}
 
 export async function listEnforcements(policyId?: number) {
+  // Module 48 — AUTH admin policy-enforcement console (spans tenants).
+  return withTenantContext(policyManagementPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.policyEnforcement.findMany({ where: policyId ? { policy_id: policyId } : {}, orderBy: { enforced_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function upsertComplianceDashboard(period: string, policyCount: number, violations: number, openActions: number) {
@@ -113,5 +144,9 @@ export async function attachEvidence(policyId: number, evidenceType: string, fil
   });}
 
 export async function listEvidence(policyId: number) {
+  // Module 48 — AUTH admin evidence console (spans tenants).
+  return withTenantContext(policyManagementPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.evidenceItem.findMany({ where: { policy_id: policyId }, orderBy: { created_at: 'desc' } });
+  });
 }

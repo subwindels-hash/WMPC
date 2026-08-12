@@ -1,8 +1,34 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 52 (2026-08-12) — Legal / Compliance pages read posture.
+// listConsents / listPrivacyRequests are the USER's OWN preference
+// center (GET /consent/consents, GET /consent/privacy-requests).
+// Record-derived tenant via authIdentityContext (module-12 doctrine).
+// ------------------------------------------------------------------
+export function consentUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'consentPrivacy.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveConsentUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 19 Step 172 — Consent & Privacy Preference Center
@@ -61,7 +87,11 @@ export async function upsertConsent(userId: number, consentType: string, status:
   });}
 
 export async function listConsents(userId: number) {
+  // Module 52 — the user's OWN consent preference center.
+  return withTenantContext(consentUserContext(await resolveConsentUserTenant(userId)), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.consentRecord.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function createConsentVersion(consentType: string, version: number, text: string, effectiveFrom: Date, locale = 'en') {
@@ -83,7 +113,11 @@ export async function createPrivacyRequest(userId: number, requestType: string) 
   });}
 
 export async function listPrivacyRequests(userId: number) {
+  // Module 52 — the user's OWN privacy-request inbox.
+  return withTenantContext(consentUserContext(await resolveConsentUserTenant(userId)), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.privacyRequest.findMany({ where: { user_id: userId }, orderBy: { requested_at: 'desc' } });
+  });
 }
 
 export async function completePrivacyRequest(requestId: number, data?: Record<string, unknown>) {

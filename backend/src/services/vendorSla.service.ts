@@ -1,8 +1,35 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 40 (2026-08-12) — Vendor Store / SLA / Success read posture.
+// getVendorSlaScore is the VENDOR's OWN fulfillment score served to
+// header-less clients (record-derived tenant, module-12 doctrine).
+// getSlaConfig is get-or-CREATE (writer, already ambient). Nested
+// from getVendorSlaScore reuses the outer vendor-tenant tx.
+// ------------------------------------------------------------------
+export function vendorSlaUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'vendorSla.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveVendorSlaUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 7 — Vendor SLA & performance tracking (Step 73)
@@ -82,6 +109,9 @@ export async function updateSlaConfig(vendorId: number, input: Partial<{ onTimeT
  * Reuses existing Order data — no parallel metrics store.
  */
 export async function getVendorSlaScore(vendorId: number) {
+  // Module 40 — the vendor's OWN SLA score under the vendor's OWN tenant.
+  return withTenantContext(vendorSlaUserContext(await resolveVendorSlaUserTenant(vendorId)), async (dbtx) => {
+  const prisma = dbtx;
   const cfg = await getSlaConfig(vendorId);
   const orders = await prisma.order.findMany({
     where: { vendor_id: vendorId },
@@ -113,6 +143,7 @@ export async function getVendorSlaScore(vendorId: number) {
     max_response_hours: cfg.max_response_hours,
   });
   return { metrics, ...score, config: cfg };
+  });
 }
 
 function round2(n: number): number {

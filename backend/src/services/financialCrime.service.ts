@@ -1,7 +1,26 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.
+// listComplianceChecks is an AUTH admin console
+// (GET /financial-crime/checks). The queue spans tenants —
+// constructed directly (ambient ALS always wins inside
+// getServiceContext).
+// ------------------------------------------------------------------
+export function financialCrimePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'financialCrime.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 18 Step 162 — Financial Crime Prevention Platform
@@ -57,6 +76,18 @@ export function networkRiskScore(relatedUsers: number, sameDevice: number, sameI
   score += sameIp * 5;
   score += sameAddress * 8;
   return Math.min(100, score);
+}
+
+export async function listComplianceChecks(opts: { userId?: number; status?: string } = {}) {
+  // Module 50 — AUTH admin KYC/AML check console (spans tenants).
+  return withTenantContext(financialCrimePlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.complianceCheck.findMany({
+    where: { ...(opts.userId ? { user_id: opts.userId } : {}), ...(opts.status ? { status: opts.status } : {}) },
+    orderBy: { created_at: 'desc' },
+    take: 50,
+  });
+  });
 }
 
 export async function createComplianceCheck(userId: number, checkType: string, provider?: string) {

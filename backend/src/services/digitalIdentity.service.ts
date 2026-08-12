@@ -1,9 +1,29 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 54 (2026-08-12) — Digital identity read posture.
+// listCredentials is AUTH by-identity-id (identity id is the
+// credential). listVerifiableCredentials is AUTH by-user-id
+// (any auth user can pass any userId; userId is the credential).
+// Constructed directly (ambient ALS always wins inside
+// getServiceContext).
+// ------------------------------------------------------------------
+export function digitalIdentityPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'digitalIdentity.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 20 Step 182 — Digital Identity & Credential Platform
@@ -62,7 +82,11 @@ export async function createCredential(identityId: number, credentialType: strin
   });}
 
 export async function listCredentials(identityId: number) {
+  // Module 54 — AUTH by-identity-id (identity id is the credential).
+  return withTenantContext(digitalIdentityPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.digitalCredential.findMany({ where: { identity_id: identityId }, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function issueVerifiableCredential(holderUserId: number, type: string, issuer: string, proof?: Record<string, unknown>, expiresAt?: Date) {
@@ -75,7 +99,12 @@ export async function issueVerifiableCredential(holderUserId: number, type: stri
   });}
 
 export async function listVerifiableCredentials(holderUserId: number) {
+  // Module 54 — AUTH by-user-id (userId is the credential; do not use
+  // user context or other tenants' VCs 404 for admin/cross-user lookups).
+  return withTenantContext(digitalIdentityPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.verifiableCredential.findMany({ where: { holder_user_id: holderUserId }, orderBy: { issued_at: 'desc' } });
+  });
 }
 
 export async function revokeCredential(credentialId: number) {

@@ -117,6 +117,59 @@ SHOP/
 
 - ✅ **Session 65** — Loyalty/bundles read posture: loyalty account/transactions record-derived (owner's tenant); product-bundle listing platform-scoped (public storefront data). Probe 7/7 incl. FORCE simulation on loyalty/bundle tables. Suite 1,510 tests. See `COMPLETED_MODULES.md` #24.
 
+- ✅ **Session 66** — Wallet/escrow/payments read posture: wallet balance + ledger + payment history record-derived (owner's tenant); admin wallet/escrow totals + 8 payment-engine list consoles platform-scoped (closes a live empty-console bug on foundation-FORCE tables). See `COMPLETED_MODULES.md` #25.
+
+- ✅ **Session 67** — Orders/checkout read posture: getOrder platform-scoped (by-id + RBAC); listOrders/listRefunds/listReturns user-vs-admin split; cart-recovery analytics platform-scoped. See `COMPLETED_MODULES.md` #26.
+
+- ✅ **Session 68** — Gift Cards read posture: public templates/listings + by-code checkout validation platform-scoped; admin/merchant gift-card + external-payment consoles platform-scoped. WINDELS gateway gift-card reads stay on module 16. See `COMPLETED_MODULES.md` #27.
+
+- ✅ **Session 69** — Reviews/ratings read posture: product-page reviews + admin moderation platform-scoped; my-reviews record-derived (owner's tenant); app-store reviews/averages platform-scoped. See `COMPLETED_MODULES.md` #28.
+
+- ✅ **Session 70** — Wishlist read posture: my-wishlist + membership check record-derived (owner's tenant). See `COMPLETED_MODULES.md` #29.
+
+- ✅ **Session 71** — Nigerian Services read posture: public catalog/quote + admin dashboards platform-scoped; my-orders/logs/eSIM ownership record-derived. See `COMPLETED_MODULES.md` #30.
+
+- ✅ **Session 72** — Forum / Community discussions read posture: public category/topic/post listing + by-id ownership checks platform-scoped; paid-community member/post listings platform-scoped (product id is the credential). See `COMPLETED_MODULES.md` #31.
+
+- ✅ **Session 73** — Blog / CMS / Page Builder read posture: public blog listing + by-slug detail, published pages, landing-page catalog, and FAQ platform-scoped. `getPost` moved off the ambient wrapper. See `COMPLETED_MODULES.md` #32.
+
+- ✅ **Session 74** — Coupons / Flash Sales / Promotions read posture: by-code coupon validation + public flash/promo listings platform-scoped; vendor coupon lists record-derived; campaign consoles platform-scoped. See `COMPLETED_MODULES.md` #33.
+
+- ✅ **Session 75** — Appointments / Bookings / Learning / Courses read posture: vendor/customer appointments + enrollments + course progress record-derived; public chapter listing + academy/assessment catalogs platform-scoped. See `COMPLETED_MODULES.md` #34.
+
+- ✅ **Session 76** — Digital Products / Creator read posture: vendor catalog + buyer library + creator stats record-derived; by-key license verify + public leaderboard platform-scoped. See `COMPLETED_MODULES.md` #35.
+
+- ✅ **Session 77** — Show Love read posture: received-gift inbox record-derived; product like counts + vendor follower counts platform-scoped. See `COMPLETED_MODULES.md` #36.
+
+- ✅ **Session 78** — Warehouse / Inventory read posture: vendor inventory history + low-stock + warehouses/stock/picks/transfers record-derived; bins-by-warehouse-id platform-scoped. See `COMPLETED_MODULES.md` #37.
+
+- ✅ **Session 79** — Animal Marketplace read posture: public listings + by-id detail + active policy + checkout seam + admin analytics platform-scoped. See `COMPLETED_MODULES.md` #38.
+
+- ✅ **Session 80** — App Store / Theme Studio read posture: public app catalog + by-id/slug + versions + theme packages/themes platform-scoped. See `COMPLETED_MODULES.md` #39.
+
+- ✅ **Session 81** — Vendor Store / SLA / Success read posture: vendor SLA score + performance + health record-derived; marketplace revenue average platform-scoped. See `COMPLETED_MODULES.md` #40.
+
+- ✅ **Session 82** — Media / Files read posture: public product-media gallery + asset register/assignments + DAM/document/EAM lists platform-scoped. See `COMPLETED_MODULES.md` #41.
+
+- ✅ **Session 83** — Livestream read posture: public catalog + by-id detail platform-scoped; vendor's own streams record-derived. See `COMPLETED_MODULES.md` #42.
+
+- ✅ **Session 84** — B2B read posture: public/admin account+PO+quote lists platform-scoped; owner/vendor lists record-derived. See `COMPLETED_MODULES.md` #43.
+
+- ✅ **Session 85** — Omnichannel / POS edge read posture: admin channel catalog + channel-order lists platform-scoped; POS/edge device + offline-queue consoles platform-scoped. See `COMPLETED_MODULES.md` #44.
+
+- ✅ **Session 86** — Image / Voice Search read posture: public visual-search mall platform-scoped; voice STT has no Prisma and feeds module-14 search. See `COMPLETED_MODULES.md` #45.
+
+- ✅ **Session 87** — Customer Care / AI Workforce / Support Tickets read posture: CRM timeline + 360 view record-derived; care-agent/escalation/analytics/supervision + AI-OS catalogs + agent/task lists platform-scoped. See `COMPLETED_MODULES.md` #46.
+
+- ✅ **Session 88** — WhatsApp Commerce read posture: wa_id federation platform-scoped; cart + order-by-number record-derived; channel catalog platform-scoped. See `COMPLETED_MODULES.md` #47.
+- ✅ **Session 89** — Workflow / Governance read posture: admin workflow + governance-policy/body/checklist + command-center consoles platform-scoped. See `COMPLETED_MODULES.md` #48.
+- ✅ **Session 90** — Data Platform / Mesh / Content Intelligence read posture: admin data-catalog + mesh products/contracts + digital-twin + knowledge-graph consoles platform-scoped. See `COMPLETED_MODULES.md` #49.
+- ✅ **Session 91** — Tax / AML / Financial Crime read posture: checkout tax + tax-rule catalog + AML/compliance-check + financial-overview/event-bus consoles platform-scoped. See `COMPLETED_MODULES.md` #50.
+- ✅ **Session 92** — Announcements read posture: public catalog + homepage bar + by-id analytics platform-scoped. See `COMPLETED_MODULES.md` #51.
+- ✅ **Session 93** — Legal / Compliance pages read posture: public ToS/privacy pages + admin request console platform-scoped; my GDPR/consent inbox record-derived. See `COMPLETED_MODULES.md` #52.
+- ✅ **Session 94** — Monetization read posture: public featured placements + banner ads + API-pricing catalog platform-scoped. See `COMPLETED_MODULES.md` #53.
+- ✅ **Session 95** — User profile read posture: own profile record-derived; admin user console + digital-identity / verification catalogs + leftover commerceOS identities platform-scoped. Last unfinished FORCE-RLS read-posture module. See `COMPLETED_MODULES.md` #54.
+
 ## Validation
 
 ```bash

@@ -177,16 +177,261 @@
    - **FORCE-readiness**: affiliate/commission tables now FORCE-flippable — evidence doc §19
    - Pins: 3 new tests + readerAliases census (+4 commission); suite 1,508 tests
 
-24. **Loyalty/bundles read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+24. **Loyalty/bundles read posture** (P3 hardening — 2026-08-12)
    - **Loyalty accounts/transactions are the USER's OWN data** served to header-less clients (mobile, API) — post-FORCE a NULL-GUC read returns zero rows and the loyalty wallet would silently empty
    - **Fix**: `getAccount` + `listTransactions` → `loyaltyUserContext(<user tenant>)` via `resolveLoyaltyUserTenant()` (authIdentityContext, module-12 doctrine; getAccount moved off the ambient wrapper); `bundle.listBundles` (public product-facing storefront data across the mall) → `bundlePlatformContext()` (SUPER_ADMIN GUC)
-   - **Evidence**: `scripts/pg-evidence/loyalty-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on loyalty_accounts/loyalty_transactions/product_bundles (owner tenant reads own account+transactions; platform context sees both tenants' bundles; NULL-GUC zero rows; cross-tenant denial). Idempotent
-   - **FORCE-readiness**: loyalty/bundle tables now FORCE-flippable — evidence doc §20
-   - Pins: 2 new tests; adoption census 865 → 864 (getAccount left the ambient wrapper); suite 1,510 tests
+   - **Evidence**: `scripts/pg-evidence/loyalty-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on loyalty_accounts/loyalty_transactions/product_bundles
+   - Pins: 2 tests; adoption census 865 → 864; suite 1,510 tests
 
-## Remaining (as of 2026-08-11)
+25. **Wallet / Escrow / Payments read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Wallet balance + ledger + payment-transaction history are the USER's OWN data** served to header-less clients (mobile, API) — post-FORCE a NULL-GUC read returns zero rows and the wallet UI / payment history would silently empty
+   - **Admin wallet/escrow totals + payment-engine consoles are PLATFORM-wide** — several engine tables (`payment_intents`, `payment_attempts`, `geo_billing_rules`, `reconciliation_*`, `payment_disputes`, `webhook_inbound_events`) already carry **foundation FORCE**, so an unscoped base read returns zero rows TODAY (live empty-console bug)
+   - **Fix**: `getWallet` / `reconcileWallet` / `getTransactionHistory` → `walletUserContext(<user tenant>)` via `resolveWalletUserTenant()` (authIdentityContext, module-12 doctrine; nested `ensureWallet` reuses the user-tenant tx); `getWalletStats` → `walletPlatformContext()`; `listEscrow` / `getEscrowStats` → `escrowPlatformContext()`; `myPaymentTransactions` → `paymentUserContext(<user tenant>)`; 8 payment-engine list consoles (`listIntents` / `listAttempts` / `listHealth` / `listGeoRules` / `listReconciliations` / `listReconciliationCases` / `listDisputes` / `listWebhookEvents`) → `paymentIntentPlatformContext()` (SUPER_ADMIN GUC). Writers stay ambient-wrapped (phase 1)
+   - **Evidence**: `scripts/pg-evidence/wallet-read-probe.mjs` — wallets/wallet_ledger/escrow_ledger/payment_transactions/payment_intents (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `wallets` / `wallet_ledger` / `escrow_ledger` / `payment_transactions` (user + admin paths) now FORCE-flippable — foundation payment-engine tables already FORCE, now readable via the platform context
+   - Pins: 6 new tests (module-25 block; readerAliases census: wallet +3, escrow +2, paymentGateway +1, paymentIntentEngine 1→9; suite +6)
+
+26. **Orders / Checkout read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **getOrder is a by-id lookup** (order id + RBAC is the credential) — post-FORCE an unscoped read 404s every order page
+   - **listOrders for CUSTOMER/VENDOR is the user's OWN data**; ADMIN/SUPER_ADMIN lists are platform-wide. listRefunds/listReturns follow the same split. cartRecoveryAnalytics is a platform-wide admin console
+   - **Fix**: `getOrder` + `resolveOrderPromotionDiscount` → `orderPlatformContext()`; `listOrders` → platform for ADMIN/SUPER_ADMIN, `orderUserContext(<user tenant>)` for CUSTOMER/VENDOR; `listRefunds`/`listReturns` → user vs admin contexts; `cartRecoveryAnalytics` → `cartRecoveryPlatformContext()`. `sweepAbandonedCarts` stays unwrapped (documented batch-loop exclusion). Writers stay ambient-wrapped (phase 2)
+   - **Evidence**: `scripts/pg-evidence/order-read-probe.mjs` — orders/refunds/return_requests/cart_sessions (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `orders` / `refunds` / `return_requests` / `cart_sessions` (user + admin paths) now FORCE-flippable
+   - Pins: 6 new tests (module-26 block; readerAliases: order +3, refund +1, cartRecovery +1; suite 122)
+
+27. **Gift Cards read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Templates + marketplace listings are PUBLIC cross-tenant mall surfaces** (any tenant's active card design must show) — post-FORCE an unscoped read empties the gift-card shop
+   - **validateCheckoutGiftCard is a by-code lookup** (the code is the credential, redeemed across tenants). When nested inside `createOrder` it reuses the outer tenant tx (no new SET LOCAL) — same nesting doctrine as `resolveOrderPromotionDiscount` (module 26). `redeemCheckoutGiftCardInTx` stays caller-scoped
+   - **Admin/merchant consoles are PLATFORM-wide**: batches/cards/corporate/analytics/providers/external orders/onboardings + payment sessions/settlements/schedule configs/chargebacks/attempts
+   - **Fix**: 9 `giftCardPlatform` lists → `giftCardPlatformContext()`; `validateCheckoutGiftCard` → `giftCardCheckoutPlatformContext()`; 5 `externalGiftCardPayment` lists → `externalGiftCardPlatformContext()` (all SUPER_ADMIN GUC). WINDELS gateway `validateGiftCard`/`getGiftCardTransactionStatus` stay on `gatewayPlatformContext()` (module 16 — not duplicated). Writers stay ambient-wrapped (phases 2/4)
+   - **Evidence**: `scripts/pg-evidence/giftcard-read-probe.mjs` — gift_cards/gift_card_templates/gift_card_listings/gift_card_redemptions/external_payment_sessions/merchant_settlements (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: gift-card + external-payment tables (mall + admin + by-code paths) now FORCE-flippable
+   - Pins: 5 new tests (module-27 block; readerAliases: giftCardCheckout +1; suite 127)
+
+28. **Reviews / Ratings read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Product-review listing is a PUBLIC cross-tenant mall surface** (any tenant's PUBLISHED reviews must show on the product page) — post-FORCE an unscoped read empties every product's review rail
+   - **listMyReviews is the USER's OWN data** served to header-less clients (mobile, API) — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **Admin moderation listing is PLATFORM-wide**. App-store reviews + average rating are public product-facing data (by-id / by-user lookups use the ids as credentials)
+   - **Fix**: `listProductReviews` + `adminListReviews` → `reviewPlatformContext()`; `listMyReviews` → `reviewUserContext(<user tenant>)` via `resolveReviewUserTenant()`; `listAppReviews` / `getAppReview` / `getAppReviewByUser` / `getAverageRating` → `appReviewPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/review-read-probe.mjs` — reviews/review_helpful/app_reviews (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `reviews` / `review_helpful` / `app_reviews` (public + user + admin paths) now FORCE-flippable
+   - Pins: 4 new tests (module-28 block; suite 131)
+
+29. **Wishlist read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Wishlist items are the USER's OWN data** served to header-less clients (mobile, API) — post-FORCE a NULL-GUC read returns zero rows and the wishlist would silently empty
+   - **Fix**: `getMyWishlist` + `isInWishlist` → `wishlistUserContext(<user tenant>)` via `resolveWishlistUserTenant()` (authIdentityContext, module-12 doctrine). Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/wishlist-read-probe.mjs` — wishlist_items (owner tenant reads own; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `wishlist_items` (user read paths) now FORCE-flippable
+   - Pins: 2 new tests (module-29 block; suite 133)
+
+30. **Nigerian Services read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public catalog + quote page is a marketplace surface** (any tenant's enabled airtime/bills/eSIM services must show) — post-FORCE an unscoped read empties the services shop
+   - **listMyOrders / order logs / eSIM ownership / resume-my-gateway are the USER's OWN data** (record-derived tenant). Admin usage + reconciliation dashboards are PLATFORM-wide. Webhook lookup by provider ref is by-credential
+   - **Fix**: `listCatalog` / `getPurchaseQuote` / `resolveCatalog` / `applyProviderWebhookResult` / `serviceReconciliationDashboard` / `usageDashboard` → `nigerianServicePlatformContext()`; `listMyOrders` / `getOrderLogs` / `resumeMyGatewayService` / `ownedEsimOrder` → `nigerianServiceUserContext(<user tenant>)`. Nested `resolveCatalog` from purchase writers reuses the outer tenant tx. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/nigerian-service-read-probe.mjs` — nigerian_service_catalog/orders/logs
+   - **FORCE-readiness**: Nigerian-service tables (public + user + admin paths) now FORCE-flippable
+   - Pins: 3 new tests (module-30 block; suite 136)
+
+31. **Forum / Community discussions read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Categories / topics / posts are a PUBLIC marketplace surface** (any tenant's discussion must show on `GET /forum/*`) — post-FORCE an unscoped read empties the forum
+   - **By-id ownership checks** (`assertTopicAuthor` / `assertPostAuthor`) use the topic/post id as the credential. Slug uniqueness (`uniqueTopicSlug`) spans the mall (`@@unique([category_id, slug])`); nested calls from `createTopic` reuse the outer tenant tx
+   - **Paid-community member + post listings are public by-product-id** (`GET /community/:id/members` and `/posts` have no auth). `communityPlatform.service` has no discussion reads (writers-only, left unwrapped)
+   - **Fix**: `listCategories` / `listTopics` / `getTopic` / `listPosts` / `uniqueTopicSlug` / `assertTopicAuthor` / `assertPostAuthor` → `forumPlatformContext()`; `listMembers` / `listPosts` → `communityMemberPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/forum-read-probe.mjs` — forum_categories/topics/posts + community_members/posts
+   - **FORCE-readiness**: forum + community-discussion tables (public + by-id paths) now FORCE-flippable
+   - Pins: 3 new tests (module-31 block; suite 139)
+
+32. **Blog / CMS / Page Builder read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Blog categories / published posts / by-slug detail are a PUBLIC marketplace surface** (`GET /blog/*` has no auth) — post-FORCE an unscoped or tenant-ambient read empties the blog
+   - **`getPost` moved off the ambient `getServiceContext` wrapper** (it was phase-4 wrapped because it also increments views) onto `blogPlatformContext()` so header-less clients resolve any tenant's post. Census **864 → 863**
+   - **Page builder** (`GET /pages`, `GET /pages/:slug`) and **CMS** (`GET /cms/landing-pages`, `GET /cms/faq`) are public CMS surfaces. Slug uniqueness (`uniqueSlug`) spans the mall; nested from `createPost` reuses the outer tenant tx
+   - **Fix**: `listCategories` / `listPosts` / `getPost` / `uniqueSlug` → `blogPlatformContext()`; `listPages` / `getPage` → `pageBuilderPlatformContext()`; `listLandingPages` / `listFaq` → `cmsPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/blog-read-probe.mjs` — blog_categories/posts, pages/page_blocks, landing_pages, faq_items
+   - **FORCE-readiness**: blog + page-builder + CMS tables (public + by-slug paths) now FORCE-flippable
+   - Pins: 4 new tests (module-32 block; suite 143)
+
+33. **Coupons / Flash Sales / Promotions read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **`validateCouponForUser` is a by-code checkout seam** (code is the credential, redeemed across tenants). Nested from `createOrder` reuses the outer tenant tx. `listCoupons` splits vendor-owned (record-derived) vs admin platform
+   - **Public flash-sale deals + promotion listing are mall surfaces**. `validateAndApply` is by-id (promotion id is the credential). Campaign listing + analytics are ADMIN consoles. `activateScheduledCampaigns` stays unwrapped (batch loop, same exclusion as `sweepAbandonedCarts`). `claimCouponUsage` / `claimFlashStock` stay caller-scoped
+   - **Fix**: `validateCouponForUser` + admin `listCoupons` → `couponPlatformContext()`; vendor `listCoupons` → `couponUserContext(<vendor tenant>)`; `listFlashSales` → `flashSalePlatformContext()`; `listPromotions` / `validateAndApply` / `promotionAnalytics` / unique slug → `promotionPlatformContext()`; `listCampaigns` / `campaignAnalytics` → `campaignPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/promo-read-probe.mjs` — coupons/coupon_usages, flash_sales, promotions, campaigns
+   - **FORCE-readiness**: coupon + flash-sale + promotion + campaign tables (public + by-code + admin paths) now FORCE-flippable
+   - Pins: 5 new tests (module-33 block; suite 148)
+
+34. **Appointments / Bookings / Learning / Courses read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Vendor calendars + upcoming bookings + enrollments + course progress are the USER's OWN data** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **Chapter listing is a PUBLIC by-product-id mall preview** (`GET /:productId/chapters` is unauth; content stripped unless `includeContent`). Nested `hasCourseAccess` from `enrollCourse` reuses the outer tenant tx
+   - **Tutorials / skill assessments are a platform academy catalog** (AUTH but not user-filtered). Certification assessments + AI-assistant logs are PUBLIC by-id / list surfaces. `learningPlatform.service` is writers-only (left unwrapped)
+   - **Fix**: `listVendorAppointments` / `upcomingForUser` → `appointmentUserContext(<user tenant>)`; `listChapters` → `coursePlatformContext()`; `hasCourseAccess` / `getEnrollment` → `courseUserContext(<user tenant>)`; `getProgress` → `courseProgressUserContext(<user tenant>)`; `listTutorials` / `listSkillAssessments` → `knowledgeLearningPlatformContext()`; `listAssessments` / `getAssessment` → `assessmentPlatformContext()`; `listAiLearningAssistants` / `getAiLearningAssistant` → `aiLearningAssistantPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/learning-read-probe.mjs` — appointments / course_chapters / course_enrollments / tutorials / assessments / ai_learning_assistants
+   - **FORCE-readiness**: appointment + course + academy + assessment tables (user + public + catalog paths) now FORCE-flippable
+   - Pins: 6 new tests (module-34 block; suite 154)
+
+35. **Digital Products / Creator read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Vendor digital catalog + buyer library are the USER's OWN data** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **`verifyLicense` is a by-key lookup** (license key is the globally unique credential). Creator leaderboard is a PUBLIC mall ranking. `creatorStats` is the vendor's OWN digital revenue
+   - **`grantAccessForOrder` stays unwrapped** (fulfillment writer from payment/order settlement; per-item `grantAccess` already ambient-wraps). `getOnboarding` is get-or-create (writer, already ambient)
+   - **Fix**: `verifyLicense` → `digitalProductPlatformContext()`; `listMyDigitalProducts` / `myLibrary` → `digitalProductUserContext(<user tenant>)`; `creatorStats` → `creatorAnalyticsUserContext(<vendor tenant>)`; `creatorLeaderboard` → `creatorAnalyticsPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/creator-read-probe.mjs` — digital_products / digital_access / license_keys
+   - **FORCE-readiness**: digital-product + access + license-key tables (user + by-key + leaderboard paths) now FORCE-flippable
+   - Pins: 4 new tests (module-35 block; suite 158)
+
+36. **Show Love read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Received gifts are the USER's OWN inbox** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **Product like counts + vendor follower counts are PUBLIC by-id mall counts** (any tenant's social proof must show on the product/vendor page)
+   - **Fix**: `productLikeCount` / `vendorFollowerCount` → `showLovePlatformContext()`; `listLoveReceived` → `showLoveUserContext(<user tenant>)`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/showlove-read-probe.mjs` — product_likes / vendor_follows / show_love_payments
+   - **FORCE-readiness**: like / follow / gift tables (public + user paths) now FORCE-flippable
+   - Pins: 3 new tests (module-36 block; suite 161)
+
+37. **Warehouse / Inventory read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Inventory history + low-stock + warehouses/stock/picks/transfers are the VENDOR's OWN fulfillment console** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **`listBins` is a by-warehouse-id lookup** (warehouse id is the credential). `getOrCreateInventory` is get-or-CREATE (writer, already ambient). `decrementOrderStock` / `restockOrder` stay caller-scoped (InTx)
+   - **Fix**: `inventoryHistory` / `listLowStock` → `inventoryUserContext(<vendor tenant>)`; `listWarehouses` / `listStock` / `listPickLists` / `listTransfers` → `warehouseUserContext(<vendor tenant>)`; `listBins` → `warehousePlatformContext()`. Writers stay ambient-wrapped (phases 3/4)
+   - **Evidence**: `scripts/pg-evidence/inventory-read-probe.mjs` — product_inventory / product_inventory_transactions / warehouses / warehouse_items / pick_lists / warehouse_bins
+   - **FORCE-readiness**: inventory + warehouse tables (vendor + by-id paths) now FORCE-flippable
+   - Pins: 4 new tests (module-37 block; readerAliases productInventory +2; suite 165)
+
+38. **Animal Marketplace read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public listings / by-id detail / active policy / checkout seam are CROSS-TENANT mall surfaces** — post-FORCE an unscoped read empties the animal shop
+   - **`animalAnalytics` is a platform-wide admin console**. `searchAnimalAssistant` only delegates to `listAnimalListings`. Nested `getActiveAnimalPolicy` from create/ensure/upsert writers reuses the outer tenant tx
+   - **Fix**: `getActiveAnimalPolicy` / `listAnimalListings` / `getAnimalListing` / `assertAnimalCheckoutAllowed` / `animalAnalytics` → `animalPlatformContext()`. Writers stay ambient-wrapped (phase 4). Controller `getMyEligibility` stays the phase-5a get-or-CREATE
+   - **Evidence**: `scripts/pg-evidence/animal-read-probe.mjs` — animal_products / animal_policies / animal_seller_eligibility
+   - **FORCE-readiness**: animal listing + policy + eligibility tables (public + checkout + admin paths) now FORCE-flippable
+   - Pins: 3 new tests (module-38 block; suite 168)
+
+39. **App Store / Theme Studio read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **App catalog + by-id/slug + version list/by-id/by-key/latest are PUBLIC mall surfaces** — post-FORCE an unscoped read empties the extension store
+   - **Theme packages + Theme parent listing are public catalogs**. `getBrandingFooterConfig` reads `platform_settings` (platform-global, no tenant_id) and stays unwrapped. `ecosystem.listApps` only delegates to `appStore.listApps`
+   - **Fix**: `listApps` → `appStorePlatformContext()`; `listAppStoreApps` / `getAppStoreApp` / `getAppStoreAppBySlug` → `appStoreAppPlatformContext()`; `listAppStoreVersions` / `getAppStoreVersion` / `getAppStoreVersionByKey` / `getLatestVersion` → `appStoreVersionPlatformContext()`; `listPackages` → `themeStudioPlatformContext()`; `listThemes` → `ecosystemPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/appstore-read-probe.mjs` — app_store_apps / app_store_versions / themes / theme_packages
+   - **FORCE-readiness**: app-store + theme catalog tables (public + by-id/slug paths) now FORCE-flippable
+   - Pins: 4 new tests (module-39 block; suite 172)
+
+40. **Vendor Store / SLA / Success read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **SLA score + performance + health are the VENDOR's OWN console** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **`getAverageVendorRevenue` is a marketplace-wide benchmark** (platform scope). Nested from `recordPerformance` reuses the outer tenant tx. `getVendorBenchmark` is an orchestrator (two separate wrapped txs). `getStoreSettings` / `getSlaConfig` stay get-or-CREATE writers
+   - **Fix**: `getVendorSlaScore` → `vendorSlaUserContext(<vendor tenant>)`; `getVendorPerformance` / `getHealthScore` / `aiBusinessCoachSuggestion` → `vendorSuccessUserContext(<vendor tenant>)`; `getAverageVendorRevenue` → `vendorSuccessPlatformContext()`. Writers stay ambient-wrapped (phases 3/4)
+   - **Evidence**: `scripts/pg-evidence/vendor-read-probe.mjs` — vendor_slas / vendor_performances / vendor_health_scores / vendor_store_settings
+   - **FORCE-readiness**: vendor SLA + success + store-settings tables (vendor + marketplace-benchmark paths) now FORCE-flippable
+   - Pins: 4 new tests (module-40 block; readerAliases vendorSla +1, vendorSuccess +3; suite 176)
+
+41. **Media / Files read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Product-page media is a PUBLIC by-product-id mall gallery** (`GET /catalog/media/:productId` has no auth) — post-FORCE an unscoped read empties every product's media rail
+   - **Asset register + assignments are PUBLIC read-only routes**. Content-intelligence DAM + transcode jobs + managed documents + EAM lists are AUTH but not user-filtered
+   - **Fix**: `listMedia` → `productMediaPlatformContext()`; `listAssets` / `getAsset` → `assetPlatformContext()`; `listAssetAssignments` / `getAssetAssignment` / `getCurrentAssignment` → `assetAssignmentPlatformContext()`; `listContentAssets` / `listTags` / `listClassifications` / `listTranscodeJobs` → `contentIntelligencePlatformContext()`; `listDocuments` / `getDocument` → `documentManagementPlatformContext()`; `listAssets` / `listMaintenance` → `enterpriseAssetPlatformContext()`. Writers stay ambient-wrapped (phases 3/4)
+   - **Evidence**: `scripts/pg-evidence/media-read-probe.mjs` — product_media / assets / asset_assignments / content_assets / managed_documents
+   - **FORCE-readiness**: product-media + asset + DAM + document tables (public + by-id + AUTH-catalog paths) now FORCE-flippable
+   - Pins: 4 new tests (module-41 block; readerAliases productMedia +1; suite 180)
+
+42. **Livestream read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public catalog + by-id detail are CROSS-TENANT mall surfaces** (`GET /livestreams`, `GET /livestreams/:id` have no auth) — post-FORCE an unscoped read empties the live shop
+   - **vendorStreams is the VENDOR's OWN console** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine). Product stream sessions stay on the module-21 wrappers
+   - **Fix**: `listStreams` / `getStream` → `livestreamPlatformContext()`; `vendorStreams` → `livestreamUserContext(<vendor tenant>)`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/livestream-read-probe.mjs` — live_streams / live_stream_products
+   - **FORCE-readiness**: live_streams + live_stream_products (public + vendor paths) now FORCE-flippable
+   - Pins: 3 new tests (module-42 block; suite 183)
+
+43. **B2B read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Admin / unscoped account + PO + quote lists are PLATFORM consoles**. Owner/vendor-filtered lists are the USER's OWN data (record-derived via `authIdentityContext`)
+   - **Public account list / by-id / by-reg-number and quote list / by-id / by-number / by-account / by-vendor / follow-up / expired are PUBLIC read-only routes**. Procurement supplier/tender/bid/contract lists were unscoped `new PrismaClient()` controller reads — moved onto service platform wrappers. `procurementDashboard` stays get-or-CREATE
+   - **Fix**: `listB2BAccounts` / `listPurchaseOrders` / `listQuotes` split `b2bPlatformContext()` vs `b2bUserContext(<owner/vendor tenant>)`; `listTeams` → `b2bPlatformContext()`; account list/by-id/by-reg → `b2bAccountPlatformContext()`; `getB2BAccountsByOwner` → `b2bAccountUserContext(<owner tenant>)`; 7 quote reads → `b2bQuotePlatformContext()`; 4 procurement lists → `procurementPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/b2b-read-probe.mjs` — b2b_accounts / purchase_orders / b2b_quotes
+   - **FORCE-readiness**: B2B account + PO + quote tables (public + owner + admin paths) now FORCE-flippable
+   - Pins: 4 new tests (module-43 block; suite 187)
+
+44. **Omnichannel / POS edge read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Channel catalog + channel-order lists are AUTH admin consoles** (`GET /omnichannel/channels`, `GET /omnichannel/orders`). Channel names are globally unique, so the catalog spans tenants — post-FORCE an unscoped read empties every channel desk
+   - **POS/edge device + offline-queue lists are AUTH admin consoles** (`GET /edge/devices`, `GET /edge/queue`) — not user-filtered. POS reuses omnichannel channels (no second POS core)
+   - **Fix**: `listChannels` / `listChannelOrders` → `omnichannelPlatformContext()`; `listDevices` / `listQueue` → `edgeOfflinePlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/omnichannel-read-probe.mjs` — omnichannel_channels / channel_orders / edge_devices / offline_queues
+   - **FORCE-readiness**: omnichannel + POS/edge tables (admin catalog paths) now FORCE-flippable
+   - Pins: 3 new tests (module-44 block; suite 190)
+
+45. **Image / Voice Search read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **`searchByImage` is a PUBLIC mall surface** (`POST /search/image`, optional auth) — post-FORCE an unscoped read empties visual search across every tenant's indexed products
+   - **Voice STT has no Prisma** (`transcribeAudio`) — it feeds `searchProducts` (already module-14 platform-scoped)
+   - **Fix**: `searchByImage` → `imageSearchPlatformContext()` (hash/sharp stays outside the tenant tx). Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/imagesearch-read-probe.mjs` — product_visual_index / products
+   - **FORCE-readiness**: `product_visual_index` (public image-search path) now FORCE-flippable
+   - Pins: 3 new tests (module-45 block; suite 193)
+
+46. **Customer Care / AI Workforce / Support Tickets read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **CRM timeline + unified 360 view are the USER's OWN data** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **Care-agent profiles / escalations / analytics / supervision + AI-OS departments/memories/tools + commerce-OS agent/task lists are AUTH admin consoles**. `listCareConversations` splits customer-owned vs admin. `getOrCreate360Profile` stays get-or-CREATE
+   - **Fix**: `getTimeline` → `customer360UserContext(<user tenant>)`; `listSegments` → `crm360PlatformContext()`; `customer360` → `crm360UserContext(<user tenant>)`; `listProfiles` / `listEscalations` / `listAnalytics` / `listSupervisionEvents` → `customerCarePlatformContext()`; `listCareConversations` split; `listDepartments` / `listMemories` / `listTools` → `aiAgentOsPlatformContext()`; `listAgents` / `listTasks` → `commerceOsAgentPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/customercare-read-probe.mjs` — support_tickets / customer_interactions / customer_care_conversations / customer_segments / ai_agent_departments
+   - **FORCE-readiness**: support-ticket + CRM-interaction + care-conversation + segment + department tables (user + admin paths) now FORCE-flippable
+   - Pins: 4 new tests (module-46 block; suite 197)
+
+47. **WhatsApp Commerce read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **wa_id federation is PLATFORM identity resolution** (the number is the credential). Cart + order-by-number are the USER's OWN data. The WhatsApp omnichannel row is a globally unique channel catalog
+   - **`secret_entries` is platform-global** (no tenant_id) — stays unwrapped. `getOrCreateContext` / `resolveOrCreateIdentity` stay get-or-CREATE. Shopping search/product/listOrders delegate to already-wrapped services
+   - **Fix**: `getChannel` → `whatsAppConfigPlatformContext()`; `resolveUserForWaId` / `isVerifiedIdentity` → `whatsAppIdentityPlatformContext()`; `getCartForUser` → `whatsAppCartUserContext(<user tenant>)`; `findOrderByNumber` → `orderUserContext(<user tenant>)`
+   - **Evidence**: `scripts/pg-evidence/whatsapp-read-probe.mjs` — identity_federations / cart_sessions / orders
+   - **FORCE-readiness**: identity-federation + WhatsApp cart + order-by-number paths now FORCE-flippable
+   - Pins: 4 new tests (module-47 block; suite 201)
+
+48. **Workflow / Governance read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Workflow lists / runs / versions / audit logs are AUTH ADMIN+ consoles** (`GET /workflows`, `GET /workflows/runs`) — post-FORCE an unscoped read empties every automation desk
+   - **Governance bodies / policies / SOPs / checklists / risks / radar, policy versions / approvals / enforcements / evidence, marketplace review cases, and command-center dashboards / alerts are AUTH admin consoles**. Policy + body names are globally unique, so catalogs span tenants. `seedExampleWorkflows` stays a seed writer. `upsertComplianceDashboard` stays get-or-CREATE. Identity / contract lists stay for later modules
+   - **Fix**: `listWorkflows` / `listRuns` / `listVersions` / `auditLogs` → `workflowPlatformContext()`; `listBodies` / `listCharterMembers` → `governanceCharterPlatformContext()`; 6 repository lists → `governanceRepositoryPlatformContext()`; 4 policy lists → `policyManagementPlatformContext()`; `listReviewCases` → `marketplaceGovernancePlatformContext()`; `listDashboards` / `listAlerts` → `commerceOsCommandPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/workflow-read-probe.mjs` — workflows / workflow_runs / governance_policies / governance_bodies / compliance_checklists
+   - **FORCE-readiness**: workflow + governance-policy + body + checklist tables (admin catalog paths) now FORCE-flippable
+   - Pins: 5 new tests (module-48 block; suite 206)
+
+49. **Data Platform / Mesh / Content Intelligence read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Data catalog / quality / compliance reports, data products / contracts, twin assets / networks / replays, and knowledge-graph nodes / edges / semantic search are AUTH admin consoles** — post-FORCE an unscoped read empties every data desk. Catalog + data-product names are globally unique
+   - **Content-intelligence DAM lists stay on module 41**. BI reports / scheduled reports / executive summary stay on module 17. Controller `qualityReports` / `complianceReports` no longer construct per-request `new PrismaClient()`
+   - **Fix**: `listCatalog` / `listQualityReports` / `listComplianceReports` → `dataGovernancePlatformContext()`; `listDataProducts` / `listDataContracts` → `dataMeshPlatformContext()`; `listTwinAssets` → `digitalTwinPlatformContext()`; `listNetworks` / `listReplays` → `digitalTwinNetworkPlatformContext()`; `listNodes` / `listEdges` / `semanticSearch` → `knowledgeGraphPlatformContext()`. `semanticSearch` moved off ambient `getServiceContext` (census 863 → 862). Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/dataplatform-read-probe.mjs` — data_catalogs / data_products / digital_twin_assets / knowledge_graph_nodes / digital_twin_networks
+   - **FORCE-readiness**: data-catalog + data-product + twin + knowledge-graph tables (admin catalog paths) now FORCE-flippable
+   - Pins: 4 new tests (module-49 block; suite 210)
+
+50. **Tax / AML / Financial Crime read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Tax-rule catalog + checkout tax resolution are PLATFORM surfaces** (jurisdiction+type is unique; checkout must see the catalog regardless of who created the rule). Nested `resolveCheckoutTax` from `createOrder` reuses the outer tenant tx
+   - **AML list / by-id / high-risk / statistics and compliance-check lists are AUTH control-center consoles** (a crime actor crosses tenants). Financial overview + event-bus list/get/dashboard are ADMIN consoles. `resolveAddressTaxLocation` stays unwrapped (countries/states/cities are platform-global). `replayFinancialEvent` stays a writer. Controller `listChecks` no longer constructs per-request `new PrismaClient()`
+   - **Fix**: `listTaxRules` / `resolveCheckoutTax` / `aiTaxRecommendation` → `taxPlatformContext()`; 4 AML reads → `amlPlatformContext()`; `listComplianceChecks` → `financialCrimePlatformContext()`; `getFinancialOverview` → `financialOverviewPlatformContext()`; `listFinancialEvents` / `getFinancialEvent` / `financialEventDashboard` → `financialEventsPlatformContext()`. `operations.listComplianceChecks` delegates. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/tax-aml-read-probe.mjs` — tax_rules / aml_transaction_monitorings / compliance_checks / financial_domain_events
+   - **FORCE-readiness**: tax-rule + AML + compliance-check + financial-event tables (checkout + admin paths) now FORCE-flippable
+   - Pins: 5 new tests (module-50 block; suite 215)
+
+51. **Announcements read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public catalog + homepage bar are CROSS-TENANT mall surfaces** (`GET /announcements`, `GET /announcements/bar`, optional auth) — post-FORCE an unscoped read empties every announcement rail
+   - **analytics is an AUTH by-id console** (announcement id is the credential). `getActiveBar` moved off ambient `getServiceContext` (it also activates/expires scheduled rows under SUPER_ADMIN). `resolveAudience` stays a dispatch helper
+   - **Fix**: `listAnnouncements` / `getActiveBar` / `analytics` → `announcementPlatformContext()`. Census 862 → 861. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/announcement-read-probe.mjs` — announcements / announcement_impressions
+   - **FORCE-readiness**: announcements + announcement_impressions (public + analytics paths) now FORCE-flippable
+   - Pins: 3 new tests (module-51 block; suite 218)
+
+52. **Legal / Compliance pages read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public ToS / privacy / cookie / vendor-agreement pages are CROSS-TENANT mall surfaces** (`GET /legal/documents`, `GET /legal/documents/:type`) — post-FORCE an unscoped read empties every legal page. type+version is globally unique
+   - **Acceptance status needs the full active catalog** (platform). My data-requests + GDPR export + consents / privacy-requests are the USER's OWN data. Accessibility list/get are PUBLIC; audits + commerceOS contracts are AUTH admin consoles. Identity lists stay for user-profile
+   - **Fix**: `listDocuments` / `getActiveDocument` / `getAcceptanceStatus` / `listAllDataRequests` → `legalPlatformContext()`; `listMyDataRequests` / `exportUserData` → `legalUserContext(<user tenant>)`; `listConsents` / `listPrivacyRequests` → `consentUserContext(<user tenant>)`; accessibility list/get → `accessibilityCompliancePlatformContext()`; `listAccessibilityAudits` → `accessibilityFrameworkPlatformContext()`; `listContracts` → `commerceOsLegalPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/legal-read-probe.mjs` — legal_documents / data_requests / consent_records / accessibility_compliances
+   - **FORCE-readiness**: legal-document + GDPR-request + consent + accessibility-compliance tables (public + user + admin paths) now FORCE-flippable
+   - Pins: 4 new tests (module-52 block; suite 222)
+
+53. **Monetization read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Featured placements + banner ads are PUBLIC mall surfaces** (`GET /monetization/featured`, `GET /monetization/banners`) and the admin banner console — post-FORCE an unscoped read empties every homepage rail
+   - **API-pricing list / by-id / by-api-id are PUBLIC**. `quoteFeaturedPlacement` only reads `platform_settings` (platform-global, no tenant_id) and stays unwrapped
+   - **Fix**: `listFeatured` / `listBanners` → `monetizationPlatformContext()`; `listApiMonetizations` / `getApiMonetization` / `getApiMonetizationByApiId` → `apiMonetizationPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/monetization-read-probe.mjs` — featured_placements / banner_ads / api_monetizations
+   - **FORCE-readiness**: featured-placement + banner-ad + API-pricing tables (public + admin paths) now FORCE-flippable
+   - Pins: 3 new tests (module-53 block; suite 225)
+
+54. **User profile read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **`GET /users/profile` is the USER's OWN header-less profile** — post-FORCE a NULL-GUC read 404s every logged-in account page. `listUsers` / `getUserById` are ADMIN consoles (span tenants)
+   - **Digital credentials + verifiable credentials are AUTH by-id catalogs** (identity id / holder userId is the credential; any auth user can pass any userId). Provider catalog is AUTH and not user-filtered. `listAttempts` splits: `?userId=` → record-derived owner tenant; unscoped → admin platform
+   - **`commerceOS.listIdentities` is the leftover AUTH unscoped catalog** (`GET /identities`, authenticate only; controller never passes userId). Notification prefs stay get-or-CREATE (module 18 / writers). `twoFactor.checkTwoFactorChallenge` stays auth-adjacent (module 12). `platform_settings` / vendor store settings stay on earlier modules
+   - **Fix**: `getUserProfile` → `userProfileUserContext(<user tenant>)` via `resolveUserProfileUserTenant()`; `listUsers` / `getUserById` → `userAdminPlatformContext()`; `listCredentials` / `listVerifiableCredentials` → `digitalIdentityPlatformContext()`; `listProviders` + unscoped `listAttempts` → `identityVerificationPlatformContext()`; user-scoped `listAttempts` → `identityVerificationUserContext(<user tenant>)`; `listIdentities` → `commerceOsIdentityPlatformContext()`. Writers stay ambient-wrapped (phase 4). Census stays **861**
+   - **Evidence**: `scripts/pg-evidence/userprofile-read-probe.mjs` — users / digital_identities / digital_credentials / verifiable_credentials / verification_attempts / verification_providers
+   - **FORCE-readiness**: user + digital-identity + verification-attempt tables (own-profile + by-id + admin paths) now FORCE-flippable
+   - Pins: 5 new tests (module-54 block; suite 230). **This is the last unfinished FORCE-RLS read-posture module.**
+
+## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
-- Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
+- **All FORCE-RLS read-posture modules (10–54) are done.** Leftover is cross-cutting hardening, not a new invented domain: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (861 service wrappers / 212 files + 27 non-service wrappers / 9 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); provisioned-staging re-run of the two-tenant evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`); provider credentials; DR / observability drills.
 
 ## Certification Stance
-NOT PRODUCTION CERTIFIED — all P3 modules are code-complete: **645/664 tables (97.1%) under RLS; every tenant-bound table covered**; **31/31 auditLog create sites tenant-attributed**; baseline:check + tsc + eslint + backend tests green. FORCE RLS deferred; staging PostgreSQL evidence still pending (sandbox has no Docker/PG).
+NOT PRODUCTION CERTIFIED — all P3 modules + the full FORCE-RLS read-posture sequence (modules 10–54) are code-complete: **645/664 tables (97.1%) under RLS; every tenant-bound table covered**; **31/31 auditLog create sites tenant-attributed**; baseline:check + tsc + eslint + backend tests green. FORCE flips + provisioned-staging re-run still pending (sandbox has no Docker/PG).

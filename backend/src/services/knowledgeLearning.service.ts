@@ -1,8 +1,27 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 34 (2026-08-12) — Knowledge & learning catalog read posture.
+// Tutorial + skill-assessment listings are a PLATFORM catalog
+// (router is AUTH but lists are not user-filtered — any tenant's
+// academy content must show). Post-FORCE an unscoped base read
+// returns zero rows and the academy would empty.
+// ------------------------------------------------------------------
+export function knowledgeLearningPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'knowledgeLearning.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 21 Step 249 — Knowledge & Learning Platform
@@ -51,7 +70,11 @@ export async function createTutorial(title: string, audience: string, category: 
   });}
 
 export async function listTutorials(audience?: string, category?: string) {
-  return prisma.tutorial.findMany({ where: { ...(audience ? { audience } : {}), ...(category ? { category } : {}) }, orderBy: { title: 'asc' } });
+  // Module 34 — platform academy catalog (AUTH but not user-filtered).
+  return withTenantContext(knowledgeLearningPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.tutorial.findMany({ where: { ...(audience ? { audience } : {}), ...(category ? { category } : {}) }, orderBy: { title: 'asc' } });
+  });
 }
 
 export async function createSkillAssessment(title: string, skill: string, questions: Array<Record<string, unknown>>, passingScore = 70) {
@@ -73,5 +96,9 @@ export async function recordAssessmentAttempt(assessmentId: number, passed: bool
   });}
 
 export async function listSkillAssessments(skill?: string) {
-  return prisma.skillAssessment.findMany({ where: skill ? { skill, is_active: true } : { is_active: true }, orderBy: { title: 'asc' } });
+  // Module 34 — platform academy catalog (AUTH but not user-filtered).
+  return withTenantContext(knowledgeLearningPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.skillAssessment.findMany({ where: skill ? { skill, is_active: true } : { is_active: true }, orderBy: { title: 'asc' } });
+  });
 }

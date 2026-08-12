@@ -1,9 +1,27 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 25 (2026-08-12) — Wallet/escrow/payments read posture.
+// Admin escrow listing + stats are PLATFORM-wide (the control center
+// spans every tenant's holds). Post-FORCE an unscoped base read
+// returns zero rows and the escrow console would empty.
+// ------------------------------------------------------------------
+export function escrowPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'escrow.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 2 (Steps 6–7) — Escrow system + payment protection.
@@ -409,61 +427,69 @@ export async function unfreezeEscrow(
 // ---- List Escrow Records (admin) ----
 
 export async function listEscrow(page = 1, limit = 20, status?: string) {
-  const skip = (page - 1) * limit;
-  const where: any = {};
-  if (status) where.status = status;
+  // Module 25 — admin escrow console spans ALL tenants.
+  return withTenantContext(escrowPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const skip = (page - 1) * limit;
+    const where: any = {};
+    if (status) where.status = status;
 
-  const [records, total] = await Promise.all([
-    prisma.escrowLedger.findMany({
-      where,
-      skip,
-      take: limit,
-      orderBy: { created_at: 'desc' },
-      include: {
-        order: {
-          select: {
-            id: true,
-            order_number: true,
-            customer: { select: { id: true, first_name: true, last_name: true } },
-            vendor: { select: { id: true, first_name: true, last_name: true } },
+    const [records, total] = await Promise.all([
+      prisma.escrowLedger.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+        include: {
+          order: {
+            select: {
+              id: true,
+              order_number: true,
+              customer: { select: { id: true, first_name: true, last_name: true } },
+              vendor: { select: { id: true, first_name: true, last_name: true } },
+            },
           },
         },
-      },
-    }),
-    prisma.escrowLedger.count({ where }),
-  ]);
+      }),
+      prisma.escrowLedger.count({ where }),
+    ]);
 
-  return {
-    records,
-    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-  };
+    return {
+      records,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  });
 }
 
 // ---- Get Escrow Stats ----
 
 export async function getEscrowStats() {
-  const [totalHeld, totalReleased, totalRefunded, countHeld, countFrozen] = await Promise.all([
-    prisma.escrowLedger.aggregate({
-      where: { status: 'HELD' },
-      _sum: { amount_held: true },
-    }),
-    prisma.escrowLedger.aggregate({
-      where: { status: 'RELEASED' },
-      _sum: { amount_released: true },
-    }),
-    prisma.escrowLedger.aggregate({
-      where: { status: 'REFUNDED' },
-      _sum: { amount_refunded: true },
-    }),
-    prisma.escrowLedger.count({ where: { status: 'HELD' } }),
-    prisma.escrowLedger.count({ where: { status: 'FROZEN' } }),
-  ]);
+  // Module 25 — admin escrow totals span ALL tenants.
+  return withTenantContext(escrowPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [totalHeld, totalReleased, totalRefunded, countHeld, countFrozen] = await Promise.all([
+      prisma.escrowLedger.aggregate({
+        where: { status: 'HELD' },
+        _sum: { amount_held: true },
+      }),
+      prisma.escrowLedger.aggregate({
+        where: { status: 'RELEASED' },
+        _sum: { amount_released: true },
+      }),
+      prisma.escrowLedger.aggregate({
+        where: { status: 'REFUNDED' },
+        _sum: { amount_refunded: true },
+      }),
+      prisma.escrowLedger.count({ where: { status: 'HELD' } }),
+      prisma.escrowLedger.count({ where: { status: 'FROZEN' } }),
+    ]);
 
-  return {
-    totalHeld: totalHeld._sum.amount_held || 0,
-    totalReleased: totalReleased._sum.amount_released || 0,
-    totalRefunded: totalRefunded._sum.amount_refunded || 0,
-    countHeld,
-    countFrozen,
-  };
+    return {
+      totalHeld: totalHeld._sum.amount_held || 0,
+      totalReleased: totalReleased._sum.amount_released || 0,
+      totalRefunded: totalRefunded._sum.amount_refunded || 0,
+      countHeld,
+      countFrozen,
+    };
+  });
 }

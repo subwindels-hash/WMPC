@@ -1,4 +1,5 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -7,6 +8,23 @@ const prisma = new PrismaClient();
 // Session 8 — Page builder (Step 93). Drag-drop blocks with real-time preview.
 // Precursor to the Step 142 Enterprise CMS & Experience Builder.
 
+// ------------------------------------------------------------------
+// Module 32 (2026-08-12) — Blog / CMS / Page Builder read posture.
+// GET /pages and GET /pages/:slug are PUBLIC (no auth). Pages + blocks
+// are a marketplace CMS surface — post-FORCE an unscoped read empties
+// every published page. By-slug lookup uses the slug as the credential.
+// ------------------------------------------------------------------
+export function pageBuilderPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'pageBuilder.public',
+    requestId: undefined,
+  };
+}
+
 export const BLOCK_TYPES = ['HERO', 'PRODUCT_GRID', 'CTA', 'TEXT', 'IMAGE', 'VIDEO', 'TESTIMONIAL', 'FAQ'] as const;
 
 function slugify(s: string): string {
@@ -14,18 +32,26 @@ function slugify(s: string): string {
 }
 
 export async function listPages(opts: { publishedOnly?: boolean } = {}) {
-  return prisma.page.findMany({
-    where: opts.publishedOnly ? { status: 'PUBLISHED' } : {},
-    orderBy: { updated_at: 'desc' },
-    include: { blocks: { orderBy: { position: 'asc' } } },
+  // Module 32 — public page listing spans the mall.
+  return withTenantContext(pageBuilderPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.page.findMany({
+      where: opts.publishedOnly ? { status: 'PUBLISHED' } : {},
+      orderBy: { updated_at: 'desc' },
+      include: { blocks: { orderBy: { position: 'asc' } } },
+    });
   });
 }
 
 export async function getPage(slug: string, includeDraft = false) {
-  const page = await prisma.page.findUnique({ where: { slug }, include: { blocks: { orderBy: { position: 'asc' } } } });
-  if (!page) throw createError(404, 'NOT_FOUND', 'Page not found');
-  if (!includeDraft && page.status !== 'PUBLISHED') throw createError(404, 'NOT_FOUND', 'Page not found');
-  return page;
+  // Module 32 — by-slug public page (slug is the credential).
+  return withTenantContext(pageBuilderPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const page = await prisma.page.findUnique({ where: { slug }, include: { blocks: { orderBy: { position: 'asc' } } } });
+    if (!page) throw createError(404, 'NOT_FOUND', 'Page not found');
+    if (!includeDraft && page.status !== 'PUBLISHED') throw createError(404, 'NOT_FOUND', 'Page not found');
+    return page;
+  });
 }
 
 export async function createPage(authorId: number, input: { title: string; slug?: string; template?: string }) {

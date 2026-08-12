@@ -1,7 +1,46 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 40 (2026-08-12) — Vendor Store / SLA / Success read posture.
+// getVendorPerformance / getHealthScore are the VENDOR's OWN success
+// console (record-derived tenant). getAverageVendorRevenue is a
+// marketplace-wide benchmark (platform scope). Nested average from
+// recordPerformance reuses the outer tenant tx. getStoreSettings /
+// getSlaConfig stay get-or-CREATE writers.
+// ------------------------------------------------------------------
+export function vendorSuccessPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'vendorSuccess.public',
+    requestId: undefined,
+  };
+}
+
+export function vendorSuccessUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'vendorSuccess.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveVendorSuccessUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 15 Step 136 — Vendor Success Center
@@ -63,6 +102,9 @@ function periodRange(period: string): { gte: Date; lt: Date } {
 }
 
 export async function getAverageVendorRevenue(period?: string): Promise<{ avgRevenue: number; vendorCount: number; totalRevenue: number; period: string }> {
+  // Module 40 — marketplace-wide vendor revenue average (benchmark).
+  return withTenantContext(vendorSuccessPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const effectivePeriod = period ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const range = periodRange(effectivePeriod);
   const rows = await prisma.order.groupBy({
@@ -77,13 +119,18 @@ export async function getAverageVendorRevenue(period?: string): Promise<{ avgRev
   const totalRevenue = Math.round(revenues.reduce((sum, v) => sum + v, 0) * 100) / 100;
   const avgRevenue = revenues.length ? Math.round((totalRevenue / revenues.length) * 100) / 100 : 0;
   return { avgRevenue, vendorCount: revenues.length, totalRevenue, period: effectivePeriod };
+  });
 }
 
 const now = new Date();
 
 export async function getVendorPerformance(vendorId: number, period?: string) {
-  if (period) return prisma.vendorPerformance.findUnique({ where: { vendor_id_period: { vendor_id: vendorId, period } } });
-  return prisma.vendorPerformance.findMany({ where: { vendor_id: vendorId }, orderBy: { period: 'desc' }, take: 12 });
+  // Module 40 — the vendor's OWN performance rows under the vendor's OWN tenant.
+  return withTenantContext(vendorSuccessUserContext(await resolveVendorSuccessUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    if (period) return prisma.vendorPerformance.findUnique({ where: { vendor_id_period: { vendor_id: vendorId, period } } });
+    return prisma.vendorPerformance.findMany({ where: { vendor_id: vendorId }, orderBy: { period: 'desc' }, take: 12 });
+  });
 }
 
 export async function recordPerformance(vendorId: number, period: string, input: { revenue: number; orders: number; rating: number; fulfillmentRate: number; responseTimeHours: number }) {
@@ -106,7 +153,13 @@ export async function recordPerformance(vendorId: number, period: string, input:
   return perf;
   });}
 
-export async function getHealthScore(vendorId: number) { return prisma.vendorHealthScore.findUnique({ where: { vendor_id: vendorId } }); }
+export async function getHealthScore(vendorId: number) {
+  // Module 40 — the vendor's OWN health score under the vendor's OWN tenant.
+  return withTenantContext(vendorSuccessUserContext(await resolveVendorSuccessUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.vendorHealthScore.findUnique({ where: { vendor_id: vendorId } });
+  });
+}
 
 export async function getVendorBenchmark(vendorId: number, period?: string) {
   const effectivePeriod = period ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -116,6 +169,9 @@ export async function getVendorBenchmark(vendorId: number, period?: string) {
 }
 
 export async function aiBusinessCoachSuggestion(vendorId: number): Promise<Array<{ area: string; suggestion: string; impact: 'HIGH' | 'MEDIUM' | 'LOW' }>> {
+  // Module 40 — coach reads the vendor's OWN health under the vendor's OWN tenant.
+  // Nested getHealthScore reuses this tx (no new SET LOCAL).
+  return withTenantContext(vendorSuccessUserContext(await resolveVendorSuccessUserTenant(vendorId)), async () => {
   const health = await getHealthScore(vendorId);
   const suggestions: Array<{ area: string; suggestion: string; impact: 'HIGH' | 'MEDIUM' | 'LOW' }> = [];
   if (!health) {
@@ -128,4 +184,5 @@ export async function aiBusinessCoachSuggestion(vendorId: number): Promise<Array
   if (factors.on_time < 85) suggestions.push({ area: 'delivery', suggestion: 'On-time delivery below target — review logistics network and shipping zones', impact: 'MEDIUM' });
   if (suggestions.length === 0) suggestions.push({ area: 'growth', suggestion: 'You are performing well! Consider launching a promotion or bundle to increase AOV', impact: 'MEDIUM' });
   return suggestions;
+  });
 }

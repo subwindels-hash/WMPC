@@ -1,8 +1,26 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 39 (2026-08-12) — App Store / Theme Studio read posture.
+// listPackages is a PUBLIC/auth theme catalog (any tenant's active
+// package must show). getBrandingFooterConfig reads platform_settings
+// (platform-global, no tenant_id) and stays unwrapped.
+// ------------------------------------------------------------------
+export function themeStudioPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'themeStudio.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 17 Step 155 — Theme Studio & Experience Builder + Global Branding Footer (v4.8)
@@ -51,7 +69,11 @@ export async function createPackage(input: { name: string; slug: string; descrip
   });}
 
 export async function listPackages() {
-  return prisma.themePackage.findMany({ where:{ is_active:true }, orderBy:{ name:'asc' } });
+  // Module 39 — public theme-package catalog.
+  return withTenantContext(themeStudioPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.themePackage.findMany({ where:{ is_active:true }, orderBy:{ name:'asc' } });
+  });
 }
 
 export async function createAsset(packageId: number, type: string, url: string) {
@@ -76,6 +98,8 @@ export async function createTemplate(packageId: number, templateType: string, na
   });}
 
 export async function getBrandingFooterConfig() {
+  // Intentionally NOT wrapped in withTenantContext: platform_settings is
+  // platform-global (no tenant_id) and is not under tenant_isolation RLS.
   const setting = await prisma.platformSetting.findUnique({ where:{ key:'global_branding_footer' } }).catch(()=>null);
   const defaultConfig = {
     left: "Proudly Powered by WIL.®",

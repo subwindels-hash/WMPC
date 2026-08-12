@@ -1,8 +1,26 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 43 (2026-08-12) — B2B read posture.
+// Supplier / tender / bid / contract lists are AUTH procurement
+// consoles (not user-filtered). procurementDashboard stays
+// get-or-CREATE (writer, already ambient).
+// ------------------------------------------------------------------
+export function procurementPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'procurement.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 18 Step 165 — Procurement Platform (enhanced)
@@ -94,6 +112,38 @@ export async function supplierPerformance(supplierId: number, period: string, qu
   const overall = Math.round((quality * 0.3 + delivery * 0.3 + cost * 0.2 + responsiveness * 0.2));
   return prisma.supplierPerformance.create({ data: { supplier_id: supplierId, period, quality, delivery, cost, responsiveness, overall } });
   });}
+
+export async function listSuppliers() {
+  // Module 43 — AUTH procurement supplier console (not user-filtered).
+  return withTenantContext(procurementPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.supplierRegistration.findMany({ orderBy: { created_at: 'desc' }, take: 50 });
+  });
+}
+
+export async function listTenders() {
+  // Module 43 — AUTH tender catalog (not user-filtered).
+  return withTenantContext(procurementPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.tender.findMany({ orderBy: { created_at: 'desc' }, take: 50 });
+  });
+}
+
+export async function listBids() {
+  // Module 43 — AUTH bid console (not user-filtered).
+  return withTenantContext(procurementPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.bid.findMany({ orderBy: { submitted_at: 'desc' }, take: 50 });
+  });
+}
+
+export async function listContracts() {
+  // Module 43 — AUTH contract console (not user-filtered).
+  return withTenantContext(procurementPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.contractManagement.findMany({ orderBy: { created_at: 'desc' }, take: 50 });
+  });
+}
 
 export async function procurementDashboard(period: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

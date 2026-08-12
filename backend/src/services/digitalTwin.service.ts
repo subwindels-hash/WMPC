@@ -1,8 +1,26 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 49 (2026-08-12) — Data Platform / Mesh read posture.
+// listTwinAssets is an AUTH admin console (GET /digital-twin/assets).
+// The twin inventory spans tenants — constructed directly
+// (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function digitalTwinPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'digitalTwin.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 17 Step 160 — Digital Twin & Operations Center
@@ -90,7 +108,11 @@ export async function createTwinAsset(assetType: string, name: string, propertie
   });}
 
 export async function listTwinAssets(assetType?: string, status?: string) {
+  // Module 49 — AUTH admin digital-twin inventory (spans tenants).
+  return withTenantContext(digitalTwinPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.digitalTwinAsset.findMany({ where: { ...(assetType ? { asset_type: assetType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function recordEvent(assetId: number, eventType: string, data?: Record<string, unknown>) {

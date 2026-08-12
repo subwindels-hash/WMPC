@@ -1,4 +1,4 @@
-import { withTenantId } from '../../config/database.js';
+import { withTenantId, withTenantContext } from '../../config/database.js';
 /**
  * WMPC WhatsApp Commerce Channel — commerce actions.
  *
@@ -11,6 +11,7 @@ import { createError } from '../../middleware/errorHandler.js';
 import { searchQueryFromMessage, resolveProductImage } from './whatsApp.utils.js';
 import { resolveOrCreateIdentity } from './whatsApp.identity.service.js';
 import type { CartSessionItem } from './whatsApp.cart.js';
+import { orderUserContext, resolveOrderUserTenant } from '../order.service.js';
 
 /** Search the authoritative WMPC catalog and return enriched items. */
 export async function searchWmpcProducts(message: string, opts: { limit?: number } = {}) {
@@ -164,7 +165,9 @@ export async function trackWmpcOrder(waId: string, orderNumber?: string) {
 
 /** Find an order by its human-readable WMPC order number. */
 export async function findOrderByNumber(userId: number, orderNumber: string) {
-  const { prisma } = await import('../../config/database.js');
-  const order = await prisma.order.findFirst({ where: { order_number: orderNumber, customer_id: userId } });
-  return order;
+  // Module 47 — the user's OWN order by number under the user's OWN tenant.
+  return withTenantContext(orderUserContext(await resolveOrderUserTenant(userId)), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.order.findFirst({ where: { order_number: orderNumber, customer_id: userId } });
+  });
 }

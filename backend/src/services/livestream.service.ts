@@ -1,11 +1,49 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, LiveStreamStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 42 (2026-08-12) — Livestream read posture.
+// listStreams / getStream are PUBLIC mall surfaces
+// (GET /livestreams, GET /livestreams/:id). vendorStreams is the
+// VENDOR's OWN console (record-derived tenant). Product stream
+// sessions were already wrapped in module 21.
+// ------------------------------------------------------------------
+export function livestreamPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'livestream.public',
+    requestId: undefined,
+  };
+}
+
+export function livestreamUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'livestream.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveLivestreamUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ---- Step 20 — Vendor live streaming ----
 // Streams with scheduling, featured placement, product carousels shown
@@ -147,6 +185,9 @@ export async function endStream(streamId: number, vendorId: number, recordingUrl
   });}
 
 export async function listStreams(query: { page?: number; limit?: number; status?: LiveStreamStatus; featuredOnly?: boolean; vendorId?: number }) {
+  // Module 42 — public livestream catalog (any tenant's stream must show).
+  return withTenantContext(livestreamPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const { page, limit, skip } = getPagination(query);
   const where: Record<string, unknown> = {};
   if (query.status) where.status = query.status;
@@ -167,9 +208,13 @@ export async function listStreams(query: { page?: number; limit?: number; status
     prisma.liveStream.count({ where }),
   ]);
   return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function getStream(streamId: number) {
+  // Module 42 — public by-id livestream detail (id is the credential).
+  return withTenantContext(livestreamPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const stream = await prisma.liveStream.findFirst({
     where: { id: streamId },
     include: {
@@ -179,6 +224,7 @@ export async function getStream(streamId: number) {
   });
   if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
   return stream;
+  });
 }
 
 export async function incrementViewerCount(streamId: number) {
@@ -205,9 +251,13 @@ export async function incrementViewerCount(streamId: number) {
   });}
 
 export async function vendorStreams(vendorId: number) {
-  return prisma.liveStream.findMany({
-    where: { vendor_id: vendorId },
-    include: { products: { include: { product: { select: { id: true, name: true, price: true } } } } },
-    orderBy: { created_at: 'desc' },
+  // Module 42 — the vendor's OWN streams under the vendor's OWN tenant.
+  return withTenantContext(livestreamUserContext(await resolveLivestreamUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.liveStream.findMany({
+      where: { vendor_id: vendorId },
+      include: { products: { include: { product: { select: { id: true, name: true, price: true } } } } },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }

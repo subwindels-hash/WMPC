@@ -1,8 +1,29 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 27 (2026-08-12) — Gift Cards checkout read posture.
+// validateCheckoutGiftCard is a by-code lookup (the code is the
+// credential, redeemed across tenants). Platform-scoped so any
+// tenant's card resolves at checkout post-FORCE. When nested inside
+// createOrder it reuses the outer tenant tx (no new SET LOCAL) —
+// same nesting doctrine as resolveOrderPromotionDiscount (module 26).
+// redeemCheckoutGiftCardInTx stays caller-scoped (no self-wrap).
+// ------------------------------------------------------------------
+export function giftCardCheckoutPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'giftCardCheckout.public',
+    requestId: undefined,
+  };
+}
 
 /**
  * Validate a gift card for checkout without redeeming it yet.
@@ -11,6 +32,12 @@ const prisma = new PrismaClient();
 export async function validateCheckoutGiftCard(input: { code: string; amount: number; userId?: number }) {
   if (!input.code?.trim()) throw createError(400, 'GIFT_CARD_CODE_REQUIRED', 'Gift card code is required');
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw createError(400, 'INVALID_AMOUNT', 'Gift card amount must be positive');
+
+  // Module 27 — by-code lookup (code is the credential). Platform scope so
+  // any tenant's card resolves at checkout. Nested calls from createOrder
+  // reuse the outer tenant tx (no new GUC).
+  return withTenantContext(giftCardCheckoutPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
 
   const card = await prisma.giftCard.findFirst({ where: { code: input.code.trim() } });
   if (!card) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
@@ -34,6 +61,7 @@ export async function validateCheckoutGiftCard(input: { code: string; amount: nu
     currency: card.currency,
     status: card.status,
   };
+  });
 }
 
 /**

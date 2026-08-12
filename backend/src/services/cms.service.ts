@@ -1,8 +1,26 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 32 (2026-08-12) — Blog / CMS / Page Builder read posture.
+// GET /cms/landing-pages and GET /cms/faq are PUBLIC (no auth).
+// Landing pages + published FAQ items are a marketplace CMS surface —
+// post-FORCE an unscoped read empties the help/FAQ and landing catalog.
+// ------------------------------------------------------------------
+export function cmsPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'cms.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 15 Step 142 — Enterprise CMS & Experience Builder
@@ -45,7 +63,11 @@ export async function createLandingPage(input: { slug: string; title: string; bl
   });}
 
 export async function listLandingPages(status?: string) {
-  return prisma.landingPage.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } });
+  // Module 32 — public landing-page catalog spans the mall.
+  return withTenantContext(cmsPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.landingPage.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function publishLandingPage(id: number) {
@@ -76,7 +98,11 @@ export async function createFaq(input: { question: string; answer: string; categ
   });}
 
 export async function listFaq(category?: string) {
-  return prisma.faqItem.findMany({ where: { is_published: true, ...(category ? { category } : {}) }, orderBy: { order: 'asc' } });
+  // Module 32 — public FAQ listing spans the mall.
+  return withTenantContext(cmsPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.faqItem.findMany({ where: { is_published: true, ...(category ? { category } : {}) }, orderBy: { order: 'asc' } });
+  });
 }
 
 export async function createAbTest(input: { name: string; pageId?: number; variants: Array<{ name: string; blocks?: unknown; weight: number }>; trafficSplit?: Record<string, number> }) {

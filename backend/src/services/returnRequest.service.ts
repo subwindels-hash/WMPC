@@ -1,8 +1,44 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 26 (2026-08-12) — Orders/checkout read posture.
+// listReturns with a userId is the customer's OWN RMAs (record-derived
+// tenant). Without a userId it is the admin console (platform).
+// ------------------------------------------------------------------
+export function returnPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'returnRequest.admin',
+    requestId: undefined,
+  };
+}
+
+export function returnUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'returnRequest.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveReturnUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 15 Step 133 — Returns, Refunds & Dispute Resolution (RMA)
@@ -120,10 +156,17 @@ export async function generateReturnLabel(returnId: number) {
   });}
 
 export async function listReturns(userId?: number, status?: string) {
-  return prisma.returnRequest.findMany({
-    where: { ...(userId ? { user_id: userId } : {}), ...(status ? { status } : {}) },
-    orderBy: { created_at: 'desc' },
-    take: 100,
-    include: { items: true },
+  // Module 26 — user-scoped vs admin console.
+  const ctx = userId
+    ? returnUserContext(await resolveReturnUserTenant(userId))
+    : returnPlatformContext();
+  return withTenantContext(ctx, async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.returnRequest.findMany({
+      where: { ...(userId ? { user_id: userId } : {}), ...(status ? { status } : {}) },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+      include: { items: true },
+    });
   });
 }

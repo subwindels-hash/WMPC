@@ -10,11 +10,29 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
+import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_IDENTITY_PROVIDER } from './whatsApp.constants.js';
 import { normalizeWaId } from './whatsApp.utils.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 47 (2026-08-12) — WhatsApp identity read posture.
+// wa_id federation lookup is PLATFORM identity resolution (the
+// number is the credential). Nested from resolveOrCreateIdentity
+// reuses the outer tenant tx.
+// ------------------------------------------------------------------
+export function whatsAppIdentityPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'whatsapp.identity',
+    requestId: undefined,
+  };
+}
 
 /** Provisional user's synthetic email marker. */
 const PROVISIONAL_EMAIL_MARKER = '@whatsapp.wmpc';
@@ -28,10 +46,14 @@ export interface WhatsAppIdentity {
 
 /** Resolve the WMPC user linked to a WhatsApp number (null if never seen). */
 export async function resolveUserForWaId(waId: string): Promise<number | null> {
+  // Module 47 — wa_id federation lookup (number is the credential).
+  return withTenantContext(whatsAppIdentityPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const fed = await prisma.identityFederation.findUnique({
     where: { provider_external_id: { provider: WHATSAPP_IDENTITY_PROVIDER, external_id: normalizeWaId(waId) } },
   });
   return fed?.user_id ?? null;
+  });
 }
 
 function isProvisional(email: string): boolean {
@@ -109,10 +131,14 @@ export async function linkIdentity(waIdRaw: string, userId: number): Promise<voi
  * going through existing verification.
  */
 export async function isVerifiedIdentity(waIdRaw: string): Promise<boolean> {
+  // Module 47 — identity verify spans federation + users (platform).
+  return withTenantContext(whatsAppIdentityPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const userId = await resolveUserForWaId(waIdRaw);
   if (!userId) return false;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
   return user ? !isProvisional(user.email) : false;
+  });
 }
 
 /** Assert a verified identity for sensitive operations, else a clear error. */

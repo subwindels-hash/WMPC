@@ -1,6 +1,8 @@
 import { PrismaClient, GatewayName } from '@prisma/client';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { paystackGateway } from './gateways/paystack.gateway.js';
 import { flutterwaveGateway } from './gateways/flutterwave.gateway.js';
 import { stripeGateway } from './gateways/stripe.gateway.js';
@@ -14,6 +16,30 @@ import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 25 (2026-08-12) — Wallet/escrow/payments read posture.
+// Payment-transaction history is the USER's OWN data served to
+// header-less clients: reads resolve the caller's OWN tenant
+// (record-derived via authIdentityContext, module-12 doctrine).
+// ------------------------------------------------------------------
+export function paymentUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'paymentGateway.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolvePaymentUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ---- Step 17 — Payment gateway registry ----
 // PayPal, Stripe, Paystack, Flutterwave, Blockonomics (crypto) behind one
@@ -346,11 +372,15 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
 // ---- History ----
 
 export async function myPaymentTransactions(userId: number, query: { page?: number; limit?: number }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = { user_id: userId };
-  const [items, total] = await Promise.all([
-    prisma.paymentTransaction.findMany({ where, orderBy: { created_at: 'desc' }, skip, take: limit }),
-    prisma.paymentTransaction.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 25 — the user's OWN payment history under the user's OWN tenant.
+  return withTenantContext(paymentUserContext(await resolvePaymentUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = { user_id: userId };
+    const [items, total] = await Promise.all([
+      prisma.paymentTransaction.findMany({ where, orderBy: { created_at: 'desc' }, skip, take: limit }),
+      prisma.paymentTransaction.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }

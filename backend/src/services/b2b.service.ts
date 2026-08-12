@@ -1,7 +1,44 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 43 (2026-08-12) — B2B read posture.
+// Admin / unscoped account+PO+quote lists are platform consoles.
+// Owner/vendor-filtered lists are the USER's OWN data (record-derived).
+// Public by-id / by-reg / by-quote-number live on the sibling services.
+// ------------------------------------------------------------------
+export function b2bPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'b2b.public',
+    requestId: undefined,
+  };
+}
+
+export function b2bUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'b2b.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveB2BUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // Session 15 — Step 135: B2B Marketplace.
 // Company accounts + purchase orders with payment terms.
@@ -15,7 +52,18 @@ export async function createB2BAccount(ownerId: number, input: { companyName: st
   return prisma.b2BAccount.create({ data: { owner_id: ownerId, company_name: input.companyName, reg_number: input.regNumber, contact_email: input.contactEmail, contact_phone: input.contactPhone, credit_limit: input.creditLimit ?? 0, payment_terms: input.paymentTerms ?? 'NET_30', status: 'PENDING' } });
   });}
 export async function listB2BAccounts(opts: { ownerId?: number; status?: string } = {}) {
-  return prisma.b2BAccount.findMany({ where: { ...(opts.ownerId ? { owner_id: opts.ownerId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' } });
+  if (!opts.ownerId) {
+    // Module 43 — admin console (unscoped list) is platform-wide.
+    return withTenantContext(b2bPlatformContext(), async (dbtx) => {
+      const prisma = dbtx;
+      return prisma.b2BAccount.findMany({ where: { ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' } });
+    });
+  }
+  // Module 43 — owner lists are the user's OWN accounts under the user's tenant.
+  return withTenantContext(b2bUserContext(await resolveB2BUserTenant(opts.ownerId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BAccount.findMany({ where: { owner_id: opts.ownerId, ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' } });
+  });
 }
 export async function approveB2BAccount(accountId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -36,7 +84,18 @@ export async function createPurchaseOrder(accountId: number, vendorId: number, i
   return prisma.purchaseOrder.create({ data: { po_number: poNumber, account_id: accountId, vendor_id: vendorId, items: input.items as never, total, notes: input.notes, status: 'SUBMITTED' } });
   });}
 export async function listPurchaseOrders(opts: { accountId?: number; vendorId?: number; status?: string } = {}) {
-  return prisma.purchaseOrder.findMany({ where: { ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.vendorId ? { vendor_id: opts.vendorId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  if (!opts.vendorId) {
+    // Module 43 — admin / buyer PO console is platform-wide.
+    return withTenantContext(b2bPlatformContext(), async (dbtx) => {
+      const prisma = dbtx;
+      return prisma.purchaseOrder.findMany({ where: { ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+    });
+  }
+  // Module 43 — vendor lists are the vendor's OWN POs under the vendor's tenant.
+  return withTenantContext(b2bUserContext(await resolveB2BUserTenant(opts.vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.purchaseOrder.findMany({ where: { vendor_id: opts.vendorId, ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 export async function updatePOStatus(poId: number, status: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -63,7 +122,11 @@ export async function createTeam(accountId: number, name: string, members: Array
   });}
 
 export async function listTeams(accountId: number) {
-  return prisma.b2BTeam.findMany({ where: { account_id: accountId }, orderBy: { created_at: 'desc' } });
+  // Module 43 — teams-by-account-id (account id is the credential).
+  return withTenantContext(b2bPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BTeam.findMany({ where: { account_id: accountId }, orderBy: { created_at: 'desc' } });
+  });
 }
 
 export async function createQuote(accountId: number, vendorId: number, input: { items: Array<{ productId: number; quantity: number; specs?: string }>; notes?: string; quotedPrice?: number; validUntil?: string }) {
@@ -88,7 +151,18 @@ export async function createQuote(accountId: number, vendorId: number, input: { 
   });}
 
 export async function listQuotes(opts: { accountId?: number; vendorId?: number; status?: string } = {}) {
-  return prisma.b2BQuote.findMany({ where: { ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.vendorId ? { vendor_id: opts.vendorId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  if (!opts.vendorId) {
+    // Module 43 — admin / buyer quote console is platform-wide.
+    return withTenantContext(b2bPlatformContext(), async (dbtx) => {
+      const prisma = dbtx;
+      return prisma.b2BQuote.findMany({ where: { ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+    });
+  }
+  // Module 43 — vendor lists are the vendor's OWN quotes under the vendor's tenant.
+  return withTenantContext(b2bUserContext(await resolveB2BUserTenant(opts.vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findMany({ where: { vendor_id: opts.vendorId, ...(opts.accountId ? { account_id: opts.accountId } : {}), ...(opts.status ? { status: opts.status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function acceptQuote(quoteId: number) {

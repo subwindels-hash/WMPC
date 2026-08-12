@@ -10,11 +10,28 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
+import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_CHANNEL_NAME, WHATSAPP_CONFIG_KEYS, WHATSAPP_SECRET_KEYS } from './whatsApp.constants.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 47 (2026-08-12) — WhatsApp Commerce read posture.
+// The WhatsApp omnichannel row is a globally unique channel catalog
+// (name='whatsapp'). secret_entries is platform-global (no tenant_id).
+// ------------------------------------------------------------------
+export function whatsAppConfigPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'whatsapp.config',
+    requestId: undefined,
+  };
+}
 
 /** Public (non-secret) shape of the WhatsApp channel configuration. */
 export interface WhatsAppPublicConfig {
@@ -72,7 +89,11 @@ export interface SaveWhatsAppConfigInput {
 }
 
 async function getChannel() {
+  // Module 47 — unique WhatsApp channel catalog (name is the credential).
+  return withTenantContext(whatsAppConfigPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.omnichannelChannel.findUnique({ where: { name: WHATSAPP_CHANNEL_NAME } });
+  });
 }
 
 /** Read the public (secret-free) WhatsApp config. Safe to expose to admins. */
@@ -102,6 +123,8 @@ export async function getWhatsAppPublicConfig(): Promise<WhatsAppPublicConfig> {
 
 /** Read full config including secrets — server-side only (internal services). */
 export async function getWhatsAppFullConfig(): Promise<WhatsAppFullConfig> {
+  // Intentionally NOT wrapped in withTenantContext: secret_entries is
+  // platform-global (no tenant_id). Channel read goes through getChannel.
   const pub = await getWhatsAppPublicConfig();
   const secrets = await prisma.secretEntry.findMany({
     where: { key: { in: Object.values(WHATSAPP_SECRET_KEYS) }, is_active: true },

@@ -1,9 +1,30 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 27 (2026-08-12) — External gift-card payment read posture.
+// Merchant payment sessions, settlements, schedule configs,
+// chargebacks and attempt logs are PLATFORM-wide admin/merchant
+// consoles. Post-FORCE an unscoped base read returns zero rows and
+// the settlement console would empty. All list surfaces run under
+// the explicit SUPER_ADMIN context (constructed directly — ambient
+// ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function externalGiftCardPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'externalGiftCardPayment.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 26 — External Gift Card Payment Integration & Settlement
@@ -171,7 +192,11 @@ export async function createPaymentSession(input: { merchantId: number; merchant
   });}
 
 export async function listPaymentSessions(merchantId?: number, status?: string, environment?: string) {
-  return prisma.externalPaymentSession.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}), ...(environment ? { environment } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 27 — merchant/admin session console is platform-wide.
+  return withTenantContext(externalGiftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.externalPaymentSession.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}), ...(environment ? { environment } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function verifyGiftCardForPayment(sessionId: number, giftCardId: number, code?: string) {
@@ -378,7 +403,11 @@ export async function createSettlement(sessionId: number, wmpcFeePct = 2, platfo
   });}
 
 export async function listSettlements(merchantId?: number, status?: string) {
-  return prisma.merchantSettlement.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 27 — merchant/admin settlement console is platform-wide.
+  return withTenantContext(externalGiftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.merchantSettlement.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function holdSettlement(settlementId: number, reason: string, notes?: string, openedBy?: number) {
@@ -474,7 +503,11 @@ export async function upsertScheduleConfig(merchantId: number, scheduleType: str
   });}
 
 export async function listScheduleConfigs() {
-  return prisma.settlementScheduleConfig.findMany({ orderBy: { merchant_id: 'asc' } });
+  // Module 27 — admin schedule-config console is platform-wide.
+  return withTenantContext(externalGiftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.settlementScheduleConfig.findMany({ orderBy: { merchant_id: 'asc' } });
+  });
 }
 
 export async function openChargeback(sessionId: number, reason: string, amount: number, merchantId: number) {
@@ -542,7 +575,11 @@ export async function resolveChargeback(chargebackId: number, status: string) {
   });}
 
 export async function listChargebacks(merchantId?: number, status?: string) {
-  return prisma.externalChargeback.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}) }, orderBy: { opened_at: 'desc' }, take: 50 });
+  // Module 27 — admin chargeback console is platform-wide.
+  return withTenantContext(externalGiftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.externalChargeback.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}) }, orderBy: { opened_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function logAttempt(input: { sessionId?: number; giftCardId?: number; event: string; result: string; detail?: string; ip?: string; fingerprint?: string }) {
@@ -555,7 +592,11 @@ export async function logAttempt(input: { sessionId?: number; giftCardId?: numbe
   });}
 
 export async function listAttempts(sessionId?: number, giftCardId?: number) {
-  return prisma.externalPaymentAttempt.findMany({ where: { ...(sessionId ? { session_id: sessionId } : {}), ...(giftCardId ? { gift_card_id: giftCardId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 27 — admin attempt log is platform-wide.
+  return withTenantContext(externalGiftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.externalPaymentAttempt.findMany({ where: { ...(sessionId ? { session_id: sessionId } : {}), ...(giftCardId ? { gift_card_id: giftCardId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function updateOnboardingConfig(merchantId: number, config: { allowedDomains?: string[]; allowedApplications?: string[]; rateLimit?: number; oauthEnabled?: boolean; settlementSchedule?: string; settlementConfig?: Record<string, unknown>; kycStatus?: string; businessRegistration?: string }) {

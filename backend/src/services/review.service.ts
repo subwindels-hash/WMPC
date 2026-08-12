@@ -1,10 +1,49 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, ReviewStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 28 (2026-08-12) — Reviews/ratings read posture.
+// Product-review listing is a PUBLIC cross-tenant mall surface (any
+// tenant's PUBLISHED reviews must show on the product page) —
+// platform scope. listMyReviews is the USER's OWN data served to
+// header-less clients (record-derived via authIdentityContext,
+// module-12 doctrine). Admin moderation listing is platform-wide.
+// ------------------------------------------------------------------
+export function reviewPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'review.public',
+    requestId: undefined,
+  };
+}
+
+export function reviewUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'review.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveReviewUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ---- Step 12 — Review & rating system with verified-purchase validation ----
 
@@ -93,25 +132,33 @@ async function recalculateProductRating(productId: number) {
 
 export async function listProductReviews(productId: number, query: { page?: number; limit?: number }) {
   const { page, limit, skip } = getPagination(query);
-  const where = { product_id: productId, status: 'PUBLISHED' as ReviewStatus };
-  const [items, total] = await Promise.all([
-    prisma.review.findMany({
-      where,
-      include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
-      orderBy: [{ is_verified_purchase: 'desc' }, { created_at: 'desc' }],
-      skip,
-      take: limit,
-    }),
-    prisma.review.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 28 — public product-page reviews span the mall.
+  return withTenantContext(reviewPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const where = { product_id: productId, status: 'PUBLISHED' as ReviewStatus };
+    const [items, total] = await Promise.all([
+      prisma.review.findMany({
+        where,
+        include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
+        orderBy: [{ is_verified_purchase: 'desc' }, { created_at: 'desc' }],
+        skip,
+        take: limit,
+      }),
+      prisma.review.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function listMyReviews(userId: number) {
-  return prisma.review.findMany({
-    where: { user_id: userId },
-    include: { product: { select: { id: true, name: true, images: true } } },
-    orderBy: { created_at: 'desc' },
+  // Module 28 — the user's OWN reviews under the user's OWN tenant.
+  return withTenantContext(reviewUserContext(await resolveReviewUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.review.findMany({
+      where: { user_id: userId },
+      include: { product: { select: { id: true, name: true, images: true } } },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 
@@ -213,24 +260,28 @@ export async function toggleHelpful(reviewId: number, userId: number, isHelpful 
 
 export async function adminListReviews(query: { page?: number; limit?: number; status?: ReviewStatus; productId?: number }) {
   const { page, limit, skip } = getPagination(query);
-  const where: Record<string, unknown> = {};
-  if (query.status) where.status = query.status;
-  if (query.productId) where.product_id = query.productId;
+  // Module 28 — admin moderation console is platform-wide.
+  return withTenantContext(reviewPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const where: Record<string, unknown> = {};
+    if (query.status) where.status = query.status;
+    if (query.productId) where.product_id = query.productId;
 
-  const [items, total] = await Promise.all([
-    prisma.review.findMany({
-      where,
-      include: {
-        user: { select: { id: true, email: true, first_name: true, last_name: true } },
-        product: { select: { id: true, name: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.review.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+    const [items, total] = await Promise.all([
+      prisma.review.findMany({
+        where,
+        include: {
+          user: { select: { id: true, email: true, first_name: true, last_name: true } },
+          product: { select: { id: true, name: true } },
+        },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.review.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function adminSetReviewStatus(reviewId: number, status: ReviewStatus) {

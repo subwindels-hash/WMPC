@@ -1,7 +1,27 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 48 (2026-08-12) — Workflow / Governance read posture.
+// listWorkflows / listRuns / listVersions / auditLogs are AUTH
+// ADMIN+ consoles (GET /workflows, GET /workflows/runs). The
+// catalog spans tenants — constructed directly (ambient ALS
+// always wins inside getServiceContext). seedExampleWorkflows
+// stays a seed writer.
+// ------------------------------------------------------------------
+export function workflowPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'workflow.admin',
+    requestId: undefined,
+  };
+}
 
 // Session 15 — Step 139: Workflow Automation Platform.
 // BPMN-inspired: triggers → nodes (conditional/event/AI decision/human approval/timer/scheduled/retry/rollback) → runs + versioning + audit + example workflows.
@@ -19,7 +39,11 @@ export async function createWorkflow(creatorId: number, input: { name: string; t
   return wf;
   });}
 export async function listWorkflows(opts: { activeOnly?: boolean } = {}) {
+  // Module 48 — AUTH admin workflow catalog (spans tenants).
+  return withTenantContext(workflowPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.workflow.findMany({ where: opts.activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' } });
+  });
 }
 /** Trigger a workflow run for a given entity context. */
 export async function triggerWorkflow(trigger: string, context: Record<string, unknown>) {
@@ -35,7 +59,11 @@ export async function triggerWorkflow(trigger: string, context: Record<string, u
   return run;
   });}
 export async function listRuns(workflowId?: number, limit = 20) {
+  // Module 48 — AUTH admin workflow-run console (spans tenants).
+  return withTenantContext(workflowPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.workflowRun.findMany({ where: workflowId ? { workflow_id: workflowId } : {}, orderBy: { started_at: 'desc' }, take: limit });
+  });
 }
 /** Validate a workflow node graph (basic: must have at least one node, each node has a type). Pure (unit-tested). */
 export function validateWorkflowNodes(nodes: Array<Record<string, unknown>>): { ok: boolean; error?: string } {
@@ -88,11 +116,19 @@ export async function rollbackRun(runId: number, actor: string) {
   });}
 
 export async function listVersions(workflowId: number) {
+  // Module 48 — AUTH admin workflow-version console (spans tenants).
+  return withTenantContext(workflowPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.workflowVersion.findMany({ where: { workflow_id: workflowId }, orderBy: { version: 'desc' } });
+  });
 }
 
 export async function auditLogs(workflowId: number) {
+  // Module 48 — AUTH admin workflow-audit console (spans tenants).
+  return withTenantContext(workflowPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.workflowAuditLog.findMany({ where: { workflow_id: workflowId }, orderBy: { timestamp: 'desc' }, take: 100 });
+  });
 }
 
 // ---- Example workflows (v4.7 merge documented patterns) ----
@@ -137,6 +173,10 @@ export const EXAMPLE_WORKFLOWS = {
 };
 
 export async function seedExampleWorkflows(createdBy?: number) {
+  // Intentionally NOT wrapped in withTenantContext: seed writer
+  // (findMany then createWorkflow). createWorkflow is already
+  // ambient-wrapped; wrapping the seed under a platform GUC
+  // would nest creates and stamp the wrong tenant.
   const existing = await prisma.workflow.findMany({ where: { name: { in: Object.values(EXAMPLE_WORKFLOWS).map(w => w.name) } } });
   const existingNames = new Set(existing.map(e => e.name));
   const toCreate = Object.values(EXAMPLE_WORKFLOWS).filter(w => !existingNames.has(w.name));

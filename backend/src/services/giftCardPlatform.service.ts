@@ -1,9 +1,32 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 27 (2026-08-12) — Gift Cards read posture.
+// Templates + marketplace listings are PUBLIC cross-tenant mall
+// surfaces (any tenant's active card design must show). Admin
+// consoles (batches/cards/corporate/analytics/providers/external
+// orders/onboardings) are PLATFORM-wide. The gift-card CODE is a
+// credential redeemed across tenants (module 16 already wrapped the
+// WINDELS gateway validate/status path — do not duplicate). All
+// reads here run under the explicit SUPER_ADMIN context constructed
+// directly (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function giftCardPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'giftCardPlatform.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 21 Part XXII — Gift Card Platform (Steps 281–290, v4.6 + v4.8)
@@ -88,7 +111,11 @@ export async function createTemplate(name: string, slug: string, design?: Record
   });}
 
 export async function listTemplates() {
-  return prisma.giftCardTemplate.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } });
+  // Module 27 — public gift-card catalog spans the mall.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardTemplate.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } });
+  });
 }
 
 export async function createBatch(templateId: number | undefined, quantity: number, denominations?: number[], createdBy?: number) {
@@ -105,11 +132,19 @@ export async function createBatch(templateId: number | undefined, quantity: numb
   });}
 
 export async function listBatches(status?: string) {
-  return prisma.giftCardBatch.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 27 — admin batch console is platform-wide.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardBatch.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function listCards(status?: string, batchId?: number) {
-  return prisma.giftCard.findMany({ where: { ...(status ? { status } : {}), ...(batchId ? { batch_id: batchId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 27 — admin card console is platform-wide.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCard.findMany({ where: { ...(status ? { status } : {}), ...(batchId ? { batch_id: batchId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function activateCard(cardId: number, recipientEmail?: string, expiresAt?: Date) {
@@ -145,7 +180,11 @@ export async function createListing(templateId: number, title: string, price: nu
   });}
 
 export async function listListings() {
-  return prisma.giftCardListing.findMany({ where: { is_active: true }, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 27 — marketplace listings span the mall.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardListing.findMany({ where: { is_active: true }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function createDistribution(cardId: number, channel: string, recipient?: string) {
@@ -186,7 +225,11 @@ export async function createCorporateProgram(name: string, budget: number, purpo
   });}
 
 export async function listCorporatePrograms() {
-  return prisma.corporateGiftCardProgram.findMany({ where: { status: 'ACTIVE' }, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 27 — admin corporate-program console is platform-wide.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.corporateGiftCardProgram.findMany({ where: { status: 'ACTIVE' }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function runSecurityCheck(cardId: number, checkType: string, riskScore = 0, action = 'ALLOW', result?: Record<string, unknown>) {
@@ -221,7 +264,11 @@ export async function upsertAnalytics(period: string, issued: number, redeemed: 
   });}
 
 export async function listAnalytics() {
-  return prisma.giftCardAnalytics.findMany({ orderBy: { period: 'desc' }, take: 50 });
+  // Module 27 — admin analytics console is platform-wide.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardAnalytics.findMany({ orderBy: { period: 'desc' }, take: 50 });
+  });
 }
 
 export async function registerProvider(name: string, providerType: string, config?: Record<string, unknown>, isSandbox = true) {
@@ -234,7 +281,11 @@ export async function registerProvider(name: string, providerType: string, confi
   });}
 
 export async function listProviders(providerType?: string) {
-  return prisma.giftCardProvider.findMany({ where: providerType ? { provider_type: providerType, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  // Module 27 — admin provider catalog is platform-wide.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardProvider.findMany({ where: providerType ? { provider_type: providerType, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  });
 }
 
 export async function createExternalOrder(providerId: number, amount: number, currency = 'NGN', webhookToken?: string) {
@@ -249,7 +300,11 @@ export async function createExternalOrder(providerId: number, amount: number, cu
   });}
 
 export async function listExternalOrders(status?: string) {
-  return prisma.externalGiftCardOrder.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 27 — admin external-order console is platform-wide.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.externalGiftCardOrder.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function settleExternalOrder(orderId: number, platformFeePct: number) {
@@ -321,5 +376,9 @@ export async function updateOnboardingStatus(onboardingId: number, status: strin
   });}
 
 export async function listOnboardings(status?: string) {
-  return prisma.giftCardMerchantOnboarding.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 27 — admin onboarding console is platform-wide.
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardMerchantOnboarding.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }

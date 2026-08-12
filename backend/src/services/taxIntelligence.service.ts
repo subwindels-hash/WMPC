@@ -1,9 +1,29 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getSetting } from './platformSetting.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.
+// listTaxRules + checkout tax resolution + AI rate suggestion are
+// PLATFORM surfaces (jurisdiction+type is unique; checkout must see
+// the catalog regardless of who created the rule). Constructed
+// directly (ambient ALS always wins inside getServiceContext).
+// Nested resolveCheckoutTax from createOrder reuses the outer tx.
+// ------------------------------------------------------------------
+export function taxPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'taxIntelligence.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 18 Step 161 — Tax Intelligence & Compliance Engine
@@ -90,6 +110,8 @@ export function calculateCheckoutTax(input: {
 }
 
 export async function resolveAddressTaxLocation(address?: { country?: string; state?: string; city?: string } | null): Promise<{ countryCode: string | null; stateCode: string | null; city: string | null }> {
+  // Intentionally NOT wrapped in withTenantContext: countries / states /
+  // cities are platform-global (no tenant_id) — same as module-14 geo.
   if (!address?.country) return { countryCode: null, stateCode: null, city: null };
   const country = await prisma.country.findFirst({
     where: { OR: [{ iso2: address.country.toUpperCase() }, { name: { contains: address.country, mode: 'insensitive' as const } }] },
@@ -114,7 +136,11 @@ export async function resolveCheckoutTax(input: {
   shippingAmount?: number;
   address?: { country?: string; state?: string; city?: string } | null;
 }): Promise<{ taxAmount: number; taxRate: number; taxType: string; jurisdiction: string; inclusive: boolean; exemptionRate: number; taxableAmount: number; breakdown: { lineTax: number; shippingTax: number } }> {
+  // Geo lookup stays OUTSIDE the tenant tx (countries/states/cities are
+  // platform-global). Nested from createOrder reuses the outer tenant tx.
   const location = await resolveAddressTaxLocation(input.address);
+  return withTenantContext(taxPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const candidates: string[] = [];
   if (location.countryCode && location.stateCode && location.city) candidates.push(`${location.countryCode}:${location.stateCode}:${location.city}`);
   if (location.countryCode && location.stateCode) candidates.push(`${location.countryCode}:${location.stateCode}`);
@@ -163,6 +189,7 @@ export async function resolveCheckoutTax(input: {
   return { ...calculated, taxRate: rate, taxType, jurisdiction, inclusive: isInclusive, exemptionRate: exemption.exemptionRate } as typeof calculated & {
     taxRate: number; taxType: string; jurisdiction: string; inclusive: boolean; exemptionRate: number; jurisdictionId?: number;
   };
+  });
 }
 
 export async function createTaxRule(jurisdiction: string, taxType: string, rate: number, isInclusive = false) {
@@ -181,7 +208,11 @@ export async function createTaxRule(jurisdiction: string, taxType: string, rate:
   });}
 
 export async function listTaxRules(jurisdiction?: string) {
+  // Module 50 — AUTH admin tax-rule catalog (jurisdiction+type unique; spans tenants).
+  return withTenantContext(taxPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.taxRule.findMany({ where: jurisdiction ? { jurisdiction, is_active: true } : { is_active: true }, orderBy: { jurisdiction: 'asc' } });
+  });
 }
 
 export async function createTaxInvoice(orderId: number, taxType: string, amount: number, rate: number, jurisdictionId?: number) {
@@ -204,10 +235,13 @@ export async function createExemption(userId: number | undefined, vendorId: numb
   });}
 
 export async function aiTaxRecommendation(jurisdiction: string, currentRate: number): Promise<{ suggested_rate: number; reason: string; confidence: number }> {
-  // Stub AI: suggest rate based on jurisdiction average
+  // Module 50 — AUTH admin tax-rate suggestion (reads the platform catalog).
+  return withTenantContext(taxPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const rules = await prisma.taxRule.findMany({ where: { jurisdiction, is_active: true } });
   const avg = rules.length ? rules.reduce((a, b) => a + Number(b.rate), 0) / rules.length : currentRate;
   const suggested = Math.round(avg * 100) / 100;
   const confidence = rules.length >= 3 ? 85 : 60;
   return { suggested_rate: suggested, reason: `Based on ${rules.length} rules in ${jurisdiction}, avg rate ${avg.toFixed(2)}%`, confidence };
+  });
 }
