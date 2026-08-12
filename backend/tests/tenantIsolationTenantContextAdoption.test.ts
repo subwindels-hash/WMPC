@@ -2305,3 +2305,51 @@ describe('module 37 — warehouse/inventory read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 38 (2026-08-12) — Animal Marketplace read posture.
+// Public listings / by-id detail / active policy / checkout seam
+// are CROSS-TENANT mall surfaces. animalAnalytics is a platform
+// admin console. searchAnimalAssistant only delegates to
+// listAnimalListings. Nested getActiveAnimalPolicy from writers
+// reuses the outer tenant tx.
+// Evidence: scripts/pg-evidence/animal-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §34.
+// ------------------------------------------------------------------
+describe('module 38 — animal marketplace read posture', () => {
+  it('animalMarketplace.service: public listings + by-id + policy + checkout run platform-scoped', () => {
+    const svc = read('src/services/animalMarketplace.service.ts');
+    expect((svc.match(/withTenantContext\(animalPlatformContext\(\)/g) ?? []).length).toBe(5);
+    expect(svc).toContain("serviceIdentity: 'animalMarketplace.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('Public listings / by-id detail / active policy / checkout seam');
+    for (const fn of ['getActiveAnimalPolicy', 'listAnimalListings', 'getAnimalListing', 'assertAnimalCheckoutAllowed']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter animalPlatformContext`).toContain('withTenantContext(animalPlatformContext()');
+    }
+  });
+
+  it('animalMarketplace.service: animalAnalytics runs platform-scoped (admin console)', () => {
+    const svc = read('src/services/animalMarketplace.service.ts');
+    const start = svc.indexOf('export async function animalAnalytics');
+    const body = svc.slice(start);
+    expect(body).toContain('withTenantContext(animalPlatformContext()');
+    expect(svc).toContain('platform-wide admin console');
+  });
+
+  it('no RLS-bound animal read runs before its wrapper open', () => {
+    const svc = read('src/services/animalMarketplace.service.ts');
+    for (const fn of ['getActiveAnimalPolicy', 'listAnimalListings', 'getAnimalListing', 'assertAnimalCheckoutAllowed', 'animalAnalytics']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(animalPolicy|animalProduct|animalSellerEligibility|product|order|dispute)\.(findUnique|findFirst|findMany|count|aggregate)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

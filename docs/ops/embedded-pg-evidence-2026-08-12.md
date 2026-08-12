@@ -1040,3 +1040,32 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `pick_lists`, `warehouse_bins` (vendor + by-id paths) are now
 FORCE-flippable.
 
+## 34. Module 38 — Animal Marketplace read posture (2026-08-12, this session)
+
+Public listings, by-id detail, the active animal policy, and the
+checkout seam are CROSS-TENANT mall surfaces. Admin analytics is
+platform-wide. Post-FORCE an unscoped base read returns zero rows
+and the animal shop would empty.
+
+**Probe (`scripts/pg-evidence/animal-read-probe.mjs`):**
+```
+owner tenant context reads its OWN animal listing + policy + eligibility
+NULL-GUC read sees NO animal listing/policy/eligibility rows (guardrail)
+platform context sees BOTH tenants' listings + policies + by-id listing
+FORCE: owner tenant context still reads its OWN animal listing + policy + eligibility
+FORCE: platform context still sees BOTH tenants' listings + policies
+FORCE: tenant 2 cannot see tenant 1 animal listing/policy under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `animalMarketplace.service.ts`: `getActiveAnimalPolicy` /
+  `listAnimalListings` / `getAnimalListing` /
+  `assertAnimalCheckoutAllowed` / `animalAnalytics` →
+  `animalPlatformContext()`. Nested policy reads from writers reuse
+  the outer tenant tx. `searchAnimalAssistant` only delegates.
+
+**FORCE-readiness consequence:** `animal_products`,
+`animal_policies`, `animal_seller_eligibility` (public + checkout +
+admin paths) are now FORCE-flippable.
+

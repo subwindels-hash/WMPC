@@ -143,6 +143,8 @@ SHOP/
 
 - ✅ **Session 78** — Warehouse / Inventory read posture: vendor inventory history + low-stock + warehouses/stock/picks/transfers record-derived; bins-by-warehouse-id platform-scoped. See `COMPLETED_MODULES.md` #37.
 
+- ✅ **Session 79** — Animal Marketplace read posture: public listings + by-id detail + active policy + checkout seam + admin analytics platform-scoped. See `COMPLETED_MODULES.md` #38.
+
 ## Validation
 
 ```bash

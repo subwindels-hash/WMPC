@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { trackEvent } from './analytics.service.js';
@@ -8,6 +9,26 @@ import { FEATURE_KEYS } from './platformFeatureControl.catalog.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 38 (2026-08-12) — Animal Marketplace read posture.
+// Public listings / by-id detail / active policy / checkout seam
+// are CROSS-TENANT mall surfaces (any tenant's published animal
+// listing must show). animalAnalytics is a platform-wide admin
+// console. Nested getActiveAnimalPolicy from create/ensure/upsert
+// writers reuses the outer tenant tx (no new SET LOCAL).
+// searchAnimalAssistant only delegates to listAnimalListings.
+// ------------------------------------------------------------------
+export function animalPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'animalMarketplace.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // WMPC Animal & Livestock commerce capability
@@ -215,7 +236,11 @@ export function evaluateAnimalPolicy(input: {
 }
 
 export async function getActiveAnimalPolicy() {
-  return prisma.animalPolicy.findFirst({ where: { is_active: true }, orderBy: { updated_at: 'desc' } });
+  // Module 38 — public policy + nested writer reuse of the outer tenant tx.
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.animalPolicy.findFirst({ where: { is_active: true }, orderBy: { updated_at: 'desc' } });
+  });
 }
 
 export async function ensureSellerEligibility(vendorId: number, category: string) {
@@ -404,67 +429,75 @@ export async function listAnimalListings(query: {
   q?: string;
 }) {
   await assertFeatureEnabled(FEATURE_KEYS.COMMERCE_ANIMAL_LIVESTOCK);
-  const { page, limit, skip } = getPagination(query);
-  const animalWhere: Record<string, unknown> = {};
-  if (query.category) animalWhere.animal_category = normalizeAnimalCategory(query.category);
-  if (query.species) animalWhere.species = { contains: query.species, mode: 'insensitive' };
-  if (query.breed) animalWhere.breed = { contains: query.breed, mode: 'insensitive' };
-  if (query.sex) animalWhere.sex = query.sex.toUpperCase();
-  if (query.minAgeMonths !== undefined || query.maxAgeMonths !== undefined) {
-    animalWhere.age_value = {
-      ...(query.minAgeMonths !== undefined ? { gte: query.minAgeMonths } : {}),
-      ...(query.maxAgeMonths !== undefined ? { lte: query.maxAgeMonths } : {}),
-    };
-  }
-  if (query.minWeight !== undefined || query.maxWeight !== undefined) {
-    animalWhere.weight_value = {
-      ...(query.minWeight !== undefined ? { gte: query.minWeight } : {}),
-      ...(query.maxWeight !== undefined ? { lte: query.maxWeight } : {}),
-    };
-  }
-  if (query.documentsAvailable) animalWhere.document_status = { in: ['VENDOR_PROVIDED', 'VERIFIED'] };
-  if (query.pickupAvailable) animalWhere.fulfillment_options = { hasSome: ['VENDOR_PICKUP', 'CUSTOMER_PICKUP', 'FARM_COLLECTION'] };
-  if (query.deliveryAvailable) animalWhere.fulfillment_options = { hasSome: ['APPROVED_ANIMAL_TRANSPORT', 'SPECIALIZED_DELIVERY'] };
+  // Module 38 — public animal mall catalog (any tenant's published listing).
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const animalWhere: Record<string, unknown> = {};
+    if (query.category) animalWhere.animal_category = normalizeAnimalCategory(query.category);
+    if (query.species) animalWhere.species = { contains: query.species, mode: 'insensitive' };
+    if (query.breed) animalWhere.breed = { contains: query.breed, mode: 'insensitive' };
+    if (query.sex) animalWhere.sex = query.sex.toUpperCase();
+    if (query.minAgeMonths !== undefined || query.maxAgeMonths !== undefined) {
+      animalWhere.age_value = {
+        ...(query.minAgeMonths !== undefined ? { gte: query.minAgeMonths } : {}),
+        ...(query.maxAgeMonths !== undefined ? { lte: query.maxAgeMonths } : {}),
+      };
+    }
+    if (query.minWeight !== undefined || query.maxWeight !== undefined) {
+      animalWhere.weight_value = {
+        ...(query.minWeight !== undefined ? { gte: query.minWeight } : {}),
+        ...(query.maxWeight !== undefined ? { lte: query.maxWeight } : {}),
+      };
+    }
+    if (query.documentsAvailable) animalWhere.document_status = { in: ['VENDOR_PROVIDED', 'VERIFIED'] };
+    if (query.pickupAvailable) animalWhere.fulfillment_options = { hasSome: ['VENDOR_PICKUP', 'CUSTOMER_PICKUP', 'FARM_COLLECTION'] };
+    if (query.deliveryAvailable) animalWhere.fulfillment_options = { hasSome: ['APPROVED_ANIMAL_TRANSPORT', 'SPECIALIZED_DELIVERY'] };
 
-  const productWhere: Record<string, unknown> = { status: 'ACTIVE', product_type: 'ANIMAL' };
-  if (query.q) productWhere.OR = [{ name: { contains: query.q, mode: 'insensitive' } }, { description: { contains: query.q, mode: 'insensitive' } }];
-  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-    productWhere.price = {
-      ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
-      ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
-    };
-  }
+    const productWhere: Record<string, unknown> = { status: 'ACTIVE', product_type: 'ANIMAL' };
+    if (query.q) productWhere.OR = [{ name: { contains: query.q, mode: 'insensitive' } }, { description: { contains: query.q, mode: 'insensitive' } }];
+    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+      productWhere.price = {
+        ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
+        ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
+      };
+    }
 
-  const [items, total] = await Promise.all([
-    prisma.product.findMany({
-      where: { ...productWhere, animal_extension: animalWhere },
-      include: {
-        animal_extension: true,
-        category: { select: { id: true, name: true, slug: true } },
-        vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
-      },
-      orderBy: [{ average_rating: 'desc' }, { sales_count: 'desc' }, { created_at: 'desc' }],
-      skip,
-      take: limit,
-    }),
-    prisma.product.count({ where: { ...productWhere, animal_extension: animalWhere } }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+    const [items, total] = await Promise.all([
+      prisma.product.findMany({
+        where: { ...productWhere, animal_extension: animalWhere },
+        include: {
+          animal_extension: true,
+          category: { select: { id: true, name: true, slug: true } },
+          vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+        },
+        orderBy: [{ average_rating: 'desc' }, { sales_count: 'desc' }, { created_at: 'desc' }],
+        skip,
+        take: limit,
+      }),
+      prisma.product.count({ where: { ...productWhere, animal_extension: animalWhere } }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function getAnimalListing(productId: number) {
-  const product = await prisma.product.findFirst({
-    where: { id: productId, product_type: 'ANIMAL' },
-    include: {
-      animal_extension: true,
-      category: { select: { id: true, name: true, slug: true } },
-      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, is_verified: true, logo_url: true } } } },
-      media: true,
-      documents: true,
-    },
+  // Module 38 — public by-product-id animal listing.
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const product = await prisma.product.findFirst({
+      where: { id: productId, product_type: 'ANIMAL' },
+      include: {
+        animal_extension: true,
+        category: { select: { id: true, name: true, slug: true } },
+        vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, is_verified: true, logo_url: true } } } },
+        media: true,
+        documents: true,
+      },
+    });
+    if (!product) throw createError(404, 'ANIMAL_LISTING_NOT_FOUND', 'Animal listing not found');
+    return product;
   });
-  if (!product) throw createError(404, 'ANIMAL_LISTING_NOT_FOUND', 'Animal listing not found');
-  return product;
 }
 
 export async function searchAnimalAssistant(input: {
@@ -607,26 +640,31 @@ export async function assertAnimalCheckoutAllowed(input: {
   destination?: { country?: string; state?: string; city?: string } | null;
   fulfillmentMethod?: string | null;
 }) {
-  const product = await prisma.product.findUnique({ where: { id: input.productId }, include: { animal_extension: true } });
-  if (!product || product.product_type !== 'ANIMAL' || !product.animal_extension) return null;
-  if (product.status !== 'ACTIVE') throw createError(400, 'ANIMAL_LISTING_UNAVAILABLE', 'Animal listing is not published');
-  const animal = product.animal_extension;
-  const eligibility = await prisma.animalSellerEligibility.findUnique({ where: { vendor_id: product.vendor_id } });
-  const policy = await getActiveAnimalPolicy();
-  const decision = evaluateAnimalPolicy({
-    category: animal.animal_category,
-    sellerStatus: eligibility?.status,
-    destinationCountry: input.destination?.country,
-    destinationState: input.destination?.state,
-    destinationCity: input.destination?.city,
-    ageMonths: ageToMonths(animal.age_value != null ? Number(animal.age_value) : null, animal.age_unit),
-    quantity: input.quantity,
-    fulfillmentMethod: input.fulfillmentMethod ?? animal.fulfillment_options[0],
-    documentsProvided: Array.isArray(animal.documents_provided) ? (animal.documents_provided as Array<{ type?: string }>).map((d) => d.type || 'DOCUMENT').filter(Boolean) : [],
-    policy: policy as never,
+  // Module 38 — checkout seam by-product-id (product id is the credential).
+  // Nested from createOrder reuses the outer tenant tx.
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const product = await prisma.product.findUnique({ where: { id: input.productId }, include: { animal_extension: true } });
+    if (!product || product.product_type !== 'ANIMAL' || !product.animal_extension) return null;
+    if (product.status !== 'ACTIVE') throw createError(400, 'ANIMAL_LISTING_UNAVAILABLE', 'Animal listing is not published');
+    const animal = product.animal_extension;
+    const eligibility = await prisma.animalSellerEligibility.findUnique({ where: { vendor_id: product.vendor_id } });
+    const policy = await getActiveAnimalPolicy();
+    const decision = evaluateAnimalPolicy({
+      category: animal.animal_category,
+      sellerStatus: eligibility?.status,
+      destinationCountry: input.destination?.country,
+      destinationState: input.destination?.state,
+      destinationCity: input.destination?.city,
+      ageMonths: ageToMonths(animal.age_value != null ? Number(animal.age_value) : null, animal.age_unit),
+      quantity: input.quantity,
+      fulfillmentMethod: input.fulfillmentMethod ?? animal.fulfillment_options[0],
+      documentsProvided: Array.isArray(animal.documents_provided) ? (animal.documents_provided as Array<{ type?: string }>).map((d) => d.type || 'DOCUMENT').filter(Boolean) : [],
+      policy: policy as never,
+    });
+    if (!decision.allowed) throw createError(400, 'ANIMAL_CHECKOUT_RESTRICTED', decision.reasons.join(', '));
+    return { animal, decision };
   });
-  if (!decision.allowed) throw createError(400, 'ANIMAL_CHECKOUT_RESTRICTED', decision.reasons.join(', '));
-  return { animal, decision };
 }
 
 export async function createAnimalFulfillmentForOrder(orderId: number, method = 'CUSTOMER_PICKUP') {
@@ -678,24 +716,28 @@ export async function updateAnimalFulfillment(actorId: number, orderId: number, 
   });}
 
 export async function animalAnalytics(days = 30) {
-  const since = new Date();
-  since.setDate(since.getDate() - days);
-  const [activeListings, sellers, orders, gmvAgg, disputes] = await Promise.all([
-    prisma.product.count({ where: { product_type: 'ANIMAL', status: 'ACTIVE' } }),
-    prisma.animalSellerEligibility.count({ where: { status: 'APPROVED' } }),
-    prisma.order.count({ where: { created_at: { gte: since }, items: { some: { product: { is: { product_type: 'ANIMAL' } } } } } }),
-    prisma.order.aggregate({ _sum: { total_amount: true }, _count: true, where: { created_at: { gte: since }, items: { some: { product: { is: { product_type: 'ANIMAL' } } } } } }),
-    prisma.dispute.count({ where: { created_at: { gte: since }, order: { is: { items: { some: { product: { is: { product_type: 'ANIMAL' } } } } } } } }),
-  ]);
-  const totalAmount = Number(gmvAgg._sum?.total_amount ?? 0);
-  return {
-    rangeDays: days,
-    activeListings,
-    approvedSellers: sellers,
-    orders,
-    gmv: totalAmount,
-    completedSales: gmvAgg._count,
-    disputes,
-    averageSaleValue: gmvAgg._count ? totalAmount / gmvAgg._count : 0,
-  };
+  // Module 38 — platform-wide admin console.
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const since = new Date();
+    since.setDate(since.getDate() - days);
+    const [activeListings, sellers, orders, gmvAgg, disputes] = await Promise.all([
+      prisma.product.count({ where: { product_type: 'ANIMAL', status: 'ACTIVE' } }),
+      prisma.animalSellerEligibility.count({ where: { status: 'APPROVED' } }),
+      prisma.order.count({ where: { created_at: { gte: since }, items: { some: { product: { is: { product_type: 'ANIMAL' } } } } } }),
+      prisma.order.aggregate({ _sum: { total_amount: true }, _count: true, where: { created_at: { gte: since }, items: { some: { product: { is: { product_type: 'ANIMAL' } } } } } }),
+      prisma.dispute.count({ where: { created_at: { gte: since }, order: { is: { items: { some: { product: { is: { product_type: 'ANIMAL' } } } } } } } }),
+    ]);
+    const totalAmount = Number(gmvAgg._sum?.total_amount ?? 0);
+    return {
+      rangeDays: days,
+      activeListings,
+      approvedSellers: sellers,
+      orders,
+      gmv: totalAmount,
+      completedSales: gmvAgg._count,
+      disputes,
+      averageSaleValue: gmvAgg._count ? totalAmount / gmvAgg._count : 0,
+    };
+  });
 }
