@@ -89,6 +89,8 @@ SHOP/
 
 - ✅ **Session 51** — Homepages platform-global classification: verified the NULL-tenant premium-homepage seed row was a live bug (tenant admins 404'd on `activateHomepage`; logged-in tenants got null homepage), classified `homepages` as platform-admin-managed templates, and moved all 4 storefront homepage functions (2 public reads + 2 ADMIN+ writes) onto an explicit `homepagePlatformContext()` (SUPER_ADMIN GUC). Negative-test suite 17/17 → 20/20; `homepages` FORCE-flip prerequisite cleared. See `COMPLETED_MODULES.md` #10.
 
+- ✅ **Session 52** — Legacy backfill classification tooling: closed the audit-file coverage drift (only 9 named-module audits existed; batch + foundation tables had none) by generating `tenant-rls-batch-backfill-audit.sql` (540 tables) and shipping `backfill-classify.mjs` (SELECT-only classifier: PLATFORM_GLOBAL / INHERITABLE / DEFAULT_TENANT / MANUAL_QUEUE buckets + FK-derived probes + `--check-files` coverage invariant). Fresh-DB report: only the `homepages` platform seed has a NULL row. See `COMPLETED_MODULES.md` #11.
+
 ## Validation
 
 ```bash

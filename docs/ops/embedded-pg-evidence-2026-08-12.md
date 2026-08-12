@@ -175,3 +175,23 @@ TWO-TENANT NEGATIVE TESTS: 20/20 passed
 - **Real staging instance**: run the three scripts in this doc + the psql transcripts
   there; attach to PRODUCTION_READINESS.md §3.
 - **Provider credentials, DR drill, observability**: unchanged (external).
+
+## 7. Module 11 — Legacy backfill classification (2026-08-12, same session)
+
+- **Coverage drift closed**: `backfill-classify.mjs --check-files` → 645 RLS tables
+  covered by exactly one audit file (9 named-module files: 105 tables; generated
+  `tenant-rls-batch-backfill-audit.sql`: 540 tables = 511 batch + ab_test/animal/
+  announcement + 29 foundation — the foundation tables previously had NO audit
+  file, and the "batches 09–34" audits claimed in GAP_ANALYSIS never existed).
+- **Generated audit SQL executes green on real PG**: 540 tables counted in one
+  UNION query; NULL-tenant rows on the fresh DB: only `homepages` (1) — the known
+  platform seed (module 10).
+- **Classification run (fresh DB)**:
+  ```
+  Scanning 645 RLS tables for NULL-tenant rows (SELECT-only)…
+       1  homepages  PLATFORM_GLOBAL(seed) — ... leave NULL
+  CLASSIFICATION REPORT COMPLETE (read-only — no rows mutated)
+  ```
+- The tool is SELECT-only and safe on a copy of production data; staging runs it
+  to produce the bucket report, then executes per-bucket UPDATEs only after
+  product-owner sign-off (PRODUCTION_READINESS.md §4).
