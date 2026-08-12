@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -13,6 +15,45 @@ const prisma = new PrismaClient();
 // AffiliateReferral rows; approved referrals become AffiliatePayouts.
 
 // ---- Programs (vendor side) ----
+
+
+// ------------------------------------------------------------------
+// Module 23 (2026-08-12) — Affiliate read posture.
+// Program LISTING + program detail are PUBLIC cross-tenant surfaces
+// (any tenant's active program must show on the affiliate marketplace)
+// — platform scope. The affiliate's OWN links/referrals resolve the
+// caller's OWN tenant (record-derived via authIdentityContext,
+// module-12 doctrine). Public link resolution by code (getLinkByCode)
+// is also cross-tenant (the code is the credential).
+// ------------------------------------------------------------------
+export function affiliatePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'affiliate.public',
+    requestId: undefined,
+  };
+}
+
+export function affiliateUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'affiliate.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveAffiliateUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 export async function getOrCreateProgram(vendorId: number, input?: { commissionRate?: number; minPayout?: number; description?: string }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -55,28 +96,36 @@ export async function getOrCreateProgram(vendorId: number, input?: { commissionR
   });}
 
 export async function getProgram(programId: number) {
-  const program = await prisma.affiliateProgram.findUnique({
-    where: { id: programId },
-    include: { vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true } } } } },
+  // Module 23 — public cross-tenant program detail (affiliate marketplace).
+  return withTenantContext(affiliatePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const program = await prisma.affiliateProgram.findUnique({
+      where: { id: programId },
+      include: { vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true } } } } },
+    });
+    if (!program) throw createError(404, 'NOT_FOUND', 'Affiliate program not found');
+    return program;
   });
-  if (!program) throw createError(404, 'NOT_FOUND', 'Affiliate program not found');
-  return program;
 }
 
 export async function listPrograms(query: { page?: number; limit?: number }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = { is_active: true };
-  const [items, total] = await Promise.all([
-    prisma.affiliateProgram.findMany({
-      where,
-      include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } } },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.affiliateProgram.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 23 — public cross-tenant program listing (affiliate marketplace).
+  return withTenantContext(affiliatePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = { is_active: true };
+    const [items, total] = await Promise.all([
+      prisma.affiliateProgram.findMany({
+        where,
+        include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } } },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.affiliateProgram.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 // ---- Links (affiliate side) ----
@@ -108,9 +157,14 @@ export async function generateLink(programId: number, affiliateId: number) {
   });}
 
 export async function getLinkByCode(code: string) {
-  return prisma.affiliateLink.findUnique({
-    where: { code },
-    include: { program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } } },
+  // Module 23 — public link resolution by code spans tenants (the code is
+  // the credential; a click on any vendor's link must resolve).
+  return withTenantContext(affiliatePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.affiliateLink.findUnique({
+      where: { code },
+      include: { program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } } },
+    });
   });
 }
 
@@ -124,13 +178,17 @@ export async function recordClick(code: string) {
   });}
 
 export async function myLinks(userId: number) {
-  return prisma.affiliateLink.findMany({
-    where: { affiliate_id: userId },
-    include: {
-      program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } } } },
-      referrals: { orderBy: { created_at: 'desc' } },
-    },
-    orderBy: { created_at: 'desc' },
+  // Module 23 — the affiliate's OWN links under the affiliate's OWN tenant.
+  return withTenantContext(affiliateUserContext(await resolveAffiliateUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.affiliateLink.findMany({
+      where: { affiliate_id: userId },
+      include: {
+        program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } } } },
+        referrals: { orderBy: { created_at: 'desc' } },
+      },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 
@@ -175,38 +233,42 @@ export async function attributeReferral(linkCode: string, orderId: number, refer
   });}
 
 export async function myReferrals(userId: number, query: { page?: number; limit?: number; status?: string }) {
-  const { page, limit, skip } = getPagination(query);
-  const links = await prisma.affiliateLink.findMany({
-    where: { affiliate_id: userId },
-    select: { id: true },
+  // Module 23 — the affiliate's OWN referrals under the affiliate's OWN tenant.
+  return withTenantContext(affiliateUserContext(await resolveAffiliateUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const links = await prisma.affiliateLink.findMany({
+      where: { affiliate_id: userId },
+      select: { id: true },
+    });
+    const linkIds = links.map((l) => l.id);
+    if (linkIds.length === 0) return { items: [], meta: paginationMeta(page, limit, 0), totals: { pending: 0, approved: 0, paid: 0, earned: 0 } };
+
+    const where: Record<string, unknown> = { link_id: { in: linkIds } };
+    if (query.status) where.status = query.status;
+
+    const [items, total, totals] = await Promise.all([
+      prisma.affiliateReferral.findMany({
+        where,
+        include: { link: { include: { program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } } } } },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.affiliateReferral.count({ where }),
+      prisma.affiliateReferral.aggregate({
+        where: { link_id: { in: linkIds }, status: { not: 'REJECTED' } },
+        _sum: { commission_amount: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    return {
+      items,
+      meta: paginationMeta(page, limit, total),
+      totals: { earned: totals._sum.commission_amount ?? 0, referrals: totals._count._all },
+    };
   });
-  const linkIds = links.map((l) => l.id);
-  if (linkIds.length === 0) return { items: [], meta: paginationMeta(page, limit, 0), totals: { pending: 0, approved: 0, paid: 0, earned: 0 } };
-
-  const where: Record<string, unknown> = { link_id: { in: linkIds } };
-  if (query.status) where.status = query.status;
-
-  const [items, total, totals] = await Promise.all([
-    prisma.affiliateReferral.findMany({
-      where,
-      include: { link: { include: { program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } } } } },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.affiliateReferral.count({ where }),
-    prisma.affiliateReferral.aggregate({
-      where: { link_id: { in: linkIds }, status: { not: 'REJECTED' } },
-      _sum: { commission_amount: true },
-      _count: { _all: true },
-    }),
-  ]);
-
-  return {
-    items,
-    meta: paginationMeta(page, limit, total),
-    totals: { earned: totals._sum.commission_amount ?? 0, referrals: totals._count._all },
-  };
 }
 
 // ---- Payouts ----

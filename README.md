@@ -113,6 +113,8 @@ SHOP/
 
 - ✅ **Session 63** — Subscription/billing read posture: public plan listing + admin console platform-scoped; my-subscription/my-invoices + customer installment plans record-derived (owner's tenant). Probe 7/7 incl. FORCE simulation on subscription tables. Suite 1,505 tests. See `COMPLETED_MODULES.md` #22.
 
+- ✅ **Session 64** — Affiliate/commission read posture: public program listing/detail + link-by-code platform-scoped; my-links/my-referrals + vendor commission summary record-derived; checkout rate resolution + admin consoles platform-scoped. Probe 7/7 incl. FORCE simulation on affiliate/commission tables. Suite 1,508 tests. See `COMPLETED_MODULES.md` #23.
+
 ## Validation
 
 ```bash

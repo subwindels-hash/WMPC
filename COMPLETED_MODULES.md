@@ -170,6 +170,13 @@
    - **FORCE-readiness**: subscription tables now FORCE-flippable — evidence doc §18
    - Pins: 3 new tests + readerAliases census (+4 subscription); suite 1,505 tests
 
+23. **Affiliate/commission read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Program listing/detail + link-by-code are PUBLIC cross-tenant surfaces** (affiliate marketplace; the code is the credential) — post-FORCE unscoped base reads return zero rows and the affiliate marketplace would empty
+   - **Fix**: `getProgram`/`listPrograms`/`getLinkByCode` → `affiliatePlatformContext()` (SUPER_ADMIN GUC); `myLinks`/`myReferrals` → `affiliateUserContext(<owner tenant>)` via `resolveAffiliateUserTenant()` (authIdentityContext, module-12 doctrine); `commission.resolveCommissionRate` (checkout seam) + `adminListCommissions` + `listRules` → `commissionPlatformContext()`; `vendorCommissionSummary` → `commissionUserContext(<vendor tenant>)`
+   - **Evidence**: `scripts/pg-evidence/affiliate-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on affiliate_programs/affiliate_links/affiliate_referrals/commission_records (platform context sees both tenants' programs + any link by code; owner tenant reads own links; NULL-GUC zero rows; cross-tenant denial). Idempotent
+   - **FORCE-readiness**: affiliate/commission tables now FORCE-flippable — evidence doc §19
+   - Pins: 3 new tests + readerAliases census (+4 commission); suite 1,508 tests
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

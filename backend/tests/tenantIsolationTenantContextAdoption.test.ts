@@ -117,6 +117,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     readerAliases: 1, // listCouriers (module 19) — platform read wrapper
     writers: ['createCourier', 'createFleet', 'createRoute', 'trackDelivery', 'logColdChain'] },
   { file: 'src/services/commission.service.ts', serviceId: 'commission.service', wrappers: 4,
+    readerAliases: 4, // resolveCommissionRate + vendorCommissionSummary + adminListCommissions + listRules (module 23)
     writers: ['recordCommission', 'settleCommissionForOrder', 'createRule', 'updateRule'] },
 ];
 
@@ -1220,5 +1221,40 @@ describe('module 22 — subscription/billing read posture', () => {
     const svc = read('src/services/installment.service.ts');
     expect((svc.match(/withTenantContext\(installmentUserContext\(await resolveInstallmentUserTenant\(/g) ?? []).length).toBe(1);
     expect(svc).toContain("serviceIdentity: 'installment.user'");
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 23 (2026-08-12) — Affiliate/commission read posture.
+// Program listing/detail + link-by-code are PUBLIC cross-tenant
+// surfaces (affiliate marketplace; the code is the credential) —
+// platform scope. The affiliate's OWN links/referrals and the vendor's
+// OWN commission summary resolve the caller's OWN tenant (record-derived
+// via authIdentityContext, module-12 doctrine). Admin commission
+// listing/rules + checkout rate resolution are platform-wide.
+// Evidence: scripts/pg-evidence/affiliate-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §19.
+// ------------------------------------------------------------------
+describe('module 23 — affiliate/commission read posture', () => {
+  it('affiliate.service: public reads (getProgram, listPrograms, getLinkByCode) run platform-scoped', () => {
+    const svc = read('src/services/affiliate.service.ts');
+    expect((svc.match(/withTenantContext\(affiliatePlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'affiliate.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('affiliate.service: user-owned reads (myLinks, myReferrals) run under the record-derived tenant', () => {
+    const svc = read('src/services/affiliate.service.ts');
+    expect((svc.match(/withTenantContext\(affiliateUserContext\(await resolveAffiliateUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('export async function resolveAffiliateUserTenant(userId: number): Promise<number | null>');
+  });
+
+  it('commission.service: platform reads (resolveCommissionRate, adminListCommissions, listRules) + vendor summary record-derived', () => {
+    const svc = read('src/services/commission.service.ts');
+    expect((svc.match(/withTenantContext\(commissionPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect((svc.match(/withTenantContext\(commissionUserContext\(await resolveCommissionUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'commission.admin'");
+    expect(svc).toContain("serviceIdentity: 'commission.user'");
+    expect(svc).toContain('export async function resolveCommissionUserTenant(userId: number): Promise<number | null>');
   });
 });

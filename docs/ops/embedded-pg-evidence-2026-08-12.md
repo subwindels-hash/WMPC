@@ -549,3 +549,33 @@ SUBSCRIPTION READ-POSTURE PROBE: 7/7 passed
 
 **FORCE-readiness consequence:** `subscription_plans`, `user_subscriptions`,
 `subscription_invoices` (public + user paths) are now FORCE-flippable.
+
+## 19. Module 23 — Affiliate/commission read posture (2026-08-12, same session)
+
+Program listing/detail + link-by-code are PUBLIC cross-tenant surfaces
+(affiliate marketplace; the code is the credential). Post-FORCE unscoped base
+reads return zero rows and the affiliate marketplace would empty.
+
+**Probe (7/7, idempotent — `scripts/pg-evidence/affiliate-read-probe.mjs`):**
+```
+PASS  platform context sees BOTH tenants' programs + any link by code (public marketplace) — programs=2 link=1
+PASS  NULL-GUC read sees NO programs (guardrail — public listing must use the platform context) — rows=0
+PASS  owner tenant context reads its OWN links (my links) — rows=[9701]
+PASS  FORCE: platform context still sees BOTH tenants' programs + any link by code — programs=2 link=1
+PASS  FORCE: owner tenant context still reads its OWN links — rows=[9701]
+PASS  FORCE: tenant 1 cannot see tenant 2 program under its own GUC — rows=0
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+AFFILIATE READ-POSTURE PROBE: 7/7 passed
+```
+
+**Changes (pinned by 3 tests, suite 1,508 tests):**
+- `affiliate.service.ts`: `getProgram` / `listPrograms` / `getLinkByCode` →
+  `affiliatePlatformContext()`; `myLinks` / `myReferrals` →
+  `affiliateUserContext(<owner tenant>)` via `resolveAffiliateUserTenant()`.
+- `commission.service.ts`: `resolveCommissionRate` (checkout seam) /
+  `adminListCommissions` / `listRules` → `commissionPlatformContext()`;
+  `vendorCommissionSummary` → `commissionUserContext(<vendor tenant>)`.
+
+**FORCE-readiness consequence:** `affiliate_programs`, `affiliate_links`,
+`affiliate_referrals`, `commission_records`, `commission_rules` (public + user
+paths) are now FORCE-flippable.
