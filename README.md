@@ -149,6 +149,8 @@ SHOP/
 
 - ✅ **Session 81** — Vendor Store / SLA / Success read posture: vendor SLA score + performance + health record-derived; marketplace revenue average platform-scoped. See `COMPLETED_MODULES.md` #40.
 
+- ✅ **Session 82** — Media / Files read posture: public product-media gallery + asset register/assignments + DAM/document/EAM lists platform-scoped. See `COMPLETED_MODULES.md` #41.
+
 ## Validation
 
 ```bash

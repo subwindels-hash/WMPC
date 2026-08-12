@@ -1,8 +1,27 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 41 (2026-08-12) — Media / Files read posture.
+// listMedia is a PUBLIC by-product-id mall gallery
+// (GET /catalog/media/:productId has no auth). Post-FORCE an
+// unscoped base read returns zero rows and every product page
+// empties its media rail.
+// ------------------------------------------------------------------
+export function productMediaPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'productMedia.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 14 Step 129 — Media Management
@@ -67,7 +86,11 @@ export async function addMedia(vendorId: number, productId: number, input: { url
   });}
 
 export async function listMedia(productId: number) {
-  return prisma.productMedia.findMany({ where: { product_id: productId }, orderBy: { position: 'asc' } });
+  // Module 41 — public by-product-id mall gallery (any tenant's product media must show).
+  return withTenantContext(productMediaPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.productMedia.findMany({ where: { product_id: productId }, orderBy: { position: 'asc' } });
+  });
 }
 
 export async function add360Images(vendorId: number, productId: number, images: Array<{ url: string; position: number }>) {

@@ -101,6 +101,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     readerAliases: 2, // inventoryHistory + listLowStock (module 37) — vendor read wrappers
     writers: ['getOrCreateInventory', 'adjustInventory'] },
   { file: 'src/services/productMedia.service.ts', serviceId: 'productMedia.service', wrappers: 6,
+    readerAliases: 1, // listMedia (module 41) — public by-product-id gallery
     writers: ['addMedia', 'add360Images', 'add3DModel', 'createCaptureSession', 'addCaptureFrame', 'completeCaptureSession'] },
   { file: 'src/services/productPricing.service.ts', serviceId: 'productPricing.service', wrappers: 3,
     writers: ['createPricingRule', 'recordPriceChange', 'createDiscountRule'] },
@@ -2511,6 +2512,113 @@ describe('module 40 — vendor store/sla/success read posture', () => {
       const body = srcF.slice(start, next > 0 ? next : start + 3000);
       const wrapperAt = body.indexOf('withTenantContext(');
       const firstRead = body.search(/prisma\.(order|vendorSla|vendorPerformance|vendorHealthScore)\.(findUnique|findFirst|findMany|count|groupBy)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 41 (2026-08-12) — Media / Files read posture.
+// listMedia is a PUBLIC by-product-id mall gallery. Asset register
+// + assignment list/by-id/current are PUBLIC read-only routes.
+// Content-intelligence DAM + transcode + document library + EAM
+// lists are AUTH but not user-filtered. Writers stay ambient
+// (phases 3/4). Evidence: scripts/pg-evidence/media-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §37.
+// ------------------------------------------------------------------
+describe('module 41 — media/files read posture', () => {
+  it('productMedia.service: listMedia runs platform-scoped; 6 writers stay ambient', () => {
+    const svc = read('src/services/productMedia.service.ts');
+    expect((svc.match(/withTenantContext\(productMediaPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'productMedia.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    const start = svc.indexOf('export async function listMedia');
+    const body = svc.slice(start, svc.indexOf('export async function add360Images'));
+    expect(body).toContain('withTenantContext(productMediaPlatformContext()');
+    expect((svc.match(/withTenantContext\(getServiceContext\('productMedia\.service'\)/g) ?? []).length).toBe(6);
+  });
+
+  it('asset + assetAssignment + enterpriseAsset: public/auth lists run platform-scoped', () => {
+    const asset = read('src/services/asset.service.ts');
+    expect((asset.match(/withTenantContext\(assetPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(asset).toContain("serviceIdentity: 'asset.public'");
+    for (const fn of ['listAssets', 'getAsset']) {
+      const start = asset.indexOf(`export async function ${fn}`);
+      const next = asset.indexOf('\nexport ', start + 10);
+      const body = asset.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter assetPlatformContext`).toContain('withTenantContext(assetPlatformContext()');
+    }
+
+    const asg = read('src/services/assetAssignment.service.ts');
+    expect((asg.match(/withTenantContext\(assetAssignmentPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(asg).toContain("serviceIdentity: 'assetAssignment.public'");
+    for (const fn of ['listAssetAssignments', 'getAssetAssignment', 'getCurrentAssignment']) {
+      const start = asg.indexOf(`export async function ${fn}`);
+      const next = asg.indexOf('\nexport ', start + 10);
+      const body = asg.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter assetAssignmentPlatformContext`).toContain('withTenantContext(assetAssignmentPlatformContext()');
+    }
+
+    const eam = read('src/services/enterpriseAsset.service.ts');
+    expect((eam.match(/withTenantContext\(enterpriseAssetPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(eam).toContain("serviceIdentity: 'enterpriseAsset.public'");
+    const listStart = eam.indexOf('export async function listAssets');
+    const listBody = eam.slice(listStart, eam.indexOf('export async function assignAsset'));
+    expect(listBody).toContain('withTenantContext(enterpriseAssetPlatformContext()');
+    const mStart = eam.indexOf('export async function listMaintenance');
+    const mBody = eam.slice(mStart, eam.indexOf('export async function recordDepreciation'));
+    expect(mBody).toContain('withTenantContext(enterpriseAssetPlatformContext()');
+  });
+
+  it('contentIntelligence + documentManagement: DAM lists run platform-scoped', () => {
+    const ci = read('src/services/contentIntelligence.service.ts');
+    expect((ci.match(/withTenantContext\(contentIntelligencePlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(ci).toContain("serviceIdentity: 'contentIntelligence.public'");
+    expect(ci).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listContentAssets', 'listTags', 'listClassifications', 'listTranscodeJobs']) {
+      const start = ci.indexOf(`export async function ${fn}`);
+      const next = ci.indexOf('\nexport ', start + 10);
+      const body = ci.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter contentIntelligencePlatformContext`).toContain('withTenantContext(contentIntelligencePlatformContext()');
+    }
+
+    const docs = read('src/services/documentManagement.service.ts');
+    expect((docs.match(/withTenantContext\(documentManagementPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(docs).toContain("serviceIdentity: 'documentManagement.public'");
+    const listStart = docs.indexOf('export async function listDocuments');
+    const listBody = docs.slice(listStart, docs.indexOf('export async function getDocument'));
+    expect(listBody).toContain('withTenantContext(documentManagementPlatformContext()');
+    const getStart = docs.indexOf('export async function getDocument');
+    const getBody = docs.slice(getStart, docs.indexOf('export async function newVersion'));
+    expect(getBody).toContain('withTenantContext(documentManagementPlatformContext()');
+  });
+
+  it('no RLS-bound media/files read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/productMedia.service.ts', 'listMedia'],
+      ['src/services/asset.service.ts', 'listAssets'],
+      ['src/services/asset.service.ts', 'getAsset'],
+      ['src/services/assetAssignment.service.ts', 'listAssetAssignments'],
+      ['src/services/assetAssignment.service.ts', 'getAssetAssignment'],
+      ['src/services/assetAssignment.service.ts', 'getCurrentAssignment'],
+      ['src/services/enterpriseAsset.service.ts', 'listAssets'],
+      ['src/services/enterpriseAsset.service.ts', 'listMaintenance'],
+      ['src/services/contentIntelligence.service.ts', 'listContentAssets'],
+      ['src/services/contentIntelligence.service.ts', 'listTags'],
+      ['src/services/contentIntelligence.service.ts', 'listClassifications'],
+      ['src/services/contentIntelligence.service.ts', 'listTranscodeJobs'],
+      ['src/services/documentManagement.service.ts', 'listDocuments'],
+      ['src/services/documentManagement.service.ts', 'getDocument'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(productMedia|asset|assetAssignment|assetMaintenance|contentAsset|contentTag|contentClassification|transcodeJob|managedDocument)\.(findUnique|findFirst|findMany|count)/);
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);

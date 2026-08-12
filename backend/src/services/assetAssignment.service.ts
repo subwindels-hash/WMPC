@@ -1,7 +1,25 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 41 (2026-08-12) — Media / Files read posture.
+// Assignment list / by-id / current-by-asset-id are PUBLIC
+// read-only routes. Post-FORCE an unscoped base read returns
+// zero rows and the assignment register empties.
+// ------------------------------------------------------------------
+export function assetAssignmentPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'assetAssignment.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Asset Assignment Module
@@ -39,14 +57,18 @@ export async function listAssetAssignments(
   assigneeId?: number,
   returned?: boolean
 ) {
-  return prisma.assetAssignment.findMany({
-    where: {
-      asset_id: assetId,
-      assignee_id: assigneeId,
-      returned_at: returned === true ? { not: null } : returned === false ? null : undefined,
-    },
-    orderBy: { assigned_at: 'desc' },
-    take: 50,
+  // Module 41 — public assignment register (any tenant's assignment must show).
+  return withTenantContext(assetAssignmentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetAssignment.findMany({
+      where: {
+        asset_id: assetId,
+        assignee_id: assigneeId,
+        returned_at: returned === true ? { not: null } : returned === false ? null : undefined,
+      },
+      orderBy: { assigned_at: 'desc' },
+      take: 50,
+    });
   });
 }
 
@@ -54,8 +76,12 @@ export async function listAssetAssignments(
  * Get a specific Asset Assignment
  */
 export async function getAssetAssignment(id: number) {
-  return prisma.assetAssignment.findUnique({
-    where: { id },
+  // Module 41 — public by-id assignment lookup (id is the credential).
+  return withTenantContext(assetAssignmentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetAssignment.findUnique({
+      where: { id },
+    });
   });
 }
 
@@ -63,12 +89,16 @@ export async function getAssetAssignment(id: number) {
  * Get current Asset Assignment for an asset
  */
 export async function getCurrentAssignment(assetId: number) {
-  return prisma.assetAssignment.findFirst({
-    where: {
-      asset_id: assetId,
-      returned_at: null,
-    },
-    orderBy: { assigned_at: 'desc' },
+  // Module 41 — public by-asset-id current assignment (asset id is the credential).
+  return withTenantContext(assetAssignmentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetAssignment.findFirst({
+      where: {
+        asset_id: assetId,
+        returned_at: null,
+      },
+      orderBy: { assigned_at: 'desc' },
+    });
   });
 }
 

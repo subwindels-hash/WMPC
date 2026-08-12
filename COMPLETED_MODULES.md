@@ -316,6 +316,14 @@
    - **FORCE-readiness**: vendor SLA + success + store-settings tables (vendor + marketplace-benchmark paths) now FORCE-flippable
    - Pins: 4 new tests (module-40 block; readerAliases vendorSla +1, vendorSuccess +3; suite 176)
 
+41. **Media / Files read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Product-page media is a PUBLIC by-product-id mall gallery** (`GET /catalog/media/:productId` has no auth) — post-FORCE an unscoped read empties every product's media rail
+   - **Asset register + assignments are PUBLIC read-only routes**. Content-intelligence DAM + transcode jobs + managed documents + EAM lists are AUTH but not user-filtered
+   - **Fix**: `listMedia` → `productMediaPlatformContext()`; `listAssets` / `getAsset` → `assetPlatformContext()`; `listAssetAssignments` / `getAssetAssignment` / `getCurrentAssignment` → `assetAssignmentPlatformContext()`; `listContentAssets` / `listTags` / `listClassifications` / `listTranscodeJobs` → `contentIntelligencePlatformContext()`; `listDocuments` / `getDocument` → `documentManagementPlatformContext()`; `listAssets` / `listMaintenance` → `enterpriseAssetPlatformContext()`. Writers stay ambient-wrapped (phases 3/4)
+   - **Evidence**: `scripts/pg-evidence/media-read-probe.mjs` — product_media / assets / asset_assignments / content_assets / managed_documents
+   - **FORCE-readiness**: product-media + asset + DAM + document tables (public + by-id + AUTH-catalog paths) now FORCE-flippable
+   - Pins: 4 new tests (module-41 block; readerAliases productMedia +1; suite 180)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

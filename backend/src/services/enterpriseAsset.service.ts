@@ -1,8 +1,26 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 41 (2026-08-12) — Media / Files read posture.
+// EAM asset + maintenance lists are AUTH but not user-filtered
+// (GET /enterprise-assets/assets, /maintenance). Post-FORCE an
+// unscoped base read empties the EAM console.
+// ------------------------------------------------------------------
+export function enterpriseAssetPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'enterpriseAsset.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 20 Step 183 — Enterprise Asset Management (EAM)
@@ -62,7 +80,11 @@ export async function createAsset(name: string, assetType: string, input?: { ser
   });}
 
 export async function listAssets(assetType?: string, status?: string) {
-  return prisma.asset.findMany({ where: { ...(assetType ? { asset_type: assetType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 41 — AUTH EAM register (not user-filtered; any tenant's asset must show).
+  return withTenantContext(enterpriseAssetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.asset.findMany({ where: { ...(assetType ? { asset_type: assetType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function assignAsset(assetId: number, assigneeId: number, condition?: string, notes?: string) {
@@ -85,7 +107,11 @@ export async function scheduleMaintenance(assetId: number, scheduledAt: Date, ma
   });}
 
 export async function listMaintenance(assetId?: number, status?: string) {
-  return prisma.assetMaintenance.findMany({ where: { ...(assetId ? { asset_id: assetId } : {}), ...(status ? { status } : {}) }, orderBy: { scheduled_at: 'desc' }, take: 50 });
+  // Module 41 — AUTH EAM maintenance console (not user-filtered).
+  return withTenantContext(enterpriseAssetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetMaintenance.findMany({ where: { ...(assetId ? { asset_id: assetId } : {}), ...(status ? { status } : {}) }, orderBy: { scheduled_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function recordDepreciation(assetId: number, period: string, valueBefore: number, valueAfter: number, accumulated: number, method = 'STRAIGHT_LINE') {

@@ -1140,3 +1140,42 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `vendor_store_settings` (vendor + marketplace-benchmark paths) are
 now FORCE-flippable.
 
+## 37. Module 41 — Media / Files read posture (2026-08-12, this session)
+
+Product-page media is a PUBLIC by-product-id mall gallery. Asset
+register + assignments are public read-only routes. DAM + document
+library + EAM lists are AUTH but not user-filtered. Post-FORCE an
+unscoped base read returns zero rows and every product media rail
+/ asset register / DAM console would empty.
+
+**Probe (`scripts/pg-evidence/media-read-probe.mjs`):**
+```
+owner tenant context reads its OWN product media + asset
+NULL-GUC read sees NO media/files rows (guardrail)
+platform context sees BOTH tenants' media + assets + assignments + DAM + documents
+FORCE: owner tenant context still reads its OWN product media + asset
+FORCE: platform context still sees BOTH tenants' media + assets + assignments + DAM + documents
+FORCE: tenant 2 cannot see tenant 1 media/assets under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `productMedia.service.ts`: `listMedia` →
+  `productMediaPlatformContext()`.
+- `asset.service.ts`: `listAssets` / `getAsset` →
+  `assetPlatformContext()`.
+- `assetAssignment.service.ts`: `listAssetAssignments` /
+  `getAssetAssignment` / `getCurrentAssignment` →
+  `assetAssignmentPlatformContext()`.
+- `contentIntelligence.service.ts`: `listContentAssets` /
+  `listTags` / `listClassifications` / `listTranscodeJobs` →
+  `contentIntelligencePlatformContext()`.
+- `documentManagement.service.ts`: `listDocuments` / `getDocument`
+  → `documentManagementPlatformContext()`.
+- `enterpriseAsset.service.ts`: `listAssets` / `listMaintenance`
+  → `enterpriseAssetPlatformContext()`.
+
+**FORCE-readiness consequence:** `product_media`, `assets`,
+`asset_assignments`, `content_assets`, `managed_documents`
+(public + by-id + AUTH-catalog paths) are now FORCE-flippable.
+
