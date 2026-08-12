@@ -1,7 +1,44 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, OrderStatus } from '@prisma/client';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 35 (2026-08-12) — Creator analytics read posture.
+// creatorStats is the vendor's OWN digital revenue (record-derived
+// tenant). creatorLeaderboard is a PLATFORM marketplace ranking
+// (any tenant's digital sales must appear).
+// ------------------------------------------------------------------
+export function creatorAnalyticsPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'creatorAnalytics.public',
+    requestId: undefined,
+  };
+}
+
+export function creatorAnalyticsUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'creatorAnalytics.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveCreatorAnalyticsUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // Session 9 — Creator analytics (Step 105) + leaderboard (Step 110).
 // Digital sales/revenue derived from existing Order + DigitalProduct + Subscription.
@@ -19,6 +56,9 @@ export function revenueEligible(status: string): boolean {
 }
 
 export async function creatorStats(vendorId: number) {
+  // Module 35 — the vendor's OWN digital revenue under the vendor's OWN tenant.
+  return withTenantContext(creatorAnalyticsUserContext(await resolveCreatorAnalyticsUserTenant(vendorId)), async (dbtx) => {
+  const prisma = dbtx;
   const digitalProductIds = (await prisma.digitalProduct.findMany({
     where: { product: { vendor_id: vendorId } }, select: { id: true, product_id: true },
   })).map((d) => d.product_id);
@@ -45,6 +85,7 @@ export async function creatorStats(vendorId: number) {
     totalDownloads: Number(downloads._sum.download_count ?? 0),
     totalAccess: accessCount,
   };
+  });
 }
 
 /** Top creators by digital revenue (leaderboard). Deep Batch 2: restricted to
@@ -52,6 +93,9 @@ export async function creatorStats(vendorId: number) {
  * so the leaderboard ranks what the spec claims ("top creators by digital
  * revenue") rather than total marketplace GMV. */
 export async function creatorLeaderboard(limit = 10) {
+  // Module 35 — public marketplace leaderboard spans every tenant's digital sales.
+  return withTenantContext(creatorAnalyticsPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const digitalProductIds = (await prisma.digitalProduct.findMany({ select: { product_id: true } })).map((d) => d.product_id);
   const top = await prisma.orderItem.groupBy({
     by: ['product_id'],
@@ -78,4 +122,5 @@ export async function creatorLeaderboard(limit = 10) {
     byVendor.set(p.vendor_id, entry);
   }
   return Array.from(byVendor.values()).sort((a, b) => b.revenue - a.revenue).slice(0, limit);
+  });
 }

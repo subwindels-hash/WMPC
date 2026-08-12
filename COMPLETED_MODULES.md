@@ -267,6 +267,15 @@
    - **FORCE-readiness**: appointment + course + academy + assessment tables (user + public + catalog paths) now FORCE-flippable
    - Pins: 6 new tests (module-34 block; suite 154)
 
+35. **Digital Products / Creator read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Vendor digital catalog + buyer library are the USER's OWN data** served to header-less clients — record-derived tenant via `authIdentityContext` (module-12 doctrine)
+   - **`verifyLicense` is a by-key lookup** (license key is the globally unique credential). Creator leaderboard is a PUBLIC mall ranking. `creatorStats` is the vendor's OWN digital revenue
+   - **`grantAccessForOrder` stays unwrapped** (fulfillment writer from payment/order settlement; per-item `grantAccess` already ambient-wraps). `getOnboarding` is get-or-create (writer, already ambient)
+   - **Fix**: `verifyLicense` → `digitalProductPlatformContext()`; `listMyDigitalProducts` / `myLibrary` → `digitalProductUserContext(<user tenant>)`; `creatorStats` → `creatorAnalyticsUserContext(<vendor tenant>)`; `creatorLeaderboard` → `creatorAnalyticsPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/creator-read-probe.mjs` — digital_products / digital_access / license_keys
+   - **FORCE-readiness**: digital-product + access + license-key tables (user + by-key + leaderboard paths) now FORCE-flippable
+   - Pins: 4 new tests (module-35 block; suite 158)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

@@ -2108,3 +2108,77 @@ describe('module 34 — appointments/bookings/courses/learning read posture', ()
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 35 (2026-08-12) — Digital products / creator read posture.
+// verifyLicense is by-key (key is the credential). listMyDigitalProducts
+// + myLibrary are the vendor/buyer's OWN data (record-derived).
+// creatorStats is vendor-owned; creatorLeaderboard is a public mall
+// ranking. grantAccessForOrder stays unwrapped (fulfillment writer).
+// Evidence: scripts/pg-evidence/creator-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §31.
+// ------------------------------------------------------------------
+describe('module 35 — digital products/creator read posture', () => {
+  it('digitalProduct.service: listMyDigitalProducts + myLibrary run under the record-derived tenant', () => {
+    const svc = read('src/services/digitalProduct.service.ts');
+    expect((svc.match(/withTenantContext\(digitalProductUserContext\(await resolveDigitalProductUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'digitalProduct.user'");
+    expect(svc).toContain('export async function resolveDigitalProductUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listMyDigitalProducts', 'myLibrary']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter digitalProductUserContext`).toContain('withTenantContext(digitalProductUserContext(');
+    }
+  });
+
+  it('digitalProduct.service: verifyLicense platform-scoped; grantAccessForOrder stays unwrapped', () => {
+    const svc = read('src/services/digitalProduct.service.ts');
+    expect((svc.match(/withTenantContext\(digitalProductPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'digitalProduct.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    const start = svc.indexOf('export async function verifyLicense');
+    const body = svc.slice(start, svc.indexOf('export async function createDigitalProduct'));
+    expect(body).toContain('withTenantContext(digitalProductPlatformContext()');
+    const grant = svc.slice(svc.indexOf('export async function grantAccessForOrder'), svc.indexOf('export async function myLibrary'));
+    expect(grant).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(grant).not.toContain('withTenantContext(');
+  });
+
+  it('creatorAnalytics.service: creatorStats record-derived; creatorLeaderboard platform-scoped', () => {
+    const svc = read('src/services/creatorAnalytics.service.ts');
+    expect((svc.match(/withTenantContext\(creatorAnalyticsUserContext\(await resolveCreatorAnalyticsUserTenant\(/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(creatorAnalyticsPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'creatorAnalytics.user'");
+    expect(svc).toContain("serviceIdentity: 'creatorAnalytics.public'");
+    expect(svc).toContain('export async function resolveCreatorAnalyticsUserTenant(userId: number): Promise<number | null>');
+    const statsStart = svc.indexOf('export async function creatorStats');
+    const statsBody = svc.slice(statsStart, svc.indexOf('export async function creatorLeaderboard'));
+    expect(statsBody).toContain('withTenantContext(creatorAnalyticsUserContext(');
+    const boardStart = svc.indexOf('export async function creatorLeaderboard');
+    const boardBody = svc.slice(boardStart);
+    expect(boardBody).toContain('withTenantContext(creatorAnalyticsPlatformContext()');
+  });
+
+  it('no RLS-bound digital-product/creator read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/digitalProduct.service.ts', 'verifyLicense'],
+      ['src/services/digitalProduct.service.ts', 'listMyDigitalProducts'],
+      ['src/services/digitalProduct.service.ts', 'myLibrary'],
+      ['src/services/creatorAnalytics.service.ts', 'creatorStats'],
+      ['src/services/creatorAnalytics.service.ts', 'creatorLeaderboard'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(licenseKey|digitalProduct|digitalAccess|orderItem|order|product)\.(findUnique|findFirst|findMany|count|aggregate|groupBy)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

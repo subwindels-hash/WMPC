@@ -137,6 +137,8 @@ SHOP/
 
 - ✅ **Session 75** — Appointments / Bookings / Learning / Courses read posture: vendor/customer appointments + enrollments + course progress record-derived; public chapter listing + academy/assessment catalogs platform-scoped. See `COMPLETED_MODULES.md` #34.
 
+- ✅ **Session 76** — Digital Products / Creator read posture: vendor catalog + buyer library + creator stats record-derived; by-key license verify + public leaderboard platform-scoped. See `COMPLETED_MODULES.md` #35.
+
 ## Validation
 
 ```bash

@@ -946,3 +946,38 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `skill_assessments`, `assessments`, `ai_learning_assistants`
 (user + public + catalog paths) are now FORCE-flippable.
 
+## 31. Module 35 — Digital products / creator read posture (2026-08-12, this session)
+
+Vendor digital catalogs + buyer libraries + creator stats are the
+USER's OWN data served to header-less clients. License-key verify
+is a by-key lookup (the key is the credential). The creator
+leaderboard is a PUBLIC mall ranking. Post-FORCE an unscoped base
+read returns zero rows and the library / vendor catalog /
+leaderboard would empty.
+
+**Probe (`scripts/pg-evidence/creator-read-probe.mjs`):**
+```
+owner tenant context reads its OWN digital products + library
+NULL-GUC read sees NO digital-product/license rows (guardrail)
+platform context sees the license by key + BOTH tenants' digital products + access rows
+FORCE: owner tenant context still reads its OWN digital products + library
+FORCE: platform context still sees the license by key + BOTH tenants' digital products
+FORCE: tenant 2 cannot see tenant 1 digital products under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `digitalProduct.service.ts`: `verifyLicense` →
+  `digitalProductPlatformContext()`; `listMyDigitalProducts` /
+  `myLibrary` → `digitalProductUserContext(<user tenant>)`.
+  `grantAccessForOrder` stays unwrapped (fulfillment writer).
+- `creatorAnalytics.service.ts`: `creatorStats` →
+  `creatorAnalyticsUserContext(<vendor tenant>)`;
+  `creatorLeaderboard` → `creatorAnalyticsPlatformContext()`.
+- `creatorOnboarding.service.ts` `getOnboarding` is get-or-create
+  (writer, already ambient).
+
+**FORCE-readiness consequence:** `digital_products`, `digital_access`,
+`license_keys` (user + by-key + leaderboard paths) are now
+FORCE-flippable.
+
