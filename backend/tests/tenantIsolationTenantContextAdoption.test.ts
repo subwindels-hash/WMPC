@@ -2625,3 +2625,52 @@ describe('module 41 — media/files read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 42 (2026-08-12) — Livestream read posture.
+// listStreams / getStream are PUBLIC mall surfaces. vendorStreams
+// is the VENDOR's OWN console (record-derived tenant). Product
+// stream sessions stay on the module-21 wrappers. Writers stay
+// ambient (phase 4). Evidence: scripts/pg-evidence/livestream-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §38.
+// ------------------------------------------------------------------
+describe('module 42 — livestream read posture', () => {
+  it('livestream.service: listStreams + getStream run platform-scoped', () => {
+    const svc = read('src/services/livestream.service.ts');
+    expect((svc.match(/withTenantContext\(livestreamPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'livestream.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listStreams', 'getStream']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      expect(body, `${fn} must enter livestreamPlatformContext`).toContain('withTenantContext(livestreamPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('livestream\.service'\)/g) ?? []).length).toBe(5);
+  });
+
+  it('livestream.service: vendorStreams runs under the record-derived tenant', () => {
+    const svc = read('src/services/livestream.service.ts');
+    expect((svc.match(/withTenantContext\(livestreamUserContext\(await resolveLivestreamUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'livestream.user'");
+    expect(svc).toContain('export async function resolveLivestreamUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const start = svc.indexOf('export async function vendorStreams');
+    const body = svc.slice(start, start + 2500);
+    expect(body).toContain('withTenantContext(livestreamUserContext(');
+  });
+
+  it('no RLS-bound livestream read runs before its wrapper open', () => {
+    const svc = read('src/services/livestream.service.ts');
+    for (const fn of ['listStreams', 'getStream', 'vendorStreams']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(liveStream|liveStreamProduct|user)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

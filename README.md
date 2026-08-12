@@ -151,6 +151,8 @@ SHOP/
 
 - ✅ **Session 82** — Media / Files read posture: public product-media gallery + asset register/assignments + DAM/document/EAM lists platform-scoped. See `COMPLETED_MODULES.md` #41.
 
+- ✅ **Session 83** — Livestream read posture: public catalog + by-id detail platform-scoped; vendor's own streams record-derived. See `COMPLETED_MODULES.md` #42.
+
 ## Validation
 
 ```bash

@@ -1179,3 +1179,30 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `asset_assignments`, `content_assets`, `managed_documents`
 (public + by-id + AUTH-catalog paths) are now FORCE-flippable.
 
+## 38. Module 42 — Livestream read posture (2026-08-12, this session)
+
+Public livestream catalog + by-id detail are CROSS-TENANT mall
+surfaces. vendorStreams is the VENDOR's OWN console. Post-FORCE an
+unscoped base read returns zero rows and the live shop / vendor
+console would empty. Product stream sessions stay on module 21.
+
+**Probe (`scripts/pg-evidence/livestream-read-probe.mjs`):**
+```
+owner tenant context reads its OWN livestream
+NULL-GUC read sees NO livestream rows (guardrail)
+platform context sees BOTH tenants' livestreams (public catalog + by-id)
+FORCE: owner tenant context still reads its OWN livestream
+FORCE: platform context still sees BOTH tenants' livestreams
+FORCE: tenant 2 cannot see tenant 1 livestreams under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `livestream.service.ts`: `listStreams` / `getStream` →
+  `livestreamPlatformContext()`; `vendorStreams` →
+  `livestreamUserContext(<vendor tenant>)`. Writers stay ambient.
+
+**FORCE-readiness consequence:** `live_streams`,
+`live_stream_products` (public + vendor paths) are now
+FORCE-flippable.
+
