@@ -1242,3 +1242,31 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `purchase_orders`, `b2b_quotes` (public + owner + admin paths)
 are now FORCE-flippable.
 
+## 40. Module 44 — Omnichannel / POS edge read posture (2026-08-12, this session)
+
+Channel catalog + channel-order lists are AUTH admin consoles
+(channel names are globally unique). POS/edge device + offline-
+queue lists are AUTH consoles (not user-filtered). Post-FORCE an
+unscoped base read empties the omnichannel / POS desk.
+
+**Probe (`scripts/pg-evidence/omnichannel-read-probe.mjs`):**
+```
+owner tenant context reads its OWN channel + order + POS device + queue
+NULL-GUC read sees NO omnichannel/POS rows (guardrail)
+platform context sees BOTH tenants' channels + orders + devices + queues
+FORCE: owner tenant context still reads its OWN channel + order + device + queue
+FORCE: platform context still sees BOTH tenants' channels + orders + devices + queues
+FORCE: tenant 2 cannot see tenant 1 channels/orders under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `omnichannel.service.ts`: `listChannels` / `listChannelOrders`
+  → `omnichannelPlatformContext()`. Writers stay ambient.
+- `edgeOffline.service.ts`: `listDevices` / `listQueue` →
+  `edgeOfflinePlatformContext()`. Writers stay ambient.
+
+**FORCE-readiness consequence:** `omnichannel_channels`,
+`channel_orders`, `edge_devices`, `offline_queues` (admin
+catalog paths) are now FORCE-flippable.
+

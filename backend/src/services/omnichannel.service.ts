@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -8,6 +9,25 @@ const prisma = new PrismaClient();
 // Session 15 Step 140 — Omnichannel Commerce Platform
 // Facebook/Instagram/TikTok Shop, WhatsApp Business, POS, mobile/web, marketplace APIs, social/live/QR commerce — centralized inventory, pricing, order sync, customer mgmt, analytics across channels.
 // ============================================================
+
+// ------------------------------------------------------------------
+// Module 44 (2026-08-12) — Omnichannel read posture.
+// listChannels / listChannelOrders are AUTH admin consoles
+// (GET /omnichannel/channels, GET /omnichannel/orders). Channel
+// names are globally unique, so the catalog spans tenants —
+// constructed directly (ambient ALS always wins inside
+// getServiceContext).
+// ------------------------------------------------------------------
+export function omnichannelPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'omnichannel.admin',
+    requestId: undefined,
+  };
+}
 
 export const CHANNEL_TYPES = ['facebook', 'instagram', 'tiktok', 'whatsapp', 'pos', 'mobile', 'web', 'api', 'social', 'live', 'qr'] as const;
 
@@ -40,7 +60,11 @@ export async function createChannel(input: { name: string; displayName: string; 
   });}
 
 export async function listChannels() {
+  // Module 44 — AUTH admin channel catalog (globally unique names span tenants).
+  return withTenantContext(omnichannelPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.omnichannelChannel.findMany({ orderBy: { name: 'asc' } });
+  });
 }
 
 export async function syncInventory(channelId: number, productId: number, quantity: number, price?: number) {
@@ -72,5 +96,9 @@ export async function recordChannelOrder(channelId: number, externalOrderId: str
   });}
 
 export async function listChannelOrders(channelId?: number) {
+  // Module 44 — AUTH admin channel-order console (spans tenants).
+  return withTenantContext(omnichannelPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.channelOrder.findMany({ where: channelId ? { channel_id: channelId } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }

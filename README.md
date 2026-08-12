@@ -155,6 +155,8 @@ SHOP/
 
 - ✅ **Session 84** — B2B read posture: public/admin account+PO+quote lists platform-scoped; owner/vendor lists record-derived. See `COMPLETED_MODULES.md` #43.
 
+- ✅ **Session 85** — Omnichannel / POS edge read posture: admin channel catalog + channel-order lists platform-scoped; POS/edge device + offline-queue consoles platform-scoped. See `COMPLETED_MODULES.md` #44.
+
 ## Validation
 
 ```bash

@@ -2782,3 +2782,63 @@ describe('module 43 — b2b read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 44 (2026-08-12) — Omnichannel / POS edge read posture.
+// listChannels / listChannelOrders are AUTH admin consoles
+// (channel names are globally unique). listDevices / listQueue
+// are AUTH POS/edge consoles (not user-filtered). Writers stay
+// ambient (phase 4). Evidence: scripts/pg-evidence/omnichannel-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §40.
+// ------------------------------------------------------------------
+describe('module 44 — omnichannel/pos-edge read posture', () => {
+  it('omnichannel.service: listChannels + listChannelOrders run platform-scoped; writers stay ambient', () => {
+    const svc = read('src/services/omnichannel.service.ts');
+    expect((svc.match(/withTenantContext\(omnichannelPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'omnichannel.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('names are globally unique');
+    for (const fn of ['listChannels', 'listChannelOrders']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter omnichannelPlatformContext`).toContain('withTenantContext(omnichannelPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('omnichannel\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('edgeOffline.service: listDevices + listQueue run platform-scoped; writers stay ambient', () => {
+    const svc = read('src/services/edgeOffline.service.ts');
+    expect((svc.match(/withTenantContext\(edgeOfflinePlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'edgeOffline.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('POS reuses omnichannel');
+    for (const fn of ['listDevices', 'listQueue']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter edgeOfflinePlatformContext`).toContain('withTenantContext(edgeOfflinePlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('edgeOffline\.service'\)/g) ?? []).length).toBe(6);
+  });
+
+  it('no RLS-bound omnichannel/POS read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/omnichannel.service.ts', 'listChannels'],
+      ['src/services/omnichannel.service.ts', 'listChannelOrders'],
+      ['src/services/edgeOffline.service.ts', 'listDevices'],
+      ['src/services/edgeOffline.service.ts', 'listQueue'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(omnichannelChannel|channelOrder|channelInventorySync|edgeDevice|offlineQueue)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
