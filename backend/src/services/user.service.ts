@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -236,7 +238,7 @@ export async function updateUserStatus(
 
   // Audit log
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: adminId,
       action_type: 'update_user_status',
       entity_type: 'user',
@@ -273,7 +275,7 @@ export async function updateUserRole(
 
   // Audit log
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: adminId,
       action_type: 'update_user_role',
       entity_type: 'user',

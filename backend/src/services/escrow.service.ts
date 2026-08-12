@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -129,13 +130,13 @@ export async function releaseEscrow(
     }
 
     await tx.escrowEvent.create({
-      data: {
+      data: withTenantId({
         escrow_id: escrowId,
         event_type: 'release',
         amount: amountToRelease,
         performed_by: releasedBy,
         note: reason || 'Escrow released to vendor wallet',
-      },
+      }),
     });
 
     // Credit vendor wallet (atomic increment)
@@ -178,78 +179,7 @@ export async function releaseEscrow(
   });
 
   // Audit log
-  await prisma.auditLog.create({
-    data: {
-      user_id: releasedBy,
-      action_type: 'escrow_release',
-      entity_type: 'escrow',
-      entity_id: escrowId,
-      metadata: { orderId: escrow.order_id, amount: amountToRelease.toString() },
-    },
-  });
-
-  // Step 22 — settle platform commission (PENDING → PAID, vendor wallet debit)
-  try {
-    const { settleCommissionForOrder } = await import('./commission.service.js');
-    await settleCommissionForOrder(escrow.order_id);
-  } catch (error) {
-    console.error('[commission] settlement failed on escrow release:', error);
-  }
-
-  return updated;
-}
-
-// ---- Refund from Escrow — atomic, race-proof ----
-
-export async function refundEscrow(
-  escrowId: number,
-  refundedBy: number,
-  reason?: string
-) {
-  const escrow = await prisma.escrowLedger.findUnique({
-    where: { id: escrowId },
-    include: { order: true },
-  });
-
-  if (!escrow) {
-    throw createError(404, 'ESCROW_NOT_FOUND', 'Escrow record not found');
-  }
-
-  if (!escrowActionAllowed('refund', escrow.status)) {
-    throw createError(400, 'INVALID_ESCROW_STATUS', `Cannot refund escrow in ${escrow.status} status`);
-  }
-
-  const amountToRefund = Number(escrow.amount_held) - Number(escrow.amount_released);
-  const refundedAt = new Date();
-
-  // ONE guarded transaction — the customer can never be refunded twice,
-  // and a mid-sequence crash cannot leave escrow REFUNDED without the credit.
-  const updated = await prisma.$transaction(async (tx) => {
-    const guard = await tx.escrowLedger.updateMany({
-      where: { id: escrowId, status: { in: ESCROW_ACTIONS.refund as never } },
-      data: {
-        amount_refunded: amountToRefund,
-        status: 'REFUNDED',
-        release_reason: reason || 'Escrow refunded',
-        released_at: refundedAt,
-      },
-    });
-    if (guard.count === 0) {
-      throw createError(409, 'ESCROW_STATE_CHANGED', 'Escrow state changed concurrently — no funds were moved; retry or review');
-    }
-
-    await tx.escrowEvent.create({
-      data: {
-        escrow_id: escrowId,
-        event_type: 'refund',
-        amount: amountToRefund,
-        performed_by: refundedBy,
-        note: reason || 'Escrow refunded to customer',
-      },
-    });
-
-    // Credit customer wallet (atomic)
-    const customerWallet = await tx.wallet.findUnique({ where: { user_id: escrow.order.customer_id } });
+  await recordAdminAudit(releasedBy, 'escrow_release', 'escrow', escrowId, { orderId: escrow.order_id);
     if (customerWallet) {
       const updatedCustomerWallet = await tx.wallet.update({
         where: { id: customerWallet.id },
@@ -286,27 +216,7 @@ export async function refundEscrow(
     return tx.escrowLedger.findUniqueOrThrow({ where: { id: escrowId } });
   });
 
-  await prisma.auditLog.create({
-    data: {
-      user_id: refundedBy,
-      action_type: 'escrow_refund',
-      entity_type: 'escrow',
-      entity_id: escrowId,
-      metadata: { orderId: escrow.order_id, amount: amountToRefund.toString(), reason: reason ?? null },
-    },
-  });
-
-  return updated;
-}
-
-// ---- Freeze Escrow (admin override) ----
-
-export async function freezeEscrow(
-  escrowId: number,
-  frozenBy: number,
-  reason: string
-) {
-  const escrow = await prisma.escrowLedger.findUnique({ where: { id: escrowId } });
+  await recordAdminAudit(refundedBy, 'escrow_refund', 'escrow', escrowId, { orderId: escrow.order_id);
   if (!escrow) {
     throw createError(404, 'ESCROW_NOT_FOUND', 'Escrow record not found');
   }
@@ -322,38 +232,17 @@ export async function freezeEscrow(
       frozen_by: frozenBy,
       frozen_at: new Date(),
       events: {
-        create: {
+        create: withTenantId({
           event_type: 'freeze',
           performed_by: frozenBy,
           note: reason,
-        },
+        }) as any,
       },
     },
   });
 
   // Audit log
-  await prisma.auditLog.create({
-    data: {
-      user_id: frozenBy,
-      action_type: 'escrow_freeze',
-      entity_type: 'escrow',
-      entity_id: escrowId,
-      metadata: { reason },
-    },
-  });
-
-  return updated;
-}
-
-// ---- Unfreeze Escrow (admin recovery) — Deep Batch 2 ----
-// FROZEN → HELD so a reviewed escrow can be released again; full audit trail.
-
-export async function unfreezeEscrow(
-  escrowId: number,
-  unfrozenBy: number,
-  reason: string
-) {
-  const escrow = await prisma.escrowLedger.findUnique({ where: { id: escrowId } });
+  await recordAdminAudit(frozenBy, 'escrow_freeze', 'escrow', escrowId, { reason);
   if (!escrow) {
     throw createError(404, 'ESCROW_NOT_FOUND', 'Escrow record not found');
   }
@@ -370,12 +259,12 @@ export async function unfreezeEscrow(
       throw createError(409, 'ESCROW_STATE_CHANGED', 'Escrow state changed concurrently — no changes applied');
     }
     await tx.escrowEvent.create({
-      data: {
+      data: withTenantId({
         escrow_id: escrowId,
         event_type: 'unfreeze',
         performed_by: unfrozenBy,
         note: reason,
-      },
+      }),
     });
     return tx.escrowLedger.findUniqueOrThrow({ where: { id: escrowId } });
   });

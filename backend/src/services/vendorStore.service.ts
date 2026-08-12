@@ -1,5 +1,7 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -98,7 +100,7 @@ export async function getStoreSettings(vendorId: number) {
   let row = await prisma.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } });
   if (!row) {
     row = await prisma.vendorStoreSetting.create({
-      data: { vendor_id: vendorId, settings: defaultStoreSettings() as unknown as Prisma.InputJsonValue },
+    data: withTenantId({ vendor_id: vendorId, settings: defaultStoreSettings() as unknown as Prisma.InputJsonValue },
     });
   }
   return {
@@ -154,7 +156,7 @@ export async function updateStoreSettings(
   });
 
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: changedBy,
       role: 'VENDOR',
       action_type: 'update_store_settings',

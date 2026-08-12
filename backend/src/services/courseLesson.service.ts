@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -52,7 +53,7 @@ export async function createLesson(vendorId: number, productId: number, input: {
   }
   const count = await prisma.courseLesson.count({ where: { product_id: productId, chapter_id: input.chapterId ?? undefined } });
   const lesson = await prisma.courseLesson.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       chapter_id: input.chapterId,
       title: input.title,

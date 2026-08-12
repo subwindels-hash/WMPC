@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -160,7 +161,7 @@ export async function getOrCreateInventory(productId: number, vendorId: number) 
   let inv = await prisma.productInventory.findUnique({ where: { product_id: productId } });
   if (!inv) {
     inv = await prisma.productInventory.create({
-      data: {
+    data: withTenantId({
         product_id: productId,
         quantity: product.stock ?? 0,
         reserved: 0,

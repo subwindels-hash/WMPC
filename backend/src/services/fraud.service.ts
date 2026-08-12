@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -215,7 +217,7 @@ export async function evaluateAndAlert(input: FraudScoreInput) {
     }
 
     const alert = await prisma.fraudAlert.create({
-      data: {
+    data: withTenantId({
         alert_type: alertType as never,
         severity: score,
         target_user_id: input.userId,
@@ -273,7 +275,7 @@ export async function scanGiftCardAbuse(windowHours = 1) {
     if (existing) continue;
 
     await prisma.fraudAlert.create({
-      data: {
+    data: withTenantId({
         alert_type: 'GIFT_CARD_ABUSE',
         severity: verdict.severity,
         target_user_id: userId,
@@ -328,7 +330,7 @@ export async function scanFakeVendors(windowDays = 7) {
     if (existing) continue;
 
     await prisma.fraudAlert.create({
-      data: {
+    data: withTenantId({
         alert_type: 'FAKE_VENDOR',
         severity: verdict.severity,
         target_user_id: v.user_id,
@@ -457,7 +459,7 @@ export async function resolveFraudAlert(
 
   // Audit log
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: resolvedBy,
       action_type: 'resolve_fraud_alert',
       entity_type: 'fraud_alert',

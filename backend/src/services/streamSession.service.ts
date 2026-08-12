@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -20,13 +21,13 @@ export async function createStreamSession(vendorId: number, productId: number, i
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (product.product_type !== 'STREAM') throw createError(400, 'TYPE_MISMATCH', 'Product must be STREAM type');
   return prisma.streamSession.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       title: input.title,
       scheduled_at: input.scheduledAt ? new Date(input.scheduledAt) : undefined,
       replay_url: input.replayUrl,
       drm_enabled: input.drmEnabled ?? false,
-    },
+    }),
   });
 }
 
@@ -38,14 +39,14 @@ export async function trackPlayback(productId: number, userId: number, input: { 
   const validTypes = ['start', 'pause', 'resume', 'seek', 'complete', 'buffer'];
   if (!validTypes.includes(input.eventType)) throw createError(400, 'INVALID_TYPE', `event_type must be ${validTypes.join(', ')}`);
   return prisma.playbackEvent.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       user_id: userId,
       session_id: input.sessionId,
       event_type: input.eventType,
       position_sec: input.positionSec,
       duration_sec: input.durationSec,
-    },
+    }),
   });
 }
 

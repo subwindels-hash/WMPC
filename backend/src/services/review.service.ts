@@ -1,6 +1,8 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, ReviewStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -37,7 +39,7 @@ export async function createReview(input: CreateReviewInput) {
   });
 
   const review = await prisma.review.create({
-    data: {
+    data: withTenantId({
       product_id: input.productId,
       user_id: input.userId,
       order_id: verifiedOrder?.id,
@@ -52,7 +54,7 @@ export async function createReview(input: CreateReviewInput) {
   await recalculateProductRating(input.productId);
 
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: input.userId,
       action_type: 'review_create',
       entity_type: 'review',
@@ -168,7 +170,7 @@ export async function toggleHelpful(reviewId: number, userId: number, isHelpful 
   }
 
   await prisma.reviewHelpful.create({
-    data: { review_id: reviewId, user_id: userId, is_helpful: isHelpful },
+    data: withTenantId({ review_id: reviewId, user_id: userId, is_helpful: isHelpful },
   });
   await prisma.review.update({
     where: { id: reviewId },

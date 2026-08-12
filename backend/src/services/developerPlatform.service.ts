@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient();
@@ -36,7 +37,7 @@ export async function verifyApiKey(rawKey: string) {
 // Webhooks
 export async function createWebhook(userId: number, input: { url: string; events?: string[] }) {
   const secret = crypto.randomBytes(32).toString('hex');
-  return { webhook: await prisma.webhookEndpoint.create({ data: { user_id: userId, url: input.url, events: input.events ?? [], secret } }), secret };
+  return { webhook: await prisma.webhookEndpoint.create({ data: withTenantId({ user_id: userId, url: input.url, events: input.events ?? [], secret }) }), secret };
 }
 export async function listWebhooks(userId: number) { return prisma.webhookEndpoint.findMany({ where: { user_id: userId }, select: { id: true, url: true, events: true, is_active: true, created_at: true }, orderBy: { created_at: 'desc' } }); }
 /** Sign a webhook payload with HMAC-SHA256. Pure (unit-tested). */

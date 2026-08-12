@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import crypto from 'node:crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { ingestWebhook, markWebhookProcessed } from './paymentIntentEngine.service.js';

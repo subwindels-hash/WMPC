@@ -1,5 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 170 Integration Gateway & Operational Governance
 export function apiGatewayRouting(endpoint: string, targetService: string, config: { rate_limit?: number; auth?: string; cors?: string }): { route: string; target: string; protected: boolean } {

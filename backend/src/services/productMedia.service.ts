@@ -70,7 +70,7 @@ export async function add360Images(vendorId: number, productId: number, images: 
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const created = [];
   for (const img of images) {
-    created.push(await prisma.product360Image.create({ data: { product_id: productId, url: img.url, position: img.position } }));
+    created.push(await prisma.product360Image.create({ data: withTenantId({ product_id: productId, url: img.url, position: img.position }) }));
   }
   return created;
 }
@@ -80,14 +80,14 @@ export async function add3DModel(vendorId: number, productId: number, input: { u
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const fmt = (input.format ?? 'glb').toLowerCase();
   if (!isValid3DFormat(fmt)) throw createError(400, 'INVALID_FORMAT', `format must be ${ALLOWED_3D_FORMATS.join(', ')}`);
-  return prisma.product3DModel.create({ data: { product_id: productId, url: input.url, format: fmt } });
+  return prisma.product3DModel.create({ data: withTenantId({ product_id: productId, url: input.url, format: fmt }) });
 }
 
 export async function createCaptureSession(vendorId: number, productId: number) {
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.product360CaptureSession.create({
-    data: { product_id: productId, status: 'PENDING', captures: [] },
+    data: withTenantId({ product_id: productId, status: 'PENDING', captures: [] }),
   });
 }
 

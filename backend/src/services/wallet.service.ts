@@ -2,6 +2,7 @@ import { PrismaClient, Prisma, WalletTransactionCategory } from '@prisma/client'
 import crypto from 'crypto';
 import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -154,38 +155,7 @@ export async function fundWallet(
     return { transaction, updatedWallet };
   });
 
-  await prisma.auditLog.create({
-    data: {
-      user_id: userId,
-      action_type: 'wallet_fund',
-      entity_type: 'wallet',
-      entity_id: wallet.id,
-      metadata: { amount: amount.toString(), reference: txReference },
-    },
-  });
-
-  return { wallet: updatedWallet, transaction };
-}
-
-// ---- Withdraw from Wallet — atomic + guarded ----
-
-export async function withdrawFromWallet(
-  userId: number,
-  amount: number,
-  destination: string,
-  reference?: string
-) {
-  assertPositiveAmount(amount);
-  const wallet = await ensureWallet(userId);
-
-  if (wallet.is_frozen) {
-    throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen, withdrawals not allowed');
-  }
-  assertSufficientFunds(availableBalanceOf(Number(wallet.balance), Number(wallet.frozen_balance)), amount);
-  const txReference = reference || ledgerReferenceFor('WDR');
-
-  if (reference) {
-    const existing = await prisma.walletLedger.findUnique({ where: { reference } });
+  await recordAdminAudit(userId, 'wallet_fund', 'wallet', wallet.id, { amount: amount.toString());
     if (existing) {
       if (existing.wallet_id !== wallet.id) {
         throw createError(409, 'REFERENCE_CONFLICT', 'reference already used by another wallet transaction');

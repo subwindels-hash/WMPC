@@ -160,6 +160,23 @@ ORDER BY c.relname;
 
 -- Expect 18 rows, rls_enabled = true, rls_forced = false.
 
+-- 2j) P3 Media / Files tables (batch migrations 09–34 cover these — enabled but not FORCE)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'product_videos','product_documents','product_360_images',
+    'product_3d_models','product_ar_assets','product_ai_assets',
+    'theme_assets','assets','asset_assignments','content_assets'
+  )
+ORDER BY c.relname;
+
+-- Expect 10 rows, rls_enabled = true, rls_forced = false.
+
 -- 2i) P2 Workflow / Search Intelligence / Governance tables (20260811000008_tenant_rls_workflow_search_governance)
 SELECT
   c.relname AS table_name,

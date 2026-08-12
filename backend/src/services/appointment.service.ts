@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -79,7 +80,7 @@ export async function bookAppointment(input: { productId: number; vendorId: numb
   }
 
   return prisma.appointment.create({
-    data: {
+    data: withTenantId({
       product_id: input.productId,
       vendor_id: input.vendorId,
       customer_id: input.customerId,
@@ -88,7 +89,7 @@ export async function bookAppointment(input: { productId: number; vendorId: numb
       timezone: input.timezone ?? 'Africa/Lagos',
       notes: input.notes,
       meeting_url: input.meetingUrl,
-    },
+    }),
   });
 }
 

@@ -11,6 +11,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { holdInEscrow } from './escrow.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -184,19 +185,7 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
     });
   } else if (!tx) {
     // Webhook for a payment we never initialized (e.g. race) — log for audit
-    await prisma.auditLog.create({
-      data: {
-        user_id: userId || null,
-        action_type: 'payment_webhook_unknown',
-        entity_type: 'payment_transaction',
-        metadata: { gateway, reference } as never,
-      },
-    });
-    return;
-  }
-
-  if (tx?.order_id) {
-    const order = await prisma.order.findUnique({ where: { id: tx.order_id } });
+    await recordAdminAudit(userId || null, 'payment_webhook_unknown', 'payment_transaction', undefined, { gateway);
     if (order) {
       // Conditional transition — exactly one winner across verify+webhook races
       const transitioned = await prisma.order.updateMany({

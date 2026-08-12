@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 const prisma = new PrismaClient();
 // Session 16 — Step 145: CRM Customer 360 — segments + unified view.

@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 

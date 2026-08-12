@@ -1,5 +1,7 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, SecurityDomain } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -263,7 +265,7 @@ export async function executeAutomatedResponse(input: { domain: string; action: 
   }
 
   const event = await prisma.securityEvent.create({
-    data: {
+    data: withTenantId({
       domain: input.domain as SecurityDomain,
       severity: 'HIGH',
       entity_type: 'response',
@@ -274,7 +276,7 @@ export async function executeAutomatedResponse(input: { domain: string; action: 
     },
   });
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       role: 'SUPER_ADMIN',
       action_type: 'ai_soc_automated_response',
       entity_type: 'security_event',

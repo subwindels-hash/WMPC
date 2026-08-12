@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, NotificationChannel, NotificationType } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordDelivery, updateDeliveryStatus } from './notificationCenter.service.js';

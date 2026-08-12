@@ -9,8 +9,10 @@
  * messages.
  */
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_CHANNEL_NAME, WHATSAPP_CONFIG_KEYS, WHATSAPP_SECRET_KEYS } from './whatsApp.constants.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -218,7 +220,7 @@ export async function writeAuditLog(input: {
   ipAddress?: string;
 }): Promise<void> {
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: input.userId ?? undefined,
       role: input.role,
       action_type: input.actionType,

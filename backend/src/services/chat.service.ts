@@ -2,6 +2,7 @@ import { PrismaClient, ChatMessageType, ModerationStatus } from '@prisma/client'
 import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -264,20 +265,7 @@ export async function flagMessage(messageId: number, flaggerId: number, reason?:
     where: { id: messageId },
     data: { moderation_status: 'FLAGGED', flagged_by: flaggerId },
   });
-  await prisma.auditLog.create({
-    data: {
-      user_id: flaggerId,
-      action_type: 'chat_message_flagged',
-      entity_type: 'chat_message',
-      entity_id: messageId,
-      metadata: { reason },
-    },
-  });
-  return updated;
-}
-
-export async function hideMessage(messageId: number, moderatorId: number) {
-  const message = await prisma.chatMessage.findUnique({ where: { id: messageId } });
+  await recordAdminAudit(flaggerId, 'chat_message_flagged', 'chat_message', messageId, { reason);
   if (!message) throw createError(404, 'NOT_FOUND', 'Message not found');
   await prisma.chatMessage.update({
     where: { id: messageId },

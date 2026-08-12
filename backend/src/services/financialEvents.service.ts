@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma, FinancialDomainEvent } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getFinancialEventQueue, FinancialEventJobPayload } from '../queue/queue.js';
@@ -202,7 +203,7 @@ export async function emitFinancialEvent(input: EmitFinancialEventInput): Promis
   let event: FinancialDomainEvent;
   try {
     event = await prisma.financialDomainEvent.create({
-      data: {
+    data: withTenantId({
         event_key: input.eventKey,
         event_type: input.eventType,
         aggregate_type: input.aggregateType,

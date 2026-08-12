@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
 import crypto from 'crypto';
@@ -360,7 +361,7 @@ export async function ingestWebhook(input: { provider: string; eventId?: string;
     if (existing) await prisma.webhookInboundEvent.update({ where: { id: existing.id }, data: { status: 'DUPLICATE' } });
     throw createError(409, 'DUPLICATE_WEBHOOK', guard.reason);
   }
-  return prisma.webhookInboundEvent.create({ data: { provider: input.provider, event_id: input.eventId, event_type: input.eventType, signature_valid: input.signatureValid, payload: input.payload as Prisma.InputJsonValue, status: input.signatureValid ? 'VERIFIED' : 'FAILED' } });
+  return prisma.webhookInboundEvent.create({ data: withTenantId({ provider: input.provider, event_id: input.eventId, event_type: input.eventType, signature_valid: input.signatureValid, payload: input.payload as Prisma.InputJsonValue, status: input.signatureValid ? 'VERIFIED' : 'FAILED' }) });
 }
 
 export async function listWebhookEvents(provider?: string, status?: string) {

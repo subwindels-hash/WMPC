@@ -1,5 +1,7 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -163,7 +165,7 @@ export async function createFeaturedPlacement(
     });
 
     await prisma.auditLog.create({
-      data: {
+    data: withTenantId({
         user_id: vendorId,
         action_type: 'featured_placement_purchase',
         entity_type: 'featured_placement',
@@ -204,7 +206,7 @@ export async function createBanner(
   const startAt = input.startAt ?? new Date();
   if (input.endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
   const banner = await prisma.bannerAd.create({
-    data: {
+    data: withTenantId({
       title: input.title,
       image_url: input.imageUrl,
       target_url: input.targetUrl,
@@ -217,7 +219,7 @@ export async function createBanner(
   });
   // Step 61 audit row — admin-created monetization inventory.
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: creatorId,
       action_type: 'banner_created',
       entity_type: 'banner_ad',
@@ -239,7 +241,7 @@ export async function deactivateBanner(id: number, actorId?: number) {
     const banner = await prisma.bannerAd.update({ where: { id }, data: { is_active: false } });
     if (actorId) {
       await prisma.auditLog.create({
-        data: {
+    data: withTenantId({
           user_id: actorId,
           action_type: 'banner_deactivated',
           entity_type: 'banner_ad',

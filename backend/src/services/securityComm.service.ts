@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -128,44 +129,7 @@ export async function moderatorAction(input: {
     },
   });
   // Log to the unified audit_logs (per spec: "one unified audit trail, not two").
-  await prisma.auditLog.create({
-    data: {
-      user_id: input.adminId,
-      role: 'ADMIN',
-      action_type: `moderator_${input.actionType.toLowerCase()}`,
-      entity_type: 'conversation',
-      entity_id: input.conversationId,
-      metadata: { targetUserId: input.targetUserId, note: input.note },
-    },
-  }).catch(() => undefined);
-  // Deep Batch 2 — also write the dedicated chat audit log (Step 126 table).
-  await prisma.chatAuditLog.create({
-    data: {
-      conversation_id: input.conversationId,
-      actor_id: input.adminId,
-      action: `moderator_${input.actionType.toLowerCase()}`,
-      metadata: { targetUserId: input.targetUserId, note: input.note } as never,
-    },
-  }).catch(() => undefined);
-  return action;
-}
-
-// ---- Voice / video call lifecycle (Step 126) ----
-
-/** A call may move to the given status only from a compatible state. Pure (unit-tested). */
-export function canTransitionCall(from: string, to: string): boolean {
-  const transitions: Record<string, string[]> = {
-    RINGING: ['ACTIVE', 'ENDED', 'MISSED', 'REJECTED'],
-    ACTIVE: ['ENDED'],
-    ENDED: [],
-    MISSED: [],
-    REJECTED: [],
-  };
-  return (transitions[from] ?? []).includes(to);
-}
-
-export async function startVoiceCall(conversationId: number, callerId: number, calleeId: number) {
-  return prisma.voiceCall.create({ data: { conversation_id: conversationId, caller_id: callerId, callee_id: calleeId } });
+  await recordAdminAudit(input.adminId, "audit", 'conversation', input.conversationId, { targetUserId: input.targetUserId);
 }
 
 export async function startVideoCall(conversationId: number, callerId: number, calleeId: number, groupCall = false) {

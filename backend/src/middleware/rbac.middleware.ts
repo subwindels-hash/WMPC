@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
 
 const prisma = new PrismaClient();
 

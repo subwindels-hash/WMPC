@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, PlatformFeatureStatus, PlatformFeatureLevel } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { FEATURE_CATALOG, FEATURE_KEYS, type CatalogEntry, type FeatureLevel, type FeatureStatus } from './platformFeatureControl.catalog.js';

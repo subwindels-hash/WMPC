@@ -3,6 +3,7 @@ import { PrismaClient, Prisma, NotificationChannel } from '@prisma/client';
 import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
 import { sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
 
 const prisma = new PrismaClient();
 

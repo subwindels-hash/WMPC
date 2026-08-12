@@ -12,9 +12,11 @@
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { getEventQueue } from '../../queue/queue.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -54,14 +56,14 @@ export async function publishWindelsEvent(
   }
 
   const row = await prisma.webhookInboundEvent.create({
-    data: {
+    data: withTenantId({
       provider: WINDELS_EVENT_PROVIDER,
       event_id: eventId,
       event_type: eventType,
       signature_valid: true,
       payload: { eventType, data: payload, userId, occurredAt: occurredAt.toISOString() } as never,
       status: existing ? 'PENDING' : 'PENDING',
-    },
+    }),
   });
 
   let enqueued = true;
@@ -144,21 +146,7 @@ export async function configureWindelsWebhook(input: {
     create: { name: WINDELS_WEBHOOK_NAME, url: input.url, events: allowed, secret: `wdel_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`, is_active: true },
     update: { url: input.url, events: allowed, is_active: true },
   });
-  await prisma.auditLog.create({
-    data: {
-      user_id: input.actorId ?? undefined,
-      action_type: 'WINDELS_WEBHOOK_CONFIGURE',
-      entity_type: 'integration_windels',
-      entity_id: gateway.id,
-      metadata: { url: input.url, events: allowed },
-    },
-  }).catch(() => null);
-  return { gatewayId: gateway.id, url: input.url, events: allowed };
-}
-
-/** Delivery + webhook health for observability. */
-export async function windelsEventHealth() {
-  const gateway = await prisma.webhookGateway.findUnique({ where: { name: WINDELS_WEBHOOK_NAME } });
+  await recordAdminAudit(input.actorId ?? undefined, 'WINDELS_WEBHOOK_CONFIGURE', 'integration_windels', gateway.id, { url: input.url);
   const events = await prisma.webhookInboundEvent.findMany({ where: { provider: WINDELS_EVENT_PROVIDER }, orderBy: { created_at: 'desc' }, take: 100 });
   return {
     configured: !!gateway && gateway.is_active,

@@ -1,5 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 167 Learning & Certification Platform
 export function learningProgressPct(completed: number, total: number): number {
@@ -17,10 +18,10 @@ export function certificationEligibility(progressPct: number, assessmentPassed: 
   return progressPct>=80 && assessmentPassed;
 }
 export async function createLearningPath(name: string, description?: string, courses?: Array<{ program_id: number; order: number }>, durationHours=0) {
-  return prisma.learningPath.create({ data: { name, description, courses: courses as any ?? [], duration_hours: durationHours, is_active:true } });
+  return prisma.learningPath.create({ data: withTenantId({ name, description, courses: courses as any ?? [], duration_hours: durationHours, is_active:true }) });
 }
 export async function createAssessment(programId: number, title: string, questions: Array<{ q: string; options: string[]; answer: string; points?: number }>, passingScore=70, durationMin=60) {
-  return prisma.assessment.create({ data: { program_id: programId, title, questions: questions as any, passing_score: passingScore, duration_min: durationMin } });
+  return prisma.assessment.create({ data: withTenantId({ program_id: programId, title, questions: questions as any, passing_score: passingScore, duration_min: durationMin }) });
 }
 export async function submitAssessment(assessmentId: number, userId: number, answers: Record<string, string>) {
   const assessment = await prisma.assessment.findUnique({ where:{ id:assessmentId } });
@@ -32,5 +33,5 @@ export async function submitAssessment(assessmentId: number, userId: number, ans
     if (userAns===q.answer) correct++;
   }
   const result = assessmentScore(correct, questions.length);
-  return prisma.assessmentResult.create({ data: { assessment_id: assessmentId, user_id: userId, score: result.score, passed: result.passed, answers: answers as any } });
+  return prisma.assessmentResult.create({ data: withTenantId({ assessment_id: assessmentId, user_id: userId, score: result.score, passed: result.passed, answers: answers as any }) });
 }

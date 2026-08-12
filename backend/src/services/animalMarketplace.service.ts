@@ -5,6 +5,7 @@ import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { trackEvent } from './analytics.service.js';
 import { assertFeatureEnabled } from './platformFeatureControl.service.js';
 import { FEATURE_KEYS } from './platformFeatureControl.catalog.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 

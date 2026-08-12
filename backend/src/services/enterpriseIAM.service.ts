@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 const prisma = new PrismaClient();
 // Session 16 — Step 146: Enterprise IAM — SSO/OIDC configuration + approval-based
 // temporary privilege elevation (the TemporaryElevation table existed with zero
@@ -41,7 +43,7 @@ export function elevationEffective(status: string, expiresAt: Date | null, now =
 export async function requestElevation(input: { userId: number; requestedRole: string; reason: string; requestedBy: number; expiresAt?: Date }) {
   if (!input.requestedRole.trim() || !input.reason.trim()) throw createError(400, 'INVALID_INPUT', 'Role and reason are required');
   const elevation = await prisma.temporaryElevation.create({
-    data: {
+    data: withTenantId({
       user_id: input.userId,
       requested_role: input.requestedRole.trim(),
       reason: input.reason.trim(),
@@ -51,7 +53,7 @@ export async function requestElevation(input: { userId: number; requestedRole: s
     },
   });
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: input.requestedBy,
       role: 'ADMIN',
       action_type: 'elevation_requested',
@@ -76,7 +78,7 @@ export async function decideElevation(elevationId: number, approverId: number, t
   });
   if (claimed.count === 0) throw createError(409, 'ELEVATION_STATE_CHANGED', 'Elevation already decided — refresh and retry');
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: approverId,
       role: 'SUPER_ADMIN',
       action_type: `elevation_${to.toLowerCase()}`,

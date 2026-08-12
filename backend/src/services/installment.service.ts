@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
@@ -70,7 +71,7 @@ export async function createInstallmentPlan(input: { productId: number; orderId?
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   // product_type INSTALLMENT or any product that allows installments
   const plan = await prisma.installmentPlan.create({
-    data: {
+    data: withTenantId({
       product_id: input.productId,
       order_id: input.orderId,
       customer_id: input.customerId,
@@ -91,7 +92,7 @@ export async function createInstallmentPlan(input: { productId: number; orderId?
 
   for (const item of scheduleItems) {
     await prisma.installmentSchedule.create({
-      data: {
+    data: withTenantId({
         plan_id: plan.id,
         due_date: item.dueDate,
         amount: item.amount,
