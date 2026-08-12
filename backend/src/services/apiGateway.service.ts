@@ -97,3 +97,45 @@ export async function deleteApiGateway(id: number) {
     where: { id },
   });
   });}
+
+/**
+ * Record API analytics for a registered gateway (previously writer-less
+ * table). Resolves the gateway row under the platform identity context and
+ * writes under the row's OWN tenant (record-derived, module-12 doctrine) so
+ * WITH CHECK passes post-FORCE. Caller: the developer-platform usage sync /
+ * scheduled rollup (seam documented here — the in-memory apiUsageMonitor
+ * window feeds this on flush).
+ */
+export async function recordApiAnalytics(
+  apiId: number,
+  period: string,
+  input: { callsCount?: number; avgLatencyMs?: number; errorRate?: number }
+): Promise<Record<string, unknown>> {
+  const { authIdentityContext } = await import('./auth.service.js');
+  const gateway = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.apiGateway.findUnique({ where: { id: apiId }, select: { id: true, tenant_id: true } })
+  );
+  if (!gateway) throw new Error('API gateway not found');
+
+  return withTenantContext(
+    { tenantId: gateway.tenant_id ?? null, userId: null, platformRole: null, tenantRole: null, serviceIdentity: 'apiGateway.service', requestId: undefined },
+    async (dbtx) => {
+      const prisma = dbtx;
+      return prisma.apiAnalytics.upsert({
+        where: { api_id_period: { api_id: apiId, period } },
+        create: withTenantId({
+          api_id: apiId,
+          period,
+          calls_count: input.callsCount ?? 0,
+          avg_latency: input.avgLatencyMs ?? null,
+          error_rate: input.errorRate ?? 0,
+        }),
+        update: {
+          ...(input.callsCount ? { calls_count: { increment: input.callsCount } } : {}),
+          ...(input.avgLatencyMs != null ? { avg_latency: input.avgLatencyMs } : {}),
+          ...(input.errorRate != null ? { error_rate: input.errorRate } : {}),
+        },
+      });
+    }
+  );
+}

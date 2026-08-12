@@ -196,3 +196,38 @@ export async function createComplianceReport(regulation: string, status: string,
 
   return prisma.complianceReport.create({ data: { regulation, status, findings: findings as any, created_by: createdBy } });
   });}
+
+/**
+ * Record data lineage between two catalog entries (previously writer-less
+ * table). Reads the source row under the platform catalog context and writes
+ * the lineage row under the SOURCE's OWN tenant (record-derived, module-12
+ * doctrine) so WITH CHECK passes post-FORCE.
+ */
+export async function recordDataLineage(
+  sourceId: number,
+  sourceType: string,
+  targetId: number,
+  targetType: string,
+  transformation?: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const source = await withTenantContext(dataGovernancePlatformContext(), async (dbtx) =>
+    dbtx.dataCatalog.findUnique({ where: { id: sourceId }, select: { id: true, tenant_id: true } })
+  );
+  if (!source) throw new Error('Lineage source catalog entry not found');
+
+  return withTenantContext(
+    { tenantId: source.tenant_id ?? null, userId: null, platformRole: null, tenantRole: null, serviceIdentity: 'dataGovernance.service', requestId: undefined },
+    async (dbtx) => {
+      const prisma = dbtx;
+      return prisma.dataLineage.create({
+        data: withTenantId({
+          source_id: sourceId,
+          source_type: sourceType,
+          target_id: targetId,
+          target_type: targetType,
+          transformation: (transformation ?? undefined) as never,
+        }),
+      });
+    }
+  );
+}

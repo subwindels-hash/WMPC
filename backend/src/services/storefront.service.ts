@@ -643,6 +643,9 @@ export async function recordProductView(productId: number, userId: number | null
       await prisma.productView.create({
         data: withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined }),
       });
+      // Product analytics aggregation (views) — same tenant scope, best-effort.
+      const { incrementProductAnalytics } = await import('./productAnalytics.service.js');
+      await incrementProductAnalytics(prisma as never, productId, { views: 1 });
     });
   } catch {
     // Views are best-effort; never break a page render on a view failure.

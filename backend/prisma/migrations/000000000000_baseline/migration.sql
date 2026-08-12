@@ -12062,7 +12062,7 @@ CREATE UNIQUE INDEX "api_marketplaces_api_id_key" ON "api_marketplaces" ("api_id
 
 CREATE INDEX "api_marketplaces_tenant_id_idx" ON "api_marketplaces" ("tenant_id");
 
-CREATE INDEX "api_analytics_api_id_period_idx" ON "api_analytics" ("api_id", "period");
+CREATE UNIQUE INDEX "api_analytics_api_id_period_key" ON "api_analytics" ("api_id", "period");
 
 CREATE INDEX "api_analytics_tenant_id_idx" ON "api_analytics" ("tenant_id");
 

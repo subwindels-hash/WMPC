@@ -3214,7 +3214,9 @@ describe('module 48 — workflow/governance read posture', () => {
 describe('module 49 — data platform/mesh read posture', () => {
   it('dataGovernance: catalog + quality/compliance reports platform-scoped; controller has no PrismaClient', () => {
     const svc = read('src/services/dataGovernance.service.ts');
-    expect((svc.match(/withTenantContext\(dataGovernancePlatformContext\(\)/g) ?? []).length).toBe(3);
+    // +1 since the marketplace RFQ lineage writer (2026-08-12):
+    // recordDataLineage resolves the source catalog row platform-scoped.
+    expect((svc.match(/withTenantContext\(dataGovernancePlatformContext\(\)/g) ?? []).length).toBe(4);
     expect(svc).toContain("serviceIdentity: 'dataGovernance.admin'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listCatalog', 'listQualityReports', 'listComplianceReports']) {

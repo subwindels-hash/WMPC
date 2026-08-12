@@ -9681,7 +9681,7 @@ model ApiAnalytics {
 
   gateway      ApiGateway @relation(fields: [api_id], references: [id], onDelete: Cascade)
 
-  @@index([api_id, period])
+  @@unique([api_id, period])
   @@index([tenant_id])
   @@map("api_analytics")
 }
