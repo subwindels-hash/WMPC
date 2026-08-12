@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -22,7 +22,7 @@ export async function createApiGateway(input: {
       name: input.name,
       endpoint: input.endpoint,
       target_service: input.targetService,
-      config: input.config as unknown as Record<string, unknown>,
+      config: input.config as Prisma.InputJsonValue,
       is_active: input.isActive !== undefined ? input.isActive : true,
     }),
   });

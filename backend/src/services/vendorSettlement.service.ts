@@ -215,7 +215,7 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
   }
   const ref = `VS-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const s = await prisma.vendorSettlement.create({
-    data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' },
+    data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' }),
   });
   const fxNote = input.settlementCurrency && input.settlementCurrency !== 'NGN' ? ` — ${netAmount} ${input.settlementCurrency} @ ${exchangeRate}` : '';
   await prisma.settlementAuditEntry.create({ data: { settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` } });
@@ -361,7 +361,7 @@ export async function createTransferInstruction(settlementId: number, provider?:
           actor_type: 'SYSTEM',
           action: 'TRANSFER_HELD_FEATURE_DISABLED',
           detail: `automatic transfer held — platform feature '${gateKey}' is disabled; payable balance preserved, settlement remains APPROVED until re-enabled`,
-        },
+        }),
       });
       throw createError(423, 'SETTLEMENT_HELD_BY_FEATURE_CONTROL', `Automatic vendor settlement is held: platform feature '${gateKey}' is disabled. Payable balances are preserved and settle when the feature is re-enabled.`, { feature: gateKey, settlementId });
     }
@@ -407,7 +407,7 @@ export async function createTransferInstruction(settlementId: number, provider?:
   const ref = `TRF-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   let t;
   try {
-    t = await prisma.bankTransferInstruction.create({ data: { settlement_id: settlementId, transfer_ref: ref, idempotency_key: idemKey, provider: chosenProvider, provider_transfer_id: providerTransferId, vendor_id: s.vendor_id, amount: s.net_amount, currency: s.settlement_currency } });
+    t = await prisma.bankTransferInstruction.create({ data: withTenantId({ settlement_id: settlementId, transfer_ref: ref, idempotency_key: idemKey, provider: chosenProvider, provider_transfer_id: providerTransferId, vendor_id: s.vendor_id, amount: s.net_amount, currency: s.settlement_currency }) });
   } catch (err) {
     // Concurrent creation with the same idempotency key → unique violation = duplicate (retry signal)
     if ((err as { code?: string }).code === 'P2002') {

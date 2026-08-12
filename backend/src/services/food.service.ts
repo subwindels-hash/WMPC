@@ -212,7 +212,7 @@ export async function ensureKitchenOrderForPaidOrder(orderId: number): Promise<{
         customer_id: order.customer_id,
         status: 'PREPARING',
         prep_started_at: new Date(),
-      },
+      }),
     });
     return { created: true };
   } catch (error) {

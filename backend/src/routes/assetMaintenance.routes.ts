@@ -10,7 +10,7 @@ import {
   updateAssetMaintenance,
   deleteAssetMaintenance,
 } from '../controllers/assetMaintenance.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -27,5 +27,7 @@ router.post('/:id/start', startMaintenance);
 router.post('/:id/complete', completeMaintenance);
 router.patch('/:id', updateAssetMaintenance);
 router.delete('/:id', deleteAssetMaintenance);
+
+export const assetMaintenanceRoutes = router;
 
 export default router;

@@ -48,7 +48,7 @@ export async function createReview(input: CreateReviewInput) {
       body: input.body,
       is_verified_purchase: Boolean(verifiedOrder),
       status: 'PUBLISHED',
-    },
+    }),
   });
 
   await recalculateProductRating(input.productId);
@@ -60,7 +60,7 @@ export async function createReview(input: CreateReviewInput) {
       entity_type: 'review',
       entity_id: review.id,
       metadata: { product_id: input.productId, rating: input.rating, verified: Boolean(verifiedOrder) },
-    },
+    }),
   });
 
   return review;
@@ -170,7 +170,7 @@ export async function toggleHelpful(reviewId: number, userId: number, isHelpful 
   }
 
   await prisma.reviewHelpful.create({
-    data: withTenantId({ review_id: reviewId, user_id: userId, is_helpful: isHelpful },
+    data: withTenantId({ review_id: reviewId, user_id: userId, is_helpful: isHelpful }),
   });
   await prisma.review.update({
     where: { id: reviewId },

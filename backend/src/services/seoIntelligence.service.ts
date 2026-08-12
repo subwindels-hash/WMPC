@@ -62,7 +62,7 @@ export async function updateSecurityConfig(adminId: number, key: string, value: 
       entity_type: 'platform_setting',
       entity_id: saved.id,
       metadata: { key, previous: prev?.value ?? null, current: { value: JSON.parse(JSON.stringify(value)) } },
-    },
+    }),
   }).catch(() => undefined);
   return saved;
 }

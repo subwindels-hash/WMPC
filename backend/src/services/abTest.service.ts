@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -20,8 +20,8 @@ export async function createAbTest(input: {
     data: withTenantId({
       name: input.name,
       page_id: input.pageId,
-      variants: input.variants as unknown as Record<string, unknown>,
-      traffic_split: input.trafficSplit as unknown as Record<string, unknown>,
+      variants: input.variants as Prisma.InputJsonValue,
+      traffic_split: input.trafficSplit as Prisma.InputJsonValue,
     }),
   });
 }

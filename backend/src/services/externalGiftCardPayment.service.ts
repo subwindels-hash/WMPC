@@ -338,7 +338,7 @@ export async function createSettlement(sessionId: number, wmpcFeePct = 2, platfo
   const cfg = { schedule_type: sched?.schedule_type ?? scheduleType, day_of_week: sched?.day_of_week ?? null, time_of_day: sched?.time_of_day ?? null };
   const next = nextSettlementDate(new Date(), cfg, Number(sched?.min_amount ?? 0), Number(session.amount));
   return prisma.merchantSettlement.create({
-    data: { merchant_id: session.merchant_id, session_id: sessionId, reference: `SET-${session.idempotency_key}`, gross_amount: session.amount, wmpc_fee: fees.wmpcFee, platform_fee: fees.platformFee, net_amount: fees.net, currency: session.currency, schedule_type: next.schedule, status: next.schedule === 'INSTANT' ? 'PROCESSING' : 'SCHEDULED', settlement_date: next.date },
+    data: withTenantId({ merchant_id: session.merchant_id, session_id: sessionId, reference: `SET-${session.idempotency_key}`, gross_amount: session.amount, wmpc_fee: fees.wmpcFee, platform_fee: fees.platformFee, net_amount: fees.net, currency: session.currency, schedule_type: next.schedule, status: next.schedule === 'INSTANT' ? 'PROCESSING' : 'SCHEDULED', settlement_date: next.date }),
   });
 }
 
@@ -351,7 +351,7 @@ export async function holdSettlement(settlementId: number, reason: string, notes
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'ON_HOLD');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  await prisma.settlementHold.create({ data: { settlement_id: settlementId, reason, notes, opened_by: openedBy } });
+  await prisma.settlementHold.create({ data: withTenantId({ settlement_id: settlementId, reason, notes, opened_by: openedBy }) });
   return prisma.merchantSettlement.update({ where: { id: settlementId }, data: { status: 'ON_HOLD', hold_reason: reason } });
 }
 
@@ -415,7 +415,7 @@ export async function settleBatch(settlementId: number) {
 export async function upsertScheduleConfig(merchantId: number, scheduleType: string, dayOfWeek?: number, timeOfDay?: string, minAmount = 0) {
   const existing = await prisma.settlementScheduleConfig.findUnique({ where: { merchant_id: merchantId } });
   if (existing) return prisma.settlementScheduleConfig.update({ where: { id: existing.id }, data: { schedule_type: scheduleType, day_of_week: dayOfWeek, time_of_day: timeOfDay, min_amount: minAmount } });
-  return prisma.settlementScheduleConfig.create({ data: { merchant_id: merchantId, schedule_type: scheduleType, day_of_week: dayOfWeek, time_of_day: timeOfDay, min_amount: minAmount } });
+  return prisma.settlementScheduleConfig.create({ data: withTenantId({ merchant_id: merchantId, schedule_type: scheduleType, day_of_week: dayOfWeek, time_of_day: timeOfDay, min_amount: minAmount }) });
 }
 
 export async function listScheduleConfigs() {
@@ -428,7 +428,7 @@ export async function openChargeback(sessionId: number, reason: string, amount: 
   // DISPUTED, settlement → ON_HOLD", so funds could settle out while the
   // chargeback was open. Now the session's settlement (if any, not yet
   // settled) is held in the same flow.
-  const cb = await prisma.externalChargeback.create({ data: { session_id: sessionId, merchant_id: merchantId, reason, amount, status: 'OPEN' } });
+  const cb = await prisma.externalChargeback.create({ data: withTenantId({ session_id: sessionId, merchant_id: merchantId, reason, amount, status: 'OPEN' }) });
   await prisma.externalPaymentSession.updateMany({ where: { id: sessionId }, data: { status: 'DISPUTED' } });
   const settlement = await prisma.merchantSettlement.findFirst({
     where: { session_id: sessionId, status: { in: ['PENDING', 'PROCESSING', 'SCHEDULED'] } },
@@ -436,7 +436,7 @@ export async function openChargeback(sessionId: number, reason: string, amount: 
   if (settlement) {
     const t = settlementState(settlement.status, 'ON_HOLD');
     if (t.allowed) {
-      await prisma.settlementHold.create({ data: { settlement_id: settlement.id, reason: `CHARGEBACK: ${reason}`, notes: `chargeback #${cb.id}` } });
+      await prisma.settlementHold.create({ data: withTenantId({ settlement_id: settlement.id, reason: `CHARGEBACK: ${reason}`, notes: `chargeback #${cb.id}` }) });
       await prisma.merchantSettlement.updateMany({
         where: { id: settlement.id, status: settlement.status },
         data: { status: 'ON_HOLD', hold_reason: `CHARGEBACK: ${reason}` },

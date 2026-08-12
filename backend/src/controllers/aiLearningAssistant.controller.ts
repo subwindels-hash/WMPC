@@ -5,12 +5,12 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAiLearningAssistant(req: Request, res: Response, next: NextFunction) {
   try {
+    // per-user Q&A interaction log: matches the authoritative ai_learning_assistants model
     const schema = z.object({
-      name: z.string(),
-      description: z.string().optional(),
-      specialty: z.string().optional(),
-      modelId: z.string().optional(),
-      isActive: z.boolean().optional(),
+      userId: z.number(),
+      query: z.string(),
+      response: z.string(),
+      context: z.record(z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.createAiLearningAssistant(data), 201);
@@ -19,9 +19,9 @@ export async function createAiLearningAssistant(req: Request, res: Response, nex
 
 export async function listAiLearningAssistants(req: Request, res: Response, next: NextFunction) {
   try {
-    const specialty = typeof req.query.specialty === 'string' ? req.query.specialty : undefined;
-    const isActive = typeof req.query.isActive === 'string' ? req.query.isActive === 'true' : undefined;
-    successResponse(res, await svc.listAiLearningAssistants(specialty, isActive));
+    const userId = typeof req.query.userId === 'string' ? Number(req.query.userId) : undefined;
+    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+    successResponse(res, await svc.listAiLearningAssistants(userId, search));
   } catch (e) { next(e); }
 }
 
@@ -36,11 +36,9 @@ export async function updateAiLearningAssistant(req: Request, res: Response, nex
   try {
     const id = z.number().parse(Number(req.params.id));
     const schema = z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-      specialty: z.string().optional(),
-      modelId: z.string().optional(),
-      isActive: z.boolean().optional(),
+      query: z.string().optional(),
+      response: z.string().optional(),
+      context: z.record(z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.updateAiLearningAssistant(id, data));

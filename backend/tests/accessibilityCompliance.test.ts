@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAccessibilityCompliance,
@@ -23,7 +24,7 @@ function complianceData(overrides: Partial<Parameters<typeof createAccessibility
   };
 }
 
-describe('AccessibilityCompliance Service', () => {
+describeDb('AccessibilityCompliance Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.accessibilityCompliance.deleteMany({
@@ -38,7 +39,7 @@ describe('AccessibilityCompliance Service', () => {
     });
   });
 
-  describe('createAccessibilityCompliance', () => {
+  describeDb('createAccessibilityCompliance', () => {
     it('creates an accessibility compliance record with required fields', async () => {
       const data = complianceData();
       const result = await createAccessibilityCompliance(data);
@@ -65,7 +66,7 @@ describe('AccessibilityCompliance Service', () => {
     });
   });
 
-  describe('listAccessibilityCompliance', () => {
+  describeDb('listAccessibilityCompliance', () => {
     it('returns an array of accessibility compliance records', async () => {
       const results = await listAccessibilityCompliance();
       expect(Array.isArray(results)).toBe(true);
@@ -88,7 +89,7 @@ describe('AccessibilityCompliance Service', () => {
     });
   });
 
-  describe('getAccessibilityCompliance', () => {
+  describeDb('getAccessibilityCompliance', () => {
     it('retrieves a specific accessibility compliance record by ID', async () => {
       const data = complianceData();
       const created = await createAccessibilityCompliance(data);
@@ -106,7 +107,7 @@ describe('AccessibilityCompliance Service', () => {
     });
   });
 
-  describe('updateAccessibilityCompliance', () => {
+  describeDb('updateAccessibilityCompliance', () => {
     it('updates an accessibility compliance record', async () => {
       const data = complianceData();
       const created = await createAccessibilityCompliance(data);
@@ -135,7 +136,7 @@ describe('AccessibilityCompliance Service', () => {
     });
   });
 
-  describe('deleteAccessibilityCompliance', () => {
+  describeDb('deleteAccessibilityCompliance', () => {
     it('deletes an accessibility compliance record', async () => {
       const data = complianceData();
       const created = await createAccessibilityCompliance(data);

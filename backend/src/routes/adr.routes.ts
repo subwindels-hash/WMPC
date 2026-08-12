@@ -7,7 +7,7 @@ import {
   deleteAdr,
   searchAdrs,
 } from '../controllers/adr.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createAdr);
 router.patch('/:id', updateAdr);
 router.delete('/:id', deleteAdr);
+
+export const adrRoutes = router;
 
 export default router;

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
@@ -28,7 +28,7 @@ export async function createAuditLog(input: {
       action_type: input.actionType,
       entity_type: input.entityType,
       entity_id: input.entityId,
-      metadata: input.metadata as unknown as Record<string, unknown>,
+      metadata: input.metadata as Prisma.InputJsonValue,
       ip_address: input.ipAddress,
       device_info: input.deviceInfo,
     }),

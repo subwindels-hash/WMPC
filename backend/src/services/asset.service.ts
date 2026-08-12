@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -33,7 +33,7 @@ export async function createAsset(input: {
       depreciation_rate: input.depreciationRate,
       lifecycle_stage: input.lifecycleStage || 'ACTIVE',
       assigned_to: input.assignedTo,
-      metadata: input.metadata as unknown as Record<string, unknown>,
+      metadata: input.metadata as Prisma.InputJsonValue,
     }),
   });
 }

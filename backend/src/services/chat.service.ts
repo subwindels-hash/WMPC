@@ -265,7 +265,15 @@ export async function flagMessage(messageId: number, flaggerId: number, reason?:
     where: { id: messageId },
     data: { moderation_status: 'FLAGGED', flagged_by: flaggerId },
   });
-  await recordAdminAudit(flaggerId, 'chat_message_flagged', 'chat_message', messageId, { reason);
+  await recordAdminAudit(flaggerId, 'chat_message_flagged', 'chat_message', messageId, { reason});
+
+  return updated;
+}
+
+// ---- Hide message (moderation) ----
+
+export async function hideMessage(messageId: number, moderatorId: number) {
+  const message = await prisma.chatMessage.findUnique({ where: { id: messageId } });
   if (!message) throw createError(404, 'NOT_FOUND', 'Message not found');
   await prisma.chatMessage.update({
     where: { id: messageId },

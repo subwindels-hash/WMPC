@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAbTest,
@@ -23,7 +24,7 @@ function abTestData(overrides: Partial<Parameters<typeof createAbTest>[0]> = {})
   };
 }
 
-describe('AbTest Service', () => {
+describeDb('AbTest Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.abTest.deleteMany({
@@ -38,7 +39,7 @@ describe('AbTest Service', () => {
     });
   });
 
-  describe('createAbTest', () => {
+  describeDb('createAbTest', () => {
     it('creates an AB test with required fields', async () => {
       const data = abTestData();
       const result = await createAbTest(data);
@@ -63,7 +64,7 @@ describe('AbTest Service', () => {
     });
   });
 
-  describe('listAbTests', () => {
+  describeDb('listAbTests', () => {
     it('returns an array of AB tests', async () => {
       const results = await listAbTests();
       expect(Array.isArray(results)).toBe(true);
@@ -79,7 +80,7 @@ describe('AbTest Service', () => {
     });
   });
 
-  describe('getAbTest', () => {
+  describeDb('getAbTest', () => {
     it('retrieves a specific AB test by ID', async () => {
       const data = abTestData();
       const created = await createAbTest(data);
@@ -97,7 +98,7 @@ describe('AbTest Service', () => {
     });
   });
 
-  describe('updateAbTest', () => {
+  describeDb('updateAbTest', () => {
     it('updates an AB test', async () => {
       const data = abTestData();
       const created = await createAbTest(data);
@@ -128,7 +129,7 @@ describe('AbTest Service', () => {
     });
   });
 
-  describe('deleteAbTest', () => {
+  describeDb('deleteAbTest', () => {
     it('deletes an AB test', async () => {
       const data = abTestData();
       const created = await createAbTest(data);

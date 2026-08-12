@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAmlTransactionMonitoring,
@@ -28,7 +29,7 @@ function amlData(overrides: Partial<Parameters<typeof createAmlTransactionMonito
   };
 }
 
-describe('AML Transaction Monitoring Service', () => {
+describeDb('AML Transaction Monitoring Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.amlTransactionMonitoring.deleteMany({
@@ -43,7 +44,7 @@ describe('AML Transaction Monitoring Service', () => {
     });
   });
 
-  describe('createAmlTransactionMonitoring', () => {
+  describeDb('createAmlTransactionMonitoring', () => {
     it('creates an AML monitoring record with required fields', async () => {
       const data = amlData({ details: undefined, status: undefined });
       const result = await createAmlTransactionMonitoring(data);
@@ -77,7 +78,7 @@ describe('AML Transaction Monitoring Service', () => {
     });
   });
 
-  describe('listAmlTransactionMonitoring', () => {
+  describeDb('listAmlTransactionMonitoring', () => {
     it('returns an array of AML monitoring records', async () => {
       const results = await listAmlTransactionMonitoring();
       expect(Array.isArray(results)).toBe(true);
@@ -116,7 +117,7 @@ describe('AML Transaction Monitoring Service', () => {
     });
   });
 
-  describe('getAmlTransactionMonitoring', () => {
+  describeDb('getAmlTransactionMonitoring', () => {
     it('retrieves a specific AML monitoring record by ID', async () => {
       const data = amlData();
       const created = await createAmlTransactionMonitoring(data);
@@ -134,7 +135,7 @@ describe('AML Transaction Monitoring Service', () => {
     });
   });
 
-  describe('updateAmlTransactionMonitoring', () => {
+  describeDb('updateAmlTransactionMonitoring', () => {
     it('updates an AML monitoring record', async () => {
       const data = amlData();
       const created = await createAmlTransactionMonitoring(data);
@@ -165,7 +166,7 @@ describe('AML Transaction Monitoring Service', () => {
     });
   });
 
-  describe('deleteAmlTransactionMonitoring', () => {
+  describeDb('deleteAmlTransactionMonitoring', () => {
     it('deletes an AML monitoring record', async () => {
       const data = amlData();
       const created = await createAmlTransactionMonitoring(data);
@@ -181,7 +182,7 @@ describe('AML Transaction Monitoring Service', () => {
     });
   });
 
-  describe('getHighRiskAmlTransactions', () => {
+  describeDb('getHighRiskAmlTransactions', () => {
     it('returns high-risk AML transactions', async () => {
       const data = amlData({ riskScore: 85, status: 'PENDING' });
       await createAmlTransactionMonitoring(data);
@@ -211,7 +212,7 @@ describe('AML Transaction Monitoring Service', () => {
     });
   });
 
-  describe('getAmlStatistics', () => {
+  describeDb('getAmlStatistics', () => {
     it('returns AML statistics', async () => {
       const data1 = amlData({ riskLevel: 'LOW' });
       await createAmlTransactionMonitoring(data1);

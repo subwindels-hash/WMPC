@@ -347,7 +347,15 @@ export async function checkIn(ticketCode: string, checkerId: number) {
     data: { status: 'CHECKED_IN', checked_in_at: new Date(), check_in_by: checkerId },
   });
 
-  await recordAdminAudit(checkerId, 'event_check_in', 'ticket_purchase', purchase.id, { event_id: purchase.event_id);
+  await recordAdminAudit(checkerId, 'event_check_in', 'ticket_purchase', purchase.id, { event_id: purchase.event_id});
+
+  return updated;
+}
+
+// ---- Waitlist ----
+
+export async function joinWaitlist(userId: number, eventId: number) {
+  const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
 
   const existing = await prisma.eventWaitlist.findUnique({

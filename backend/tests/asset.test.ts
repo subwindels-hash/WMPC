@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAsset,
@@ -27,7 +28,7 @@ function assetData(overrides: Partial<Parameters<typeof createAsset>[0]> = {}) {
   };
 }
 
-describe('Asset Service', () => {
+describeDb('Asset Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.asset.deleteMany({
@@ -42,7 +43,7 @@ describe('Asset Service', () => {
     });
   });
 
-  describe('createAsset', () => {
+  describeDb('createAsset', () => {
     it('creates an Asset with required fields', async () => {
       const data = assetData();
       const result = await createAsset(data);
@@ -106,7 +107,7 @@ describe('Asset Service', () => {
     });
   });
 
-  describe('listAssets', () => {
+  describeDb('listAssets', () => {
     it('returns an array of Assets', async () => {
       const results = await listAssets();
       expect(Array.isArray(results)).toBe(true);
@@ -145,7 +146,7 @@ describe('Asset Service', () => {
     });
   });
 
-  describe('getAsset', () => {
+  describeDb('getAsset', () => {
     it('retrieves a specific Asset by ID', async () => {
       const data = assetData();
       const created = await createAsset(data);
@@ -164,7 +165,7 @@ describe('Asset Service', () => {
     });
   });
 
-  describe('updateAsset', () => {
+  describeDb('updateAsset', () => {
     it('updates an Asset', async () => {
       const data = assetData();
       const created = await createAsset(data);
@@ -226,7 +227,7 @@ describe('Asset Service', () => {
     });
   });
 
-  describe('deleteAsset', () => {
+  describeDb('deleteAsset', () => {
     it('deletes an Asset', async () => {
       const data = assetData();
       const created = await createAsset(data);

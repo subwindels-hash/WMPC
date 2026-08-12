@@ -506,7 +506,7 @@ export async function getPersonalizedRecommendations(userId: number, limit = 8) 
 export async function recordProductView(productId: number, userId: number | null, sessionId?: string | null) {
   try {
     await prisma.productView.create({
-    data: withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined },
+    data: withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined }),
     });
   } catch {
     // Views are best-effort; never break a page render on a view failure.

@@ -7,7 +7,7 @@ import {
   updateApiLifecycle,
   deleteApiLifecycle,
 } from '../controllers/apiLifecycle.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createApiLifecycle);
 router.patch('/:id', updateApiLifecycle);
 router.delete('/:id', deleteApiLifecycle);
+
+export const apiLifecycleRoutes = router;
 
 export default router;

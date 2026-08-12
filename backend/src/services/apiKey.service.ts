@@ -57,7 +57,8 @@ export async function getApiKey(id: number) {
  * Get API Key by key prefix
  */
 export async function getApiKeyByPrefix(keyPrefix: string) {
-  return prisma.apiKey.findUnique({
+  // key_prefix is non-unique (first 8 chars only) — first match wins
+  return prisma.apiKey.findFirst({
     where: { key_prefix: keyPrefix },
   });
 }

@@ -1,4 +1,4 @@
-import { PrismaClient, BillingCycle, SubscriptionStatus } from '@prisma/client';
+import { PrismaClient, Prisma, BillingCycle, SubscriptionStatus } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { ensureWallet } from './wallet.service.js';
@@ -142,7 +142,36 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
     channels: ['IN_APP', 'EMAIL'],
   });
 
-  await recordAdminAudit(userId, 'subscription_subscribe', 'user_subscription', subscription.id, { plan_id: planId);
+  await recordAdminAudit(userId, 'subscription_subscribe', 'user_subscription', subscription.id, { plan_id: planId});
+
+  return subscription;
+}
+
+// ---- Internal: charge wallet inside an existing transaction ----
+// Guarded conditional debit: available ≥ amount is enforced in the WHERE
+// clause, so concurrent renewals / plan changes can never double-spend; the
+// loser throws INSUFFICIENT_FUNDS and its whole $transaction rolls back.
+
+async function chargeFromWallet(
+  tx: Prisma.TransactionClient,
+  userId: number,
+  subscriptionId: number,
+  amount: number,
+  description: string,
+  reference?: string
+) {
+  const wallet = await tx.wallet.findUnique({ where: { user_id: userId } });
+  if (!wallet) {
+    throw createError(404, 'WALLET_NOT_FOUND', 'Wallet not found — fund your wallet before subscribing');
+  }
+  const guard = await tx.wallet.updateMany({
+    where: { id: wallet.id, is_frozen: false, balance: { gte: amount } },
+    data: { balance: { decrement: amount } },
+  });
+  if (guard.count === 0) {
+    throw createError(422, 'INSUFFICIENT_FUNDS', 'Wallet balance is insufficient for this subscription charge');
+  }
+  const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
   const balanceAfter = Number(refreshed.balance);
   await tx.walletLedger.create({
     data: {

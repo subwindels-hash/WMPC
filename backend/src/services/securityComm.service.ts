@@ -129,7 +129,24 @@ export async function moderatorAction(input: {
     },
   });
   // Log to the unified audit_logs (per spec: "one unified audit trail, not two").
-  await recordAdminAudit(input.adminId, "audit", 'conversation', input.conversationId, { targetUserId: input.targetUserId);
+  await recordAdminAudit(input.adminId, "audit", 'conversation', input.conversationId, { targetUserId: input.targetUserId});
+}
+
+/** Call status state machine. Pure (unit-tested — session13Deep step 126). */
+export const CALL_TRANSITIONS: Record<string, string[]> = {
+  RINGING: ['ACTIVE', 'ENDED', 'MISSED', 'REJECTED'],
+  ACTIVE: ['ENDED'],
+  ENDED: [],
+  MISSED: [],
+  REJECTED: [],
+};
+
+export function canTransitionCall(from: string, to: string): boolean {
+  return (CALL_TRANSITIONS[from] ?? []).includes(to);
+}
+
+export async function startVoiceCall(conversationId: number, callerId: number, calleeId: number) {
+  return prisma.voiceCall.create({ data: withTenantId({ conversation_id: conversationId, caller_id: callerId, callee_id: calleeId }) });
 }
 
 export async function startVideoCall(conversationId: number, callerId: number, calleeId: number, groupCall = false) {

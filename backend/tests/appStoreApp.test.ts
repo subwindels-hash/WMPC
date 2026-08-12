@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAppStoreApp,
@@ -31,7 +32,7 @@ function appStoreAppData(overrides: Partial<Parameters<typeof createAppStoreApp>
   };
 }
 
-describe('AppStoreApp Service', () => {
+describeDb('AppStoreApp Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.appStoreApp.deleteMany({
@@ -46,7 +47,7 @@ describe('AppStoreApp Service', () => {
     });
   });
 
-  describe('createAppStoreApp', () => {
+  describeDb('createAppStoreApp', () => {
     it('creates an App Store App with required fields', async () => {
       const data = appStoreAppData();
       const result = await createAppStoreApp(data);
@@ -100,7 +101,7 @@ describe('AppStoreApp Service', () => {
     });
   });
 
-  describe('listAppStoreApps', () => {
+  describeDb('listAppStoreApps', () => {
     it('returns an array of App Store Apps', async () => {
       const results = await listAppStoreApps();
       expect(Array.isArray(results)).toBe(true);
@@ -143,7 +144,7 @@ describe('AppStoreApp Service', () => {
     });
   });
 
-  describe('getAppStoreApp', () => {
+  describeDb('getAppStoreApp', () => {
     it('retrieves a specific App Store App by ID', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
@@ -162,7 +163,7 @@ describe('AppStoreApp Service', () => {
     });
   });
 
-  describe('getAppStoreAppBySlug', () => {
+  describeDb('getAppStoreAppBySlug', () => {
     it('retrieves an App Store App by slug', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
@@ -180,7 +181,7 @@ describe('AppStoreApp Service', () => {
     });
   });
 
-  describe('incrementInstallCount', () => {
+  describeDb('incrementInstallCount', () => {
     it('increments the install count', async () => {
       const data = appStoreAppData({ installCount: 10 });
       const created = await createAppStoreApp(data);
@@ -202,7 +203,7 @@ describe('AppStoreApp Service', () => {
     });
   });
 
-  describe('updateAppStoreApp', () => {
+  describeDb('updateAppStoreApp', () => {
     it('updates an App Store App', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
@@ -236,7 +237,7 @@ describe('AppStoreApp Service', () => {
     });
   });
 
-  describe('deleteAppStoreApp', () => {
+  describeDb('deleteAppStoreApp', () => {
     it('deletes an App Store App', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);

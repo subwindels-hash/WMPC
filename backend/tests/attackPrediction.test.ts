@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient, SecurityDomain, SecurityEventSeverity } from '@prisma/client';
 import {
   createAttackPrediction,
@@ -32,7 +33,7 @@ function attackPredictionData(overrides: Partial<Parameters<typeof createAttackP
   };
 }
 
-describe('AttackPrediction Service', () => {
+describeDb('AttackPrediction Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.attackPrediction.deleteMany({
@@ -47,7 +48,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('createAttackPrediction', () => {
+  describeDb('createAttackPrediction', () => {
     it('creates an Attack Prediction with required fields', async () => {
       const data = attackPredictionData();
       const result = await createAttackPrediction(data);
@@ -126,7 +127,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('listAttackPredictions', () => {
+  describeDb('listAttackPredictions', () => {
     it('returns an array of Attack Predictions', async () => {
       const results = await listAttackPredictions();
       expect(Array.isArray(results)).toBe(true);
@@ -190,7 +191,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('getAttackPrediction', () => {
+  describeDb('getAttackPrediction', () => {
     it('retrieves a specific Attack Prediction by ID', async () => {
       const data = attackPredictionData();
       const created = await createAttackPrediction(data);
@@ -209,7 +210,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('getHighRiskPredictions', () => {
+  describeDb('getHighRiskPredictions', () => {
     it('returns high risk predictions', async () => {
       const data1 = attackPredictionData({ riskScore: 80, businessImpact: 'High Risk 1' });
       const data2 = attackPredictionData({ riskScore: 90, businessImpact: 'High Risk 2' });
@@ -242,7 +243,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('getPredictionsByTarget', () => {
+  describeDb('getPredictionsByTarget', () => {
     it('retrieves predictions by target entity', async () => {
       const data1 = attackPredictionData({ targetEntityType: 'user', targetEntityId: 100, businessImpact: 'User 100 Impact 1' });
       const data2 = attackPredictionData({ targetEntityType: 'user', targetEntityId: 100, businessImpact: 'User 100 Impact 2' });
@@ -279,7 +280,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('mitigatePrediction', () => {
+  describeDb('mitigatePrediction', () => {
     it('marks prediction as mitigated', async () => {
       const data = attackPredictionData({ status: 'OPEN' });
       const created = await createAttackPrediction(data);
@@ -301,7 +302,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('dismissPrediction', () => {
+  describeDb('dismissPrediction', () => {
     it('marks prediction as dismissed', async () => {
       const data = attackPredictionData({ status: 'OPEN' });
       const created = await createAttackPrediction(data);
@@ -323,7 +324,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('updateAttackPrediction', () => {
+  describeDb('updateAttackPrediction', () => {
     it('updates an Attack Prediction', async () => {
       const data = attackPredictionData();
       const created = await createAttackPrediction(data);
@@ -383,7 +384,7 @@ describe('AttackPrediction Service', () => {
     });
   });
 
-  describe('deleteAttackPrediction', () => {
+  describeDb('deleteAttackPrediction', () => {
     it('deletes an Attack Prediction', async () => {
       const data = attackPredictionData();
       const created = await createAttackPrediction(data);

@@ -1,49 +1,51 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
 // ============================================================
 // AI Learning Assistant Module
+// Realigned 2026-08-12 to the authoritative schema model, which is a
+// per-user Q&A INTERACTION LOG (user_id/query/response/context) — not
+// an assistant profile registry (no name/description/specialty/model_id/
+// is_active columns exist in the frozen baseline).
 // ============================================================
 
 /**
- * Create a new AI learning assistant record
+ * Record a learning assistant interaction (query + response)
  */
 export async function createAiLearningAssistant(input: {
-  name: string;
-  description?: string;
-  specialty?: string;
-  modelId?: string;
-  isActive?: boolean;
+  userId: number;
+  query: string;
+  response: string;
+  context?: Record<string, unknown>;
 }) {
   return prisma.aiLearningAssistant.create({
     data: withTenantId({
-      name: input.name,
-      description: input.description,
-      specialty: input.specialty,
-      model_id: input.modelId,
-      is_active: input.isActive ?? true,
+      user_id: input.userId,
+      query: input.query,
+      response: input.response,
+      context: input.context as Prisma.InputJsonValue,
     }),
   });
 }
 
 /**
- * List AI learning assistants
+ * List learning assistant interactions
  */
-export async function listAiLearningAssistants(specialty?: string, isActive?: boolean) {
+export async function listAiLearningAssistants(userId?: number, search?: string) {
   return prisma.aiLearningAssistant.findMany({
     where: {
-      ...(specialty ? { specialty } : {}),
-      ...(isActive !== undefined ? { is_active: isActive } : {}),
+      ...(userId ? { user_id: userId } : {}),
+      ...(search ? { query: { contains: search, mode: 'insensitive' as const } } : {}),
     },
-    orderBy: { name: 'asc' },
+    orderBy: { created_at: 'desc' },
     take: 50,
   });
 }
 
 /**
- * Get a specific AI learning assistant by ID
+ * Get a specific interaction by ID
  */
 export async function getAiLearningAssistant(id: number) {
   return prisma.aiLearningAssistant.findUnique({
@@ -52,24 +54,20 @@ export async function getAiLearningAssistant(id: number) {
 }
 
 /**
- * Update an AI learning assistant
+ * Update an interaction (response correction / context annotation)
  */
 export async function updateAiLearningAssistant(
   id: number,
   input: {
-    name?: string;
-    description?: string;
-    specialty?: string;
-    modelId?: string;
-    isActive?: boolean;
+    query?: string;
+    response?: string;
+    context?: Record<string, unknown>;
   }
 ) {
-  const data: Record<string, unknown> = {};
-  if (input.name !== undefined) data.name = input.name;
-  if (input.description !== undefined) data.description = input.description;
-  if (input.specialty !== undefined) data.specialty = input.specialty;
-  if (input.modelId !== undefined) data.model_id = input.modelId;
-  if (input.isActive !== undefined) data.is_active = input.isActive;
+  const data: Prisma.AiLearningAssistantUpdateInput = {};
+  if (input.query !== undefined) data.query = input.query;
+  if (input.response !== undefined) data.response = input.response;
+  if (input.context !== undefined) data.context = input.context as Prisma.InputJsonValue;
 
   return prisma.aiLearningAssistant.update({
     where: { id },
@@ -78,7 +76,7 @@ export async function updateAiLearningAssistant(
 }
 
 /**
- * Delete an AI learning assistant
+ * Delete an interaction
  */
 export async function deleteAiLearningAssistant(id: number) {
   return prisma.aiLearningAssistant.delete({

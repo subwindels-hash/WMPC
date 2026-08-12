@@ -7,7 +7,7 @@ import {
   deleteAiModelVersion,
   getLatestModelVersion,
 } from '../controllers/aiModelVersion.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createAiModelVersion);
 router.patch('/:id', updateAiModelVersion);
 router.delete('/:id', deleteAiModelVersion);
+
+export const aiModelVersionRoutes = router;
 
 export default router;

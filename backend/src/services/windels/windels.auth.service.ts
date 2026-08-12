@@ -16,11 +16,11 @@
  */
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { createError } from '../../middleware/errorHandler.js';
+import { recordAdminAudit } from '../adminAudit.service.js';
 import {
-import { recordAdminAudit } from './adminAudit.service.js';
   WINDELS_DEFAULT_CAPABILITIES,
   WINDELS_PLATFORM_SETTING_KEY,
   WINDELS_CLIENT_SECRET_KEY,
@@ -129,7 +129,7 @@ export async function registerWindelsService(input: {
       action_type: 'WINDELS_SERVICE_REGISTER',
       entity_type: 'integration_windels',
       metadata: { serviceName: WINDELS_SERVICE_NAME, clientId, capabilities: safe },
-    },
+    }),
   }).catch(() => null);
 
   return { clientId, capabilities: safe, serviceName: WINDELS_SERVICE_NAME };

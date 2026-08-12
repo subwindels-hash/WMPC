@@ -167,7 +167,7 @@ export async function getOrCreateInventory(productId: number, vendorId: number) 
         reserved: 0,
         available: product.stock ?? 0,
         incoming: 0,
-      },
+      }),
     });
   }
   return inv;

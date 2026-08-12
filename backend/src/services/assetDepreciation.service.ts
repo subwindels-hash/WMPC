@@ -62,12 +62,11 @@ export async function getAssetDepreciation(id: number) {
  * Get Asset Depreciation by asset_id and period
  */
 export async function getAssetDepreciationByPeriod(assetId: number, period: string) {
-  return prisma.assetDepreciation.findUnique({
+  // no unique constraint on (asset_id, period) in the schema — findFirst
+  return prisma.assetDepreciation.findFirst({
     where: {
-      asset_id_period: {
-        asset_id: assetId,
-        period: period,
-      },
+      asset_id: assetId,
+      period: period,
     },
   });
 }

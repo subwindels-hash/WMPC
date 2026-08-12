@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -25,7 +25,7 @@ export async function createB2BQuote(input: {
       quote_number: input.quoteNumber,
       account_id: input.accountId,
       vendor_id: input.vendorId,
-      items: input.items as unknown as Array<Record<string, unknown>>,
+      items: input.items as Prisma.InputJsonValue,
       status: input.status || 'DRAFT',
       quoted_price: input.quotedPrice,
       valid_until: input.validUntil,

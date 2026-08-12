@@ -212,7 +212,7 @@ export async function emitFinancialEvent(input: EmitFinancialEventInput): Promis
         payload: (input.payload ?? {}) as Prisma.InputJsonValue,
         emitted_by: input.emittedBy,
         status: 'RECEIVED',
-      },
+      }),
     });
   } catch (err) {
     // Concurrent emission with the same key → unique violation = dedupe (idempotent by design)

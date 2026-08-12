@@ -9,10 +9,10 @@
  * messages.
  */
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_CHANNEL_NAME, WHATSAPP_CONFIG_KEYS, WHATSAPP_SECRET_KEYS } from './whatsApp.constants.js';
-import { recordAdminAudit } from './adminAudit.service.js';
+import { recordAdminAudit } from '../adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -228,7 +228,7 @@ export async function writeAuditLog(input: {
       entity_id: input.entityId ?? undefined,
       metadata: input.metadata ? JSON.parse(JSON.stringify(input.metadata)) : undefined,
       ip_address: input.ipAddress,
-    },
+    }),
   });
 }
 

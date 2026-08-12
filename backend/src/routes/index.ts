@@ -10,7 +10,7 @@ import { apiMonetizationRoutes } from './apiMonetization.routes.js';
 import { appPermissionRoutes } from './appPermission.routes.js';
 import { appReviewRoutes } from './appReview.routes.js';
 import { appStoreAppRoutes } from './appStoreApp.routes.js';
-import { appStoreVersionRoutes } from './appStoreVersion.routes.ts';
+import { appStoreVersionRoutes } from './appStoreVersion.routes.js';
 import { architectureDecisionRoutes } from './architectureDecision.routes.js';
 import { assessmentRoutes } from './assessment.routes.js';
 import { assessmentResultRoutes } from './assessmentResult.routes.js';

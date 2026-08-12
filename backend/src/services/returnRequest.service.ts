@@ -43,7 +43,7 @@ export async function createReturnRequest(input: { orderId: number; userId: numb
       reason: input.reason,
       status: 'REQUESTED',
       audit_history: [auditEntry('REQUESTED', `user:${input.userId}`, input.reason)] as any,
-    },
+    }),
   });
 
   for (const it of input.items) {
@@ -54,7 +54,7 @@ export async function createReturnRequest(input: { orderId: number; userId: numb
         product_id: it.productId,
         quantity: it.quantity,
         reason: it.reason ?? input.reason,
-      },
+      }),
     });
   }
 
@@ -83,7 +83,7 @@ export async function inspectReturn(returnId: number, inspectorId: number, input
       condition: input.condition,
       notes: input.notes,
       images: (input.images ?? []) as any,
-    },
+    }),
   });
   return transitionReturn(returnId, 'INSPECTED', `inspector:${inspectorId}`, `${input.condition}: ${input.notes ?? ''}`);
 }

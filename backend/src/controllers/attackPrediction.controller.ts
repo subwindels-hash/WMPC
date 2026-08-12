@@ -1,10 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { SecurityDomain as PrismaSecurityDomain, SecurityEventSeverity as PrismaSecurityEventSeverity } from '@prisma/client';
 import * as svc from '../services/attackPrediction.service.js';
 import { successResponse } from '../utils/response.js';
 
-const SecurityDomain = z.enum(['AUTH', 'PAYMENT', 'DATA', 'API', 'INFRASTRUCTURE', 'NETWORK', 'APPLICATION', 'STORAGE']);
-const SecurityEventSeverity = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+// Native Prisma enums keep controller output types identical to service input
+// types (plain z.enum() literals are not assignable to Prisma's branded enums)
+const SecurityDomain = z.nativeEnum(PrismaSecurityDomain);
+const SecurityEventSeverity = z.nativeEnum(PrismaSecurityEventSeverity);
 
 export async function createAttackPrediction(req: Request, res: Response, next: NextFunction) {
   try {

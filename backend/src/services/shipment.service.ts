@@ -181,7 +181,7 @@ export async function assignDriver(shipmentId: number, actorId: number, driverUs
     data: { delivery_user_id: driverUserId, status: 'ASSIGNED' },
   });
   await prisma.shipmentStatusHistory.create({
-    data: withTenantId({ shipment_id: shipmentId, status: 'ASSIGNED', changed_by: actorId, note: `Assigned to delivery user #${driverUserId}` },
+    data: withTenantId({ shipment_id: shipmentId, status: 'ASSIGNED', changed_by: actorId, note: `Assigned to delivery user #${driverUserId}` }),
   });
   await notify(driverUserId, {
     type: 'DELIVERY',

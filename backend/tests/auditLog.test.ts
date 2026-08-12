@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAuditLog,
@@ -29,7 +30,7 @@ function auditLogData(overrides: Partial<Parameters<typeof createAuditLog>[0]> =
   };
 }
 
-describe('AuditLog Service', () => {
+describeDb('AuditLog Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.auditLog.deleteMany({
@@ -44,7 +45,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('createAuditLog', () => {
+  describeDb('createAuditLog', () => {
     it('creates an Audit Log entry with required fields', async () => {
       const data = auditLogData();
       const result = await createAuditLog(data);
@@ -116,7 +117,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('listAuditLogs', () => {
+  describeDb('listAuditLogs', () => {
     it('returns an array of Audit Log entries', async () => {
       const results = await listAuditLogs();
       expect(Array.isArray(results)).toBe(true);
@@ -188,7 +189,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('getAuditLog', () => {
+  describeDb('getAuditLog', () => {
     it('retrieves a specific Audit Log entry by ID', async () => {
       const data = auditLogData();
       const created = await createAuditLog(data);
@@ -207,7 +208,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('getAuditLogsByEntity', () => {
+  describeDb('getAuditLogsByEntity', () => {
     it('retrieves Audit Logs by entity type and ID', async () => {
       const data1 = auditLogData({ entityType: 'product', entityId: 100 });
       const data2 = auditLogData({ entityType: 'product', entityId: 100, actionType: 'UPDATE' });
@@ -242,7 +243,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('getAuditLogsByUser', () => {
+  describeDb('getAuditLogsByUser', () => {
     it('retrieves Audit Logs by user ID', async () => {
       const data1 = auditLogData({ userId: 300 });
       const data2 = auditLogData({ userId: 300, actionType: 'user-second' });
@@ -275,7 +276,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('getRecentAuditLogs', () => {
+  describeDb('getRecentAuditLogs', () => {
     it('returns recent Audit Logs', async () => {
       const results = await getRecentAuditLogs();
       expect(Array.isArray(results)).toBe(true);
@@ -295,7 +296,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('getAuditSummaryByAction', () => {
+  describeDb('getAuditSummaryByAction', () => {
     it('returns summary grouped by action type', async () => {
       const data1 = auditLogData({ actionType: 'CREATE' });
       const data2 = auditLogData({ actionType: 'CREATE' });
@@ -326,7 +327,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('getAuditSummaryByEntity', () => {
+  describeDb('getAuditSummaryByEntity', () => {
     it('returns summary grouped by entity type', async () => {
       const data1 = auditLogData({ entityType: 'user' });
       const data2 = auditLogData({ entityType: 'user' });
@@ -357,7 +358,7 @@ describe('AuditLog Service', () => {
     });
   });
 
-  describe('deleteAuditLog', () => {
+  describeDb('deleteAuditLog', () => {
     it('deletes an Audit Log entry', async () => {
       const data = auditLogData();
       const created = await createAuditLog(data);

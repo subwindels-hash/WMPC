@@ -139,3 +139,12 @@ Stamp list:
 - backend/src/services/windels/windels.gateway.service.ts
 
 AuditLog migration: 27 files updated.
+
+---
+
+## AuditLog migration (2026-08-12 verification census)
+
+- Centralized helper: `backend/src/services/adminAudit.service.ts` `recordAdminAudit` (tenant-stamped; admin flows route through it).
+- Ad-hoc `prisma.auditLog.create` / `tx.auditLog.create` call sites: **31** total across services/controllers/jobs.
+- **20 of 31** carry `withTenantId` stamps (batch + module passes verified during the 2026-08-12 syntax-integrity repair, which reconstructed the corrputed codemod output so the audit writes compile and stamp correctly).
+- **11 of 31** intentionally remain un-stamped (write `tenant_id: NULL` — visible only to super-admin / no-tenant contexts) pending per-service review; rollback: `backend/scripts/rollback-batch-auditlog-stamps.sql`.

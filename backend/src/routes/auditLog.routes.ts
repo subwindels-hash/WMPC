@@ -10,7 +10,7 @@ import {
   getAuditSummaryByEntity,
   deleteAuditLog,
 } from '../controllers/auditLog.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -27,5 +27,7 @@ router.get('/summary/entity', getAuditSummaryByEntity);
 router.use(authenticate);
 router.post('/', createAuditLog);
 router.delete('/:id', deleteAuditLog);
+
+export const auditLogRoutes = router;
 
 export default router;

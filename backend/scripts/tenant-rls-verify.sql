@@ -195,14 +195,44 @@ ORDER BY c.relname;
 
 -- Expect 17 rows, rls_enabled = true, rls_forced = false.
 
+-- 2k) P3 Final unbound tables — Webhooks / Integrations finish
+--     (20260811050000_tenant_rls_batch_remaining, repaired 2026-08-12)
+SELECT
+  c.relname AS table_name,
+  c.relrowsecurity AS rls_enabled,
+  c.relforcerowsecurity AS rls_forced
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+    'bank_transfer_instructions','external_chargebacks','kill_switches',
+    'merchant_settlements','reconciliation_records','routing_decisions',
+    'settlement_holds','settlement_schedule_configs','webhook_inbound_events'
+  )
+ORDER BY c.relname;
+
+-- Expect 9 rows, rls_enabled = true, rls_forced = false.
+
 -- 3) List policies (one per table)
 SELECT tablename, policyname, permissive, roles, cmd
 FROM pg_policies
 WHERE policyname = 'tenant_isolation'
 ORDER BY tablename;
 
--- Expect 125 rows (29 foundation + 10 core commerce + 6 communication + 4 analytics/BI + 6 affiliate/commission + 18 subscription/gift-card/payments + 17 customer-care/AI + 18 data-platform/mesh/content + 17 workflow/search/governance),
+-- Expect 645 rows — every tenant-bound table in the platform, landed via
+-- additive migrations 20260811000000–20260811000008 (125 distinct tables),
+-- numbered batches 09–34 (520 distinct, ~9 overlapping earlier module
+-- tables such as escrow_events/media/nigerian-services), and the repaired
+-- batch_remaining (9 final tables — subsection 2k). Distinct total:
+-- 125 + 520 - 9 overlaps + 9 final = 645 policies.
+-- (664 tables total - 19 intentionally platform-global tables with no
+-- tenant_id: tenants, roles, permissions, feature/platform config, geo
+-- reference data, currencies/FX, KMS/secrets catalogs.)
 -- roles = {wmpc_runtime}, cmd = ALL.
+--
+-- Invariants (must both hold on staging):
+--   645 = count(*) FROM pg_policies WHERE policyname = 'tenant_isolation'
+--   0   = tenant-bound tables (pg_attribute tenant_id) lacking the policy
 
 -- 4) Helper function presence
 SELECT proname FROM pg_proc WHERE proname IN ('app_current_tenant_id','app_is_super_admin');

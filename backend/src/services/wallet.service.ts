@@ -155,7 +155,30 @@ export async function fundWallet(
     return { transaction, updatedWallet };
   });
 
-  await recordAdminAudit(userId, 'wallet_fund', 'wallet', wallet.id, { amount: amount.toString());
+  await recordAdminAudit(userId, 'wallet_fund', 'wallet', wallet.id, { amount: amount.toString()});
+
+  return { wallet: updatedWallet, transaction };
+}
+
+// ---- Withdraw from Wallet (payout) — atomic + guarded ----
+
+export async function withdrawFromWallet(
+  userId: number,
+  amount: number,
+  destination: string,
+  reference?: string
+) {
+  assertPositiveAmount(amount);
+  const wallet = await ensureWallet(userId);
+  if (wallet.is_frozen) {
+    throw createError(423, 'WALLET_FROZEN', 'Wallet is frozen — withdrawals are disabled');
+  }
+  assertSufficientFunds(availableBalanceOf(Number(wallet.balance), Number(wallet.frozen_balance)), amount);
+  const txReference = reference || ledgerReferenceFor('WDR');
+
+  // Idempotent replay: same reference + same wallet → original result (200).
+  if (reference) {
+    const existing = await prisma.walletLedger.findUnique({ where: { reference } });
     if (existing) {
       if (existing.wallet_id !== wallet.id) {
         throw createError(409, 'REFERENCE_CONFLICT', 'reference already used by another wallet transaction');

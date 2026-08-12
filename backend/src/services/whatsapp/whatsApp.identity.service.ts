@@ -9,7 +9,7 @@
  * mechanism (email/phone OTP on a real account), never by knowing a number.
  */
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_IDENTITY_PROVIDER } from './whatsApp.constants.js';
 import { normalizeWaId } from './whatsApp.utils.js';
@@ -66,10 +66,10 @@ export async function resolveOrCreateIdentity(waIdRaw: string): Promise<WhatsApp
       phone: waId,
       role_id: role.id,
       account_status: 'ACTIVE',
-    },
+    }),
   });
   await prisma.identityFederation.create({
-    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: user.id, external_id: waId },
+    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: user.id, external_id: waId }),
   });
   return { waId, userId: user.id, provisional: true, verified: false };
 }
@@ -88,7 +88,7 @@ export async function linkIdentity(waIdRaw: string, userId: number): Promise<voi
   }
   if (!existing) {
     await prisma.identityFederation.create({
-    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: userId, external_id: waId },
+    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: userId, external_id: waId }),
     });
   }
 }

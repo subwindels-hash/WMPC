@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAiCommunityAssistant,
@@ -23,7 +24,7 @@ function assistantData(overrides: Partial<Parameters<typeof createAiCommunityAss
   };
 }
 
-describe('AI Community Assistant Service', () => {
+describeDb('AI Community Assistant Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.aiCommunityAssistant.deleteMany({
@@ -38,7 +39,7 @@ describe('AI Community Assistant Service', () => {
     });
   });
 
-  describe('createAiCommunityAssistant', () => {
+  describeDb('createAiCommunityAssistant', () => {
     it('creates an AI community assistant with required fields', async () => {
       const data = assistantData({ description: undefined, communityId: undefined });
       const result = await createAiCommunityAssistant(data);
@@ -67,7 +68,7 @@ describe('AI Community Assistant Service', () => {
     });
   });
 
-  describe('listAiCommunityAssistants', () => {
+  describeDb('listAiCommunityAssistants', () => {
     it('returns an array of AI community assistants', async () => {
       const results = await listAiCommunityAssistants();
       expect(Array.isArray(results)).toBe(true);
@@ -90,7 +91,7 @@ describe('AI Community Assistant Service', () => {
     });
   });
 
-  describe('getAiCommunityAssistant', () => {
+  describeDb('getAiCommunityAssistant', () => {
     it('retrieves a specific AI community assistant by ID', async () => {
       const data = assistantData();
       const created = await createAiCommunityAssistant(data);
@@ -108,7 +109,7 @@ describe('AI Community Assistant Service', () => {
     });
   });
 
-  describe('updateAiCommunityAssistant', () => {
+  describeDb('updateAiCommunityAssistant', () => {
     it('updates an AI community assistant', async () => {
       const data = assistantData();
       const created = await createAiCommunityAssistant(data);
@@ -148,7 +149,7 @@ describe('AI Community Assistant Service', () => {
     });
   });
 
-  describe('deleteAiCommunityAssistant', () => {
+  describeDb('deleteAiCommunityAssistant', () => {
     it('deletes an AI community assistant', async () => {
       const data = assistantData();
       const created = await createAiCommunityAssistant(data);
@@ -164,7 +165,7 @@ describe('AI Community Assistant Service', () => {
     });
   });
 
-  describe('toggleAiCommunityAssistant', () => {
+  describeDb('toggleAiCommunityAssistant', () => {
     it('activates an inactive assistant', async () => {
       const data = assistantData({ isActive: false });
       const created = await createAiCommunityAssistant(data);

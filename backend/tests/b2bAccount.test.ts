@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createB2BAccount,
@@ -30,7 +31,7 @@ function b2bAccountData(overrides: Partial<Parameters<typeof createB2BAccount>[0
   };
 }
 
-describe('B2BAccount Service', () => {
+describeDb('B2BAccount Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.b2BAccount.deleteMany({
@@ -45,7 +46,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('createB2BAccount', () => {
+  describeDb('createB2BAccount', () => {
     it('creates a B2B Account with required fields', async () => {
       const data = b2bAccountData();
       const result = await createB2BAccount(data);
@@ -120,7 +121,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('listB2BAccounts', () => {
+  describeDb('listB2BAccounts', () => {
     it('returns an array of B2B Accounts', async () => {
       const results = await listB2BAccounts();
       expect(Array.isArray(results)).toBe(true);
@@ -178,7 +179,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('getB2BAccount', () => {
+  describeDb('getB2BAccount', () => {
     it('retrieves a specific B2B Account by ID', async () => {
       const data = b2bAccountData();
       const created = await createB2BAccount(data);
@@ -197,7 +198,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('getB2BAccountByRegNumber', () => {
+  describeDb('getB2BAccountByRegNumber', () => {
     it('retrieves a B2B Account by registration number', async () => {
       const regNumber = `UNIQUE-REG-${Date.now()}`;
       const data = b2bAccountData({ regNumber });
@@ -216,7 +217,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('getB2BAccountsByOwner', () => {
+  describeDb('getB2BAccountsByOwner', () => {
     it('retrieves B2B Accounts by owner ID', async () => {
       const ownerId = 100;
       const data1 = b2bAccountData({ ownerId, contactEmail: `owner100-1-${Date.now()}@example.com` });
@@ -253,7 +254,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('approveB2BAccount', () => {
+  describeDb('approveB2BAccount', () => {
     it('approves a B2B Account', async () => {
       const data = b2bAccountData({ status: 'PENDING' });
       const created = await createB2BAccount(data);
@@ -275,7 +276,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('suspendB2BAccount', () => {
+  describeDb('suspendB2BAccount', () => {
     it('suspends a B2B Account', async () => {
       const data = b2bAccountData({ status: 'APPROVED' });
       const created = await createB2BAccount(data);
@@ -297,7 +298,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('updateCreditLimit', () => {
+  describeDb('updateCreditLimit', () => {
     it('updates credit limit for a B2B Account', async () => {
       const data = b2bAccountData({ creditLimit: 10000 });
       const created = await createB2BAccount(data);
@@ -319,7 +320,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('updateB2BAccount', () => {
+  describeDb('updateB2BAccount', () => {
     it('updates a B2B Account', async () => {
       const data = b2bAccountData();
       const created = await createB2BAccount(data);
@@ -375,7 +376,7 @@ describe('B2BAccount Service', () => {
     });
   });
 
-  describe('deleteB2BAccount', () => {
+  describeDb('deleteB2BAccount', () => {
     it('deletes a B2B Account', async () => {
       const data = b2bAccountData();
       const created = await createB2BAccount(data);

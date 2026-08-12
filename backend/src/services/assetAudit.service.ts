@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -23,7 +23,7 @@ export async function createAssetAudit(input: {
       asset_id: input.assetId,
       audit_type: input.auditType || 'PERIODIC',
       auditor: input.auditor,
-      findings: input.findings as unknown as Record<string, unknown>,
+      findings: input.findings as Prisma.InputJsonValue,
       status: input.status || 'OPEN',
       conducted_at: input.conductedAt || new Date(),
     }),

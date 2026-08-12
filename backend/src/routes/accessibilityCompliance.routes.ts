@@ -6,7 +6,7 @@ import {
   updateAccessibilityCompliance,
   deleteAccessibilityCompliance,
 } from '../controllers/accessibilityCompliance.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -19,5 +19,7 @@ router.use(authenticate);
 router.post('/', createAccessibilityCompliance);
 router.patch('/:id', updateAccessibilityCompliance);
 router.delete('/:id', deleteAccessibilityCompliance);
+
+export const accessibilityComplianceRoutes = router;
 
 export default router;

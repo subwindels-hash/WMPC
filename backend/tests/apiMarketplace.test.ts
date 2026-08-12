@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createApiMarketplace,
@@ -23,7 +24,7 @@ function apiMarketplaceData(overrides: Partial<Parameters<typeof createApiMarket
   };
 }
 
-describe('ApiMarketplace Service', () => {
+describeDb('ApiMarketplace Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.apiMarketplace.deleteMany({
@@ -38,7 +39,7 @@ describe('ApiMarketplace Service', () => {
     });
   });
 
-  describe('createApiMarketplace', () => {
+  describeDb('createApiMarketplace', () => {
     it('creates an API Marketplace entry with required fields', async () => {
       const data = apiMarketplaceData();
       const result = await createApiMarketplace(data);
@@ -63,7 +64,7 @@ describe('ApiMarketplace Service', () => {
     });
   });
 
-  describe('listApiMarketplaces', () => {
+  describeDb('listApiMarketplaces', () => {
     it('returns an array of API Marketplace entries', async () => {
       const results = await listApiMarketplaces();
       expect(Array.isArray(results)).toBe(true);
@@ -91,7 +92,7 @@ describe('ApiMarketplace Service', () => {
     });
   });
 
-  describe('getApiMarketplace', () => {
+  describeDb('getApiMarketplace', () => {
     it('retrieves a specific API Marketplace entry by ID', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
@@ -110,7 +111,7 @@ describe('ApiMarketplace Service', () => {
     });
   });
 
-  describe('getApiMarketplaceByApiId', () => {
+  describeDb('getApiMarketplaceByApiId', () => {
     it('retrieves an API Marketplace entry by api_id', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
@@ -128,7 +129,7 @@ describe('ApiMarketplace Service', () => {
     });
   });
 
-  describe('updateApiMarketplace', () => {
+  describeDb('updateApiMarketplace', () => {
     it('updates an API Marketplace entry', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
@@ -162,7 +163,7 @@ describe('ApiMarketplace Service', () => {
     });
   });
 
-  describe('deleteApiMarketplace', () => {
+  describeDb('deleteApiMarketplace', () => {
     it('deletes an API Marketplace entry', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);

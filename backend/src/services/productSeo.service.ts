@@ -91,7 +91,7 @@ export async function getOrCreateSeo(productId: number, vendorId: number) {
         og_description: auto.og_description,
         structured_data: auto.structured_data as any,
         seo_score: computeSeoScore({ title: auto.seo_title, description: auto.seo_description, keywords: auto.meta_keywords, images: 1 }),
-      },
+      }),
     });
   }
   return seo;

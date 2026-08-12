@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createB2BQuote,
@@ -36,7 +37,7 @@ function b2bQuoteData(overrides: Partial<Parameters<typeof createB2BQuote>[0]> =
   };
 }
 
-describe('B2BQuote Service', () => {
+describeDb('B2BQuote Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.b2BQuote.deleteMany({
@@ -51,7 +52,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('createB2BQuote', () => {
+  describeDb('createB2BQuote', () => {
     it('creates a B2B Quote with required fields', async () => {
       const data = b2bQuoteData();
       const result = await createB2BQuote(data);
@@ -119,7 +120,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('listB2BQuotes', () => {
+  describeDb('listB2BQuotes', () => {
     it('returns an array of B2B Quotes', async () => {
       const results = await listB2BQuotes();
       expect(Array.isArray(results)).toBe(true);
@@ -172,7 +173,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('getB2BQuote', () => {
+  describeDb('getB2BQuote', () => {
     it('retrieves a specific B2B Quote by ID', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);
@@ -191,7 +192,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('getB2BQuoteByNumber', () => {
+  describeDb('getB2BQuoteByNumber', () => {
     it('retrieves a B2B Quote by quote number', async () => {
       const quoteNumber = `UNIQUE-QUOTE-${Date.now()}`;
       const data = b2bQuoteData({ quoteNumber });
@@ -210,7 +211,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('getB2BQuotesByAccount', () => {
+  describeDb('getB2BQuotesByAccount', () => {
     it('retrieves B2B Quotes by account ID', async () => {
       const accountId = 100;
       const data1 = b2bQuoteData({ accountId, quoteNumber: `QUOTE-ACC100-1-${Date.now()}` });
@@ -233,7 +234,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('getB2BQuotesByVendor', () => {
+  describeDb('getB2BQuotesByVendor', () => {
     it('retrieves B2B Quotes by vendor ID', async () => {
       const vendorId = 200;
       const data1 = b2bQuoteData({ vendorId, quoteNumber: `QUOTE-VEN200-1-${Date.now()}` });
@@ -254,7 +255,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('sendB2BQuote', () => {
+  describeDb('sendB2BQuote', () => {
     it('sends a B2B Quote', async () => {
       const data = b2bQuoteData({ status: 'DRAFT' });
       const created = await createB2BQuote(data);
@@ -276,7 +277,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('acceptB2BQuote', () => {
+  describeDb('acceptB2BQuote', () => {
     it('accepts a B2B Quote', async () => {
       const data = b2bQuoteData({ status: 'SENT' });
       const created = await createB2BQuote(data);
@@ -298,7 +299,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('rejectB2BQuote', () => {
+  describeDb('rejectB2BQuote', () => {
     it('rejects a B2B Quote', async () => {
       const data = b2bQuoteData({ status: 'SENT' });
       const created = await createB2BQuote(data);
@@ -320,7 +321,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('getQuotesNeedingFollowUp', () => {
+  describeDb('getQuotesNeedingFollowUp', () => {
     it('returns quotes that need follow-up', async () => {
       const data1 = b2bQuoteData({ status: 'DRAFT', quoteNumber: `QUOTE-DRAFT-${Date.now()}` });
       const data2 = b2bQuoteData({ status: 'NEGOTIATING', quoteNumber: `QUOTE-NEG-${Date.now()}` });
@@ -366,7 +367,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('getExpiredQuotes', () => {
+  describeDb('getExpiredQuotes', () => {
     it('returns expired quotes', async () => {
       const pastDate = new Date();
       pastDate.setDate(pastDate.getDate() - 7); // 7 days ago
@@ -410,7 +411,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('updateB2BQuote', () => {
+  describeDb('updateB2BQuote', () => {
     it('updates a B2B Quote', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);
@@ -475,7 +476,7 @@ describe('B2BQuote Service', () => {
     });
   });
 
-  describe('deleteB2BQuote', () => {
+  describeDb('deleteB2BQuote', () => {
     it('deletes a B2B Quote', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);

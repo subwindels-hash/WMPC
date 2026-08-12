@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAiTrainingDataset,
@@ -27,7 +28,7 @@ function datasetData(overrides: Partial<Parameters<typeof createAiTrainingDatase
   };
 }
 
-describe('AI Training Dataset Service', () => {
+describeDb('AI Training Dataset Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.aiTrainingDataset.deleteMany({
@@ -42,7 +43,7 @@ describe('AI Training Dataset Service', () => {
     });
   });
 
-  describe('createAiTrainingDataset', () => {
+  describeDb('createAiTrainingDataset', () => {
     it('creates an AI training dataset with required fields', async () => {
       const data = datasetData({ description: undefined, source: undefined, qualityScore: undefined });
       const result = await createAiTrainingDataset(data);
@@ -74,7 +75,7 @@ describe('AI Training Dataset Service', () => {
     });
   });
 
-  describe('listAiTrainingDatasets', () => {
+  describeDb('listAiTrainingDatasets', () => {
     it('returns an array of AI training datasets', async () => {
       const results = await listAiTrainingDatasets();
       expect(Array.isArray(results)).toBe(true);
@@ -97,7 +98,7 @@ describe('AI Training Dataset Service', () => {
     });
   });
 
-  describe('getAiTrainingDataset', () => {
+  describeDb('getAiTrainingDataset', () => {
     it('retrieves a specific AI training dataset by ID', async () => {
       const data = datasetData();
       const created = await createAiTrainingDataset(data);
@@ -115,7 +116,7 @@ describe('AI Training Dataset Service', () => {
     });
   });
 
-  describe('updateAiTrainingDataset', () => {
+  describeDb('updateAiTrainingDataset', () => {
     it('updates an AI training dataset', async () => {
       const data = datasetData();
       const created = await createAiTrainingDataset(data);
@@ -155,7 +156,7 @@ describe('AI Training Dataset Service', () => {
     });
   });
 
-  describe('deleteAiTrainingDataset', () => {
+  describeDb('deleteAiTrainingDataset', () => {
     it('deletes an AI training dataset', async () => {
       const data = datasetData();
       const created = await createAiTrainingDataset(data);
@@ -171,7 +172,7 @@ describe('AI Training Dataset Service', () => {
     });
   });
 
-  describe('getDatasetsBySize', () => {
+  describeDb('getDatasetsBySize', () => {
     it('returns datasets within size range', async () => {
       const data = datasetData({ sizeBytes: 5000 });
       await createAiTrainingDataset(data);
@@ -188,7 +189,7 @@ describe('AI Training Dataset Service', () => {
     });
   });
 
-  describe('getDatasetStatistics', () => {
+  describeDb('getDatasetStatistics', () => {
     it('returns dataset statistics', async () => {
       const data1 = datasetData({ dataType: 'text' });
       await createAiTrainingDataset(data1);

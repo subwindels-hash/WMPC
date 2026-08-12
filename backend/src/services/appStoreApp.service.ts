@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -32,7 +32,7 @@ export async function createAppStoreApp(input: {
       developer: input.developer,
       version: input.version || '1.0.0',
       description: input.description,
-      config: input.config as unknown as Record<string, unknown>,
+      config: input.config as Prisma.InputJsonValue,
       permissions: input.permissions || [],
       rating: input.rating,
       install_count: input.installCount || 0,

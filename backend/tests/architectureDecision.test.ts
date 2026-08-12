@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createArchitectureDecision,
@@ -24,7 +25,7 @@ function architectureDecisionData(overrides: Partial<Parameters<typeof createArc
   };
 }
 
-describe('ArchitectureDecision Service', () => {
+describeDb('ArchitectureDecision Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.architectureDecision.deleteMany({
@@ -39,7 +40,7 @@ describe('ArchitectureDecision Service', () => {
     });
   });
 
-  describe('createArchitectureDecision', () => {
+  describeDb('createArchitectureDecision', () => {
     it('creates an Architecture Decision with required fields', async () => {
       const data = architectureDecisionData();
       const result = await createArchitectureDecision(data);
@@ -85,7 +86,7 @@ describe('ArchitectureDecision Service', () => {
     });
   });
 
-  describe('listArchitectureDecisions', () => {
+  describeDb('listArchitectureDecisions', () => {
     it('returns an array of Architecture Decisions', async () => {
       const results = await listArchitectureDecisions();
       expect(Array.isArray(results)).toBe(true);
@@ -116,7 +117,7 @@ describe('ArchitectureDecision Service', () => {
     });
   });
 
-  describe('getArchitectureDecision', () => {
+  describeDb('getArchitectureDecision', () => {
     it('retrieves a specific Architecture Decision by ID', async () => {
       const data = architectureDecisionData();
       const created = await createArchitectureDecision(data);
@@ -136,7 +137,7 @@ describe('ArchitectureDecision Service', () => {
     });
   });
 
-  describe('updateArchitectureDecision', () => {
+  describeDb('updateArchitectureDecision', () => {
     it('updates an Architecture Decision', async () => {
       const data = architectureDecisionData();
       const created = await createArchitectureDecision(data);
@@ -188,7 +189,7 @@ describe('ArchitectureDecision Service', () => {
     });
   });
 
-  describe('deleteArchitectureDecision', () => {
+  describeDb('deleteArchitectureDecision', () => {
     it('deletes an Architecture Decision', async () => {
       const data = architectureDecisionData();
       const created = await createArchitectureDecision(data);

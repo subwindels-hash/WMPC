@@ -8,7 +8,7 @@ import {
   updateAssetAssignment,
   deleteAssetAssignment,
 } from '../controllers/assetAssignment.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -23,5 +23,7 @@ router.post('/', createAssetAssignment);
 router.post('/:id/return', returnAssetAssignment);
 router.patch('/:id', updateAssetAssignment);
 router.delete('/:id', deleteAssetAssignment);
+
+export const assetAssignmentRoutes = router;
 
 export default router;

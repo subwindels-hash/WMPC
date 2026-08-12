@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -21,7 +21,7 @@ export async function createAssessment(input: {
     data: withTenantId({
       program_id: input.programId,
       title: input.title,
-      questions: input.questions as unknown as Array<Record<string, unknown>>,
+      questions: input.questions as Prisma.InputJsonValue,
       passing_score: input.passingScore || 70,
       duration_min: input.durationMin || 60,
     }),

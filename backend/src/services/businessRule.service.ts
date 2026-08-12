@@ -113,7 +113,7 @@ export async function executeRule(ruleId: number, entityType?: string, entityId?
   const result = matched ? executeRuleAction(action, input ?? {}).result : { matched: false };
   const duration = Date.now() - start;
   const execution = await prisma.businessRuleExecution.create({
-    data: withTenantId({ rule_id: ruleId, entity_type: entityType, entity_id: entityId, input: input as any, output: result as any, matched, status: 'SUCCESS', duration_ms: duration },
+    data: withTenantId({ rule_id: ruleId, entity_type: entityType, entity_id: entityId, input: input as any, output: result as any, matched, status: 'SUCCESS', duration_ms: duration }),
   });
   return { matched, result, execution };
 }

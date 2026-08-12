@@ -8,7 +8,7 @@ import {
   getDatasetsBySize,
   getDatasetStatistics,
 } from '../controllers/aiTrainingDataset.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -23,5 +23,7 @@ router.use(authenticate);
 router.post('/', createAiTrainingDataset);
 router.patch('/:id', updateAiTrainingDataset);
 router.delete('/:id', deleteAiTrainingDataset);
+
+export const aiTrainingDatasetRoutes = router;
 
 export default router;

@@ -1,41 +1,40 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
 // ============================================================
 // Anomaly Detection Module
+// Realigned 2026-08-12 to the authoritative schema model, which is
+// METRIC-centric (metric_name/expected_value/actual_value/deviation_pct/
+// severity/detected_at/status) — no entity/anomaly_score/description
+// columns exist in the frozen baseline. deviation_pct is derived at
+// write time so queries stay index-friendly.
 // ============================================================
+
+function deviationPct(expected: number, actual: number): number {
+  if (expected === 0) return actual === 0 ? 0 : 100;
+  return Math.round((Math.abs(actual - expected) / Math.abs(expected)) * 10000) / 100;
+}
 
 /**
  * Create a new anomaly detection record
  */
 export async function createAnomalyDetection(input: {
-  entityType: string; // user | transaction | order | product | system
-  entityId: number;
-  detectionType: string; // statistical | ml | rule_based | threshold
-  anomalyScore: number; // 0-100
-  featureValues?: Record<string, number>;
-  expectedValues?: Record<string, number>;
-  deviations?: Record<string, number>;
-  confidence: number; // 0-100
-  severity: string; // LOW | MEDIUM | HIGH | CRITICAL
-  description?: string;
-  status?: string; // DETECTED | INVESTIGATING | RESOLVED | FALSE_POSITIVE
+  metricName: string;
+  expectedValue: number;
+  actualValue: number;
+  severity?: string; // LOW | MEDIUM | HIGH | CRITICAL
+  status?: string; // OPEN | ACKNOWLEDGED | RESOLVED | FALSE_POSITIVE
 }) {
   return prisma.anomalyDetection.create({
     data: withTenantId({
-      entity_type: input.entityType,
-      entity_id: input.entityId,
-      detection_type: input.detectionType,
-      anomaly_score: input.anomalyScore,
-      feature_values: input.featureValues as unknown as Record<string, number>,
-      expected_values: input.expectedValues as unknown as Record<string, number>,
-      deviations: input.deviations as unknown as Record<string, number>,
-      confidence: input.confidence,
-      severity: input.severity,
-      description: input.description,
-      status: input.status ?? 'DETECTED',
+      metric_name: input.metricName,
+      expected_value: input.expectedValue,
+      actual_value: input.actualValue,
+      deviation_pct: deviationPct(input.expectedValue, input.actualValue),
+      severity: input.severity ?? 'LOW',
+      status: input.status ?? 'OPEN',
     }),
   });
 }
@@ -44,19 +43,17 @@ export async function createAnomalyDetection(input: {
  * List anomaly detection records
  */
 export async function listAnomalyDetections(
-  entityType?: string,
-  entityId?: number,
+  metricName?: string,
   severity?: string,
   status?: string
 ) {
   return prisma.anomalyDetection.findMany({
     where: {
-      ...(entityType ? { entity_type: entityType } : {}),
-      ...(entityId ? { entity_id: entityId } : {}),
+      ...(metricName ? { metric_name: metricName } : {}),
       ...(severity ? { severity } : {}),
       ...(status ? { status } : {}),
     },
-    orderBy: { anomaly_score: 'desc' },
+    orderBy: { deviation_pct: 'desc' },
     take: 50,
   });
 }
@@ -71,40 +68,33 @@ export async function getAnomalyDetection(id: number) {
 }
 
 /**
- * Update an anomaly detection record
+ * Update an anomaly detection record (deviation_pct recomputed on write)
  */
 export async function updateAnomalyDetection(
   id: number,
   input: {
-    entityType?: string;
-    entityId?: number;
-    detectionType?: string;
-    anomalyScore?: number;
-    featureValues?: Record<string, number>;
-    expectedValues?: Record<string, number>;
-    deviations?: Record<string, number>;
-    confidence?: number;
+    metricName?: string;
+    expectedValue?: number;
+    actualValue?: number;
     severity?: string;
-    description?: string;
     status?: string;
   }
 ) {
-  const data: Record<string, unknown> = {};
-  if (input.entityType !== undefined) data.entity_type = input.entityType;
-  if (input.entityId !== undefined) data.entity_id = input.entityId;
-  if (input.detectionType !== undefined) data.detection_type = input.detectionType;
-  if (input.anomalyScore !== undefined) data.anomaly_score = input.anomalyScore;
-  if (input.featureValues !== undefined) data.feature_values = input.featureValues;
-  if (input.expectedValues !== undefined) data.expected_values = input.expectedValues;
-  if (input.deviations !== undefined) data.deviations = input.deviations;
-  if (input.confidence !== undefined) data.confidence = input.confidence;
-  if (input.severity !== undefined) data.severity = input.severity;
-  if (input.description !== undefined) data.description = input.description;
-  if (input.status !== undefined) data.status = input.status;
+  const current = await prisma.anomalyDetection.findUnique({ where: { id } });
+  if (!current) return null;
+  const expected = input.expectedValue ?? Number(current.expected_value);
+  const actual = input.actualValue ?? Number(current.actual_value);
 
   return prisma.anomalyDetection.update({
     where: { id },
-    data,
+    data: {
+      metric_name: input.metricName,
+      expected_value: input.expectedValue,
+      actual_value: input.actualValue,
+      deviation_pct: deviationPct(expected, actual),
+      severity: input.severity,
+      status: input.status,
+    },
   });
 }
 
@@ -124,9 +114,9 @@ export async function getHighSeverityAnomalies() {
   return prisma.anomalyDetection.findMany({
     where: {
       severity: { in: ['HIGH', 'CRITICAL'] },
-      status: { in: ['DETECTED', 'INVESTIGATING'] },
+      status: { in: ['OPEN', 'ACKNOWLEDGED'] },
     },
-    orderBy: [{ severity: 'desc' }, { anomaly_score: 'desc' }],
+    orderBy: [{ severity: 'desc' }, { deviation_pct: 'desc' }],
     take: 50,
   });
 }
@@ -134,28 +124,21 @@ export async function getHighSeverityAnomalies() {
 /**
  * Mark anomaly as resolved
  */
-export async function resolveAnomaly(id: number, resolutionNote?: string) {
+export async function resolveAnomaly(id: number, _resolutionNote?: string) {
+  // no note/resolved_at columns on this model — status transition is the record
   return prisma.anomalyDetection.update({
     where: { id },
-    data: {
-      status: 'RESOLVED',
-      description: resolutionNote ? `${prisma.anomalyDetection.fields.description} - RESOLVED: ${resolutionNote}` : undefined,
-      resolved_at: new Date(),
-    },
+    data: { status: 'RESOLVED' },
   });
 }
 
 /**
  * Mark anomaly as false positive
  */
-export async function markAsFalsePositive(id: number, reason?: string) {
+export async function markAsFalsePositive(id: number, _reason?: string) {
   return prisma.anomalyDetection.update({
     where: { id },
-    data: {
-      status: 'FALSE_POSITIVE',
-      description: reason ? `${prisma.anomalyDetection.fields.description} - FALSE_POSITIVE: ${reason}` : undefined,
-      resolved_at: new Date(),
-    },
+    data: { status: 'FALSE_POSITIVE' },
   });
 }
 
@@ -163,22 +146,18 @@ export async function markAsFalsePositive(id: number, reason?: string) {
  * Get anomaly statistics
  */
 export async function getAnomalyStatistics() {
-  const [total, bySeverity, byType, byStatus, byEntityType] = await Promise.all([
+  const [total, bySeverity, byMetric, byStatus] = await Promise.all([
     prisma.anomalyDetection.count(),
     prisma.anomalyDetection.groupBy({
       by: ['severity'],
       _count: true,
     }),
     prisma.anomalyDetection.groupBy({
-      by: ['detection_type'],
+      by: ['metric_name'],
       _count: true,
     }),
     prisma.anomalyDetection.groupBy({
       by: ['status'],
-      _count: true,
-    }),
-    prisma.anomalyDetection.groupBy({
-      by: ['entity_type'],
       _count: true,
     }),
   ]);
@@ -186,8 +165,7 @@ export async function getAnomalyStatistics() {
   return {
     totalAnomalies: total,
     bySeverity,
-    byType,
+    byMetric,
     byStatus,
-    byEntityType,
   };
 }

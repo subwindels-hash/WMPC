@@ -16,7 +16,7 @@ import { withTenantId } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { getEventQueue } from '../../queue/queue.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
-import { recordAdminAudit } from './adminAudit.service.js';
+import { recordAdminAudit } from '../adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -146,7 +146,7 @@ export async function configureWindelsWebhook(input: {
     create: { name: WINDELS_WEBHOOK_NAME, url: input.url, events: allowed, secret: `wdel_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`, is_active: true },
     update: { url: input.url, events: allowed, is_active: true },
   });
-  await recordAdminAudit(input.actorId ?? undefined, 'WINDELS_WEBHOOK_CONFIGURE', 'integration_windels', gateway.id, { url: input.url);
+  await recordAdminAudit(input.actorId ?? undefined, 'WINDELS_WEBHOOK_CONFIGURE', 'integration_windels', gateway.id, { url: input.url});
   const events = await prisma.webhookInboundEvent.findMany({ where: { provider: WINDELS_EVENT_PROVIDER }, orderBy: { created_at: 'desc' }, take: 100 });
   return {
     configured: !!gateway && gateway.is_active,
@@ -172,4 +172,21 @@ export async function replayPendingWindelsEvents(limit = 50) {
     }
   }
   return { replayed: out.length, results: out };
+}
+
+/** Health snapshot of the WINDELS event pipeline (gateway status endpoint). */
+export async function windelsEventHealth() {
+  const rows = await prisma.webhookInboundEvent.groupBy({
+    by: ['status'],
+    where: { provider: WINDELS_EVENT_PROVIDER },
+    _count: { _all: true },
+  });
+  const counts: Record<string, number> = {};
+  for (const row of rows) counts[row.status] = row._count._all;
+  return {
+    provider: WINDELS_EVENT_PROVIDER,
+    pending: counts['PENDING'] ?? 0,
+    processed: counts['PROCESSED'] ?? 0,
+    failed: counts['FAILED'] ?? 0,
+  };
 }

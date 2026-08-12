@@ -1,29 +1,38 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
 // ============================================================
 // AI Audit Log Module
+// Realigned 2026-08-12 to the authoritative schema model, which is
+// MODEL-centric (model_id/action/actor/metadata/timestamp). Optional
+// risk signals are packed into the metadata JSON column so no audit
+// data is lost; high-risk queries filter on the metadata path.
 // ============================================================
 
 /**
  * Create a new AI audit log entry
  */
 export async function createAiAuditLog(input: {
-  agentId?: number;
+  modelId: number;
   action: string;
+  actor?: string;
   details?: Record<string, unknown>;
   riskScore?: number;
   confidence?: number;
 }) {
+  const metadata: Record<string, unknown> = {
+    ...(input.details ?? {}),
+    ...(input.riskScore !== undefined ? { risk_score: input.riskScore } : {}),
+    ...(input.confidence !== undefined ? { confidence: input.confidence } : {}),
+  };
   return prisma.aiAuditLog.create({
     data: withTenantId({
-      agent_id: input.agentId,
+      model_id: input.modelId,
       action: input.action,
-      details: input.details as unknown as Record<string, unknown>,
-      risk_score: input.riskScore,
-      confidence: input.confidence,
+      actor: input.actor,
+      metadata: metadata as Prisma.InputJsonValue,
     }),
   });
 }
@@ -31,13 +40,13 @@ export async function createAiAuditLog(input: {
 /**
  * List AI audit log entries
  */
-export async function listAiAuditLogs(agentId?: number, action?: string, limit?: number) {
+export async function listAiAuditLogs(modelId?: number, action?: string, limit?: number) {
   return prisma.aiAuditLog.findMany({
     where: {
-      ...(agentId ? { agent_id: agentId } : {}),
+      ...(modelId ? { model_id: modelId } : {}),
       ...(action ? { action } : {}),
     },
-    orderBy: { created_at: 'desc' },
+    orderBy: { timestamp: 'desc' },
     take: limit ?? 50,
   });
 }
@@ -66,25 +75,25 @@ export async function deleteAiAuditLog(id: number) {
 export async function getAiAuditLogsByDate(startDate: Date, endDate: Date) {
   return prisma.aiAuditLog.findMany({
     where: {
-      created_at: {
+      timestamp: {
         gte: startDate,
         lte: endDate,
       },
     },
-    orderBy: { created_at: 'desc' },
+    orderBy: { timestamp: 'desc' },
     take: 100,
   });
 }
 
 /**
- * Get high-risk AI audit logs
+ * Get high-risk AI audit logs (risk_score packed into metadata at write time)
  */
 export async function getHighRiskAiAuditLogs(threshold: number = 70) {
   return prisma.aiAuditLog.findMany({
     where: {
-      risk_score: { gte: threshold },
+      metadata: { path: ['risk_score'], gte: threshold },
     },
-    orderBy: [{ risk_score: 'desc' }, { created_at: 'desc' }],
+    orderBy: { timestamp: 'desc' },
     take: 50,
   });
 }

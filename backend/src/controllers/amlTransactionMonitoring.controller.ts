@@ -5,15 +5,14 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAmlTransactionMonitoring(req: Request, res: Response, next: NextFunction) {
   try {
+    // matches the authoritative aml_transaction_monitorings model: no
+    // riskLevel/monitoringType/details columns exist
     const schema = z.object({
-      transactionId: z.string(),
+      transactionId: z.number().optional(),
       userId: z.number(),
       amount: z.number(),
       currency: z.string().length(3),
       riskScore: z.number().min(0).max(100),
-      riskLevel: z.string(),
-      monitoringType: z.string(),
-      details: z.record(z.unknown()).optional(),
       status: z.string().optional(),
     });
     const data = schema.parse(req.body);
@@ -27,7 +26,7 @@ export async function listAmlTransactionMonitoring(req: Request, res: Response, 
     const riskLevel = typeof req.query.riskLevel === 'string' ? req.query.riskLevel : undefined;
     const monitoringType = typeof req.query.monitoringType === 'string' ? req.query.monitoringType : undefined;
     const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-    successResponse(res, await svc.listAmlTransactionMonitoring(userId, riskLevel, monitoringType, status));
+    successResponse(res, await svc.listAmlTransactionMonitoring(userId, status));
   } catch (e) { next(e); }
 }
 
@@ -42,14 +41,11 @@ export async function updateAmlTransactionMonitoring(req: Request, res: Response
   try {
     const id = z.number().parse(Number(req.params.id));
     const schema = z.object({
-      transactionId: z.string().optional(),
+      transactionId: z.number().optional(),
       userId: z.number().optional(),
       amount: z.number().optional(),
       currency: z.string().length(3).optional(),
       riskScore: z.number().min(0).max(100).optional(),
-      riskLevel: z.string().optional(),
-      monitoringType: z.string().optional(),
-      details: z.record(z.unknown()).optional(),
       status: z.string().optional(),
     });
     const data = schema.parse(req.body);

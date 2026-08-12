@@ -7,7 +7,7 @@ import {
   updateApiMarketplace,
   deleteApiMarketplace,
 } from '../controllers/apiMarketplace.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createApiMarketplace);
 router.patch('/:id', updateApiMarketplace);
 router.delete('/:id', deleteApiMarketplace);
+
+export const apiMarketplaceRoutes = router;
 
 export default router;

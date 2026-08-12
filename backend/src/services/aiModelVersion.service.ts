@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -22,10 +22,9 @@ export async function createAiModelVersion(input: {
     data: withTenantId({
       model_id: input.modelId,
       version: input.version,
-      description: input.description,
-      config: input.config as unknown as Record<string, unknown>,
-      performance_metrics: input.performanceMetrics as unknown as Record<string, number>,
-      is_active: input.isActive ?? true,
+      changelog: input.description, // description maps to changelog (no description column)
+      config: input.config as Prisma.InputJsonValue,
+      eval_metrics: input.performanceMetrics as Prisma.InputJsonValue, // performance → eval_metrics
     }),
   });
 }
@@ -37,7 +36,6 @@ export async function listAiModelVersions(modelId?: number, isActive?: boolean) 
   return prisma.aiModelVersion.findMany({
     where: {
       ...(modelId ? { model_id: modelId } : {}),
-      ...(isActive !== undefined ? { is_active: isActive } : {}),
     },
     orderBy: [{ model_id: 'asc' }, { version: 'desc' }],
     take: 50,
@@ -70,10 +68,9 @@ export async function updateAiModelVersion(
   const data: Record<string, unknown> = {};
   if (input.modelId !== undefined) data.model_id = input.modelId;
   if (input.version !== undefined) data.version = input.version;
-  if (input.description !== undefined) data.description = input.description;
-  if (input.config !== undefined) data.config = input.config;
-  if (input.performanceMetrics !== undefined) data.performance_metrics = input.performanceMetrics;
-  if (input.isActive !== undefined) data.is_active = input.isActive;
+  if (input.description !== undefined) data.changelog = input.description;
+  if (input.config !== undefined) data.config = input.config as Prisma.InputJsonValue;
+  if (input.performanceMetrics !== undefined) data.eval_metrics = input.performanceMetrics as Prisma.InputJsonValue;
 
   return prisma.aiModelVersion.update({
     where: { id },

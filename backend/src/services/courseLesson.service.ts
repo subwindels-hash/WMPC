@@ -65,7 +65,7 @@ export async function createLesson(vendorId: number, productId: number, input: {
       is_locked: input.isLocked ?? false,
       quiz: input.quiz as any,
       assignment: input.assignment as any,
-    },
+    }),
   });
 
   // Update total duration on course extension

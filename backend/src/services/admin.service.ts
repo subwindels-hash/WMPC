@@ -39,7 +39,7 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
       role_id: role.id,
       account_status: 'ACTIVE',
       email_verified: true, // Admin accounts auto-verified
-    },
+    }),
     include: { role: true },
   });
 
@@ -51,7 +51,7 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
       entity_type: 'user',
       entity_id: user.id,
       metadata: { roleName: input.roleName, email: input.email },
-    },
+    }),
   });
 
   return {

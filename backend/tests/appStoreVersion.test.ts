@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAppStoreVersion,
@@ -24,7 +25,7 @@ function appStoreVersionData(overrides: Partial<Parameters<typeof createAppStore
   };
 }
 
-describe('AppStoreVersion Service', () => {
+describeDb('AppStoreVersion Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.appStoreVersion.deleteMany({
@@ -39,7 +40,7 @@ describe('AppStoreVersion Service', () => {
     });
   });
 
-  describe('createAppStoreVersion', () => {
+  describeDb('createAppStoreVersion', () => {
     it('creates an App Store Version with required fields', async () => {
       const data = appStoreVersionData();
       const result = await createAppStoreVersion(data);
@@ -84,7 +85,7 @@ describe('AppStoreVersion Service', () => {
     });
   });
 
-  describe('listAppStoreVersions', () => {
+  describeDb('listAppStoreVersions', () => {
     it('returns an array of App Store Versions', async () => {
       const results = await listAppStoreVersions();
       expect(Array.isArray(results)).toBe(true);
@@ -131,7 +132,7 @@ describe('AppStoreVersion Service', () => {
     });
   });
 
-  describe('getAppStoreVersion', () => {
+  describeDb('getAppStoreVersion', () => {
     it('retrieves a specific App Store Version by ID', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
@@ -149,7 +150,7 @@ describe('AppStoreVersion Service', () => {
     });
   });
 
-  describe('getAppStoreVersionByKey', () => {
+  describeDb('getAppStoreVersionByKey', () => {
     it('retrieves an App Store Version by app_id and version', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
@@ -168,7 +169,7 @@ describe('AppStoreVersion Service', () => {
     });
   });
 
-  describe('getLatestVersion', () => {
+  describeDb('getLatestVersion', () => {
     it('retrieves the latest version for an app', async () => {
       const appId = 100;
       await createAppStoreVersion({ appId, version: '1.0.0' });
@@ -187,7 +188,7 @@ describe('AppStoreVersion Service', () => {
     });
   });
 
-  describe('updateAppStoreVersion', () => {
+  describeDb('updateAppStoreVersion', () => {
     it('updates an App Store Version', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
@@ -221,7 +222,7 @@ describe('AppStoreVersion Service', () => {
     });
   });
 
-  describe('deleteAppStoreVersion', () => {
+  describeDb('deleteAppStoreVersion', () => {
     it('deletes an App Store Version', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);

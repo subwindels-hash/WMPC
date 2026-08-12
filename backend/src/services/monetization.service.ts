@@ -171,7 +171,7 @@ export async function createFeaturedPlacement(
         entity_type: 'featured_placement',
         entity_id: placement.id,
         metadata: { product_id: input.productId, slot, days, price, reference },
-      },
+      }),
     });
 
     return { placement, charged: true, price, days, dailyRate, reference };
@@ -215,7 +215,7 @@ export async function createBanner(
       end_at: input.endAt,
       vendor_id: input.vendorId ?? null,
       created_by: creatorId,
-    },
+    }),
   });
   // Step 61 audit row — admin-created monetization inventory.
   await prisma.auditLog.create({
@@ -225,7 +225,7 @@ export async function createBanner(
       entity_type: 'banner_ad',
       entity_id: banner.id,
       metadata: { title: banner.title, placement: banner.placement, start_at: banner.start_at, end_at: banner.end_at },
-    },
+    }),
   });
   return banner;
 }
@@ -247,7 +247,7 @@ export async function deactivateBanner(id: number, actorId?: number) {
           entity_type: 'banner_ad',
           entity_id: banner.id,
           metadata: { title: banner.title, placement: banner.placement },
-        },
+        }),
       });
     }
     return banner;

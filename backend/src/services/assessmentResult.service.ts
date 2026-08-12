@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -23,9 +23,9 @@ export async function createAssessmentResult(input: {
       assessment_id: input.assessmentId,
       user_id: input.userId,
       score: input.score,
-      answers: input.answers as unknown as Record<string, unknown>,
-      passed: input.passed,
-      completed_at: input.completedAt,
+      answers: input.answers as Prisma.InputJsonValue,
+      passed: input.passed ?? false,
+      submitted_at: input.completedAt ?? new Date(),
     }),
   });
 }
@@ -44,7 +44,7 @@ export async function listAssessmentResults(
       user_id: userId,
       passed: passed,
     },
-    orderBy: { completed_at: 'desc' },
+    orderBy: { submitted_at: 'desc' },
     take: 50,
   });
 }

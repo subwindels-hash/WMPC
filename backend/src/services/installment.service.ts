@@ -80,7 +80,7 @@ export async function createInstallmentPlan(input: { productId: number; orderId?
       installments: input.installments ?? 3,
       interval_days: input.intervalDays ?? 30,
       status: 'ACTIVE',
-    },
+    }),
   });
 
   const scheduleItems = generateInstallmentSchedule({
@@ -96,7 +96,7 @@ export async function createInstallmentPlan(input: { productId: number; orderId?
         plan_id: plan.id,
         due_date: item.dueDate,
         amount: item.amount,
-      },
+      }),
     });
   }
 

@@ -112,7 +112,7 @@ export async function seedCapabilities() {
         specialized_features: (SPECIALIZED[p.type] ?? []) as Prisma.InputJsonValue,
         ai_features: [...AI_COMMERCE_FEATURES] as Prisma.InputJsonValue,
         affiliate_eligible: p.type !== 'INSTALLMENT' && p.type !== 'COMMUNITY',
-      },
+      }),
     });
     seeded.push({ product_type: p.type, display_name: p.name });
   }

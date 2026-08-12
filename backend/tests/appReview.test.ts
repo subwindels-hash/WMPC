@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAppReview,
@@ -23,7 +24,7 @@ function appReviewData(overrides: Partial<Parameters<typeof createAppReview>[0]>
   };
 }
 
-describe('AppReview Service', () => {
+describeDb('AppReview Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.appReview.deleteMany({
@@ -38,7 +39,7 @@ describe('AppReview Service', () => {
     });
   });
 
-  describe('createAppReview', () => {
+  describeDb('createAppReview', () => {
     it('creates an App Review with required fields', async () => {
       const data = appReviewData();
       const result = await createAppReview(data);
@@ -82,7 +83,7 @@ describe('AppReview Service', () => {
     });
   });
 
-  describe('listAppReviews', () => {
+  describeDb('listAppReviews', () => {
     it('returns an array of App Reviews', async () => {
       const results = await listAppReviews();
       expect(Array.isArray(results)).toBe(true);
@@ -113,7 +114,7 @@ describe('AppReview Service', () => {
     });
   });
 
-  describe('getAppReview', () => {
+  describeDb('getAppReview', () => {
     it('retrieves a specific App Review by ID', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);
@@ -132,7 +133,7 @@ describe('AppReview Service', () => {
     });
   });
 
-  describe('getAppReviewByUser', () => {
+  describeDb('getAppReviewByUser', () => {
     it('retrieves an App Review by app_id and user_id', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);
@@ -151,7 +152,7 @@ describe('AppReview Service', () => {
     });
   });
 
-  describe('getAverageRating', () => {
+  describeDb('getAverageRating', () => {
     it('returns average rating and count for an app', async () => {
       // Create multiple reviews for the same app
       const appId = 100;
@@ -175,7 +176,7 @@ describe('AppReview Service', () => {
     });
   });
 
-  describe('updateAppReview', () => {
+  describeDb('updateAppReview', () => {
     it('updates an App Review', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);
@@ -204,7 +205,7 @@ describe('AppReview Service', () => {
     });
   });
 
-  describe('deleteAppReview', () => {
+  describeDb('deleteAppReview', () => {
     it('deletes an App Review', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);

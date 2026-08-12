@@ -110,7 +110,9 @@ describe('P2 workflow/search/governance - operational scripts', () => {
     const v = fs.readFileSync(path.join(__dirname, '../scripts/tenant-rls-verify.sql'), 'utf8');
     expect(v).toContain('2i) P2 Workflow / Search Intelligence / Governance tables');
     for (const t of TABLES) expect(v, `verify missing ${t}`).toContain(`'${t}'`);
-    expect(v).toMatch(/Expect\s+125\s+rows/);
+    // total grew 125 -> 645 after the 2026-08-12 webhooks/integrations finish
+    // module + batch_remaining repair (100% of tenant-bound tables)
+    expect(v).toMatch(/Expect\s+645\s+rows/);
   });
 
   it('rollback script disables RLS on all 17 tables', () => {
@@ -177,11 +179,13 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
 });
 
 describe('P2 workflow/search/governance - certification boundary', () => {
-  it('total RLS tables is now 125 (108 prior + 17 workflow/search/governance = ~19.2%)', () => {
-    const total = 125;
-    const models = 652;
-    const pct = total / models;
-    expect(pct).toBeGreaterThan(0.19);
-    expect(pct).toBeLessThan(0.20);
+  it('RLS coverage after the 2026-08-12 finish module: 645/664 tables (97.1%)', () => {
+    // 664 total tables - 19 intentionally platform-global (no tenant_id)
+    // = 645 tenant-bound tables, all covered (see tenantRlsMigrationIntegrity
+    // completeness invariant for the machine-checked lock).
+    const covered = 645;
+    const models = 664;
+    const pct = covered / models;
+    expect(pct).toBeGreaterThan(0.97);
   });
 });

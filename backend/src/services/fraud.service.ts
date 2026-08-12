@@ -229,7 +229,7 @@ export async function evaluateAndAlert(input: FraudScoreInput) {
           amount: input.amount,
         },
         risk_factors: riskFactors,
-      },
+      }),
     });
 
     return { alert, score, riskFactors, deduplicated: false };
@@ -283,7 +283,7 @@ export async function scanGiftCardAbuse(windowHours = 1) {
         description: verdict.factors.join('; '),
         evidence: { windowHours, redemptions: [...agg.redemptions], failed: agg.failed, total: agg.total },
         risk_factors: verdict.factors,
-      },
+      }),
     });
     created.push({ userId, severity: verdict.severity });
   }
@@ -338,7 +338,7 @@ export async function scanFakeVendors(windowDays = 7) {
         description: verdict.factors.join('; '),
         evidence: { accountAgeDays, gmvInWindow: gmv, orders: paidOrders.length, verified: v.is_verified },
         risk_factors: verdict.factors,
-      },
+      }),
     });
     flagged++;
     checked.push({ userId: v.user_id, severity: verdict.severity });
@@ -465,7 +465,7 @@ export async function resolveFraudAlert(
       entity_type: 'fraud_alert',
       entity_id: alertId,
       metadata: { status, targetUserId: alert.target_user_id, note },
-    },
+    }),
   });
 
   return updated;

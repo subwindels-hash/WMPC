@@ -273,7 +273,7 @@ export async function executeAutomatedResponse(input: { domain: string; action: 
       description: `${input.reason} → ${outcome}`,
       source: 'ai',
       metadata: { action: input.action, triggeredBy: input.triggeredBy } as never,
-    },
+    }),
   });
   await prisma.auditLog.create({
     data: withTenantId({
@@ -282,7 +282,7 @@ export async function executeAutomatedResponse(input: { domain: string; action: 
       entity_type: 'security_event',
       entity_id: event.id,
       metadata: { action: input.action, reason: input.reason } as never,
-    },
+    }),
   }).catch(() => undefined);
   return { event, outcome };
 }

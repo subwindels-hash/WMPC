@@ -248,7 +248,7 @@ export async function updateIntentStatus(intentId: number, status: string, conte
 }
 
 export async function selectProvider(intentId: number, provider: string, reasons: string[], score: number) {
-  await prisma.routingDecision.create({ data: { intent_id: intentId, selected_provider: provider, reasons: reasons as Prisma.InputJsonValue, score } });
+  await prisma.routingDecision.create({ data: withTenantId({ intent_id: intentId, selected_provider: provider, reasons: reasons as Prisma.InputJsonValue, score }) });
   return prisma.paymentIntent.update({ where: { id: intentId }, data: { selected_provider: provider, routing_reasons: reasons as Prisma.InputJsonValue } });
 }
 
@@ -291,7 +291,7 @@ export async function listGeoRules(tenantId?: number) {
 
 export async function createReconciliation(input: { intentId?: number; providerTransactionId?: string; wmpcAmount: number; providerAmount: number; notes?: string }) {
   const cmp = reconciliationCompare(input.wmpcAmount, input.providerAmount);
-  const record = await prisma.reconciliationRecord.create({ data: { intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes } });
+  const record = await prisma.reconciliationRecord.create({ data: withTenantId({ intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes }) });
   // Session 32 — mismatches are revenue-risk signals for the Guardian (never silently fixed)
   if (!cmp.match) {
     // Session 32 DB2 — tenant_id rides EVERY financial event (tenant-isolated

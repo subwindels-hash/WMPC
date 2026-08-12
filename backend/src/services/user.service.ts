@@ -244,7 +244,7 @@ export async function updateUserStatus(
       entity_type: 'user',
       entity_id: userId,
       metadata: { oldStatus: user.account_status, newStatus: status, reason },
-    },
+    }),
   });
 
   return updated;
@@ -281,6 +281,6 @@ export async function updateUserRole(
       entity_type: 'user',
       entity_id: userId,
       metadata: { oldRoleId, newRoleId: role.id, newRoleName },
-    },
+    }),
   });
 }

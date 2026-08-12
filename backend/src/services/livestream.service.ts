@@ -40,7 +40,7 @@ export async function createStream(input: CreateStreamInput) {
       products: input.productIds?.length
         ? { create: input.productIds.map((productId, i) => ({ product_id: productId, position: i })) }
         : undefined,
-    },
+    }),
     include: { products: { include: { product: true } } },
   });
 

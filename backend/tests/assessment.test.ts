@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAssessment,
@@ -25,7 +26,7 @@ function assessmentData(overrides: Partial<Parameters<typeof createAssessment>[0
   };
 }
 
-describe('Assessment Service', () => {
+describeDb('Assessment Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.assessment.deleteMany({
@@ -40,7 +41,7 @@ describe('Assessment Service', () => {
     });
   });
 
-  describe('createAssessment', () => {
+  describeDb('createAssessment', () => {
     it('creates an Assessment with required fields', async () => {
       const data = assessmentData();
       const result = await createAssessment(data);
@@ -72,7 +73,7 @@ describe('Assessment Service', () => {
     });
   });
 
-  describe('listAssessments', () => {
+  describeDb('listAssessments', () => {
     it('returns an array of Assessments', async () => {
       const results = await listAssessments();
       expect(Array.isArray(results)).toBe(true);
@@ -87,7 +88,7 @@ describe('Assessment Service', () => {
     });
   });
 
-  describe('getAssessment', () => {
+  describeDb('getAssessment', () => {
     it('retrieves a specific Assessment by ID', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);
@@ -106,7 +107,7 @@ describe('Assessment Service', () => {
     });
   });
 
-  describe('updateAssessment', () => {
+  describeDb('updateAssessment', () => {
     it('updates an Assessment', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);
@@ -153,7 +154,7 @@ describe('Assessment Service', () => {
     });
   });
 
-  describe('deleteAssessment', () => {
+  describeDb('deleteAssessment', () => {
     it('deletes an Assessment', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);

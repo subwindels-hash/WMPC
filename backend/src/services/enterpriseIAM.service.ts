@@ -50,7 +50,7 @@ export async function requestElevation(input: { userId: number; requestedRole: s
       requested_by: input.requestedBy,
       status: 'PENDING',
       expires_at: input.expiresAt,
-    },
+    }),
   });
   await prisma.auditLog.create({
     data: withTenantId({
@@ -60,7 +60,7 @@ export async function requestElevation(input: { userId: number; requestedRole: s
       entity_type: 'temporary_elevation',
       entity_id: elevation.id,
       metadata: { targetUserId: input.userId, requestedRole: input.requestedRole } as never,
-    },
+    }),
   }).catch(() => undefined);
   return elevation;
 }
@@ -85,7 +85,7 @@ export async function decideElevation(elevationId: number, approverId: number, t
       entity_type: 'temporary_elevation',
       entity_id: elevationId,
       metadata: { targetUserId: elevation.user_id, requestedRole: elevation.requested_role } as never,
-    },
+    }),
   }).catch(() => undefined);
   return prisma.temporaryElevation.findUniqueOrThrow({ where: { id: elevationId } });
 }

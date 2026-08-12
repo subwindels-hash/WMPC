@@ -8,7 +8,7 @@ import {
   getHighRiskAmlTransactions,
   getAmlStatistics,
 } from '../controllers/amlTransactionMonitoring.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -23,5 +23,7 @@ router.get('/:id', getAmlTransactionMonitoring);
 router.patch('/:id', updateAmlTransactionMonitoring);
 router.delete('/:id', deleteAmlTransactionMonitoring);
 router.get('/high-risk', getHighRiskAmlTransactions);
+
+export const amlTransactionMonitoringRoutes = router;
 
 export default router;

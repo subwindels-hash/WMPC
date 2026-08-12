@@ -9,7 +9,7 @@ import {
   updateAssetDepreciation,
   deleteAssetDepreciation,
 } from '../controllers/assetDepreciation.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -25,5 +25,7 @@ router.use(authenticate);
 router.post('/', createAssetDepreciation);
 router.patch('/:id', updateAssetDepreciation);
 router.delete('/:id', deleteAssetDepreciation);
+
+export const assetDepreciationRoutes = router;
 
 export default router;

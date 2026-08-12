@@ -100,7 +100,7 @@ export async function getStoreSettings(vendorId: number) {
   let row = await prisma.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } });
   if (!row) {
     row = await prisma.vendorStoreSetting.create({
-    data: withTenantId({ vendor_id: vendorId, settings: defaultStoreSettings() as unknown as Prisma.InputJsonValue },
+    data: withTenantId({ vendor_id: vendorId, settings: defaultStoreSettings() as unknown as Prisma.InputJsonValue }),
     });
   }
   return {
@@ -163,7 +163,7 @@ export async function updateStoreSettings(
       entity_type: 'vendor_store_setting',
       entity_id: vendorId,
       metadata: { categories: Object.keys(patch) },
-    },
+    }),
   });
 
   return {

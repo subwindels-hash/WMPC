@@ -7,7 +7,7 @@ import {
   updateApiMonetization,
   deleteApiMonetization,
 } from '../controllers/apiMonetization.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createApiMonetization);
 router.patch('/:id', updateApiMonetization);
 router.delete('/:id', deleteApiMonetization);
+
+export const apiMonetizationRoutes = router;
 
 export default router;

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -25,7 +25,7 @@ export async function createAccessibilityCompliance(input: {
       wcag_version: input.wcagVersion ?? '2.2',
       level: input.level ?? 'AA',
       status: input.status ?? 'FAIL',
-      issues: input.issues as unknown as Record<string, unknown>,
+      issues: input.issues as Prisma.InputJsonValue,
     }),
   });
 }

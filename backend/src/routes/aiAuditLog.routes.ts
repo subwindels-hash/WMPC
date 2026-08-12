@@ -7,7 +7,7 @@ import {
   getAiAuditLogsByDate,
   getHighRiskAiAuditLogs,
 } from '../controllers/aiAuditLog.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.get('/high-risk', getHighRiskAiAuditLogs);
 router.use(authenticate);
 router.post('/', createAiAuditLog);
 router.delete('/:id', deleteAiAuditLog);
+
+export const aiAuditLogRoutes = router;
 
 export default router;

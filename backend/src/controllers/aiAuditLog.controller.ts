@@ -5,9 +5,11 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAiAuditLog(req: Request, res: Response, next: NextFunction) {
   try {
+    // model-centric: matches the authoritative ai_audit_logs model
     const schema = z.object({
-      agentId: z.number().optional(),
+      modelId: z.number(),
       action: z.string(),
+      actor: z.string().optional(),
       details: z.record(z.unknown()).optional(),
       riskScore: z.number().optional(),
       confidence: z.number().optional(),
@@ -19,10 +21,10 @@ export async function createAiAuditLog(req: Request, res: Response, next: NextFu
 
 export async function listAiAuditLogs(req: Request, res: Response, next: NextFunction) {
   try {
-    const agentId = typeof req.query.agentId === 'string' ? Number(req.query.agentId) : undefined;
+    const modelId = typeof req.query.modelId === 'string' ? Number(req.query.modelId) : undefined;
     const action = typeof req.query.action === 'string' ? req.query.action : undefined;
     const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
-    successResponse(res, await svc.listAiAuditLogs(agentId, action, limit));
+    successResponse(res, await svc.listAiAuditLogs(modelId, action, limit));
   } catch (e) { next(e); }
 }
 

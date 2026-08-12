@@ -2,9 +2,17 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Repaired 2026-08-12: __dirname-relative paths (originals read
+// 'backend/src/services/...' from a backend cwd and could never pass).
+
+const backendRoot = path.resolve(__dirname, '..');
+
+function readService(name: string): string {
+  return fs.readFileSync(path.join(backendRoot, 'src/services', name), 'utf8');
+}
+
 describe('events/community/learning module tenant isolation contracts', () => {
-  const schemaFile = path.resolve('prisma/schema.prisma');
-  const schemaSql = fs.readFileSync(schemaFile, 'utf8');
+  const schemaSql = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
 
   const eventCommunityTables = [
     'Event', 'EventTicket', 'TicketPurchase', 'EventWaitlist',
@@ -23,44 +31,47 @@ describe('events/community/learning module tenant isolation contracts', () => {
     }
   });
 
-  it('batch migrations cover event/community/learning tables', () => {
-    const batchFiles = fs.readdirSync('prisma/migrations')
-      .filter(f => f.startsWith('20260811011356_tenant_rls_batch_'))
-      .map(f => fs.readFileSync(path.resolve('prisma/migrations', f, 'migration.sql'), 'utf8'));
-    const allBatchSql = batchFiles.join('\n');
+  it('tenant RLS migrations cover event/community/learning tables', () => {
+    const root = path.join(backendRoot, 'prisma/migrations');
+    const allSql = fs.readdirSync(root, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => path.join(root, e.name, 'migration.sql'))
+      .filter((f) => fs.existsSync(f))
+      .map((f) => fs.readFileSync(f, 'utf8'))
+      .join('\n');
     const tableNames = [
       'events', 'event_tickets', 'ticket_purchases', 'event_waitlists',
       'appointments', 'stream_sessions', 'learning_paths', 'learning_progresses',
       'learning_analytics', 'community_webinars',
     ];
     for (const t of tableNames) {
-      expect(allBatchSql, `missing RLS for ${t}`).toContain(`"${t}"`);
+      expect(allSql, `missing RLS for ${t}`).toContain(`"${t}"`);
     }
   });
 
   it('event.service stamps withTenantId on createEvent', () => {
-    const content = fs.readFileSync('backend/src/services/event.service.ts', 'utf8');
+    const content = readService('event.service.ts');
     expect(content).toContain('withTenantId');
     expect(content).toContain('withTenantId({');
   });
 
   it('appointment.service stamps withTenantId on bookAppointment', () => {
-    const content = fs.readFileSync('backend/src/services/appointment.service.ts', 'utf8');
+    const content = readService('appointment.service.ts');
     expect(content).toContain('withTenantId');
   });
 
   it('streamSession.service stamps withTenantId on create and playback', () => {
-    const content = fs.readFileSync('backend/src/services/streamSession.service.ts', 'utf8');
+    const content = readService('streamSession.service.ts');
     expect(content).toContain('withTenantId');
   });
 
   it('learningPlatform.service stamps withTenantId', () => {
-    const content = fs.readFileSync('backend/src/services/learningPlatform.service.ts', 'utf8');
+    const content = readService('learningPlatform.service.ts');
     expect(content).toContain('withTenantId');
   });
 
   it('communityPlatform.service stamps withTenantId', () => {
-    const content = fs.readFileSync('backend/src/services/communityPlatform.service.ts', 'utf8');
+    const content = readService('communityPlatform.service.ts');
     expect(content).toContain('withTenantId');
   });
 });

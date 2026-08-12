@@ -68,7 +68,7 @@ export async function confirmTwoFactorSetup(userId: number, token: string) {
       action_type: 'two_factor_enabled',
       entity_type: 'user',
       entity_id: userId,
-    },
+    }),
   });
   return { enabled: true };
 }
@@ -86,7 +86,7 @@ export async function disableTwoFactor(userId: number, passwordVerified = false)
       action_type: 'two_factor_disabled',
       entity_type: 'user',
       entity_id: userId,
-    },
+    }),
   });
   return { enabled: false };
 }

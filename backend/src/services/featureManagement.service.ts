@@ -73,7 +73,7 @@ export async function completeRollout(rolloutId: number) {
 }
 
 export async function triggerKillSwitch(flagId: number, reason: string, triggeredBy?: number) {
-  return prisma.killSwitch.create({ data: { flag_id: flagId, reason, triggered_by: triggeredBy, is_active: true } });
+  return prisma.killSwitch.create({ data: withTenantId({ flag_id: flagId, reason, triggered_by: triggeredBy, is_active: true }) });
 }
 
 export async function listKillSwitches(flagId?: number) {

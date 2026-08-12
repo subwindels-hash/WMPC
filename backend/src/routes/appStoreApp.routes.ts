@@ -8,7 +8,7 @@ import {
   updateAppStoreApp,
   deleteAppStoreApp,
 } from '../controllers/appStoreApp.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -23,5 +23,7 @@ router.post('/', createAppStoreApp);
 router.post('/:id/increment-installs', incrementInstallCount);
 router.patch('/:id', updateAppStoreApp);
 router.delete('/:id', deleteAppStoreApp);
+
+export const appStoreAppRoutes = router;
 
 export default router;

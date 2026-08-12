@@ -69,7 +69,7 @@ export async function seedReservedStandards() {
     const existing = await prisma.futureReadyStandard.findUnique({ where: { step: s.step } });
     if (existing) continue;
     await prisma.futureReadyStandard.create({
-    data: withTenantId({ step: s.step, name: s.name, domain: s.domain, governance_bodies: s.bodies as unknown as Prisma.InputJsonValue, status: 'RESERVED', notes: 'Reserved per spec §20.10 — build only on governance-approved need, modular + backward-compatible' },
+    data: withTenantId({ step: s.step, name: s.name, domain: s.domain, governance_bodies: s.bodies as unknown as Prisma.InputJsonValue, status: 'RESERVED', notes: 'Reserved per spec §20.10 — build only on governance-approved need, modular + backward-compatible' }),
     });
     seeded.push({ step: s.step, name: s.name, domain: s.domain });
   }

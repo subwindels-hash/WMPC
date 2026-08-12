@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
@@ -22,7 +22,7 @@ export async function createApiMarketplace(input: {
       api_id: input.apiId,
       name: input.name,
       description: input.description,
-      pricing: input.pricing as unknown as Record<string, unknown>,
+      pricing: input.pricing as Prisma.InputJsonValue,
       is_public: input.isPublic !== undefined ? input.isPublic : true,
     }),
   });

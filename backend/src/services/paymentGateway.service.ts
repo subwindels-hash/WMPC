@@ -185,8 +185,20 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
     });
   } else if (!tx) {
     // Webhook for a payment we never initialized (e.g. race) — log for audit
-    await recordAdminAudit(userId || null, 'payment_webhook_unknown', 'payment_transaction', undefined, { gateway);
-    if (order) {
+    await recordAdminAudit(userId || null, 'payment_webhook_unknown', 'payment_transaction', undefined, { gateway});
+    return;
+  }
+
+  // Order-bound transactions settle order-side; order-less transactions are
+  // wallet top-ups (handled below). Every step in both chains is replay-safe
+  // because the PENDING→PAID claim and the gateway-reference idempotency
+  // guard decide exactly-once semantics.
+  const order = tx.order_id
+    ? await prisma.order.findUnique({ where: { id: tx.order_id } })
+    : null;
+  void userId;
+
+  if (order) {
       // Conditional transition — exactly one winner across verify+webhook races
       const transitioned = await prisma.order.updateMany({
         where: { id: order.id, status: 'PENDING' },
@@ -262,8 +274,7 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       } catch (err) {
         console.error(`[loyalty] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
       }
-    }
-  } else if (tx?.user_id) {
+    } else if (tx?.user_id) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;
     // verify+webhook races replay idempotently on the gateway reference.
     try {

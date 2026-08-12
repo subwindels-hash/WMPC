@@ -7,7 +7,7 @@ import {
   updateApiKey,
   deleteApiKey,
 } from '../controllers/apiKey.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createApiKey);
 router.patch('/:id', updateApiKey);
 router.delete('/:id', deleteApiKey);
+
+export const apiKeyRoutes = router;
 
 export default router;
