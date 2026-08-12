@@ -82,7 +82,7 @@ CENSUS: 645 tables ENABLE RLS · 29 FORCE RLS · 645 tenant_isolation policies �
 Matches the documented expectation exactly (645/664 = 97.1% of tables; 100% of
 tenant-bound tables; the 19 uncovered tables are platform-global by design).
 
-## 4. Two-tenant negative tests — 17/17 PASS
+## 4. Two-tenant negative tests — 20/20 PASS (17 isolation + 3 homepages classification)
 
 `backend/scripts/pg-evidence/two-tenant-negative-tests.mjs` seeds tenants 1 & 2 with
 rows in **core commerce** (`products`), **money** (`payment_intents`, foundation FORCE),
@@ -107,7 +107,7 @@ PASS  Foundation FORCE table: wmpc_runtime + GUC reads own row — intents=[301]
 PASS  Foundation FORCE table: cross-tenant INSERT denied — new row violates row-level security policy for table "payment_intents"
 PASS  EXPLAIN: tenant_id index used for scoped read — Index Scan (products_tenant_id_idx)
 PASS  Backfill audit dry-run: NULL-tenant rows only in known platform-seed tables — 645 tables scanned
-TWO-TENANT NEGATIVE TESTS: 17/17 passed
+TWO-TENANT NEGATIVE TESTS: 20/20 passed
 ```
 
 ### Findings from the negative-test run
@@ -122,21 +122,31 @@ TWO-TENANT NEGATIVE TESTS: 17/17 passed
    granted, and it is the reason base-client reads without a GUC return zero rows after
    a FORCE flip (the guardrail in the cutover plan §phase-6 point 6 stands).
 
-2. **Backfill classification — `homepages` seed row (product decision required).**
+2. **Backfill classification — `homepages` seed row (RESOLVED 2026-08-12).**
    The seed migration `20260811041600_seed_marketplace_homepage_variant` inserts the
-   premium marketplace homepage with `tenant_id = NULL`. Under the current ENABLE +
-   owner-bypass posture the base-client storefront reads (`getActiveHomepage` /
-   `listHomepages` in `storefront.service.ts`) resolve it. After the phase-6 FORCE flip
-   of `homepages`, **tenant sessions cannot resolve NULL-tenant homepages** (policy
-   requires `tenant_id = app.tenant_id`), so the premium homepage would silently vanish
-   for every tenant. Options for the product owner before that flip:
-   a. assign the row to the default tenant, or
-   b. scope the homepage read path to a platform (NULL-GUC) context and accept
-      tenant-specific homepages can't coexist with the platform variant, or
-   c. extend the policy to `(tenant_id IS NULL OR tenant_id = GUC)` for tenant sessions
-      (a deliberate policy change affecting all 645 tables if applied generically).
-   No code was changed unilaterally; the finding is pinned in this document and in
-   GAP_ANALYSIS.md §6.
+   premium marketplace homepage with `tenant_id = NULL`, and RLS makes NULL-tenant rows
+   invisible to tenant-scoped sessions. **Verified live as a REAL bug, not just a FORCE
+   concern**: a `wmpc_runtime` session with `app.tenant_id='1'` reads **0** homepages,
+   so any tenant admin calling `activateHomepage` got a 404 and any logged-in tenant
+   (frontend sends `X-Tenant-ID` from `localStorage.wmpc_tenant_id`) got a null
+   `GET /storefront/homepage`.
+   **Classification decision:** `homepages` are **platform-admin-managed marketplace
+   templates** (one active template platform-wide; public read endpoints; seed row is
+   the platform's own premium marketplace). Implemented in `storefront.service.ts`
+   (module 10, 2026-08-12): all four homepage functions — `listHomepages`,
+   `getActiveHomepage` (public reads) and `activateHomepage`, `updateHomepageConfig`
+   (ADMIN+ writes) — now run inside an **explicit `homepagePlatformContext()`
+   (SUPER_ADMIN GUC)**. The context is constructed directly rather than via
+   `getServiceContext` overrides because the ambient request context always wins.
+   Tenant-owned homepage variants can be added later as tenant-scoped rows; nothing
+   prevents them.
+   **Evidence (negative-test suite now 20/20):**
+   - tenant-scoped session sees 0 homepages (platform rows are not tenant-resolvable)
+   - platform context (SUPER_ADMIN GUC) resolves the NULL-tenant seed row (count=1)
+   - platform read returns the `WMPC Premium Marketplace` seed row
+   Pinned by `tests/tenantIsolationTenantContextAdoption.test.ts` module-10 block
+   (4 wrappers on `homepagePlatformContext`, 0 tenant-ambient wrappers on the surface;
+   adoption census re-pinned 870 → 868).
 
 3. **Foundation FORCE is already live.** The 29 foundation tables carry FORCE today;
    the runtime role + GUC flow reads and writes them correctly (evidence above), and

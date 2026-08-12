@@ -296,7 +296,11 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 870 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 868 withTenantContext(getServiceContext) wrappers across src/services', () => {
+    // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
+    // activateHomepage/updateHomepageConfig moved from the tenant-ambient
+    // getServiceContext wrapper to the explicit homepagePlatformContext()
+    // (homepages platform-global classification — see module 10 block).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -314,7 +318,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(870);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net)
+    expect(spans).toBe(868);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -508,5 +512,53 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     };
     walk(path.join(backendRoot, 'src'));
     expect(sites).toBe(0);
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 10 (2026-08-12) — Homepages platform-global classification.
+// `homepages` are PLATFORM-admin-managed marketplace templates, not
+// tenant-owned rows: the seed row is NULL-tenant, the read endpoints are
+// public, and admin switching is platform-wide. All four homepage
+// functions (2 public reads + 2 admin writes) must run under the explicit
+// homepagePlatformContext() (SUPER_ADMIN GUC) — NOT the tenant-ambient
+// getServiceContext() path, because the ambient request context (from the
+// X-Tenant-ID header) always wins and would hide the NULL-tenant platform
+// row from tenant sessions (verified live: tenant-scoped sessions read 0
+// homepages; the premium homepage vanished for logged-in tenants).
+// See docs/ops/embedded-pg-evidence-2026-08-12.md §4 finding 2 (resolved).
+// ------------------------------------------------------------------
+describe('module 10 — homepages platform-global classification (storefront)', () => {
+  const svc = read('src/services/storefront.service.ts');
+
+  it('all 4 homepage functions run inside homepagePlatformContext()', () => {
+    const hits = (svc.match(/withTenantContext\(homepagePlatformContext\(\)/g) ?? []).length;
+    expect(hits).toBe(4);
+  });
+
+  it('homepage surface contains NO tenant-ambient getServiceContext wrapper', () => {
+    // The four homepage functions span from the helper to the first
+    // non-homepage wrapper (featured placements / banner ads stay
+    // tenant-scoped and keep getServiceContext('storefront.service')).
+    const start = svc.indexOf('export function homepagePlatformContext');
+    const end = svc.indexOf('export async function ', start + 50);
+    const homepageSurface = svc.slice(start, svc.indexOf('// =====', start));
+    expect(homepageSurface).not.toContain("getServiceContext('storefront.service')");
+  });
+
+  it('platform context is explicit with SUPER_ADMIN role + storefront.homepages identity', () => {
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain("serviceIdentity: 'storefront.homepages'");
+    expect(svc).toContain('tenantId: null');
+  });
+
+  it('classification rationale documented in the helper', () => {
+    expect(svc).toContain('`homepages` are PLATFORM-admin-managed marketplace templates');
+    expect(svc).toContain('embedded-pg-evidence-2026-08-12.md');
+  });
+
+  it('non-homepage storefront writers remain tenant-ambient (2 wrappers intact)', () => {
+    const n = (svc.match(/withTenantContext\(getServiceContext\('storefront\.service'\)/g) ?? []).length;
+    expect(n).toBe(2);
   });
 });

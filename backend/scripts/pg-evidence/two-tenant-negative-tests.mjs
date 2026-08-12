@@ -209,7 +209,10 @@ record('EXPLAIN: tenant_id index used for scoped read', /products_tenant_id_idx/
 // visible only) are classified below; anything else is a finding.
 const KNOWN_PLATFORM_NULL_TENANT = new Map([
   // 20260811041600_seed_marketplace_homepage_variant — 'WMPC Premium Marketplace'
-  ['homepages', 'platform seed row (premium marketplace homepage) — product decision required before phase-6 FORCE flip: tenant sessions cannot resolve NULL-tenant homepages'],
+  // RESOLVED 2026-08-12: homepages classified platform-global; storefront
+  // read/write paths run under the explicit homepagePlatformContext()
+  // (SUPER_ADMIN GUC) — see test 12 below + storefront.service.ts.
+  ['homepages', 'platform seed row (premium marketplace homepage) — RESOLVED 2026-08-12: platform-global classification, storefront read/write paths platform-scoped (homepagePlatformContext)'],
 ]);
 const { rows: rlsTables } = await admin.query(
   `SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -235,6 +238,20 @@ for (const x of nullTenantByTable) {
     console.log(`  NOTE  ${x.table}: ${KNOWN_PLATFORM_NULL_TENANT.get(x.table)}`);
   }
 }
+
+// 12. Homepages platform-global classification (evidence §4 finding 2 RESOLVED
+// 2026-08-12): storefront homepage reads/writes run under an EXPLICIT
+// platform context (SUPER_ADMIN GUC — homepagePlatformContext in
+// storefront.service.ts) because the ambient request context (X-Tenant-ID)
+// always wins inside getServiceContext. These assertions pin the RLS facts
+// behind that decision: tenant-scoped sessions MUST NOT resolve NULL-tenant
+// homepages directly, and the platform context MUST resolve the seed row.
+r = await asTenant('1', [`SELECT count(*)::int AS c FROM homepages`]);
+record('Homepages: tenant-scoped session sees 0 rows (platform-owned rows are not tenant-resolvable)', r[0].rows[0].c === 0, `count=${r[0].rows[0].c}`);
+r = await asTenant(null, [`SELECT count(*)::int AS c FROM homepages`], { platformRole: 'SUPER_ADMIN' });
+record('Homepages: platform context (SUPER_ADMIN GUC) resolves the NULL-tenant seed row', r[0].rows[0].c === 1, `count=${r[0].rows[0].c}`);
+r = await asTenant(null, [`SELECT id, name FROM homepages ORDER BY id`], { platformRole: 'SUPER_ADMIN' });
+record('Homepages: platform read returns the WMPC Premium Marketplace seed', r[0].rows[0]?.name === 'WMPC Premium Marketplace', JSON.stringify(r[0].rows));
 
 // ---------------------------------------------------------------
 console.log('---');

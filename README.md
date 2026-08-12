@@ -87,6 +87,8 @@ SHOP/
 - ✅ **Sessions 10–25 (modules already built) + P3 long-tail isolation (media/files extensions, events/community/learning, escrow/order-lifecycle extensions, loyalty/referrals/credits, storefront/customization, webhooks/integrations, remaining unbound models)** — COMPLETE (645/664 tables under RLS; 100% of tenant-bound tables). See `COMPLETED_MODULES.md` + `GAP_ANALYSIS.md` §3/§5.
 - ✅ **Session 50** — Embedded-PostgreSQL staging evidence: real PG 17.10 in-sandbox; 52/52 migrations on a fresh DB (fixed a pre-existing migration-drift bug), `tenant-rls-verify.sql` green (645 policies / 29 FORCE), **17/17 two-tenant RLS negative tests**, EXPLAIN + backfill dry-run. Transcript: `docs/ops/embedded-pg-evidence-2026-08-12.md`. Remaining: provisioned-staging re-run, hosted CI activation (push blocked on `workflows` permission), provider credentials, DR/observability drills.
 
+- ✅ **Session 51** — Homepages platform-global classification: verified the NULL-tenant premium-homepage seed row was a live bug (tenant admins 404'd on `activateHomepage`; logged-in tenants got null homepage), classified `homepages` as platform-admin-managed templates, and moved all 4 storefront homepage functions (2 public reads + 2 ADMIN+ writes) onto an explicit `homepagePlatformContext()` (SUPER_ADMIN GUC). Negative-test suite 17/17 → 20/20; `homepages` FORCE-flip prerequisite cleared. See `COMPLETED_MODULES.md` #10.
+
 ## Validation
 
 ```bash

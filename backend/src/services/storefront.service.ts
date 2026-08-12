@@ -1,8 +1,35 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+/**
+ * Platform context for the homepage-template surface (classification decision
+ * 2026-08-12 — see docs/ops/embedded-pg-evidence-2026-08-12.md §4 finding 2):
+ *
+ * `homepages` are PLATFORM-admin-managed marketplace templates, NOT
+ * tenant-owned rows. The seed row ('WMPC Premium Marketplace') is
+ * NULL-tenant, the read endpoints are public, and the admin switches ONE
+ * active template platform-wide. The context is constructed EXPLICITLY —
+ * not via `getServiceContext(…, { overrides })` — because the ambient
+ * request context (set from the X-Tenant-ID header on every route) always
+ * wins inside getServiceContext, and a tenant-scoped GUC would hide the
+ * NULL-tenant platform row from tenant sessions (verified: tenant-scoped
+ * sessions read 0 homepages; the premium homepage vanished for logged-in
+ * tenants even before FORCE).
+ */
+export function homepagePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'storefront.homepages',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 4 — Storefront service
@@ -266,19 +293,23 @@ export async function getRecommendations(productId: number, limit = 6) {
 // ---- Multi-homepage template system (admin-controlled switching) ----
 
 export async function listHomepages(includeArchived = false) {
-  return prisma.homepage.findMany({
-    where: includeArchived ? {} : { is_archived: false },
-    orderBy: [{ is_default: 'desc' }, { name: 'asc' }],
-    select: {
-      id: true,
-      name: true,
-      template: true,
-      config: true,
-      is_active: true,
-      is_default: true,
-      is_archived: true,
-      updated_at: true,
-    },
+  // Platform-global discovery read (SUPER_ADMIN GUC) — public endpoint.
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.homepage.findMany({
+      where: includeArchived ? {} : { is_archived: false },
+      orderBy: [{ is_default: 'desc' }, { name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        template: true,
+        config: true,
+        is_active: true,
+        is_default: true,
+        is_archived: true,
+        updated_at: true,
+      },
+    });
   });
 }
 
@@ -286,19 +317,24 @@ export async function listHomepages(includeArchived = false) {
  * Resolve the active homepage. Resolution order: the row flagged is_active →
  * the is_default row → the first non-archived row. Never throws if the table
  * is empty (storefront falls back to a sensible default client-side).
+ * Platform-global read (SUPER_ADMIN GUC) — the active template is a
+ * platform-wide setting, not a tenant-owned row.
  */
 export async function getActiveHomepage() {
-  const active = await prisma.homepage.findFirst({
-    where: { is_active: true, is_archived: false },
-  });
-  if (active) return active;
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const active = await prisma.homepage.findFirst({
+      where: { is_active: true, is_archived: false },
+    });
+    if (active) return active;
 
-  const def = await prisma.homepage.findFirst({
-    where: { is_default: true, is_archived: false },
-  });
-  if (def) return def;
+    const def = await prisma.homepage.findFirst({
+      where: { is_default: true, is_archived: false },
+    });
+    if (def) return def;
 
-  return prisma.homepage.findFirst({ where: { is_archived: false }, orderBy: { id: 'asc' } });
+    return prisma.homepage.findFirst({ where: { is_archived: false }, orderBy: { id: 'asc' } });
+  });
 }
 
 /**
@@ -308,9 +344,10 @@ export async function getActiveHomepage() {
  * controller.
  */
 export async function activateHomepage(homepageId: number, adminId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  // Module 10 (2026-08-12) — homepages platform-global classification:
+  // the previous tenant-ambient wrapper hid the NULL-tenant seed row from
+  // tenant admins (404). `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const target = await prisma.homepage.findUnique({ where: { id: homepageId } });
@@ -328,9 +365,9 @@ export async function activateHomepage(homepageId: number, adminId: number) {
   });}
 
 export async function updateHomepageConfig(homepageId: number, config: unknown) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  // Module 10 (2026-08-12) — homepages platform-global classification
+  // (same rationale as activateHomepage).
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const existing = await prisma.homepage.findUnique({ where: { id: homepageId } });
