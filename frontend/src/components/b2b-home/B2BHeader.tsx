@@ -10,7 +10,7 @@ import api from '@/lib/api';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
-import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
+import { CURRENCIES, LANGUAGES, initCurrencyRates, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
 
 function CurrencySelector() {
   const [code, setCode] = useState(loadCurrency());
@@ -70,6 +70,7 @@ function LanguageSelector() {
 }
 
 export function UtilityBar() {
+  useEffect(() => { initCurrencyRates(); }, []);
   return (
     <div className="hidden border-b border-slate-100 bg-slate-50 text-[10px] font-semibold text-slate-500 lg:block">
       <div className="mx-auto flex h-8 max-w-[1600px] items-center justify-between px-5 xl:px-8">

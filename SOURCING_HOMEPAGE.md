@@ -56,7 +56,7 @@ SourcingHome (15 admin-configurable sections)
 
 ## Multi-currency & multi-language (seams)
 
-`preferences.ts` stores `wmpc:currency` and `wmpc:lang` in localStorage with UI selectors in the header. Prices format via `formatMoney()` using a static demo FX table — the rates map is the documented seam for a backend-served FX endpoint; components need no changes. Copy is currently English; the selector + centralized label architecture is the i18n integration point.
+`preferences.ts` stores `wmpc:currency` and `wmpc:lang` in localStorage with UI selectors in the header. Prices format via `formatMoney()` against a LIVE rate table: on first use the app fetches WMPC's reference rates from `GET /currency/rates` (1h localStorage cache, `wmpc:prefs-changed` re-render) and falls back to the static demo table when the API is unreachable. Rates are display-only — money movement always runs in NGN through the payment/settlement engines. Copy is currently English; the selector + centralized label architecture is the i18n integration point.
 
 ## Existing WMPC data reused
 

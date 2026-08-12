@@ -11,7 +11,7 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
-import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from './preferences';
+import { CURRENCIES, LANGUAGES, initCurrencyRates, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from './preferences';
 
 export function SourcingBrand() {
   return (
@@ -159,6 +159,7 @@ export function SourcingSearch({ compact = false }: { compact?: boolean }) {
 }
 
 export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void }) {
+  useEffect(() => { initCurrencyRates(); }, []);
   const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
   const count = useSelector((state: RootState) => selectCartCount(state.cart.items));
