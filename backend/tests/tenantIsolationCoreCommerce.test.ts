@@ -130,12 +130,12 @@ describe('P0 core commerce - service withTenantId stamping', () => {
   });
 
   it('wallet service stamps wallet creates', () => {
-    expect(wallet).toContain("import { withTenantId } from '../config/database.js'");
+    expect(wallet).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(wallet).toContain('withTenantId({ user_id: userId })');
   });
 
   it('escrow service stamps escrow ledger creates', () => {
-    expect(escrow).toContain("import { withTenantId } from '../config/database.js'");
+    expect(escrow).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(escrow).toContain('withTenantId({');
   });
 

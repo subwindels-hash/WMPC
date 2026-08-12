@@ -54,9 +54,16 @@
    - Census: **31/31 tenant-attributed**; regression pin in `tests/tenantIsolationBatchAuditLog.test.ts` re-runs the census on every build (fails on any un-attributed site + requires explicit stamps in jobs/queue/webhook paths)
    - Docs: STAMPS_BATCH.md census section rewritten
 
+8. **FORCE-RLS adoption phase 1 — money path withTenantContext (16 writer functions)** (hardening — 2026-08-12, THIS SESSION)
+   - `config/database.ts`: new `getServiceContext(identity)` (ALS request context, else platform context tagged with the calling subsystem for jobs/workers/webhooks)
+   - Writers wrapped in GUC-scoped tenant transactions (shadowed `prisma` alias — bodies unchanged): escrow.service (holdInEscrow, releaseEscrow, refundEscrow, freezeEscrow, unfreezeEscrow), wallet.service (ensureWallet, fundWallet, withdrawFromWallet, payFromWallet, payServiceWithWallet, freezeWallet, unfreezeWallet), paymentGateway.service (initializePayment, verifyPayment, settleGatewayPaymentSuccess, settleSuccessfulPayment)
+   - Semantics preserved: provider network calls hoisted OUTSIDE the tenant tx (initialize/verify/webhookVerify); inner `prisma.$transaction` converted to IIFEs on the scoped tx (8 sites); payout notify is now a real `onPostCommit` hook
+   - Contracts: `tests/tenantIsolationTenantContextAdoption.test.ts` pins the 16 wrappers, zero `prisma.$transaction` in money services, hoisted-network invariant, post-commit notify, and the global burn-down (46 → 38 base `$transaction` sites)
+   - Runbook: `docs/ops/force-rls-cutover-plan.md` (phases 2–6, per-domain checklist, FORCE flip guardrails + staging evidence requirements)
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
-- Cross-cutting hardening (not modules): FORCE RLS + per-service `withTenantContext` adoption; staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
+- Cross-cutting hardening: FORCE RLS + per-service `withTenantContext` adoption — **phase 1 (money path) DONE 2026-08-12** (16 writer functions across escrow/wallet/paymentGateway; phases 2–6 in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
 
 ## Certification Stance
 NOT PRODUCTION CERTIFIED — all P3 modules are code-complete: **645/664 tables (97.1%) under RLS; every tenant-bound table covered**; **31/31 auditLog create sites tenant-attributed**; baseline:check + tsc + eslint + backend tests green. FORCE RLS deferred; staging PostgreSQL evidence still pending (sandbox has no Docker/PG).

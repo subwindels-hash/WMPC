@@ -207,6 +207,28 @@ export function withTenantId<T extends Record<string, unknown>>(data: T): T & { 
 }
 
 // ------------------------------------------------------------------
+// Service-scope context resolution (module 8 — FORCE RLS adoption)
+// Request handlers inherit the ALS context populated by
+// databaseContextMiddleware. Background jobs / queue workers / cron
+// tasks run WITHOUT an ambient request context — for those the caller
+// passes a service identity so the audit trail records WHICH subsystem
+// performed the write. Under ENABLE-not-FORCE today this is inert;
+// it becomes load-bearing when tables flip to FORCE RLS.
+// ------------------------------------------------------------------
+export function getServiceContext(serviceIdentity?: string): RequestContext {
+  const ambient = getTenantContext();
+  if (ambient) return ambient;
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: null,
+    tenantRole: null,
+    serviceIdentity: serviceIdentity ?? null,
+    requestId: undefined,
+  };
+}
+
+// ------------------------------------------------------------------
 // Utility for tests: clear context
 // ------------------------------------------------------------------
 

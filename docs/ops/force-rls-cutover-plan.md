@@ -1,0 +1,96 @@
+# FORCE RLS Cutover Plan — `withTenantContext` Adoption Rollout
+
+**Status**: phase 1 (money path) adopted 2026-08-12. Phases 2+ pending.
+**Guardrail**: nothing in this document may be marked done without the repo's
+certification trio (baseline:check + tsc + eslint + full vitest) green AND —
+for any FORCE flip — staging PostgreSQL evidence attached.
+
+## Why adoption precedes FORCE
+
+All 645 tenant-bound tables have RLS **ENABLED, not FORCED**, and the runtime
+services hold table-owner-equivalent access paths via the raw base Prisma
+client — so policies do not constrain them yet. Enforcement only becomes real
+when a write executes inside `withTenantContext(ctx, tx => …)` (which issues
+`SET LOCAL app.tenant_id / app_user_id / app_platform_role / app_tenant_role /
+app.service_identity` inside the transaction) and the connection role is the
+restricted `wmpc_runtime` role. FORCE RLS additionally closes the owner-bypass
+hole, so every remaining base-client writer must be migrated **first** or the
+flip bricks that code path (denied writes) at deploy time.
+
+## Mechanism (adopted pattern)
+
+```ts
+return withTenantContext(getServiceContext('<service.id>'), async (dbtx) => {
+  const prisma = dbtx; // shadow: body text unchanged, but tx-scoped + GUC'd
+  // ...original function body...
+});
+```
+
+- `getServiceContext()` returns the request ALS context when present
+  (normal API path), else a platform context tagged with the service identity
+  (jobs / workers / webhooks — no ambient request context exists there).
+- Nesting is safe: inner `withTenantContext` reuses the active tx (no new
+  `SET LOCAL`, same transaction) — `verifyPayment → settleSuccessfulPayment →
+  fundWallet` compose into ONE transaction.
+- Legacy inner `prisma.$transaction(async (tx) => …)` inside adopted
+  functions are converted to plain IIFEs on the already-scoped tx; a new
+  base-client transaction inside an adopted function is a defect (pinned by
+  `tests/tenantIsolationTenantContextAdoption.test.ts`).
+- **Network calls (payment providers, etc.) must be hoisted BEFORE
+  `withTenantContext`** — a PG transaction never spans provider latency
+  (initializePayment / verifyPayment / handleWebhook are the reference).
+- Side effects that claim post-commit semantics use `onPostCommit(...)`
+  (wallet payout notify is the reference), not "run after an inner tx".
+
+## Phase status
+
+| Phase | Scope | Writers adopted | Status |
+|---|---|---|---|
+| 1 | Money path: `escrow.service` (5), `wallet.service` (7), `paymentGateway.service` (4) | 16 functions | ✅ 2026-08-12 — tests: `tenantIsolationTenantContextAdoption.test.ts` |
+| 2 | Order/checkout core: `order.service`, `checkout*`, `cart*`, `refund.service`, `paymentIntentEngine.service`, `subscription.service` | — | pending |
+| 3 | Product/catalog, vendor, logistics, commission/payout services | — | pending |
+| 4 | Remainder (~200 service files with base-client writes; 38 `prisma.$transaction` sites remained after phase 1 — pinned, burn down only) | — | pending |
+| 5 | Switch runtime role to `wmpc_runtime` (non-owner) | — | pending — needs staging evidence |
+| 6 | `ALTER TABLE … FORCE ROW LEVEL SECURITY` per domain, owner-bypass closed | — | pending — needs staging evidence per domain |
+
+## Per-domain adoption checklist (phases 2–4)
+
+1. Identify the domain's writer functions (`grep prisma.<model>.(create|update|delete|upsert)` + `prisma.$transaction`).
+2. Wrap each writer per the pattern above; hoist network calls; convert
+   inner `$transaction`s to IIFEs on `dbtx`; route courtesy notifications
+   through `onPostCommit` where they claim post-commit semantics.
+3. Keep public signatures unchanged; nested calls compose automatically.
+4. Extend `tenantIsolationTenantContextAdoption.test.ts` with the domain's
+   writer list; lower the burn-down pin by the number of converted
+   `prisma.$transaction(` sites.
+5. Run the certification trio; update this table; commit with the ON CONFLICT/
+   idempotency conventions used for migrations (additive, reversible).
+
+## FORCE flip guardrails (phase 6, per domain)
+
+1. **Prerequisite**: every writer of that domain's tables adopted (phase
+   checklist complete) AND staging two-tenant negative tests green for the
+   domain.
+2. Migration shape (idempotent, additive—matching repo conventions):
+   `ALTER TABLE <t> FORCE ROW LEVEL SECURITY;` per table, flip order =
+   backfill-complete domain order; rollback = `ALTER TABLE <t> NO FORCE ROW
+   LEVEL SECURITY;` in the rollback script.
+3. Deploy with the runtime role switched to `wmpc_runtime` FIRST (phase 5)
+   and FORCE per-table; owner-role fallback connection (migrations) is
+   unaffected.
+4. Staging evidence required: two tenants A/B, attempt cross-tenant write via
+   each adopted service + each sneaky-vector (body tenant_id spoof, header
+   spoof, job path) — expect denial; attach psql transcripts to
+   `TEST_REPORT.md` Staging-Only section.
+5. Never flip FORCE for a table whose writers are only partially adopted
+   (owner-role connections would break silently → surfaced as production
+   write outages, exactly what this plan exists to avoid).
+
+## Verify commands (offline proxies — staging produces the real evidence)
+
+```bash
+npm --prefix backend run db:migrate:baseline:check
+npm --prefix backend run typecheck && npm --prefix backend run lint
+cd backend && npx vitest run tests/tenantIsolationTenantContextAdoption.test.ts tests/tenantIsolationBatchAuditLog.test.ts tests/tenantRlsMigrationIntegrity.test.ts
+psql "$DATABASE_URL" -f backend/scripts/tenant-rls-verify.sql   # on staging
+```

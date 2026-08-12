@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
@@ -46,6 +46,14 @@ export async function holdInEscrow(
   holdReason?: string,
   autoReleaseAfterDays = DEFAULT_AUTO_RELEASE_DAYS
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below shadows the module-level base client,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers land here without an ALS context; getServiceContext
+  // then attributes via service identity instead of the request tenant.
+  return withTenantContext(getServiceContext('escrow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Check if escrow already exists for this order
   const existing = await prisma.escrowLedger.findUnique({ where: { order_id: orderId } });
   if (existing) {
@@ -86,7 +94,7 @@ export async function holdInEscrow(
   });
 
   return escrow;
-}
+  });}
 
 // ---- Release Escrow (after delivery confirmation) — atomic, race-proof ----
 
@@ -95,6 +103,14 @@ export async function releaseEscrow(
   releasedBy: number,
   reason?: string
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below shadows the module-level base client,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers land here without an ALS context; getServiceContext
+  // then attributes via service identity instead of the request tenant.
+  return withTenantContext(getServiceContext('escrow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const escrow = await prisma.escrowLedger.findUnique({
     where: { id: escrowId },
     include: { order: true },
@@ -115,7 +131,7 @@ export async function releaseEscrow(
   // + ledger row + customer pending decrement. Concurrent calls lose the race
   // at the conditional update; mid-sequence crashes roll everything back —
   // the vendor can never be credited twice and never be skipped.
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await (async (tx) => {
     const guard = await tx.escrowLedger.updateMany({
       where: { id: escrowId, status: { in: ESCROW_ACTIONS.release as never } },
       data: {
@@ -176,13 +192,13 @@ export async function releaseEscrow(
     }
 
     return tx.escrowLedger.findUniqueOrThrow({ where: { id: escrowId } });
-  });
+  })(dbtx);
 
   // Audit log
   await recordAdminAudit(releasedBy, 'escrow_release', 'escrow', escrowId, { orderId: escrow.order_id});
 
   return updated;
-}
+  });}
 
 // ---- Refund Escrow (disputes) — atomic, race-proof ----
 
@@ -191,6 +207,14 @@ export async function refundEscrow(
   refundedBy: number,
   reason?: string
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below shadows the module-level base client,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers land here without an ALS context; getServiceContext
+  // then attributes via service identity instead of the request tenant.
+  return withTenantContext(getServiceContext('escrow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const escrow = await prisma.escrowLedger.findUnique({
     where: { id: escrowId },
     include: { order: true },
@@ -214,7 +238,7 @@ export async function refundEscrow(
 
   // ONE guarded transaction mirroring releaseEscrow: conditional status flip,
   // refund event, customer wallet credit + ledger row, order status flip.
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await (async (tx) => {
     const guard = await tx.escrowLedger.updateMany({
       where: { id: escrowId, status: { in: ESCROW_ACTIONS.refund as never } },
       data: {
@@ -272,12 +296,12 @@ export async function refundEscrow(
     });
 
     return tx.escrowLedger.findUniqueOrThrow({ where: { id: escrowId } });
-  });
+  })(dbtx);
 
   await recordAdminAudit(refundedBy, 'escrow_refund', 'escrow', escrowId, { orderId: escrow.order_id});
 
   return updated;
-}
+  });}
 
 // ---- Freeze Escrow (fraud/dispute hold) ----
 
@@ -286,6 +310,14 @@ export async function freezeEscrow(
   frozenBy: number,
   reason?: string
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below shadows the module-level base client,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers land here without an ALS context; getServiceContext
+  // then attributes via service identity instead of the request tenant.
+  return withTenantContext(getServiceContext('escrow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const escrow = await prisma.escrowLedger.findUnique({ where: { id: escrowId } });
 
   if (!escrow) {
@@ -316,7 +348,7 @@ export async function freezeEscrow(
   await recordAdminAudit(frozenBy, 'escrow_freeze', 'escrow', escrowId, { reason});
 
   return updated;
-}
+  });}
 
 // ---- Unfreeze Escrow (FROZEN → HELD, release recovery path) ----
 
@@ -325,6 +357,14 @@ export async function unfreezeEscrow(
   unfrozenBy: number,
   reason?: string
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below shadows the module-level base client,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers land here without an ALS context; getServiceContext
+  // then attributes via service identity instead of the request tenant.
+  return withTenantContext(getServiceContext('escrow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const escrow = await prisma.escrowLedger.findUnique({ where: { id: escrowId } });
 
   if (!escrow) {
@@ -334,7 +374,7 @@ export async function unfreezeEscrow(
     throw createError(400, 'INVALID_ESCROW_STATUS', 'Can only unfreeze escrow that is currently frozen');
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await (async (tx) => {
     const guard = await tx.escrowLedger.updateMany({
       where: { id: escrowId, status: 'FROZEN' as never },
       data: { status: 'HELD', frozen_by: null, frozen_at: null },
@@ -351,7 +391,7 @@ export async function unfreezeEscrow(
       }),
     });
     return tx.escrowLedger.findUniqueOrThrow({ where: { id: escrowId } });
-  });
+  })(dbtx);
 
   await prisma.auditLog.create({
     data: withTenantId({
@@ -364,7 +404,7 @@ export async function unfreezeEscrow(
   });
 
   return updated;
-}
+  });}
 
 // ---- List Escrow Records (admin) ----
 
