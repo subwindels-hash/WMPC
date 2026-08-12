@@ -133,6 +133,8 @@ SHOP/
 
 - ✅ **Session 73** — Blog / CMS / Page Builder read posture: public blog listing + by-slug detail, published pages, landing-page catalog, and FAQ platform-scoped. `getPost` moved off the ambient wrapper. See `COMPLETED_MODULES.md` #32.
 
+- ✅ **Session 74** — Coupons / Flash Sales / Promotions read posture: by-code coupon validation + public flash/promo listings platform-scoped; vendor coupon lists record-derived; campaign consoles platform-scoped. See `COMPLETED_MODULES.md` #33.
+
 ## Validation
 
 ```bash

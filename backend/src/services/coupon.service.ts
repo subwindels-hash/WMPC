@@ -1,8 +1,46 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 33 (2026-08-12) — Coupons / Flash Sales / Promotions read posture.
+// validateCouponForUser is a by-code checkout seam (code is the
+// credential, redeemed across tenants). listCoupons for ADMIN is
+// platform-wide; vendor lists are the vendor's OWN data (record-derived
+// tenant). Nested validate from createOrder reuses the outer tenant tx.
+// ------------------------------------------------------------------
+export function couponPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'coupon.public',
+    requestId: undefined,
+  };
+}
+
+export function couponUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'coupon.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveCouponUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 6 — Coupons (Step 52)
@@ -77,9 +115,23 @@ export function normalizeCode(code: string): string {
 // ---- Vendor/Admin CRUD ----
 
 export async function listCoupons(opts: { vendorId?: number; admin?: boolean } = {}) {
-  return prisma.coupon.findMany({
-    where: opts.admin ? {} : { created_by: opts.vendorId ?? undefined },
-    orderBy: { created_at: 'desc' },
+  if (opts.admin || !opts.vendorId) {
+    // Module 33 — admin console (or unscoped list) is platform-wide.
+    return withTenantContext(couponPlatformContext(), async (dbtx) => {
+      const prisma = dbtx;
+      return prisma.coupon.findMany({
+        where: opts.admin ? {} : { created_by: opts.vendorId ?? undefined },
+        orderBy: { created_at: 'desc' },
+      });
+    });
+  }
+  // Module 33 — vendor lists are the vendor's OWN coupons under the vendor's tenant.
+  return withTenantContext(couponUserContext(await resolveCouponUserTenant(opts.vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.coupon.findMany({
+      where: { created_by: opts.vendorId },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 
@@ -136,12 +188,17 @@ export async function createCoupon(
 // ---- Validate + apply against an order subtotal ----
 
 export async function validateCouponForUser(code: string, subtotal: number, userId: number) {
-  const coupon = await prisma.coupon.findUnique({ where: { code: normalizeCode(code) } });
-  if (!coupon) throw createError(404, 'COUPON_NOT_FOUND', 'Coupon not found');
+  // Module 33 — by-code checkout seam (code is the credential). Nested
+  // calls from createOrder reuse the outer tenant tx (no new SET LOCAL).
+  return withTenantContext(couponPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const coupon = await prisma.coupon.findUnique({ where: { code: normalizeCode(code) } });
+    if (!coupon) throw createError(404, 'COUPON_NOT_FOUND', 'Coupon not found');
 
-  const userUsage = await prisma.couponUsage.count({ where: { coupon_id: coupon.id, user_id: userId } });
-  const result = validateCoupon(coupon as unknown as CouponLike, subtotal, new Date(), userUsage);
-  return { coupon, result };
+    const userUsage = await prisma.couponUsage.count({ where: { coupon_id: coupon.id, user_id: userId } });
+    const result = validateCoupon(coupon as unknown as CouponLike, subtotal, new Date(), userUsage);
+    return { coupon, result };
+  });
 }
 
 // ---- Deep Batch 2 (Session 6): atomic coupon claim ----

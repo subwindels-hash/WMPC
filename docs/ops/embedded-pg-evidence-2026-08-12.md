@@ -866,3 +866,40 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `pages`, `page_blocks`, `landing_pages`, `faq_items` (public +
 by-slug paths) are now FORCE-flippable.
 
+## 29. Module 33 — Coupons / Flash Sales / Promotions read posture (2026-08-12, this session)
+
+By-code coupon validation is a checkout seam (code is the credential).
+Public flash-sale deals + promotion listing are mall surfaces.
+Vendor coupon lists are the vendor's OWN data. Campaign listing +
+analytics are ADMIN consoles. Post-FORCE an unscoped base read
+returns zero rows and checkout coupon apply / deals pages / campaign
+consoles would empty.
+
+**Probe (`scripts/pg-evidence/promo-read-probe.mjs`):**
+```
+owner tenant context reads its OWN coupons
+NULL-GUC read sees NO coupon/flash/promo rows (guardrail)
+platform context sees BOTH tenants' coupons + flash sales + promotions + campaigns
+FORCE: owner tenant context still reads its OWN coupons
+FORCE: platform context still sees BOTH tenants' promo-engine rows
+FORCE: tenant 2 cannot see tenant 1 coupons under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `coupon.service.ts`: `validateCouponForUser` + admin `listCoupons` →
+  `couponPlatformContext()`; vendor `listCoupons` →
+  `couponUserContext(<vendor tenant>)`. Nested validate from
+  `createOrder` reuses the outer tenant tx.
+- `flashSale.service.ts`: `listFlashSales` → `flashSalePlatformContext()`.
+  `claimFlashStock` / `releaseFlashStock` stay caller-scoped.
+- `promotion.service.ts`: `listPromotions` / `validateAndApply` /
+  `promotionAnalytics` / unique slug → `promotionPlatformContext()`.
+- `campaign.service.ts`: `listCampaigns` / `campaignAnalytics` →
+  `campaignPlatformContext()`. `activateScheduledCampaigns` stays
+  unwrapped (batch loop).
+
+**FORCE-readiness consequence:** `coupons`, `coupon_usages`,
+`flash_sales`, `promotions`, `promotion_usages`, `campaigns`
+(public + by-code + admin paths) are now FORCE-flippable.
+

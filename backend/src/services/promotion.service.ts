@@ -1,8 +1,28 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 33 (2026-08-12) — Coupons / Flash Sales / Promotions read posture.
+// GET /promotions is PUBLIC (active incentives across the mall).
+// validateAndApply is a by-id checkout seam (promotion id is the
+// credential). promotionAnalytics is a platform-wide admin console.
+// Slug uniqueness spans the mall; nested uniqueSlug from createPromotion
+// reuses the outer tenant tx.
+// ------------------------------------------------------------------
+export function promotionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'promotion.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 15 Step 130 — Promotion & Marketing Engine
@@ -81,9 +101,13 @@ export async function createPromotion(input: { name: string; type?: string; disc
   const slugBase = slugifyPromo(input.name);
   let slug = slugBase;
   let i = 1;
-  while (await prisma.promotion.findUnique({ where: { slug } })) {
-    slug = `${slugBase}-${i++}`;
-  }
+  // Module 33 — slug uniqueness spans the mall. Nested call reuses
+  // the outer tenant tx (no new GUC).
+  await withTenantContext(promotionPlatformContext(), async (dbtx) => {
+    while (await dbtx.promotion.findUnique({ where: { slug } })) {
+      slug = `${slugBase}-${i++}`;
+    }
+  });
   const perf = predictPerformance({ type: input.type ?? 'PERCENTAGE', discount_value: input.discountValue, scope: input.scope ?? 'GLOBAL' });
   return prisma.promotion.create({
     data: {
@@ -106,7 +130,11 @@ export async function createPromotion(input: { name: string; type?: string; disc
   });}
 
 export async function listPromotions(activeOnly = false) {
-  return prisma.promotion.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 33 — public promotion listing spans the mall.
+  return withTenantContext(promotionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.promotion.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 /**
@@ -129,6 +157,9 @@ export function promotionApplies(
 }
 
 export async function validateAndApply(promotionId: number, userId: number, baseAmount: number, quantity = 1) {
+  // Module 33 — by-id checkout seam (promotion id is the credential).
+  return withTenantContext(promotionPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const promo = await prisma.promotion.findUnique({ where: { id: promotionId } });
   if (!promo) throw createError(404, 'NOT_FOUND', 'Promotion not found');
   const validation = validatePromotion(promo);
@@ -139,6 +170,7 @@ export async function validateAndApply(promotionId: number, userId: number, base
   const abuse = detectAbuse(usages as any);
   if (abuse.abused) throw createError(429, 'ABUSE_DETECTED', `Too many redemptions (${abuse.count}) in short window`);
   return { promotion: promo, discount, finalAmount: Math.max(0, Math.round((baseAmount - discount) * 100) / 100) };
+  });
 }
 
 // ---- Full Marketing Engine extensions ----
@@ -195,7 +227,10 @@ export async function activateScheduledPromotions(now = new Date()) {
   });}
 
 export async function promotionAnalytics(promotionId: number) {
-  const [promotion, usages, orders, revenueRows] = await Promise.all([
+  // Module 33 — admin analytics console is platform-wide.
+  return withTenantContext(promotionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [promotion, usages, orders, revenueRows] = await Promise.all([
     prisma.promotion.findUnique({ where: { id: promotionId } }),
     prisma.promotionUsage.findMany({ where: { promotion_id: promotionId } }),
     prisma.order.count({ where: { promotion_id: promotionId } }),
@@ -219,4 +254,5 @@ export async function promotionAnalytics(promotionId: number) {
     roi: calculateROI(revenue, discountCost, 0),
     abuseScore: promotion.abuse_score,
   };
+  });
 }

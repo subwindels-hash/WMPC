@@ -1894,3 +1894,96 @@ describe('module 32 — blog/cms/page-builder read posture', () => {
   });
 });
 
+// ------------------------------------------------------------------
+// Module 33 (2026-08-12) — Coupons / Flash Sales / Promotions read posture.
+// Public flash-sale deals + promotion listing are mall surfaces.
+// validateCouponForUser is by-code (code is the credential); nested
+// from createOrder reuses the outer tenant tx. listCoupons splits
+// vendor-owned (record-derived) vs admin platform. Campaign listing
+// + analytics are admin consoles. activateScheduledCampaigns stays
+// unwrapped (batch loop).
+// Evidence: scripts/pg-evidence/promo-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §29.
+// ------------------------------------------------------------------
+describe('module 33 — coupons/flash-sales/promotions read posture', () => {
+  it('coupon.service: validateCouponForUser platform-scoped; listCoupons splits user vs admin', () => {
+    const svc = read('src/services/coupon.service.ts');
+    expect((svc.match(/withTenantContext\(couponPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect((svc.match(/withTenantContext\(couponUserContext\(await resolveCouponUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'coupon.public'");
+    expect(svc).toContain("serviceIdentity: 'coupon.user'");
+    expect(svc).toContain('export async function resolveCouponUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const valStart = svc.indexOf('export async function validateCouponForUser');
+    const valBody = svc.slice(valStart, svc.indexOf('export type CouponClaim'));
+    expect(valBody).toContain('withTenantContext(couponPlatformContext()');
+    const listStart = svc.indexOf('export async function listCoupons');
+    const listBody = svc.slice(listStart, svc.indexOf('export async function createCoupon'));
+    expect(listBody).toContain('couponPlatformContext()');
+    expect(listBody).toContain('couponUserContext(await resolveCouponUserTenant(');
+  });
+
+  it('flashSale.service: listFlashSales runs platform-scoped; InTx claim/release stay unwrapped', () => {
+    const svc = read('src/services/flashSale.service.ts');
+    expect((svc.match(/withTenantContext\(flashSalePlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'flashSale.public'");
+    const start = svc.indexOf('export async function listFlashSales');
+    const body = svc.slice(start, svc.indexOf('export async function createFlashSale'));
+    expect(body).toContain('withTenantContext(flashSalePlatformContext()');
+    const claim = svc.slice(svc.indexOf('export async function claimFlashStock'), svc.indexOf('export async function releaseFlashStock'));
+    expect(claim).not.toContain('withTenantContext(');
+  });
+
+  it('promotion.service: listPromotions + validateAndApply + promotionAnalytics run platform-scoped', () => {
+    const svc = read('src/services/promotion.service.ts');
+    expect((svc.match(/withTenantContext\(promotionPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'promotion.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listPromotions', 'validateAndApply', 'promotionAnalytics']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter promotionPlatformContext`).toContain('withTenantContext(promotionPlatformContext()');
+    }
+  });
+
+  it('campaign.service: listCampaigns + campaignAnalytics platform-scoped; scheduled sweep stays unwrapped', () => {
+    const svc = read('src/services/campaign.service.ts');
+    expect((svc.match(/withTenantContext\(campaignPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'campaign.admin'");
+    for (const fn of ['listCampaigns', 'campaignAnalytics']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter campaignPlatformContext`).toContain('withTenantContext(campaignPlatformContext()');
+    }
+    const sweep = svc.slice(svc.indexOf('export async function activateScheduledCampaigns'));
+    expect(sweep).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(sweep.slice(0, 500)).not.toContain('withTenantContext(');
+  });
+
+  it('no RLS-bound coupon/flash/promo/campaign read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/coupon.service.ts', 'listCoupons'],
+      ['src/services/coupon.service.ts', 'validateCouponForUser'],
+      ['src/services/flashSale.service.ts', 'listFlashSales'],
+      ['src/services/promotion.service.ts', 'listPromotions'],
+      ['src/services/promotion.service.ts', 'validateAndApply'],
+      ['src/services/promotion.service.ts', 'promotionAnalytics'],
+      ['src/services/campaign.service.ts', 'listCampaigns'],
+      ['src/services/campaign.service.ts', 'campaignAnalytics'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(coupon|couponUsage|flashSale|promotion|promotionUsage|campaign|notificationDelivery|notification|order)\.(findUnique|findFirst|findMany|count|aggregate|groupBy)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
