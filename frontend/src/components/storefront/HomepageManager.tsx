@@ -9,6 +9,18 @@ import type { Homepage, HomepageTemplate } from '@/types/store.types';
 
 type MarketplaceSection = { key: string; enabled: boolean; order: number };
 
+interface HeroSlide {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  ctaText: string;
+  ctaUrl: string;
+  image: string;
+  active: boolean;
+  startAt: string;
+  endAt: string;
+}
+
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   hero: 'Hero / Live / Subscriptions', trust: 'Trust bar', popularCategories: 'Popular categories',
   featuredProducts: 'Featured products', promotions: 'Promotional cards', topVendors: 'Top vendors', announcements: 'Announcements',
@@ -23,10 +35,102 @@ const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   MARKETPLACE: 'Premium WMPC marketplace with responsive hero, live commerce, subscriptions, products, vendors and announcements.',
 };
 
+function defaultSlides(): HeroSlide[] {
+  return [{
+    eyebrow: 'MEGA DEALS', heading: 'Big Deals. Bigger Savings.',
+    description: 'Shop top products from trusted vendors and save more today.',
+    ctaText: 'Shop Now', ctaUrl: '/products?deals=1', image: '/images/marketplace-hero-purple.jpg',
+    active: true, startAt: '', endAt: '',
+  }];
+}
+
+function normalizeSlides(config: Record<string, unknown> | null): HeroSlide[] {
+  const hero = ((config ?? {}).hero ?? {}) as Record<string, any>;
+  if (Array.isArray(hero?.slides) && hero.slides.length) {
+    return hero.slides.map((slide: any) => ({
+      eyebrow: String(slide.eyebrow ?? ''), heading: String(slide.heading ?? ''),
+      description: String(slide.description ?? ''), ctaText: String(slide.ctaText ?? ''),
+      ctaUrl: String(slide.ctaUrl ?? '/products'), image: String(slide.image ?? '/images/marketplace-hero-purple.jpg'),
+      active: slide.active !== false, startAt: String(slide.startAt ?? ''), endAt: String(slide.endAt ?? ''),
+    }));
+  }
+  if (hero?.heading) {
+    return [{
+      eyebrow: String(hero.eyebrow ?? ''), heading: String(hero.heading),
+      description: String(hero.description ?? ''), ctaText: String(hero.ctaText ?? ''),
+      ctaUrl: String(hero.ctaUrl ?? '/products'), image: String(hero.image ?? '/images/marketplace-hero-purple.jpg'),
+      active: true, startAt: '', endAt: '',
+    }];
+  }
+  return defaultSlides();
+}
+
+function MarketplaceHeroEditor({ homepage, onSave }: { homepage: Homepage; onSave: (config: Record<string, unknown>) => Promise<void> }) {
+  const [slides, setSlides] = useState<HeroSlide[]>(() => normalizeSlides(homepage.config));
+  const [saving, setSaving] = useState(false);
+
+  const update = (index: number, patch: Partial<HeroSlide>) => setSlides(prev => prev.map((slide, i) => (i === index ? { ...slide, ...patch } : slide)));
+  const remove = (index: number) => setSlides(prev => prev.filter((_, i) => i !== index));
+  const add = () => setSlides(prev => [...prev, { ...(prev[0] ?? defaultSlides()[0]), eyebrow: 'NEW CAMPAIGN', heading: 'New Campaign', active: true, startAt: '', endAt: '' }]);
+
+  async function save() {
+    setSaving(true);
+    try {
+      const hero = { ...((homepage.config?.hero as Record<string, unknown>) ?? {}), slides };
+      await onSave({ ...(homepage.config ?? {}), hero });
+      toast.success('Hero campaigns saved');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to save hero campaigns');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inputClass = 'w-full rounded border border-gray-200 px-2 py-1 text-[10px]';
+  return (
+    <details className="border-t pt-2">
+      <summary className="cursor-pointer text-[10px] font-semibold">Hero campaigns · {slides.length} slide{slides.length === 1 ? '' : 's'}</summary>
+      <div className="mt-2 space-y-3">
+        {slides.map((slide, index) => (
+          <div key={index} className="space-y-1 rounded-lg border border-gray-100 bg-white p-2">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-[10px] text-gray-700">Slide {index + 1}</strong>
+              <div className="flex items-center gap-2">
+                <label className="flex items-center gap-1 text-[9px] text-gray-500">
+                  <input type="checkbox" checked={slide.active} onChange={event => update(index, { active: event.target.checked })} />
+                  Active
+                </label>
+                {slides.length > 1 && (
+                  <button type="button" onClick={() => remove(index)} className="rounded border border-rose-200 px-1.5 py-0.5 text-[9px] font-semibold text-rose-600" aria-label={`Remove slide ${index + 1}`}>Remove</button>
+                )}
+              </div>
+            </div>
+            <input value={slide.eyebrow} onChange={event => update(index, { eyebrow: event.target.value })} placeholder="Eyebrow (e.g. MEGA DEALS)" className={inputClass} />
+            <input value={slide.heading} onChange={event => update(index, { heading: event.target.value })} placeholder="Heading (use . for line break)" className={inputClass} />
+            <textarea value={slide.description} onChange={event => update(index, { description: event.target.value })} placeholder="Description" rows={2} className={inputClass} />
+            <div className="grid grid-cols-2 gap-1">
+              <input value={slide.ctaText} onChange={event => update(index, { ctaText: event.target.value })} placeholder="Button text" className={inputClass} />
+              <input value={slide.ctaUrl} onChange={event => update(index, { ctaUrl: event.target.value })} placeholder="Button URL" className={inputClass} />
+              <input value={slide.image} onChange={event => update(index, { image: event.target.value })} placeholder="Image path" className={`${inputClass} col-span-2`} />
+              <input type="datetime-local" value={slide.startAt ? slide.startAt.slice(0, 16) : ''} onChange={event => update(index, { startAt: event.target.value })} aria-label={`Slide ${index + 1} starts at`} className={inputClass} />
+              <input type="datetime-local" value={slide.endAt ? slide.endAt.slice(0, 16) : ''} onChange={event => update(index, { endAt: event.target.value })} aria-label={`Slide ${index + 1} ends at`} className={inputClass} />
+            </div>
+          </div>
+        ))}
+        <div className="flex gap-2">
+          <button type="button" onClick={add} className="rounded border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-600">+ Add campaign</button>
+          <button type="button" onClick={save} disabled={saving} className="rounded bg-primary-600 px-2 py-1 text-[10px] font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save campaigns'}</button>
+        </div>
+      </div>
+    </details>
+  );
+}
+
 /**
  * Session 4 — Multi-homepage template manager (Step 27).
- * Admin-controlled switching among the 5 seeded templates. Activates exactly
- * one (the backend enforces single-active in a transaction).
+ * Admin-controlled switching among the 6 templates (incl. the premium
+ * MARKETPLACE variant). Activates exactly one (the backend enforces
+ * single-active in a transaction) and edits template-specific config.
  */
 export default function HomepageManager() {
   const [homepages, setHomepages] = useState<Homepage[]>([]);
@@ -61,21 +165,12 @@ export default function HomepageManager() {
     } finally { setActivating(null); }
   }
 
-  async function saveMarketplaceHero(homepage: Homepage, form: HTMLFormElement) {
-    const values = new FormData(form);
-    const hero = {
-      eyebrow: String(values.get('eyebrow') ?? ''), heading: String(values.get('heading') ?? ''),
-      description: String(values.get('description') ?? ''), ctaText: String(values.get('ctaText') ?? ''),
-      ctaUrl: String(values.get('ctaUrl') ?? ''), image: String(values.get('image') ?? ''),
-    };
+  async function saveMarketplaceConfig(homepage: Homepage, config: Record<string, unknown>) {
     setActivating(homepage.id);
     try {
-      const nextConfig = { ...(homepage.config ?? {}), hero };
-      await api.put(`/storefront/homepages/${homepage.id}/config`, { config: nextConfig });
-      setHomepages(items => items.map(item => item.id === homepage.id ? { ...item, config: nextConfig } : item));
-      toast.success('Marketplace hero updated');
-    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Failed to update hero'); }
-    finally { setActivating(null); }
+      await api.put(`/storefront/homepages/${homepage.id}/config`, { config });
+      setHomepages(items => items.map(item => item.id === homepage.id ? { ...item, config } : item));
+    } finally { setActivating(null); }
   }
 
   async function activate(id: number, template: HomepageTemplate) {
@@ -119,8 +214,7 @@ export default function HomepageManager() {
                   .map((section: any) => ({ key: String(section.key), enabled: section.enabled !== false, order: Number(section.order ?? 0) }))
                   .sort((a: MarketplaceSection, b: MarketplaceSection) => a.order - b.order);
                 const update = (next: MarketplaceSection[]) => saveMarketplaceSections(hp, next.map((section: MarketplaceSection, index: number) => ({ ...section, order: (index + 1) * 10 })));
-                const hero = ((hp.config as any)?.hero ?? {}) as Record<string, string>;
-                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{MARKETPLACE_SECTION_LABELS[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><details className="border-t pt-2"><summary className="cursor-pointer text-[10px] font-semibold">Hero campaign settings</summary><form className="mt-2 grid gap-1" onSubmit={event => { event.preventDefault(); saveMarketplaceHero(hp, event.currentTarget); }}><input name="eyebrow" defaultValue={hero.eyebrow} placeholder="Eyebrow" className="rounded border px-2 py-1 text-[10px]"/><input name="heading" defaultValue={hero.heading} placeholder="Heading" className="rounded border px-2 py-1 text-[10px]"/><textarea name="description" defaultValue={hero.description} placeholder="Description" className="rounded border px-2 py-1 text-[10px]"/><input name="ctaText" defaultValue={hero.ctaText} placeholder="Button text" className="rounded border px-2 py-1 text-[10px]"/><input name="ctaUrl" defaultValue={hero.ctaUrl} placeholder="Button URL" className="rounded border px-2 py-1 text-[10px]"/><input name="image" defaultValue={hero.image} placeholder="Hero image path" className="rounded border px-2 py-1 text-[10px]"/><button type="submit" className="rounded bg-primary-600 px-2 py-1 text-[10px] font-semibold text-white">Save hero</button></form></details></div>;
+                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{MARKETPLACE_SECTION_LABELS[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/></div>;
               })()}
               <div className="mt-3">
                 <Button

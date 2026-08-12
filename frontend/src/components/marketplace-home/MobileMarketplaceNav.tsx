@@ -1,7 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
 import type { HomeCategory } from './types';
 import { formatNaira } from '@/lib/constants';
@@ -11,12 +14,77 @@ export function MobileCategoryScroller({ categories }: { categories: HomeCategor
   return <nav aria-label="Mobile categories" className="border-b border-slate-200 bg-white xl:hidden"><div className="flex snap-x gap-5 overflow-x-auto px-4 py-3">{first.slice(0, 10).map((category, index) => <Link key={category.id} href={index ? (category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`) : '/products'} className={`relative flex shrink-0 snap-start flex-col items-center gap-1 pb-2 text-[9px] font-semibold ${index === 0 ? 'text-violet-700 after:absolute after:bottom-0 after:h-0.5 after:w-full after:bg-violet-700' : 'text-slate-600'}`}><span className={`flex h-8 w-8 items-center justify-center rounded-full ${index === 0 ? 'bg-violet-100' : 'bg-slate-50'} text-base`}>{category.icon || '◈'}</span>{index === 0 ? 'All Categories' : category.name}</Link>)}</div></nav>;
 }
 
+const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName }> = [
+  { label: 'All Categories', href: '/products', icon: 'grid' },
+  { label: 'Deals', href: '/products?deals=1', icon: 'star' },
+  { label: 'Live Shopping', href: '/live', icon: 'play' },
+  { label: 'Subscriptions', href: '/subscriptions', icon: 'quality' },
+  { label: 'Digital Products', href: '/products?productType=DIGITAL', icon: 'shop' },
+  { label: 'Vendors', href: '/store', icon: 'user' },
+  { label: 'Wallet', href: '/wallet', icon: 'wallet' },
+  { label: 'Orders', href: '/orders', icon: 'orders' },
+  { label: 'Messages', href: '/messages', icon: 'messages' },
+  { label: 'Notifications', href: '/notification-center', icon: 'bell' },
+  { label: 'Wishlist', href: '/wishlist', icon: 'heart' },
+  { label: 'My Account', href: '/profile', icon: 'user' },
+];
+
 export default function MobileBottomNavigation({ walletBalance }: { walletBalance: number | null }) {
   const pathname = usePathname();
-  const items: Array<{ label: string; href: string; icon: MarketplaceIconName; sub?: string }> = [
-    { label: 'Home', href: '/', icon: 'home' }, { label: 'Shop', href: '/products', icon: 'shop' },
-    { label: 'Wallet', href: '/wallet', icon: 'wallet', sub: walletBalance === null ? 'Sign in' : formatNaira(walletBalance) },
-    { label: 'Orders', href: '/orders', icon: 'orders' }, { label: 'Menu', href: '/dashboard', icon: 'menu' },
+  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('keydown', onEscape);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onEscape); document.body.style.overflow = ''; };
+  }, [menuOpen]);
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const items: Array<{ key: string; label: string; href?: string; icon: MarketplaceIconName; sub?: string }> = [
+    { key: 'home', label: 'Home', href: '/', icon: 'home' }, { key: 'shop', label: 'Shop', href: '/products', icon: 'shop' },
+    { key: 'wallet', label: 'Wallet', href: '/wallet', icon: 'wallet', sub: walletBalance === null ? 'Sign in' : formatNaira(walletBalance) },
+    { key: 'orders', label: 'Orders', href: '/orders', icon: 'orders' }, { key: 'menu', label: 'Menu', icon: 'menu' },
   ];
-  return <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur xl:hidden"><div className="grid h-16 grid-cols-5">{items.map(item => { const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href); return <Link key={item.label} href={item.href} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}><MarketplaceIcon name={item.icon} className="h-5 w-5"/><span>{item.label}</span>{item.sub && <span className="max-w-20 truncate text-[7px] font-bold">{item.sub}</span>}</Link>; })}</div></nav>;
+
+  return <>
+    {menuOpen && (
+      <div className="fixed inset-0 z-[85] xl:hidden" role="dialog" aria-modal="true" aria-label="Marketplace menu">
+        <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 h-full w-full bg-slate-950/45 backdrop-blur-sm" />
+        <div className="absolute inset-x-0 bottom-0 max-h-[78vh] overflow-y-auto rounded-t-2xl bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(15,23,42,0.25)]">
+          <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
+            <strong className="text-sm font-extrabold text-slate-900">Menu</strong>
+            <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600"><MarketplaceIcon name="close" className="h-4 w-4"/></button>
+          </div>
+          <div className="grid grid-cols-3 gap-1 p-3">
+            {MENU_LINKS.map(link => (
+              <Link key={link.label} href={link.href} onClick={() => setMenuOpen(false)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-50 text-violet-700"><MarketplaceIcon name={link.icon} className="h-5 w-5"/></span>
+                <span className="w-full truncate">{link.label}</span>
+              </Link>
+            ))}
+          </div>
+          <Link href={isAuthenticated ? '/profile' : '/login'} onClick={() => setMenuOpen(false)} className="mx-3 block rounded-xl bg-gradient-to-r from-violet-700 to-indigo-600 px-4 py-3 text-center text-xs font-bold text-white">
+            {isAuthenticated ? 'My Account' : 'Sign in to WMPC'}
+          </Link>
+        </div>
+      </div>
+    )}
+    <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur xl:hidden"><div className="grid h-16 grid-cols-5">{items.map(item => {
+      const active = item.key === 'menu' ? menuOpen : (item.href === '/' ? pathname === '/' : Boolean(item.href && pathname.startsWith(item.href)));
+      const content = <>
+        <MarketplaceIcon name={item.icon} className="h-5 w-5"/>
+        <span>{item.label}</span>
+        {item.sub && <span className="max-w-20 truncate text-[7px] font-bold">{item.sub}</span>}
+      </>;
+      return item.href ? (
+        <Link key={item.key} href={item.href} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`} aria-current={active ? 'page' : undefined}>{content}</Link>
+      ) : (
+        <button key={item.key} type="button" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} aria-haspopup="dialog" className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}>{content}</button>
+      );
+    })}</div></nav>
+  </>;
 }

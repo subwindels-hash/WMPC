@@ -42,7 +42,7 @@ export default function MarketplaceHome() {
       {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading}/><div className="mt-3"><MobileSubscriptionPromo/></div></div>}
       {enabled('trust') && <div style={{ order: order('trust', 20) }}><TrustServiceBar/></div>}
       <div className="grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)_235px]" style={{ order: commerceOrder }}>
-        {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><PopularCategories categories={data.categories} loading={loading}/></div>}
+        {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><div className="hidden xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div><div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div></div>}
         {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}
         {enabled('announcements') && <div style={{ order: order('announcements', 70) }}><AnnouncementsPanel announcements={data.announcements} loading={loading}/></div>}
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -35,5 +35,7 @@ function VendorCard({ vendor }: { vendor: HomeVendor }) {
 }
 
 export function TopRatedVendors({ vendors, loading }: { vendors: HomeVendor[]; loading: boolean }) {
-  return <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Top Rated Vendors</h2><Link href="/store" className="text-[10px] font-bold text-violet-700">View All</Link></div>{loading ? <div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 min-w-[235px] animate-pulse rounded-xl bg-slate-100"/>)}</div> : vendors.length ? <div className="flex snap-x gap-3 overflow-x-auto pb-1">{vendors.map(vendor => <VendorCard key={vendor.id} vendor={vendor}/>)}</div> : <div className="rounded-lg bg-slate-50 py-10 text-center text-xs text-slate-500">Top vendors will appear after customer ratings are published.</div>}</section>;
+  const railRef = useRef<HTMLDivElement>(null);
+  const scroll = (direction: -1 | 1) => railRef.current?.scrollBy({ left: direction * 280, behavior: 'smooth' });
+  return <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><h2 className="text-sm font-extrabold text-slate-900">Top Rated Vendors</h2><span className="hidden gap-1.5 sm:flex"><button onClick={() => scroll(-1)} aria-label="Scroll vendors left" className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-violet-300 hover:text-violet-700"><MarketplaceIcon name="chevronLeft" className="h-3.5 w-3.5"/></button><button onClick={() => scroll(1)} aria-label="Scroll vendors right" className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-violet-300 hover:text-violet-700"><MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5"/></button></span></div><Link href="/store" className="text-[10px] font-bold text-violet-700">View All</Link></div>{loading ? <div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 min-w-[235px] animate-pulse rounded-xl bg-slate-100"/>)}</div> : vendors.length ? <div ref={railRef} className="flex snap-x gap-3 overflow-x-auto pb-1 scroll-smooth">{vendors.map(vendor => <VendorCard key={vendor.id} vendor={vendor}/>)}</div> : <div className="rounded-lg bg-slate-50 py-10 text-center text-xs text-slate-500">Top vendors will appear after customer ratings are published.</div>}</section>;
 }
