@@ -5,7 +5,7 @@ import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, Purch
 
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export interface TruphoneDependencies { loadConfig?: () => Promise<TruphoneFullConfig>; fetchFn?: FetchLike; now?: () => Date }
-interface OneGlobalResponse { id?: string; status?: string; detail?: string; title?: string; access_token?: string; expires_in?: number; _embedded?: Record<string, unknown>; _links?: Record<string, unknown>; [key: string]: unknown }
+export interface OneGlobalResponse { id?: string; status?: string; detail?: string; title?: string; access_token?: string; expires_in?: number; _embedded?: Record<string, unknown>; _links?: Record<string, unknown>; [key: string]: unknown }
 interface TokenCache { key: string; token: string; expiresAt: number }
 const OFFERING = /^prdoff_[A-Za-z0-9_-]{10,100}$/;
 function object(value: unknown): Record<string, unknown> { return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}; }
@@ -61,7 +61,7 @@ function deepFind(root: unknown, key: string): unknown {
   if (!root || typeof root !== 'object') return undefined; if (Array.isArray(root)) { for (const item of root) { const found = deepFind(item, key); if (found !== undefined) return found; } return undefined; }
   const row = root as Record<string, unknown>; if (row[key] !== undefined) return row[key]; for (const value of Object.values(row)) { const found = deepFind(value, key); if (found !== undefined) return found; } return undefined;
 }
-function normalizeOrder(response: OneGlobalResponse, fallback: string): ProviderResult {
+export function normalizeTruphoneOrder(response: OneGlobalResponse, fallback: string): ProviderResult {
   const id = response.id ?? fallback; const status = String(response.status ?? '').toLowerCase();
   if (status === 'completed') {
     const embeddedSubscription = object(object(response._embedded).subscription);
@@ -82,10 +82,10 @@ export function createTruphoneProvider(dependencies: TruphoneDependencies = {}):
     async quotePurchase(input: ProviderQuoteInput) { return offeringQuote(await client.request(`/product-offerings/${encodeURIComponent(offeringId(input))}`, 'GET')); },
     async preflightPurchase(input) { activationInput(input, await loadConfig()); },
     async purchase(input) {
-      try { const response = await client.request('/orders', 'POST', activationInput(input, await loadConfig()), correlationId(input.requestId)); return normalizeOrder(response, `ONEGLOBAL-${input.requestId}`); }
+      try { const response = await client.request('/orders', 'POST', activationInput(input, await loadConfig()), correlationId(input.requestId)); return normalizeTruphoneOrder(response, `ONEGLOBAL-${input.requestId}`); }
       catch (error) { if (error instanceof OneGlobalHttpError) return { status: 'FAILED', externalRef: `ONEGLOBAL-${input.requestId}`, message: error.message, raw: error.payload }; return { status: 'PROCESSING', externalRef: `ONEGLOBAL-UNCERTAIN-${input.orderId}`, message: `1GLOBAL outcome uncertain; reconciliation required (${error instanceof Error ? error.message : 'network error'})`, raw: { transportUncertain: true } }; }
     },
-    async checkStatus(externalRef) { if (externalRef.startsWith('ONEGLOBAL-UNCERTAIN-')) return { status: 'PROCESSING', externalRef, message: '1GLOBAL order requires manual reconciliation' }; return normalizeOrder(await client.request(`/orders/${encodeURIComponent(externalRef)}`, 'GET'), externalRef); },
+    async checkStatus(externalRef) { if (externalRef.startsWith('ONEGLOBAL-UNCERTAIN-')) return { status: 'PROCESSING', externalRef, message: '1GLOBAL order requires manual reconciliation' }; return normalizeTruphoneOrder(await client.request(`/orders/${encodeURIComponent(externalRef)}`, 'GET'), externalRef); },
   };
 }
 export const truphoneProvider = createTruphoneProvider();

@@ -29,6 +29,7 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 |---|---|---|---|
 | `GET` | `/api/v1/ng/services` | Public | Enabled catalog entries |
 | `POST` | `/api/v1/ng/services/quote` | Public | Authoritative face value, markup and final charge |
+| `POST` | `/api/v1/ng/webhooks/:provider` | Provider | Authenticated Twilio/Vonage/1GLOBAL status callbacks |
 | `POST` | `/api/v1/ng/services/purchase` | Customer | Idempotent wallet purchase; requires `Idempotency-Key` |
 | `POST` | `/api/v1/ng/services/gateway-checkout` | Customer | PaymentIntent-driven Paystack/Flutterwave/Stripe/PayPal/crypto checkout |
 | `POST` | `/api/v1/ng/services/vtpass/verify` | Customer | Verify meter/smartcard/profile with VTPass before payment |
@@ -54,6 +55,7 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 | `POST` | `/api/v1/ng/admin/providers/vonage/test` | Admin | Test Vonage account authentication |
 | `GET/PUT/POST` | `/api/v1/ng/admin/providers/airalo[ /test]` | Admin | Airalo encrypted configuration and balance test |
 | `GET/PUT/POST` | `/api/v1/ng/admin/providers/truphone[ /test]` | Admin | 1GLOBAL encrypted configuration and catalogue test |
+| `GET/POST` | `/api/v1/ng/admin/reconciliation[ /run]` | Admin | Pending-order dashboard and immediate reconciliation sweep |
 
 ## Money-safety contract
 
@@ -84,6 +86,9 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 - VTPass, Twilio, Vonage, Airalo and 1GLOBAL credentials use WMPC `SecretEntry`; secret-free settings live in `PlatformSetting`, and no admin read endpoint returns a key.
 - Provider base/token URLs are code-owned official HTTPS endpoints. Admins cannot configure arbitrary API destinations.
 - Voice answer URLs are admin-owned, public HTTPS URLs; customer input cannot make Twilio/Vonage fetch arbitrary endpoints.
+- Twilio callbacks require exact-URL/form HMAC-SHA1 verification; Vonage callbacks require fresh HS256 JWT, API-key and payload-hash verification; 1GLOBAL callbacks require onboarding Basic authentication.
+- Callback bodies are redacted before existing `WebhookInboundEvent` persistence and deduplicated before any order mutation.
+- Airalo and VTPass remain polling-only because this integration has no published callback authenticity contract that can be safely verified.
 - Interrupted provider create calls without a provider idempotency primitive remain `PROCESSING` for reconciliation and are never blindly retried or refunded.
 - 1GLOBAL top-up is intentionally fail-closed until its separate order contract is certified; only documented activation is enabled.
 - The sandbox adapter is deterministic and performs no external call. Credentials must never be stored in catalog JSON.
@@ -107,6 +112,8 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 `20260811033000_esim_provider_pricing` records provider amount/currency and the provider-to-wallet FX snapshot for externally priced eSIMs.
 
 `20260811034500_nigerian_service_gateway_checkout` adds payment state, PaymentIntent/PaymentTransaction linkage, authorization URL persistence and encrypted asynchronous checkout input.
+
+`20260811040000_nigerian_service_reconciliation` adds persisted attempts, due times, last-check timestamps and reconciliation errors for restart-safe polling.
 
 The imported batch RLS migrations were also repaired to use actual Prisma `@@map` table names. A migration integrity test now rejects nonexistent RLS targets and explicitly verifies all three Nigerian Services tables.
 
@@ -163,6 +170,16 @@ Official reference: [1GLOBAL Connect V3](https://docs.connect.1global.com/static
 - Gateway verify/webhook races, wallet-credit retries, service-debit retries and customer resume calls converge on deterministic references.
 - Sandbox intents never move production wallet balances and therefore remain explicitly marked `SANDBOX_SUCCEEDED` rather than falsely fulfilling a paid service.
 
+## Provider callbacks and reconciliation
+
+- Twilio Messaging/Voice status callbacks are requested during provider creation and verified against the exact configured public URL and all sorted form parameters.
+- Vonage Voice callbacks are accepted only with an HS256 JWT signed by the encrypted signature secret; API key, token freshness and optional SHA-256 payload hash are checked.
+- 1GLOBAL order callbacks use its currently documented onboarding Basic authentication. Future HMAC support can replace this boundary when 1GLOBAL publishes it.
+- Callback events reuse `WebhookInboundEvent`, provider-prefixed event IDs and existing duplicate protection.
+- Pending provider orders are checked every five minutes using persisted 1m → 5m → 15m → 1h → 6h → 24h backoff.
+- Conditional terminal transitions prevent duplicate/out-of-order success and reversal callbacks from regressing a completed/refunded order.
+- Admins can inspect due/error counts and trigger a bounded reconciliation run. Customer polling uses the same state-application function.
+
 ## Validation
 
 - VTPass adapter contract tests: **15/15 pass**.
@@ -171,10 +188,11 @@ Official reference: [1GLOBAL Connect V3](https://docs.connect.1global.com/static
 - Airalo adapter contract tests: **7/7 pass**.
 - 1GLOBAL/Truphone adapter contract tests: **7/7 pass**.
 - Gateway-funded service contract tests: **8/8 pass**.
-- Nigerian Services provider/core/RLS focused suite: **95/95 tests pass**.
+- Provider webhook/reconciliation tests: **7/7 pass**.
+- Nigerian Services provider/core/RLS focused suite: **102/102 tests pass**.
 - Payment-engine regression selection: **118/118 tests pass**.
 - Frontend typecheck: pass.
-- Baseline DDL drift check: pass (664 models, 71 enums, 6,237 columns).
+- Baseline DDL drift check: pass (664 models, 71 enums, 6,241 columns).
 - Changed-file ESLint: pass.
 
 ## Remaining go-live work
@@ -182,9 +200,8 @@ Official reference: [1GLOBAL Connect V3](https://docs.connect.1global.com/static
 This module is **not externally provider-certified** until the next slices are completed:
 
 1. Run all five external service providers and payment gateways through sandbox/UAT with real credentials and wallet/FX reconciliation; obtain required live provisioning, sender/brand approval and telecom compliance.
-2. Add signed service-provider delivery/usage/order webhooks to reduce polling and automate uncertain-outcome reconciliation.
-3. Certify and enable 1GLOBAL top-up plus Airalo refund/webhook contracts.
-4. Add operational provider-health alerts and scheduled polling for orders that remain pending.
-5. Run PostgreSQL migration deployment and cross-tenant negative tests in staging.
+2. Certify and enable 1GLOBAL top-up plus Airalo refund; add Airalo/VTPass callbacks only if those providers supply a verifiable authentication contract.
+3. Feed service-provider latency/failure measurements into the existing provider-health and alert dashboards.
+4. Run PostgreSQL migration deployment and cross-tenant negative tests in staging.
 
 These boundaries are intentional: no placeholder adapter is represented as production-ready.

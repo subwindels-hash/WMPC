@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TruphoneFullConfig } from '../src/services/nigeria-providers/truphone.config.js';
 import { createTruphoneProvider, getTruphoneUsage, listTruphonePackages, testTruphoneConnection } from '../src/services/nigeria-providers/truphone.provider.js';
 import type { PurchaseInput } from '../src/services/nigeria-providers/types.js';
-const config: TruphoneFullConfig = { enabled: true, timeoutMs: 1000, configured: true, hasClientId: true, hasClientSecret: true, activationMode: 'first_usage', apiBase: 'https://api.1global.com/connect', clientId: 'client', clientSecret: 'secret' };
+const config: TruphoneFullConfig = { enabled: true, timeoutMs: 1000, configured: true, hasClientId: true, hasClientSecret: true, hasWebhookUsername: false, hasWebhookPassword: false, activationMode: 'first_usage', apiBase: 'https://api.1global.com/connect', clientId: 'client', clientSecret: 'secret' };
 function response(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status }); }
 function token() { return response({ access_token: 'one-token', expires_in: 300 }); }
 const offering = { id: 'prdoff_01HRD00B0K1EPRZ91XEFRYPPTVX', name: 'Nigeria 1 GB', prices: [{ type: 'one_time', unit_amount: 950, currency: 'EUR' }], validity: { unit: 'day', unit_count: 7 } };

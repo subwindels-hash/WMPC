@@ -19,7 +19,7 @@ const config: VonageFullConfig = {
   enabled: true, timeoutMs: 1000, senderId: 'WMPC', brand: 'WMPC',
   applicationId: 'aaaaaaaa-bbbb-cccc-dddd-0123456789ab', voiceFrom: '447700900000',
   voiceAnswerUrl: 'https://example.com/ncco', configured: true, voiceConfigured: true,
-  hasApiKey: true, hasApiSecret: true, hasPrivateKey: true,
+  hasApiKey: true, hasApiSecret: true, hasPrivateKey: true, hasSignatureSecret: false,
   apiKey: 'api-key', apiSecret: 'api-secret', privateKey,
 };
 

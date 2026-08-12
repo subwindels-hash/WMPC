@@ -1772,6 +1772,10 @@ CREATE TABLE "nigerian_service_orders" (
   "fulfilled_at" TIMESTAMP(3),
   "refunded_at" TIMESTAMP(3),
   "released_at" TIMESTAMP(3),
+  "reconciliation_attempts" INTEGER NOT NULL DEFAULT 0,
+  "next_reconciliation_at" TIMESTAMP(3),
+  "last_reconciled_at" TIMESTAMP(3),
+  "reconciliation_error" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "nigerian_service_orders_pkey" PRIMARY KEY ("id")
@@ -10415,6 +10419,8 @@ CREATE INDEX "nigerian_service_orders_payment_intent_id_idx" ON "nigerian_servic
 CREATE INDEX "nigerian_service_orders_payment_transaction_id_idx" ON "nigerian_service_orders" ("payment_transaction_id");
 
 CREATE INDEX "nigerian_service_orders_payment_status_idx" ON "nigerian_service_orders" ("payment_status");
+
+CREATE INDEX "nigerian_service_orders_status_next_reconciliation_at_idx" ON "nigerian_service_orders" ("status", "next_reconciliation_at");
 
 CREATE INDEX "nigerian_service_orders_provider_resource_status_idx" ON "nigerian_service_orders" ("provider", "resource_status");
 

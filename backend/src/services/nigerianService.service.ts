@@ -4,7 +4,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { withTenantId } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
-import type { Provider, ProviderQuote, ProviderQuoteInput, PurchaseInput } from './nigeria-providers/types.js';
+import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, PurchaseInput } from './nigeria-providers/types.js';
 
 const prisma = new PrismaClient();
 
@@ -761,8 +761,9 @@ async function processPaidServiceOrder(
       provider_response: providerResponse,
       ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
       ...(['VIRTUAL_NUMBER', 'ESIM'].includes(order.service_type) && result.status === 'SUCCESS' ? { resource_status: 'ACTIVE' } : {}),
+      ...(result.status === 'PROCESSING' ? { next_reconciliation_at: new Date(Date.now() + serviceReconciliationBackoff(0)), reconciliation_error: result.raw?.transportUncertain === true ? (result.message ?? 'Provider outcome uncertain') : null } : {}),
       error: null,
-      ...(result.status === 'SUCCESS' ? { fulfilled_at: new Date() } : {}),
+      ...(result.status === 'SUCCESS' ? { fulfilled_at: new Date(), next_reconciliation_at: null } : {}),
     },
   });
   await log(order.id, 'info', `Provider ${order.provider}: ${result.status}`, order.tenant_id);
@@ -877,46 +878,117 @@ async function refundWallet(userId: number, amount: number, orderId: number, rea
   }
 }
 
+export function serviceReconciliationBackoff(attempt: number): number {
+  const schedule = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 6 * 60 * 60_000, 24 * 60 * 60_000];
+  return schedule[Math.min(Math.max(0, attempt), schedule.length - 1)];
+}
+
+async function applyProviderResultToOrder(order: NigerianServiceOrder, result: ProviderResult, source: string) {
+  if (['SUCCESS', 'REFUNDED', 'FAILED'].includes(order.status)) return customerOrderView(order);
+  const now = new Date();
+  const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
+  const fulfillmentData = await encryptFulfillment(result.fulfillment);
+  if (result.status === 'SUCCESS') {
+    await log(order.id, 'info', `Provider status SUCCESS via ${source}`, order.tenant_id);
+    await prisma.nigerianServiceOrder.updateMany({
+      where: { id: order.id, status: { in: ['INITIATED', 'PROCESSING'] } },
+      data: {
+        status: 'SUCCESS', error: null, provider_response: providerResponse,
+        ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
+        ...(['VIRTUAL_NUMBER', 'ESIM'].includes(order.service_type) ? { resource_status: 'ACTIVE' } : {}),
+        fulfilled_at: now, last_reconciled_at: now, next_reconciliation_at: null, reconciliation_error: null,
+      },
+    });
+    return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+  }
+  if (result.status === 'FAILED') {
+    const refunded = await refundWallet(order.user_id, Number(order.amount), order.id, `provider_failed_${source}`, order.tenant_id);
+    if (!refunded) {
+      await prisma.nigerianServiceOrder.updateMany({
+        where: { id: order.id, status: { in: ['INITIATED', 'PROCESSING'] } },
+        data: { reconciliation_error: 'Provider failed but automatic wallet refund requires manual reconciliation', next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(5)), last_reconciled_at: now },
+      });
+    }
+    await prisma.nigerianServiceOrder.updateMany({
+      where: { id: order.id, status: 'REFUNDED' },
+      data: { error: result.message ?? 'FAILED', provider_response: providerResponse, last_reconciled_at: now, next_reconciliation_at: null, reconciliation_error: null },
+    });
+    return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+  }
+  const attempts = order.reconciliation_attempts + 1;
+  const uncertain = result.raw?.transportUncertain === true || String(result.externalRef ?? order.external_ref ?? '').includes('UNCERTAIN');
+  await prisma.nigerianServiceOrder.updateMany({
+    where: { id: order.id, status: { in: ['INITIATED', 'PROCESSING'] } },
+    data: {
+      provider_response: providerResponse, reconciliation_attempts: attempts,
+      last_reconciled_at: now, next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(attempts - 1)),
+      reconciliation_error: uncertain ? (result.message ?? 'Provider outcome uncertain') : null,
+    },
+  });
+  return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+}
+
+export async function applyProviderWebhookResult(provider: string, externalRef: string, result: ProviderResult, source = 'webhook') {
+  const order = await prisma.nigerianServiceOrder.findFirst({ where: { provider: provider as ServiceProvider, external_ref: externalRef } });
+  if (!order) throw createError(404, 'SERVICE_ORDER_NOT_FOUND', `No ${provider} service order matches ${externalRef}`);
+  return applyProviderResultToOrder(order, result, source);
+}
+
 export async function pollOrderStatus(orderId: number, userId: number) {
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   if (!order.external_ref || !['PROCESSING', 'INITIATED'].includes(order.status)) return customerOrderView(order);
 
-  let result;
   try {
-    result = await getProvider(order.provider, order.service_type).checkStatus(order.external_ref, { serviceType: order.service_type, orderId });
-  } catch {
+    const result = await getProvider(order.provider, order.service_type).checkStatus(order.external_ref, { serviceType: order.service_type, orderId });
+    return applyProviderResultToOrder(order, result, 'poll');
+  } catch (error) {
+    const attempts = order.reconciliation_attempts + 1; const now = new Date();
+    await prisma.nigerianServiceOrder.update({
+      where: { id: order.id },
+      data: { reconciliation_attempts: attempts, last_reconciled_at: now, next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(attempts - 1)), reconciliation_error: error instanceof Error ? error.message : 'provider status error' },
+    });
     await log(orderId, 'warn', `Provider ${order.provider} status check failed`, order.tenant_id);
     throw createError(502, 'PROVIDER_STATUS_ERROR', 'Unable to check provider status; no financial state was changed');
   }
-  const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
-  const fulfillmentData = await encryptFulfillment(result.fulfillment);
-  if (result.status === 'SUCCESS') {
-    await log(orderId, 'info', 'Provider status: SUCCESS', order.tenant_id);
-    const updated = await prisma.nigerianServiceOrder.update({
-      where: { id: orderId },
-      data: {
-        status: 'SUCCESS',
-        error: null,
-        provider_response: providerResponse,
-        ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
-        ...(['VIRTUAL_NUMBER', 'ESIM'].includes(order.service_type) ? { resource_status: 'ACTIVE' } : {}),
-        fulfilled_at: new Date(),
-      },
-    });
-    return customerOrderView(updated);
+}
+
+export async function runServiceReconciliationSweep(input: { limit?: number; now?: Date } = {}) {
+  const now = input.now ?? new Date(); const limit = Math.max(1, Math.min(200, input.limit ?? 50));
+  const orders = await prisma.nigerianServiceOrder.findMany({
+    where: {
+      status: { in: ['INITIATED', 'PROCESSING'] }, external_ref: { not: null },
+      OR: [{ next_reconciliation_at: null }, { next_reconciliation_at: { lte: now } }],
+    },
+    orderBy: { updated_at: 'asc' }, take: limit,
+  });
+  const outcomes: Array<{ orderId: number; ok: boolean; status?: string; error?: string }> = [];
+  for (const order of orders) {
+    try {
+      const result = await getProvider(order.provider, order.service_type).checkStatus(order.external_ref!, { serviceType: order.service_type, orderId: order.id });
+      await applyProviderResultToOrder(order, result, 'scheduled_reconciliation');
+      outcomes.push({ orderId: order.id, ok: true, status: result.status });
+    } catch (error) {
+      const attempts = order.reconciliation_attempts + 1;
+      await prisma.nigerianServiceOrder.update({
+        where: { id: order.id },
+        data: { reconciliation_attempts: attempts, last_reconciled_at: now, next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(attempts - 1)), reconciliation_error: error instanceof Error ? error.message : 'reconciliation failed' },
+      }).catch(() => undefined);
+      outcomes.push({ orderId: order.id, ok: false, error: error instanceof Error ? error.message : String(error) });
+    }
   }
-  if (result.status === 'FAILED') {
-    await refundWallet(userId, Number(order.amount), orderId, 'provider_failed_on_poll', order.tenant_id);
-    const updated = await prisma.nigerianServiceOrder.update({
-      where: { id: orderId },
-      data: { error: result.message ?? 'FAILED', provider_response: providerResponse },
-    });
-    return customerOrderView(updated);
-  }
-  const updated = await prisma.nigerianServiceOrder.update({ where: { id: orderId }, data: { provider_response: providerResponse } });
-  return customerOrderView(updated);
+  return { processed: outcomes.length, succeeded: outcomes.filter(item => item.ok && item.status === 'SUCCESS').length, failed: outcomes.filter(item => item.ok && item.status === 'FAILED').length, pending: outcomes.filter(item => item.ok && item.status === 'PROCESSING').length, errors: outcomes.filter(item => !item.ok).length, outcomes };
+}
+
+export async function serviceReconciliationDashboard() {
+  const [byStatus, due, errors, oldest] = await Promise.all([
+    prisma.nigerianServiceOrder.groupBy({ by: ['status'], _count: true }),
+    prisma.nigerianServiceOrder.count({ where: { status: { in: ['INITIATED', 'PROCESSING'] }, OR: [{ next_reconciliation_at: null }, { next_reconciliation_at: { lte: new Date() } }] } }),
+    prisma.nigerianServiceOrder.count({ where: { reconciliation_error: { not: null }, status: { in: ['INITIATED', 'PROCESSING'] } } }),
+    prisma.nigerianServiceOrder.findMany({ where: { status: { in: ['INITIATED', 'PROCESSING'] } }, orderBy: { created_at: 'asc' }, take: 20 }),
+  ]);
+  return { byStatus, due, errors, oldest };
 }
 
 export async function listMyOrders(userId: number) {

@@ -19,6 +19,7 @@ export interface TwilioPublicConfig {
   whatsappFrom?: string;
   voiceFrom?: string;
   voiceAnswerUrl?: string;
+  webhookUrl?: string;
   configured: boolean;
   hasAccountSid: boolean;
   hasAuthToken: boolean;
@@ -38,6 +39,7 @@ export interface SaveTwilioConfigInput {
   whatsappFrom?: string;
   voiceFrom?: string;
   voiceAnswerUrl?: string;
+  webhookUrl?: string;
   accountSid?: string;
   authToken?: string;
 }
@@ -65,14 +67,18 @@ function validateSid(value: string | undefined, field: string, prefix: 'MG' | 'V
   return value;
 }
 
-function validateVoiceUrl(value: string | undefined): string | undefined {
+function validatePublicUrl(value: string | undefined, code: string, label: string): string | undefined {
   if (!value) return undefined;
   let url: URL;
-  try { url = new URL(value); } catch { throw createError(400, 'INVALID_TWILIO_VOICE_URL', 'Voice answer URL must be a valid HTTPS URL'); }
+  try { url = new URL(value); } catch { throw createError(400, code, `${label} must be a valid HTTPS URL`); }
   if (url.protocol !== 'https:' || ['localhost', '127.0.0.1', '::1'].includes(url.hostname)) {
-    throw createError(400, 'INVALID_TWILIO_VOICE_URL', 'Voice answer URL must be a public HTTPS URL');
+    throw createError(400, code, `${label} must be a public HTTPS URL`);
   }
   return url.toString();
+}
+
+function validateVoiceUrl(value: string | undefined): string | undefined {
+  return validatePublicUrl(value, 'INVALID_TWILIO_VOICE_URL', 'Voice answer URL');
 }
 
 async function loadSetting() {
@@ -88,6 +94,7 @@ async function loadSetting() {
     whatsappFrom: optionalString(value.whatsappFrom),
     voiceFrom: optionalString(value.voiceFrom),
     voiceAnswerUrl: optionalString(value.voiceAnswerUrl),
+    webhookUrl: optionalString(value.webhookUrl),
   };
 }
 
@@ -155,6 +162,7 @@ export async function saveTwilioConfig(actorId: number, input: SaveTwilioConfigI
     whatsappFrom: validatePhone(input.whatsappFrom ?? current.whatsappFrom, 'whatsappFrom'),
     voiceFrom: validatePhone(input.voiceFrom ?? current.voiceFrom, 'voiceFrom'),
     voiceAnswerUrl: validateVoiceUrl(input.voiceAnswerUrl ?? current.voiceAnswerUrl),
+    webhookUrl: validatePublicUrl(input.webhookUrl ?? current.webhookUrl, 'INVALID_TWILIO_WEBHOOK_URL', 'Webhook URL'),
   };
   await Promise.all([
     storeIfProvided(TWILIO_SECRET_KEYS.accountSid, input.accountSid),

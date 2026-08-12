@@ -12,6 +12,7 @@ import { getAiraloPublicConfig, saveAiraloConfig } from '../services/nigeria-pro
 import { testAiraloConnection } from '../services/nigeria-providers/airalo.provider.js';
 import { getTruphonePublicConfig, saveTruphoneConfig } from '../services/nigeria-providers/truphone.config.js';
 import { testTruphoneConnection } from '../services/nigeria-providers/truphone.provider.js';
+import { processTruphoneServiceWebhook, processTwilioServiceWebhook, processVonageServiceWebhook } from '../services/nigerianServiceWebhook.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -30,6 +31,26 @@ export async function listCatalog(_req: Request, res: Response, next: NextFuncti
 
 export async function quote(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await ng.getPurchaseQuote(quoteSchema.parse(req.body))); } catch (error) { next(error); }
+}
+
+export async function providerWebhook(req: Request, res: Response, next: NextFunction) {
+  try {
+    const provider = String(req.params.provider ?? '').toUpperCase();
+    const rawBody = req.rawBody ?? (Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body ?? ''));
+    if (provider === 'TWILIO') {
+      successResponse(res, await processTwilioServiceWebhook({ rawBody, signature: req.get('x-twilio-signature') ?? undefined }));
+      return;
+    }
+    if (provider === 'VONAGE') {
+      successResponse(res, await processVonageServiceWebhook({ rawBody, authorization: req.get('authorization') ?? undefined }));
+      return;
+    }
+    if (provider === 'TRUPHONE' || provider === '1GLOBAL') {
+      successResponse(res, await processTruphoneServiceWebhook({ rawBody, authorization: req.get('authorization') ?? undefined }));
+      return;
+    }
+    throw createError(400, 'WEBHOOK_PROVIDER_UNSUPPORTED', `${provider} has no verifiable webhook contract; use polling`);
+  } catch (error) { next(error); }
 }
 
 const purchaseSchema = quoteSchema.extend({
@@ -240,6 +261,7 @@ const twilioConfigSchema = z.object({
   whatsappFrom: z.string().trim().max(30).optional(),
   voiceFrom: z.string().trim().max(30).optional(),
   voiceAnswerUrl: z.string().url().max(500).optional(),
+  webhookUrl: z.string().url().max(500).optional(),
   accountSid: z.string().trim().max(100).optional(),
   authToken: z.string().trim().max(500).optional(),
 });
@@ -263,8 +285,8 @@ const vonageConfigSchema = z.object({
   enabled: z.boolean().optional(), timeoutMs: z.number().int().min(1_000).max(60_000).optional(),
   senderId: z.string().trim().max(15).optional(), brand: z.string().trim().max(18).optional(),
   applicationId: z.string().trim().max(100).optional(), voiceFrom: z.string().trim().max(30).optional(),
-  voiceAnswerUrl: z.string().url().max(500).optional(), apiKey: z.string().trim().max(200).optional(),
-  apiSecret: z.string().trim().max(500).optional(), privateKey: z.string().min(1).max(10_000).optional(),
+  voiceAnswerUrl: z.string().url().max(500).optional(), webhookUrl: z.string().url().max(500).optional(), apiKey: z.string().trim().max(200).optional(),
+  apiSecret: z.string().trim().max(500).optional(), privateKey: z.string().min(1).max(10_000).optional(), signatureSecret: z.string().min(8).max(500).optional(),
 });
 
 export async function adminSaveVonageConfig(req: Request, res: Response, next: NextFunction) {
@@ -292,10 +314,21 @@ export async function adminTestAiralo(_req: Request, res: Response, next: NextFu
 export async function adminGetTruphoneConfig(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await getTruphonePublicConfig()); } catch (error) { next(error); }
 }
-const truphoneConfigSchema = z.object({ enabled: z.boolean().optional(), timeoutMs: z.number().int().min(1000).max(60000).optional(), activationMode: z.enum(['first_usage', 'immediate']).optional(), clientId: z.string().trim().max(500).optional(), clientSecret: z.string().trim().max(1000).optional() });
+const truphoneConfigSchema = z.object({ enabled: z.boolean().optional(), timeoutMs: z.number().int().min(1000).max(60000).optional(), activationMode: z.enum(['first_usage', 'immediate']).optional(), webhookUrl: z.string().url().max(500).optional(), clientId: z.string().trim().max(500).optional(), clientSecret: z.string().trim().max(1000).optional(), webhookUsername: z.string().trim().max(200).optional(), webhookPassword: z.string().trim().max(500).optional() });
 export async function adminSaveTruphoneConfig(req: Request, res: Response, next: NextFunction) {
   try { if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required'); successResponse(res, await saveTruphoneConfig(req.user.userId, truphoneConfigSchema.parse(req.body))); } catch (error) { next(error); }
 }
 export async function adminTestTruphone(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await testTruphoneConnection()); } catch (error) { next(error); }
+}
+
+export async function adminRunReconciliation(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { limit } = z.object({ limit: z.number().int().min(1).max(200).optional() }).parse(req.body ?? {});
+    successResponse(res, await ng.runServiceReconciliationSweep({ limit }));
+  } catch (error) { next(error); }
+}
+
+export async function adminReconciliationDashboard(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await ng.serviceReconciliationDashboard()); } catch (error) { next(error); }
 }

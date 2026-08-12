@@ -1,13 +1,19 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import * as ngController from '../controllers/nigerianService.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
+import { captureRawBody } from '../middleware/rawBody.middleware.js';
 
 const router = Router();
 
 // Public catalog + authoritative quote (no customer data or payment mutation)
 router.get('/services', ngController.listCatalog);
 router.post('/services/quote', ngController.quote);
+
+// Provider callbacks — exact raw bytes/form payload retained for signature or
+// Basic-auth verification. Airalo/VTPass remain polling-only because no
+// verifiable callback signature contract is published for this integration.
+router.post('/webhooks/:provider', express.raw({ type: '*/*', limit: '1mb' }), captureRawBody, ngController.providerWebhook);
 
 // Authenticated customer
 router.use(authenticate);
@@ -46,5 +52,7 @@ router.post('/admin/providers/airalo/test', requireRoles('ADMIN', 'SUPER_ADMIN')
 router.get('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetTruphoneConfig);
 router.put('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveTruphoneConfig);
 router.post('/admin/providers/truphone/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestTruphone);
+router.get('/admin/reconciliation', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminReconciliationDashboard);
+router.post('/admin/reconciliation/run', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminRunReconciliation);
 
 export { router as nigerianServiceRoutes };

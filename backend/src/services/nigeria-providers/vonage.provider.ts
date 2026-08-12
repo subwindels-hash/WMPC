@@ -146,6 +146,7 @@ export function createVonageProvider(dependencies: VonageProviderDependencies = 
             to: [{ type: 'phone', number: digits(input.destination) }],
             from: { type: 'phone', number: digits(config.voiceFrom!, 'voiceFrom') },
             answer_url: [config.voiceAnswerUrl],
+            ...(config.webhookUrl ? { event_url: [config.webhookUrl] } : {}),
           }, 'json', true);
           if (!response.uuid) return { status: 'FAILED', externalRef: `VONAGE-${input.requestId}`, message: 'Vonage Voice did not return a call UUID', raw: response };
           return { status: 'PROCESSING', externalRef: response.uuid, message: 'Vonage call started', raw: response };

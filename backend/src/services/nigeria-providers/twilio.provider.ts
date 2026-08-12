@@ -163,6 +163,7 @@ export function createTwilioProvider(dependencies: TwilioProviderDependencies = 
           if (isWhatsApp) form.From = `whatsapp:${config.whatsappFrom}`;
           else if (config.messagingServiceSid) form.MessagingServiceSid = config.messagingServiceSid;
           else form.From = config.senderNumber!;
+          if (config.webhookUrl) form.StatusCallback = config.webhookUrl;
           const response = await client.request(twilioApi(config, '/Messages.json'), 'POST', form);
           return normalizeTwilioResponse(response, `TWILIO-${input.requestId}`);
         }
@@ -175,6 +176,7 @@ export function createTwilioProvider(dependencies: TwilioProviderDependencies = 
         if (input.serviceType === 'VOIP') {
           const response = await client.request(twilioApi(config, '/Calls.json'), 'POST', {
             To: normalizeE164(input.destination), From: config.voiceFrom!, Url: config.voiceAnswerUrl!,
+            ...(config.webhookUrl ? { StatusCallback: config.webhookUrl, StatusCallbackEvent: 'initiated ringing answered completed' } : {}),
           });
           return normalizeTwilioResponse(response, `TWILIO-${input.requestId}`);
         }

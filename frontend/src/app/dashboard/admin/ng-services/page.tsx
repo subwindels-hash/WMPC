@@ -27,15 +27,15 @@ interface VtpassConfig {
 interface TwilioConfig {
   enabled: boolean; timeoutMs: number; configured: boolean; hasAccountSid: boolean; hasAuthToken: boolean;
   senderNumber?: string; messagingServiceSid?: string; verifyServiceSid?: string;
-  whatsappFrom?: string; voiceFrom?: string; voiceAnswerUrl?: string;
+  whatsappFrom?: string; voiceFrom?: string; voiceAnswerUrl?: string; webhookUrl?: string;
 }
 interface VonageConfig {
   enabled: boolean; timeoutMs: number; senderId: string; brand: string; configured: boolean; voiceConfigured: boolean;
-  hasApiKey: boolean; hasApiSecret: boolean; hasPrivateKey: boolean;
-  applicationId?: string; voiceFrom?: string; voiceAnswerUrl?: string;
+  hasApiKey: boolean; hasApiSecret: boolean; hasPrivateKey: boolean; hasSignatureSecret: boolean;
+  applicationId?: string; voiceFrom?: string; voiceAnswerUrl?: string; webhookUrl?: string;
 }
 interface AiraloConfig { enabled: boolean; environment: 'sandbox' | 'production'; timeoutMs: number; brandSettingsName?: string; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; baseUrl: string }
-interface TruphoneConfig { enabled: boolean; timeoutMs: number; activationMode: 'first_usage' | 'immediate'; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; apiBase: string }
+interface TruphoneConfig { enabled: boolean; timeoutMs: number; activationMode: 'first_usage' | 'immediate'; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; hasWebhookUsername: boolean; hasWebhookPassword: boolean; apiBase: string; webhookUrl?: string }
 
 const SERVICE_TYPES = [
   'AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
@@ -58,17 +58,19 @@ function NgServices() {
   const [savingTwilio, setSavingTwilio] = useState(false);
   const [testingTwilio, setTestingTwilio] = useState(false);
   const [vonage, setVonage] = useState<VonageConfig | null>(null);
-  const [vonageSecrets, setVonageSecrets] = useState({ apiKey: '', apiSecret: '', privateKey: '' });
+  const [vonageSecrets, setVonageSecrets] = useState({ apiKey: '', apiSecret: '', privateKey: '', signatureSecret: '' });
   const [savingVonage, setSavingVonage] = useState(false);
   const [testingVonage, setTestingVonage] = useState(false);
   const [airalo, setAiralo] = useState<AiraloConfig | null>(null);
   const [airaloSecrets, setAiraloSecrets] = useState({ clientId: '', clientSecret: '' });
   const [truphone, setTruphone] = useState<TruphoneConfig | null>(null);
-  const [truphoneSecrets, setTruphoneSecrets] = useState({ clientId: '', clientSecret: '' });
+  const [truphoneSecrets, setTruphoneSecrets] = useState({ clientId: '', clientSecret: '', webhookUsername: '', webhookPassword: '' });
   const [savingEsim, setSavingEsim] = useState<string | null>(null);
+  const [reconciliation, setReconciliation] = useState<any>(null);
+  const [runningReconciliation, setRunningReconciliation] = useState(false);
 
   async function load() {
-    const [c, u, v, t, n, a, g] = await Promise.all([
+    const [c, u, v, t, n, a, g, r] = await Promise.all([
       api.get('/ng/admin/services').catch(() => null),
       api.get('/ng/admin/usage').catch(() => null),
       api.get('/ng/admin/providers/vtpass').catch(() => null),
@@ -76,6 +78,7 @@ function NgServices() {
       api.get('/ng/admin/providers/vonage').catch(() => null),
       api.get('/ng/admin/providers/airalo').catch(() => null),
       api.get('/ng/admin/providers/truphone').catch(() => null),
+      api.get('/ng/admin/reconciliation').catch(() => null),
     ]);
     if (c?.data?.data) setCatalog(c.data.data);
     if (u?.data?.data) setUsage(u.data.data);
@@ -84,6 +87,7 @@ function NgServices() {
     if (n?.data?.data) setVonage(n.data.data);
     if (a?.data?.data) setAiralo(a.data.data);
     if (g?.data?.data) setTruphone(g.data.data);
+    if (r?.data?.data) setReconciliation(r.data.data);
   }
   useEffect(() => { load(); }, []);
 
@@ -140,6 +144,7 @@ function NgServices() {
         whatsappFrom: twilio.whatsappFrom || undefined,
         voiceFrom: twilio.voiceFrom || undefined,
         voiceAnswerUrl: twilio.voiceAnswerUrl || undefined,
+        webhookUrl: twilio.webhookUrl || undefined,
         ...(twilioSecrets.accountSid ? { accountSid: twilioSecrets.accountSid } : {}),
         ...(twilioSecrets.authToken ? { authToken: twilioSecrets.authToken } : {}),
       });
@@ -165,13 +170,14 @@ function NgServices() {
       const response = await api.put('/ng/admin/providers/vonage', {
         enabled: vonage.enabled, timeoutMs: vonage.timeoutMs, senderId: vonage.senderId, brand: vonage.brand,
         applicationId: vonage.applicationId || undefined, voiceFrom: vonage.voiceFrom || undefined,
-        voiceAnswerUrl: vonage.voiceAnswerUrl || undefined,
+        voiceAnswerUrl: vonage.voiceAnswerUrl || undefined, webhookUrl: vonage.webhookUrl || undefined,
         ...(vonageSecrets.apiKey ? { apiKey: vonageSecrets.apiKey } : {}),
         ...(vonageSecrets.apiSecret ? { apiSecret: vonageSecrets.apiSecret } : {}),
         ...(vonageSecrets.privateKey ? { privateKey: vonageSecrets.privateKey } : {}),
+        ...(vonageSecrets.signatureSecret ? { signatureSecret: vonageSecrets.signatureSecret } : {}),
       });
       setVonage(response.data.data);
-      setVonageSecrets({ apiKey: '', apiSecret: '', privateKey: '' });
+      setVonageSecrets({ apiKey: '', apiSecret: '', privateKey: '', signatureSecret: '' });
       toast.success('Vonage configuration saved securely');
     } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Vonage configuration failed'); }
     finally { setSavingVonage(false); }
@@ -194,14 +200,20 @@ function NgServices() {
   async function saveTruphone(e: React.FormEvent) {
     e.preventDefault(); if (!truphone) return; setSavingEsim('truphone');
     try {
-      const response = await api.put('/ng/admin/providers/truphone', { enabled: truphone.enabled, timeoutMs: truphone.timeoutMs, activationMode: truphone.activationMode, ...(truphoneSecrets.clientId ? { clientId: truphoneSecrets.clientId } : {}), ...(truphoneSecrets.clientSecret ? { clientSecret: truphoneSecrets.clientSecret } : {}) });
-      setTruphone(response.data.data); setTruphoneSecrets({ clientId: '', clientSecret: '' }); toast.success('1GLOBAL configuration saved securely');
+      const response = await api.put('/ng/admin/providers/truphone', { enabled: truphone.enabled, timeoutMs: truphone.timeoutMs, activationMode: truphone.activationMode, webhookUrl: truphone.webhookUrl || undefined, ...(truphoneSecrets.clientId ? { clientId: truphoneSecrets.clientId } : {}), ...(truphoneSecrets.clientSecret ? { clientSecret: truphoneSecrets.clientSecret } : {}), ...(truphoneSecrets.webhookUsername ? { webhookUsername: truphoneSecrets.webhookUsername } : {}), ...(truphoneSecrets.webhookPassword ? { webhookPassword: truphoneSecrets.webhookPassword } : {}) });
+      setTruphone(response.data.data); setTruphoneSecrets({ clientId: '', clientSecret: '', webhookUsername: '', webhookPassword: '' }); toast.success('1GLOBAL configuration saved securely');
     } catch (err: any) { toast.error(err?.response?.data?.error?.message || '1GLOBAL configuration failed'); } finally { setSavingEsim(null); }
   }
   async function testEsim(provider: 'airalo' | 'truphone') {
     setSavingEsim(`test-${provider}`);
     try { await api.post(`/ng/admin/providers/${provider}/test`); toast.success(`${provider === 'airalo' ? 'Airalo' : '1GLOBAL'} connection verified`); }
     catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Provider connection failed'); } finally { setSavingEsim(null); }
+  }
+
+  async function runReconciliation() {
+    setRunningReconciliation(true);
+    try { const response = await api.post('/ng/admin/reconciliation/run', { limit: 100 }); toast.success(`${response.data.data.processed} pending orders checked`); await load(); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Reconciliation failed'); } finally { setRunningReconciliation(false); }
   }
 
   return (
@@ -218,6 +230,10 @@ function NgServices() {
           <Card title="By type"><p className="text-xs text-gray-500">{usage.byType.map((t) => `${t.service_type}:${t._count}`).join(' · ') || '—'}</p></Card>
         </div>
       )}
+
+      {reconciliation && <Card title="Provider reconciliation" subtitle="Authenticated callbacks where supported; polling with persisted backoff everywhere else.">
+        <div className="flex flex-wrap items-center gap-4 text-sm"><span>Due: <strong>{reconciliation.due}</strong></span><span>Errors: <strong>{reconciliation.errors}</strong></span><span>Oldest pending: <strong>{reconciliation.oldest?.length ?? 0}</strong></span><Button size="sm" isLoading={runningReconciliation} onClick={runReconciliation}>Run now</Button></div>
+      </Card>}
 
       {vtpass && (
         <Card title="VTPass provider" subtitle={`${vtpass.configured ? 'Credentials configured' : 'Credentials incomplete'} · ${vtpass.baseUrl}`}>
@@ -256,6 +272,7 @@ function NgServices() {
               <Input label="WhatsApp sender" placeholder="+14155238886" value={twilio.whatsappFrom ?? ''} onChange={(e) => setTwilio({ ...twilio, whatsappFrom: e.target.value })} />
               <Input label="Voice sender" placeholder="+15017122661" value={twilio.voiceFrom ?? ''} onChange={(e) => setTwilio({ ...twilio, voiceFrom: e.target.value })} />
               <Input label="Voice answer URL" type="url" placeholder="https://…/twiml" value={twilio.voiceAnswerUrl ?? ''} onChange={(e) => setTwilio({ ...twilio, voiceAnswerUrl: e.target.value })} />
+              <Input label="Signed status webhook URL" type="url" placeholder="https://…/api/v1/ng/webhooks/twilio" value={twilio.webhookUrl ?? ''} onChange={(e) => setTwilio({ ...twilio, webhookUrl: e.target.value })} />
               <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={twilio.timeoutMs} onChange={(e) => setTwilio({ ...twilio, timeoutMs: Number(e.target.value) })} />
               <label className="flex items-center gap-2 pt-7 text-sm font-medium text-gray-700"><input type="checkbox" checked={twilio.enabled} onChange={(e) => setTwilio({ ...twilio, enabled: e.target.checked })} /> Enabled</label>
             </div>
@@ -279,6 +296,8 @@ function NgServices() {
               <Input label="Application ID" value={vonage.applicationId ?? ''} onChange={(e) => setVonage({ ...vonage, applicationId: e.target.value })} />
               <Input label="Voice sender" placeholder="447700900000" value={vonage.voiceFrom ?? ''} onChange={(e) => setVonage({ ...vonage, voiceFrom: e.target.value })} />
               <Input label="Voice answer URL" type="url" placeholder="https://…/ncco" value={vonage.voiceAnswerUrl ?? ''} onChange={(e) => setVonage({ ...vonage, voiceAnswerUrl: e.target.value })} />
+              <Input label="Signed webhook URL" type="url" placeholder="https://…/api/v1/ng/webhooks/vonage" value={vonage.webhookUrl ?? ''} onChange={(e) => setVonage({ ...vonage, webhookUrl: e.target.value })} />
+              <Input label={`Signature secret ${vonage.hasSignatureSecret ? '(stored)' : ''}`} type="password" value={vonageSecrets.signatureSecret} onChange={(e) => setVonageSecrets({ ...vonageSecrets, signatureSecret: e.target.value })} />
               <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={vonage.timeoutMs} onChange={(e) => setVonage({ ...vonage, timeoutMs: Number(e.target.value) })} />
               <label className="sm:col-span-2 space-y-1 text-sm font-medium text-gray-700">
                 <span className="block">Private key {vonage.hasPrivateKey ? '(stored)' : ''}</span>
@@ -313,6 +332,9 @@ function NgServices() {
             <div className="grid grid-cols-2 gap-2">
               <Input label={`Client ID ${truphone.hasClientId ? '(stored)' : ''}`} type="password" value={truphoneSecrets.clientId} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, clientId: e.target.value })} />
               <Input label={`Client secret ${truphone.hasClientSecret ? '(stored)' : ''}`} type="password" value={truphoneSecrets.clientSecret} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, clientSecret: e.target.value })} />
+              <Input label={`Webhook username ${truphone.hasWebhookUsername ? '(stored)' : ''}`} type="password" value={truphoneSecrets.webhookUsername} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, webhookUsername: e.target.value })} />
+              <Input label={`Webhook password ${truphone.hasWebhookPassword ? '(stored)' : ''}`} type="password" value={truphoneSecrets.webhookPassword} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, webhookPassword: e.target.value })} />
+              <Input label="Webhook URL" type="url" value={truphone.webhookUrl ?? ''} onChange={(e) => setTruphone({ ...truphone, webhookUrl: e.target.value })} />
               <label className="space-y-1 text-sm font-medium text-gray-700"><span className="block">Activation</span><select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={truphone.activationMode} onChange={(e) => setTruphone({ ...truphone, activationMode: e.target.value as 'first_usage' | 'immediate' })}><option value="first_usage">First usage</option><option value="immediate">Immediate</option></select></label>
               <label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={truphone.enabled} onChange={(e) => setTruphone({ ...truphone, enabled: e.target.checked })} /> Enabled</label>
             </div>

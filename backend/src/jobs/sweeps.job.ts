@@ -65,7 +65,20 @@ export function startSweepSchedulers(): void {
       .catch(() => undefined);
   }, 15 * 60 * 1000).unref();
 
-  console.log('[SweepSchedulers] provider-health-rollup (15m) added');
+  // Nigerian Services provider reconciliation — every 5 minutes. Only due,
+  // non-terminal orders are polled; provider-specific backoff is persisted on
+  // the order so restarts and multiple workers remain safe.
+  setInterval(() => {
+    import('../services/nigerianService.service.js')
+      .then(({ runServiceReconciliationSweep }) =>
+        runServiceReconciliationSweep({ limit: 100 }).catch((err: Error) =>
+          console.error('[sweep] Nigerian-service reconciliation failed:', err.message)
+        )
+      )
+      .catch(() => undefined);
+  }, 5 * 60 * 1000).unref();
+
+  console.log('[SweepSchedulers] provider-health-rollup (15m) + Nigerian-service reconciliation (5m) added');
 }
 
   // Campaign and promotion scheduler — every 5 minutes.

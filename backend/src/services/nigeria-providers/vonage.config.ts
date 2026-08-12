@@ -9,6 +9,7 @@ export const VONAGE_SECRET_KEYS = {
   apiKey: 'nigerian.provider.vonage.api_key',
   apiSecret: 'nigerian.provider.vonage.api_secret',
   privateKey: 'nigerian.provider.vonage.private_key',
+  signatureSecret: 'nigerian.provider.vonage.signature_secret',
 } as const;
 
 export interface VonagePublicConfig {
@@ -19,17 +20,20 @@ export interface VonagePublicConfig {
   applicationId?: string;
   voiceFrom?: string;
   voiceAnswerUrl?: string;
+  webhookUrl?: string;
   configured: boolean;
   voiceConfigured: boolean;
   hasApiKey: boolean;
   hasApiSecret: boolean;
   hasPrivateKey: boolean;
+  hasSignatureSecret: boolean;
 }
 
 export interface VonageFullConfig extends VonagePublicConfig {
   apiKey?: string;
   apiSecret?: string;
   privateKey?: string;
+  signatureSecret?: string;
 }
 
 export interface SaveVonageConfigInput {
@@ -40,9 +44,11 @@ export interface SaveVonageConfigInput {
   applicationId?: string;
   voiceFrom?: string;
   voiceAnswerUrl?: string;
+  webhookUrl?: string;
   apiKey?: string;
   apiSecret?: string;
   privateKey?: string;
+  signatureSecret?: string;
 }
 
 function masterKey(): string {
@@ -75,6 +81,7 @@ async function loadSetting() {
     applicationId: stringValue(value.applicationId) || undefined,
     voiceFrom: stringValue(value.voiceFrom) || undefined,
     voiceAnswerUrl: stringValue(value.voiceAnswerUrl) || undefined,
+    webhookUrl: stringValue(value.webhookUrl) || undefined,
   };
 }
 
@@ -88,30 +95,33 @@ export async function getVonageFullConfig(): Promise<VonageFullConfig> {
   const encryptedApiKey = map.get(VONAGE_SECRET_KEYS.apiKey);
   const encryptedApiSecret = map.get(VONAGE_SECRET_KEYS.apiSecret);
   const encryptedPrivateKey = map.get(VONAGE_SECRET_KEYS.privateKey);
+  const encryptedSignatureSecret = map.get(VONAGE_SECRET_KEYS.signatureSecret);
   let apiKey: string | undefined;
   let apiSecret: string | undefined;
   let privateKey: string | undefined;
-  if (encryptedApiKey || encryptedApiSecret || encryptedPrivateKey) {
+  let signatureSecret: string | undefined;
+  if (encryptedApiKey || encryptedApiSecret || encryptedPrivateKey || encryptedSignatureSecret) {
     try {
       const { decryptSecret } = await import('../secretsKeyManagement.service.js');
       apiKey = encryptedApiKey ? decryptSecret(encryptedApiKey, masterKey()) : undefined;
       apiSecret = encryptedApiSecret ? decryptSecret(encryptedApiSecret, masterKey()) : undefined;
       privateKey = encryptedPrivateKey ? decryptSecret(encryptedPrivateKey, masterKey()) : undefined;
+      signatureSecret = encryptedSignatureSecret ? decryptSecret(encryptedSignatureSecret, masterKey()) : undefined;
     } catch {
-      apiKey = undefined; apiSecret = undefined; privateKey = undefined;
+      apiKey = undefined; apiSecret = undefined; privateKey = undefined; signatureSecret = undefined;
     }
   }
   const configured = !!apiKey && !!apiSecret;
   const voiceConfigured = configured && !!setting.applicationId && !!privateKey && !!setting.voiceFrom && !!setting.voiceAnswerUrl;
   return {
     ...setting, configured, voiceConfigured,
-    hasApiKey: !!encryptedApiKey, hasApiSecret: !!encryptedApiSecret, hasPrivateKey: !!encryptedPrivateKey,
-    apiKey, apiSecret, privateKey,
+    hasApiKey: !!encryptedApiKey, hasApiSecret: !!encryptedApiSecret, hasPrivateKey: !!encryptedPrivateKey, hasSignatureSecret: !!encryptedSignatureSecret,
+    apiKey, apiSecret, privateKey, signatureSecret,
   };
 }
 
 export async function getVonagePublicConfig(): Promise<VonagePublicConfig> {
-  const { apiKey: _apiKey, apiSecret: _apiSecret, privateKey: _privateKey, ...publicConfig } = await getVonageFullConfig();
+  const { apiKey: _apiKey, apiSecret: _apiSecret, privateKey: _privateKey, signatureSecret: _signatureSecret, ...publicConfig } = await getVonageFullConfig();
   return publicConfig;
 }
 
@@ -138,20 +148,22 @@ export async function saveVonageConfig(actorId: number, input: SaveVonageConfigI
   const voiceFrom = input.voiceFrom?.trim() || current.voiceFrom;
   if (voiceFrom && !/^\+?[1-9]\d{7,14}$/.test(voiceFrom)) throw createError(400, 'INVALID_VONAGE_PHONE', 'Vonage voice sender must be E.164');
   const voiceAnswerUrl = publicHttpsUrl(input.voiceAnswerUrl ?? current.voiceAnswerUrl);
+  const webhookUrl = publicHttpsUrl(input.webhookUrl ?? current.webhookUrl);
 
   await Promise.all([
     storeIfProvided(VONAGE_SECRET_KEYS.apiKey, input.apiKey),
     storeIfProvided(VONAGE_SECRET_KEYS.apiSecret, input.apiSecret),
     storeIfProvided(VONAGE_SECRET_KEYS.privateKey, input.privateKey),
+    storeIfProvided(VONAGE_SECRET_KEYS.signatureSecret, input.signatureSecret),
   ]);
-  const value = { enabled, timeoutMs, senderId, brand, applicationId, voiceFrom, voiceAnswerUrl };
+  const value = { enabled, timeoutMs, senderId, brand, applicationId, voiceFrom, voiceAnswerUrl, webhookUrl };
   await prisma.platformSetting.upsert({
     where: { key: VONAGE_SETTING_KEY },
     create: { key: VONAGE_SETTING_KEY, value: value as Prisma.InputJsonValue, category: 'integrations', updated_by: actorId },
     update: { value: value as Prisma.InputJsonValue, category: 'integrations', updated_by: actorId },
   });
   await recordAdminAudit(actorId, 'vonage_config_update', 'platform_setting', null, {
-    enabled, timeoutMs, credentialsUpdated: [input.apiKey ? 'apiKey' : null, input.apiSecret ? 'apiSecret' : null, input.privateKey ? 'privateKey' : null].filter(Boolean),
+    enabled, timeoutMs, credentialsUpdated: [input.apiKey ? 'apiKey' : null, input.apiSecret ? 'apiSecret' : null, input.privateKey ? 'privateKey' : null, input.signatureSecret ? 'signatureSecret' : null].filter(Boolean),
   });
   return getVonagePublicConfig();
 }
