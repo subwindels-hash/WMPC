@@ -91,6 +91,8 @@ SHOP/
 
 - ✅ **Session 52** — Legacy backfill classification tooling: closed the audit-file coverage drift (only 9 named-module audits existed; batch + foundation tables had none) by generating `tenant-rls-batch-backfill-audit.sql` (540 tables) and shipping `backfill-classify.mjs` (SELECT-only classifier: PLATFORM_GLOBAL / INHERITABLE / DEFAULT_TENANT / MANUAL_QUEUE buckets + FK-derived probes + `--check-files` coverage invariant). Fresh-DB report: only the `homepages` platform seed has a NULL row. See `COMPLETED_MODULES.md` #11.
 
+- ✅ **Session 53** — Auth identity read posture: fixed two live bugs (header-less login broken for tenant users; cross-tenant duplicate emails) by making identity-resolution reads platform-level (`authIdentityContext()`, SUPER_ADMIN GUC) across auth.service + auth/rbac/windels.auth middleware, and session writes record-derived per-user-tenant (`authUserWriteContext`). `users`/`refresh_tokens`/`password_reset_tokens`/`vendor_profiles` FORCE flips unblocked (phase-6 guardrail satisfied). Probe 9/9; suite 1,466 tests. See `COMPLETED_MODULES.md` #12.
+
 ## Validation
 
 ```bash

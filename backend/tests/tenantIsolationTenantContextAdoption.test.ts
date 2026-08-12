@@ -296,11 +296,16 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 868 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 863 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
     // (homepages platform-global classification — see module 10 block).
+    // -5 since module 12 (2026-08-12): auth.service login/loginWithTwoFactor/
+    // refreshTokens/requestPasswordReset/resetPassword replaced the ambient
+    // getServiceContext wrapper with the explicit authIdentityContext() /
+    // authUserWriteContext() factories (auth identity read posture — all
+    // still inside withTenantContext; see the module-12 block).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -318,7 +323,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(868);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10)
+    expect(spans).toBe(863);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10) - 5 (module 12)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -560,5 +565,79 @@ describe('module 10 — homepages platform-global classification (storefront)', 
   it('non-homepage storefront writers remain tenant-ambient (2 wrappers intact)', () => {
     const n = (svc.match(/withTenantContext\(getServiceContext\('storefront\.service'\)/g) ?? []).length;
     expect(n).toBe(2);
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 12 (2026-08-12) — Auth identity read posture (phase-6-adjacent).
+// Identity resolution (login by email, register collision check, token
+// validation, refresh/reset lookups, auth-middleware user resolution) is
+// PLATFORM-LEVEL and runs under the explicit authIdentityContext()
+// (SUPER_ADMIN GUC, constructed directly — the ambient request context
+// always wins inside getServiceContext, and public routes have a null
+// ambient context). Session WRITES are attributed to the resolved user's
+// OWN tenant via authUserWriteContext() (record-derived, phase-5a
+// doctrine) so WITH CHECK passes post-FORCE. Verified live: the previous
+// ambient wrappers broke header-less login for tenant users and allowed
+// cross-tenant duplicate emails (evidence: scripts/pg-evidence/
+// auth-read-probe.mjs + docs/ops/embedded-pg-evidence-2026-08-12.md §8).
+// ------------------------------------------------------------------
+describe('module 12 — auth identity read posture', () => {
+  const svc = read('src/services/auth.service.ts');
+
+  it('identity-context helpers exist with the correct GUC shape', () => {
+    expect(svc).toContain('export function authIdentityContext(): RequestContext');
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain("serviceIdentity: 'auth.identity'");
+    expect(svc).toContain('export function authUserWriteContext(tenantId: number | null): RequestContext');
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+  });
+
+  it('all six identity-resolution reads run under authIdentityContext()', () => {
+    const hits = (svc.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length;
+    expect(hits).toBe(6); // register, login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+  });
+
+  it('session writes run under authUserWriteContext (record-derived tenant)', () => {
+    const hits = (svc.match(/withTenantContext\(authUserWriteContext\(/g) ?? []).length;
+    expect(hits).toBe(5); // login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+    expect(svc).toContain('authUserWriteContext(user.tenant_id)');
+    expect(svc).toContain('authUserWriteContext(tokenTenantId ?? user.tenant_id)');
+    expect(svc).toContain('authUserWriteContext(matchedToken.tenant_id)');
+  });
+
+  it('register collision check is platform-scoped (spans tenants)', () => {
+    const start = svc.indexOf('export async function register');
+    const end = svc.indexOf('export async function login');
+    const body = svc.slice(start, end);
+    expect(body).toContain('withTenantContext(authIdentityContext()');
+    expect(body).not.toContain("prisma.user.findUnique({ where: { email } })"); // no ambient-scoped collision read
+  });
+
+  it('auth.middleware resolves token identity platform-scoped (2 sites, no base reads)', () => {
+    const mid = read('src/middleware/auth.middleware.ts');
+    expect((mid.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length).toBe(2);
+    expect(mid).not.toContain('prisma.user.findUnique(');
+  });
+
+  it('rbac.middleware resolves identity platform-scoped (3 sites) and keeps the ambient audit wrapper', () => {
+    const mid = read('src/middleware/rbac.middleware.ts');
+    expect((mid.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length).toBe(3);
+    expect(mid).toContain("getServiceContext('middleware.rbac')"); // unauthorized_access audit stays ambient
+    expect(mid).not.toContain('prisma.user.findUnique(');
+    expect(mid).not.toContain('prisma.vendorProfile.findUnique(');
+  });
+
+  it('windels.auth.middleware resolves WINDELS-supplied user ids platform-scoped', () => {
+    const mid = read('src/middleware/windels.auth.middleware.ts');
+    expect((mid.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length).toBe(1);
+    expect(mid).not.toContain('prisma.user.findUnique(');
+  });
+
+  it('no base-client auth-table reads remain in middleware (FORCE-safe)', () => {
+    for (const f of ['src/middleware/auth.middleware.ts', 'src/middleware/rbac.middleware.ts', 'src/middleware/windels.auth.middleware.ts']) {
+      const srcF = read(f);
+      expect(srcF.match(/prisma\.(user|refreshToken|passwordResetToken|deviceFingerprint)\./g) ?? []).toEqual([]);
+    }
   });
 });

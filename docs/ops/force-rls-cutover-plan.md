@@ -113,6 +113,16 @@ request-scoped code (controllers/middleware) uses bare
    request-scoped reader paths to be scoped (or staging proof that the
    runtime role + GUC flow serves them) — an unscoped reader returns zero
    rows under a NULL GUC (login/session outage, not just write denials).
+   **SATISFIED 2026-08-12 (module 12 — auth identity read posture)**:
+   identity-resolution reads (login by email, register collision check,
+   token validation, refresh/reset lookups, auth/rbac/windels.auth
+   middleware user resolution) now run under the explicit
+   `authIdentityContext()` (SUPER_ADMIN GUC) and session writes under
+   `authUserWriteContext(<user.tenant_id>)` — so `users`, `refresh_tokens`,
+   `password_reset_tokens`, `vendor_profiles` (own-profile reads) are
+   FORCE-flippable. Verified live: the previous ambient wrappers broke
+   header-less login for tenant users and allowed cross-tenant duplicate
+   emails (evidence: `auth-read-probe.mjs` 9/9 + evidence doc §8).
 
 ## Verify commands (offline proxies — staging produces the real evidence)
 

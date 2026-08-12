@@ -195,3 +195,50 @@ TWO-TENANT NEGATIVE TESTS: 20/20 passed
 - The tool is SELECT-only and safe on a copy of production data; staging runs it
   to produce the bucket report, then executes per-bucket UPDATEs only after
   product-owner sign-off (PRODUCTION_READINESS.md §4).
+
+## 8. Module 12 — Auth identity read posture (2026-08-12, same session)
+
+**Two live bugs verified on the real PG (not FORCE-concerns — they bite today,
+because `withTenantContext` switches the connection to `wmpc_runtime`):**
+
+```
+FAIL  header-less login resolves a TENANT-attributed user — rows=0
+FAIL  header-less register duplicate-email check sees existing tenant user — rows=0
+```
+
+- **Bug A — header-less login broken for tenant users**: `login`'s user lookup
+  ran under the ambient request context (NULL tenant GUC on public routes); the
+  `tenant_isolation` policy hides tenant-attributed rows → any client without
+  `X-Tenant-ID` (curl, mobile, API integrations, "forgot my tenant") got
+  INVALID_CREDENTIALS for a valid tenant account.
+- **Bug B — cross-tenant duplicate emails**: `register`'s email-uniqueness check
+  ran under the same NULL GUC → it only saw NULL-tenant users, so a second
+  tenant could register the same email.
+
+**Fix (code, pinned by 8 tests):**
+- Identity-resolution reads are PLATFORM-LEVEL: `login`, `loginWithTwoFactor`,
+  `refreshTokens`, `requestPasswordReset`, `resetPassword`, the register
+  collision check, and the `auth`/`rbac`/`windels.auth` middleware user lookups
+  run under the explicit `authIdentityContext()` (SUPER_ADMIN GUC, constructed
+  directly — the ambient request context always wins inside getServiceContext).
+- Session writes run under `authUserWriteContext(<user.tenant_id>)`
+  (record-derived, phase-5a doctrine) — refresh tokens / password-reset tokens
+  / last_login are attributed to the user's OWN tenant, so WITH CHECK passes
+  post-FORCE (a NULL-tenant write under a NULL GUC is denied — proven in §4).
+- Platform users (tenant_id NULL) get the SUPER_ADMIN bypass for their own
+  session writes.
+
+**Probe after the fix (9/9, includes FORCE-mode checks):**
+```
+PASS  NULL-GUC identity read DENIES tenant rows (guardrail — app must use the identity context)
+PASS  identity-context duplicate-email check spans tenants (the module-12 fix) — rows=1
+PASS  FORCE: platform-role (SUPER_ADMIN GUC) header-less login resolves any user — rows=1
+PASS  FORCE: tenant-header authenticated lookup still resolves own user — rows=1
+AUTH READ-POSTURE PROBE: 9/9 passed
+```
+
+**FORCE-readiness consequence:** `users`, `refresh_tokens`, `password_reset_tokens`,
+and `vendor_profiles` (own-profile reads) are now FORCE-flippable — the
+cutover-plan phase-6 guardrail 6 (auth-critical reads) is satisfied. Adoption
+census re-pinned 868 → 863 (5 ambient wrappers replaced by the explicit
+context factories).

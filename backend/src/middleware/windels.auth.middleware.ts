@@ -12,6 +12,8 @@ import { createError } from './errorHandler.js';
 import { verifyServiceToken, assertCapability, type ServiceIdentity } from '../services/windels/windels.auth.service.js';
 import { WINDELS_HEADERS, type WindelsCapability } from '../services/windels/windels.constants.js';
 import { PrismaClient } from '@prisma/client';
+import { withTenantContext } from '../config/database.js';
+import { authIdentityContext } from '../services/auth.service.js';
 
 const prisma = new PrismaClient();
 
@@ -101,7 +103,11 @@ export async function windelsTenantUserGuard(req: Request, _res: Response, next:
       const raw = Array.isArray(userHeader) ? userHeader[0] : userHeader;
       const parsed = Number(raw);
       if (!Number.isNaN(parsed) && parsed > 0) {
-        const u = await prisma.user.findUnique({ where: { id: parsed }, select: { id: true, account_status: true } });
+        // Module 12 — platform identity read (WINDELS supplies a WMPC user
+        // id; the row must resolve regardless of any tenant header).
+        const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+          dbtx.user.findUnique({ where: { id: parsed }, select: { id: true, account_status: true } }),
+        );
         if (!u || u.account_status !== 'ACTIVE') throw createError(403, 'FORBIDDEN', 'WINDELS-supplied user is not an active WMPC user');
         req.windelsUserId = u.id;
       }

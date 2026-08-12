@@ -11,10 +11,58 @@ import { hashPassword, verifyPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
 import { sendEmail } from '../utils/email.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { renderNamedTemplate } from './emailTemplate.service.js';
 import { env } from '../config/env.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 12 (2026-08-12) — Auth identity read posture (phase-6-adjacent).
+//
+// Identity resolution is PLATFORM-LEVEL: a tenant-attributed user must be
+// able to sign in / refresh / reset without (or regardless of) the
+// X-Tenant-ID header — the header is an authorization hint, not a
+// credential. Under a tenant GUC (or NULL GUC) the tenant_isolation policy
+// hides cross-tenant rows, so the ambient-context wrappers (module 8,
+// phase 4) broke header-less login for tenant users and let cross-tenant
+// duplicate emails through registration. These helpers construct the
+// context EXPLICITLY (the ambient request context always wins inside
+// getServiceContext, so overrides cannot be used for public routes).
+//
+// authIdentityContext: SUPER_ADMIN GUC, tenant NULL. Used ONLY for reads
+// keyed by the caller's own identity (email, token userId, token hash) —
+// never for browsing arbitrary tenant data, and never for writes.
+//
+// authUserWriteContext: per-row tenant scope from the resolved user row
+// (phase-5a doctrine: "per-row writes under { tenantId: <row.tenant_id> }").
+// Session writes (refresh tokens, password-reset tokens, last_login) are
+// attributed to the USER's own tenant so WITH CHECK passes post-FORCE
+// (NULL-tenant writes are denied under a NULL GUC — verified in the
+// two-tenant negative suite). Platform users (tenant_id NULL) get the
+// SUPER_ADMIN bypass for their own session writes.
+// ------------------------------------------------------------------
+export function authIdentityContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'auth.identity',
+    requestId: undefined,
+  };
+}
+
+export function authUserWriteContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'auth.service',
+    requestId: undefined,
+  };
+}
 
 // ---- Registration ----
 
@@ -32,18 +80,23 @@ interface RegisterInput {
 }
 
 export async function register(input: RegisterInput) {
+  // Module 12 — the email-uniqueness check is a PLATFORM-level identity
+  // lookup: it must span tenants (under a tenant GUC it only sees
+  // same-tenant rows, allowing cross-tenant duplicate emails — verified
+  // live). Runs under the explicit identity context.
+  const existing = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { email: input.email } }),
+  );
+  if (existing) {
+    throw createError(409, 'EMAIL_EXISTS', 'An account with this email already exists');
+  }
+
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
   const prisma = dbtx;
 
   const { email, password, firstName, lastName, phone, roleName } = input;
-
-  // Check email uniqueness
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    throw createError(409, 'EMAIL_EXISTS', 'An account with this email already exists');
-  }
 
   // Get role
   const role = await prisma.role.findUnique({ where: { name: roleName } });
@@ -116,18 +169,20 @@ interface LoginResult {
 }
 
 export async function login(input: LoginInput): Promise<LoginResult> {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
-  const prisma = dbtx;
-
   const { email, password, deviceInfo, ipAddress } = input;
 
-  // Find user with role
-  const user = await prisma.user.findUnique({
-    where: { email },
-    include: { role: true },
-  });
+  // Module 12 — identity resolution is PLATFORM-level: a tenant-attributed
+  // user must be able to sign in without (or regardless of) the X-Tenant-ID
+  // header. Under the ambient (NULL-GUC) context the tenant_isolation
+  // policy hides tenant rows — header-less login was broken for tenant
+  // users (verified live). The identity context only ever reads the row
+  // keyed by the caller's own email.
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({
+      where: { email },
+      include: { role: true },
+    }),
+  );
 
   if (!user) {
     // Log failed attempt (without revealing user doesn't exist)
@@ -166,6 +221,12 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       },
     } as unknown as LoginResult;
   }
+
+  // Module 12 — session writes run under the USER's OWN tenant
+  // (record-derived attribution; WITH CHECK passes post-FORCE).
+  // `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(authUserWriteContext(user.tenant_id), async (dbtx) => {
+  const prisma = dbtx;
 
   // Generate tokens
   const tokenPayload: AccessTokenPayload = {
@@ -226,17 +287,15 @@ export async function loginWithTwoFactor(input: {
   deviceInfo?: string;
   ipAddress?: string;
 }): Promise<LoginResult> {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
-  const prisma = dbtx;
-
   const { userId, token, deviceInfo, ipAddress } = input;
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: { role: true },
-  });
+  // Module 12 — identity read (platform scope, like login).
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({
+      where: { id: userId },
+      include: { role: true },
+    }),
+  );
   if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
   if (user.account_status !== 'ACTIVE') {
     throw createError(403, 'ACCOUNT_INACTIVE', `Account is ${user.account_status.toLowerCase()}`);
@@ -251,6 +310,11 @@ export async function loginWithTwoFactor(input: {
     await logLoginActivity(user.id, 'failed_two_factor', ipAddress, deviceInfo, false);
     throw createError(401, 'INVALID_2FA_CODE', 'Invalid or expired authentication code');
   }
+
+  // Module 12 — session writes under the USER's OWN tenant.
+  // `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(authUserWriteContext(user.tenant_id), async (dbtx) => {
+  const prisma = dbtx;
 
   // Generate tokens
   const tokenPayload: AccessTokenPayload = {
@@ -339,47 +403,54 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   accessToken: string;
   refreshToken: string;
 }> {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
-  const prisma = dbtx;
-
   // Verify the JWT itself
   const payload = verifyRefreshToken(oldRefreshToken);
 
-  // Find matching token in DB
-  const storedTokens = await prisma.refreshToken.findMany({
-    where: { user_id: payload.userId, is_revoked: false },
-  });
-
+  // Module 12 — token + user resolution is platform identity: the stored
+  // token and its user must resolve regardless of any request tenant
+  // header (refresh is called by the API client with the user's own
+  // header, but a header-less client must work too).
   let matchedTokenId: number | null = null;
-  for (const stored of storedTokens) {
-    const match = await bcrypt.compare(oldRefreshToken, stored.token_hash);
-    if (match) {
-      matchedTokenId = stored.id;
-      break;
+  let tokenTenantId: number | null = null;
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) => {
+    const storedTokens = await dbtx.refreshToken.findMany({
+      where: { user_id: payload.userId, is_revoked: false },
+    });
+
+    for (const stored of storedTokens) {
+      const match = await bcrypt.compare(oldRefreshToken, stored.token_hash);
+      if (match) {
+        matchedTokenId = stored.id;
+        tokenTenantId = stored.tenant_id ?? null;
+        break;
+      }
     }
-  }
 
-  if (!matchedTokenId) {
-    throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
-  }
+    if (!matchedTokenId) {
+      throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
+    }
 
-  // Revoke old token (rotation)
-  await prisma.refreshToken.update({
-    where: { id: matchedTokenId },
-    data: { is_revoked: true },
-  });
-
-  // Fetch user
-  const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-    include: { role: true },
+    return dbtx.user.findUnique({
+      where: { id: payload.userId },
+      include: { role: true },
+    });
   });
 
   if (!user || user.account_status !== 'ACTIVE') {
     throw createError(401, 'ACCOUNT_INACTIVE', 'Account is not active');
   }
+
+  // Module 12 — rotation writes under the token's OWN tenant (the row's
+  // recorded tenant wins; falls back to the user's tenant).
+  // `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(authUserWriteContext(tokenTenantId ?? user.tenant_id), async (dbtx) => {
+  const prisma = dbtx;
+
+  // Revoke old token (rotation)
+  await prisma.refreshToken.update({
+    where: { id: matchedTokenId! },
+    data: { is_revoked: true },
+  });
 
   // Issue new tokens
   const newAccessPayload: AccessTokenPayload = {
@@ -412,16 +483,21 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
 // ---- Password Reset ----
 
 export async function requestPasswordReset(email: string): Promise<string> {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  const user = await prisma.user.findUnique({ where: { email } });
+  // Module 12 — identity lookup is platform-level (must resolve tenant
+  // users regardless of header; same rationale as login).
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { email } }),
+  );
   if (!user) {
     // Don't reveal whether user exists — return success either way
     return 'If an account with that email exists, a reset link has been sent';
   }
+
+  // Module 12 — token writes under the USER's OWN tenant (password_reset_tokens
+  // carries tenant_id; WITH CHECK passes post-FORCE).
+  // `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(authUserWriteContext(user.tenant_id), async (dbtx) => {
+  const prisma = dbtx;
 
   // Generate token
   const rawToken = crypto.randomBytes(32).toString('hex');
@@ -471,32 +547,37 @@ export async function resetPassword(
   token: string,
   newPassword: string
 ): Promise<void> {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
-  const prisma = dbtx;
+  // Module 12 — token resolution is platform identity (the reset link is
+  // sent by email; the caller carries no tenant header).
+  const matchedToken = await withTenantContext(authIdentityContext(), async (dbtx) => {
+    // Find unused, non-expired tokens
+    const tokens = await dbtx.passwordResetToken.findMany({
+      where: {
+        is_used: false,
+        expires_at: { gt: new Date() },
+      },
+      orderBy: { created_at: 'desc' },
+    });
 
-  // Find unused, non-expired tokens
-  const tokens = await prisma.passwordResetToken.findMany({
-    where: {
-      is_used: false,
-      expires_at: { gt: new Date() },
-    },
-    orderBy: { created_at: 'desc' },
+    let found: { id: number; user_id: number; tenant_id: number | null } | null = null;
+    for (const t of tokens) {
+      const match = await bcrypt.compare(token, t.token_hash);
+      if (match) {
+        found = { id: t.id, user_id: t.user_id, tenant_id: t.tenant_id ?? null };
+        break;
+      }
+    }
+
+    if (!found) {
+      throw createError(400, 'INVALID_RESET_TOKEN', 'Reset token is invalid or expired');
+    }
+    return found;
   });
 
-  let matchedToken: { id: number; user_id: number } | null = null;
-  for (const t of tokens) {
-    const match = await bcrypt.compare(token, t.token_hash);
-    if (match) {
-      matchedToken = t;
-      break;
-    }
-  }
-
-  if (!matchedToken) {
-    throw createError(400, 'INVALID_RESET_TOKEN', 'Reset token is invalid or expired');
-  }
+  // Module 12 — reset writes under the TOKEN's own tenant (record-derived).
+  // `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(authUserWriteContext(matchedToken.tenant_id), async (dbtx) => {
+  const prisma = dbtx;
 
   // Mark token as used
   await prisma.passwordResetToken.update({
