@@ -1,7 +1,25 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 39 (2026-08-12) — App Store / Theme Studio read posture.
+// list / get-by-id / get-by-slug are PUBLIC mall lookups (id and
+// slug are the credentials). Post-FORCE an unscoped base read
+// returns zero rows and every app detail page 404s.
+// ------------------------------------------------------------------
+export function appStoreAppPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'appStoreApp.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // App Store App Module
@@ -56,15 +74,19 @@ export async function listAppStoreApps(
   isActive?: boolean,
   isVerified?: boolean
 ) {
-  return prisma.appStoreApp.findMany({
-    where: {
-      app_type: appType,
-      developer: developer,
-      is_active: isActive,
-      is_verified: isVerified,
-    },
-    orderBy: { created_at: 'desc' },
-    take: 50,
+  // Module 39 — public/admin app catalog.
+  return withTenantContext(appStoreAppPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appStoreApp.findMany({
+      where: {
+        app_type: appType,
+        developer: developer,
+        is_active: isActive,
+        is_verified: isVerified,
+      },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
   });
 }
 
@@ -72,8 +94,12 @@ export async function listAppStoreApps(
  * Get a specific App Store App
  */
 export async function getAppStoreApp(id: number) {
-  return prisma.appStoreApp.findUnique({
-    where: { id },
+  // Module 39 — by-id lookup (app id is the credential).
+  return withTenantContext(appStoreAppPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appStoreApp.findUnique({
+      where: { id },
+    });
   });
 }
 
@@ -81,8 +107,12 @@ export async function getAppStoreApp(id: number) {
  * Get App Store App by slug
  */
 export async function getAppStoreAppBySlug(slug: string) {
-  return prisma.appStoreApp.findUnique({
-    where: { slug },
+  // Module 39 — by-slug lookup (slug is the credential).
+  return withTenantContext(appStoreAppPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appStoreApp.findUnique({
+      where: { slug },
+    });
   });
 }
 

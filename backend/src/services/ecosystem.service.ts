@@ -1,7 +1,25 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 39 (2026-08-12) — App Store / Theme Studio read posture.
+// listApps delegates to appStore.listApps (already platform-scoped).
+// listThemes is the PUBLIC Theme parent-table catalog (complementary
+// to ThemePackage). Post-FORCE an unscoped read empties /ecosystem/themes.
+// ------------------------------------------------------------------
+export function ecosystemPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'ecosystem.public',
+    requestId: undefined,
+  };
+}
 
 // Session 17 — Ecosystem & Extensibility: App Store (154), Theme (155),
 // Tenant (157), Business Rules (158).
@@ -50,7 +68,13 @@ export async function createTheme(input: { name: string; config?: Record<string,
 
   return prisma.theme.create({ data: { name: input.name, config: (input.config ?? {}) as Prisma.InputJsonValue } });
   });}
-export async function listThemes() { return prisma.theme.findMany({ orderBy: { name: 'asc' } }); }
+export async function listThemes() {
+  // Module 39 — public Theme parent-table catalog.
+  return withTenantContext(ecosystemPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.theme.findMany({ orderBy: { name: 'asc' } });
+  });
+}
 export async function activateTheme(themeId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.

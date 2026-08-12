@@ -1069,3 +1069,39 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `animal_policies`, `animal_seller_eligibility` (public + checkout +
 admin paths) are now FORCE-flippable.
 
+## 35. Module 39 — App Store / Theme Studio read posture (2026-08-12, this session)
+
+App catalog + by-id/slug + version list/by-id/by-key/latest are
+PUBLIC mall surfaces. Theme packages + Theme parent listing are
+public catalogs. Post-FORCE an unscoped base read returns zero
+rows and the extension store / theme picker would empty.
+`getBrandingFooterConfig` reads `platform_settings` (platform-global,
+no tenant_id) and stays unwrapped.
+
+**Probe (`scripts/pg-evidence/appstore-read-probe.mjs`):**
+```
+owner tenant context reads its OWN app + theme package
+NULL-GUC read sees NO app/theme rows (guardrail)
+platform context sees BOTH tenants' apps + versions + themes + packages
+FORCE: owner tenant context still reads its OWN app
+FORCE: platform context still sees BOTH tenants' app-store + theme catalogs
+FORCE: tenant 2 cannot see tenant 1 apps/themes under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `appStore.service.ts`: `listApps` → `appStorePlatformContext()`.
+- `appStoreApp.service.ts`: `listAppStoreApps` / `getAppStoreApp` /
+  `getAppStoreAppBySlug` → `appStoreAppPlatformContext()`.
+- `appStoreVersion.service.ts`: `listAppStoreVersions` /
+  `getAppStoreVersion` / `getAppStoreVersionByKey` /
+  `getLatestVersion` → `appStoreVersionPlatformContext()`.
+- `themeStudio.service.ts`: `listPackages` →
+  `themeStudioPlatformContext()`. Branding footer stays unwrapped.
+- `ecosystem.service.ts`: `listThemes` → `ecosystemPlatformContext()`.
+  `listApps` only delegates to `appStore.listApps`.
+
+**FORCE-readiness consequence:** `app_store_apps`,
+`app_store_versions`, `themes`, `theme_packages` (public + by-id/slug
+paths) are now FORCE-flippable.
+

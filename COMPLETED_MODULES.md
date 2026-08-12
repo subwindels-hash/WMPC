@@ -300,6 +300,14 @@
    - **FORCE-readiness**: animal listing + policy + eligibility tables (public + checkout + admin paths) now FORCE-flippable
    - Pins: 3 new tests (module-38 block; suite 168)
 
+39. **App Store / Theme Studio read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **App catalog + by-id/slug + version list/by-id/by-key/latest are PUBLIC mall surfaces** — post-FORCE an unscoped read empties the extension store
+   - **Theme packages + Theme parent listing are public catalogs**. `getBrandingFooterConfig` reads `platform_settings` (platform-global, no tenant_id) and stays unwrapped. `ecosystem.listApps` only delegates to `appStore.listApps`
+   - **Fix**: `listApps` → `appStorePlatformContext()`; `listAppStoreApps` / `getAppStoreApp` / `getAppStoreAppBySlug` → `appStoreAppPlatformContext()`; `listAppStoreVersions` / `getAppStoreVersion` / `getAppStoreVersionByKey` / `getLatestVersion` → `appStoreVersionPlatformContext()`; `listPackages` → `themeStudioPlatformContext()`; `listThemes` → `ecosystemPlatformContext()`. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/appstore-read-probe.mjs` — app_store_apps / app_store_versions / themes / theme_packages
+   - **FORCE-readiness**: app-store + theme catalog tables (public + by-id/slug paths) now FORCE-flippable
+   - Pins: 4 new tests (module-39 block; suite 172)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

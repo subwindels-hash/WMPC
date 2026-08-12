@@ -1,8 +1,26 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 39 (2026-08-12) — App Store / Theme Studio read posture.
+// listApps is a PUBLIC marketplace catalog (any tenant's verified
+// extension must show on GET /app-store/apps). Post-FORCE an
+// unscoped base read returns zero rows and the app store empties.
+// ------------------------------------------------------------------
+export function appStorePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'appStore.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 17 Step 154 — Marketplace App Store & Extension Platform
@@ -60,7 +78,11 @@ export async function createApp(input: { name: string; slug: string; appType?: s
   });}
 
 export async function listApps(appType?: string, verifiedOnly=false) {
-  return prisma.appStoreApp.findMany({ where: { ...(appType?{app_type:appType}:{}), ...(verifiedOnly?{is_verified:true}:{}) , is_active:true }, orderBy:{ rating:'desc' }, take:50 });
+  // Module 39 — public app-store catalog (any tenant's verified app must show).
+  return withTenantContext(appStorePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appStoreApp.findMany({ where: { ...(appType?{app_type:appType}:{}), ...(verifiedOnly?{is_verified:true}:{}) , is_active:true }, orderBy:{ rating:'desc' }, take:50 });
+  });
 }
 
 export async function createVersion(appId: number, version: string, changelog?: string, fileUrl?: string) {

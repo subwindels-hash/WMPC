@@ -2353,3 +2353,92 @@ describe('module 38 — animal marketplace read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 39 (2026-08-12) — App Store / Theme Studio read posture.
+// App catalog + by-id/slug + version list/by-id/by-key/latest are
+// PUBLIC mall surfaces. Theme packages + Theme parent listing are
+// public catalogs. getBrandingFooterConfig stays unwrapped
+// (platform_settings is platform-global).
+// Evidence: scripts/pg-evidence/appstore-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §35.
+// ------------------------------------------------------------------
+describe('module 39 — app store/theme studio read posture', () => {
+  it('appStore + appStoreApp: catalog + by-id/slug reads run platform-scoped', () => {
+    const store = read('src/services/appStore.service.ts');
+    expect((store.match(/withTenantContext\(appStorePlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(store).toContain("serviceIdentity: 'appStore.public'");
+    expect(store).toContain("platformRole: 'SUPER_ADMIN'");
+    const listStart = store.indexOf('export async function listApps');
+    const listBody = store.slice(listStart, store.indexOf('export async function createVersion'));
+    expect(listBody).toContain('withTenantContext(appStorePlatformContext()');
+
+    const apps = read('src/services/appStoreApp.service.ts');
+    expect((apps.match(/withTenantContext\(appStoreAppPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(apps).toContain("serviceIdentity: 'appStoreApp.public'");
+    for (const fn of ['listAppStoreApps', 'getAppStoreApp', 'getAppStoreAppBySlug']) {
+      const start = apps.indexOf(`export async function ${fn}`);
+      const next = apps.indexOf('\nexport ', start + 10);
+      const body = apps.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter appStoreAppPlatformContext`).toContain('withTenantContext(appStoreAppPlatformContext()');
+    }
+  });
+
+  it('appStoreVersion.service: list + get + by-key + latest run platform-scoped', () => {
+    const svc = read('src/services/appStoreVersion.service.ts');
+    expect((svc.match(/withTenantContext\(appStoreVersionPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'appStoreVersion.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listAppStoreVersions', 'getAppStoreVersion', 'getAppStoreVersionByKey', 'getLatestVersion']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter appStoreVersionPlatformContext`).toContain('withTenantContext(appStoreVersionPlatformContext()');
+    }
+  });
+
+  it('themeStudio listPackages + ecosystem listThemes platform-scoped; branding footer stays unwrapped', () => {
+    const theme = read('src/services/themeStudio.service.ts');
+    expect((theme.match(/withTenantContext\(themeStudioPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(theme).toContain("serviceIdentity: 'themeStudio.public'");
+    const pkgStart = theme.indexOf('export async function listPackages');
+    const pkgBody = theme.slice(pkgStart, theme.indexOf('export async function createAsset'));
+    expect(pkgBody).toContain('withTenantContext(themeStudioPlatformContext()');
+    const footer = theme.slice(theme.indexOf('export async function getBrandingFooterConfig'), theme.indexOf('export async function upsertBrandingFooterConfig'));
+    expect(footer).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(footer).not.toContain('withTenantContext(');
+
+    const eco = read('src/services/ecosystem.service.ts');
+    expect((eco.match(/withTenantContext\(ecosystemPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(eco).toContain("serviceIdentity: 'ecosystem.public'");
+    const thStart = eco.indexOf('export async function listThemes');
+    const thBody = eco.slice(thStart, eco.indexOf('export async function activateTheme'));
+    expect(thBody).toContain('withTenantContext(ecosystemPlatformContext()');
+  });
+
+  it('no RLS-bound app-store/theme read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/appStore.service.ts', 'listApps'],
+      ['src/services/appStoreApp.service.ts', 'listAppStoreApps'],
+      ['src/services/appStoreApp.service.ts', 'getAppStoreApp'],
+      ['src/services/appStoreApp.service.ts', 'getAppStoreAppBySlug'],
+      ['src/services/appStoreVersion.service.ts', 'listAppStoreVersions'],
+      ['src/services/appStoreVersion.service.ts', 'getAppStoreVersion'],
+      ['src/services/appStoreVersion.service.ts', 'getAppStoreVersionByKey'],
+      ['src/services/appStoreVersion.service.ts', 'getLatestVersion'],
+      ['src/services/themeStudio.service.ts', 'listPackages'],
+      ['src/services/ecosystem.service.ts', 'listThemes'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(appStoreApp|appStoreVersion|themePackage|theme)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

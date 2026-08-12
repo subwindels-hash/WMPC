@@ -145,6 +145,8 @@ SHOP/
 
 - ✅ **Session 79** — Animal Marketplace read posture: public listings + by-id detail + active policy + checkout seam + admin analytics platform-scoped. See `COMPLETED_MODULES.md` #38.
 
+- ✅ **Session 80** — App Store / Theme Studio read posture: public app catalog + by-id/slug + versions + theme packages/themes platform-scoped. See `COMPLETED_MODULES.md` #39.
+
 ## Validation
 
 ```bash
