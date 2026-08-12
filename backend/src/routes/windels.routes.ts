@@ -7,6 +7,7 @@ import {
   authenticateWindelsService,
   requireCapability,
   windelsCorrelation,
+  windelsIdempotency,
   windelsTenantUserGuard,
 } from '../middleware/windels.auth.middleware.js';
 import { toWindelsError } from '../services/windels/windels.errors.js';
@@ -40,25 +41,31 @@ const svc = [authenticateWindelsService, windelsTenantUserGuard];
 
 router.get('/catalog/search', ...svc, requireCapability('search:read'), searchLimiter, c.search);
 router.get('/catalog/products/:id', ...svc, requireCapability('catalog:read'), searchLimiter, c.productDetail);
+// Inventory is READ-only: WINDELS can never modify stock through the gateway.
+router.get('/catalog/products/:id/inventory', ...svc, requireCapability('catalog:read'), searchLimiter, c.inventory);
 router.get('/cart', ...svc, requireCapability('cart:read'), cartLimiter, c.cart);
 router.post('/cart/items', ...svc, requireCapability('cart:write'), cartLimiter, c.cartAdd);
 router.patch('/cart/items/:productId', ...svc, requireCapability('cart:write'), cartLimiter, c.cartUpdate);
 router.delete('/cart/items/:productId', ...svc, requireCapability('cart:write'), cartLimiter, c.cartRemove);
 router.delete('/cart', ...svc, requireCapability('cart:write'), cartLimiter, c.cartClear);
-router.post('/checkout', ...svc, requireCapability('checkout:create'), checkoutLimiter, c.checkoutCreate);
+// State-changing endpoints accept an Idempotency-Key header (spec §31).
+router.post('/checkout', ...svc, requireCapability('checkout:create'), checkoutLimiter, windelsIdempotency, c.checkoutCreate);
 router.get('/checkout/:orderId', ...svc, requireCapability('checkout:read'), checkoutLimiter, c.checkoutGet);
+router.post('/checkout/:orderId/refresh', ...svc, requireCapability('checkout:read'), checkoutLimiter, c.checkoutRefresh);
 router.get('/payment/methods', ...svc, requireCapability('payment_methods:read'), paymentLimiter, c.paymentMethods);
-router.post('/payment/initiate', ...svc, requireCapability('checkout:create'), paymentLimiter, c.paymentInitiate);
+router.post('/payment/initiate', ...svc, requireCapability('checkout:create'), paymentLimiter, windelsIdempotency, c.paymentInitiate);
 router.get('/payment/status', ...svc, requireCapability('payment_status:read'), paymentLimiter, c.paymentStatus);
 router.get('/gift-cards/validate', ...svc, requireCapability('giftcard:validate'), giftLimiter, c.giftValidate);
-router.post('/gift-cards/apply', ...svc, requireCapability('giftcard:apply'), giftLimiter, c.giftApply);
+router.post('/gift-cards/apply', ...svc, requireCapability('giftcard:apply'), giftLimiter, windelsIdempotency, c.giftApply);
 router.get('/gift-cards/transactions', ...svc, requireCapability('giftcard:validate'), giftLimiter, c.giftTransactions);
 router.get('/orders', ...svc, requireCapability('orders:read'), c.orders);
 router.get('/orders/:orderId', ...svc, requireCapability('orders:read'), c.orderDetail);
 router.get('/orders/:orderId/items', ...svc, requireCapability('orders:read'), c.orderItems);
 router.get('/orders/:orderId/status', ...svc, requireCapability('orders:read'), c.orderStatus);
 router.get('/orders/:orderId/tracking', ...svc, requireCapability('tracking:read'), c.tracking);
-router.post('/refunds', ...svc, requireCapability('refund:request'), paymentLimiter, c.refundRequest);
+// Cancellation is a REQUEST: WMPC's order state machine performs the transition.
+router.post('/orders/:orderId/cancel', ...svc, requireCapability('orders:cancel_request'), paymentLimiter, windelsIdempotency, c.orderCancel);
+router.post('/refunds', ...svc, requireCapability('refund:request'), paymentLimiter, windelsIdempotency, c.refundRequest);
 router.get('/refunds/:orderId', ...svc, requireCapability('refund:request'), c.refundStatus);
 router.get('/customer/context', ...svc, requireCapability('customer_context:read'), c.customerContext);
 

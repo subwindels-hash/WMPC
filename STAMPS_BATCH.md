@@ -145,8 +145,8 @@ AuditLog migration: 27 files updated.
 ## AuditLog migration (2026-08-12 verification census; completed 2026-08-12)
 
 - Centralized helper: `backend/src/services/adminAudit.service.ts` `recordAdminAudit` (tenant-stamped; admin flows route through it).
-- Ad-hoc `prisma.auditLog.create` / `tx.auditLog.create` call sites: **31** total across services/controllers/jobs/workers/middleware.
-- **31 of 31 now tenant-attributed.** The final 11 sites were stamped 2026-08-12 in the P3 auditLog-hardening sweep:
+- Ad-hoc `prisma.auditLog.create` / `tx.auditLog.create` call sites: **32** total across services/controllers/jobs/workers/middleware.
+- **32 of 32 now tenant-attributed.** The final 11 sites were stamped 2026-08-12 in the P3 auditLog-hardening sweep. Site 32 is the WINDELS integration gateway audit (`windels.gateway.service.auditGatewayOperation`, 2026-08-12, Stage 2): service-to-service gateway operations are written inside `withTenantContext(getServiceContext('windels.gateway'))` with `withTenantId` — best-effort so audit can never block commerce.
   - Request-scoped (ALS-active) sites wrap with `withTenantId`: storefront.controller ×2, rbac.middleware, chat.service, escrow.service, order.service, wallet.service ×2.
   - Out-of-request sites stamp **explicit record-derived `tenant_id`** (no ambient ALS context exists there): paymentGateway.service (from settled payment transaction), escrowRelease.job (from escrow ledger row), notification.worker (from recipient user row).
 - Regression pin: `backend/tests/tenantIsolationBatchAuditLog.test.ts` re-runs the census and fails on any un-attributed site; rollback for earlier stamp batches: `backend/scripts/rollback-batch-auditlog-stamps.sql`.

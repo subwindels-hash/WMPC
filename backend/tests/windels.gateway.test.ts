@@ -81,6 +81,7 @@ vi.mock('../src/services/order.service.js', () => ({
     status_history: [{ status: 'PENDING' }],
   })),
   listOrders: vi.fn(async () => ({ orders: [], pagination: { total: 0 } })),
+  updateOrderStatus: vi.fn(async (orderId: number, newStatus: string) => ({ id: orderId, status: newStatus })),
 }));
 
 vi.mock('../src/services/paymentIntentEngine.service.js', () => ({
@@ -108,18 +109,24 @@ vi.mock('../src/services/windels/windels.events.service.js', () => ({
 import {
   searchCatalog,
   getProductDto,
+  getInventory,
   getCart,
   addCartItem,
   createCheckout,
+  getCheckout,
+  refreshCheckout,
   initiatePayment,
   getPaymentStatus,
   validateGiftCard,
   applyGiftCard,
   requestRefund,
+  cancelOrderRequest,
   getPaymentMethods,
   listCustomerOrders,
   getTracking,
   getCustomerContext,
+  runIdempotent,
+  auditGatewayOperation,
 } from '../src/services/windels/windels.gateway.service.js';
 
 const USER_A = 42;
@@ -252,5 +259,70 @@ describe('windels gateway — security & ownership', () => {
   it('does not allow User B to read User A payment state (ownership enforced in service)', async () => {
     fakePrisma.order.findUnique.mockResolvedValue({ id: 12345, customer_id: USER_A, status: 'PENDING', paid_at: null });
     await expect(getPaymentStatus(USER_B, { orderId: 12345 })).rejects.toMatchObject({ statusCode: 403 });
+  });
+});
+
+describe('windels gateway — Stage 2 completion (inventory, refresh, cancel, idempotency, audit, events)', () => {
+  it('reads inventory availability without any write path (read-only DTO)', async () => {
+    fakePrisma.product.findUnique.mockResolvedValue({ id: 7, name: 'Black Sneaker', vendor_id: 9, price: 45000, stock: 20, status: 'ACTIVE', images: ['https://img/bs.jpg'] });
+    const inv = await getInventory(7);
+    expect(inv.stock).toBe(20);
+    expect(inv.available).toBe(true);
+    expect(inv).not.toHaveProperty('cost_price');
+  });
+
+  it('refreshes a checkout and returns the authoritative snapshot with renewed expiry', async () => {
+    const snap = await refreshCheckout(USER_A, 12345);
+    expect(snap.order.id).toBe(12345);
+    expect(snap.items[0].unitPrice).toBe(45000);
+    expect(new Date(snap.expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect(snap.requiredActions).toContain('payment');
+  });
+
+  it('requests an order cancellation through the WMPC order state machine', async () => {
+    const res = await cancelOrderRequest(USER_A, 12345, 'Changed my mind');
+    expect(res.status).toBe('CANCELLED');
+    const { updateOrderStatus } = await import('../src/services/order.service.js');
+    expect(updateOrderStatus).toHaveBeenCalledWith(12345, 'CANCELLED', USER_A, expect.any(String));
+    const { publishWindelsEvent } = await import('../src/services/windels/windels.events.service.js');
+    expect(publishWindelsEvent).toHaveBeenCalledWith('order.cancelled', expect.any(Object), USER_A);
+  });
+
+  it('idempotency: the same key replays the result without repeating the side effect', async () => {
+    const producer = vi.fn(async () => ({ refundId: 77, status: 'PENDING' }));
+    const first = await runIdempotent('key-1', producer);
+    const second = await runIdempotent('key-1', producer);
+    expect(first.replayed).toBe(false);
+    expect(second.replayed).toBe(true);
+    expect(second.result).toEqual(first.result);
+    expect(producer).toHaveBeenCalledTimes(1);
+    // A different key runs the producer again.
+    const third = await runIdempotent('key-2', producer);
+    expect(third.replayed).toBe(false);
+    expect(producer).toHaveBeenCalledTimes(2);
+  });
+
+  it('publishes checkout.created / order.created events from authoritative checkout flow', async () => {
+    fakePrisma.cartSession.findFirst.mockResolvedValue({
+      id: 1, user_id: USER_A, items: [{ productId: 7, vendorId: 9, name: 'Black Sneaker', quantity: 1, unitPrice: 45000 }], total: '45000', status: 'ACTIVE', updated_at: new Date(),
+    });
+    await createCheckout(USER_A, { currency: 'NGN' });
+    const { publishWindelsEvent } = await import('../src/services/windels/windels.events.service.js');
+    expect(publishWindelsEvent).toHaveBeenCalledWith('order.created', expect.any(Object), USER_A);
+    expect(publishWindelsEvent).toHaveBeenCalledWith('checkout.created', expect.any(Object), USER_A);
+  });
+
+  it('publishes payment.created when initiating a payment', async () => {
+    await initiatePayment(USER_A, { orderId: 12345 });
+    const { publishWindelsEvent } = await import('../src/services/windels/windels.events.service.js');
+    expect(publishWindelsEvent).toHaveBeenCalledWith('payment.created', expect.any(Object), USER_A);
+  });
+
+  it('audits gateway operations without failing the commerce flow', async () => {
+    // audit is best-effort: with no auditLog table in the fake prisma it must swallow the failure.
+    await expect(auditGatewayOperation({
+      serviceName: 'WINDELS_AI_OS', clientId: 'windels_x1', userId: USER_A,
+      action: 'WINDELS_CHECKOUT_CREATE', entityType: 'checkout', entityId: 'ck_1', result: 'success',
+    })).resolves.toBeUndefined();
   });
 });

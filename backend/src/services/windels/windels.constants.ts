@@ -35,6 +35,7 @@ export const WINDELS_CAPABILITIES = [
   'tracking:read',
   'customer_context:read',
   'refund:request',
+  'orders:cancel_request',
   'events:receive',
 ] as const;
 export type WindelsCapability = (typeof WINDELS_CAPABILITIES)[number];
@@ -67,6 +68,7 @@ export const WINDELS_DEFAULT_CAPABILITIES: readonly WindelsCapability[] = [
   'tracking:read',
   'customer_context:read',
   'refund:request',
+  'orders:cancel_request',
   'events:receive',
 ];
 

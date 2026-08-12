@@ -1,20 +1,7 @@
-import { withTenantId, withTenantContext } from '../../config/database.js';
+import { createError } from '../../middleware/errorHandler.js';
+import { prisma, withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import type { RequestContext } from '../../config/database.js';
 import { authIdentityContext } from '../auth.service.js';
-/**
- * WMPC WINDELS Integration Gateway — commerce actions.
- *
- * Thin, authoritative adapters over the existing WMPC services. WINDELS can
- * READ / REQUEST / ORCHESTRATE / EXPLAIN / MONITOR; WMPC controls CALCULATE /
- * AUTHORIZE / VERIFY / CHARGE / RECORD / SETTLE / REFUND / FULFILL.
- *
- * Prices, cart totals, checkout amounts and payment status ALWAYS come from
- * WMPC services — never from the client. There is no capability to create a
- * paid order, write the ledger/wallet, run a settlement or override payment
- * verification through this gateway.
- */
-import { createError } from '../../middleware/errorHandler.js';
-import { prisma } from '../../config/database.js';
 import { resolveProductImage } from '../whatsapp/whatsApp.utils.js';
 import { WINDELS_ERROR_CODES } from './windels.constants.js';
 
@@ -68,6 +55,25 @@ export async function getProductDto(productId: number) {
   const p = (await getProduct(productId)) as any;
   if (!p) throw createError(404, WINDELS_ERROR_CODES.RESOURCE_NOT_FOUND, 'Product not found');
   return toProductDto(p);
+}
+
+/**
+ * READ inventory availability (authoritative). WINDELS can NEVER modify
+ * inventory through this gateway — stock changes happen only through existing
+ * WMPC commerce/order workflows.
+ */
+export async function getInventory(productId: number) {
+  const { getProduct } = await import('../product.service.js');
+  const p = (await getProduct(productId)) as any;
+  if (!p) throw createError(404, WINDELS_ERROR_CODES.RESOURCE_NOT_FOUND, 'Product not found');
+  return {
+    productId: p.id,
+    status: p.status,
+    stock: Number(p.stock ?? 0),
+    available: Number(p.stock ?? 0) > 0 && p.status === 'ACTIVE',
+    reserved: Number(p.reserved_stock ?? 0),
+    updatedAt: p.updated_at ?? null,
+  };
 }
 
 /** Strip internal fields; return authoritative public product data. */
@@ -219,7 +225,9 @@ export async function createCheckout(
     const intent = await createPaymentIntentForOrder(order);
     total += Number(order.total_amount);
     orders.push({ order: toOrderDto(order), paymentIntent: intent ? toIntentDto(intent) : null });
+    await publishEventSafe('order.created', { orderId: order.id, orderNumber: order.order_number, status: order.status }, userId);
   }
+  await publishEventSafe('checkout.created', { checkoutId: key, orderIds: orders.map((o) => (o.order as any).id) }, userId);
 
   return {
     checkoutId: key,
@@ -236,6 +244,29 @@ export async function getCheckout(userId: number, orderId: number) {
   const { getOrder } = await import('../order.service.js');
   const order = await getOrder(orderId, userId, 'CUSTOMER');
   return { order: toOrderDto(order) };
+}
+
+/**
+ * Refresh a checkout session: returns the authoritative WMPC snapshot (items,
+ * totals, payment state) with a renewed expiry. WINDELS can display this but
+ * never alters the authoritative calculation — totals come from the order.
+ */
+export async function refreshCheckout(userId: number, orderId: number) {
+  const { getOrder } = await import('../order.service.js');
+  const order = await getOrder(orderId, userId, 'CUSTOMER');
+  return {
+    checkoutId: `windels:checkout:${userId}:${orderId}`,
+    order: toOrderDto(order),
+    items: order.items.map((it: any) => ({
+      productId: it.product_id,
+      productName: it.product_name,
+      quantity: it.quantity,
+      unitPrice: Number(it.unit_price),
+      totalPrice: Number(it.total_price),
+    })),
+    expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+    requiredActions: order.status === 'PENDING' ? ['payment'] : [],
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -300,6 +331,7 @@ export async function initiatePayment(
   }
   const baseUrl = process.env.PUBLIC_BASE_URL ?? process.env.FRONTEND_URL ?? 'http://localhost:3000';
   const link = `${baseUrl}/checkout/secure?intent=${intent?.intent_key ?? intentKey}`;
+  await publishEventSafe('payment.created', { orderId: order.id, intentKey, amount: Number(order.total_amount), currency: order.currency || 'NGN' }, userId);
   return {
     paymentIntent: intent ? toIntentDto(intent) : { intent_key: intentKey },
     amount: Number(order.total_amount),
@@ -466,6 +498,115 @@ export async function getRefundStatus(userId: number, orderId: number) {
   const { listRefunds } = await import('../refund.service.js');
   const refunds = await listRefunds({ userId });
   return { refunds: refunds.filter((r: any) => r.order_id === orderId).map((r: any) => ({ refundId: r.id, status: r.status })) };
+}
+
+// ---------------------------------------------------------------------------
+// Order cancellation (request only — WMPC controls the state transition)
+// ---------------------------------------------------------------------------
+
+export async function cancelOrderRequest(userId: number, orderId: number, reason: string) {
+  const { getOrder } = await import('../order.service.js');
+  const order = await getOrder(orderId, userId, 'CUSTOMER');
+  // Authoritative WMPC state machine validates the transition (PENDING/PAID → CANCELLED).
+  const { updateOrderStatus } = await import('../order.service.js');
+  const updated = await updateOrderStatus(orderId, 'CANCELLED', userId, reason?.trim() || 'Cancellation requested via WINDELS');
+  await publishEventSafe('order.cancelled', { orderId, orderNumber: order.order_number, reason }, userId);
+  return { orderId, status: (updated as any)?.status ?? 'CANCELLED', requested: true };
+}
+
+// ---------------------------------------------------------------------------
+// Gateway idempotency (request-level replay protection)
+// ---------------------------------------------------------------------------
+// State-changing integration endpoints accept an Idempotency-Key header. The
+// same key retried within the TTL returns the cached result WITHOUT repeating
+// the side effect. Underlying services add DB-level guards too: orders carry a
+// unique idempotency_key, payment intents replay on 409, refund requests
+// dedupe on an existing PENDING/APPROVED refund, gift-card redemptions are
+// ledgered — so protection survives a gateway restart.
+
+interface IdempotencyEntry {
+  result: unknown;
+  expiresAt: number;
+}
+
+const idempotencyCache = new Map<string, IdempotencyEntry>();
+const IDEMPOTENCY_TTL_MS = 30 * 60 * 1000; // 30 minutes, matches checkout expiry
+
+function cachePrune(): void {
+  const now = Date.now();
+  for (const [key, entry] of idempotencyCache) {
+    if (entry.expiresAt <= now) idempotencyCache.delete(key);
+  }
+}
+
+export async function runIdempotent<T>(
+  key: string | undefined,
+  producer: () => Promise<T>
+): Promise<{ result: T; replayed: boolean }> {
+  if (!key) return { result: await producer(), replayed: false };
+  cachePrune();
+  const cached = idempotencyCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { result: cached.result as T, replayed: true };
+  }
+  const result = await producer();
+  idempotencyCache.set(key, { result, expiresAt: Date.now() + IDEMPOTENCY_TTL_MS });
+  return { result, replayed: false };
+}
+
+// ---------------------------------------------------------------------------
+// Gateway audit (spec §34: actor, service, user, action, resource, request id)
+// ---------------------------------------------------------------------------
+
+export interface GatewayAuditInput {
+  serviceName: string;
+  clientId: string;
+  userId?: number;
+  action: string;
+  entityType: string;
+  entityId?: string | number;
+  requestId?: string;
+  correlationId?: string;
+  result?: 'success' | 'failure';
+  metadata?: Record<string, unknown>;
+}
+
+export async function auditGatewayOperation(input: GatewayAuditInput): Promise<void> {
+  // Best-effort: audit failure must never break the commerce flow. Never log secrets.
+  try {
+    await withTenantContext(getServiceContext('windels.gateway'), async (dbtx) => {
+      await dbtx.auditLog.create({
+        data: withTenantId({
+          user_id: input.userId,
+          role: 'SERVICE',
+          action_type: input.action,
+          entity_type: input.entityType,
+          // entity_id is numeric in the audit schema; string refs go to metadata.
+          entity_id: typeof input.entityId === 'number' ? input.entityId : undefined,
+          metadata: {
+            service: input.serviceName,
+            clientId: input.clientId,
+            requestId: input.requestId,
+            correlationId: input.correlationId,
+            result: input.result ?? 'success',
+            ...(typeof input.entityId === 'string' ? { entityRef: input.entityId } : {}),
+            ...(input.metadata ?? {}),
+          },
+        }),
+      });
+    });
+  } catch {
+    /* audit is best-effort */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Event publication (best-effort inside flows; reliable delivery is the
+// queue/audit table's job — see windels.events.service.ts)
+// ---------------------------------------------------------------------------
+
+async function publishEventSafe(eventType: string, payload: Record<string, unknown>, userId?: number): Promise<void> {
+  await publishEvent(eventType, payload, userId).catch(() => null);
 }
 
 // ---------------------------------------------------------------------------

@@ -43,6 +43,15 @@ describe('windels — capability model', () => {
     expect(() => assertNotProtected('settlement:write')).toThrow(/protected/);
     expect(() => assertNotProtected('catalog:read')).not.toThrow();
   });
+
+  it('grants the Stage 2 request capabilities (cancellation is a request, never execution)', () => {
+    expect(WINDELS_CAPABILITIES).toContain('orders:cancel_request');
+    expect(WINDELS_DEFAULT_CAPABILITIES).toContain('orders:cancel_request');
+    expect(WINDELS_PROTECTED_CAPABILITIES).not.toContain('orders:cancel_request');
+    // Execution-level financial mutators stay protected.
+    expect(WINDELS_PROTECTED_CAPABILITIES).toContain('orders:create_paid');
+    expect(WINDELS_PROTECTED_CAPABILITIES).toContain('refund:execute');
+  });
 });
 
 describe('windels — standardized error contract', () => {
@@ -70,6 +79,11 @@ describe('windels — standardized error contract', () => {
   it('maps rate limit and idempotency conflicts', () => {
     expect(toWindelsError({ statusCode: 429 }).code).toBe('RATE_LIMITED');
     expect(toWindelsError({ statusCode: 409, code: 'DUPLICATE_WEBHOOK', message: 'x' }).code).toBe('IDEMPOTENCY_CONFLICT');
+  });
+
+  it('maps Stage 2 flows: refund duplicates and invalid status transitions', () => {
+    expect(toWindelsError({ statusCode: 409, code: 'REFUND_EXISTS', message: 'x' }).code).toBe('IDEMPOTENCY_CONFLICT');
+    expect(toWindelsError({ statusCode: 409, code: 'INVALID_STATUS_TRANSITION', message: 'x' }).code).toBe('INVALID_REQUEST');
   });
 
   it('never leaks internal errors to WINDELS', () => {

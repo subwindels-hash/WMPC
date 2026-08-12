@@ -316,7 +316,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 861 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 862 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -344,6 +344,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // -1 since module 51 (2026-08-12): announcement.getActiveBar moved
     // from the ambient getServiceContext wrapper to
     // announcementPlatformContext (public homepage bar).
+    // +1 since WINDELS Stage 2 completion (2026-08-12):
+    // windels.gateway.auditGatewayOperation (integration audit trail) gained
+    // an ambient getServiceContext wrapper (tenant-attributed audit writes).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -361,8 +364,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(861);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51)
-    expect(files).toBe(212);   // every service file with writes is adopted
+    expect(spans).toBe(862);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit)
+    expect(files).toBe(213);   // every service file with writes is adopted (+1 windels.gateway audit)
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

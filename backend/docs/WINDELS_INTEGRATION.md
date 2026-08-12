@@ -57,12 +57,12 @@ grantable** through this integration: `ledger:write`, `wallet:write`,
 
 | Capability | Endpoints |
 |---|---|
-| `catalog:read` | `GET /catalog/products/:id` |
+| `catalog:read` | `GET /catalog/products/:id`, `GET /catalog/products/:id/inventory` (read-only) |
 | `search:read` | `GET /catalog/search` |
 | `cart:read` | `GET /cart` |
 | `cart:write` | `POST/PATCH/DELETE /cart/...`, `DELETE /cart` |
 | `checkout:create` | `POST /checkout`, `POST /payment/initiate` |
-| `checkout:read` | `GET /checkout/:orderId` |
+| `checkout:read` | `GET /checkout/:orderId`, `POST /checkout/:orderId/refresh` |
 | `payment_methods:read` | `GET /payment/methods` |
 | `payment_status:read` | `GET /payment/status` |
 | `giftcard:validate` | `GET /gift-cards/validate`, `GET /gift-cards/transactions` |
@@ -70,6 +70,7 @@ grantable** through this integration: `ledger:write`, `wallet:write`,
 | `orders:read` | `GET /orders...` |
 | `tracking:read` | `GET /orders/:orderId/tracking` |
 | `refund:request` | `POST /refunds`, `GET /refunds/:orderId` |
+| `orders:cancel_request` | `POST /orders/:orderId/cancel` (request only — WMPC state machine executes) |
 | `customer_context:read` | `GET /customer/context` |
 | `events:receive` | (outbound event delivery) |
 
@@ -80,7 +81,14 @@ resource ownership before any operation returns data.
 ## 4. Request / Response Contract
 
 - Every request may carry: `X-Windels-Request-Id`, `X-Windels-Correlation-Id`,
-  `X-Tenant-ID`, `X-Windels-User-Id`, and an `idempotencyKey` on mutating calls.
+  `X-Tenant-ID`, `X-Windels-User-Id`.
+- State-changing endpoints (`POST /checkout`, `POST /payment/initiate`,
+  `POST /gift-cards/apply`, `POST /orders/:orderId/cancel`, `POST /refunds`)
+  accept an **`Idempotency-Key`** header. The same key retried within the
+  30-minute window replays the cached result **without repeating the side
+  effect** (`meta.replayed: true`). Underlying services add DB-level guards
+  (unique order `idempotency_key`, payment-intent replay on 409, refund
+  dedupe, gift-card ledger) so protection survives a gateway restart.
 - Every response carries `request_id` and `correlation_id` in `meta`.
 - Responses return DTOs, **never** raw ORM/database structures.
 - Standardized error codes:
@@ -111,7 +119,17 @@ IDEMPOTENCY_CONFLICT · WMPC_INTERNAL_ERROR · INVALID_REQUEST
 - **Gift cards**: validate / check balance / apply all go through the WMPC
   gift-card ledger. Secrets are never exposed.
 
-## 6. Events (WMPC → WINDELS)
+## 6. Audit Logging (spec §34)
+
+Every gateway operation is written to the existing WMPC `auditLog` —
+including the actor service, client id, acting user, action
+(`WINDELS_CHECKOUT_CREATE`, `WINDELS_PAYMENT_INITIATE`,
+`WINDELS_GIFTCARD_APPLY`, `WINDELS_REFUND_REQUEST`,
+`WINDELS_ORDER_CANCEL`, `WINDELS_CART_*`, …), resource, request id,
+correlation id and result. Audit is best-effort and never blocks commerce,
+and secrets are never logged.
+
+## 7. Events (WMPC → WINDELS)
 
 Publishing reuses the existing WMPC BullMQ `events` queue (no second event
 bus). Delivery is HMAC-signed against the configured `WebhookGateway`
@@ -127,6 +145,14 @@ Event types: `payment.created|pending|completed|failed|refunded`,
 `checkout.created|completed`, `order.created|updated|shipped|delivered|cancelled`,
 `giftcard.applied`, `refund.completed`, `inventory.updated`,
 `shipment.updated`, `settlement.updated`.
+
+The gateway publishes the events its own flows trigger: `checkout.created` +
+`order.created` (checkout creation), `payment.created` (payment initiation),
+`order.cancelled` (cancellation request), `giftcard.applied` (redemption) and
+`refund.completed` (refund request). Payment lifecycle events
+(`payment.completed|failed|refunded`, order shipped/delivered) originate from
+the existing WMPC payment/fraud/financial event consumers — the gateway reads
+their authoritative state rather than re-deriving it.
 
 Delivery: `POST <WINDELS endpoint>` with headers
 `X-WMPC-Signature: sha256=<HMAC(body)>` and `X-WMPC-Event-Id`.
