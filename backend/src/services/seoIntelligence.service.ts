@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -53,7 +54,7 @@ export async function updateSecurityConfig(adminId: number, key: string, value: 
     create: { key, value: storedValue, category: 'security', updated_by: adminId },
   });
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: adminId,
       role: 'SUPER_ADMIN',
       action_type: 'security_config_update',

@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { debitWalletInTx } from './wallet.service.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -214,7 +215,7 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
   }
   const ref = `VS-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const s = await prisma.vendorSettlement.create({
-    data: { settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' },
+    data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' },
   });
   const fxNote = input.settlementCurrency && input.settlementCurrency !== 'NGN' ? ` — ${netAmount} ${input.settlementCurrency} @ ${exchangeRate}` : '';
   await prisma.settlementAuditEntry.create({ data: { settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` } });
@@ -354,7 +355,7 @@ export async function createTransferInstruction(settlementId: number, provider?:
   for (const gateKey of settlementGates) {
     if (!(await featureEnabled(gateKey))) {
       await prisma.settlementAuditEntry.create({
-        data: {
+    data: withTenantId({
           settlement_id: settlementId,
           tenant_id: s.tenant_id,
           actor_type: 'SYSTEM',

@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 /**
  * WMPC WhatsApp Commerce Channel — analytics.
  *

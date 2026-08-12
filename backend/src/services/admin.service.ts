@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { hashPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -29,7 +30,7 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
   const passwordHash = await hashPassword(input.password);
 
   const user = await prisma.user.create({
-    data: {
+    data: withTenantId({
       email: input.email,
       password_hash: passwordHash,
       first_name: input.firstName,
@@ -43,7 +44,7 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
 
   // Audit log
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: creatorId,
       action_type: 'create_admin',
       entity_type: 'user',

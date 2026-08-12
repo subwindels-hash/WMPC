@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -47,7 +48,7 @@ export async function joinCommunity(productId: number, userId: number) {
 
   const isOwner = product.vendor_id === userId;
   const member = await prisma.communityMember.create({
-    data: { product_id: productId, user_id: userId, role: isOwner ? 'OWNER' : 'MEMBER' },
+    data: withTenantId({ product_id: productId, user_id: userId, role: isOwner ? 'OWNER' : 'MEMBER' },
   });
 
   // Increment member_count on community extension

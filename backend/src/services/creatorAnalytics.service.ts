@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, OrderStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();

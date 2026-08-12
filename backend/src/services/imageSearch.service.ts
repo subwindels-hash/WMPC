@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import sharp from 'sharp';
 import { createError } from '../middleware/errorHandler.js';
 

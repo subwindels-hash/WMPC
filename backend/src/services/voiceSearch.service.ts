@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { env } from '../config/env.js';
 import { createError } from '../middleware/errorHandler.js';
 

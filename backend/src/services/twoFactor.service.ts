@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { generateSecret as otpGenerateSecret, generateURI, verifySync } from 'otplib';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
@@ -61,7 +62,7 @@ export async function confirmTwoFactorSetup(userId: number, token: string) {
     data: { two_factor_enabled: true },
   });
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: userId,
       action_type: 'two_factor_enabled',
       entity_type: 'user',
@@ -79,7 +80,7 @@ export async function disableTwoFactor(userId: number, passwordVerified = false)
     data: { two_factor_enabled: false, two_factor_secret: null },
   });
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: userId,
       action_type: 'two_factor_disabled',
       entity_type: 'user',

@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -105,7 +106,7 @@ export async function seedCapabilities() {
     const existing = await prisma.productTypeCapability.findUnique({ where: { product_type: p.type } });
     if (existing) continue;
     await prisma.productTypeCapability.create({
-      data: {
+    data: withTenantId({
         product_type: p.type, display_name: p.name, description: p.desc,
         shared_capabilities: [...SHARED_FOUNDATION] as Prisma.InputJsonValue,
         specialized_features: (SPECIALIZED[p.type] ?? []) as Prisma.InputJsonValue,

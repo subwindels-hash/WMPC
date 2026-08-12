@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -35,7 +36,7 @@ export async function createReturnRequest(input: { orderId: number; userId: numb
   if (order.customer_id !== input.userId) throw createError(403, 'FORBIDDEN', 'Not your order');
 
   const ret = await prisma.returnRequest.create({
-    data: {
+    data: withTenantId({
       order_id: input.orderId,
       user_id: input.userId,
       type: input.type ?? 'RETURN',
@@ -47,7 +48,7 @@ export async function createReturnRequest(input: { orderId: number; userId: numb
 
   for (const it of input.items) {
     await prisma.returnItem.create({
-      data: {
+    data: withTenantId({
         return_id: ret.id,
         order_item_id: it.orderItemId,
         product_id: it.productId,
@@ -76,7 +77,7 @@ export async function inspectReturn(returnId: number, inspectorId: number, input
   const existing = await prisma.returnRequest.findUnique({ where: { id: returnId } });
   if (!existing) throw createError(404, 'NOT_FOUND', 'Return not found');
   await prisma.returnInspection.create({
-    data: {
+    data: withTenantId({
       return_id: returnId,
       inspector_id: inspectorId,
       condition: input.condition,

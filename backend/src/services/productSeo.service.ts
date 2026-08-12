@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -80,7 +81,7 @@ export async function getOrCreateSeo(productId: number, vendorId: number) {
       tags: product.tags as string[],
     });
     seo = await prisma.productSeo.create({
-      data: {
+    data: withTenantId({
         product_id: productId,
         seo_title: auto.seo_title,
         seo_description: auto.seo_description,

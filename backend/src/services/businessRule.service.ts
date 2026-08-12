@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -112,7 +113,7 @@ export async function executeRule(ruleId: number, entityType?: string, entityId?
   const result = matched ? executeRuleAction(action, input ?? {}).result : { matched: false };
   const duration = Date.now() - start;
   const execution = await prisma.businessRuleExecution.create({
-    data: { rule_id: ruleId, entity_type: entityType, entity_id: entityId, input: input as any, output: result as any, matched, status: 'SUCCESS', duration_ms: duration },
+    data: withTenantId({ rule_id: ruleId, entity_type: entityType, entity_id: entityId, input: input as any, output: result as any, matched, status: 'SUCCESS', duration_ms: duration },
   });
   return { matched, result, execution };
 }

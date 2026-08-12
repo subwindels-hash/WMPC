@@ -1,5 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 169 Data Platform & Analytics Lake
 export function etlStatus(lastRunAt: Date | null, schedule: string | null): 'IDLE'|'RUNNING'|'OVERDUE' {

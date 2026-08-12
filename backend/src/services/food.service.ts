@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, Prisma, KitchenOrderStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -205,7 +206,7 @@ export async function ensureKitchenOrderForPaidOrder(orderId: number): Promise<{
     const existing = await prisma.kitchenOrder.findUnique({ where: { order_id: orderId } });
     if (existing) return { created: false, reason: 'already_exists' };
     await prisma.kitchenOrder.create({
-      data: {
+    data: withTenantId({
         order_id: order.id,
         vendor_id: order.vendor_id,
         customer_id: order.customer_id,

@@ -16,6 +16,7 @@
  */
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { env } from '../../config/env.js';
 import { createError } from '../../middleware/errorHandler.js';
 import {
@@ -121,7 +122,7 @@ export async function registerWindelsService(input: {
 
   // Audit the registration.
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: input.actorId ?? undefined,
       role: input.actorId ? 'ADMIN' : 'SUPER_ADMIN',
       action_type: 'WINDELS_SERVICE_REGISTER',

@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, LiveStreamStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
@@ -27,7 +28,7 @@ export async function createStream(input: CreateStreamInput) {
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create live streams');
 
   const stream = await prisma.liveStream.create({
-    data: {
+    data: withTenantId({
       vendor_id: input.vendorId,
       title: input.title,
       description: input.description,

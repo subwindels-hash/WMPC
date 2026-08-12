@@ -1,0 +1,5 @@
+-- ============================================================
+-- WMPC Batch Rollback — Service Stamp Batch (P3)
+-- Note: stamps are source-level (import + data wrapper); rollback is
+-- git revert only (no DB rollback needed for stamps).
+-- ============================================================

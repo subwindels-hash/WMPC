@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -136,7 +137,7 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
   const expiresAt = dp.expiry_days ? new Date(Date.now() + dp.expiry_days * 24 * 60 * 60 * 1000) : null;
   try {
     return await prisma.digitalAccess.create({
-      data: { user_id: userId, digital_product_id: digitalProductId, granted_by_order_id: orderId, expires_at: expiresAt, license_key: licenseKey },
+    data: withTenantId({ user_id: userId, digital_product_id: digitalProductId, granted_by_order_id: orderId, expires_at: expiresAt, license_key: licenseKey },
     });
   } catch (err) {
     // Deep Batch 2: concurrent grants race the unique (user, product) row —

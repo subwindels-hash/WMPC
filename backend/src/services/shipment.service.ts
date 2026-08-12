@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, ShipmentStatus } from '@prisma/client';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
@@ -180,7 +181,7 @@ export async function assignDriver(shipmentId: number, actorId: number, driverUs
     data: { delivery_user_id: driverUserId, status: 'ASSIGNED' },
   });
   await prisma.shipmentStatusHistory.create({
-    data: { shipment_id: shipmentId, status: 'ASSIGNED', changed_by: actorId, note: `Assigned to delivery user #${driverUserId}` },
+    data: withTenantId({ shipment_id: shipmentId, status: 'ASSIGNED', changed_by: actorId, note: `Assigned to delivery user #${driverUserId}` },
   });
   await notify(driverUserId, {
     type: 'DELIVERY',

@@ -1,3 +1,4 @@
+import { withTenantId } from '../config/database.js';
 import { PrismaClient, ProductType, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
