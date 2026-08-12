@@ -316,7 +316,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 862 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 861 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -341,6 +341,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // -1 since module 49 (2026-08-12): knowledgeGraph.semanticSearch moved
     // from the ambient getServiceContext wrapper to
     // knowledgeGraphPlatformContext (AUTH admin graph search).
+    // -1 since module 51 (2026-08-12): announcement.getActiveBar moved
+    // from the ambient getServiceContext wrapper to
+    // announcementPlatformContext (public homepage bar).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -358,7 +361,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(862);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49)
+    expect(spans).toBe(861);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -3407,6 +3410,54 @@ describe('module 50 — tax/aml/financial-crime read posture', () => {
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 51 (2026-08-12) — Announcements read posture.
+// listAnnouncements + getActiveBar are PUBLIC mall surfaces.
+// analytics is an AUTH by-id console. getActiveBar moved off
+// ambient getServiceContext (census 862 → 861). resolveAudience
+// stays a dispatch helper. Evidence:
+// scripts/pg-evidence/announcement-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §47.
+// ------------------------------------------------------------------
+describe('module 51 — announcements read posture', () => {
+  it('announcement.service: list + bar + analytics platform-scoped; getActiveBar left ambient writers', () => {
+    const svc = read('src/services/announcement.service.ts');
+    expect((svc.match(/withTenantContext\(announcementPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'announcement.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listAnnouncements', 'getActiveBar', 'analytics']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter announcementPlatformContext`).toContain('withTenantContext(announcementPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('announcement\.service'\)/g) ?? []).length).toBe(9);
+  });
+
+  it('announcement.service: resolveAudience stays unwrapped (dispatch helper)', () => {
+    const svc = read('src/services/announcement.service.ts');
+    const start = svc.indexOf('export async function resolveAudience');
+    const next = svc.indexOf('async function audit', start + 10);
+    const body = svc.slice(start, next > 0 ? next : start + 2000);
+    expect(body).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(body).not.toContain('withTenantContext(');
+  });
+
+  it('no RLS-bound announcement read runs before its wrapper open', () => {
+    const svc = read('src/services/announcement.service.ts');
+    for (const fn of ['listAnnouncements', 'getActiveBar', 'analytics']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(announcement|announcementImpression|announcementClick|announcementDismissal|announcementNotification)\.(findUnique|findFirst|findMany|count|groupBy|updateMany)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: missing wrapper`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
     }
   });
 });

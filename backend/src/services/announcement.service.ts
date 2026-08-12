@@ -1,11 +1,31 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { assertFeatureEnabled } from './platformFeatureControl.service.js';
 import { FEATURE_KEYS } from './platformFeatureControl.catalog.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 51 (2026-08-12) — Announcements read posture.
+// listAnnouncements + getActiveBar are PUBLIC mall surfaces
+// (GET /announcements, GET /announcements/bar). analytics is an
+// AUTH by-id console. getActiveBar moved off ambient
+// getServiceContext (census 862 → 861). Constructed directly
+// (ambient ALS always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function announcementPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'announcement.public',
+    requestId: undefined,
+  };
+}
 
 export const ANNOUNCEMENT_STATUSES = ['DRAFT', 'SCHEDULED', 'ACTIVE', 'PAUSED', 'EXPIRED', 'ARCHIVED'] as const;
 export const ANNOUNCEMENT_TYPES = ['PROMOTIONAL', 'INFORMATIONAL', 'EMERGENCY_SYSTEM', 'FEATURE_UPDATE', 'EVENT', 'VENDOR_PROMOTION'] as const;
@@ -27,6 +47,9 @@ export function normalizeLocations(locations?: string[]) { const list = location
 export function ctaDestination(a: { cta_destination?: string | null; internal_url?: string | null; external_url?: string | null }) { return a.cta_destination || a.internal_url || a.external_url || null; }
 
 export async function resolveAudience(audience: Record<string, unknown> = {}): Promise<number[]> {
+  // Intentionally NOT wrapped in withTenantContext: called from
+  // dispatchAnnouncement (already ambient-wrapped). A nested wrap
+  // would reuse the outer tenant tx and hide other tenants' users.
   const where: Record<string, unknown> = { account_status: 'ACTIVE' };
   const roles: string[] = [];
   if (audience.allUsers) return prisma.user.findMany({ where, select: { id: true }, take: 20000 }).then(r => r.map(x => x.id));
@@ -102,11 +125,17 @@ export async function setAnnouncementStatus(actorId: number, id: number, status:
   const prisma = dbtx;
  const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found'); const row = await prisma.announcement.update({ where: { id }, data: { status: status as never, published_at: status === 'ACTIVE' ? new Date() : existing.published_at, updated_by: actorId } }); await audit(id, actorId, status, existing, row); return row;
   });}
-export async function listAnnouncements(query: { status?: string; location?: string; vendorId?: number; type?: string; limit?: number } = {}) { return prisma.announcement.findMany({ where: { ...(query.status ? { status: query.status as never } : {}), ...(query.location ? { locations: { has: query.location } } : {}), ...(query.vendorId ? { vendor_id: query.vendorId } : {}), ...(query.type ? { type: query.type as never } : {}) }, orderBy: [{ priority: 'desc' }, { created_at: 'desc' }], take: query.limit ?? 100 }); }
+export async function listAnnouncements(query: { status?: string; location?: string; vendorId?: number; type?: string; limit?: number } = {}) {
+  // Module 51 — public announcement catalog (any tenant's row must show).
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.announcement.findMany({ where: { ...(query.status ? { status: query.status as never } : {}), ...(query.location ? { locations: { has: query.location } } : {}), ...(query.vendorId ? { vendor_id: query.vendorId } : {}), ...(query.type ? { type: query.type as never } : {}) }, orderBy: [{ priority: 'desc' }, { created_at: 'desc' }], take: query.limit ?? 100 });
+  });
+}
 export async function getActiveBar(userId: number | undefined, location = 'HOMEPAGE', now = new Date()) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+  // Module 51 — public announcement bar (any tenant's ACTIVE bar must show).
+  // Moved off ambient getServiceContext so FORCE does not empty the homepage.
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   await assertFeatureEnabled(FEATURE_KEYS.COMMUNICATION_HUB_ANNOUNCEMENT_BAR);
@@ -152,4 +181,11 @@ export async function activateScheduled(now = new Date()) {
   const prisma = dbtx;
  const rows = await prisma.announcement.findMany({ where: { status: 'SCHEDULED', start_at: { lte: now } }, select: { id: true } }); await prisma.announcement.updateMany({ where: { id: { in: rows.map(a=>a.id) } }, data: { status: 'ACTIVE', published_at: now } }); await prisma.announcement.updateMany({ where: { status: { in: ['ACTIVE','SCHEDULED'] }, end_at: { lte: now } }, data: { status: 'EXPIRED' } }); return { activated: rows.length };
   });}
-export async function analytics(id: number) { const [impressions, uniqueViewers, clicks, dismissals, delivery] = await Promise.all([prisma.announcementImpression.count({ where: { announcement_id: id } }), prisma.announcementImpression.findMany({ where: { announcement_id: id, user_id: { not: null } }, select: { user_id: true } }).then(r=>new Set(r.map(x=>x.user_id)).size), prisma.announcementClick.count({ where: { announcement_id: id } }), prisma.announcementDismissal.count({ where: { announcement_id: id } }), prisma.announcementNotification.groupBy({ by: ['channel','status'], where: { announcement_id: id }, _count: true, _max: { delivered_at: true } })]); return { impressions, uniqueViewers, clicks, ctr: impressions ? Math.round(clicks/impressions*10000)/100 : 0, dismissals, delivery, couponUsage: 0 }; }
+export async function analytics(id: number) {
+  // Module 51 — AUTH by-id announcement analytics (id is the credential).
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  const [impressions, uniqueViewers, clicks, dismissals, delivery] = await Promise.all([prisma.announcementImpression.count({ where: { announcement_id: id } }), prisma.announcementImpression.findMany({ where: { announcement_id: id, user_id: { not: null } }, select: { user_id: true } }).then(r=>new Set(r.map(x=>x.user_id)).size), prisma.announcementClick.count({ where: { announcement_id: id } }), prisma.announcementDismissal.count({ where: { announcement_id: id } }), prisma.announcementNotification.groupBy({ by: ['channel','status'], where: { announcement_id: id }, _count: true, _max: { delivered_at: true } })]);
+  return { impressions, uniqueViewers, clicks, ctr: impressions ? Math.round(clicks/impressions*10000)/100 : 0, dismissals, delivery, couponUsage: 0 };
+  });
+}

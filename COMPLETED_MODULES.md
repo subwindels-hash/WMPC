@@ -396,6 +396,14 @@
    - **FORCE-readiness**: tax-rule + AML + compliance-check + financial-event tables (checkout + admin paths) now FORCE-flippable
    - Pins: 5 new tests (module-50 block; suite 215)
 
+51. **Announcements read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public catalog + homepage bar are CROSS-TENANT mall surfaces** (`GET /announcements`, `GET /announcements/bar`, optional auth) — post-FORCE an unscoped read empties every announcement rail
+   - **analytics is an AUTH by-id console** (announcement id is the credential). `getActiveBar` moved off ambient `getServiceContext` (it also activates/expires scheduled rows under SUPER_ADMIN). `resolveAudience` stays a dispatch helper
+   - **Fix**: `listAnnouncements` / `getActiveBar` / `analytics` → `announcementPlatformContext()`. Census 862 → 861. Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/announcement-read-probe.mjs` — announcements / announcement_impressions
+   - **FORCE-readiness**: announcements + announcement_impressions (public + analytics paths) now FORCE-flippable
+   - Pins: 3 new tests (module-51 block; suite 218)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

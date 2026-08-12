@@ -1503,3 +1503,32 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `financial_domain_events` (checkout + admin paths) are now
 FORCE-flippable.
 
+## 47. Module 51 — Announcements read posture (2026-08-12, this session)
+
+Public catalog + homepage bar are CROSS-TENANT mall surfaces.
+analytics is an AUTH by-id console. `getActiveBar` moved off
+ambient `getServiceContext` (census 862 → 861) so FORCE does
+not empty the homepage rail. `resolveAudience` stays a
+dispatch helper.
+
+**Probe (`scripts/pg-evidence/announcement-read-probe.mjs`):**
+```
+owner tenant context reads its OWN announcement + impression
+NULL-GUC read sees NO announcement rows (guardrail)
+platform context sees BOTH tenants' announcements + bar + impressions
+FORCE: owner tenant context still reads its OWN announcement + impression
+FORCE: platform context still sees BOTH tenants' announcements (public bar)
+FORCE: tenant 2 cannot see tenant 1 announcement/impression under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 3 tests):**
+- `announcement.service.ts`: `listAnnouncements` /
+  `getActiveBar` / `analytics` →
+  `announcementPlatformContext()`. `resolveAudience` stays
+  unwrapped.
+
+**FORCE-readiness consequence:** `announcements`,
+`announcement_impressions` (public + analytics paths) are now
+FORCE-flippable.
+
