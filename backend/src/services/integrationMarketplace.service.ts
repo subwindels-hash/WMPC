@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -39,7 +40,7 @@ export function sandboxTest(connector: { is_certified: boolean; version: string 
 
 export async function registerConnector(name: string, provider: string, configSchema?: Record<string, unknown>) {
   if (!CONNECTOR_PROVIDERS.includes(provider as any)) throw createError(400, 'INVALID_PROVIDER', `provider must be one of ${CONNECTOR_PROVIDERS.join(', ')}`);
-  return prisma.integrationConnector.create({ data: { name, provider, config_schema: (configSchema ?? {}) as Prisma.InputJsonValue } });
+  return prisma.integrationConnector.create({ data: withTenantId({ name, provider, config_schema: (configSchema ?? {}) as Prisma.InputJsonValue }) });
 }
 
 export async function listConnectors(provider?: string) {
@@ -51,7 +52,7 @@ export async function installConnector(connectorId: number, tenantId: number | u
   if (!connector) throw createError(404, 'NOT_FOUND', 'Connector not found');
   const o = oauthConfigValid(config);
   if (!o.ok) throw createError(400, 'INVALID_OAUTH', o.error!);
-  const install = await prisma.connectorInstallation.create({ data: { connector_id: connectorId, tenant_id: tenantId, config: config as Prisma.InputJsonValue, status: 'CONNECTED', last_checked_at: new Date() } });
+  const install = await prisma.connectorInstallation.create({ data: withTenantId({ connector_id: connectorId, tenant_id: tenantId, config: config as Prisma.InputJsonValue, status: 'CONNECTED', last_checked_at: new Date() }) });
   await prisma.integrationConnector.update({ where: { id: connectorId }, data: { installs: { increment: 1 } } });
   return install;
 }

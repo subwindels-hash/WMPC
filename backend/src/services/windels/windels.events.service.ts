@@ -12,6 +12,7 @@
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { getEventQueue } from '../../queue/queue.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
@@ -54,14 +55,14 @@ export async function publishWindelsEvent(
   }
 
   const row = await prisma.webhookInboundEvent.create({
-    data: {
+    data: withTenantId({
       provider: WINDELS_EVENT_PROVIDER,
       event_id: eventId,
       event_type: eventType,
       signature_valid: true,
       payload: { eventType, data: payload, userId, occurredAt: occurredAt.toISOString() } as never,
       status: existing ? 'PENDING' : 'PENDING',
-    },
+    }),
   });
 
   let enqueued = true;
