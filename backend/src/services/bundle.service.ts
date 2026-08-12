@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -26,6 +26,11 @@ export async function createBundle(
   vendorId: number,
   input: { name: string; description?: string; bundlePrice: number; items: Array<{ productId: number; quantity?: number }> }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('bundle.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const vendor = await prisma.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } });
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create bundles');
   if (!input.items?.length) throw createError(400, 'INVALID_INPUT', 'A bundle needs at least one item');
@@ -51,7 +56,7 @@ export async function createBundle(
     }),
     include: { items: true },
   });
-}
+  });}
 
 /** Bundle savings vs buying items individually. Pure (unit-tested). */
 export function bundleSavings(itemsTotal: number, bundlePrice: number): number {

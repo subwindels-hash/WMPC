@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -17,6 +17,11 @@ export async function createApiGateway(input: {
   config?: Record<string, unknown>;
   isActive?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiGateway.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiGateway.create({
     data: withTenantId({
       name: input.name,
@@ -26,7 +31,7 @@ export async function createApiGateway(input: {
       is_active: input.isActive !== undefined ? input.isActive : true,
     }),
   });
-}
+  });}
 
 /**
  * List all API Gateways
@@ -61,6 +66,11 @@ export async function updateApiGateway(
     isActive?: boolean;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiGateway.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.endpoint !== undefined) data.endpoint = input.endpoint;
@@ -72,13 +82,18 @@ export async function updateApiGateway(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an API Gateway
  */
 export async function deleteApiGateway(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiGateway.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiGateway.delete({
     where: { id },
   });
-}
+  });}

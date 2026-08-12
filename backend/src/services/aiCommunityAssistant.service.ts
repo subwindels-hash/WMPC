@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -19,6 +19,11 @@ export async function createAiCommunityAssistant(input: {
   response: string;
   context?: Record<string, unknown>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCommunityAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiCommunityAssistant.create({
     data: withTenantId({
       query: input.query,
@@ -26,7 +31,7 @@ export async function createAiCommunityAssistant(input: {
       context: input.context as Prisma.InputJsonValue,
     }),
   });
-}
+  });}
 
 /**
  * List community assistant interactions (optional full-text-ish search on the query)
@@ -61,6 +66,11 @@ export async function updateAiCommunityAssistant(
     context?: Record<string, unknown>;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCommunityAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Prisma.AiCommunityAssistantUpdateInput = {};
   if (input.query !== undefined) data.query = input.query;
   if (input.response !== undefined) data.response = input.response;
@@ -70,16 +80,21 @@ export async function updateAiCommunityAssistant(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an interaction
  */
 export async function deleteAiCommunityAssistant(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCommunityAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiCommunityAssistant.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Toggle is not supported by this model (no is_active column) — kept as a

@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -50,37 +50,67 @@ export function cacheFreshness(updatedAt: Date, maxAgeSec: number, now = new Dat
 // ---- Prisma wrappers ----
 
 export async function registerDevice(name: string, deviceType: string, location?: string, syncMode = 'HYBRID') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('edgeOffline.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!SYNC_MODES.includes(syncMode as any)) throw createError(400, 'INVALID_SYNC_MODE', `sync_mode must be one of ${SYNC_MODES.join(', ')}`);
   return prisma.edgeDevice.create({ data: { name, device_type: deviceType, location, sync_mode: syncMode } });
-}
+  });}
 
 export async function listDevices(deviceType?: string, status?: string) {
   return prisma.edgeDevice.findMany({ where: { ...(deviceType ? { device_type: deviceType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' } });
 }
 
 export async function upsertCache(deviceId: number, entityType: string, entityId: number, data: Record<string, unknown>, version = 1, expiresAt?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('edgeOffline.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.edgeCache.findUnique({ where: { device_id_entity_type_entity_id: { device_id: deviceId, entity_type: entityType, entity_id: entityId } } });
   if (existing) return prisma.edgeCache.update({ where: { id: existing.id }, data: { data: data as Prisma.InputJsonValue, version, expires_at: expiresAt } });
   return prisma.edgeCache.create({ data: { device_id: deviceId, entity_type: entityType, entity_id: entityId, data: data as Prisma.InputJsonValue, version, expires_at: expiresAt } });
-}
+  });}
 
 export async function enqueueOperation(deviceId: number, operation: string, payload: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('edgeOffline.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.offlineQueue.create({ data: { device_id: deviceId, operation, payload: payload as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listQueue(deviceId?: number, status?: string) {
   return prisma.offlineQueue.findMany({ where: { ...(deviceId ? { device_id: deviceId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'asc' }, take: 100 });
 }
 
 export async function markSynced(queueId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('edgeOffline.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.offlineQueue.update({ where: { id: queueId }, data: { status: 'DONE', synced_at: new Date() } });
-}
+  });}
 
 export async function openConflict(queueId: number, entityType: string, entityId: number, localPayload: Record<string, unknown>, remotePayload: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('edgeOffline.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.offlineQueue.update({ where: { id: queueId }, data: { status: 'CONFLICT' } });
   return prisma.syncConflict.create({ data: { queue_id: queueId, entity_type: entityType, entity_id: entityId, local_payload: localPayload as Prisma.InputJsonValue, remote_payload: remotePayload as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function resolveConflict(conflictId: number, resolution: string, payload?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('edgeOffline.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.syncConflict.update({ where: { id: conflictId }, data: { resolution, status: 'RESOLVED', resolved_at: new Date(), ...(payload ? { local_payload: payload as Prisma.InputJsonValue } : {}) } });
-}
+  });}

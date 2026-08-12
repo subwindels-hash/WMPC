@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -109,26 +109,51 @@ export function generateComplianceReport(regulation: string, controls: Array<{ c
 }
 
 export async function createCatalogEntry(name: string, type: string, location: string, owner?: string, classification = 'internal', piiFields: string[] = []) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.dataCatalog.create({ data: withTenantId({ name, type, location, owner, classification, pii_fields: piiFields }) });
-}
+  });}
 
 export async function listCatalog() {
   return prisma.dataCatalog.findMany({ orderBy: { name: 'asc' } });
 }
 
 export async function classifyField(catalogId: number, fieldName: string, sampleValue: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const result = classifyData(fieldName, sampleValue);
   return prisma.dataClassification.create({ data: withTenantId({ data_catalog_id: catalogId, field_name: fieldName, classification: result.classification, pii_type: result.pii_type, confidence: result.confidence }) });
-}
+  });}
 
 export async function createRetentionPolicy(entityType: string, retentionDays: number, action: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.retentionPolicy.create({ data: { entity_type: entityType, retention_days: retentionDays, action, is_active: true } });
-}
+  });}
 
 export async function createQualityReport(entityType: string, metric: string, score: number, issues?: Record<string, unknown>[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.dataQualityReport.create({ data: { entity_type: entityType, metric, score, issues: issues as any } });
-}
+  });}
 
 export async function createComplianceReport(regulation: string, status: string, findings?: Record<string, unknown>[], createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.complianceReport.create({ data: { regulation, status, findings: findings as any, created_by: createdBy } });
-}
+  });}

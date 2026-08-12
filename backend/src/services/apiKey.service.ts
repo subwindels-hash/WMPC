@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,11 @@ export async function createApiKey(input: {
   scopes?: string[];
   isActive?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiKey.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiKey.create({
     data: withTenantId({
       user_id: input.userId,
@@ -28,7 +33,7 @@ export async function createApiKey(input: {
       is_active: input.isActive !== undefined ? input.isActive : true,
     }),
   });
-}
+  });}
 
 /**
  * List all API Keys
@@ -75,6 +80,11 @@ export async function updateApiKey(
     lastUsedAt?: Date;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiKey.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.scopes !== undefined) data.scopes = input.scopes;
@@ -85,13 +95,18 @@ export async function updateApiKey(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an API Key
  */
 export async function deleteApiKey(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiKey.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiKey.delete({
     where: { id },
   });
-}
+  });}

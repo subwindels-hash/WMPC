@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -51,11 +51,16 @@ export function aiMeetingSummary(messages: Array<{ content: string; user_id: num
 // ---- Prisma wrappers ----
 
 export async function createWorkspace(name: string, workspaceType = 'TEAM', ownerId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!WORKSPACE_TYPES.includes(workspaceType as any)) throw createError(400, 'INVALID_WORKSPACE_TYPE', `workspace_type must be one of ${WORKSPACE_TYPES.join(', ')}`);
   const ws = await prisma.workspace.create({ data: { name, workspace_type: workspaceType, owner_id: ownerId } });
   await prisma.workspaceMember.create({ data: { workspace_id: ws.id, user_id: ownerId, role: 'OWNER' } });
   return ws;
-}
+  });}
 
 export async function listWorkspaces(userId: number) {
   const memberships = await prisma.workspaceMember.findMany({ where: { user_id: userId } });
@@ -63,39 +68,64 @@ export async function listWorkspaces(userId: number) {
 }
 
 export async function addWorkspaceMember(workspaceId: number, userId: number, role = 'MEMBER') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.workspaceMember.create({ data: { workspace_id: workspaceId, user_id: userId, role } }).catch(() => prisma.workspaceMember.update({ where: { workspace_id_user_id: { workspace_id: workspaceId, user_id: userId } }, data: { role } }));
-}
+  });}
 
 export async function listWorkspaceMembers(workspaceId: number) {
   return prisma.workspaceMember.findMany({ where: { workspace_id: workspaceId } });
 }
 
 export async function openSession(workspaceId: number, sessionType: string, recordingUrl?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!sessionTypeValid(sessionType)) throw createError(400, 'INVALID_SESSION_TYPE', `session_type must be one of ${SESSION_TYPES.join(', ')}`);
   return prisma.collaborationSession.create({ data: { workspace_id: workspaceId, session_type: sessionType, recording_url: recordingUrl } });
-}
+  });}
 
 export async function sendMessage(sessionId: number, userId: number, content: string, messageType = 'TEXT', metadata?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const clean = messageSanitize(content);
   if (!clean.ok) throw createError(400, 'INVALID_MESSAGE', clean.error!);
   return prisma.collaborationMessage.create({ data: { session_id: sessionId, user_id: userId, content: clean.trimmed!, message_type: messageType, metadata: metadata as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listMessages(sessionId: number, limit = 100) {
   return prisma.collaborationMessage.findMany({ where: { session_id: sessionId }, orderBy: { sent_at: 'asc' }, take: limit });
 }
 
 export async function createWhiteboard(sessionId: number, name: string, createdBy?: number, boardData?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.whiteboard.create({ data: { session_id: sessionId, name, created_by: createdBy, board_data: (boardData ?? {}) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listWhiteboards(sessionId: number) {
   return prisma.whiteboard.findMany({ where: { session_id: sessionId }, orderBy: { updated_at: 'desc' } });
 }
 
 export async function addMeetingNote(sessionId: number, noteType: string, content: string, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.meetingNote.create({ data: { session_id: sessionId, note_type: noteType, content, created_by: createdBy } });
-}
+  });}
 
 export async function listMeetingNotes(sessionId: number) {
   return prisma.meetingNote.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'desc' } });

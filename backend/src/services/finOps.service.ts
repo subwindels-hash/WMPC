@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -64,23 +64,38 @@ export function vendorProfitability(revenue: number, costOfGoods: number, opsCos
 // ---- Prisma wrappers ----
 
 export async function recordCost(category: string, service: string, amount: number, period: string, currency = 'USD') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('finOps.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!COST_CATEGORIES.includes(category as any)) throw createError(400, 'INVALID_CATEGORY', `category must be one of ${COST_CATEGORIES.join(', ')}`);
   return prisma.costItem.create({ data: { category, service, amount, currency, period } });
-}
+  });}
 
 export async function listCosts(period?: string, category?: string) {
   return prisma.costItem.findMany({ where: { ...(period ? { period } : {}), ...(category ? { category } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function upsertForecast(category: string, period: string, predictedCost: number, confidence = 75) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('finOps.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.costForecast.upsert({ where: { category_period: { category, period } }, create: { category, period, predicted_cost: predictedCost, confidence }, update: { predicted_cost: predictedCost, confidence } });
-}
+  });}
 
 export async function upsertBudgetAlert(category: string, budgetAmount: number, spentAmount: number, thresholdPct = 80) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('finOps.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const st = budgetStatus(budgetAmount, spentAmount, thresholdPct);
   const existing = await prisma.budgetAlert.findFirst({ where: { category } });
   if (existing) {
     return prisma.budgetAlert.update({ where: { id: existing.id }, data: { budget_amount: budgetAmount, spent_amount: spentAmount, threshold_pct: thresholdPct, triggered: st.alerted } });
   }
   return prisma.budgetAlert.create({ data: { category, budget_amount: budgetAmount, spent_amount: spentAmount, threshold_pct: thresholdPct, triggered: st.alerted } });
-}
+  });}

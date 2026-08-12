@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient();
@@ -89,17 +89,27 @@ export async function listProcurementRequests(status?: string) {
 // the canonical S18 tables; /operations is their primary service surface ----
 
 export async function createProgram(input: { name: string; description?: string; modules?: Array<Record<string, unknown>>; passingScore?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('operations.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.certificationProgram.create({
     data: { name: input.name, description: input.description, modules: (input.modules ?? []) as Prisma.InputJsonValue, passing_score: input.passingScore ?? 70 },
   });
-}
+  });}
 export async function listPrograms() {
   return prisma.certificationProgram.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { certificates: true, assessments: true } } } });
 }
 export async function issueCertificate(programId: number, userId: number, score: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('operations.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const code = `CERT-${programId}-${userId}-${Date.now().toString(36).toUpperCase()}`;
   return prisma.certificate.create({ data: { program_id: programId, user_id: userId, certificate_code: code, score } });
-}
+  });}
 export async function listMyCertificates(userId: number) {
   return prisma.certificate.findMany({ where: { user_id: userId }, orderBy: { issued_at: 'desc' }, include: { program: { select: { name: true } } } });
 }

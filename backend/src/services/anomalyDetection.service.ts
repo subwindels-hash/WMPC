@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -27,6 +27,11 @@ export async function createAnomalyDetection(input: {
   severity?: string; // LOW | MEDIUM | HIGH | CRITICAL
   status?: string; // OPEN | ACKNOWLEDGED | RESOLVED | FALSE_POSITIVE
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('anomalyDetection.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.anomalyDetection.create({
     data: withTenantId({
       metric_name: input.metricName,
@@ -37,7 +42,7 @@ export async function createAnomalyDetection(input: {
       status: input.status ?? 'OPEN',
     }),
   });
-}
+  });}
 
 /**
  * List anomaly detection records
@@ -80,6 +85,11 @@ export async function updateAnomalyDetection(
     status?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('anomalyDetection.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const current = await prisma.anomalyDetection.findUnique({ where: { id } });
   if (!current) return null;
   const expected = input.expectedValue ?? Number(current.expected_value);
@@ -96,16 +106,21 @@ export async function updateAnomalyDetection(
       status: input.status,
     },
   });
-}
+  });}
 
 /**
  * Delete an anomaly detection record
  */
 export async function deleteAnomalyDetection(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('anomalyDetection.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.anomalyDetection.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get high-severity anomalies
@@ -125,22 +140,32 @@ export async function getHighSeverityAnomalies() {
  * Mark anomaly as resolved
  */
 export async function resolveAnomaly(id: number, _resolutionNote?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('anomalyDetection.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // no note/resolved_at columns on this model — status transition is the record
   return prisma.anomalyDetection.update({
     where: { id },
     data: { status: 'RESOLVED' },
   });
-}
+  });}
 
 /**
  * Mark anomaly as false positive
  */
 export async function markAsFalsePositive(id: number, _reason?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('anomalyDetection.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.anomalyDetection.update({
     where: { id },
     data: { status: 'FALSE_POSITIVE' },
   });
-}
+  });}
 
 /**
  * Get anomaly statistics

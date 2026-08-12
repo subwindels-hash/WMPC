@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -145,6 +145,11 @@ export function executiveAnswer(question: string, data: { outstanding: number; o
 // ---- Prisma wrappers ----
 
 export async function registerRevenueWorkforce(tenantId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const created: Array<{ role: string; agentId: number }> = [];
   for (const emp of REVENUE_EMPLOYEES) {
     const existing = await prisma.aiAgent.findFirst({ where: { name: emp.name, agent_type: 'revenue_guardian' } });
@@ -157,34 +162,49 @@ export async function registerRevenueWorkforce(tenantId?: number) {
     created.push({ role: emp.role, agentId: agent.id });
   }
   return { total: created.length, employees: created };
-}
+  });}
 
 export async function listRevenueWorkforce() {
   return prisma.aiAgent.findMany({ where: { agent_type: 'revenue_guardian' }, orderBy: { name: 'asc' } });
 }
 
 export async function upsertCustomerProfile(input: { customerId: number; tenantId?: number; totalOrders?: number; totalInvoices?: number; paidInvoices?: number; unpaidInvoices?: number; outstandingBalance?: number; creditLimit?: number; creditScore?: number; avgPaymentDelayDays?: number; lifetimeValue?: number; revenueAtRisk?: number; assignedAccountManagerId?: number; assignedAiEmployeeId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.customerRevenueProfile.findUnique({ where: { customer_id: input.customerId } });
   const data = { tenant_id: input.tenantId, total_orders: input.totalOrders, total_invoices: input.totalInvoices, paid_invoices: input.paidInvoices, unpaid_invoices: input.unpaidInvoices, outstanding_balance: input.outstandingBalance, credit_limit: input.creditLimit, credit_score: input.creditScore, avg_payment_delay_days: input.avgPaymentDelayDays, lifetime_value: input.lifetimeValue, revenue_at_risk: input.revenueAtRisk, assigned_account_manager_id: input.assignedAccountManagerId, assigned_ai_employee_id: input.assignedAiEmployeeId };
   const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
   if (existing) return prisma.customerRevenueProfile.update({ where: { id: existing.id }, data: clean as Prisma.InputJsonValue });
   return prisma.customerRevenueProfile.create({ data: { customer_id: input.customerId, ...clean } as any });
-}
+  });}
 
 export async function listCustomerProfiles(tenantId?: number, riskLevel?: string) {
   return prisma.customerRevenueProfile.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(riskLevel ? { risk_level: riskLevel } : {}) }, orderBy: { outstanding_balance: 'desc' }, take: 100 });
 }
 
 export async function updateCustomerRisk(customerId: number, signals: Array<{ factor: string; weight: number; score: number; detail: string }>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const { score, level, primaryFactors } = riskScoreFor(signals);
   const profile = await prisma.customerRevenueProfile.findUnique({ where: { customer_id: customerId } });
   if (!profile) throw createError(404, 'NOT_FOUND', 'Customer revenue profile not found');
   await prisma.revenueRiskFactor.deleteMany({ where: { profile_id: profile.id } });
   for (const f of primaryFactors) await prisma.revenueRiskFactor.create({ data: { profile_id: profile.id, factor: f.factor, weight: 1, detail: f.detail } });
   return prisma.customerRevenueProfile.update({ where: { id: profile.id }, data: { risk_score: score, risk_level: level, recovery_status: level === 'LOW' ? 'CURRENT' : level === 'MEDIUM' ? 'ATTENTION' : level === 'HIGH' ? 'OVERDUE' : 'CRITICAL' } });
-}
+  });}
 
 export async function createRecoveryCase(input: { customerId: number; tenantId?: number; invoiceRefs?: string[]; orderRefs?: string[]; outstandingAmount: number; daysOverdue: number; assignedAiEmployeeId?: number; assignedAccountManagerId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const bucket = agingBucket(input.daysOverdue);
   const risk = riskScoreFor([
     { factor: 'overdue_invoices', weight: 0.35, score: Math.min(1, input.daysOverdue / 120), detail: `${input.daysOverdue} days overdue` },
@@ -196,20 +216,30 @@ export async function createRecoveryCase(input: { customerId: number; tenantId?:
   });
   await prisma.revenueGuardianActivity.create({ data: { case_id: c.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'CASE_OPENED', detail: `case ${caseNo} opened — ₦${input.outstandingAmount} ${bucket}`, result: risk.level } });
   return c;
-}
+  });}
 
 export async function listCases(tenantId?: number, status?: string, riskLevel?: string) {
   return prisma.revenueRecoveryCase.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}), ...(riskLevel ? { risk_level: riskLevel } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function createPromise(input: { customerId: number; tenantId?: number; caseId?: number; promisedAmount: number; promisedDate: Date; customerNotes?: string; collectionNotes?: string; createdBy?: number; createdByType?: string; aiEmployeeId?: number; accountManagerId?: number; aiConfidence?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const p = await prisma.paymentPromise.create({ data: { case_id: input.caseId, tenant_id: input.tenantId, customer_id: input.customerId, promised_amount: input.promisedAmount, promised_date: input.promisedDate, customer_notes: input.customerNotes, collection_notes: input.collectionNotes, created_by: input.createdBy, created_by_type: input.createdByType ?? 'AI', ai_employee_id: input.aiEmployeeId, account_manager_id: input.accountManagerId, ai_confidence: input.aiConfidence ?? 70 } });
   await prisma.customerRevenueProfile.updateMany({ where: { customer_id: input.customerId }, data: { promises_count: { increment: 1 } } });
   await prisma.revenueGuardianActivity.create({ data: { case_id: input.caseId, tenant_id: input.tenantId, actor_type: (input.createdByType ?? 'AI') as string, actor_id: input.createdBy ?? input.aiEmployeeId, action: 'PROMISE_CREATED', detail: `₦${input.promisedAmount} by ${input.promisedDate.toISOString().slice(0, 10)}`, result: 'PENDING' } });
   return p;
-}
+  });}
 
 export async function monitorPromises(now = new Date()) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const pending = await prisma.paymentPromise.findMany({ where: { status: 'PENDING' } });
   const broken: Array<{ id: number; status: string }> = [];
   for (const p of pending) {
@@ -231,88 +261,133 @@ export async function monitorPromises(now = new Date()) {
     }
   }
   return { monitored: pending.length, broken };
-}
+  });}
 
 export async function listPromises(customerId?: number, status?: string) {
   return prisma.paymentPromise.findMany({ where: { ...(customerId ? { customer_id: customerId } : {}), ...(status ? { status } : {}) }, orderBy: { promised_date: 'desc' }, take: 100 });
 }
 
 export async function recordActivity(input: { caseId?: number; tenantId?: number; actorType: string; actorId?: number; action: string; detail?: string; result?: string; workflowId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.revenueGuardianActivity.create({ data: { case_id: input.caseId, tenant_id: input.tenantId, actor_type: input.actorType, actor_id: input.actorId, action: input.action, detail: input.detail, result: input.result, workflow_id: input.workflowId } });
-}
+  });}
 
 export async function listActivities(caseId?: number, tenantId?: number) {
   return prisma.revenueGuardianActivity.findMany({ where: { ...(caseId ? { case_id: caseId } : {}), ...(tenantId ? { tenant_id: tenantId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function updateCaseStatus(caseId: number, status: string, recoveryAmount = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!CASE_STATUSES.includes(status as any)) throw createError(400, 'INVALID_STATUS', `status must be one of ${CASE_STATUSES.join(', ')}`);
   const data: Record<string, unknown> = { status };
   if (status === 'RECOVERED' || status === 'PARTIALLY_RECOVERED') { data.recovery_amount = recoveryAmount; data.recovered_at = new Date(); }
   if (status === 'RECOVERED') data.resolution = 'recovered';
   return prisma.revenueRecoveryCase.update({ where: { id: caseId }, data });
-}
+  });}
 
 export async function createLeakageAlert(input: { tenantId?: number; alertType: string; customerId?: number; entityRef?: string; amount?: number; description?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const severity = leakageSeverity(input.amount ?? 0, input.alertType);
   const a = await prisma.revenueLeakageAlert.create({ data: { tenant_id: input.tenantId, alert_type: input.alertType, customer_id: input.customerId, entity_ref: input.entityRef, amount: input.amount ?? 0, severity, description: input.description } });
   await prisma.revenueGuardianActivity.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'RISK_UPDATED', detail: `leakage alert #${a.id} (${input.alertType})`, result: severity } });
   return a;
-}
+  });}
 
 export async function listLeakageAlerts(tenantId?: number, status?: string) {
   return prisma.revenueLeakageAlert.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function resolveLeakageAlert(alertId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.revenueLeakageAlert.update({ where: { id: alertId }, data: { status: 'RESOLVED', resolved_at: new Date() } });
-}
+  });}
 
 export async function upsertForecast(input: { tenantId?: number; period: string; granularity?: string; expectedCollections: number; revenueAtRisk?: number; recoveryProbability?: number; expectedBadDebt?: number; cashFlowImpact?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.revenueCollectionForecast.findUnique({ where: { tenant_id_period: { tenant_id: input.tenantId ?? 0, period: input.period } } });
   if (existing) return prisma.revenueCollectionForecast.update({ where: { id: existing.id }, data: { expected_collections: input.expectedCollections, revenue_at_risk: input.revenueAtRisk ?? existing.revenue_at_risk, recovery_probability: input.recoveryProbability ?? existing.recovery_probability, expected_bad_debt: input.expectedBadDebt ?? existing.expected_bad_debt, cash_flow_impact: input.cashFlowImpact ?? existing.cash_flow_impact, granularity: input.granularity ?? existing.granularity } });
   return prisma.revenueCollectionForecast.create({ data: { tenant_id: input.tenantId ?? 0, period: input.period, granularity: input.granularity ?? 'MONTHLY', expected_collections: input.expectedCollections, revenue_at_risk: input.revenueAtRisk ?? 0, recovery_probability: input.recoveryProbability ?? 0, expected_bad_debt: input.expectedBadDebt ?? 0, cash_flow_impact: input.cashFlowImpact ?? 0 } });
-}
+  });}
 
 export async function listForecasts(tenantId?: number, granularity?: string) {
   return prisma.revenueCollectionForecast.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(granularity ? { granularity } : {}) }, orderBy: { period: 'desc' }, take: 100 });
 }
 
 export async function recordAgingSnapshot(input: { tenantId?: number; period: string; bucket: string; amount: number; count: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.revenueAgingSnapshot.findUnique({ where: { tenant_id_period_bucket: { tenant_id: input.tenantId ?? 0, period: input.period, bucket: input.bucket } } });
   if (existing) return prisma.revenueAgingSnapshot.update({ where: { id: existing.id }, data: { amount: input.amount, count: input.count } });
   return prisma.revenueAgingSnapshot.create({ data: { tenant_id: input.tenantId ?? 0, period: input.period, bucket: input.bucket, amount: input.amount, count: input.count } });
-}
+  });}
 
 export async function listAgingSnapshots(tenantId?: number, period?: string) {
   return prisma.revenueAgingSnapshot.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(period ? { period } : {}) }, orderBy: [{ period: 'desc' }, { bucket: 'asc' }], take: 100 });
 }
 
 export async function upsertConfig(input: { tenantId?: number; collectionPolicies?: Record<string, unknown>; riskThresholds?: Record<string, unknown>; reminderSchedule?: Record<string, unknown>; contactFrequencyLimits?: Record<string, unknown>; escalationRules?: Record<string, unknown>; paymentPlanRules?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.revenueGuardianConfig.findUnique({ where: { tenant_id: input.tenantId ?? 0 } });
   const data = { collection_policies: input.collectionPolicies, risk_thresholds: input.riskThresholds, reminder_schedule: input.reminderSchedule, contact_frequency_limits: input.contactFrequencyLimits, escalation_rules: input.escalationRules, payment_plan_rules: input.paymentPlanRules };
   const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) as Record<string, unknown>;
   if (existing) return prisma.revenueGuardianConfig.update({ where: { id: existing.id }, data: clean as Prisma.InputJsonValue });
   return prisma.revenueGuardianConfig.create({ data: { tenant_id: input.tenantId ?? 0, ...clean } as any });
-}
+  });}
 
 export async function getConfig(tenantId?: number) {
   return prisma.revenueGuardianConfig.findUnique({ where: { tenant_id: tenantId ?? 0 } });
 }
 
 export async function createRecommendation(input: { tenantId?: number; customerId?: number; caseId?: number; title: string; detail?: string; recommendedAction?: string; expectedRecoveryMin?: number; expectedRecoveryMax?: number; confidence?: number; priority?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.revenueRecommendation.create({ data: { tenant_id: input.tenantId, customer_id: input.customerId, case_id: input.caseId, title: input.title, detail: input.detail, recommended_action: input.recommendedAction, expected_recovery_min: input.expectedRecoveryMin ?? 0, expected_recovery_max: input.expectedRecoveryMax ?? 0, confidence: input.confidence ?? 0, priority: input.priority ?? 'NORMAL', is_estimate: true } });
-}
+  });}
 
 export async function listRecommendations(tenantId?: number, priority?: string) {
   return prisma.revenueRecommendation.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(priority ? { priority } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function createExecutiveSummary(input: { tenantId?: number; period: string; summary: Record<string, unknown>; reportRefs?: string[] }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.revenueExecutiveSummary.findUnique({ where: { tenant_id_period: { tenant_id: input.tenantId ?? 0, period: input.period } } });
   if (existing) return prisma.revenueExecutiveSummary.update({ where: { id: existing.id }, data: { summary: input.summary as Prisma.InputJsonValue, report_refs: (input.reportRefs ?? []) as Prisma.InputJsonValue } });
   return prisma.revenueExecutiveSummary.create({ data: { tenant_id: input.tenantId ?? 0, period: input.period, summary: input.summary as Prisma.InputJsonValue, report_refs: (input.reportRefs ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listExecutiveSummaries(tenantId?: number) {
   return prisma.revenueExecutiveSummary.findMany({ where: tenantId ? { tenant_id: tenantId } : {}, orderBy: { period: 'desc' }, take: 50 });

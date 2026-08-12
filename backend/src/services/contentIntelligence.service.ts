@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -58,34 +58,54 @@ export function moderationFlag(text: string, banned: string[]): { flagged: boole
 // ---- Prisma wrappers ----
 
 export async function registerContentAsset(fileUrl: string, assetType?: string, input?: { hash?: string; brand?: string; copyrightOwner?: string; license?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contentIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const type = assetType ?? contentTypeByExtension(fileUrl);
   if (!CONTENT_TYPES.includes(type as any)) throw createError(400, 'INVALID_CONTENT_TYPE', `asset_type must be one of ${CONTENT_TYPES.join(', ')}`);
   return prisma.contentAsset.create({ data: withTenantId({ file_url: fileUrl, asset_type: type, hash: input?.hash, brand: input?.brand, copyright_owner: input?.copyrightOwner, license: input?.license }) });
-}
+  });}
 
 export async function listContentAssets(assetType?: string, status?: string) {
   return prisma.contentAsset.findMany({ where: { ...(assetType ? { asset_type: assetType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function tagAsset(assetId: number, tag: string, confidence = 80, tagger = 'ai') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contentIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.contentTag.create({ data: withTenantId({ asset_id: assetId, tag, confidence, tagger }) });
-}
+  });}
 
 export async function listTags(assetId: number) {
   return prisma.contentTag.findMany({ where: { asset_id: assetId }, orderBy: { confidence: 'desc' } });
 }
 
 export async function classifyAsset(assetId: number, classification: string, confidence = 75, method = 'ai') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contentIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.contentClassification.create({ data: withTenantId({ asset_id: assetId, classification, confidence, method }) });
-}
+  });}
 
 export async function listClassifications(assetId: number) {
   return prisma.contentClassification.findMany({ where: { asset_id: assetId }, orderBy: { confidence: 'desc' } });
 }
 
 export async function createTranscodeJob(assetId: number, format: string, resolution?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contentIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.transcodeJob.create({ data: { asset_id: assetId, format, resolution } });
-}
+  });}
 
 export async function listTranscodeJobs(assetId?: number, status?: string) {
   return prisma.transcodeJob.findMany({ where: { ...(assetId ? { asset_id: assetId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });

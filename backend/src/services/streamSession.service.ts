@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -17,6 +17,11 @@ export function computeWatchPct(positionSec: number, durationSec?: number | null
 }
 
 export async function createStreamSession(vendorId: number, productId: number, input: { title?: string; scheduledAt?: string; replayUrl?: string; drmEnabled?: boolean }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('streamSession.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (product.product_type !== 'STREAM') throw createError(400, 'TYPE_MISMATCH', 'Product must be STREAM type');
@@ -29,13 +34,18 @@ export async function createStreamSession(vendorId: number, productId: number, i
       drm_enabled: input.drmEnabled ?? false,
     }),
   });
-}
+  });}
 
 export async function listSessions(productId: number) {
   return prisma.streamSession.findMany({ where: { product_id: productId }, orderBy: { scheduled_at: 'asc' } });
 }
 
 export async function trackPlayback(productId: number, userId: number, input: { sessionId?: number; eventType: string; positionSec: number; durationSec?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('streamSession.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const validTypes = ['start', 'pause', 'resume', 'seek', 'complete', 'buffer'];
   if (!validTypes.includes(input.eventType)) throw createError(400, 'INVALID_TYPE', `event_type must be ${validTypes.join(', ')}`);
   return prisma.playbackEvent.create({
@@ -48,7 +58,7 @@ export async function trackPlayback(productId: number, userId: number, input: { 
       duration_sec: input.durationSec,
     }),
   });
-}
+  });}
 
 export async function playbackSummary(productId: number, userId: number) {
   const events = await prisma.playbackEvent.findMany({ where: { product_id: productId, user_id: userId }, orderBy: { created_at: 'asc' } });

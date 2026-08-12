@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -64,6 +64,11 @@ export function backwardCompatibility(addition: { domain: string; touchesExistin
 // ---- Prisma wrappers ----
 
 export async function seedReservedStandards() {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('futureReadyStandards.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const seeded: Array<{ step: number; name: string; domain: string }> = [];
   for (const s of RESERVED_STANDARDS) {
     const existing = await prisma.futureReadyStandard.findUnique({ where: { step: s.step } });
@@ -74,13 +79,18 @@ export async function seedReservedStandards() {
     seeded.push({ step: s.step, name: s.name, domain: s.domain });
   }
   return { seeded, total: RESERVED_STANDARDS.length };
-}
+  });}
 
 export async function listStandards(domain?: string, status?: string) {
   return prisma.futureReadyStandard.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { step: 'asc' } });
 }
 
 export async function updateStandardStatus(standardId: number, status: string, owner?: string, gatesMet = true) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('futureReadyStandards.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!['RESERVED', 'APPROVED', 'IN_PROGRESS', 'REJECTED'].includes(status)) throw createError(400, 'INVALID_STATUS', 'status must be RESERVED/APPROVED/IN_PROGRESS/REJECTED');
   const std = await prisma.futureReadyStandard.findUnique({ where: { id: standardId } });
   if (!std) throw createError(404, 'NOT_FOUND', 'Standard not found');
@@ -89,8 +99,13 @@ export async function updateStandardStatus(standardId: number, status: string, o
     if (!gate.eligible) throw createError(400, 'GATE_NOT_MET', gate.reason);
   }
   return prisma.futureReadyStandard.update({ where: { id: standardId }, data: { status, ...(owner ? { owner } : {}) } });
-}
+  });}
 
 export async function updateNotes(standardId: number, notes: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('futureReadyStandards.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.futureReadyStandard.update({ where: { id: standardId }, data: { notes } });
-}
+  });}

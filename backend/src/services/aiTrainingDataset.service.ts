@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -25,6 +25,11 @@ export async function createAiTrainingDataset(input: {
   qualityScore?: number; // dropped: no column
   isActive?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiTrainingDataset.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiTrainingDataset.create({
     data: withTenantId({
       name: input.name,
@@ -35,7 +40,7 @@ export async function createAiTrainingDataset(input: {
       is_active: input.isActive ?? true,
     }),
   });
-}
+  });}
 
 /**
  * List AI training datasets
@@ -74,6 +79,11 @@ export async function updateAiTrainingDataset(
     isActive?: boolean;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiTrainingDataset.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.description !== undefined) data.description = input.description;
@@ -86,16 +96,21 @@ export async function updateAiTrainingDataset(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an AI training dataset
  */
 export async function deleteAiTrainingDataset(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiTrainingDataset.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiTrainingDataset.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get datasets by size range (bytes)

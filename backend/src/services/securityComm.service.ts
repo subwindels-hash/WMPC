@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
@@ -35,6 +35,11 @@ export function scanMessageContent(content: string): { flags: string[]; riskIncr
 export async function reportConversation(input: {
   conversationId: number; reporterId: number; reason: string; description?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Freeze evidence: snapshot the conversation state at report time (Deep
   // Batch 2 — richer snapshot: participant ids + first/last message windows,
   // matching the spec's "stores timestamps, IP addresses, device fingerprints,
@@ -99,7 +104,7 @@ export async function reportConversation(input: {
   }).catch(() => undefined);
 
   return report;
-}
+  });}
 
 export async function listReports(status?: string) {
   return prisma.conversationReport.findMany({
@@ -110,15 +115,25 @@ export async function listReports(status?: string) {
 }
 
 export async function resolveReport(reportId: number, adminId: number, status: string, note?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.conversationReport.update({
     where: { id: reportId },
     data: { status: status as never, resolved_by: adminId, resolution_note: note },
   });
-}
+  });}
 
 export async function moderatorAction(input: {
   conversationId: number; adminId: number; actionType: string; targetUserId?: number; note?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const action = await prisma.moderatorAction.create({
     data: {
       conversation_id: input.conversationId,
@@ -130,7 +145,7 @@ export async function moderatorAction(input: {
   });
   // Log to the unified audit_logs (per spec: "one unified audit trail, not two").
   await recordAdminAudit(input.adminId, "audit", 'conversation', input.conversationId, { targetUserId: input.targetUserId});
-}
+  });}
 
 /** Call status state machine. Pure (unit-tested — session13Deep step 126). */
 export const CALL_TRANSITIONS: Record<string, string[]> = {
@@ -146,15 +161,30 @@ export function canTransitionCall(from: string, to: string): boolean {
 }
 
 export async function startVoiceCall(conversationId: number, callerId: number, calleeId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.voiceCall.create({ data: withTenantId({ conversation_id: conversationId, caller_id: callerId, callee_id: calleeId }) });
-}
+  });}
 
 export async function startVideoCall(conversationId: number, callerId: number, calleeId: number, groupCall = false) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.videoCall.create({ data: { conversation_id: conversationId, caller_id: callerId, callee_id: calleeId, group_call: groupCall } });
-}
+  });}
 
 /** End a call with a guarded status claim (only ACTIVE/RINGING → ENDED). */
 export async function endCall(callKind: 'VOICE' | 'VIDEO', callId: number, actorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = callKind === 'VOICE'
     ? await prisma.voiceCall.findUnique({ where: { id: callId } })
     : await prisma.videoCall.findUnique({ where: { id: callId } });
@@ -173,19 +203,34 @@ export async function endCall(callKind: 'VOICE' | 'VIDEO', callId: number, actor
   return callKind === 'VOICE'
     ? prisma.voiceCall.findUniqueOrThrow({ where: { id: callId } })
     : prisma.videoCall.findUniqueOrThrow({ where: { id: callId } });
-}
+  });}
 
 export async function recordCall(callId: number, callKind: 'VOICE' | 'VIDEO', url: string, durationSeconds?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.callRecording.create({ data: { call_id: callId, call_kind: callKind, url, duration_seconds: durationSeconds } });
-}
+  });}
 
 export async function recordAttachment(input: { conversationId: number; uploaderId: number; kind: string; url: string; mimeType?: string; sizeBytes?: number; messageId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.chatAttachment.create({ data: { conversation_id: input.conversationId, message_id: input.messageId, uploader_id: input.uploaderId, kind: input.kind, url: input.url, mime_type: input.mimeType, size_bytes: input.sizeBytes } });
-}
+  });}
 
 export async function createInvestigationCase(reportId?: number, priority = 5) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const caseNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
   return prisma.investigationCase.create({
     data: withTenantId({ case_number: caseNumber, report_id: reportId, priority }),
   });
-}
+  });}

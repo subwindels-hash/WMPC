@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -36,12 +36,22 @@ export async function moderationQueue() {
 }
 
 export async function moderateReview(reviewId: number, action: 'PUBLISHED' | 'HIDDEN' | 'REJECTED') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('moderation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.review.update({ where: { id: reviewId }, data: { status: action } });
-}
+  });}
 
 export async function moderateMessage(messageId: number, action: 'CLEAN' | 'FLAGGED' | 'HIDDEN', flaggedBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('moderation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.chatMessage.update({
     where: { id: messageId },
     data: { moderation_status: action, flagged_by: action === 'CLEAN' ? null : (flaggedBy ?? undefined) },
   });
-}
+  });}

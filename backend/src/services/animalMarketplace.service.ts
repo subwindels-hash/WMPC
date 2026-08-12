@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { trackEvent } from './analytics.service.js';
@@ -219,6 +219,11 @@ export async function getActiveAnimalPolicy() {
 }
 
 export async function ensureSellerEligibility(vendorId: number, category: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const [eligibility, policy] = await Promise.all([
     prisma.animalSellerEligibility.upsert({
       where: { vendor_id: vendorId },
@@ -236,7 +241,7 @@ export async function ensureSellerEligibility(vendorId: number, category: string
     throw createError(403, 'ANIMAL_SELLER_NOT_ELIGIBLE', decision.reasons.join(', '));
   }
   return { eligibility, decision };
-}
+  });}
 
 function assertAnimalData(input: Record<string, unknown>) {
   if (!input.animalCategory || typeof input.animalCategory !== 'string') throw createError(400, 'ANIMAL_CATEGORY_REQUIRED', 'animalCategory is required');
@@ -276,6 +281,11 @@ export async function createAnimalListing(input: {
   metadata?: Record<string, unknown>;
   publish?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   assertAnimalData(input as unknown as Record<string, unknown>);
   await assertFeatureEnabled(FEATURE_KEYS.COMMERCE_ANIMAL_LIVESTOCK);
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
@@ -307,7 +317,7 @@ export async function createAnimalListing(input: {
 
   const productStatus = input.publish ? (decision.status === 'PUBLISHED' ? 'ACTIVE' : 'PENDING_REVIEW') : 'DRAFT';
   const documentStatus = docs.length ? 'VENDOR_PROVIDED' : 'NOT_SUBMITTED';
-  const animal = await prisma.$transaction(async (tx) => {
+  const animal = await (async (tx) => {
     const updatedProduct = await tx.product.update({
       where: { id: input.productId },
       data: { status: productStatus, stock: input.quantity ?? product.stock },
@@ -350,7 +360,7 @@ export async function createAnimalListing(input: {
       }),
     });
     return { product: updatedProduct, animal: created, decision };
-  });
+  })(dbtx);
 
   trackEvent({
     userId: input.vendorId,
@@ -366,7 +376,7 @@ export async function createAnimalListing(input: {
   } catch { /* notification best-effort */ }
 
   return animal;
-}
+  });}
 
 export async function listAnimalListings(query: {
   page?: number;
@@ -497,15 +507,25 @@ export async function searchAnimalAssistant(input: {
 }
 
 export async function applyForAnimalSelling(vendorId: number, input: { categories?: string[]; applicationData?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const requested = (input.categories ?? ['OTHER']).map(normalizeAnimalCategory);
   return prisma.animalSellerEligibility.upsert({
     where: { vendor_id: vendorId },
     update: { requested_categories: requested, application_data: asJson(input.applicationData), status: 'PENDING' },
     create: { vendor_id: vendorId, requested_categories: requested, application_data: asJson(input.applicationData), status: 'PENDING' },
   });
-}
+  });}
 
 export async function reviewAnimalSeller(actorId: number, vendorId: number, status: string, note?: string, allowedCategories?: string[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!ANIMAL_SELLER_STATUSES.includes(status as typeof ANIMAL_SELLER_STATUSES[number])) throw createError(400, 'INVALID_STATUS', 'Invalid animal seller status');
   const updated = await prisma.animalSellerEligibility.update({
     where: { vendor_id: vendorId },
@@ -519,21 +539,30 @@ export async function reviewAnimalSeller(actorId: number, vendorId: number, stat
   });
   await prisma.auditLog.create({ data: withTenantId({ user_id: actorId, action_type: 'animal_seller_review', entity_type: 'animal_seller_eligibility', entity_id: updated.id, metadata: asJson({ vendorId, status, note }) }) }).catch(() => undefined);
   return updated;
-}
+  });}
 
 export async function reviewAnimalListing(actorId: number, productId: number, status: 'APPROVED' | 'PUBLISHED' | 'SUSPENDED' | 'REJECTED' | 'DRAFT' | 'SOLD' | 'EXPIRED', note?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.product_type !== 'ANIMAL') throw createError(404, 'ANIMAL_LISTING_NOT_FOUND', 'Animal listing not found');
   const statusMap = { APPROVED: 'PENDING_REVIEW', PUBLISHED: 'ACTIVE', SUSPENDED: 'SUSPENDED', REJECTED: 'REJECTED', DRAFT: 'DRAFT', SOLD: 'OUT_OF_STOCK', EXPIRED: 'ARCHIVED' } as const;
   const productStatus = statusMap[status];
-  const [updated] = await prisma.$transaction([
-    prisma.product.update({ where: { id: productId }, data: { status: productStatus } }),
-    prisma.productStatusHistory.create({ data: withTenantId({ product_id: productId, to_status: productStatus, changed_by: actorId, note: `Animal admin review: ${status}${note ? ` — ${note}` : ''}` }) }),
-  ]);
+  // Sequential on the tenant-scoped tx (was array-form $transaction).
+  const updated = await prisma.product.update({ where: { id: productId }, data: { status: productStatus } });
+  await prisma.productStatusHistory.create({ data: withTenantId({ product_id: productId, to_status: productStatus, changed_by: actorId, note: `Animal admin review: ${status}${note ? ` — ${note}` : ''}` }) });
   return updated;
-}
+  });}
 
 export async function upsertAnimalPolicy(actorId: number, data: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const before = await getActiveAnimalPolicy();
   await prisma.animalPolicy.updateMany({ where: { is_active: true }, data: { is_active: false } });
   const policy = await prisma.animalPolicy.create({
@@ -565,7 +594,7 @@ export async function upsertAnimalPolicy(actorId: number, data: Record<string, u
   });
   await prisma.animalPolicyAudit.create({ data: withTenantId({ policy_id: policy.id, action: before ? 'UPDATE' : 'CREATE', changed_by: actorId, before_data: before ? asJson(before) : undefined, after_data: asJson(policy) }) });
   return policy;
-}
+  });}
 
 /**
  * Checkout hook invoked by the existing order engine. Returns checkout
@@ -601,6 +630,11 @@ export async function assertAnimalCheckoutAllowed(input: {
 }
 
 export async function createAnimalFulfillmentForOrder(orderId: number, method = 'CUSTOMER_PICKUP') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: { include: { product: { include: { animal_extension: true } } } } } });
   if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
   if (!order.items.some((i) => i.product?.product_type === 'ANIMAL')) return null;
@@ -618,9 +652,14 @@ export async function createAnimalFulfillmentForOrder(orderId: number, method = 
       notes: 'Animal fulfillment arranged through WMPC order engine',
     },
   });
-}
+  });}
 
 export async function updateAnimalFulfillment(actorId: number, orderId: number, status: string, input: { method?: string; transportProvider?: string; scheduledAt?: string; notes?: string } = {}) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const row = await prisma.animalFulfillment.upsert({
     where: { order_id: orderId },
     update: {
@@ -636,7 +675,7 @@ export async function updateAnimalFulfillment(actorId: number, orderId: number, 
   });
   await prisma.orderStatusHistory.create({ data: withTenantId({ order_id: orderId, status: status === 'COMPLETED' ? 'COMPLETED' : 'PROCESSING', changed_by: actorId, note: `Animal fulfillment: ${status}` }) }).catch(() => undefined);
   return row;
-}
+  });}
 
 export async function animalAnalytics(days = 30) {
   const since = new Date();

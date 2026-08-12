@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -44,17 +44,27 @@ export function partnerHealth(active: boolean, certifications: number, openIssue
 // ---- Prisma wrappers ----
 
 export async function createPartner(name: string, partnerType: string, contactEmail: string | undefined, revenueShare = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('partnerEcosystem.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!PARTNER_TYPES.includes(partnerType as any)) throw createError(400, 'INVALID_PARTNER_TYPE', `partner_type must be one of ${PARTNER_TYPES.join(', ')}`);
   return prisma.partnerAccount.create({ data: { name, partner_type: partnerType, contact_email: contactEmail, revenue_share: revenueShare } });
-}
+  });}
 
 export async function listPartners(partnerType?: string, status?: string) {
   return prisma.partnerAccount.findMany({ where: { ...(partnerType ? { partner_type: partnerType } : {}), ...(status ? { status } : {}) }, orderBy: { name: 'asc' } });
 }
 
 export async function certifyPartner(partnerId: number, certification: string, level = 'BRONZE', expiresAt?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('partnerEcosystem.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.partnerCertification.create({ data: { partner_id: partnerId, certification, level, expires_at: expiresAt, status: 'APPROVED' } });
-}
+  });}
 
 export async function listCertifications(partnerId?: number) {
   return prisma.partnerCertification.findMany({ where: partnerId ? { partner_id: partnerId } : {}, orderBy: { issued_at: 'desc' }, take: 50 });

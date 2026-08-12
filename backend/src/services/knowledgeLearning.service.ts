@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -42,20 +42,35 @@ export function learningPathRecommendation(completed: string[], catalog: Array<{
 // ---- Prisma wrappers ----
 
 export async function createTutorial(title: string, audience: string, category: string, contentUrl?: string, durationMin?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('knowledgeLearning.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.tutorial.create({ data: { title, audience, category, content_url: contentUrl, duration_min: durationMin } });
-}
+  });}
 
 export async function listTutorials(audience?: string, category?: string) {
   return prisma.tutorial.findMany({ where: { ...(audience ? { audience } : {}), ...(category ? { category } : {}) }, orderBy: { title: 'asc' } });
 }
 
 export async function createSkillAssessment(title: string, skill: string, questions: Array<Record<string, unknown>>, passingScore = 70) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('knowledgeLearning.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.skillAssessment.create({ data: { title, skill, questions: questions as Prisma.InputJsonValue, passing_score: passingScore } });
-}
+  });}
 
 export async function recordAssessmentAttempt(assessmentId: number, passed: boolean) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('knowledgeLearning.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.skillAssessment.update({ where: { id: assessmentId }, data: { attempts: { increment: 1 }, ...(passed ? { pass_count: { increment: 1 } } : {}) } });
-}
+  });}
 
 export async function listSkillAssessments(skill?: string) {
   return prisma.skillAssessment.findMany({ where: skill ? { skill, is_active: true } : { is_active: true }, orderBy: { title: 'asc' } });

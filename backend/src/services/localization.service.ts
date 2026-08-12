@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -53,23 +53,33 @@ export async function listLanguages(activeOnly = true) {
 }
 
 export async function createLanguage(input: { code: string; name: string; nativeName?: string; isRtl?: boolean }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('localization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const code = input.code.toLowerCase();
   const existing = await prisma.language.findUnique({ where: { code } });
   if (existing) throw createError(409, 'EXISTS', 'Language already exists');
   return prisma.language.create({ data: { code, name: input.name, native_name: input.nativeName, is_rtl: input.isRtl ?? isRtlLanguage(code) } });
-}
+  });}
 
 export async function listCurrencies(activeOnly = true) {
   return prisma.currency.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { code: 'asc' } });
 }
 
 export async function upsertFxRate(from: string, to: string, rate: number, source = 'manual') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('localization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.fxRate.upsert({
     where: { from_currency_to_currency: { from_currency: from.toUpperCase() as any, to_currency: to.toUpperCase() as any } },
     create: { from_currency: from.toUpperCase() as any, to_currency: to.toUpperCase() as any, rate, source },
     update: { rate, source },
   });
-}
+  });}
 
 export async function getFxRate(from: string, to: string): Promise<number> {
   if (from.toUpperCase() === to.toUpperCase()) return 1;

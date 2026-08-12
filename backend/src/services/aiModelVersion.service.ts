@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,11 @@ export async function createAiModelVersion(input: {
   performanceMetrics?: Record<string, number>;
   isActive?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiModelVersion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiModelVersion.create({
     data: withTenantId({
       model_id: input.modelId,
@@ -27,7 +32,7 @@ export async function createAiModelVersion(input: {
       eval_metrics: input.performanceMetrics as Prisma.InputJsonValue, // performance → eval_metrics
     }),
   });
-}
+  });}
 
 /**
  * List AI model versions
@@ -65,6 +70,11 @@ export async function updateAiModelVersion(
     isActive?: boolean;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiModelVersion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.modelId !== undefined) data.model_id = input.modelId;
   if (input.version !== undefined) data.version = input.version;
@@ -76,16 +86,21 @@ export async function updateAiModelVersion(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an AI model version
  */
 export async function deleteAiModelVersion(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiModelVersion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiModelVersion.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get latest version for a model

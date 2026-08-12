@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -99,6 +99,11 @@ export async function createCoupon(
     validUntil?: Date;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('coupon.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const code = normalizeCode(input.code);
   if (!code) throw createError(400, 'INVALID_CODE', 'Coupon code is required');
   if (input.type === 'PERCENT' && (input.value < 0 || input.value > 100)) {
@@ -126,7 +131,7 @@ export async function createCoupon(
       created_by: creatorId,
     },
   });
-}
+  });}
 
 // ---- Validate + apply against an order subtotal ----
 
@@ -206,7 +211,12 @@ export async function claimCouponUsage(
  * semantics: fresh claim increments once; replay is a no-op; conflict 409s.
  */
 export async function redeemCoupon(couponId: number, userId: number, orderId: number | null, amount: number) {
-  return prisma.$transaction(async (tx) => {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('coupon.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  return (async (tx) => {
     const existing = await tx.couponUsage.findUnique({
       where: { coupon_id_user_id: { coupon_id: couponId, user_id: userId } },
     });
@@ -220,5 +230,5 @@ export async function redeemCoupon(couponId: number, userId: number, orderId: nu
     });
     await tx.coupon.update({ where: { id: couponId }, data: { used_count: { increment: 1 } } });
     return { decision };
-  });
-}
+  })(dbtx);
+  });}

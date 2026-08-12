@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -39,15 +39,25 @@ export function sandboxTest(connector: { is_certified: boolean; version: string 
 // ---- Prisma wrappers ----
 
 export async function registerConnector(name: string, provider: string, configSchema?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('integrationMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!CONNECTOR_PROVIDERS.includes(provider as any)) throw createError(400, 'INVALID_PROVIDER', `provider must be one of ${CONNECTOR_PROVIDERS.join(', ')}`);
   return prisma.integrationConnector.create({ data: withTenantId({ name, provider, config_schema: (configSchema ?? {}) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function listConnectors(provider?: string) {
   return prisma.integrationConnector.findMany({ where: provider ? { provider, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
 }
 
 export async function installConnector(connectorId: number, tenantId: number | undefined, config: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('integrationMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const connector = await prisma.integrationConnector.findUnique({ where: { id: connectorId } });
   if (!connector) throw createError(404, 'NOT_FOUND', 'Connector not found');
   const o = oauthConfigValid(config);
@@ -55,7 +65,7 @@ export async function installConnector(connectorId: number, tenantId: number | u
   const install = await prisma.connectorInstallation.create({ data: withTenantId({ connector_id: connectorId, tenant_id: tenantId, config: config as Prisma.InputJsonValue, status: 'CONNECTED', last_checked_at: new Date() }) });
   await prisma.integrationConnector.update({ where: { id: connectorId }, data: { installs: { increment: 1 } } });
   return install;
-}
+  });}
 
 export async function listInstallations(status?: string) {
   return prisma.connectorInstallation.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });

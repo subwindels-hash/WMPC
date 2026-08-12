@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import sharp from 'sharp';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -46,6 +46,11 @@ export function hammingDistance(aHex: string, bHex: string): number {
 // ---- Index a product's cover image ----
 
 export async function indexProductImage(productId: number, imageUrl: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('imageSearch.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
 
@@ -59,7 +64,7 @@ export async function indexProductImage(productId: number, imageUrl: string) {
     update: { hash },
     create: { product_id: productId, hash, hash_bits: HASH_BITS },
   });
-}
+  });}
 
 // ---- Search by image (uploaded query photo) ----
 
@@ -97,6 +102,11 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
 // ---- Reindex all products (background job hook) ----
 
 export async function reindexAllProductImages() {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('imageSearch.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const products = await prisma.product.findMany({
     where: { status: 'ACTIVE' },
     select: { id: true, images: true },
@@ -123,4 +133,4 @@ export async function reindexAllProductImages() {
     }
   }
   return { indexed };
-}
+  });}

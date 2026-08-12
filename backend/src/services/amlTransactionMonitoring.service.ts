@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -22,6 +22,11 @@ export async function createAmlTransactionMonitoring(input: {
   riskScore: number;
   status?: string; // PENDING | REVIEW | APPROVED | REJECTED | FLAGGED
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('amlTransactionMonitoring.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.amlTransactionMonitoring.create({
     data: withTenantId({
       transaction_id: input.transactionId,
@@ -32,7 +37,7 @@ export async function createAmlTransactionMonitoring(input: {
       status: input.status ?? 'PENDING',
     }),
   });
-}
+  });}
 
 /**
  * List AML transaction monitoring records
@@ -74,6 +79,11 @@ export async function updateAmlTransactionMonitoring(
     status?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('amlTransactionMonitoring.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.transactionId !== undefined) data.transaction_id = input.transactionId;
   if (input.userId !== undefined) data.user_id = input.userId;
@@ -86,16 +96,21 @@ export async function updateAmlTransactionMonitoring(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an AML transaction monitoring record
  */
 export async function deleteAmlTransactionMonitoring(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('amlTransactionMonitoring.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.amlTransactionMonitoring.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get high-risk AML transactions

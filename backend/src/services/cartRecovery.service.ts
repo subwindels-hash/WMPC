@@ -80,6 +80,10 @@ export async function cartRecoveryAnalytics(days = 30) {
  * via shouldSendReminder).
  */
 export async function sweepAbandonedCarts(now = new Date()) {
+  // Intentionally NOT wrapped in withTenantContext (phase 2/4 documented
+  // exclusion): this batch reminder loop must not hold one PG transaction
+  // across a 500-row sweep with notification round-trips; its per-reminder
+  // claims are already race-safe conditional updateMany.
   const HOUR = 60 * 60 * 1000;
   const active = await prisma.cartSession.findMany({ where: { status: 'ACTIVE' }, take: 500 });
   let sent = 0;

@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -47,29 +47,49 @@ export function governanceApprovalRequired(stage: string, touchesPayments: boole
 // ---- Prisma wrappers ----
 
 export async function createProject(name: string, description: string | undefined, ownerId: number | undefined, aiModels?: string[], featureFlags?: string[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('innovationLab.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.innovationProject.create({ data: { name, description, owner_id: ownerId, ai_models: aiModels ?? [], feature_flags: featureFlags ?? [] } });
-}
+  });}
 
 export async function listProjects(stage?: string, status?: string) {
   return prisma.innovationProject.findMany({ where: { ...(stage ? { stage } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function advanceStage(projectId: number, nextStage: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('innovationLab.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const project = await prisma.innovationProject.findUnique({ where: { id: projectId } });
   if (!project) throw createError(404, 'NOT_FOUND', 'Project not found');
   const gate = stageGate(project.stage, nextStage);
   if (!gate.allowed) throw createError(400, 'STAGE_GATE', gate.reason);
   return prisma.innovationProject.update({ where: { id: projectId }, data: { stage: nextStage } });
-}
+  });}
 
 export async function createBeta(projectId: number, name: string, maxParticipants = 100) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('innovationLab.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.betaProgram.create({ data: { project_id: projectId, name, max_participants: maxParticipants } });
-}
+  });}
 
 export async function joinBeta(betaId: number, feedback?: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('innovationLab.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const beta = await prisma.betaProgram.findUnique({ where: { id: betaId } });
   if (!beta) throw createError(404, 'NOT_FOUND', 'Beta program not found');
   const cap = betaCapacity(beta);
   if (cap.isFull) throw createError(400, 'BETA_FULL', 'Beta program at capacity');
   return prisma.betaProgram.update({ where: { id: betaId }, data: { participants: { increment: 1 }, ...(feedback ? { feedback: (feedback as Prisma.InputJsonValue) } : {}) } });
-}
+  });}

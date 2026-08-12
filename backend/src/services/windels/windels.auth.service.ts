@@ -16,7 +16,7 @@
  */
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
@@ -73,12 +73,17 @@ async function getProfile(): Promise<WindelsServiceProfile | null> {
 }
 
 async function saveProfile(profile: WindelsServiceProfile): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('windels.windels.auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.platformSetting.upsert({
     where: { key: WINDELS_PLATFORM_SETTING_KEY },
     create: { key: WINDELS_PLATFORM_SETTING_KEY, value: profile as never, category: 'integrations' },
     update: { value: profile as never, category: 'integrations' },
   });
-}
+  });}
 
 /** True if the WINDELS service is registered and active. */
 export async function isWindelsRegistered(): Promise<boolean> {
@@ -94,6 +99,11 @@ export async function registerWindelsService(input: {
   capabilities?: WindelsCapability[];
   actorId?: number;
 }): Promise<{ clientId: string; capabilities: WindelsCapability[]; serviceName: string }> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('windels.windels.auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const requested = input.capabilities ?? [...WINDELS_DEFAULT_CAPABILITIES];
   // Clamp: never grant protected capabilities through this integration.
   const safe = requested.filter((c) => (WINDELS_DEFAULT_CAPABILITIES as readonly string[]).includes(c));
@@ -133,7 +143,7 @@ export async function registerWindelsService(input: {
   }).catch(() => null);
 
   return { clientId, capabilities: safe, serviceName: WINDELS_SERVICE_NAME };
-}
+  });}
 
 /** Verify a client_credentials grant and return a short-lived service token. */
 export async function issueServiceToken(clientId: string, clientSecret: string): Promise<string> {

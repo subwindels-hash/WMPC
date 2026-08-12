@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
+import { withTenantContext, getServiceContext } from '../../config/database.js';
 
 const prisma = new PrismaClient();
 export const AIRALO_SETTING_KEY = 'nigerian_provider_airalo';
@@ -69,6 +70,11 @@ async function store(key: string, value?: string) {
   await storeSecret(key, value.trim(), masterKey(), { category: 'api', description: `Airalo credential (${key})` });
 }
 export async function saveAiraloConfig(actorId: number, input: SaveAiraloConfigInput): Promise<AiraloPublicConfig> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigeria-providers.airalo.config'), async (dbtx) => {
+  const prisma = dbtx;
+
   const current = await getAiraloFullConfig();
   const enabled = input.enabled ?? current.enabled;
   if (enabled && (!(input.clientId?.trim() || current.clientId) || !(input.clientSecret?.trim() || current.clientSecret))) {
@@ -87,4 +93,4 @@ export async function saveAiraloConfig(actorId: number, input: SaveAiraloConfigI
   });
   await recordAdminAudit(actorId, 'airalo_config_update', 'platform_setting', null, { enabled, environment, timeoutMs, credentialsUpdated: [input.clientId ? 'clientId' : null, input.clientSecret ? 'clientSecret' : null].filter(Boolean) });
   return getAiraloPublicConfig();
-}
+  });}

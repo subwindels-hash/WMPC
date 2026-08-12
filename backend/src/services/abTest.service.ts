@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -16,6 +16,11 @@ export async function createAbTest(input: {
   variants: Array<{ name: string; blocks: unknown; weight: number }>;
   trafficSplit?: Record<string, number>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('abTest.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.abTest.create({
     data: withTenantId({
       name: input.name,
@@ -24,7 +29,7 @@ export async function createAbTest(input: {
       traffic_split: input.trafficSplit as Prisma.InputJsonValue,
     }),
   });
-}
+  });}
 
 /**
  * List all A/B tests
@@ -60,6 +65,11 @@ export async function updateAbTest(
     winnerVariant?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('abTest.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.pageId !== undefined) data.page_id = input.pageId;
@@ -72,13 +82,18 @@ export async function updateAbTest(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an A/B test
  */
 export async function deleteAbTest(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('abTest.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.abTest.delete({
     where: { id },
   });
-}
+  });}

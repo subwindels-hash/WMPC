@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -66,50 +66,80 @@ export function complianceSummary(items: Array<{ regulation: string; status: str
 // ---- Prisma wrappers ----
 
 export async function createMetadataSchema(entityType: string, name: string, fields: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!META_ENTITY_TYPES.includes(entityType as any)) throw createError(400, 'INVALID_ENTITY_TYPE', `entity_type must be one of ${META_ENTITY_TYPES.join(', ')}`);
   return prisma.metadataSchema.create({ data: { entity_type: entityType, name, fields: fields as any } });
-}
+  });}
 
 export async function listMetadataSchemas(entityType?: string) {
   return prisma.metadataSchema.findMany({ where: entityType ? { entity_type: entityType, is_active: true } : { is_active: true }, orderBy: { entity_type: 'asc' } });
 }
 
 export async function createPolicy(name: string, category: string, content: string, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.governancePolicy.create({ data: withTenantId({ name, category, content, version: 1, created_by: createdBy }) });
-}
+  });}
 
 export async function listPolicies(category?: string, status?: string) {
   return prisma.governancePolicy.findMany({ where: { ...(category ? { category } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function createSop(title: string, category: string, steps: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.sop.create({ data: { title, category, steps: steps as any } });
-}
+  });}
 
 export async function listSops(category?: string) {
   return prisma.sop.findMany({ where: category ? { category, is_active: true } : { is_active: true }, orderBy: { title: 'asc' } });
 }
 
 export async function createChecklist(name: string, regulation: string, items: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.complianceChecklist.create({ data: withTenantId({ name, regulation, items: items as any }) });
-}
+  });}
 
 export async function listChecklists(regulation?: string) {
   return prisma.complianceChecklist.findMany({ where: regulation ? { regulation } : {}, orderBy: { created_at: 'desc' } });
 }
 
 export async function createRisk(title: string, category: string, likelihood: number, impact: number, mitigation?: string, owner?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (likelihood < 1 || likelihood > 5 || impact < 1 || impact > 5) throw createError(400, 'INVALID_RISK_SCALE', 'likelihood/impact 1-5');
   return prisma.riskRegister.create({ data: { title, category, likelihood, impact, score: riskScore(likelihood, impact), mitigation, owner } });
-}
+  });}
 
 export async function listRisks(category?: string) {
   return prisma.riskRegister.findMany({ where: category ? { category } : {}, orderBy: { score: 'desc' }, take: 50 });
 }
 
 export async function addRadarEntry(name: string, quadrant: string, ring: string, description?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.technologyRadar.create({ data: { name, quadrant, ring, description } });
-}
+  });}
 
 export async function listRadar(quadrant?: string) {
   return prisma.technologyRadar.findMany({ where: quadrant ? { quadrant } : {}, orderBy: { quadrant: 'asc', ring: 'asc' } });

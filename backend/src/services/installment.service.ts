@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
@@ -67,6 +67,11 @@ export function payoffReference(planId: number): string {
 }
 
 export async function createInstallmentPlan(input: { productId: number; orderId?: number; customerId: number; totalAmount: number; depositAmount?: number; installments?: number; intervalDays?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('installment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   // product_type INSTALLMENT or any product that allows installments
@@ -101,9 +106,14 @@ export async function createInstallmentPlan(input: { productId: number; orderId?
   }
 
   return prisma.installmentPlan.findUnique({ where: { id: plan.id }, include: { schedules: true } });
-}
+  });}
 
 export async function payInstallment(scheduleId: number, customerId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('installment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const schedule = await prisma.installmentSchedule.findUnique({ where: { id: scheduleId }, include: { plan: { include: { product: true } } } });
   if (!schedule) throw createError(404, 'NOT_FOUND', 'Schedule not found');
   if (schedule.plan.customer_id !== customerId) throw createError(403, 'FORBIDDEN', 'Not your installment');
@@ -120,7 +130,7 @@ export async function payInstallment(scheduleId: number, customerId: number) {
   // immutable ledger legs (deterministic INST-{plan}-{schedule} reference =
   // exact replay, never a double charge). Any failure rolls back — the
   // schedule stays unpaid and the customer is charged nothing.
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await (async (tx) => {
     const claimed = await tx.installmentSchedule.updateMany({
       where: { id: schedule.id, is_paid: false, wallet_ref: null },
       data: { is_paid: true, paid_at: new Date(), wallet_ref: reference },
@@ -159,16 +169,21 @@ export async function payInstallment(scheduleId: number, customerId: number) {
       await tx.installmentPlan.update({ where: { id: schedule.plan.id }, data: { status: 'COMPLETED' } });
     }
     return tx.installmentSchedule.findUniqueOrThrow({ where: { id: schedule.id } });
-  });
+  })(dbtx);
 
   return updated;
-}
+  });}
 
 export async function listCustomerPlans(customerId: number) {
   return prisma.installmentPlan.findMany({ where: { customer_id: customerId }, orderBy: { created_at: 'desc' }, include: { schedules: true, product: { select: { name: true } } } });
 }
 
 export async function earlyPayoff(planId: number, customerId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('installment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const plan = await prisma.installmentPlan.findUnique({
     where: { id: planId },
     include: { schedules: true, product: true },
@@ -186,7 +201,7 @@ export async function earlyPayoff(planId: number, customerId: number) {
   // outstanding + vendor credit + ledger legs, then each unpaid schedule
   // claimed paid (deterministic refs). Previously this marked every schedule
   // paid with fabricated wallet_refs and zero money movement.
-  await prisma.$transaction(async (tx) => {
+  await (async (tx) => {
     const planClaim = await tx.installmentPlan.updateMany({
       where: { id: plan.id, status: 'ACTIVE' },
       data: { status: 'PROCESSING' },
@@ -222,7 +237,7 @@ export async function earlyPayoff(planId: number, customerId: number) {
       where: { id: plan.id, status: 'PROCESSING' },
       data: { status: 'COMPLETED' },
     });
-  });
+  })(dbtx);
 
   return { paid: true, total_paid: totalOutstanding, count: unpaid.length, reference };
-}
+  });}

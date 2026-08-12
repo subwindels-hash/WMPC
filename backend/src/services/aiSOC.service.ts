@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, SecurityDomain } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -33,6 +33,11 @@ export async function createSecurityEvent(input: {
   domain: string; severity: string; entityType: string; entityId?: number;
   title: string; description: string; source?: string; fraudAlertId?: number; metadata?: Record<string, unknown>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.securityEvent.create({
     data: {
       domain: input.domain as SecurityDomain,
@@ -46,7 +51,7 @@ export async function createSecurityEvent(input: {
       fraud_alert_id: input.fraudAlertId,
     },
   });
-}
+  });}
 
 export async function listSecurityEvents(opts: { domain?: string; severity?: string; limit?: number } = {}) {
   return prisma.securityEvent.findMany({
@@ -60,6 +65,11 @@ export async function listSecurityEvents(opts: { domain?: string; severity?: str
 }
 
 export async function createIncident(input: { title: string; severity?: string; eventIds?: number[] }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.incidentCase.create({
     data: {
       title: input.title,
@@ -67,14 +77,19 @@ export async function createIncident(input: { title: string; severity?: string; 
       event_ids: input.eventIds ?? [],
     },
   });
-}
+  });}
 
 export async function resolveIncident(incidentId: number, resolution: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.incidentCase.update({
     where: { id: incidentId },
     data: { status: 'RESOLVED', resolution },
   });
-}
+  });}
 
 // ============================================================
 // Session 13 Deep Batch 2 — Step 127 spec-completion:
@@ -95,13 +110,23 @@ export function canTransitionAgent(from: string, to: string): boolean {
 
 /** Spawn a dynamic AI-SOC agent for a security domain. */
 export async function spawnAgent(input: { name: string; domain: string; metadata?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.securityAgent.create({
     data: { name: input.name, domain: input.domain as SecurityDomain, status: 'SPAWNED', metadata: input.metadata as never },
   });
-}
+  });}
 
 /** Heartbeat: mark an agent ACTIVE + record its last action. */
 export async function agentHeartbeat(agentId: number, action?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const agent = await prisma.securityAgent.findUnique({ where: { id: agentId } });
   if (!agent) throw createError(404, 'AGENT_NOT_FOUND', 'Agent not found');
   if (!canTransitionAgent(agent.status, 'ACTIVE') && agent.status !== 'ACTIVE') {
@@ -111,10 +136,15 @@ export async function agentHeartbeat(agentId: number, action?: string) {
     where: { id: agentId },
     data: { status: 'ACTIVE', last_action_at: new Date(), ...(action ? { metadata: { ...(agent.metadata as Record<string, unknown> | undefined ?? {}), lastAction: action } as never } : {}) },
   });
-}
+  });}
 
 /** Retire a dynamic agent (guarded state claim). */
 export async function retireAgent(agentId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const agent = await prisma.securityAgent.findUnique({ where: { id: agentId } });
   if (!agent) throw createError(404, 'AGENT_NOT_FOUND', 'Agent not found');
   if (!canTransitionAgent(agent.status, 'RETIRED')) {
@@ -126,7 +156,7 @@ export async function retireAgent(agentId: number) {
   });
   if (updated.count === 0) throw createError(409, 'AGENT_STATE_CHANGED', 'Agent state changed concurrently');
   return prisma.securityAgent.findUniqueOrThrow({ where: { id: agentId } });
-}
+  });}
 
 export async function listAgents(opts: { domain?: string; status?: string } = {}) {
   return prisma.securityAgent.findMany({
@@ -138,14 +168,24 @@ export async function listAgents(opts: { domain?: string; status?: string } = {}
 // ---- Threat-intel feeds (registry; real ingestion is production wiring) ----
 
 export async function registerThreatFeed(input: { name: string; sourceType: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.threatFeed.upsert({
     where: { name: input.name },
     update: { source_type: input.sourceType, status: 'ACTIVE' },
     create: { name: input.name, source_type: input.sourceType },
   });
-}
+  });}
 
 export async function updateThreatFeed(feedId: number, input: { summary?: Record<string, unknown>; status?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.threatFeed.update({
     where: { id: feedId },
     data: {
@@ -154,7 +194,7 @@ export async function updateThreatFeed(feedId: number, input: { summary?: Record
       last_update_at: new Date(),
     },
   });
-}
+  });}
 
 export async function listThreatFeeds() {
   return prisma.threatFeed.findMany({ orderBy: { name: 'asc' } });
@@ -199,6 +239,11 @@ export async function createAttackPrediction(input: {
   domain: string; targetEntityType: string; targetEntityId?: number; signals: AttackSignals;
   businessImpact?: string; recommendedResponse?: string; expectedTimeline?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const scored = predictAttackScore(input.signals);
   return prisma.attackPrediction.create({
     data: {
@@ -214,7 +259,7 @@ export async function createAttackPrediction(input: {
       expected_timeline: input.expectedTimeline,
     },
   });
-}
+  });}
 
 export async function listAttackPredictions(opts: { status?: string; domain?: string } = {}) {
   return prisma.attackPrediction.findMany({
@@ -234,6 +279,11 @@ export type AutomatedResponseAction =
 
 /** Execute an automated AI-SOC response via the existing Wallet/Escrow/User services. */
 export async function executeAutomatedResponse(input: { domain: string; action: AutomatedResponseAction; reason: string; triggeredBy: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   let outcome: string;
   switch (input.action.type) {
     case 'FREEZE_WALLET': {
@@ -285,29 +335,44 @@ export async function executeAutomatedResponse(input: { domain: string; action: 
     }),
   }).catch(() => undefined);
   return { event, outcome };
-}
+  });}
 
 // ---- Behavior / device profiles ----
 
 export async function upsertBehaviorProfile(userId: number, profileType: string, baseline: Record<string, unknown>, anomalyCount = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.behaviorProfile.upsert({
     where: { user_id_profile_type: { user_id: userId, profile_type: profileType } },
     update: { baseline: baseline as never, anomaly_count: { increment: anomalyCount } },
     create: { user_id: userId, profile_type: profileType, baseline: baseline as never, anomaly_count: anomalyCount },
   });
-}
+  });}
 
 export async function upsertDeviceProfile(input: { userId: number; fingerprint: string; riskScore?: number; trusted?: boolean; blocked?: boolean }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.deviceProfile.upsert({
     where: { user_id_fingerprint: { user_id: input.userId, fingerprint: input.fingerprint } },
     update: { risk_score: input.riskScore ?? 0, is_trusted: input.trusted ?? false, is_blocked: input.blocked ?? false, last_seen: new Date() },
     create: { user_id: input.userId, fingerprint: input.fingerprint, risk_score: input.riskScore ?? 0, is_trusted: input.trusted ?? false, is_blocked: input.blocked ?? false },
   });
-}
+  });}
 
 // ---- Security reports ----
 
 export async function generateSecurityReport(input: { reportType: string; periodStart: Date; periodEnd: Date; generatedBy?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiSOC.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const [eventCount, bySeverity, openIncidents, predictionsOpen, agentCount] = await Promise.all([
     prisma.securityEvent.count({ where: { created_at: { gte: input.periodStart, lte: input.periodEnd } } }),
     prisma.securityEvent.groupBy({ by: ['severity'], _count: true, where: { created_at: { gte: input.periodStart, lte: input.periodEnd } } }),
@@ -325,7 +390,7 @@ export async function generateSecurityReport(input: { reportType: string; period
       generated_by: input.generatedBy,
     },
   });
-}
+  });}
 
 export async function listSecurityReports(reportType?: string) {
   return prisma.securityReport.findMany({

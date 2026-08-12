@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -80,24 +80,44 @@ export function simulateWhatIf(input: { baselineUtilization: number; loadIncreas
 }
 
 export async function createTwinAsset(assetType: string, name: string, properties?: Record<string, unknown>, status = 'HEALTHY') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalTwin.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!ASSET_TYPES.includes(assetType as any)) throw createError(400, 'INVALID_ASSET_TYPE', `Asset type must be ${ASSET_TYPES.join(', ')}`);
   return prisma.digitalTwinAsset.create({ data: withTenantId({ asset_type: assetType, name, properties: properties as any ?? {}, status }) });
-}
+  });}
 
 export async function listTwinAssets(assetType?: string, status?: string) {
   return prisma.digitalTwinAsset.findMany({ where: { ...(assetType ? { asset_type: assetType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function recordEvent(assetId: number, eventType: string, data?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalTwin.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!EVENT_TYPES.includes(eventType as any)) throw createError(400, 'INVALID_EVENT_TYPE', `Event type must be ${EVENT_TYPES.join(', ')}`);
   return prisma.digitalTwinEvent.create({ data: withTenantId({ asset_id: assetId, event_type: eventType, data: data as any }) });
-}
+  });}
 
 export async function recordMetric(assetId: number, metricName: string, value: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalTwin.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.digitalTwinMetric.create({ data: withTenantId({ asset_id: assetId, metric_name: metricName, value }) });
-}
+  });}
 
 export async function simulate(assetId: number, simulationType: string, input: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalTwin.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Simple simulation stub
   let result: Record<string, unknown> = {};
   if (simulationType === 'capacity') {
@@ -132,4 +152,4 @@ export async function simulate(assetId: number, simulationType: string, input: R
     await prisma.digitalTwinEvent.create({ data: withTenantId({ asset_id: assetId, event_type: 'maintenance', data: { simulationType, result } as Prisma.InputJsonValue }) });
   }
   return prisma.digitalTwinSimulation.create({ data: withTenantId({ asset_id: assetId, simulation_type: simulationType, input: input as any, result: result as any }) });
-}
+  });}

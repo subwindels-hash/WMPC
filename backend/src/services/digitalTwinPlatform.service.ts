@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -44,23 +44,38 @@ export function failureProbability(metrics: Array<{ value: number; threshold: nu
 // ---- Prisma wrappers ----
 
 export async function createNetwork(name: string, networkType: string, nodes?: Array<Record<string, unknown>>, edges?: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalTwinPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!NETWORK_TYPES.includes(networkType as any)) throw createError(400, 'INVALID_NETWORK_TYPE', `network_type must be one of ${NETWORK_TYPES.join(', ')}`);
   return prisma.digitalTwinNetwork.create({ data: withTenantId({ name, network_type: networkType, nodes: (nodes ?? []) as Prisma.InputJsonValue, edges: (edges ?? []) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function listNetworks(networkType?: string) {
   return prisma.digitalTwinNetwork.findMany({ where: networkType ? { network_type: networkType, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
 }
 
 export async function updateNetworkHealth(networkId: number, healthScore: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalTwinPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.digitalTwinNetwork.update({ where: { id: networkId }, data: { health_score: healthScore } });
-}
+  });}
 
 export async function createReplay(networkId: number | undefined, replayType: string, fromTime: Date, toTime: Date, events?: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalTwinPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const w = replayWindow(fromTime, toTime);
   if (!w.ok) throw createError(400, 'INVALID_WINDOW', w.error!);
   return prisma.twinReplay.create({ data: { network_id: networkId, replay_type: replayType, from_time: fromTime, to_time: toTime, events: (events ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listReplays(networkId?: number) {
   return prisma.twinReplay.findMany({ where: networkId ? { network_id: networkId } : {}, orderBy: { created_at: 'desc' }, take: 50 });

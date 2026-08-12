@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { hashPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -17,6 +17,11 @@ interface CreateAdminInput {
 }
 
 export async function createAdminAccount(creatorId: number, input: CreateAdminInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('admin.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Check if email exists
   const existing = await prisma.user.findUnique({ where: { email: input.email } });
   if (existing) {
@@ -62,7 +67,7 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
     roleName: user.role.name,
     accountStatus: user.account_status,
   };
-}
+  });}
 
 // ---- List Admin Accounts ----
 

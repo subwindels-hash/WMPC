@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient();
 
@@ -7,10 +7,20 @@ const prisma = new PrismaClient();
 // Multi-warehouse inventory with reserved quantities + pick lists.
 
 export async function createWarehouse(vendorId: number, input: { name: string; code: string; address?: string; region?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.warehouse.create({ data: { vendor_id: vendorId, name: input.name, code: input.code.toUpperCase(), address: input.address, region: input.region } });
-}
+  });}
 export async function listWarehouses(vendorId: number) { return prisma.warehouse.findMany({ where: { vendor_id: vendorId }, include: { _count: { select: { items: true } } }, orderBy: { name: 'asc' } }); }
 export async function upsertStock(vendorId: number, input: { warehouseId: number; productId: number; quantity: number; binLocation?: string; batchCode?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wh = await prisma.warehouse.findUnique({ where: { id: input.warehouseId } });
   if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
   return prisma.warehouseItem.upsert({
@@ -18,7 +28,7 @@ export async function upsertStock(vendorId: number, input: { warehouseId: number
     update: { quantity: input.quantity, bin_location: input.binLocation, batch_code: input.batchCode },
     create: { warehouse_id: input.warehouseId, product_id: input.productId, quantity: input.quantity, bin_location: input.binLocation, batch_code: input.batchCode },
   });
-}
+  });}
 export async function listStock(vendorId: number) {
   return prisma.warehouseItem.findMany({ where: { warehouse: { vendor_id: vendorId } }, include: { warehouse: { select: { name: true, code: true } } }, orderBy: { updated_at: 'desc' } });
 }
@@ -27,54 +37,84 @@ export function availableStock(quantity: number, reserved: number): number { ret
 
 // Pick lists
 export async function createPickList(vendorId: number, input: { warehouseId: number; orderId?: number; items: Array<{ productId: number; quantity: number; binLocation?: string }> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wh = await prisma.warehouse.findUnique({ where: { id: input.warehouseId } });
   if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
   return prisma.pickList.create({ data: { warehouse_id: input.warehouseId, order_id: input.orderId, items: input.items as never } });
-}
+  });}
 export async function listPickLists(vendorId: number, status?: string) {
   return prisma.pickList.findMany({ where: { warehouse: { vendor_id: vendorId }, ...(status ? { status } : {}) }, include: { warehouse: { select: { name: true } } }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 export async function advancePickList(vendorId: number, pickListId: number, toStatus: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const pl = await prisma.pickList.findUnique({ where: { id: pickListId }, include: { warehouse: true } });
   if (!pl || pl.warehouse.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your pick list');
   return prisma.pickList.update({ where: { id: pickListId }, data: { status: toStatus } });
-}
+  });}
 
 // ---- Enhanced: Transfers, bins, staff, shipping labels (Session 15 Batch 1) ----
 
 export async function createTransfer(vendorId: number, input: { fromWarehouseId: number; toWarehouseId: number; items: Array<{ productId: number; quantity: number }> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const from = await prisma.warehouse.findUnique({ where: { id: input.fromWarehouseId } });
   const to = await prisma.warehouse.findUnique({ where: { id: input.toWarehouseId } });
   if (!from || from.vendor_id !== vendorId || !to || to.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
   return prisma.warehouseTransfer.create({ data: { from_warehouse_id: input.fromWarehouseId, to_warehouse_id: input.toWarehouseId, items: input.items as any, status: 'PENDING', created_by: vendorId } });
-}
+  });}
 
 export async function listTransfers(vendorId: number) {
   return prisma.warehouseTransfer.findMany({ where: { created_by: vendorId }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function addStaff(vendorId: number, warehouseId: number, userId: number, role = 'PICKER') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wh = await prisma.warehouse.findUnique({ where: { id: warehouseId } });
   if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
   return prisma.warehouseStaff.upsert({ where: { warehouse_id_user_id: { warehouse_id: warehouseId, user_id: userId } }, create: { warehouse_id: warehouseId, user_id: userId, role }, update: { role, is_active: true } });
-}
+  });}
 
 export async function createBin(vendorId: number, warehouseId: number, input: { aisle: string; shelf: string; bin: string; capacity?: number; productId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wh = await prisma.warehouse.findUnique({ where: { id: warehouseId } });
   if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
   return prisma.warehouseBin.create({ data: { warehouse_id: warehouseId, aisle: input.aisle, shelf: input.shelf, bin: input.bin, capacity: input.capacity ?? 100, product_id: input.productId } });
-}
+  });}
 
 export async function listBins(warehouseId: number) {
   return prisma.warehouseBin.findMany({ where: { warehouse_id: warehouseId }, orderBy: [{ aisle: 'asc' }, { shelf: 'asc' }, { bin: 'asc' }] });
 }
 
 export async function createShippingLabel(vendorId: number, orderId: number, carrier: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order || order.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your order');
   const tracking = `WMPC-${orderId}-${Date.now().toString(36).toUpperCase()}`;
   return prisma.shippingLabel.create({ data: { order_id: orderId, carrier, tracking_number: tracking, label_url: `/labels/${tracking}.pdf` } });
-}
+  });}
 
 export function forecastStock(currentStock: number, avgDailySales: number, leadTimeDays: number): { reorderPoint: number; needReorder: boolean; daysUntilOut: number } {
   const reorderPoint = Math.ceil(avgDailySales * leadTimeDays * 1.5);

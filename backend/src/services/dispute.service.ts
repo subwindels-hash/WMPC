@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -24,6 +24,11 @@ export function canTransitionDispute(from: string, to: string): boolean {
 }
 
 export async function openDispute(userId: number, orderId: number, reason: string, details?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dispute.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!reason.trim()) throw createError(400, 'INVALID_INPUT', 'A reason is required');
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
@@ -33,7 +38,7 @@ export async function openDispute(userId: number, orderId: number, reason: strin
   const existing = await prisma.dispute.findUnique({ where: { order_id: orderId } });
   if (existing) throw createError(409, 'DISPUTE_EXISTS', 'A dispute already exists for this order');
   return prisma.dispute.create({ data: { order_id: orderId, opened_by: userId, reason: reason.trim(), details } });
-}
+  });}
 
 export async function listDisputes(opts: { status?: string; userId?: number } = {}) {
   const where: Record<string, unknown> = {};
@@ -48,6 +53,11 @@ export async function listDisputes(opts: { status?: string; userId?: number } = 
 }
 
 export async function resolveDispute(disputeId: number, resolverId: number, roleName: string, to: string, resolution?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dispute.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const dispute = await prisma.dispute.findUnique({ where: { id: disputeId } });
   if (!dispute) throw createError(404, 'DISPUTE_NOT_FOUND', 'Dispute not found');
   // Customers can only close their own; admins can move freely.
@@ -62,4 +72,4 @@ export async function resolveDispute(disputeId: number, resolverId: number, role
     where: { id: disputeId },
     data: { status: to as never, resolution: resolution ?? dispute.resolution, resolved_by: ['RESOLVED', 'ESCALATED', 'CLOSED'].includes(to) ? resolverId : dispute.resolved_by },
   });
-}
+  });}

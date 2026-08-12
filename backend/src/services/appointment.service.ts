@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -57,6 +57,11 @@ export async function listVendorAppointments(vendorId: number, productId?: numbe
 }
 
 export async function bookAppointment(input: { productId: number; vendorId: number; customerId: number; slotStart: Date; slotEnd: Date; timezone?: string; notes?: string; meetingUrl?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appointment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   if (product.product_type !== 'BOOKING' && product.product_type !== 'SERVICE') throw createError(400, 'TYPE_MISMATCH', 'Product must be BOOKING or SERVICE type');
@@ -91,9 +96,14 @@ export async function bookAppointment(input: { productId: number; vendorId: numb
       meeting_url: input.meetingUrl,
     }),
   });
-}
+  });}
 
 export async function rescheduleAppointment(appointmentId: number, actorId: number, newStart: Date, newEnd: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appointment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.appointment.findUnique({ where: { id: appointmentId } });
   if (!existing) throw createError(404, 'NOT_FOUND', 'Appointment not found');
   if (existing.customer_id !== actorId && existing.vendor_id !== actorId) throw createError(403, 'FORBIDDEN', 'Not your appointment');
@@ -109,14 +119,19 @@ export async function rescheduleAppointment(appointmentId: number, actorId: numb
     where: { id: appointmentId },
     data: { slot_start: newStart, slot_end: newEnd, status: 'RESCHEDULED' },
   });
-}
+  });}
 
 export async function cancelAppointment(appointmentId: number, actorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appointment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.appointment.findUnique({ where: { id: appointmentId } });
   if (!existing) throw createError(404, 'NOT_FOUND', 'Appointment not found');
   if (existing.customer_id !== actorId && existing.vendor_id !== actorId) throw createError(403, 'FORBIDDEN', 'Not your appointment');
   return prisma.appointment.update({ where: { id: appointmentId }, data: { status: 'CANCELLED' } });
-}
+  });}
 
 export async function upcomingForUser(userId: number) {
   return prisma.appointment.findMany({

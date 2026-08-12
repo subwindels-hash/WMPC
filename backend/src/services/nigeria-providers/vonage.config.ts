@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
+import { withTenantContext, getServiceContext } from '../../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -132,6 +133,11 @@ async function storeIfProvided(key: string, value?: string): Promise<void> {
 }
 
 export async function saveVonageConfig(actorId: number, input: SaveVonageConfigInput): Promise<VonagePublicConfig> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigeria-providers.vonage.config'), async (dbtx) => {
+  const prisma = dbtx;
+
   const current = await getVonageFullConfig();
   const enabled = input.enabled ?? current.enabled;
   const apiKey = input.apiKey?.trim() || current.apiKey;
@@ -166,4 +172,4 @@ export async function saveVonageConfig(actorId: number, input: SaveVonageConfigI
     enabled, timeoutMs, credentialsUpdated: [input.apiKey ? 'apiKey' : null, input.apiSecret ? 'apiSecret' : null, input.privateKey ? 'privateKey' : null, input.signatureSecret ? 'signatureSecret' : null].filter(Boolean),
   });
   return getVonagePublicConfig();
-}
+  });}

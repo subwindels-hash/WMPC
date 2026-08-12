@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -20,6 +20,11 @@ export async function createAiLearningAssistant(input: {
   response: string;
   context?: Record<string, unknown>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiLearningAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiLearningAssistant.create({
     data: withTenantId({
       user_id: input.userId,
@@ -28,7 +33,7 @@ export async function createAiLearningAssistant(input: {
       context: input.context as Prisma.InputJsonValue,
     }),
   });
-}
+  });}
 
 /**
  * List learning assistant interactions
@@ -64,6 +69,11 @@ export async function updateAiLearningAssistant(
     context?: Record<string, unknown>;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiLearningAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Prisma.AiLearningAssistantUpdateInput = {};
   if (input.query !== undefined) data.query = input.query;
   if (input.response !== undefined) data.response = input.response;
@@ -73,13 +83,18 @@ export async function updateAiLearningAssistant(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an interaction
  */
 export async function deleteAiLearningAssistant(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiLearningAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiLearningAssistant.delete({
     where: { id },
   });
-}
+  });}

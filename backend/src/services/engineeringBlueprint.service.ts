@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -39,9 +39,14 @@ export function releaseGateStatus(gates: Array<{ name: string; passed: boolean }
 }
 
 export async function createStandard(step: number, category: string, title: string, description?: string, docUrl?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('engineeringBlueprint.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!STANDARD_CATEGORIES.includes(category as any)) throw createError(400, 'INVALID_CATEGORY', `category must be one of ${STANDARD_CATEGORIES.join(', ')}`);
   return prisma.engineeringStandard.create({ data: { step, category, title, description, doc_url: docUrl } });
-}
+  });}
 
 export async function listStandards(category?: string) {
   return prisma.engineeringStandard.findMany({ where: category ? { category, status: 'ACTIVE' } : { status: 'ACTIVE' }, orderBy: [{ category: 'asc' }, { step: 'asc' }], take: 200 });

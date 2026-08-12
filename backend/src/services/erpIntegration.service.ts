@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -65,36 +65,61 @@ export function parseErpResponse(response: { status: number; data: unknown; erro
 }
 
 export async function createIntegration(input: { name: string; type: string; connectionType?: string; config: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!ERP_TYPES.includes(input.type as any)) throw createError(400, 'INVALID_TYPE', `Type must be ${ERP_TYPES.join(', ')}`);
   if (input.connectionType && !CONNECTION_TYPES.includes(input.connectionType as any)) throw createError(400, 'INVALID_CONNECTION', `Connection must be ${CONNECTION_TYPES.join(', ')}`);
   const validation = validateErpConfig(input.config as any);
   if (!validation.ok) throw createError(400, 'INVALID_CONFIG', validation.error!);
   return prisma.erpIntegration.create({ data: { name: input.name, type: input.type, connection_type: input.connectionType ?? 'REST', config: input.config as any, status: 'ACTIVE' } });
-}
+  });}
 
 export async function listIntegrations() {
   return prisma.erpIntegration.findMany({ orderBy: { created_at: 'desc' } });
 }
 
 export async function logSync(integrationId: number, entityType: string, entityId: number | undefined, direction: string, status: string, payload?: Record<string, unknown>, error?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.erpSyncLog.create({ data: { integration_id: integrationId, entity_type: entityType, entity_id: entityId, direction, status, payload: payload as any, error } });
-}
+  });}
 
 export async function createMappingRule(integrationId: number, sourceField: string, targetField: string, transformation?: Record<string, unknown>, validation?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.erpMappingRule.create({ data: { integration_id: integrationId, source_field: sourceField, target_field: targetField, transformation: transformation as any, validation: validation as any } });
-}
+  });}
 
 export async function listMappingRules(integrationId: number) {
   return prisma.erpMappingRule.findMany({ where: { integration_id: integrationId } });
 }
 
 export async function createConflict(integrationId: number, entityType: string, entityId: number | undefined, localData: Record<string, unknown>, remoteData: Record<string, unknown>, strategy = 'manual') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.erpConflict.create({ data: { integration_id: integrationId, entity_type: entityType, entity_id: entityId, local_data: localData as any, remote_data: remoteData as any, resolution_strategy: strategy, status: 'PENDING' } });
-}
+  });}
 
 export async function resolveConflictRecord(conflictId: number, resolvedBy: number, strategy: string, resolvedData?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const conflict = await prisma.erpConflict.findUnique({ where: { id: conflictId } });
   if (!conflict) throw createError(404, 'NOT_FOUND', 'Conflict not found');
   const finalData = resolvedData ?? resolveConflict(conflict.local_data as any, conflict.remote_data as any, strategy);
   return prisma.erpConflict.update({ where: { id: conflictId }, data: { resolution_strategy: strategy, resolved_by: resolvedBy, resolved_at: new Date(), status: 'RESOLVED', local_data: finalData as any } });
-}
+  });}

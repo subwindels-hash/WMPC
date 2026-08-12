@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -62,25 +62,40 @@ export function aiProviderRecommendation(provider: { name: string; success_rate?
 // ---- Prisma wrappers ----
 
 export async function registerProvider(name: string, providerType: string, costPerCheck: number, input?: { avgLatencyMs?: number; successRate?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('identityVerification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!CHECK_TYPES.includes(providerType.toUpperCase() as any) && !['kyc','kyb','gov_id','face','liveness','aml','business_registry'].includes(providerType)) {
     throw createError(400, 'INVALID_PROVIDER_TYPE', `providerType must be one of kyc|kyb|gov_id|face|liveness|aml|business_registry`);
   }
   return prisma.verificationProvider.create({ data: { name, provider_type: providerType, cost_per_check: costPerCheck, avg_latency_ms: input?.avgLatencyMs, success_rate: input?.successRate } });
-}
+  });}
 
 export async function listProviders(providerType?: string) {
   return prisma.verificationProvider.findMany({ where: providerType ? { provider_type: providerType } : {}, orderBy: { name: 'asc' } });
 }
 
 export async function createAttempt(userId: number, checkType: string, providerId?: number, cost?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('identityVerification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!CHECK_TYPES.includes(checkType.toUpperCase() as any)) throw createError(400, 'INVALID_CHECK_TYPE', `checkType must be one of ${CHECK_TYPES.join(', ')}`);
   return prisma.verificationAttempt.create({ data: { user_id: userId, provider_id: providerId, check_type: checkType.toUpperCase(), cost, latency_ms: 0 } });
-}
+  });}
 
 export async function listAttempts(userId?: number, status?: string) {
   return prisma.verificationAttempt.findMany({ where: { ...(userId ? { user_id: userId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function attachDocument(attemptId: number, documentType: string, fileUrl: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('identityVerification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.verificationDocument.create({ data: { attempt_id: attemptId, document_type: documentType, file_url: fileUrl } });
-}
+  });}

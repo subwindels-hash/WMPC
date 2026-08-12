@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -40,27 +40,47 @@ export function supplierEsg(sustainabilityScores: Array<{ score: number }>): { a
 // ---- Prisma wrappers ----
 
 export async function recordSustainabilityMetric(metricType: string, value: number, unit: string, period: string, region?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('esgIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.sustainabilityMetric.create({ data: { metric_type: metricType, value, unit, period, region } });
-}
+  });}
 
 export async function recordCarbonFootprint(scope: string, source: string, co2eKg: number, period: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('esgIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.carbonFootprint.create({ data: { scope, source, co2e_kg: co2eKg, period } });
-}
+  });}
 
 export async function listCarbonFootprints(period?: string) {
   return prisma.carbonFootprint.findMany({ where: period ? { period } : {}, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function createCarbonGoal(year: number, targetTons: number, baselineTons: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('esgIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.carbonGoal.create({ data: { year, target_tons: targetTons, baseline_tons: baselineTons } });
-}
+  });}
 
 export async function upsertEsgReport(period: string, environmental: number, social: number, governance: number, data?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('esgIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const overall = esgScore(environmental, social, governance);
   const existing = await prisma.esgReport.findUnique({ where: { period } });
   if (existing) return prisma.esgReport.update({ where: { id: existing.id }, data: { environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as Prisma.InputJsonValue } });
   return prisma.esgReport.create({ data: { period, environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listEsgReports() {
   return prisma.esgReport.findMany({ orderBy: { period: 'desc' }, take: 50 });

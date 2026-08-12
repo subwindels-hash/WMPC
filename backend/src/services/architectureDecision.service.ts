@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -19,6 +19,11 @@ export async function createArchitectureDecision(input: {
   tags?: string[];
   createdBy?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('architectureDecision.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.architectureDecision.create({
     data: withTenantId({
       title: input.title,
@@ -30,7 +35,7 @@ export async function createArchitectureDecision(input: {
       created_by: input.createdBy,
     }),
   });
-}
+  });}
 
 /**
  * List all Architecture Decisions
@@ -75,6 +80,11 @@ export async function updateArchitectureDecision(
     createdBy?: number;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('architectureDecision.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.title !== undefined) data.title = input.title;
   if (input.status !== undefined) data.status = input.status;
@@ -88,13 +98,18 @@ export async function updateArchitectureDecision(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Architecture Decision
  */
 export async function deleteArchitectureDecision(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('architectureDecision.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.architectureDecision.delete({
     where: { id },
   });
-}
+  });}

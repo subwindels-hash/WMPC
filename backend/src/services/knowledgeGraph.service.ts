@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -69,17 +69,32 @@ export function recommendationReasoning(purchased: Array<{ category: string }>, 
 }
 
 export async function createNode(nodeType: string, entityType?: string, entityId?: number, properties?: Record<string, unknown>, embeddingsId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('knowledgeGraph.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!NODE_TYPES.includes(nodeType as any)) throw createError(400, 'INVALID_NODE_TYPE', `Node type must be ${NODE_TYPES.join(', ')}`);
   return prisma.knowledgeGraphNode.create({ data: withTenantId({ node_type: nodeType, entity_type: entityType, entity_id: entityId, properties: properties as any ?? {}, embeddings_id: embeddingsId }) });
-}
+  });}
 
 export async function createEdge(fromNodeId: number, toNodeId: number, edgeType: string, properties?: Record<string, unknown>, weight = 1.0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('knowledgeGraph.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!EDGE_TYPES.includes(edgeType as any)) throw createError(400, 'INVALID_EDGE_TYPE', `Edge type must be ${EDGE_TYPES.join(', ')}`);
   if (fromNodeId === toNodeId) throw createError(400, 'INVALID_EDGE', 'Self-loop not allowed');
   return prisma.knowledgeGraphEdge.create({ data: withTenantId({ from_node_id: fromNodeId, to_node_id: toNodeId, edge_type: edgeType, properties: properties as any ?? {}, weight }) });
-}
+  });}
 
 export async function semanticSearch(query: string, limit = 20) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('knowledgeGraph.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const nodes = await prisma.knowledgeGraphNode.findMany({ take: 100, orderBy: { created_at: 'desc' } });
   const scored = nodes.map(n => ({ node: n, score: semanticSearchScore(query, n.properties as any) }))
     .filter(s => s.score > 0)
@@ -88,7 +103,7 @@ export async function semanticSearch(query: string, limit = 20) {
   // Save search index
   await prisma.semanticSearchIndex.create({ data: { query, results: scored.map(s => ({ entity_type: s.node.entity_type, entity_id: s.node.entity_id, score: s.score })) as any } }).catch(() => {});
   return scored;
-}
+  });}
 
 export async function listNodes(nodeType?: string) {
   return prisma.knowledgeGraphNode.findMany({ where: nodeType ? { node_type: nodeType } : {}, orderBy: { created_at: 'desc' }, take: 50 });
@@ -99,5 +114,10 @@ export async function listEdges(fromNodeId?: number, toNodeId?: number, edgeType
 }
 
 export async function createInsight(insightType: string, description: string, nodes: number[], confidence: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('knowledgeGraph.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.knowledgeGraphInsight.create({ data: withTenantId({ insight_type: insightType, description, nodes, confidence }) });
-}
+  });}

@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { generateSecret as otpGenerateSecret, generateURI, verifySync } from 'otplib';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
@@ -33,6 +33,11 @@ export function verifyTotp(secret: string, token: string): boolean {
 // ---- Setup flow ----
 
 export async function startTwoFactorSetup(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('twoFactor.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
   if (user.two_factor_enabled) {
@@ -46,9 +51,14 @@ export async function startTwoFactorSetup(userId: number) {
   });
 
   return { otpauthUrl, secret };
-}
+  });}
 
 export async function confirmTwoFactorSetup(userId: number, token: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('twoFactor.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
   if (!user.two_factor_secret) {
@@ -71,9 +81,14 @@ export async function confirmTwoFactorSetup(userId: number, token: string) {
     }),
   });
   return { enabled: true };
-}
+  });}
 
 export async function disableTwoFactor(userId: number, passwordVerified = false) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('twoFactor.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // passwordVerified is set by the controller after re-auth check
   if (!passwordVerified) throw createError(403, 'REAUTH_REQUIRED', 'Confirm your password to disable 2FA');
   await prisma.user.update({
@@ -89,7 +104,7 @@ export async function disableTwoFactor(userId: number, passwordVerified = false)
     }),
   });
   return { enabled: false };
-}
+  });}
 
 // ---- Login challenge ----
 

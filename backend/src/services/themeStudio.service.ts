@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -38,27 +38,42 @@ export function whiteLabelConfig(branding: { customDomain?: string; logos?: Reco
 }
 
 export async function createPackage(input: { name: string; slug: string; description?: string; config?: Record<string, unknown>; themeId?: number; createdBy?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('themeStudio.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.themePackage.findUnique({ where:{ slug: input.slug } });
   if (existing) throw createError(409,'EXISTS','Slug exists');
   const validation = validateThemeConfig(input.config as any ?? {});
   if (!validation.ok) throw createError(400,'INVALID_CONFIG',validation.error!);
   return prisma.themePackage.create({ data: { name: input.name, slug: input.slug, description: input.description, config: input.config as any ?? {}, theme_id: input.themeId, created_by: input.createdBy } });
-}
+  });}
 
 export async function listPackages() {
   return prisma.themePackage.findMany({ where:{ is_active:true }, orderBy:{ name:'asc' } });
 }
 
 export async function createAsset(packageId: number, type: string, url: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('themeStudio.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const validTypes=['css','js','image','font'];
   if (!validTypes.includes(type)) throw createError(400,'INVALID_TYPE',`Type must be ${validTypes.join(', ')}`);
   return prisma.themeAsset.create({ data: withTenantId({ package_id: packageId, type, url }) });
-}
+  });}
 
 export async function createTemplate(packageId: number, templateType: string, name: string, blocks?: Array<Record<string, unknown>>, config?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('themeStudio.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!isValidThemeTemplate(templateType)) throw createError(400,'INVALID_TEMPLATE',`Template type must be homepage/landing/storefront/checkout/product/category/dashboard/email/invoice/receipt/certificate`);
   return prisma.themeTemplate.create({ data: { package_id: packageId, template_type: templateType, name, blocks: blocks as any ?? [], config: config as any ?? {} } });
-}
+  });}
 
 export async function getBrandingFooterConfig() {
   const setting = await prisma.platformSetting.findUnique({ where:{ key:'global_branding_footer' } }).catch(()=>null);
@@ -78,6 +93,11 @@ export async function getBrandingFooterConfig() {
 }
 
 export async function upsertBrandingFooterConfig(config: { left?: string; rightTemplate?: string; layout?: string; themes?: string[] }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('themeStudio.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const year = footerYear();
   const value = {
     left: config.left ?? "Proudly Powered by WIL.®",
@@ -93,4 +113,4 @@ export async function upsertBrandingFooterConfig(config: { left?: string; rightT
     create: { key:'global_branding_footer', value: value as any, category:'branding' },
     update: { value: value as any },
   });
-}
+  });}

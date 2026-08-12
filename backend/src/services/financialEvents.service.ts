@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma, FinancialDomainEvent } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getFinancialEventQueue, FinancialEventJobPayload } from '../queue/queue.js';
@@ -195,6 +195,11 @@ export interface EmitFinancialEventInput {
 }
 
 export async function emitFinancialEvent(input: EmitFinancialEventInput): Promise<{ event: FinancialDomainEvent; deduped: boolean }> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('financialEvents.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!input.eventKey) throw createError(400, 'EVENT_KEY_REQUIRED', 'financial events require a deterministic event_key for idempotency');
 
   const existing = await prisma.financialDomainEvent.findUnique({ where: { event_key: input.eventKey } });
@@ -230,10 +235,15 @@ export async function emitFinancialEvent(input: EmitFinancialEventInput): Promis
 
   const delivered = await dispatchFinancialEvent(event.id);
   return { event: delivered, deduped: false };
-}
+  });}
 
 /** Dispatch one stored event to its routed consumers; records every delivery for audit. */
 export async function dispatchFinancialEvent(eventId: number): Promise<FinancialDomainEvent> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('financialEvents.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const event = await prisma.financialDomainEvent.findUnique({ where: { id: eventId } });
   if (!event) throw createError(404, 'NOT_FOUND', 'Financial event not found');
 
@@ -270,7 +280,7 @@ export async function dispatchFinancialEvent(eventId: number): Promise<Financial
       delivered_at: agg.status === 'DELIVERED' ? new Date() : event.delivered_at,
     },
   });
-}
+  });}
 
 /** Replay a stored event (ADMIN) — consumers are idempotent by event_key side effects. */
 export async function replayFinancialEvent(eventId: number): Promise<FinancialDomainEvent> {

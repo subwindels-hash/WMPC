@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -82,17 +82,27 @@ export function aiSuggestRule(history: Array<{ field: string; operator: string; 
 }
 
 export async function createRule(input: { name: string; domain?: string; condition: Record<string, unknown>; action: Record<string, unknown>; priority?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('businessRule.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (input.domain && !RULE_CATEGORIES.includes(input.domain as any)) throw createError(400, 'INVALID_CATEGORY', `Category must be ${RULE_CATEGORIES.join(', ')}`);
   const existing = await prisma.businessRule.findUnique({ where: { name: input.name } });
   if (existing) throw createError(409, 'EXISTS', 'Rule name exists');
   return prisma.businessRule.create({ data: { name: input.name, domain: input.domain ?? 'general', condition: input.condition as any, action: input.action as any, priority: input.priority ?? 10, is_active: true, version: 1 } });
-}
+  });}
 
 export async function listRules(domain?: string) {
   return prisma.businessRule.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { priority: 'asc' } });
 }
 
 export async function createVersion(ruleId: number, condition: Record<string, unknown>, action: Record<string, unknown>, changelog?: string, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('businessRule.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const rule = await prisma.businessRule.findUnique({ where: { id: ruleId } });
   if (!rule) throw createError(404, 'NOT_FOUND', 'Rule not found');
   const nextVersion = versionRule(rule.version);
@@ -101,9 +111,14 @@ export async function createVersion(ruleId: number, condition: Record<string, un
     prisma.businessRule.update({ where: { id: ruleId }, data: { condition: condition as any, action: action as any, version: nextVersion } }),
   ]);
   return version;
-}
+  });}
 
 export async function executeRule(ruleId: number, entityType?: string, entityId?: number, input?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('businessRule.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const rule = await prisma.businessRule.findUnique({ where: { id: ruleId } });
   if (!rule) throw createError(404, 'NOT_FOUND', 'Rule not found');
   const start = Date.now();
@@ -116,4 +131,4 @@ export async function executeRule(ruleId: number, entityType?: string, entityId?
     data: withTenantId({ rule_id: ruleId, entity_type: entityType, entity_id: entityId, input: input as any, output: result as any, matched, status: 'SUCCESS', duration_ms: duration }),
   });
   return { matched, result, execution };
-}
+  });}

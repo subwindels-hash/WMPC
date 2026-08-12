@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -162,6 +162,11 @@ export async function createFlashSale(
   vendorId: number,
   input: { productId: number; salePrice: number; startsAt?: Date; endsAt: Date; stockLimit?: number }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('flashSale.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
   if (!product || product.vendor_id !== vendorId) {
     throw createError(403, 'FORBIDDEN', 'You can only flash-sale your own products');
@@ -200,11 +205,16 @@ export async function createFlashSale(
       stock_limit: input.stockLimit,
     },
   });
-}
+  });}
 
 export async function stopFlashSale(vendorId: number, productId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('flashSale.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const sale = await prisma.flashSale.findUnique({ where: { product_id: productId }, include: { product: true } });
   if (!sale) throw createError(404, 'FLASH_SALE_NOT_FOUND', 'Flash sale not found');
   if (sale.product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.flashSale.update({ where: { product_id: productId }, data: { is_active: false } });
-}
+  });}

@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,11 @@ export async function createAssetDepreciation(input: {
   valueAfter: number;
   accumulated?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetDepreciation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetDepreciation.create({
     data: withTenantId({
       asset_id: input.assetId,
@@ -28,7 +33,7 @@ export async function createAssetDepreciation(input: {
       accumulated: input.accumulated || 0,
     }),
   });
-}
+  });}
 
 /**
  * List all Asset Depreciation records
@@ -85,6 +90,11 @@ export async function updateAssetDepreciation(
     accumulated?: number;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetDepreciation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.assetId !== undefined) data.asset_id = input.assetId;
   if (input.method !== undefined) data.method = input.method;
@@ -97,16 +107,21 @@ export async function updateAssetDepreciation(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Asset Depreciation record
  */
 export async function deleteAssetDepreciation(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetDepreciation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetDepreciation.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get total accumulated depreciation for an asset

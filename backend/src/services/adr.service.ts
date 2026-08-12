@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -19,6 +19,11 @@ export async function createAdr(input: {
   tags?: string[];
   createdBy?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('adr.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.adr.create({
     data: withTenantId({
       title: input.title,
@@ -30,7 +35,7 @@ export async function createAdr(input: {
       created_by: input.createdBy,
     }),
   });
-}
+  });}
 
 /**
  * List all Architecture Decision Records
@@ -69,6 +74,11 @@ export async function updateAdr(
     tags?: string[];
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('adr.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.title !== undefined) data.title = input.title;
   if (input.context !== undefined) data.context = input.context;
@@ -81,16 +91,21 @@ export async function updateAdr(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Architecture Decision Record
  */
 export async function deleteAdr(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('adr.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.adr.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Search ADRs by title

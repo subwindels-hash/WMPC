@@ -1,5 +1,5 @@
 import { PrismaClient, AnalyticsEventType } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -21,6 +21,11 @@ export async function trackEvent(input: {
   metadata?: Record<string, unknown>;
   ipAddress?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('analytics.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.analyticsEvent.create({
     data: withTenantId({
       user_id: input.userId ?? undefined,
@@ -33,7 +38,7 @@ export async function trackEvent(input: {
       ip_address: input.ipAddress,
     }),
   });
-}
+  });}
 
 // Resolve the vendor owning a product/event for server-side attribution
 export async function resolveVendorForEntity(entityType: string, entityId: number): Promise<number | null> {

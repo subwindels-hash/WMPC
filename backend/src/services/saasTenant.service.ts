@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -45,10 +45,15 @@ export function calculateTenantBilling(plan: string, usage: { totalApiCalls:numb
 }
 
 export async function provisionTenant(input: { name:string; slug:string; domain?:string; plan?:string; settings?:Record<string,unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('saasTenant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.tenant.findFirst({ where:{ OR:[{ slug:input.slug }, { name:input.name }, ...(input.domain?[{ domain:input.domain }]:[])] } });
   if (existing) throw createError(409,'EXISTS','Tenant exists');
   return prisma.tenant.create({ data: { name:input.name, slug:input.slug, domain:input.domain, plan:input.plan??'STARTER', status:'ACTIVE', settings: input.settings as any ?? {} } });
-}
+  });}
 
 export async function listTenants(status?:string) {
   return prisma.tenant.findMany({ where: status?{ status }: {}, orderBy:{ name:'asc' } });
@@ -56,20 +61,40 @@ export async function listTenants(status?:string) {
 
 /** Update a tenant's plan (canonical — the /ecosystem alias delegates here). */
 export async function updateTenantPlan(tenantId:number, plan:string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('saasTenant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!(TENANT_PLANS as readonly string[]).includes(plan)) throw createError(400,'INVALID_PLAN',`Plan must be ${TENANT_PLANS.join(', ')}`);
   return prisma.tenant.update({ where:{ id:tenantId }, data:{ plan } });
-}
+  });}
 
 export async function createSubscription(tenantId:number, plan:string, billingCycle='MONTHLY') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('saasTenant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.tenantSubscription.create({ data: { tenant_id:tenantId, plan, status:'ACTIVE', billing_cycle:billingCycle, current_period_start:new Date(), current_period_end: new Date(Date.now()+30*24*60*60*1000), auto_renew:true } });
-}
+  });}
 
 export async function recordUsage(tenantId:number, metric:string, quantity:number, period?:string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('saasTenant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!(BILLING_METRICS as readonly string[]).includes(metric)) throw createError(400,'INVALID_METRIC',`Metric must be ${BILLING_METRICS.join(', ')}`);
   return prisma.tenantUsage.create({ data: { tenant_id:tenantId, metric, quantity, period: period??new Date().toISOString().slice(0,7) } });
-}
+  });}
 
 export async function createBilling(tenantId:number, amount:number, currency='NGN', billingPeriod?:string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('saasTenant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const invoiceNumber=`INV-${tenantId}-${Date.now().toString(36).toUpperCase()}`;
   return prisma.tenantBilling.create({ data: { tenant_id:tenantId, invoice_number:invoiceNumber, amount, currency: currency as any, status:'PENDING', billing_period:billingPeriod } });
-}
+  });}

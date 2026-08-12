@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -20,6 +20,11 @@ export async function createB2BAccount(input: {
   status?: string;
   ownerId: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bAccount.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BAccount.create({
     data: withTenantId({
       company_name: input.companyName,
@@ -32,7 +37,7 @@ export async function createB2BAccount(input: {
       owner_id: input.ownerId,
     }),
   });
-}
+  });}
 
 /**
  * List all B2B Accounts
@@ -101,6 +106,11 @@ export async function updateB2BAccount(
     ownerId?: number;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bAccount.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.companyName !== undefined) data.company_name = input.companyName;
   if (input.regNumber !== undefined) data.reg_number = input.regNumber;
@@ -115,49 +125,69 @@ export async function updateB2BAccount(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete a B2B Account
  */
 export async function deleteB2BAccount(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bAccount.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BAccount.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Approve a B2B Account
  */
 export async function approveB2BAccount(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bAccount.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BAccount.update({
     where: { id },
     data: {
       status: 'APPROVED',
     },
   });
-}
+  });}
 
 /**
  * Suspend a B2B Account
  */
 export async function suspendB2BAccount(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bAccount.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BAccount.update({
     where: { id },
     data: {
       status: 'SUSPENDED',
     },
   });
-}
+  });}
 
 /**
  * Update credit limit for a B2B Account
  */
 export async function updateCreditLimit(id: number, creditLimit: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bAccount.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BAccount.update({
     where: { id },
     data: {
       credit_limit: creditLimit,
     },
   });
-}
+  });}

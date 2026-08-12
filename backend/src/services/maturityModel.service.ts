@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -46,23 +46,33 @@ export function gapAnalysis(current: Record<string, number>, target: Record<stri
 // ---- Prisma wrappers ----
 
 export async function upsertDimension(dimension: string, level: number, criteria?: string[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('maturityModel.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (level < 1 || level > 5) throw createError(400, 'INVALID_LEVEL', 'level must be 1-5');
   if (!MATURITY_DIMENSIONS.includes(dimension as any)) throw createError(400, 'INVALID_DIMENSION', `dimension must be one of ${MATURITY_DIMENSIONS.join(', ')}`);
   const existing = await prisma.maturityDimension.findUnique({ where: { dimension } });
   if (existing) return prisma.maturityDimension.update({ where: { id: existing.id }, data: { level, criteria: (criteria ?? []) as Prisma.InputJsonValue } });
   return prisma.maturityDimension.create({ data: { dimension, level, criteria: (criteria ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listDimensions() {
   return prisma.maturityDimension.findMany({ orderBy: { dimension: 'asc' } });
 }
 
 export async function createAssessment(period: string, levels: Record<string, number>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('maturityModel.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const overall = overallMaturity(levels);
   const existing = await prisma.maturityAssessment.findUnique({ where: { period } });
   if (existing) return prisma.maturityAssessment.update({ where: { id: existing.id }, data: { dimensions: levels as Prisma.InputJsonValue, overall } });
   return prisma.maturityAssessment.create({ data: { period, dimensions: levels as Prisma.InputJsonValue, overall } });
-}
+  });}
 
 export async function listAssessments() {
   return prisma.maturityAssessment.findMany({ orderBy: { period: 'desc' }, take: 50 });

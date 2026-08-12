@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -40,10 +40,15 @@ export function colorBlindSafe(colors: Array<{ name: string; contrast_ratio: num
 // ---- Prisma wrappers (existing AccessibilityAudit model) ----
 
 export async function createAccessibilityAudit(url: string, violations: Array<Record<string, unknown>>, wcagVersion = '2.2', level = 'AA') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('accessibilityFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const v = (violations ?? []) as Array<{ impact: string }>;
   const scored = auditScore(v);
   return prisma.accessibilityAudit.create({ data: withTenantId({ url, wcag_version: wcagVersion, level, status: scored.status, issues: violations as Prisma.InputJsonValue, score: scored.score }) });
-}
+  });}
 
 export async function listAccessibilityAudits(status?: string) {
   return prisma.accessibilityAudit.findMany({ where: status ? { status } : {}, orderBy: { generated_at: 'desc' }, take: 50 });

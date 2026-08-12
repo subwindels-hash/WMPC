@@ -9,7 +9,7 @@
  * messages.
  */
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_CHANNEL_NAME, WHATSAPP_CONFIG_KEYS, WHATSAPP_SECRET_KEYS } from './whatsApp.constants.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
@@ -134,6 +134,11 @@ async function storeSecretIfProvided(key: string, value: string | undefined) {
  * performing the change — every change is audited.
  */
 export async function saveWhatsAppConfig(input: SaveWhatsAppConfigInput, actorId?: number): Promise<WhatsAppPublicConfig> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('whatsapp.whatsApp.config.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Persist secrets via the existing secret store (best-effort, then null them).
   await storeSecretIfProvided(WHATSAPP_SECRET_KEYS.accessToken, input.accessToken);
   await storeSecretIfProvided(WHATSAPP_SECRET_KEYS.appSecret, input.appSecret);
@@ -175,7 +180,7 @@ export async function saveWhatsAppConfig(input: SaveWhatsAppConfigInput, actorId
   }).catch(() => null);
 
   return getWhatsAppPublicConfig();
-}
+  });}
 
 /** Webhook health + delivery stats derived from existing WebhookInboundEvent. */
 export async function whatsAppHealth(): Promise<{
@@ -219,6 +224,11 @@ export async function writeAuditLog(input: {
   metadata?: Record<string, unknown>;
   ipAddress?: string;
 }): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('whatsapp.whatsApp.config.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.auditLog.create({
     data: withTenantId({
       user_id: input.userId ?? undefined,
@@ -230,7 +240,7 @@ export async function writeAuditLog(input: {
       ip_address: input.ipAddress,
     }),
   });
-}
+  });}
 
 /** Validate that WhatsApp commerce is enabled before processing. */
 export async function assertWhatsAppEnabled(): Promise<WhatsAppFullConfig> {

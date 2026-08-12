@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
+import { withTenantContext, getServiceContext } from '../../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -124,6 +125,11 @@ async function storeSecretIfProvided(key: string, value: string | undefined): Pr
 }
 
 export async function saveVtpassConfig(actorId: number, input: SaveVtpassConfigInput): Promise<VtpassPublicConfig> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigeria-providers.vtpass.config'), async (dbtx) => {
+  const prisma = dbtx;
+
   const current = await getVtpassFullConfig();
   const nextEnabled = input.enabled ?? current.enabled;
   const willHaveApiKey = !!input.apiKey?.trim() || !!current.apiKey;
@@ -169,4 +175,4 @@ export async function saveVtpassConfig(actorId: number, input: SaveVtpassConfigI
     ].filter(Boolean),
   });
   return getVtpassPublicConfig();
-}
+  });}

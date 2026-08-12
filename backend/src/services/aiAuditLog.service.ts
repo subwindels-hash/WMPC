@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -22,6 +22,11 @@ export async function createAiAuditLog(input: {
   riskScore?: number;
   confidence?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAuditLog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const metadata: Record<string, unknown> = {
     ...(input.details ?? {}),
     ...(input.riskScore !== undefined ? { risk_score: input.riskScore } : {}),
@@ -35,7 +40,7 @@ export async function createAiAuditLog(input: {
       metadata: metadata as Prisma.InputJsonValue,
     }),
   });
-}
+  });}
 
 /**
  * List AI audit log entries
@@ -64,10 +69,15 @@ export async function getAiAuditLog(id: number) {
  * Delete an AI audit log entry
  */
 export async function deleteAiAuditLog(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAuditLog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiAuditLog.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get AI audit logs by date range

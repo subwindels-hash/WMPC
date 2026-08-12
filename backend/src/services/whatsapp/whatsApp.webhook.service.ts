@@ -1,4 +1,4 @@
-import { withTenantId } from '../../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 /**
  * WMPC WhatsApp Commerce Channel — webhook engine.
  *
@@ -204,11 +204,15 @@ async function buildAssistantInput(message: Record<string, any>, waId: string, d
 
 /** Default deps wiring real WMPC services + Meta gateway. */
 export async function createRealWebhookDeps(): Promise<WebhookDeps> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('whatsapp.whatsApp.webhook.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const config = await import('./whatsApp.config.service.js');
   const gateway = await import('./whatsApp.gateway.service.js');
   const { createRealAssistant } = await import('./whatsApp.assistant.service.js');
   const { ingestWebhook, markWebhookProcessed } = await import('../paymentIntentEngine.service.js');
-  const { prisma } = await import('../../config/database.js');
   const assistant = await createRealAssistant();
   return {
     getAppSecret: async () => (await config.getWhatsAppFullConfig()).appSecret,
@@ -224,6 +228,6 @@ export async function createRealWebhookDeps(): Promise<WebhookDeps> {
     retrieveMedia: gateway.retrieveMedia,
     downloadMedia: gateway.downloadMedia,
   };
-}
+  });}
 
 export { createError };

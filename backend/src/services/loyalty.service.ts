@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -34,6 +34,11 @@ export function tierForLifetime(lifetimePoints: number): string {
 }
 
 async function ensureAccount(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('loyalty.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Deep Batch 2 (Session 6): upsert — two first-time writers can no longer
   // race-create (the old find-then-create threw P2002 on the loser).
   return prisma.loyaltyAccount.upsert({
@@ -41,9 +46,14 @@ async function ensureAccount(userId: number) {
     update: {},
     create: withTenantId({ user_id: userId }),
   });
-}
+  });}
 
 export async function getAccount(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('loyalty.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const account = await ensureAccount(userId);
   const expectedTier = tierForLifetime(account.lifetime_points);
   if (account.tier !== expectedTier) {
@@ -51,7 +61,7 @@ export async function getAccount(userId: number) {
     account.tier = expectedTier;
   }
   return account;
-}
+  });}
 
 function isUniqueViolation(err: unknown): boolean {
   return (err as { code?: string }).code === 'P2002';
@@ -65,6 +75,11 @@ function isUniqueViolation(err: unknown): boolean {
  * the conditional PENDING→PAID transition), so each paid order accrues once.
  */
 export async function accrueForOrder(userId: number, orderId: number, amount: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('loyalty.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.loyaltyTransaction.findFirst({ where: { user_id: userId, order_id: orderId, reason: 'PURCHASE' } });
   if (existing) return existing; // fast-path replay
 
@@ -72,7 +87,7 @@ export async function accrueForOrder(userId: number, orderId: number, amount: nu
   if (points <= 0) return null;
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await (async (tx) => {
       await tx.loyaltyAccount.upsert({
         where: { user_id: userId },
         update: {},
@@ -93,7 +108,7 @@ export async function accrueForOrder(userId: number, orderId: number, amount: nu
         data: withTenantId({ user_id: userId, points, reason: 'PURCHASE', order_id: orderId, balance_after: newBalance }),
       });
       return { points, balanceAfter: newBalance, tier: newTier };
-    });
+    })(dbtx);
   } catch (err) {
     if (isUniqueViolation(err)) {
       // Exactly-once: a concurrent accrual for this order already landed.
@@ -101,7 +116,7 @@ export async function accrueForOrder(userId: number, orderId: number, amount: nu
     }
     throw err;
   }
-}
+  });}
 
 export async function listTransactions(userId: number, limit = 20) {
   return prisma.loyaltyTransaction.findMany({
@@ -118,11 +133,16 @@ export async function listTransactions(userId: number, limit = 20) {
  * race is a documented 409 retry signal.
  */
 export async function redeem(userId: number, points: number, reason = 'REDEMPTION') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('loyalty.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const account = await ensureAccount(userId);
   if (points <= 0) throw createError(400, 'INVALID_POINTS', 'Points must be positive');
   if (account.points_balance < points) throw createError(400, 'INSUFFICIENT_POINTS', 'Not enough loyalty points');
 
-  return prisma.$transaction(async (tx) => {
+  return (async (tx) => {
     const guard = await tx.loyaltyAccount.updateMany({
       where: { user_id: userId, points_balance: { gte: points } },
       data: { points_balance: { decrement: points } },
@@ -135,5 +155,5 @@ export async function redeem(userId: number, points: number, reason = 'REDEMPTIO
       data: withTenantId({ user_id: userId, points: -points, reason, balance_after: refreshed.points_balance }),
     });
     return { balanceAfter: refreshed.points_balance };
-  });
-}
+  })(dbtx);
+  });}

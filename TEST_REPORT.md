@@ -5,7 +5,7 @@
 | Suite | Result |
 |---|---|
 | `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS — `71 enums · 664 tables · 6,241 cols · 335 uniq · 1,278 idx · 276 FK` — 000000000000_baseline matches schema |
-| `npm --prefix backend test` | ✅ **138 files passing | 31 DB-gated skipped (169 total) · 1,396 tests passed · 0 errors** — incl. 19 `tenantIsolation*`/`tenantRls*` files / 196 tests |
+| `npm --prefix backend test` | ✅ **139 files passing | 31 DB-gated skipped (170 total) · 1,432 tests passed · 0 errors** — incl. 20 `tenantIsolation*`/`tenantRls*` files / 231 tests |
 | `npm --prefix backend run lint` | ✅ clean (`eslint src/ tests/`) |
 | `npm --prefix backend run typecheck` | ✅ clean (`tsc --noEmit`, 0 errors) |
 | `npm --prefix frontend run build` | pending |
@@ -13,7 +13,7 @@
 
 ### Worker OOM fix (2026-08-11)
 
-Vitest forks-pool workers run many files sequentially in one process; per-file module graphs (the generated Prisma client alone is ~12 MB per `PrismaClient` over 664 models) are only partially released between files, so a worker crossed the default ~2 GB V8 heap limit and died (`Worker exited unexpectedly`, `V8 FatalProcessOutOfMemory`) after all its tests had passed — all 138 files green but the run exited 1. Fixed by raising the forks-pool worker heap to 3 GB in `backend/vitest.config.ts` (`poolOptions.forks.execArgv: ['--max-old-space-size=3072']`); measured need ≈1.5 GB/worker, GitHub-hosted runners provide 7 GB. Full suite now exits 0.
+Vitest forks-pool workers run many files sequentially in one process; per-file module graphs (the generated Prisma client alone is ~12 MB per `PrismaClient` over 664 models) are only partially released between files, so a worker crossed the default ~2 GB V8 heap limit and died (`Worker exited unexpectedly`, `V8 FatalProcessOutOfMemory`) after all its tests had passed — all 139 files green but the run exited 1. Fixed by raising the forks-pool worker heap to 3 GB in `backend/vitest.config.ts` (`poolOptions.forks.execArgv: ['--max-old-space-size=3072']`); measured need ≈1.5 GB/worker, GitHub-hosted runners provide 7 GB. Full suite now exits 0.
 
 ### Live-DB test gate (`tests/dbGate.ts`)
 
@@ -67,7 +67,7 @@ Sample run (post-stub-engine, post-OOM-fix):
 
 ```
 Test Files  138 passed | 31 skipped (169)
-     Tests  1396 passed (1918)
+     Tests  1432 passed (1954)
      Errors  0
   Duration  ~95s (transform + collect + tests)
 ```

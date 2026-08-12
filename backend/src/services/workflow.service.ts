@@ -1,29 +1,39 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 const prisma = new PrismaClient();
 
 // Session 15 — Step 139: Workflow Automation Platform.
 // BPMN-inspired: triggers → nodes (conditional/event/AI decision/human approval/timer/scheduled/retry/rollback) → runs + versioning + audit + example workflows.
 
 export async function createWorkflow(creatorId: number, input: { name: string; trigger: string; nodes?: Array<Record<string, unknown>> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('workflow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wf = await prisma.workflow.create({ data: withTenantId({ name: input.name, trigger: input.trigger as never, nodes: (input.nodes ?? []) as never, created_by: creatorId }) });
   // Create initial version + audit
   await prisma.workflowVersion.create({ data: withTenantId({ workflow_id: wf.id, version: 1, nodes: (input.nodes ?? []) as any, changelog: 'Initial version', created_by: creatorId }) });
   await prisma.workflowAuditLog.create({ data: withTenantId({ workflow_id: wf.id, action: 'CREATED', actor: `user:${creatorId}`, metadata: { name: input.name } as any }) });
   return wf;
-}
+  });}
 export async function listWorkflows(opts: { activeOnly?: boolean } = {}) {
   return prisma.workflow.findMany({ where: opts.activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' } });
 }
 /** Trigger a workflow run for a given entity context. */
 export async function triggerWorkflow(trigger: string, context: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('workflow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wf = await prisma.workflow.findFirst({ where: { trigger: trigger as never, is_active: true }, orderBy: { version: 'desc' } });
   if (!wf) return null; // no active workflow for this trigger
   const run = await prisma.workflowRun.create({ data: withTenantId({ workflow_id: wf.id, context: context as never, status: 'RUNNING' }) });
   await prisma.workflowAuditLog.create({ data: withTenantId({ workflow_id: wf.id, run_id: run.id, action: 'STARTED', actor: 'system', metadata: context as any }) });
   return run;
-}
+  });}
 export async function listRuns(workflowId?: number, limit = 20) {
   return prisma.workflowRun.findMany({ where: workflowId ? { workflow_id: workflowId } : {}, orderBy: { started_at: 'desc' }, take: limit });
 }
@@ -47,6 +57,11 @@ export function canRollback(status: string): boolean {
 }
 
 export async function createVersion(workflowId: number, nodes: Array<Record<string, unknown>>, changelog: string, creatorId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('workflow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wf = await prisma.workflow.findUnique({ where: { id: workflowId } });
   if (!wf) throw createError(404, 'NOT_FOUND', 'Workflow not found');
   const nextVersion = wf.version + 1;
@@ -56,16 +71,21 @@ export async function createVersion(workflowId: number, nodes: Array<Record<stri
   ]);
   await prisma.workflowAuditLog.create({ data: withTenantId({ workflow_id: workflowId, action: 'VERSION_CREATED', actor: creatorId ? `user:${creatorId}` : 'system', metadata: { version: nextVersion, changelog } as any }) });
   return version;
-}
+  });}
 
 export async function rollbackRun(runId: number, actor: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('workflow.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const run = await prisma.workflowRun.findUnique({ where: { id: runId } });
   if (!run) throw createError(404, 'NOT_FOUND', 'Run not found');
   if (!canRollback(run.status)) throw createError(400, 'CANNOT_ROLLBACK', `Cannot rollback status ${run.status}`);
   const rolled = await prisma.workflowRun.update({ where: { id: runId }, data: { status: 'FAILED', error: `Rolled back by ${actor}` } });
   await prisma.workflowAuditLog.create({ data: withTenantId({ workflow_id: run.workflow_id, run_id: runId, action: 'ROLLED_BACK', actor, metadata: { previous_status: run.status } as any }) });
   return rolled;
-}
+  });}
 
 export async function listVersions(workflowId: number) {
   return prisma.workflowVersion.findMany({ where: { workflow_id: workflowId }, orderBy: { version: 'desc' } });

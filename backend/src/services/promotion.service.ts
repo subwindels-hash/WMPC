@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -73,6 +73,11 @@ export function calculateROI(revenue: number, discountCost: number, marketingCos
 }
 
 export async function createPromotion(input: { name: string; type?: string; discountType?: string; discountValue: number; scope?: string; scopeId?: number; conditions?: Record<string, unknown>; startsAt?: string; endsAt?: string; usageLimit?: number; createdBy?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('promotion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const slugBase = slugifyPromo(input.name);
   let slug = slugBase;
   let i = 1;
@@ -98,7 +103,7 @@ export async function createPromotion(input: { name: string; type?: string; disc
       roi: 0,
     },
   });
-}
+  });}
 
 export async function listPromotions(activeOnly = false) {
   return prisma.promotion.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' }, take: 100 });
@@ -165,6 +170,11 @@ export async function createPromotionCampaign(actorId: number, input: PromotionC
 }
 
 export async function activateScheduledPromotions(now = new Date()) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('promotion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const activated = await prisma.promotion.findMany({
     where: { starts_at: { lte: now }, is_active: true },
     select: { id: true },
@@ -182,7 +192,7 @@ export async function activateScheduledPromotions(now = new Date()) {
     data: { is_active: false },
   });
   return { activated: activated.length, expired: expired.length };
-}
+  });}
 
 export async function promotionAnalytics(promotionId: number) {
   const [promotion, usages, orders, revenueRows] = await Promise.all([

@@ -10,7 +10,7 @@ import {
 import { hashPassword, verifyPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
 import { sendEmail } from '../utils/email.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { renderNamedTemplate } from './emailTemplate.service.js';
 import { env } from '../config/env.js';
 
@@ -32,6 +32,11 @@ interface RegisterInput {
 }
 
 export async function register(input: RegisterInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const { email, password, firstName, lastName, phone, roleName } = input;
 
   // Check email uniqueness
@@ -85,7 +90,7 @@ export async function register(input: RegisterInput) {
   });
 
   return { userId: user.id, email: user.email, roleName: role.name };
-}
+  });}
 
 // ---- Login ----
 
@@ -111,6 +116,11 @@ interface LoginResult {
 }
 
 export async function login(input: LoginInput): Promise<LoginResult> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const { email, password, deviceInfo, ipAddress } = input;
 
   // Find user with role
@@ -206,7 +216,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       accountStatus: user.account_status,
     },
   };
-}
+  });}
 
 // ---- Step 24 — Complete login with 2FA code ----
 
@@ -216,6 +226,11 @@ export async function loginWithTwoFactor(input: {
   deviceInfo?: string;
   ipAddress?: string;
 }): Promise<LoginResult> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const { userId, token, deviceInfo, ipAddress } = input;
 
   const user = await prisma.user.findUnique({
@@ -283,11 +298,16 @@ export async function loginWithTwoFactor(input: {
       accountStatus: user.account_status,
     },
   };
-}
+  });}
 
 // ---- Logout ----
 
 export async function logout(userId: number, refreshToken?: string): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (refreshToken) {
     // Revoke the specific refresh token
     const tokens = await prisma.refreshToken.findMany({
@@ -311,7 +331,7 @@ export async function logout(userId: number, refreshToken?: string): Promise<voi
       data: { is_revoked: true },
     });
   }
-}
+  });}
 
 // ---- Refresh Token Rotation ----
 
@@ -319,6 +339,11 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   accessToken: string;
   refreshToken: string;
 }> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Verify the JWT itself
   const payload = verifyRefreshToken(oldRefreshToken);
 
@@ -382,11 +407,16 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   });
 
   return { accessToken, refreshToken: newRefreshToken };
-}
+  });}
 
 // ---- Password Reset ----
 
 export async function requestPasswordReset(email: string): Promise<string> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
     // Don't reveal whether user exists — return success either way
@@ -435,12 +465,17 @@ export async function requestPasswordReset(email: string): Promise<string> {
   }
 
   return 'If an account with that email exists, a reset link has been sent';
-}
+  });}
 
 export async function resetPassword(
   token: string,
   newPassword: string
 ): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Find unused, non-expired tokens
   const tokens = await prisma.passwordResetToken.findMany({
     where: {
@@ -481,7 +516,7 @@ export async function resetPassword(
     where: { user_id: matchedToken.user_id },
     data: { is_revoked: true },
   });
-}
+  });}
 
 // ---- Helpers ----
 
@@ -492,6 +527,11 @@ async function logLoginActivity(
   deviceInfo?: string,
   success = true
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!userId) return;
   await prisma.loginActivity.create({
     data: {
@@ -502,4 +542,4 @@ async function logLoginActivity(
       success,
     },
   });
-}
+  });}

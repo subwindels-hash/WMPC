@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,11 @@ export async function createAssetAudit(input: {
   status?: string;
   conductedAt?: Date;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAudit.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetAudit.create({
     data: withTenantId({
       asset_id: input.assetId,
@@ -28,7 +33,7 @@ export async function createAssetAudit(input: {
       conducted_at: input.conductedAt || new Date(),
     }),
   });
-}
+  });}
 
 /**
  * List all Asset Audits
@@ -74,6 +79,11 @@ export async function updateAssetAudit(
     conductedAt?: Date;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAudit.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.assetId !== undefined) data.asset_id = input.assetId;
   if (input.auditType !== undefined) data.audit_type = input.auditType;
@@ -86,16 +96,21 @@ export async function updateAssetAudit(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Asset Audit
  */
 export async function deleteAssetAudit(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAudit.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetAudit.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get latest audit for an asset
@@ -111,10 +126,15 @@ export async function getLatestAudit(assetId: number) {
  * Close an Asset Audit
  */
 export async function closeAssetAudit(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAudit.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetAudit.update({
     where: { id },
     data: {
       status: 'CLOSED',
     },
   });
-}
+  });}

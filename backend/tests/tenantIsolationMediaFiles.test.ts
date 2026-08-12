@@ -88,7 +88,7 @@ describe('media/files module tenant isolation contracts', () => {
 
   it('themeStudio.service stamps withTenantId and imports database helper', () => {
     const serviceContent = readService('themeStudio.service.ts');
-    expect(serviceContent).toContain('import { withTenantId }');
+    expect(serviceContent).toMatch(/import \{[^}]*withTenantId/);
     expect(serviceContent).toContain('themeAsset.create({ data: withTenantId');
   });
 

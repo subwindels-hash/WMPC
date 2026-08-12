@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -79,20 +79,30 @@ export function webhookVerify(payload: Record<string, unknown>, secret: string, 
 // ---- Prisma wrappers (Steps 281–290) ----
 
 export async function createTemplate(name: string, slug: string, design?: Record<string, unknown>, denominations?: number[], currency = 'NGN') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.giftCardTemplate.create({ data: withTenantId({ name, slug, design: (design ?? {}) as Prisma.InputJsonValue, denominations: denominations ?? [1000, 5000, 10000], currency }) });
-}
+  });}
 
 export async function listTemplates() {
   return prisma.giftCardTemplate.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } });
 }
 
 export async function createBatch(templateId: number | undefined, quantity: number, denominations?: number[], createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const batch = await prisma.giftCardBatch.create({ data: withTenantId({ batch_number: generateBatchNumber(), template_id: templateId, quantity, denominations: denominations ?? [], status: 'GENERATING', created_by: createdBy }) });
   for (let i = 0; i < quantity; i++) {
     await prisma.giftCard.create({ data: withTenantId({ code: generateCardCode(), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] }) });
   }
   return prisma.giftCardBatch.update({ where: { id: batch.id }, data: { status: 'READY' } });
-}
+  });}
 
 export async function listBatches(status?: string) {
   return prisma.giftCardBatch.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
@@ -103,31 +113,56 @@ export async function listCards(status?: string, batchId?: number) {
 }
 
 export async function activateCard(cardId: number, recipientEmail?: string, expiresAt?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
   if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
   const t = cardLifecycle(card.status, 'ACTIVE');
   if (!t.allowed) throw createError(400, 'INVALID_TRANSITION', t.reason);
   await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'ACTIVATED', actor: 'system' }) });
   return prisma.giftCard.update({ where: { id: cardId }, data: { status: 'ACTIVE', recipient_email: recipientEmail, expires_at: expiresAt ?? card.expires_at, activated_at: new Date() } });
-}
+  });}
 
 export async function addLifecycleEvent(cardId: number, event: string, actor?: string, metadata?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event, actor, metadata: (metadata ?? {}) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function createListing(templateId: number, title: string, price: number, stock = 0, sellerId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.giftCardListing.create({ data: withTenantId({ template_id: templateId, seller_id: sellerId, title, price, stock }) });
-}
+  });}
 
 export async function listListings() {
   return prisma.giftCardListing.findMany({ where: { is_active: true }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function createDistribution(cardId: number, channel: string, recipient?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.giftCardDistribution.create({ data: withTenantId({ card_id: cardId, channel, recipient, status: 'QUEUED' }) });
-}
+  });}
 
 export async function redeemCard(cardId: number, orderId: number | undefined, userId: number | undefined, amount: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
   if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
   const redemptions = (await prisma.giftCardRedemption.findMany({ where: { card_id: cardId } })).map(r => ({ amount: Number(r.amount), status: r.status }));
@@ -139,60 +174,95 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   if (remaining <= 0) await prisma.giftCard.update({ where: { id: cardId }, data: { status: 'REDEEMED', redeemed_at: new Date() } });
   await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'REDEEMED', actor: userId != null ? String(userId) : 'order' }) });
   return redemption;
-}
+  });}
 
 export async function createCorporateProgram(name: string, budget: number, purpose?: string, orgId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.corporateGiftCardProgram.create({ data: withTenantId({ name, budget, purpose, org_id: orgId }) });
-}
+  });}
 
 export async function listCorporatePrograms() {
   return prisma.corporateGiftCardProgram.findMany({ where: { status: 'ACTIVE' }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function runSecurityCheck(cardId: number, checkType: string, riskScore = 0, action = 'ALLOW', result?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.giftCardSecurityCheck.create({ data: withTenantId({ card_id: cardId, check_type: checkType, risk_score: riskScore, action, result: (result ?? {}) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function createAiRecommendation(userId: number, occasion: string | undefined, budget: number, pastGifts?: number[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const rec = aiRecommendAmount(occasion ?? 'general', budget, pastGifts ?? []);
   return prisma.aiGiftCardRecommendation.create({ data: withTenantId({ user_id: userId, occasion, recommended_amount: rec.amount, reason: rec.reason, confidence: rec.confidence }) });
-}
+  });}
 
 export async function upsertAnalytics(period: string, issued: number, redeemed: number, revenue: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const rate = analyticsSummary(period, issued, redeemed).redemptionRate;
   const existing = await prisma.giftCardAnalytics.findUnique({ where: { period } });
   if (existing) return prisma.giftCardAnalytics.update({ where: { id: existing.id }, data: { issued, redeemed, revenue, redemption_rate: rate } });
   return prisma.giftCardAnalytics.create({ data: withTenantId({ period, issued, redeemed, revenue, redemption_rate: rate }) });
-}
+  });}
 
 export async function listAnalytics() {
   return prisma.giftCardAnalytics.findMany({ orderBy: { period: 'desc' }, take: 50 });
 }
 
 export async function registerProvider(name: string, providerType: string, config?: Record<string, unknown>, isSandbox = true) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.giftCardProvider.create({ data: withTenantId({ name, provider_type: providerType, config: (config ?? {}) as Prisma.InputJsonValue, is_sandbox: isSandbox }) });
-}
+  });}
 
 export async function listProviders(providerType?: string) {
   return prisma.giftCardProvider.findMany({ where: providerType ? { provider_type: providerType, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
 }
 
 export async function createExternalOrder(providerId: number, amount: number, currency = 'NGN', webhookToken?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const provider = await prisma.giftCardProvider.findUnique({ where: { id: providerId } });
   if (!provider) throw createError(404, 'NOT_FOUND', 'Provider not found');
   return prisma.externalGiftCardOrder.create({ data: withTenantId({ provider_id: providerId, amount, currency, webhook_token: webhookToken, status: 'AUTHORIZED' }) });
-}
+  });}
 
 export async function listExternalOrders(status?: string) {
   return prisma.externalGiftCardOrder.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function settleExternalOrder(orderId: number, platformFeePct: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.externalGiftCardOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
   const s = settlementViaLedger(Number(order.amount), platformFeePct);
   return prisma.externalGiftCardOrder.update({ where: { id: orderId }, data: { status: 'SETTLED', settled_at: new Date(), settlement_ledger_id: 0 } });
-}
+  });}
 
 // ---- Session 25 Batch 2 — Step 290 v4.8 merchant onboarding (additions) ----
 
@@ -222,12 +292,22 @@ export function keysRotated(lastRotated: Date | null, rotationDays: number, now 
 }
 
 export async function createOnboarding(merchantId: number, businessName: string, contactEmail?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.giftCardMerchantOnboarding.findUnique({ where: { merchant_id: merchantId } });
   if (existing) throw createError(400, 'ALREADY_ONBOARDED', 'Merchant already onboarded');
   return prisma.giftCardMerchantOnboarding.create({ data: withTenantId({ merchant_id: merchantId, business_name: businessName, contact_email: contactEmail }) });
-}
+  });}
 
 export async function updateOnboardingStatus(onboardingId: number, status: string, approvedBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!ONBOARDING_STATUSES.includes(status as any)) throw createError(400, 'INVALID_STATUS', `status must be one of ${ONBOARDING_STATUSES.join(', ')}`);
   const data: Record<string, unknown> = { status };
   if (status === 'SANDBOX') data.sandbox_key = `sb_${crypto.randomBytes(8).toString('hex')}`;
@@ -238,7 +318,7 @@ export async function updateOnboardingStatus(onboardingId: number, status: strin
     data.approved_at = new Date();
   }
   return prisma.giftCardMerchantOnboarding.update({ where: { id: onboardingId }, data: data as Prisma.InputJsonValue });
-}
+  });}
 
 export async function listOnboardings(status?: string) {
   return prisma.giftCardMerchantOnboarding.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });

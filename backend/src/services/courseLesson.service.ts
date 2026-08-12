@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -29,6 +29,11 @@ export function canAccessLesson(enrolled: boolean, lessonLocked: boolean, previo
 }
 
 export async function createChapter(vendorId: number, productId: number, input: { title: string; description?: string; position?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('courseLesson.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (product.product_type !== 'COURSE') throw createError(400, 'TYPE_MISMATCH', 'Product must be COURSE type');
@@ -41,9 +46,14 @@ export async function createChapter(vendorId: number, productId: number, input: 
       position: input.position ?? count,
     },
   });
-}
+  });}
 
 export async function createLesson(vendorId: number, productId: number, input: { chapterId?: number; title: string; body?: string; videoUrl?: string; audioUrl?: string; durationMin?: number; position?: number; isLocked?: boolean; quiz?: Record<string, unknown>; assignment?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('courseLesson.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (product.product_type !== 'COURSE') throw createError(400, 'TYPE_MISMATCH', 'Product must be COURSE type');
@@ -74,7 +84,7 @@ export async function createLesson(vendorId: number, productId: number, input: {
   await prisma.courseProduct.update({ where: { product_id: productId }, data: { total_duration_min: totalMin } }).catch(() => {});
 
   return lesson;
-}
+  });}
 
 /**
  * Does a user have paid access to a course? Deep Batch 2 (Session 14):
@@ -120,6 +130,11 @@ export async function listChapters(productId: number, opts: { includeContent?: b
 }
 
 export async function enrollCourse(productId: number, userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('courseLesson.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   if (product.product_type !== 'COURSE') throw createError(400, 'TYPE_MISMATCH', 'Not a course product');
@@ -134,9 +149,14 @@ export async function enrollCourse(productId: number, userId: number) {
     create: { product_id: productId, user_id: userId },
     update: {},
   });
-}
+  });}
 
 export async function updateProgress(productId: number, userId: number, completedLessonIds: number[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('courseLesson.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const enrollment = await prisma.courseEnrollment.findUnique({ where: { product_id_user_id: { product_id: productId, user_id: userId } } });
   if (!enrollment) throw createError(404, 'NOT_FOUND', 'Not enrolled');
   const totalLessons = await prisma.courseLesson.count({ where: { product_id: productId } });
@@ -152,7 +172,7 @@ export async function updateProgress(productId: number, userId: number, complete
       certificate_url: isCompleted ? `/certificates/course-${productId}-${userId}.pdf` : null,
     },
   });
-}
+  });}
 
 export async function getEnrollment(productId: number, userId: number) {
   return prisma.courseEnrollment.findUnique({ where: { product_id_user_id: { product_id: productId, user_id: userId } } });

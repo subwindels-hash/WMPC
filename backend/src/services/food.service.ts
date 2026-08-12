@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma, KitchenOrderStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -76,14 +76,24 @@ export async function listMenus(vendorId: number) {
 }
 
 export async function createMenu(vendorId: number, input: { name: string; description?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertFoodVendor(vendorId);
   const slug = await uniqueMenuSlug(vendorId, input.name);
   return prisma.foodMenu.create({
     data: { vendor_id: vendorId, name: input.name, slug, description: input.description },
   });
-}
+  });}
 
 export async function createMenuCategory(vendorId: number, input: { menuId: number; name: string; sortOrder?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertFoodVendor(vendorId);
   const menu = await prisma.foodMenu.findUnique({ where: { id: input.menuId } });
   if (!menu || menu.vendor_id !== vendorId) {
@@ -92,7 +102,7 @@ export async function createMenuCategory(vendorId: number, input: { menuId: numb
   return prisma.menuCategory.create({
     data: { menu_id: input.menuId, name: input.name, sort_order: input.sortOrder ?? 0 },
   });
-}
+  });}
 
 // ---- Dishes (food products) ----
 
@@ -108,6 +118,11 @@ export interface DishInput {
 }
 
 export async function createDish(vendorId: number, input: DishInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertFoodVendor(vendorId);
 
   // Ownership: the underlying product must belong to this vendor.
@@ -140,7 +155,7 @@ export async function createDish(vendorId: number, input: DishInput) {
     },
     include: { product: { select: { id: true, name: true, price: true, images: true } } },
   });
-}
+  });}
 
 /** Public: a vendor's full menu (for the vendor store page). */
 export async function getVendorMenu(vendorId: number) {
@@ -169,12 +184,17 @@ export async function getVendorMenu(vendorId: number) {
  * when a food-vendor order is paid. Idempotent on order_id.
  */
 export async function createKitchenOrder(orderId: number, vendorId: number, customerId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.kitchenOrder.findUnique({ where: { order_id: orderId } });
   if (existing) return existing;
   return prisma.kitchenOrder.create({
     data: { order_id: orderId, vendor_id: vendorId, customer_id: customerId, status: 'PREPARING', prep_started_at: new Date() },
   });
-}
+  });}
 
 /**
  * Deep Batch 2 (Session 5) — the pipeline hook (this was previously dead
@@ -185,6 +205,11 @@ export async function createKitchenOrder(orderId: number, vendorId: number, cust
  * duplicate/race-safe, never blocks payment settlement.
  */
 export async function ensureKitchenOrderForPaidOrder(orderId: number): Promise<{ created: boolean; reason?: string }> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -224,7 +249,7 @@ export async function ensureKitchenOrderForPaidOrder(orderId: number): Promise<{
     }
     return { created: false, reason: code === 'P2002' ? 'already_exists' : 'error' };
   }
-}
+  });}
 
 export async function listKitchenQueue(vendorId: number, status?: KitchenOrderStatus) {
   return prisma.kitchenOrder.findMany({
@@ -238,6 +263,11 @@ export async function listKitchenQueue(vendorId: number, status?: KitchenOrderSt
 }
 
 export async function advanceKitchenOrder(orderId: number, vendorId: number, to: KitchenOrderStatus) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const ko = await prisma.kitchenOrder.findUnique({ where: { order_id: orderId } });
   if (!ko) throw createError(404, 'KITCHEN_ORDER_NOT_FOUND', 'Kitchen order not found');
   if (ko.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your kitchen order');
@@ -259,7 +289,7 @@ export async function advanceKitchenOrder(orderId: number, vendorId: number, to:
     throw createError(409, 'KITCHEN_STATE_CHANGED', 'Kitchen order state changed concurrently — refresh the queue');
   }
   return prisma.kitchenOrder.findUniqueOrThrow({ where: { order_id: orderId } });
-}
+  });}
 
 /**
  * Food delivery-radius check. Reads the vendor's LOCAL_ONLY radius from their

@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, ProductType, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -79,11 +79,16 @@ export function shippingRate(base: number, perKg: number, weightKg: number, free
 // ---- Product type management ----
 
 export async function setProductType(vendorId: number, productId: number, type: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!isValidProductType(type)) throw createError(400, 'INVALID_TYPE', `type must be one of ${PRODUCT_TYPES.join(', ')}`);
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.product.update({ where: { id: productId }, data: { product_type: type as ProductType } });
-}
+  });}
 
 export async function getWithType(productId: number) {
   return prisma.product.findUnique({
@@ -107,6 +112,11 @@ export async function getWithType(productId: number) {
 export async function createVariation(vendorId: number, productId: number, input: {
   sku?: string; name: string; attributes: Record<string, unknown>; priceAdjustment?: number; stock?: number; weightGrams?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.productVariation.create({
@@ -120,7 +130,7 @@ export async function createVariation(vendorId: number, productId: number, input
       weight_grams: input.weightGrams,
     },
   });
-}
+  });}
 
 export async function listVariations(productId: number) {
   return prisma.productVariation.findMany({ where: { product_id: productId }, orderBy: { name: 'asc' } });
@@ -129,10 +139,15 @@ export async function listVariations(productId: number) {
 // ---- Attributes ----
 
 export async function createAttribute(vendorId: number, productId: number, input: { name: string; value: string; isFilterable?: boolean }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.productAttribute.create({ data: { product_id: productId, name: input.name, value: input.value, is_filterable: input.isFilterable ?? true } });
-}
+  });}
 
 export async function listFilterableAttributes(productId?: number) {
   return prisma.productAttribute.findMany({
@@ -144,36 +159,66 @@ export async function listFilterableAttributes(productId?: number) {
 // ---- Type-specific extension creation ----
 
 export async function createServiceExtension(vendorId: number, productId: number, input: { intakeForm?: Record<string, unknown>; milestones?: Array<Record<string, unknown>> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsAndType(vendorId, productId, 'SERVICE');
   return prisma.serviceProduct.create({ data: { product_id: productId, intake_form: (input.intakeForm ?? {}) as Prisma.InputJsonValue, milestones: (input.milestones ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function createCourseExtension(vendorId: number, productId: number, input: { lessons?: Array<Record<string, unknown>>; certificateTemplate?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsAndType(vendorId, productId, 'COURSE');
   const lessons = input.lessons ?? [];
   const totalMin = lessons.reduce((sum, l) => sum + Number((l as { duration_min?: number }).duration_min ?? 0), 0);
   return prisma.courseProduct.create({ data: { product_id: productId, lessons: lessons as Prisma.InputJsonValue, certificate_template: input.certificateTemplate, total_duration_min: totalMin } });
-}
+  });}
 
 export async function createBookingExtension(vendorId: number, productId: number, input: { availability?: Record<string, unknown>; timezone?: string; maxPerSlot?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsAndType(vendorId, productId, 'BOOKING');
   return prisma.bookingProduct.create({ data: { product_id: productId, availability: (input.availability ?? {}) as Prisma.InputJsonValue, timezone: input.timezone ?? 'Africa/Lagos', max_per_slot: input.maxPerSlot ?? 1 } });
-}
+  });}
 
 export async function createMembershipExtension(vendorId: number, productId: number, input: { tierName: string; benefits?: string[]; billingPlanId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsAndType(vendorId, productId, 'MEMBERSHIP');
   return prisma.membershipProduct.create({ data: { product_id: productId, tier_name: input.tierName, benefits: (input.benefits ?? []) as Prisma.InputJsonValue, billing_plan_id: input.billingPlanId } });
-}
+  });}
 
 export async function createStreamExtension(vendorId: number, productId: number, input: { streamId?: number; drmEnabled?: boolean; replayUrl?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsAndType(vendorId, productId, 'STREAM');
   return prisma.streamProduct.create({ data: { product_id: productId, stream_id: input.streamId, drm_enabled: input.drmEnabled ?? false, replay_url: input.replayUrl } });
-}
+  });}
 
 export async function createCommunityExtension(vendorId: number, productId: number, input: { description?: string; accessType?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsAndType(vendorId, productId, 'COMMUNITY');
   return prisma.communityProduct.create({ data: { product_id: productId, description: input.description, access_type: input.accessType ?? 'PAID' } });
-}
+  });}
 
 export async function createAnimalExtension(vendorId: number, productId: number, input: Record<string, unknown>) {
   await assertOwnsAndType(vendorId, productId, 'ANIMAL');

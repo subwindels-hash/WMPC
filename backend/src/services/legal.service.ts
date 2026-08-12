@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, LegalDocumentType, DataRequestType } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -45,8 +45,13 @@ export async function publishDocument(
   adminId: number,
   input: { type: string; version: string; title: string; body: string; effectiveAt?: Date }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('legal.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const effectiveAt = input.effectiveAt ?? new Date();
-  return prisma.$transaction(async (tx) => {
+  return (async (tx) => {
     // Deactivate previous active version of the same type (only one active per type).
     await tx.legalDocument.updateMany({
       where: { type: input.type as LegalDocumentType, is_active: true },
@@ -63,8 +68,8 @@ export async function publishDocument(
         updated_by: adminId,
       },
     });
-  });
-}
+  })(dbtx);
+  });}
 
 // ---- Acceptance ----
 
@@ -84,6 +89,11 @@ export async function getAcceptanceStatus(userId: number) {
 }
 
 export async function acceptDocument(userId: number, documentId: number, ipAddress?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('legal.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const doc = await prisma.legalDocument.findUnique({ where: { id: documentId } });
   if (!doc || !doc.is_active) throw createError(400, 'INVALID_DOCUMENT', 'Document is not active');
   return prisma.legalAcceptance.upsert({
@@ -91,18 +101,23 @@ export async function acceptDocument(userId: number, documentId: number, ipAddre
     update: { accepted_at: new Date(), ip_address: ipAddress },
     create: { user_id: userId, document_id: documentId, ip_address: ipAddress },
   });
-}
+  });}
 
 // ---- GDPR data requests ----
 
 export async function createDataRequest(userId: number, type: string, note?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('legal.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!['ACCESS', 'ERASE', 'PORTABLE'].includes(type)) {
     throw createError(400, 'INVALID_TYPE', 'type must be ACCESS, ERASE, or PORTABLE');
   }
   return prisma.dataRequest.create({
     data: { user_id: userId, type: type as DataRequestType, note },
   });
-}
+  });}
 
 export async function listMyDataRequests(userId: number) {
   return prisma.dataRequest.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' } });
@@ -113,11 +128,16 @@ export async function listAllDataRequests() {
 }
 
 export async function fulfillDataRequest(requestId: number, adminId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('legal.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.dataRequest.update({
     where: { id: requestId },
     data: { status: 'COMPLETED', handled_by: adminId, updated_at: new Date() },
   });
-}
+  });}
 
 // ---- GDPR export: assemble a user's data into a JSON object ----
 

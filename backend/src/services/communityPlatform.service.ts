@@ -1,6 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 168 Community & Collaboration Platform
 export function reputationScore(posts: number, likes: number, badges: number): { score: number; level: string } {
@@ -29,8 +29,18 @@ export function eventAttendance(capacity: number, registered: number): { occupan
   return { occupancy: capacity?Math.round((registered/capacity)*100):0, isFull: registered>=capacity };
 }
 export async function createCommunityGroup(name: string, slug: string, description?: string, type='general', isPrivate=false, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('communityPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.communityGroup.create({ data: withTenantId({ name, slug, description, type, is_private:isPrivate, created_by:createdBy }) });
-}
+  });}
 export async function createCommunityEvent(groupId: number | undefined, title: string, eventType='discussion', startTime: Date = new Date(), endTime?: Date, location?: string, isVirtual=false, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('communityPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.communityEvent.create({ data: withTenantId({ group_id:groupId, title, event_type:eventType, start_time:startTime, end_time:endTime, location, is_virtual:isVirtual, created_by:createdBy }) });
-}
+  });}

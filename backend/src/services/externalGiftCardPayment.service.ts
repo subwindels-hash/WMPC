@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -151,6 +151,11 @@ export function nextSettlementDate(from: Date, config: { schedule_type: string; 
 // ---- Prisma wrappers ----
 
 export async function createPaymentSession(input: { merchantId: number; merchantReference: string; idempotencyKey: string; amount: number; currency?: string; environment?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.externalPaymentSession.findUnique({ where: { idempotency_key: input.idempotencyKey } });
   const guard = idempotencyGuard(existing, input.idempotencyKey);
   if (!guard.ok) throw createError(409, 'DUPLICATE_IDEMPOTENCY', guard.reason);
@@ -163,13 +168,18 @@ export async function createPaymentSession(input: { merchantId: number; merchant
   });
   await prisma.externalPaymentAttempt.create({ data: { session_id: session.id, event: 'VERIFY', result: 'OK', detail: 'payment session created (idempotency guarded)' } });
   return session;
-}
+  });}
 
 export async function listPaymentSessions(merchantId?: number, status?: string, environment?: string) {
   return prisma.externalPaymentSession.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}), ...(environment ? { environment } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function verifyGiftCardForPayment(sessionId: number, giftCardId: number, code?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.externalPaymentSession.findUnique({ where: { id: sessionId } });
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   const card = await prisma.giftCard.findUnique({ where: { id: giftCardId } });
@@ -184,7 +194,7 @@ export async function verifyGiftCardForPayment(sessionId: number, giftCardId: nu
   const updated = await prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'PENDING', gift_card_id: giftCardId } });
   await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: giftCardId, event: 'BALANCE', result: 'OK', detail: `balance ${bal.balance} verified` } });
   return updated;
-}
+  });}
 
 function redemptionBalancePublic(amount: number, status: string, used: number): { balance: number; canRedeem: boolean } {
   const balance = Math.round((amount - used) * 100) / 100;
@@ -192,6 +202,11 @@ function redemptionBalancePublic(amount: number, status: string, used: number): 
 }
 
 export async function authorizePayment(sessionId: number, riskScore = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.externalPaymentSession.findUnique({ where: { id: sessionId } });
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   const t = paymentSessionState(session.status, 'AUTHORIZED');
@@ -205,9 +220,14 @@ export async function authorizePayment(sessionId: number, riskScore = 0) {
   });
   await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'AUTHORIZE', result: 'OK', detail: `authorized ${session.amount} risk ${riskScore}` } });
   return prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'AUTHORIZED', risk_score: riskScore } }).then(() => auth);
-}
+  });}
 
 export async function capturePayment(sessionId: number, wmpcFeePct = 2, platformFeePct = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.externalPaymentSession.findUnique({ where: { id: sessionId } });
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   const t = paymentSessionState(session.status, 'CAPTURED');
@@ -246,7 +266,7 @@ export async function capturePayment(sessionId: number, wmpcFeePct = 2, platform
     throw createError(409, 'GIFT_CARD_BALANCE_RACE', 'Gift card balance changed concurrently or is insufficient — no funds moved');
   }
 
-  const redemption = await prisma.$transaction(async (tx) => {
+  const redemption = await (async (tx) => {
     const redemptions = await tx.giftCardRedemption.findMany({ where: { card_id: cardId } });
     const used = redemptions.filter(r => r.status === 'COMPLETED' || r.status === 'PARTIAL').reduce((a, r) => a + Number(r.amount), 0);
     const balanceAfter = Math.max(0, Number((await tx.giftCard.findUniqueOrThrow({ where: { id: cardId } })).amount) - used - amount);
@@ -275,22 +295,32 @@ export async function capturePayment(sessionId: number, wmpcFeePct = 2, platform
     }
     await tx.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: cardId, event: 'CAPTURE', result: 'OK', detail: `captured ${amount} + ledger ${legs.length} legs` } });
     return r;
-  });
+  })(dbtx);
 
   await prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'CAPTURED', captured_at: new Date() } });
   return redemption;
-}
+  });}
 
 export async function cancelPayment(sessionId: number, reason: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.externalPaymentSession.findUnique({ where: { id: sessionId } });
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   const t = paymentSessionState(session.status, 'CANCELLED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'FAIL', result: 'OK', detail: `cancelled: ${reason}` } });
   return prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'CANCELLED', cancelled_at: new Date(), cancel_reason: reason } });
-}
+  });}
 
 export async function requestRefund(sessionId: number, amount: number, restoreBalance = true) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.externalPaymentSession.findUnique({ where: { id: sessionId } });
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   const elig = refundEligibility({ status: session.status, amount: Number(session.amount) }, amount);
@@ -309,7 +339,7 @@ export async function requestRefund(sessionId: number, amount: number, restoreBa
       data: { amount: { increment: amount }, status: 'ACTIVE' },
     });
     if (claimed.count === 0) throw createError(409, 'GIFT_CARD_STATE_CHANGED', 'Gift card not found or state changed — no balance restored');
-    await prisma.$transaction(async (tx) => {
+    await (async (tx) => {
       const pool = await tx.wallet.upsert({ where: { user_id: -1 }, update: {}, create: { user_id: -1 } });
       const before = Number(pool.balance);
       const after = before - amount; // reversal: the captured credit is returned to the pool
@@ -318,16 +348,21 @@ export async function requestRefund(sessionId: number, amount: number, restoreBa
       });
       await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
       await tx.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: session.gift_card_id!, event: 'RELOADED', actor: 'external-refund', metadata: { session_id: sessionId, amount } }) });
-    });
+    })(dbtx);
   }
   const newStatus = elig.type === 'FULL' ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
   const t = paymentSessionState(session.status, newStatus);
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'REFUND', result: 'OK', detail: `${elig.type} refund ${amount}` } });
   return prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: newStatus } });
-}
+  });}
 
 export async function createSettlement(sessionId: number, wmpcFeePct = 2, platformFeePct = 0, scheduleType = 'DAILY') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.externalPaymentSession.findUnique({ where: { id: sessionId } });
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   if (session.status !== 'CAPTURED' && session.status !== 'SETTLED') throw createError(400, 'NOT_CAPTURED', 'Settlement requires captured payment');
@@ -340,22 +375,32 @@ export async function createSettlement(sessionId: number, wmpcFeePct = 2, platfo
   return prisma.merchantSettlement.create({
     data: withTenantId({ merchant_id: session.merchant_id, session_id: sessionId, reference: `SET-${session.idempotency_key}`, gross_amount: session.amount, wmpc_fee: fees.wmpcFee, platform_fee: fees.platformFee, net_amount: fees.net, currency: session.currency, schedule_type: next.schedule, status: next.schedule === 'INSTANT' ? 'PROCESSING' : 'SCHEDULED', settlement_date: next.date }),
   });
-}
+  });}
 
 export async function listSettlements(merchantId?: number, status?: string) {
   return prisma.merchantSettlement.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function holdSettlement(settlementId: number, reason: string, notes?: string, openedBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const settlement = await prisma.merchantSettlement.findUnique({ where: { id: settlementId } });
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'ON_HOLD');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   await prisma.settlementHold.create({ data: withTenantId({ settlement_id: settlementId, reason, notes, opened_by: openedBy }) });
   return prisma.merchantSettlement.update({ where: { id: settlementId }, data: { status: 'ON_HOLD', hold_reason: reason } });
-}
+  });}
 
 export async function releaseSettlement(settlementId: number, releasedBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const settlement = await prisma.merchantSettlement.findUnique({ where: { id: settlementId } });
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'PROCESSING');
@@ -368,9 +413,14 @@ export async function releaseSettlement(settlementId: number, releasedBy?: numbe
   if (claimed.count === 0) throw createError(409, 'SETTLEMENT_STATE_CHANGED', 'Settlement state changed concurrently');
   await prisma.settlementHold.updateMany({ where: { settlement_id: settlementId, released_at: null }, data: { released_at: new Date(), released_by: releasedBy } });
   return prisma.merchantSettlement.findUniqueOrThrow({ where: { id: settlementId } });
-}
+  });}
 
 export async function settleBatch(settlementId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const settlement = await prisma.merchantSettlement.findUnique({ where: { id: settlementId } });
   if (!settlement) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(settlement.status, 'SETTLED');
@@ -387,7 +437,7 @@ export async function settleBatch(settlementId: number) {
   // a replay hits the unique reference and no second credit is written.
   const net = Number(settlement.net_amount);
   const reference = `PAY-${settlement.reference}`;
-  const settled = await prisma.$transaction(async (tx) => {
+  const settled = await (async (tx) => {
     const claimed = await tx.merchantSettlement.updateMany({
       where: { id: settlementId, status: settlement.status as string, settled_at: null },
       data: { status: 'SETTLED', settled_at: new Date() },
@@ -408,21 +458,31 @@ export async function settleBatch(settlementId: number) {
     });
     await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
     return tx.merchantSettlement.findUniqueOrThrow({ where: { id: settlementId } });
-  });
+  })(dbtx);
   return settled;
-}
+  });}
 
 export async function upsertScheduleConfig(merchantId: number, scheduleType: string, dayOfWeek?: number, timeOfDay?: string, minAmount = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.settlementScheduleConfig.findUnique({ where: { merchant_id: merchantId } });
   if (existing) return prisma.settlementScheduleConfig.update({ where: { id: existing.id }, data: { schedule_type: scheduleType, day_of_week: dayOfWeek, time_of_day: timeOfDay, min_amount: minAmount } });
   return prisma.settlementScheduleConfig.create({ data: withTenantId({ merchant_id: merchantId, schedule_type: scheduleType, day_of_week: dayOfWeek, time_of_day: timeOfDay, min_amount: minAmount }) });
-}
+  });}
 
 export async function listScheduleConfigs() {
   return prisma.settlementScheduleConfig.findMany({ orderBy: { merchant_id: 'asc' } });
 }
 
 export async function openChargeback(sessionId: number, reason: string, amount: number, merchantId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Deep Batch 2 (Session 26 audit): the previous open flipped the session to
   // DISPUTED but NEVER held the merchant settlement — per spec "session →
   // DISPUTED, settlement → ON_HOLD", so funds could settle out while the
@@ -445,9 +505,14 @@ export async function openChargeback(sessionId: number, reason: string, amount: 
   }
   await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, event: 'CHARGEBACK', result: 'BLOCKED', detail: reason } });
   return cb;
-}
+  });}
 
 export async function resolveChargeback(chargebackId: number, status: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!['WON', 'LOST', 'CLOSED'].includes(status)) throw createError(400, 'INVALID_STATUS', 'status must be WON/LOST/CLOSED');
   const cb = await prisma.externalChargeback.findUnique({ where: { id: chargebackId } });
   if (!cb) throw createError(404, 'NOT_FOUND', 'Chargeback not found');
@@ -474,21 +539,31 @@ export async function resolveChargeback(chargebackId: number, status: string) {
     }
   }
   return prisma.externalChargeback.findUniqueOrThrow({ where: { id: chargebackId } });
-}
+  });}
 
 export async function listChargebacks(merchantId?: number, status?: string) {
   return prisma.externalChargeback.findMany({ where: { ...(merchantId ? { merchant_id: merchantId } : {}), ...(status ? { status } : {}) }, orderBy: { opened_at: 'desc' }, take: 50 });
 }
 
 export async function logAttempt(input: { sessionId?: number; giftCardId?: number; event: string; result: string; detail?: string; ip?: string; fingerprint?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.externalPaymentAttempt.create({ data: { session_id: input.sessionId, gift_card_id: input.giftCardId, event: input.event, result: input.result, detail: input.detail, ip: input.ip, device_fingerprint: input.fingerprint } });
-}
+  });}
 
 export async function listAttempts(sessionId?: number, giftCardId?: number) {
   return prisma.externalPaymentAttempt.findMany({ where: { ...(sessionId ? { session_id: sessionId } : {}), ...(giftCardId ? { gift_card_id: giftCardId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function updateOnboardingConfig(merchantId: number, config: { allowedDomains?: string[]; allowedApplications?: string[]; rateLimit?: number; oauthEnabled?: boolean; settlementSchedule?: string; settlementConfig?: Record<string, unknown>; kycStatus?: string; businessRegistration?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const onboarding = await prisma.giftCardMerchantOnboarding.findUnique({ where: { merchant_id: merchantId } });
   if (!onboarding) throw createError(404, 'NOT_FOUND', 'Merchant not onboarded');
   return prisma.giftCardMerchantOnboarding.update({
@@ -504,4 +579,4 @@ export async function updateOnboardingConfig(merchantId: number, config: { allow
       ...(config.businessRegistration ? { business_registration: config.businessRegistration } : {}),
     },
   });
-}
+  });}

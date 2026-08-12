@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -155,59 +155,104 @@ export function visualProductDiscovery(imageEmbedding: number[], candidates: Arr
 // ---- Prisma wrappers (existing /commerce-os registerAgent/dispatchTask/completeTask reused) ----
 
 export async function createDepartment(name: string, slug: string, routingIntents: string[], description?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiAgentDepartment.create({ data: withTenantId({ name, slug, routing_intents: routingIntents, description }) });
-}
+  });}
 
 export async function listDepartments() {
   return prisma.aiAgentDepartment.findMany({ orderBy: { name: 'asc' } });
 }
 
 export async function addMemory(agentId: number, key: string, value: string, memoryType = 'SHORT', importance = 5, expiresAt?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiAgentMemory.create({ data: withTenantId({ agent_id: agentId, key, value, memory_type: memoryType, importance, expires_at: expiresAt }) });
-}
+  });}
 
 export async function listMemories(agentId: number, memoryType?: string) {
   return prisma.aiAgentMemory.findMany({ where: { agent_id: agentId, ...(memoryType ? { memory_type: memoryType } : {}) }, orderBy: { importance: 'desc' }, take: 50 });
 }
 
 export async function addTool(agentId: number, toolName: string, description?: string, permissions?: string[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiAgentTool.create({ data: withTenantId({ agent_id: agentId, tool_name: toolName, description, permissions: (permissions ?? []) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function listTools(agentId: number) {
   return prisma.aiAgentTool.findMany({ where: { agent_id: agentId, is_enabled: true } });
 }
 
 export async function openSession(agentId: number, sessionKey: string, participants: number[], context?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiAgentSession.create({ data: withTenantId({ agent_id: agentId, session_key: sessionKey, participants, context: (context ?? {}) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function handoffSession(sessionId: number, toAgentId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.aiAgentSession.update({
     where: { id: sessionId },
     data: { status: 'HANDED_OFF', ended_at: new Date(), participants: { push: toAgentId } },
   });
   return prisma.aiAgentSession.create({ data: withTenantId({ agent_id: toAgentId, session_key: `${session.session_key}-h${Date.now()}`, context: session.context as Prisma.InputJsonValue, participants: session.participants }) });
-}
+  });}
 
 export async function addPromptVersion(agentId: number, version: number, prompt: string, config?: Record<string, unknown>, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.aiAgentPromptVersion.updateMany({ where: { agent_id: agentId, is_active: true }, data: { is_active: false } });
   return prisma.aiAgentPromptVersion.create({ data: withTenantId({ agent_id: agentId, version, prompt, config: (config ?? {}) as Prisma.InputJsonValue, is_active: true, created_by: createdBy }) });
-}
+  });}
 
 export async function grantPermission(agentId: number, resource: string, action: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiAgentPermission.upsert({
     where: { agent_id_resource_action: { agent_id: agentId, resource, action } },
     create: withTenantId({ agent_id: agentId, resource, action }),
     update: {},
   });
-}
+  });}
 
 export async function recordMetric(agentId: number, period: string, tasks: number, avgLatencyMs: number, successRate: number, costUnits: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiAgentMetric.create({ data: withTenantId({ agent_id: agentId, period, tasks, avg_latency_ms: avgLatencyMs, success_rate: successRate, cost_units: costUnits }) });
-}
+  });}
 
 export async function registerCustomerCareWorkforce() {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiAgentOs.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const roster = buildCustomerCareRoster();
   const created: Array<{ name: string; department: string; agentId: number }> = [];
   for (const agent of roster) {
@@ -232,4 +277,4 @@ export async function registerCustomerCareWorkforce() {
     created.push({ name: record.name, department: agent.department, agentId: record.id });
   }
   return { total: created.length, departments: CUSTOMER_CARE_DEPARTMENTS.length, roster: created };
-}
+  });}

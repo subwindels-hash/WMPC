@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -44,12 +44,22 @@ export function suggestedToolsForIntent(intent: string): string[] {
 }
 
 export async function createSession(userId: number, role: string, contextType: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCopilot.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const validRoles = ['CUSTOMER', 'VENDOR', 'ADMIN'];
   if (!validRoles.includes(role)) throw createError(400, 'INVALID_ROLE', `Role must be ${validRoles.join(', ')}`);
   return prisma.aiCopilotSession.create({ data: withTenantId({ user_id: userId, role, context_type: contextType, status: 'ACTIVE' }) });
-}
+  });}
 
 export async function sendMessage(sessionId: number, sender: string, message: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCopilot.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const session = await prisma.aiCopilotSession.findUnique({ where: { id: sessionId } });
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   if (session.status !== 'ACTIVE') throw createError(400, 'SESSION_CLOSED', 'Session closed');
@@ -70,7 +80,7 @@ export async function sendMessage(sessionId: number, sender: string, message: st
   });
 
   return { userMessage: message, aiMessage: aiMsg, intent, tools };
-}
+  });}
 
 export async function getSessionHistory(sessionId: number) {
   return prisma.aiCopilotMessage.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'asc' } });

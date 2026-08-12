@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -67,6 +67,11 @@ export async function upsertFlag(
   adminId: number,
   input: { key: string; label: string; description?: string; enabled?: boolean; rolloutPercentage?: number; abVariants?: string[] }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureFlag.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (input.rolloutPercentage !== undefined && (input.rolloutPercentage < 0 || input.rolloutPercentage > 100)) {
     throw createError(400, 'INVALID_ROLLOUT', 'rolloutPercentage must be 0–100');
   }
@@ -90,12 +95,17 @@ export async function upsertFlag(
       updated_by: adminId,
     },
   });
-}
+  });}
 
 export async function deleteFlag(key: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureFlag.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     return await prisma.featureFlag.delete({ where: { key } });
   } catch {
     throw createError(404, 'FLAG_NOT_FOUND', 'Feature flag not found');
   }
-}
+  });}

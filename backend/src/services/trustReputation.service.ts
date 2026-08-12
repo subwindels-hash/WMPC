@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -56,24 +56,44 @@ export function explainScore(score: number, factors: Array<{ factor: string; sco
 // ---- Prisma wrappers ----
 
 export async function upsertTrustScore(entityType: string, entityId: number, score: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('trustReputation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.trustScore.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } });
   const data = { score: clampScore(score), level: trustLevel(score) };
   if (existing) return prisma.trustScore.update({ where: { id: existing.id }, data });
   return prisma.trustScore.create({ data: { entity_type: entityType, entity_id: entityId, ...data } });
-}
+  });}
 
 export async function listTrustScores(entityType?: string) {
   return prisma.trustScore.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { score: 'desc' }, take: 100 });
 }
 
 export async function addTrustFactor(trustScoreId: number, factor: string, weight: number, value: number, score: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('trustReputation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.trustFactor.create({ data: { trust_score_id: trustScoreId, factor, weight, value, score: clampScore(score) } });
-}
+  });}
 
 export async function recordAdjustment(entityType: string, entityId: number, delta: number, reason: string, source = 'ai', createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('trustReputation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.trustAdjustment.create({ data: { entity_type: entityType, entity_id: entityId, delta, reason, source, created_by: createdBy } });
-}
+  });}
 
 export async function logTrustAudit(entityType: string, entityId: number, beforeScore: number, afterScore: number, reason: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('trustReputation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.trustAuditLog.create({ data: { entity_type: entityType, entity_id: entityId, before_score: beforeScore, after_score: afterScore, reason } });
-}
+  });}

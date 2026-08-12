@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -50,42 +50,67 @@ export function obligationStatus(dueDate: Date | null, status: string, now = new
 // ---- Prisma wrappers (existing /commerce-os createContract/executeContract reused) ----
 
 export async function addClause(contractId: number, clauseNumber: number, title: string, content: string, category = 'general', isStandard = false) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const contract = await prisma.contract.findUnique({ where: { id: contractId } });
   if (!contract) throw createError(404, 'NOT_FOUND', 'Contract not found');
   return prisma.contractClause.create({ data: { contract_id: contractId, clause_number: clauseNumber, title, content, category, is_standard: isStandard } });
-}
+  });}
 
 export async function listClauses(contractId: number) {
   return prisma.contractClause.findMany({ where: { contract_id: contractId }, orderBy: { clause_number: 'asc' } });
 }
 
 export async function versionContract(contractId: number, version: number, changeSummary: string, createdBy?: number, contentUrl?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.contractVersion.create({ data: { contract_id: contractId, version, change_summary: changeSummary, created_by: createdBy, content_url: contentUrl } });
-}
+  });}
 
 export async function listVersions(contractId: number) {
   return prisma.contractVersion.findMany({ where: { contract_id: contractId }, orderBy: { version: 'desc' } });
 }
 
 export async function addApproval(contractId: number, approverId: number, level = 1, comments?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.contractApproval.create({ data: { contract_id: contractId, approver_id: approverId, level, comments } });
-}
+  });}
 
 export async function listApprovals(contractId: number) {
   return prisma.contractApproval.findMany({ where: { contract_id: contractId }, orderBy: { level: 'asc' } });
 }
 
 export async function addObligation(contractId: number, obligationType: string, description: string, dueDate?: Date, assigneeId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.contractObligation.create({ data: { contract_id: contractId, obligation_type: obligationType, description, due_date: dueDate, assignee_id: assigneeId } });
-}
+  });}
 
 export async function listObligations(contractId: number, status?: string) {
   return prisma.contractObligation.findMany({ where: { contract_id: contractId, ...(status ? { status } : {}) }, orderBy: { due_date: 'asc' } });
 }
 
 export async function scheduleRenewal(contractId: number, renewalType = 'MANUAL', noticeDays = 30) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.contractRenewal.create({ data: { contract_id: contractId, renewal_type: renewalType, notice_days: noticeDays } });
-}
+  });}
 
 export async function listRenewals(contractId?: number, status?: string) {
   return prisma.contractRenewal.findMany({ where: { ...(contractId ? { contract_id: contractId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' } });

@@ -96,6 +96,11 @@ async function assertVendor(userId: number): Promise<void> {
 
 /** Get (or lazily create with defaults) a vendor's store settings. */
 export async function getStoreSettings(vendorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorStore.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertVendor(vendorId);
   let row = await prisma.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } });
   if (!row) {
@@ -108,7 +113,7 @@ export async function getStoreSettings(vendorId: number) {
     categories: buildStoreSettings(row.settings as Record<string, unknown>),
     updatedAt: row.updated_at,
   };
-}
+  });}
 
 /**
  * Upsert store settings. Accepts either a full { categories } blob or a

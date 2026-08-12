@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -60,19 +60,39 @@ export function networkRiskScore(relatedUsers: number, sameDevice: number, sameI
 }
 
 export async function createComplianceCheck(userId: number, checkType: string, provider?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('financialCrime.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.complianceCheck.create({ data: { user_id: userId, check_type: checkType, status: 'PENDING', provider, risk_level: 'LOW' } });
-}
+  });}
 
 export async function updateComplianceCheck(checkId: number, status: string, result?: Record<string, unknown>, riskLevel?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('financialCrime.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.complianceCheck.update({ where: { id: checkId }, data: { status, result: result as any, risk_level: riskLevel ?? 'LOW' } });
-}
+  });}
 
 export async function monitorTransaction(userId: number, amount: number, currency = 'NGN') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('financialCrime.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const score = transactionRiskScore(amount, currency, 1, false, amount % 100000 === 0);
   return prisma.amlTransactionMonitoring.create({ data: { user_id: userId, amount, currency: currency as any, risk_score: score.score, status: score.score > 60 ? 'FLAGGED' : 'CLEARED' } });
-}
+  });}
 
 export async function createCase(checkId: number | undefined, priority = 'MEDIUM') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('financialCrime.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const caseNumber = `FC-${Date.now().toString(36).toUpperCase()}`;
   return prisma.financialCrimeCase.create({ data: { case_number: caseNumber, check_id: checkId, status: 'OPEN', priority } });
-}
+  });}

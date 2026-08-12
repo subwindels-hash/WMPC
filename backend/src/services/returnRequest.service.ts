@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -31,6 +31,11 @@ export function auditEntry(action: string, actor: string, note?: string) {
 }
 
 export async function createReturnRequest(input: { orderId: number; userId: number; type?: string; reason: string; items: Array<{ productId: number; quantity: number; orderItemId?: number; reason?: string }> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('returnRequest.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.order.findUnique({ where: { id: input.orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
   if (order.customer_id !== input.userId) throw createError(403, 'FORBIDDEN', 'Not your order');
@@ -59,9 +64,14 @@ export async function createReturnRequest(input: { orderId: number; userId: numb
   }
 
   return ret;
-}
+  });}
 
 export async function transitionReturn(returnId: number, toStatus: string, actor: string, note?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('returnRequest.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.returnRequest.findUnique({ where: { id: returnId } });
   if (!existing) throw createError(404, 'NOT_FOUND', 'Return not found');
   if (!canTransitionReturn(existing.status, toStatus)) throw createError(400, 'INVALID_TRANSITION', `Cannot transition ${existing.status} → ${toStatus}`);
@@ -71,9 +81,14 @@ export async function transitionReturn(returnId: number, toStatus: string, actor
     where: { id: returnId },
     data: { status: toStatus, audit_history: history as any },
   });
-}
+  });}
 
 export async function inspectReturn(returnId: number, inspectorId: number, input: { condition: string; notes?: string; images?: string[] }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('returnRequest.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.returnRequest.findUnique({ where: { id: returnId } });
   if (!existing) throw createError(404, 'NOT_FOUND', 'Return not found');
   await prisma.returnInspection.create({
@@ -86,9 +101,14 @@ export async function inspectReturn(returnId: number, inspectorId: number, input
     }),
   });
   return transitionReturn(returnId, 'INSPECTED', `inspector:${inspectorId}`, `${input.condition}: ${input.notes ?? ''}`);
-}
+  });}
 
 export async function generateReturnLabel(returnId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('returnRequest.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const ret = await prisma.returnRequest.findUnique({ where: { id: returnId } });
   if (!ret) throw createError(404, 'NOT_FOUND', 'Return not found');
   const labelUrl = `/labels/return-${returnId}-${Date.now()}.pdf`;
@@ -97,7 +117,7 @@ export async function generateReturnLabel(returnId: number) {
     where: { id: returnId },
     data: { return_label_url: labelUrl, tracking_number: tracking },
   });
-}
+  });}
 
 export async function listReturns(userId?: number, status?: string) {
   return prisma.returnRequest.findMany({

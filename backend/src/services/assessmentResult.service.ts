@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,11 @@ export async function createAssessmentResult(input: {
   passed?: boolean;
   completedAt?: Date;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assessmentResult.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assessmentResult.create({
     data: withTenantId({
       assessment_id: input.assessmentId,
@@ -28,7 +33,7 @@ export async function createAssessmentResult(input: {
       submitted_at: input.completedAt ?? new Date(),
     }),
   });
-}
+  });}
 
 /**
  * List all Assessment Results
@@ -84,6 +89,11 @@ export async function updateAssessmentResult(
     completedAt?: Date;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assessmentResult.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.score !== undefined) data.score = input.score;
   if (input.answers !== undefined) data.answers = input.answers;
@@ -94,13 +104,18 @@ export async function updateAssessmentResult(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Assessment Result
  */
 export async function deleteAssessmentResult(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assessmentResult.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assessmentResult.delete({
     where: { id },
   });
-}
+  });}

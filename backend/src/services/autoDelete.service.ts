@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -25,15 +25,25 @@ export async function getSweepDays(): Promise<number> {
 }
 
 export async function setSweepDays(adminId: number, days: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('autoDelete.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.platformSetting.upsert({
     where: { key: SETTING_KEY },
     update: { value: { days }, category: 'operations', updated_by: adminId },
     create: { key: SETTING_KEY, value: { days }, category: 'operations', updated_by: adminId },
   });
-}
+  });}
 
 /** Sweep: mark (deactivate) out-of-stock products whose updated_at is older than the threshold. Returns count. */
 export async function sweepOutOfStock(now = new Date()) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('autoDelete.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const days = await getSweepDays();
   if (days <= 0) return { enabled: false, deactivated: 0 };
   const cutoff = sweepCutoff(now, days);
@@ -42,4 +52,4 @@ export async function sweepOutOfStock(now = new Date()) {
     data: { status: 'INACTIVE' },
   });
   return { enabled: true, deactivated: result.count };
-}
+  });}

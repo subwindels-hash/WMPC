@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -49,19 +49,29 @@ export function localeCompleteness(locale: string, translatedKeys: number, total
 // ---- Prisma wrappers ----
 
 export async function storeTranslationMemory(sourceLocale: string, targetLocale: string, sourceText: string, translatedText: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('i18nPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.translationMemory.findFirst({ where: { source_locale: sourceLocale, target_locale: targetLocale, source_text: sourceText } });
   if (existing) return prisma.translationMemory.update({ where: { id: existing.id }, data: { translated_text: translatedText, hits: { increment: 1 } } });
   return prisma.translationMemory.create({ data: { source_locale: sourceLocale, target_locale: targetLocale, source_text: sourceText, translated_text: translatedText } });
-}
+  });}
 
 export async function listTranslationMemories(sourceLocale?: string, targetLocale?: string) {
   return prisma.translationMemory.findMany({ where: { ...(sourceLocale ? { source_locale: sourceLocale } : {}), ...(targetLocale ? { target_locale: targetLocale } : {}) }, orderBy: { hits: 'desc' }, take: 50 });
 }
 
 export async function createTranslationJob(entityType: string, entityIds: number[], sourceLocale: string, targetLocales: string[], method = 'AI', createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('i18nPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (entityIds.length === 0) throw createError(400, 'NO_ENTITIES', 'entity_ids required');
   return prisma.translationJob.create({ data: { entity_type: entityType, entity_ids: entityIds, source_locale: sourceLocale, target_locales: targetLocales, method, created_by: createdBy } });
-}
+  });}
 
 export async function listTranslationJobs(status?: string) {
   return prisma.translationJob.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });

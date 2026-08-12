@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -32,25 +32,40 @@ export function evidenceSufficiency(items: Array<{ evidence_url: string | null }
 // ---- Prisma wrappers ----
 
 export async function createCertification(name: string, releaseVersion: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('certificationFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!CERT_NAMES.includes(name as any)) throw createError(400, 'INVALID_CERT', `name must be one of ${CERT_NAMES.join(', ')}`);
   return prisma.platformCertification.create({ data: { name, release_version: releaseVersion } });
-}
+  });}
 
 export async function listCertifications(status?: string) {
   return prisma.platformCertification.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function addChecklistItem(certificationId: number, item: string, evidenceUrl?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('certificationFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.certificationChecklist.create({ data: { certification_id: certificationId, item, evidence_url: evidenceUrl } });
-}
+  });}
 
 export async function certify(certificationId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('certificationFramework.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const items = await prisma.certificationChecklist.findMany({ where: { certification_id: certificationId } });
   const result = certificationResult(items);
   const gate = certificationGate((await prisma.platformCertification.findUnique({ where: { id: certificationId } }))?.name ?? '', result.score);
   if (!gate.passed) throw createError(400, 'CERT_FAILED', `score ${result.score} below min ${gate.minScore}`);
   return prisma.platformCertification.update({ where: { id: certificationId }, data: { status: 'CERTIFIED', score: result.score, certified_at: new Date() } });
-}
+  });}
 
 export async function listChecklist(certificationId: number) {
   return prisma.certificationChecklist.findMany({ where: { certification_id: certificationId } });

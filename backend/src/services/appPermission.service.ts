@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -15,6 +15,11 @@ export async function createAppPermission(input: {
   permission: string;
   description?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appPermission.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appPermission.create({
     data: withTenantId({
       app_id: input.appId,
@@ -22,7 +27,7 @@ export async function createAppPermission(input: {
       description: input.description,
     }),
   });
-}
+  });}
 
 /**
  * List all App Permissions
@@ -70,6 +75,11 @@ export async function updateAppPermission(
     description?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appPermission.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.permission !== undefined) data.permission = input.permission;
   if (input.description !== undefined) data.description = input.description;
@@ -78,13 +88,18 @@ export async function updateAppPermission(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an App Permission
  */
 export async function deleteAppPermission(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appPermission.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appPermission.delete({
     where: { id },
   });
-}
+  });}

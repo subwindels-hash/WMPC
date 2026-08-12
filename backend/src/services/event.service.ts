@@ -1,5 +1,5 @@
 import { PrismaClient, EventStatus, TicketStatus } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { generateQrDataUrl, buildTicketPayload } from '../utils/qr.js';
@@ -48,6 +48,11 @@ async function uniqueSlug(title: string): Promise<string> {
 }
 
 export async function createEvent(input: CreateEventInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const vendor = await prisma.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } });
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create events');
   if (input.endTime <= input.startTime) {
@@ -75,9 +80,14 @@ export async function createEvent(input: CreateEventInput) {
   });
 
   return event;
-}
+  });}
 
 export async function updateEvent(eventId: number, vendorId: number, data: Partial<CreateEventInput> & { status?: EventStatus }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw createError(404, 'NOT_FOUND', 'Event not found');
   if (event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
@@ -100,7 +110,7 @@ export async function updateEvent(eventId: number, vendorId: number, data: Parti
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });
-}
+  });}
 
 export async function publishEvent(eventId: number, vendorId: number) {
   const event = await updateEvent(eventId, vendorId, { status: 'PUBLISHED' });
@@ -122,6 +132,11 @@ export async function createTicketType(eventId: number, vendorId: number, input:
   salesStart?: Date;
   salesEnd?: Date;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw createError(404, 'NOT_FOUND', 'Event not found');
   if (event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
@@ -137,9 +152,14 @@ export async function createTicketType(eventId: number, vendorId: number, input:
       sales_end: input.salesEnd,
     },
   });
-}
+  });}
 
 export async function updateTicketType(ticketId: number, vendorId: number, data: { name?: string; price?: number; quantityTotal?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const ticket = await prisma.eventTicket.findUnique({ where: { id: ticketId }, include: { event: true } });
   if (!ticket) throw createError(404, 'NOT_FOUND', 'Ticket type not found');
   if (ticket.event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
@@ -151,7 +171,7 @@ export async function updateTicketType(ticketId: number, vendorId: number, data:
       ...(data.quantityTotal !== undefined ? { quantity_total: data.quantityTotal } : {}),
     },
   });
-}
+  });}
 
 // ---- Purchase ----
 
@@ -173,6 +193,11 @@ export function canSellTickets(quantity: number, remaining: number, maxPerOrder 
 }
 
 export async function purchaseTickets(userId: number, eventId: number, ticketId: number, quantity: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (quantity < 1 || quantity > 10) {
     throw createError(400, 'INVALID_QUANTITY', 'Quantity must be between 1 and 10');
   }
@@ -216,7 +241,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
 
   const vendorWallet = await ensureWallet(event.vendor_id);
 
-  const purchasedTickets = await prisma.$transaction(async (tx) => {
+  const purchasedTickets = await (async (tx) => {
     // Deep Batch 2 — capacity claim FIRST, conditional: concurrent purchases
     // cannot oversell (loser sees count=0 and the whole purchase rolls back).
     const capacityClaim = await tx.eventTicket.updateMany({
@@ -302,7 +327,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
       );
     }
     return purchases;
-  });
+  })(dbtx);
 
   await notify(userId, {
     type: 'EVENT',
@@ -313,7 +338,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
   });
 
   return { purchases: purchasedTickets, event, ticket };
-}
+  });}
 
 // ---- My tickets & check-in ----
 
@@ -334,6 +359,11 @@ export async function myTickets(userId: number, query: { page?: number; limit?: 
 }
 
 export async function checkIn(ticketCode: string, checkerId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const purchase = await prisma.ticketPurchase.findUnique({
     where: { ticket_code: ticketCode },
     include: { event: true },
@@ -350,11 +380,16 @@ export async function checkIn(ticketCode: string, checkerId: number) {
   await recordAdminAudit(checkerId, 'event_check_in', 'ticket_purchase', purchase.id, { event_id: purchase.event_id});
 
   return updated;
-}
+  });}
 
 // ---- Waitlist ----
 
 export async function joinWaitlist(userId: number, eventId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
 
@@ -364,12 +399,17 @@ export async function joinWaitlist(userId: number, eventId: number) {
   if (existing) throw createError(409, 'ALREADY_ON_WAITLIST', 'You are already on the waitlist');
 
   return prisma.eventWaitlist.create({ data: { event_id: eventId, user_id: userId } });
-}
+  });}
 
 export async function leaveWaitlist(userId: number, eventId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.eventWaitlist.deleteMany({ where: { event_id: eventId, user_id: userId } });
   return { removed: true };
-}
+  });}
 
 // ---- Public list/detail ----
 

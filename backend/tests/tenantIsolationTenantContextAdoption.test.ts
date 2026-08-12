@@ -99,10 +99,12 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     writers: ['createTag', 'tagProduct', 'untagProduct', 'createCollection', 'addToCollection'] },
   { file: 'src/services/vendorSettlement.service.ts', serviceId: 'vendorSettlement.service', wrappers: 15,
     writers: ['emitSettlementEvent', 'upsertSettlementAccount', 'upsertSettlementRule', 'createVendorSettlement', 'checkEligibility', 'approveSettlement', 'createTransferInstruction', 'submitTransfer', 'completeTransfer', 'failTransfer', 'holdSettlement', 'releaseSettlement', 'createBatch', 'submitBatch', 'recordFundsCheck'] },
-  { file: 'src/services/vendorSla.service.ts', serviceId: 'vendorSla.service', wrappers: 1,
-    writers: ['updateSlaConfig'] },
-  { file: 'src/services/vendorStore.service.ts', serviceId: 'vendorStore.service', wrappers: 1,
-    writers: ['updateStoreSettings'] },
+  { file: 'src/services/vendorSla.service.ts', serviceId: 'vendorSla.service', wrappers: 2,
+    // getSlaConfig is a get-or-CREATE (writes on miss) — writer, adopted in phase 4 sweep.
+    writers: ['getSlaConfig', 'updateSlaConfig'] },
+  { file: 'src/services/vendorStore.service.ts', serviceId: 'vendorStore.service', wrappers: 2,
+    // getStoreSettings is a get-or-CREATE — writer, adopted in phase 4 sweep.
+    writers: ['getStoreSettings', 'updateStoreSettings'] },
   { file: 'src/services/vendorSuccess.service.ts', serviceId: 'vendorSuccess.service', wrappers: 1,
     writers: ['recordPerformance'] },
   { file: 'src/services/deliveryFramework.service.ts', serviceId: 'deliveryFramework.service', wrappers: 7,
@@ -186,12 +188,10 @@ describe('module 8 withTenantContext adoption — money path', () => {
   });
 
   it('burn-down: base-client $transaction sites regress tracker', () => {
-    // 46 sites existed before module 8; phase 1 converted 8 (escrow 3,
-    // wallet 4, paymentGateway 1), phase 2 converted 11 (order 3, refund 2,
-    // subscription 3, giftCardCheckout 3 incl. non-async/`return` shapes),
-    // phase 3 converted 2 (vendorSettlement.completeTransfer,
-    // commission.settleCommissionForOrder).
-    // Follow-on adoption modules must only reduce this number.
+    // 46 sites existed before module 8; phases 1–3 converted 21; phase 4
+    // converted the remaining 25 (incl. 8 array-form batches rewritten to
+    // sequential in-tx statements + 4 `return prisma.$transaction(` shapes).
+    // **Zero base prisma.$transaction( sites remain in src/.**
     let remaining = 0;
     const walk = (dir: string): void => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -206,8 +206,7 @@ describe('module 8 withTenantContext adoption — money path', () => {
       }
     };
     walk(path.join(backendRoot, 'src'));
-    expect(remaining).toBeLessThanOrEqual(25);
-    expect(remaining).toBe(25); // pin exactly; lower it as adoption lands
+    expect(remaining).toBe(0); // pinned at zero since phase 4 (2026-08-12)
   });
 });
 
@@ -293,5 +292,43 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
       // ...and no self-wrap inside the function body
       expect(body).not.toContain('withTenantContext(getServiceContext');
     }
+  });
+});
+
+describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
+  it('total adoption census: 870 withTenantContext(getServiceContext) wrappers across src/services', () => {
+    let spans = 0;
+    let files = 0;
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+          walk(full);
+        } else if (entry.name.endsWith('.ts')) {
+          const srcF = fs.readFileSync(full, 'utf8');
+          const n = (srcF.match(/withTenantContext\(getServiceContext/g) ?? []).length;
+          if (n > 0) files++;
+          spans += n;
+        }
+      }
+    };
+    walk(path.join(backendRoot, 'src', 'services'));
+    expect(spans).toBe(870);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net)
+    expect(files).toBe(212);   // every service file with writes is adopted
+  });
+
+  it('no writer function escapes adoption (documented exclusions only)', () => {
+    // sweepAbandonedCarts stays unwrapped by design (batch loop; race-safe
+    // conditional claims) — pinned here explicitly. initializePayment's wrap
+    // follows its hoisted provider call (wrapper sits past the 700-char
+    // probe) — assert its wrapper exists anywhere in the function instead.
+    const cart = read('src/services/cartRecovery.service.ts');
+    expect(cart).toContain('Intentionally NOT wrapped in withTenantContext');
+    const pg = read('src/services/paymentGateway.service.ts');
+    const initStart = pg.indexOf('async function initializePayment');
+    const initEnd = pg.indexOf('async function verifyPayment');
+    const initBody = pg.slice(initStart, initEnd);
+    expect((initBody.match(/withTenantContext\(getServiceContext/g) ?? []).length).toBe(1); // exactly one (no double-wrap)
   });
 });

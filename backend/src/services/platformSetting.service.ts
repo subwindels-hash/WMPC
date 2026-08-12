@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -40,6 +40,11 @@ export async function getSetting(key: string) {
 }
 
 export async function upsertSetting(adminId: number, key: string, value: unknown, category = 'general') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformSetting.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw createError(400, 'INVALID_VALUE', 'Setting value must be a JSON object');
   }
@@ -48,10 +53,15 @@ export async function upsertSetting(adminId: number, key: string, value: unknown
     update: { value: value as Prisma.InputJsonValue, category, updated_by: adminId },
     create: { key, value: value as Prisma.InputJsonValue, category, updated_by: adminId },
   });
-}
+  });}
 
 /** Ensure the default settings exist (idempotent). */
 export async function ensureDefaults(): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformSetting.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.platformSetting.findMany({ select: { key: true } });
   const have = new Set(existing.map((s) => s.key));
   const missing = defaultPlatformSettings().filter((d) => !have.has(d.key));
@@ -59,4 +69,4 @@ export async function ensureDefaults(): Promise<void> {
   await prisma.platformSetting.createMany({
     data: missing.map((m) => ({ key: m.key, value: m.value as Prisma.InputJsonValue, category: m.category })),
   });
-}
+  });}

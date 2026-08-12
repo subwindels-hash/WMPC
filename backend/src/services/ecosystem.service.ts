@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient();
@@ -43,13 +43,23 @@ export async function installApp(appId: number, userId = 0) {
 // ---- Theme Studio (155) — `Theme` parent table (complementary to ThemePackage) ----
 
 export async function createTheme(input: { name: string; config?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('ecosystem.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.theme.create({ data: { name: input.name, config: (input.config ?? {}) as Prisma.InputJsonValue } });
-}
+  });}
 export async function listThemes() { return prisma.theme.findMany({ orderBy: { name: 'asc' } }); }
 export async function activateTheme(themeId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('ecosystem.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.theme.updateMany({ where: { is_active: true }, data: { is_active: false } });
   return prisma.theme.update({ where: { id: themeId }, data: { is_active: true } });
-}
+  });}
 
 // ---- SaaS/Tenant (157) — delegates to saasTenant.service ----
 
