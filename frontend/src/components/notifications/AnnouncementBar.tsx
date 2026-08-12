@@ -5,6 +5,19 @@ import Link from 'next/link';
 import api from '@/lib/api';
 import { usePathname } from 'next/navigation';
 
+const FALLBACK_ANNOUNCEMENT = {
+  id: -1,
+  title: 'Mega August Sale!',
+  message: 'Up to 70% Off on Best Deals. Limited time offer!',
+  icon: '🎉',
+  cta_text: 'Shop Now',
+  internal_url: '/products?deals=1',
+  priority: 'HIGH',
+  type: 'PROMOTIONAL',
+  dismissible: true,
+  rotation_seconds: 8,
+};
+
 interface Announcement {
   id: number;
   title: string;
@@ -42,7 +55,7 @@ function locationFor(path: string): string {
 function priorityClasses(priority: string, type: string) {
   if (priority === 'CRITICAL_SYSTEM' || type === 'EMERGENCY_SYSTEM') return 'bg-red-600 text-white';
   if (priority === 'SECURITY') return 'bg-amber-600 text-white';
-  if (type === 'PROMOTIONAL' || type === 'VENDOR_PROMOTION') return 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white';
+  if (type === 'PROMOTIONAL' || type === 'VENDOR_PROMOTION') return 'bg-gradient-to-r from-violet-800 via-purple-700 to-fuchsia-600 text-white';
   if (type === 'FEATURE_UPDATE') return 'bg-indigo-600 text-white';
   return 'bg-gray-900 text-white';
 }
@@ -57,7 +70,7 @@ export default function AnnouncementBar() {
   useEffect(() => {
     api.get('/announcements/bar', { params: { location } })
       .then((res) => setItems(res.data?.data ?? []))
-      .catch(() => setItems([]));
+      .catch(() => setItems([FALLBACK_ANNOUNCEMENT]));
   }, [location]);
 
   const visible = useMemo(() => items.filter((a) => !dismissed.has(a.id)), [items, dismissed]);
@@ -72,7 +85,7 @@ export default function AnnouncementBar() {
   useEffect(() => {
     if (!visible.length) return;
     const a = visible[Math.min(index, visible.length - 1)];
-    if (!a) return;
+    if (!a || a.id < 1) return;
     api.post(`/announcements/${a.id}/impression`, { location }).catch(() => undefined);
   }, [visible, index, location]);
 
@@ -84,27 +97,27 @@ export default function AnnouncementBar() {
   async function dismiss() {
     if (!a.dismissible) return;
     setDismissed((prev) => new Set(prev).add(a.id));
-    await api.post(`/announcements/${a.id}/dismiss`).catch(() => undefined);
+    if (a.id > 0) await api.post(`/announcements/${a.id}/dismiss`).catch(() => undefined);
   }
 
   async function click() {
-    await api.post(`/announcements/${a.id}/click`, { destination: href }).catch(() => undefined);
+    if (a.id > 0) await api.post(`/announcements/${a.id}/click`, { destination: href }).catch(() => undefined);
   }
 
   return (
-    <div className={`${priorityClasses(a.priority, a.type)} px-4 py-2 text-sm`} role="region" aria-label="Announcement">
-      <div className="mx-auto flex max-w-7xl items-center justify-center gap-3 text-center">
+    <div className={`${priorityClasses(a.priority, a.type)} px-3 py-2 text-xs sm:px-4`} role="region" aria-label="Announcement">
+      <div className="mx-auto flex max-w-[1540px] items-center justify-center gap-2 text-center sm:gap-3">
         <span>{a.icon || (a.type === 'PROMOTIONAL' ? '🎉' : a.type === 'EMERGENCY_SYSTEM' ? '⚠️' : '📣')}</span>
-        <div className="min-w-0 flex-1">
-          <span className="font-semibold">{a.title}</span>
-          {a.message && <span className="ml-2 hidden sm:inline truncate">{a.message}</span>}
+        <div className="min-w-0 flex-1 truncate">
+          <span className="font-bold">{a.title}</span>
+          {a.message && <span className="ml-1.5 truncate sm:ml-2">{a.message}</span>}
         </div>
         {href && (isExternal ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" onClick={click} className="rounded bg-white/20 px-3 py-1 text-xs font-semibold hover:bg-white/30">
+          <a href={href} target="_blank" rel="noopener noreferrer" onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-violet-800 shadow-sm hover:bg-violet-50">
             {a.cta_text || 'Open'}
           </a>
         ) : (
-          <Link href={href} onClick={click} className="rounded bg-white/20 px-3 py-1 text-xs font-semibold hover:bg-white/30">
+          <Link href={href} onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-violet-800 shadow-sm hover:bg-violet-50">
             {a.cta_text || 'Open'}
           </Link>
         ))}

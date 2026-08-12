@@ -18,6 +18,7 @@ const TEMPLATE_LABEL: Record<HomepageTemplate, string> = {
   BOLD: 'Bold Promo',
   EDITORIAL: 'Editorial',
   DEALS: 'Deals First',
+  MARKETPLACE: 'WMPC Premium Marketplace',
 };
 
 const TEMPLATE_ACCENT: Record<HomepageTemplate, string> = {
@@ -26,6 +27,7 @@ const TEMPLATE_ACCENT: Record<HomepageTemplate, string> = {
   BOLD: 'from-rose-600 to-orange-500',
   EDITORIAL: 'from-indigo-900 to-purple-800',
   DEALS: 'from-amber-600 to-red-600',
+  MARKETPLACE: 'from-violet-950 via-indigo-900 to-violet-700',
 };
 
 function Storefront() {

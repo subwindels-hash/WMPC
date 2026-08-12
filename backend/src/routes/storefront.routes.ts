@@ -26,5 +26,11 @@ router.put(
   requireRoles('ADMIN', 'SUPER_ADMIN'),
   storefrontController.activateHomepage
 );
+router.put(
+  '/homepages/:id/config',
+  authenticate,
+  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  storefrontController.updateHomepageConfig
+);
 
 export { router as storefrontRoutes };

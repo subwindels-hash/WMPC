@@ -439,6 +439,29 @@ async function main() {
     { name: 'Bold Promo', template: 'BOLD', config: { hero: true, promoTiles: true, highContrast: true } },
     { name: 'Editorial', template: 'EDITORIAL', config: { magazine: true, collections: true } },
     { name: 'Deals First', template: 'DEALS', config: { flashDeals: true, countdown: true } },
+    {
+      name: 'WMPC Premium Marketplace',
+      template: 'MARKETPLACE',
+      config: {
+        sections: [
+          { key: 'hero', enabled: true, order: 10 },
+          { key: 'trust', enabled: true, order: 20 },
+          { key: 'popularCategories', enabled: true, order: 30 },
+          { key: 'featuredProducts', enabled: true, order: 40 },
+          { key: 'promotions', enabled: true, order: 50 },
+          { key: 'topVendors', enabled: true, order: 60 },
+          { key: 'announcements', enabled: true, order: 70 },
+        ],
+        hero: {
+          eyebrow: 'MEGA DEALS',
+          heading: 'Big Deals. Bigger Savings.',
+          description: 'Shop top products from trusted vendors and save more today.',
+          ctaText: 'Shop Now',
+          ctaUrl: '/products',
+          image: '/images/marketplace-hero-purple.jpg',
+        },
+      },
+    },
   ];
   for (const hp of homepageTemplates) {
     const existing = await prisma.homepage.findUnique({ where: { name: hp.name } });
@@ -463,7 +486,7 @@ async function main() {
     const def = await prisma.homepage.findFirst({ where: { is_default: true } });
     if (def) await prisma.homepage.update({ where: { id: def.id }, data: { is_active: true } });
   }
-  console.log('  → Homepage templates: 5 (Classic active by default)');
+  console.log('  → Homepage templates: 6 (including WMPC Premium Marketplace variant)');
 
   // ---- Session 10: Location database (subset; full GeoNames in production) ----
   const countries = [

@@ -1,0 +1,39 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import api from '@/lib/api';
+import MarketplaceIcon from './MarketplaceIcon';
+import type { HomeVendor } from './types';
+
+const PROMOS = [
+  { eyebrow: 'LIVE', title: 'Go Live. Grow Faster.', text: 'Vendors, start your live show and reach more customers.', cta: 'Go Live Now', href: '/live', background: 'from-violet-50 to-indigo-100', accent: 'bg-rose-600', art: '🎥', artImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500' },
+  { eyebrow: 'DIGITAL', title: 'Sell Digital Products', text: 'Courses, Ebooks, Audios & more. Earn while you sleep.', cta: 'Start Selling', href: '/vendor/products/new?type=DIGITAL', background: 'from-blue-50 to-violet-100', accent: 'bg-violet-700', art: '🎧', artImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500' },
+  { eyebrow: 'RECURRING', title: 'Earn with Subscriptions', text: 'Offer plans your customers will love and pay for.', cta: 'Learn More', href: '/subscriptions', background: 'from-violet-50 to-fuchsia-100', accent: 'bg-violet-700', art: '🗓️' },
+  { eyebrow: 'FINTECH', title: 'Customer Wallet', text: 'Pay, save and shop more. Your money, your control.', cta: 'View Wallet', href: '/wallet', background: 'from-amber-50 to-orange-100', accent: 'bg-amber-600', art: '👛' },
+];
+
+export function PromotionalCards() {
+  return <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{PROMOS.map((promo, index) => <article key={promo.title} className={`relative min-h-36 overflow-hidden rounded-xl bg-gradient-to-br ${promo.background} p-4 shadow-sm ring-1 ring-slate-100`}><div className="relative z-10 max-w-[68%]"><span className={`rounded px-1.5 py-0.5 text-[8px] font-black text-white ${promo.accent}`}>{promo.eyebrow}</span><h3 className="mt-2 text-sm font-extrabold text-slate-900">{promo.title}</h3><p className="mt-1 text-[9px] leading-4 text-slate-600">{promo.text}</p><Link href={promo.href} className={`mt-3 inline-flex rounded-lg bg-white px-3 py-2 text-[9px] font-bold shadow-sm ${index === 0 ? 'text-rose-700' : 'text-violet-700'}`}>{promo.cta}</Link></div><div className="absolute -bottom-2 right-2 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white/45 text-6xl drop-shadow-lg">{promo.artImage ? <img src={promo.artImage} alt="" loading="lazy" className="h-full w-full object-cover"/> : promo.art}</div>{index === 0 && <span className="absolute right-3 top-3 rounded bg-rose-600 px-2 py-1 text-[9px] font-black text-white">LIVE</span>}</article>)}</section>;
+}
+
+function reviewLabel(count: number) { return count >= 1000 ? `${(count / 1000).toFixed(1)}K` : count.toLocaleString(); }
+function VendorCard({ vendor }: { vendor: HomeVendor }) {
+  const authenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
+  const [following, setFollowing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function follow() {
+    if (!authenticated) { window.location.href = '/login?next=/'; return; }
+    if (vendor.id <= 0) { window.location.href = '/store'; return; }
+    setBusy(true);
+    try { if (following) await api.delete(`/show-love/vendors/${vendor.id}/follow`); else await api.post(`/show-love/vendors/${vendor.id}/follow`); setFollowing(value => !value); }
+    finally { setBusy(false); }
+  }
+  return <div className="flex min-w-[235px] items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"><Link href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="flex min-w-0 flex-1 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-violet-800 text-[10px] font-black text-white">{vendor.logo ? <img src={vendor.logo} alt="" className="h-full w-full object-cover"/> : vendor.initials}</span><span className="min-w-0"><strong className="block truncate text-[10px] text-slate-900">{vendor.name}</strong><span className="mt-1 flex items-center gap-1 text-[9px]"><MarketplaceIcon name="star" className="h-3 w-3 fill-amber-400 text-amber-400"/><b>{vendor.rating.toFixed(1)}</b><span className="text-slate-400">({reviewLabel(vendor.reviews)})</span></span></span></Link><button onClick={follow} disabled={busy} className={`rounded-full border px-3 py-1.5 text-[9px] font-bold ${following ? 'border-violet-700 bg-violet-700 text-white' : 'border-violet-200 text-violet-700 hover:bg-violet-50'}`}>{following ? 'Following' : 'Follow'}</button></div>;
+}
+
+export function TopRatedVendors({ vendors, loading }: { vendors: HomeVendor[]; loading: boolean }) {
+  return <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Top Rated Vendors</h2><Link href="/store" className="text-[10px] font-bold text-violet-700">View All</Link></div>{loading ? <div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 min-w-[235px] animate-pulse rounded-xl bg-slate-100"/>)}</div> : vendors.length ? <div className="flex snap-x gap-3 overflow-x-auto pb-1">{vendors.map(vendor => <VendorCard key={vendor.id} vendor={vendor}/>)}</div> : <div className="rounded-lg bg-slate-50 py-10 text-center text-xs text-slate-500">Top vendors will appear after customer ratings are published.</div>}</section>;
+}

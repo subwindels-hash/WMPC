@@ -1,0 +1,97 @@
+# WMPC Premium Marketplace Homepage Variant
+
+## Purpose
+
+`MARKETPLACE` is a responsive homepage variant for Windels Marketplace Community. It recreates the supplied dense desktop marketplace and purpose-designed mobile experience as real Next.js components—not as a screenshot or page background.
+
+## Component map
+
+```text
+MarketplaceHome
+├── AnnouncementBar
+├── MarketplaceHeader
+│   ├── Delivery location
+│   ├── WMPC brand/account
+│   ├── Category marketplace search
+│   ├── Image search
+│   ├── Voice search
+│   ├── Wishlist / cart / notifications
+│   └── MarketplaceNavigation
+├── MobileCategoryScroller
+├── MarketplaceHero
+│   ├── CategorySidebar
+│   ├── HeroCarousel
+│   ├── LiveNow
+│   └── VendorSubscriptions
+├── TrustServiceBar
+├── PopularCategories
+├── FeaturedProducts
+├── AnnouncementsPanel
+├── PromotionalCards
+├── TopRatedVendors
+├── MobileBottomNavigation
+└── CartDrawer
+```
+
+## Existing WMPC data reused
+
+- `/storefront/homepage` — active variant/configuration
+- `/storefront/feed` — weighted real marketplace products
+- `/products/categories` — category catalog
+- `/livestreams` — live sessions and viewer counts
+- `/announcements` and `/announcements/bar` — scheduled announcements, rotation and tracking
+- `/wallet` — authenticated wallet balance
+- Existing Redux authentication, cart, notifications and wishlist/vendor-follow mutations
+- Existing `/search`, `/search/image`, browser voice search and location storage
+
+Demo content is used only when an API is unreachable. A valid empty API response produces a designed empty state.
+
+## Admin configuration
+
+The Prisma `HomepageTemplate` enum now includes `MARKETPLACE`. The seeded **WMPC Premium Marketplace** config contains ordered/enabled sections and hero campaign content.
+
+Admins can:
+
+- Activate the marketplace variant from the existing Homepage Manager.
+- Enable or disable sections.
+- Move sections up and down.
+- Edit hero eyebrow, heading, description, CTA text/URL and image.
+- Continue managing scheduled top/lower announcements through the existing Announcement system.
+
+Config writes use `PUT /api/v1/storefront/homepages/:id/config` and create an audit-log entry.
+
+## Responsive behavior
+
+### Desktop
+
+- Four-area hero composition: category sidebar, hero, Live Now, subscriptions.
+- Dense marketplace header/navigation and wallet/account actions.
+- Six-column trust bar and product rail.
+- Popular Categories and Announcements flank Featured Products.
+- Four promotional cards and horizontally scrollable vendor list.
+
+### Mobile
+
+- Compact location/action row and separate brand/account row.
+- Stacked marketplace search plus equal image/voice controls.
+- Horizontal category and live-stream scrollers.
+- Responsive hero artwork/text without page overflow.
+- Touch-sized controls and fixed five-item bottom navigation with safe-area padding.
+- Desktop category sidebar and navigation are removed rather than shrunk.
+
+## Accessibility and performance
+
+- Semantic landmarks and labelled navigation/carousel/icon controls.
+- Keyboard-focusable controls, real links/forms and responsive touch targets.
+- Next/Image hero and product optimization, fixed aspect ratios and lazy below-fold imagery.
+- API requests are parallelized; loading skeletons and empty states exist for dynamic sections.
+- Initial homepage route remains a compact client bundle and the production build statically generates successfully.
+
+## Validation
+
+- Frontend TypeScript: pass.
+- Changed-file ESLint: pass.
+- Production Next.js build: pass (165 routes).
+- Marketplace homepage contracts: 6/6 tests pass.
+- Baseline Prisma migration check: pass (664 models, 71 enums).
+- Live dev preview: Next.js compiles `/` and responds HTTP 200.

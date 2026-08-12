@@ -1659,6 +1659,7 @@ enum HomepageTemplate {
   BOLD      // large promo tiles + high-contrast deals grid
   EDITORIAL // magazine-style sections + curated collections
   DEALS     // flash-deals-first layout
+  MARKETPLACE // premium WMPC marketplace: hero/live/subscriptions/products/vendors/announcements
 }
 
 enum StoreSettingCategory {

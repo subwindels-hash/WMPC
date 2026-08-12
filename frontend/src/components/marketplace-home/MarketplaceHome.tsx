@@ -1,0 +1,55 @@
+'use client';
+
+import { useEffect, useMemo } from 'react';
+import Link from 'next/link';
+import { useDispatch, useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { fetchProfile } from '@/store/authSlice';
+import { getAccessToken } from '@/lib/api';
+import AnnouncementBar from '@/components/notifications/AnnouncementBar';
+import CartDrawer from '@/components/cart/CartDrawer';
+import MarketplaceHeader from './MarketplaceHeader';
+import MarketplaceHero from './MarketplaceHero';
+import { MobileCategoryScroller } from './MobileMarketplaceNav';
+import MobileBottomNavigation from './MobileMarketplaceNav';
+import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
+import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
+import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
+import { useMarketplaceHome } from './useMarketplaceHome';
+import type { MarketplaceHomepageConfig } from './types';
+
+function MobileSubscriptionPromo() {
+  return <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 to-indigo-950 p-5 text-white xl:hidden"><p className="text-[9px] font-bold uppercase tracking-widest text-violet-200">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-violet-100">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-violet-800">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-violet-300/60">♛</span></section>;
+}
+
+export default function MarketplaceHome() {
+  const dispatch = useDispatch();
+  const auth = useSelector((state: RootState) => state.auth);
+  const { data, loading } = useMarketplaceHome();
+  useEffect(() => { if (getAccessToken() && !auth.isAuthenticated && !auth.isLoading) dispatch(fetchProfile() as never); }, [dispatch, auth.isAuthenticated, auth.isLoading]);
+
+  const config = (data.homepage?.config ?? {}) as MarketplaceHomepageConfig;
+  const sections = useMemo(() => new Map((config.sections ?? []).map(section => [section.key, section])), [config.sections]);
+  const enabled = (key: string) => sections.get(key)?.enabled !== false;
+  const order = (key: string, fallback: number) => sections.get(key)?.order ?? fallback;
+  const commerceOrder = Math.min(order('popularCategories', 30), order('featuredProducts', 40), order('announcements', 70));
+
+  return <div className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
+    <AnnouncementBar/>
+    <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
+    <MobileCategoryScroller categories={data.categories}/>
+    <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
+      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading}/><div className="mt-3"><MobileSubscriptionPromo/></div></div>}
+      {enabled('trust') && <div style={{ order: order('trust', 20) }}><TrustServiceBar/></div>}
+      <div className="grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)_235px]" style={{ order: commerceOrder }}>
+        {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><PopularCategories categories={data.categories} loading={loading}/></div>}
+        {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}
+        {enabled('announcements') && <div style={{ order: order('announcements', 70) }}><AnnouncementsPanel announcements={data.announcements} loading={loading}/></div>}
+      </div>
+      {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
+      {enabled('topVendors') && <div style={{ order: order('topVendors', 60) }}><TopRatedVendors vendors={data.vendors} loading={loading}/></div>}
+    </main>
+    <MobileBottomNavigation walletBalance={data.walletBalance}/>
+    <CartDrawer/>
+  </div>;
+}

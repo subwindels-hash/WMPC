@@ -100,6 +100,28 @@ export async function activateHomepage(req: Request, res: Response, next: NextFu
   }
 }
 
+export async function updateHomepageConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const homepageId = Number(req.params.id);
+    if (!Number.isFinite(homepageId) || homepageId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid homepage ID');
+    const config = z.record(z.unknown()).parse(req.body?.config ?? req.body);
+    const updated = await storefrontService.updateHomepageConfig(homepageId, config);
+    await prisma.auditLog.create({
+      data: {
+        user_id: req.user.userId,
+        role: req.user.roleName,
+        action_type: 'update_homepage_config',
+        entity_type: 'homepage',
+        entity_id: homepageId,
+        metadata: { template: updated.template, keys: Object.keys(config) },
+        ip_address: req.ip,
+      },
+    });
+    successResponse(res, updated);
+  } catch (error) { next(error); }
+}
+
 // Session 5 — advanced recommendation endpoints
 
 export async function getFrequentlyBought(req: Request, res: Response, next: NextFunction) {
