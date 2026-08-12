@@ -1,33 +1,42 @@
 import type { Provider } from './types.js';
+import { providerSupports } from './types.js';
 import { ServiceProvider } from '@prisma/client';
 import { sandboxProvider } from './sandbox.provider.js';
+import { vtpassProvider } from './vtpass.provider.js';
+import { twilioProvider } from './twilio.provider.js';
+import { vonageProvider } from './vonage.provider.js';
+import { airaloProvider } from './airalo.provider.js';
+import { truphoneProvider } from './truphone.provider.js';
 
-// Provider registry. New adapters register here; the catalog picks one per
-// (service_type, provider). Only the sandbox ships wired; the others throw a
-// clear "not configured" so the abstraction is real but doesn't make external
-// calls in this environment.
+export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'] as const;
 
-const notConfigured = (name: string): Provider => ({
-  name,
-  async purchase() {
-    throw new Error(`${name} provider not configured (set credentials in platform settings)`);
-  },
-  async checkStatus() {
-    throw new Error(`${name} provider not configured`);
-  },
-});
+const CAPABILITIES: Record<ServiceProvider, readonly string[] | '*'> = {
+  SANDBOX: '*',
+  VTPASS: ['AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'CABLE_TV', 'INTERNET', 'EDUCATION'],
+  TWILIO: ['VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP'],
+  VONAGE: ['VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP'],
+  AIRALO: ['ESIM', 'DATA'],
+  TRUPHONE: ['ESIM'],
+};
 
 export const PROVIDER_REGISTRY: Record<ServiceProvider, Provider> = {
   SANDBOX: sandboxProvider,
-  VTPASS: notConfigured('VTPASS'),
-  TWILIO: notConfigured('TWILIO'),
-  VONAGE: notConfigured('VONAGE'),
-  AIRALO: notConfigured('AIRALO'),
-  TRUPHONE: notConfigured('TRUPHONE'),
+  VTPASS: vtpassProvider,
+  TWILIO: twilioProvider,
+  VONAGE: vonageProvider,
+  AIRALO: airaloProvider,
+  TRUPHONE: truphoneProvider,
 };
 
-export function getProvider(name: ServiceProvider): Provider {
+export function getProvider(name: ServiceProvider, serviceType?: string): Provider {
   const provider = PROVIDER_REGISTRY[name];
   if (!provider) throw new Error(`Unknown provider: ${name}`);
+  if (serviceType && !providerSupports(provider, serviceType)) {
+    throw new Error(`${name} does not support ${serviceType}`);
+  }
   return provider;
+}
+
+export function providerCapabilities(name: ServiceProvider): readonly string[] | '*' {
+  return CAPABILITIES[name];
 }

@@ -1,32 +1,311 @@
-import { PrismaClient, ServiceProvider, NigerianServiceType } from '@prisma/client';
+import crypto from 'node:crypto';
+import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { getProvider } from './nigeria-providers/index.js';
-import type { PurchaseInput } from './nigeria-providers/types.js';
+import { withTenantId } from '../config/database.js';
+import { recordAdminAudit } from './adminAudit.service.js';
+import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
+import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, PurchaseInput } from './nigeria-providers/types.js';
 
 const prisma = new PrismaClient();
 
-// ============================================================
-// Session 8 batch 2 — Nigerian Service Module (Steps 96–100)
-// Catalog (super-admin controlled) + processing flow:
-//   select → pay from wallet → provider request → async status → logs.
-// ============================================================
+export const NIGERIAN_SERVICE_TYPES = [
+  'AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
+  'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS',
+  'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP',
+  'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING',
+] as const;
 
-/** Apply the catalog markup to a face value. Pure (unit-tested). */
-export function applyMarkup(faceValue: number, markupPct: number): number {
-  if (!Number.isFinite(faceValue) || faceValue <= 0) return 0;
-  const m = Math.max(0, markupPct || 0);
-  return Math.round((faceValue * (1 + m / 100)) * 100) / 100;
+export type NigerianServiceTypeName = typeof NIGERIAN_SERVICE_TYPES[number];
+
+export const NIGERIAN_STATES_AND_FCT = [
+  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue',
+  'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe',
+  'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara',
+  'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau',
+  'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara', 'FCT',
+] as const;
+
+export const NIGERIAN_ELECTRICITY_BILLERS = [
+  'AEDC', 'BEDC', 'EKEDC', 'EEDC', 'IBEDC', 'IKEDC', 'JED', 'KAEDCO',
+  'KEDCO', 'PHED', 'YEDC', 'APLE',
+] as const;
+
+interface CatalogProduct {
+  code: string;
+  label?: string;
+  amount?: number;
 }
 
-/** Default catalog (seeded lazily). Pure (unit-tested shape). */
+export interface NigerianCatalogConfig {
+  destinationLabel?: string;
+  productCodeLabel?: string;
+  productCodeRequired?: boolean;
+  strictProductCodes?: boolean;
+  minAmount?: number;
+  maxAmount?: number;
+  fixedAmount?: number;
+  billingCurrency?: string;
+  networks?: string[];
+  billers?: string[];
+  providers?: string[];
+  products?: CatalogProduct[];
+  countries?: string[];
+  coverage?: { states?: readonly string[]; countries?: number | string[] };
+  [key: string]: unknown;
+}
+
+export interface ServiceQuote {
+  serviceType: NigerianServiceTypeName;
+  productCode: string | null;
+  faceValue: number;
+  markupPercent: number;
+  markupAmount: number;
+  chargeAmount: number;
+  currency: string;
+  providerAmount?: number;
+  providerCurrency?: string;
+  exchangeRate?: number;
+}
+
+export interface ServicePurchaseInput {
+  catalogId?: number;
+  serviceType: string;
+  destination: string;
+  productCode?: string;
+  amount?: number;
+  units?: string;
+  paymentMethod?: string;
+  idempotencyKey: string;
+  metadata?: Record<string, unknown>;
+}
+
+/** Apply the catalog markup to a face value. Pure and deterministic. */
+export function applyMarkup(faceValue: number, markupPct: number): number {
+  if (!Number.isFinite(faceValue) || faceValue <= 0) return 0;
+  const markup = Math.max(0, markupPct || 0);
+  return Math.round(faceValue * (1 + markup / 100) * 100) / 100;
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function numberConfig(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function asConfig(config: unknown): NigerianCatalogConfig {
+  return config && typeof config === 'object' && !Array.isArray(config)
+    ? config as NigerianCatalogConfig
+    : {};
+}
+
+export function validateServiceType(serviceType: string): NigerianServiceTypeName {
+  const normalized = serviceType.trim().toUpperCase();
+  if (!NIGERIAN_SERVICE_TYPES.includes(normalized as NigerianServiceTypeName)) {
+    throw createError(400, 'INVALID_SERVICE_TYPE', `Unsupported Nigerian service type: ${serviceType}`);
+  }
+  return normalized as NigerianServiceTypeName;
+}
+
+export function normalizeIdempotencyKey(key: string): string {
+  const normalized = key.trim();
+  if (normalized.length < 8 || normalized.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(normalized)) {
+    throw createError(400, 'INVALID_IDEMPOTENCY_KEY', 'Idempotency key must be 8–128 URL-safe characters');
+  }
+  return normalized;
+}
+
+export function quoteServicePurchase(input: {
+  serviceType: string;
+  productCode?: string;
+  amount?: number;
+  markupPct: number;
+  currency?: string;
+  config?: NigerianCatalogConfig;
+}): ServiceQuote {
+  const serviceType = validateServiceType(input.serviceType);
+  const config = input.config ?? {};
+  const requestedProductCode = input.productCode?.trim() || null;
+  const products = Array.isArray(config.products) ? config.products : [];
+  const selectedProduct = requestedProductCode
+    ? products.find((product) => product.code.toUpperCase() === requestedProductCode.toUpperCase())
+    : undefined;
+  // Preserve provider variation-code casing while canonicalizing known catalog
+  // products to their server-owned code.
+  const productCode = selectedProduct?.code ?? requestedProductCode;
+
+  if (config.productCodeRequired && !productCode) {
+    throw createError(400, 'PRODUCT_CODE_REQUIRED', `${config.productCodeLabel ?? 'Product code'} is required`);
+  }
+
+  if (productCode && products.length > 0 && config.strictProductCodes !== false && !selectedProduct) {
+    throw createError(400, 'INVALID_PRODUCT_CODE', `Unknown product code ${productCode}`);
+  }
+
+  const configuredAmount = selectedProduct?.amount ?? config.fixedAmount;
+  const faceValue = configuredAmount !== undefined ? Number(configuredAmount) : Number(input.amount);
+  if (!Number.isFinite(faceValue) || faceValue <= 0) {
+    throw createError(400, 'INVALID_AMOUNT', 'A positive amount is required for this service');
+  }
+  if (configuredAmount !== undefined && input.amount !== undefined && roundMoney(input.amount) !== roundMoney(faceValue)) {
+    throw createError(409, 'PRICE_CHANGED', `The authoritative service price is ${roundMoney(faceValue)}`);
+  }
+
+  const minAmount = numberConfig(config.minAmount, 1);
+  const maxAmount = numberConfig(config.maxAmount, 5_000_000);
+  if (faceValue < minAmount || faceValue > maxAmount) {
+    throw createError(400, 'AMOUNT_OUT_OF_RANGE', `Amount must be between ${minAmount} and ${maxAmount}`);
+  }
+
+  const markupPercent = Math.max(0, Number(input.markupPct) || 0);
+  const chargeAmount = applyMarkup(faceValue, markupPercent);
+  return {
+    serviceType,
+    productCode,
+    faceValue: roundMoney(faceValue),
+    markupPercent,
+    markupAmount: roundMoney(chargeAmount - faceValue),
+    chargeAmount,
+    currency: (input.currency ?? 'NGN').toUpperCase(),
+  };
+}
+
+const SENSITIVE_DESTINATION_TYPES = new Set<NigerianServiceTypeName>([
+  'NIN_BVN', 'CAC', 'TRADEMARK', 'BANK_WITHDRAWAL', 'ESIM',
+]);
+
+export function maskServiceDestination(serviceType: string, destination: string): string {
+  const normalized = destination.trim();
+  if (!SENSITIVE_DESTINATION_TYPES.has(validateServiceType(serviceType))) return normalized;
+  if (serviceType.toUpperCase() === 'ESIM' && normalized.includes('@')) {
+    const [local, domain] = normalized.split('@');
+    return `${local.slice(0, 1)}***@${domain}`;
+  }
+  if (normalized.length <= 4) return '*'.repeat(normalized.length);
+  return `${'*'.repeat(Math.min(12, normalized.length - 4))}${normalized.slice(-4)}`;
+}
+
+const REDACTED_KEY = /secret|token|password|authorization|api[-_]?key|nin|bvn|account|destination|document|purchased[_-]?code|pin|cards?|customer|address|phone|email|meter|biller|unique[_-]?element|name|message|body|text|^to$|^from$|iccid|matching[_-]?id|qrcode|qr[_-]?code|lpa|smdp|subscription|sharing|activation/i;
+
+/** Remove credentials and sensitive identifiers before provider payload persistence. */
+export function redactProviderPayload(value: unknown, depth = 0): unknown {
+  if (depth > 8) return '[TRUNCATED]';
+  if (Array.isArray(value)) return value.slice(0, 100).map((item) => redactProviderPayload(item, depth + 1));
+  if (!value || typeof value !== 'object') return value;
+  const output: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>).slice(0, 100)) {
+    output[key] = REDACTED_KEY.test(key) ? '[REDACTED]' : redactProviderPayload(item, depth + 1);
+  }
+  return output;
+}
+
+function safeMetadata(metadata: Record<string, unknown> | undefined): Prisma.InputJsonValue {
+  return (redactProviderPayload(metadata ?? {}) ?? {}) as Prisma.InputJsonValue;
+}
+
+function fulfillmentMasterKey(): string {
+  const key = process.env.SECRETS_MASTER_KEY ?? process.env.JWT_ACCESS_SECRET;
+  if (!key) throw createError(500, 'SECRETS_KEY_MISSING', 'A secrets master key is required to protect service fulfilment credentials');
+  return key;
+}
+
+async function encryptFulfillment(fulfillment: Record<string, unknown> | undefined): Promise<string | undefined> {
+  if (!fulfillment || Object.keys(fulfillment).length === 0) return undefined;
+  const { encryptSecret } = await import('./secretsKeyManagement.service.js');
+  return encryptSecret(JSON.stringify(fulfillment), fulfillmentMasterKey());
+}
+
+interface StoredCheckoutPayload {
+  destination: string;
+  metadata?: Record<string, unknown>;
+}
+
+async function encryptCheckoutPayload(payload: StoredCheckoutPayload): Promise<string> {
+  const { encryptSecret } = await import('./secretsKeyManagement.service.js');
+  return encryptSecret(JSON.stringify(payload), fulfillmentMasterKey());
+}
+
+async function decryptCheckoutPayload(order: NigerianServiceOrder): Promise<StoredCheckoutPayload> {
+  if (!order.checkout_payload) throw createError(409, 'CHECKOUT_PAYLOAD_MISSING', 'Encrypted checkout payload is missing');
+  try {
+    const { decryptSecret } = await import('./secretsKeyManagement.service.js');
+    return JSON.parse(decryptSecret(order.checkout_payload, fulfillmentMasterKey())) as StoredCheckoutPayload;
+  } catch {
+    throw createError(409, 'CHECKOUT_PAYLOAD_UNREADABLE', 'Encrypted checkout payload cannot be decrypted');
+  }
+}
+
+async function decryptFulfillmentData(order: NigerianServiceOrder): Promise<Record<string, unknown> | undefined> {
+  if (!order.fulfillment_data) return undefined;
+  try {
+    const { decryptSecret } = await import('./secretsKeyManagement.service.js');
+    return JSON.parse(decryptSecret(order.fulfillment_data, fulfillmentMasterKey())) as Record<string, unknown>;
+  } catch {
+    return { unavailable: true, message: 'Fulfilment credentials require support recovery' };
+  }
+}
+
+async function customerOrderView(order: NigerianServiceOrder) {
+  const fulfillment = await decryptFulfillmentData(order);
+  const {
+    metadata: _metadata,
+    provider_response: _providerResponse,
+    fulfillment_data: _fulfillmentData,
+    checkout_payload: _checkoutPayload,
+    idempotency_key: _idempotencyKey,
+    ...customerSafeOrder
+  } = order;
+  return { ...customerSafeOrder, fulfillment };
+}
+
+function purchaseFingerprint(input: ServicePurchaseInput, quote: ServiceQuote): string {
+  return crypto.createHash('sha256').update(JSON.stringify({
+    catalogId: input.catalogId ?? null,
+    serviceType: quote.serviceType,
+    destination: input.destination.trim(),
+    productCode: quote.productCode,
+    faceValue: quote.faceValue,
+    chargeAmount: quote.chargeAmount,
+    currency: quote.currency,
+    units: input.units ?? null,
+    metadata: input.metadata ?? null,
+    paymentMethod: (input.paymentMethod ?? 'WALLET').toUpperCase(),
+  })).digest('hex');
+}
+
+function configBase(destinationLabel: string, extra: NigerianCatalogConfig = {}): NigerianCatalogConfig {
+  return { destinationLabel, minAmount: 1, maxAmount: 5_000_000, ...extra };
+}
+
+/** Complete WMPC specification catalog. Entries are upserted lazily with skipDuplicates. */
 export function defaultCatalog() {
+  const networks = ['MTN', 'GLO', 'AIRTEL', '9MOBILE'];
   return [
-    { service_type: 'AIRTIME', provider: 'SANDBOX', label: 'Airtime Top-up', category: 'telecom', config: { networks: ['MTN', 'GLO', 'AIRTEL', '9MOBILE'] } },
-    { service_type: 'DATA', provider: 'SANDBOX', label: 'Data Bundle', category: 'telecom', config: { networks: ['MTN', 'GLO', 'AIRTEL', '9MOBILE'] } },
-    { service_type: 'ELECTRICITY', provider: 'SANDBOX', label: 'Electricity Bills', category: 'utilities', config: { billers: ['IKEDC', 'EKEDC', 'AEDC', 'PHED', 'KEDCO'] } },
-    { service_type: 'CABLE_TV', provider: 'SANDBOX', label: 'Cable TV', category: 'utilities', config: { billers: ['DSTV', 'GOTV', 'STARTIMES'] } },
-    { service_type: 'EDUCATION', provider: 'SANDBOX', label: 'Education PINs (WAEC/NECO/JAMB)', category: 'education', config: {} },
-    { service_type: 'INTERNET', provider: 'SANDBOX', label: 'Internet Plans', category: 'telecom', config: { providers: ['SPECTRANET', 'SMILE', 'SWIFT'] } },
+    { service_type: 'AIRTIME', provider: 'SANDBOX', label: 'Airtime Top-up', category: 'telecom', config: configBase('Phone number', { networks, productCodeLabel: 'Network', productCodeRequired: true, products: networks.map(code => ({ code })), minAmount: 50, maxAmount: 1_000_000, coverage: { countries: 170 } }) },
+    { service_type: 'DATA', provider: 'SANDBOX', label: 'Data Bundle', category: 'telecom', config: configBase('Phone number', { networks, productCodeLabel: 'Network / plan', productCodeRequired: true, strictProductCodes: false, products: networks.map(code => ({ code })), minAmount: 50 }) },
+    { service_type: 'VTU', provider: 'SANDBOX', label: 'VTU', category: 'telecom', config: configBase('Phone number', { networks, productCodeLabel: 'Network', productCodeRequired: true, products: networks.map(code => ({ code })), minAmount: 50 }) },
+    { service_type: 'ELECTRICITY', provider: 'SANDBOX', label: 'Electricity Bills', category: 'utilities', config: configBase('Meter number', { billers: [...NIGERIAN_ELECTRICITY_BILLERS], productCodeLabel: 'Distribution company', productCodeRequired: true, products: NIGERIAN_ELECTRICITY_BILLERS.map(code => ({ code })), minAmount: 100, coverage: { states: NIGERIAN_STATES_AND_FCT } }) },
+    { service_type: 'WATER', provider: 'SANDBOX', label: 'Water Bills', category: 'utilities', config: configBase('Customer / meter number', { productCodeLabel: 'State water board', productCodeRequired: true, strictProductCodes: false, coverage: { states: NIGERIAN_STATES_AND_FCT } }) },
+    { service_type: 'GAS', provider: 'SANDBOX', label: 'Gas & LPG', category: 'utilities', config: configBase('Customer / cylinder number', { productCodeLabel: 'Gas provider', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'CABLE_TV', provider: 'SANDBOX', label: 'Cable TV', category: 'utilities', config: configBase('Smartcard / IUC number', { billers: ['DSTV', 'GOTV', 'STARTIMES', 'SLTV', 'SHOWMAX'], productCodeLabel: 'TV provider / package', productCodeRequired: true, strictProductCodes: false, products: ['DSTV', 'GOTV', 'STARTIMES', 'SLTV', 'SHOWMAX'].map(code => ({ code })) }) },
+    { service_type: 'INTERNET', provider: 'SANDBOX', label: 'Internet Plans', category: 'telecom', config: configBase('Account / device number', { providers: ['SPECTRANET', 'SMILE', 'SWIFT', 'STARLINK', 'FIBREONE', 'IPNX', 'TIZETI', 'KONNECT'], productCodeLabel: 'Internet provider / plan', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'EDUCATION', provider: 'SANDBOX', label: 'Education ePINs', category: 'education', config: configBase('Recipient phone / registration number', { productCodeLabel: 'Exam product', productCodeRequired: true, products: ['JAMB_UTME', 'WAEC_RESULT', 'NECO_GCE'].map(code => ({ code })) }) },
+    { service_type: 'FLIGHT', provider: 'SANDBOX', label: 'Flight Booking', category: 'travel', config: configBase('Passenger email / booking reference', { productCodeLabel: 'Fare / itinerary code', productCodeRequired: true, strictProductCodes: false, maxAmount: 20_000_000 }) },
+    { service_type: 'NIN_BVN', provider: 'SANDBOX', label: 'NIN / BVN Verification', category: 'identity', config: configBase('NIN / BVN', { productCodeLabel: 'Verification type', productCodeRequired: true, products: [{ code: 'NIN' }, { code: 'BVN' }] }) },
+    { service_type: 'CAC', provider: 'SANDBOX', label: 'CAC Registration & Verification', category: 'government', config: configBase('Company / application identifier', { productCodeLabel: 'CAC service', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'TRADEMARK', provider: 'SANDBOX', label: 'Trademark Registration & Search', category: 'government', config: configBase('Applicant / mark reference', { productCodeLabel: 'Trademark service', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'BULK_SMS', provider: 'SANDBOX', label: 'Bulk SMS', category: 'communications', config: configBase('Sender ID', { productCodeLabel: 'SMS package', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'SMM', provider: 'SANDBOX', label: 'Social Media Services', category: 'marketing', config: configBase('Profile / content URL', { productCodeLabel: 'Service action', productCodeRequired: true, products: ['VERIFY', 'BOOST', 'LIKE', 'FOLLOW', 'COMMENT'].map(code => ({ code })) }) },
+    { service_type: 'BANK_WITHDRAWAL', provider: 'SANDBOX', label: 'Withdraw to Bank', category: 'financial', config: configBase('Bank account', { productCodeLabel: 'Bank code', productCodeRequired: true, strictProductCodes: false, minAmount: 100 }) },
+    { service_type: 'VIRTUAL_NUMBER', provider: 'SANDBOX', label: 'Virtual Phone Number', category: 'communications', config: configBase('Customer account', { productCodeLabel: 'Country / number plan', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'VOIP', provider: 'SANDBOX', label: 'VoIP Calling', category: 'communications', config: configBase('Phone number', { productCodeLabel: 'Calling plan', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'SMS', provider: 'SANDBOX', label: 'SMS Messaging', category: 'communications', config: configBase('Recipient number', { productCodeLabel: 'Message package', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'OTP', provider: 'SANDBOX', label: 'OTP / 2FA Delivery', category: 'communications', config: configBase('Recipient number', { productCodeLabel: 'OTP channel', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'WHATSAPP', provider: 'SANDBOX', label: 'WhatsApp Business Messaging', category: 'communications', config: configBase('Recipient number', { productCodeLabel: 'Template / package', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'EMAIL', provider: 'SANDBOX', label: 'Transactional Email', category: 'communications', config: configBase('Recipient email', { productCodeLabel: 'Email package', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'ESIM', provider: 'SANDBOX', label: 'eSIM & Global Data', category: 'telecom', config: configBase('Recipient email / device EID', { productCodeLabel: 'Country / data plan', productCodeRequired: true, strictProductCodes: false, coverage: { countries: 170 } }) },
+    { service_type: 'USAGE_MONITORING', provider: 'SANDBOX', label: 'Usage Monitoring', category: 'communications', config: configBase('Subscription / device identifier', { productCodeLabel: 'Monitoring plan', productCodeRequired: true, strictProductCodes: false }) },
   ];
 }
 
@@ -41,149 +320,536 @@ export async function listCatalog(opts: { enabledOnly?: boolean } = {}) {
 }
 
 export async function ensureDefaultCatalog() {
-  const count = await prisma.nigerianServiceCatalog.count();
-  if (count > 0) return;
-  await prisma.nigerianServiceCatalog.createMany({ data: defaultCatalog() as never });
+  await prisma.nigerianServiceCatalog.createMany({
+    data: defaultCatalog() as never,
+    skipDuplicates: true,
+  });
 }
 
 export async function upsertCatalogEntry(adminId: number, input: {
-  serviceType: string; provider?: string; label: string; category?: string; isEnabled?: boolean; priceMarkup?: number; config?: Record<string, unknown>;
+  serviceType: string;
+  provider?: string;
+  label: string;
+  category?: string;
+  isEnabled?: boolean;
+  priceMarkup?: number;
+  config?: Record<string, unknown>;
 }) {
-  const provider = (input.provider ?? 'SANDBOX') as ServiceProvider;
-  return prisma.nigerianServiceCatalog.upsert({
-    where: { service_type_provider: { service_type: input.serviceType as never, provider } },
+  const serviceType = validateServiceType(input.serviceType);
+  const provider = (input.provider ?? 'SANDBOX').toUpperCase() as ServiceProvider;
+  if (!Object.values(ServiceProvider).includes(provider)) {
+    throw createError(400, 'INVALID_PROVIDER', `Unsupported service provider: ${input.provider}`);
+  }
+  const capabilities = providerCapabilities(provider);
+  if (capabilities !== '*' && !capabilities.includes(serviceType)) {
+    throw createError(400, 'PROVIDER_CAPABILITY_MISMATCH', `${provider} does not support ${serviceType}`);
+  }
+
+  const saved = await prisma.nigerianServiceCatalog.upsert({
+    where: { service_type_provider: { service_type: serviceType, provider } },
     update: {
-      label: input.label,
-      category: input.category ?? 'general',
+      label: input.label.trim(),
+      category: input.category?.trim() || 'general',
       ...(input.isEnabled !== undefined ? { is_enabled: input.isEnabled } : {}),
       ...(input.priceMarkup !== undefined ? { price_markup: input.priceMarkup } : {}),
-      ...(input.config !== undefined ? { config: input.config as never } : {}),
+      ...(input.config !== undefined ? { config: input.config as Prisma.InputJsonValue } : {}),
     },
     create: {
-      service_type: input.serviceType as never,
+      service_type: serviceType,
       provider,
-      label: input.label,
-      category: input.category ?? 'general',
+      label: input.label.trim(),
+      category: input.category?.trim() || 'general',
       is_enabled: input.isEnabled ?? true,
       price_markup: input.priceMarkup ?? 0,
-      config: (input.config ?? {}) as never,
+      config: (input.config ?? {}) as Prisma.InputJsonValue,
     },
   });
+  await recordAdminAudit(adminId, 'nigerian_service_catalog_upsert', 'nigerian_service_catalog', saved.id, {
+    serviceType, provider, enabled: saved.is_enabled, markup: Number(saved.price_markup),
+  });
+  return saved;
 }
 
-// ---- Purchase (the processing flow) ----
-
-export async function purchaseService(userId: number, input: {
-  serviceType: string;
-  destination: string;
-  productCode?: string;
-  amount: number; // face value the user wants
-  units?: string;
-}) {
-  if (!input.destination.trim()) throw createError(400, 'INVALID_INPUT', 'A destination is required');
-  if (!Number.isFinite(input.amount) || input.amount <= 0) throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
-
-  // 1. Resolve an enabled catalog entry for the service type.
+async function resolveCatalog(input: { catalogId?: number; serviceType: string }) {
+  const serviceType = validateServiceType(input.serviceType);
   const entry = await prisma.nigerianServiceCatalog.findFirst({
-    where: { service_type: input.serviceType as never, is_enabled: true },
+    where: {
+      ...(input.catalogId ? { id: input.catalogId } : {}),
+      service_type: serviceType,
+      is_enabled: true,
+    },
+    orderBy: { id: 'asc' },
   });
   if (!entry) throw createError(404, 'SERVICE_UNAVAILABLE', 'This service is not available');
+  return entry;
+}
 
-  // 2. Compute the charged amount (face value + markup).
-  const charge = applyMarkup(input.amount, Number(entry.price_markup));
-
-  // 3. Create the order in PENDING.
-  const order = await prisma.nigerianServiceOrder.create({
-    data: {
-      user_id: userId,
-      service_type: input.serviceType as never,
-      provider: entry.provider,
-      catalog_id: entry.id,
-      destination: input.destination.trim(),
-      product_code: input.productCode,
-      amount: charge,
-      units: input.units,
-      status: 'INITIATED',
-    },
+async function resolveAuthoritativeQuote(
+  entry: Awaited<ReturnType<typeof resolveCatalog>>,
+  input: ProviderQuoteInput,
+  enforceConfirmedPrice: boolean,
+): Promise<{ quote: ServiceQuote; providerQuote?: ProviderQuote }> {
+  const provider = getProvider(entry.provider, entry.service_type);
+  const providerQuote = provider.quotePurchase ? await provider.quotePurchase(input) : undefined;
+  const config = asConfig(entry.config);
+  const billingCurrency = (config.billingCurrency ?? input.currency ?? 'NGN').toUpperCase();
+  let billingFaceValue = providerQuote?.faceValue ?? input.amount;
+  let exchangeRate = 1;
+  if (providerQuote && providerQuote.currency.toUpperCase() !== billingCurrency) {
+    const { getFxRate } = await import('./localization.service.js');
+    exchangeRate = await getFxRate(providerQuote.currency, billingCurrency);
+    if (!Number.isFinite(exchangeRate) || exchangeRate <= 0 || exchangeRate === 1) {
+      throw createError(503, 'FX_RATE_UNAVAILABLE', `No trusted ${providerQuote.currency}/${billingCurrency} FX rate is configured`);
+    }
+    billingFaceValue = roundMoney(providerQuote.faceValue * exchangeRate);
+  }
+  if (providerQuote && enforceConfirmedPrice && input.amount !== undefined && roundMoney(input.amount) !== roundMoney(Number(billingFaceValue))) {
+    throw createError(409, 'PRICE_CHANGED', `The authoritative billing price is ${roundMoney(Number(billingFaceValue))} ${billingCurrency}`);
+  }
+  const quote = quoteServicePurchase({
+    serviceType: entry.service_type,
+    productCode: providerQuote?.productCode ?? input.productCode,
+    amount: billingFaceValue,
+    markupPct: Number(entry.price_markup),
+    currency: billingCurrency,
+    config,
   });
-  await log(order.id, 'info', `Order initiated for ${input.serviceType} → ${input.destination}`);
+  if (providerQuote) {
+    quote.providerAmount = providerQuote.faceValue;
+    quote.providerCurrency = providerQuote.currency.toUpperCase();
+    quote.exchangeRate = exchangeRate;
+  }
+  return { quote, providerQuote };
+}
 
-  // 4. Pay from wallet. FINAL debit (no escrow hold — services settle at
-  // payment and refund via the REFUND credit path; Deep Batch 2: the previous
-  // payFromWallet call held the funds in pending_balance with no release path,
-  // stranding successful purchases). Deterministic NGSVC-{orderId} reference →
-  // retries are exact replays, never a second charge.
-  try {
-    const { payServiceWithWallet } = await import('./wallet.service.js');
-    const paid = await payServiceWithWallet(userId, order.id, charge, `Nigerian service: ${input.serviceType} → ${input.destination}`);
-    await log(order.id, 'info', `Charged wallet ₦${charge}${paid.idempotentReplay ? ' (replay)' : ''}`);
-  } catch (err) {
-    await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { status: 'FAILED', error: 'WALLET_DEBIT_FAILED' } });
-    await log(order.id, 'error', 'Wallet debit failed');
-    throw err;
+export async function getPurchaseQuote(input: {
+  catalogId?: number;
+  serviceType: string;
+  productCode?: string;
+  destination?: string;
+  amount?: number;
+  metadata?: Record<string, unknown>;
+}) {
+  const entry = await resolveCatalog(input);
+  const resolved = await resolveAuthoritativeQuote(entry, input, false);
+  return {
+    catalogId: entry.id,
+    provider: entry.provider,
+    label: entry.label,
+    quote: resolved.quote,
+    providerDetails: resolved.providerQuote?.details,
+  };
+}
+
+// ---- Purchase processing ----
+
+export const NIGERIAN_SERVICE_GATEWAYS = ['PAYSTACK', 'FLUTTERWAVE', 'STRIPE', 'PAYPAL', 'BLOCKONOMICS'] as const;
+
+export function gatewayServiceIntentKey(orderId: number): string {
+  return `NGSVC-PI-${orderId}`;
+}
+
+export function gatewayServiceMetadata(orderId: number): Record<string, unknown> {
+  return { purpose: 'NIGERIAN_SERVICE', nigerian_service_order_id: orderId };
+}
+
+export function isGatewayServiceMetadata(metadata: unknown): metadata is { purpose: 'NIGERIAN_SERVICE'; nigerian_service_order_id: number } {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return false;
+  const value = metadata as Record<string, unknown>;
+  return value.purpose === 'NIGERIAN_SERVICE' && Number.isInteger(Number(value.nigerian_service_order_id)) && Number(value.nigerian_service_order_id) > 0;
+}
+
+export async function createGatewayServiceCheckout(
+  userId: number,
+  input: ServicePurchaseInput & { gateway: typeof NIGERIAN_SERVICE_GATEWAYS[number] },
+) {
+  const destination = input.destination.trim();
+  if (!destination || destination.length > 255) throw createError(400, 'INVALID_DESTINATION', 'A destination of at most 255 characters is required');
+  const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
+  const gateway = input.gateway as GatewayName;
+  const entry = await resolveCatalog(input);
+  const gatewayInput = { ...input, paymentMethod: gateway };
+  const { quote, providerQuote } = await resolveAuthoritativeQuote(entry, {
+    serviceType: entry.service_type, productCode: input.productCode, destination,
+    amount: input.amount, currency: 'NGN', metadata: input.metadata,
+  }, true);
+  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'Nigerian Services wallet settlement currently requires NGN billing');
+  const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
+  const fingerprint = purchaseFingerprint(gatewayInput, quote);
+
+  let order = await prisma.nigerianServiceOrder.findUnique({ where: { user_id_idempotency_key: { user_id: userId, idempotency_key: idempotencyKey } } });
+  if (order) {
+    const existingFingerprint = (order.metadata as Record<string, unknown> | null)?.requestFingerprint;
+    if (existingFingerprint !== fingerprint) throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was already used for a different request');
+    if (order.payment_intent_id) {
+      const existingIntent = await prisma.paymentIntent.findUnique({ where: { id: order.payment_intent_id } });
+      if (existingIntent && !['CREATED', 'PENDING'].includes(existingIntent.status)) {
+        return { order: await customerOrderView(order), payment: { intentId: existingIntent.id, status: existingIntent.status, reference: existingIntent.intent_key, authorizationUrl: order.payment_authorization_url }, replay: true };
+      }
+    }
   }
 
-  // 5. Call the provider.
+  if (!(await fulfillmentProvider.isConfigured())) throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${entry.provider} is not configured; no payment was initialized`);
+  const validation: PurchaseInput = {
+    orderId: order?.id ?? 0, requestId: idempotencyKey, requestedAt: order?.created_at ?? new Date(),
+    serviceType: quote.serviceType, destination, productCode: quote.productCode ?? undefined,
+    amount: providerQuote?.faceValue ?? quote.faceValue, currency: providerQuote?.currency ?? quote.currency,
+    units: input.units, metadata: input.metadata,
+  };
+  fulfillmentProvider.validatePurchase?.(validation);
+  await fulfillmentProvider.preflightPurchase?.(validation);
+
+  if (!order) {
+    try {
+      order = await prisma.nigerianServiceOrder.create({
+        data: withTenantId({
+          user_id: userId, service_type: quote.serviceType, provider: entry.provider, catalog_id: entry.id,
+          destination: maskServiceDestination(quote.serviceType, destination), product_code: quote.productCode,
+          face_value: quote.faceValue, amount: quote.chargeAmount, currency: quote.currency,
+          provider_amount: providerQuote?.faceValue, provider_currency: providerQuote?.currency.toUpperCase(), exchange_rate: quote.exchangeRate,
+          payment_method: gateway, payment_status: 'PENDING', idempotency_key: idempotencyKey,
+          checkout_payload: await encryptCheckoutPayload({ destination, metadata: input.metadata }), units: input.units, status: 'PENDING',
+          metadata: { ...(safeMetadata(input.metadata) as Record<string, unknown>), requestFingerprint: fingerprint, markupPercent: quote.markupPercent, markupAmount: quote.markupAmount } as Prisma.InputJsonValue,
+        }),
+      });
+      await log(order.id, 'info', `Gateway checkout created via ${gateway}`, order.tenant_id);
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error;
+      order = await prisma.nigerianServiceOrder.findUnique({ where: { user_id_idempotency_key: { user_id: userId, idempotency_key: idempotencyKey } } });
+      if (!order) throw error;
+      const racedFingerprint = (order.metadata as Record<string, unknown> | null)?.requestFingerprint;
+      if (racedFingerprint !== fingerprint) throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was concurrently used for a different request');
+    }
+  }
+
+  const intentKey = gatewayServiceIntentKey(order.id);
+  const { createPaymentIntent } = await import('./paymentIntentEngine.service.js');
+  let intent = await prisma.paymentIntent.findUnique({ where: { intent_key: intentKey } });
+  if (!intent) {
+    try {
+      intent = await createPaymentIntent({
+        intentKey, tenantId: order.tenant_id ?? undefined, customerId: userId,
+        productType: 'NIGERIAN_SERVICE', amount: Number(order.amount), currency: order.currency,
+        paymentMethod: 'card', customerCountry: 'NG', metadata: gatewayServiceMetadata(order.id),
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'DUPLICATE_INTENT') throw error;
+      intent = await prisma.paymentIntent.findUnique({ where: { intent_key: intentKey } });
+      if (!intent) throw error;
+    }
+  }
+  order = await prisma.nigerianServiceOrder.update({
+    where: { id: order.id }, data: { payment_intent_id: intent.id, payment_reference: intent.intent_key, payment_status: intent.status },
+  });
+
+  const customer = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!customer?.email) throw createError(400, 'EMAIL_REQUIRED', 'A verified account email is required for gateway checkout');
+  const { executePaymentIntent } = await import('./paymentExecution.service.js');
+  const payment = await executePaymentIntent(intent.id, { email: customer.email, needsSettlement: false, preferredProvider: gateway });
+  const paymentStatus = payment.mode === 'SANDBOX' && payment.status === 'SUCCEEDED' ? 'SANDBOX_SUCCEEDED' : payment.status;
+  const rawAuthorizationUrl = 'authorizationUrl' in payment ? payment.authorizationUrl : null;
+  const authorizationUrl = rawAuthorizationUrl && /^https:\/\//i.test(rawAuthorizationUrl) ? rawAuthorizationUrl : null;
+  order = await prisma.nigerianServiceOrder.update({
+    where: { id: order.id },
+    data: { payment_status: paymentStatus, payment_reference: payment.reference, payment_authorization_url: authorizationUrl ?? null },
+  });
+  return { order: await customerOrderView(order), payment };
+}
+
+export async function purchaseService(userId: number, input: ServicePurchaseInput) {
+  const destination = input.destination.trim();
+  if (!destination || destination.length > 255) {
+    throw createError(400, 'INVALID_DESTINATION', 'A destination of at most 255 characters is required');
+  }
+  const paymentMethod = (input.paymentMethod ?? 'WALLET').toUpperCase();
+  if (paymentMethod !== 'WALLET') {
+    throw createError(400, 'PAYMENT_METHOD_UNAVAILABLE', 'This transaction endpoint currently accepts WALLET; initialize gateway payment through the WMPC payment-intent flow');
+  }
+  const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
+  const entry = await resolveCatalog(input);
+  const { quote, providerQuote } = await resolveAuthoritativeQuote(entry, {
+    serviceType: entry.service_type,
+    productCode: input.productCode,
+    destination,
+    amount: input.amount,
+    currency: 'NGN',
+    metadata: input.metadata,
+  }, true);
+  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'Nigerian Services wallet settlement currently requires NGN billing');
+  const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
+  const fingerprint = purchaseFingerprint(input, quote);
+
+  let order = await prisma.nigerianServiceOrder.findUnique({
+    where: { user_id_idempotency_key: { user_id: userId, idempotency_key: idempotencyKey } },
+  });
+  if (order) {
+    const existingFingerprint = (order.metadata as Record<string, unknown> | null)?.requestFingerprint;
+    if (existingFingerprint !== fingerprint) {
+      throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was already used for a different request');
+    }
+    if (['SUCCESS', 'FAILED', 'REFUNDED'].includes(order.status) || (order.status === 'PROCESSING' && order.external_ref)) return customerOrderView(order);
+  }
+
+  // Only new/incomplete requests touch provider configuration or verification.
+  // A replay of an already-terminal idempotent request must remain available
+  // even when the external provider is temporarily down.
+  if (!(await fulfillmentProvider.isConfigured())) {
+    throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${entry.provider} is not configured; no wallet debit was attempted`);
+  }
+  const providerValidationInput: PurchaseInput = {
+    orderId: order?.id ?? 0,
+    requestId: order ? `NGSVC-${order.id}` : idempotencyKey,
+    requestedAt: order?.created_at ?? new Date(),
+    serviceType: quote.serviceType,
+    destination,
+    productCode: quote.productCode ?? undefined,
+    amount: quote.faceValue,
+    currency: quote.currency,
+    units: input.units,
+    metadata: input.metadata,
+  };
+  fulfillmentProvider.validatePurchase?.(providerValidationInput);
+  await fulfillmentProvider.preflightPurchase?.(providerValidationInput);
+
+  if (!order) {
+    try {
+      order = await prisma.nigerianServiceOrder.create({
+        data: withTenantId({
+          user_id: userId,
+          service_type: quote.serviceType,
+          provider: entry.provider,
+          catalog_id: entry.id,
+          destination: maskServiceDestination(quote.serviceType, destination),
+          product_code: quote.productCode,
+          face_value: quote.faceValue,
+          amount: quote.chargeAmount,
+          currency: quote.currency,
+          provider_amount: providerQuote?.faceValue,
+          provider_currency: providerQuote?.currency.toUpperCase(),
+          exchange_rate: quote.exchangeRate,
+          payment_method: paymentMethod,
+          idempotency_key: idempotencyKey,
+          checkout_payload: await encryptCheckoutPayload({ destination, metadata: input.metadata }),
+          units: input.units,
+          status: 'PENDING',
+          metadata: {
+            ...(safeMetadata(input.metadata) as Record<string, unknown>),
+            requestFingerprint: fingerprint,
+            markupPercent: quote.markupPercent,
+            markupAmount: quote.markupAmount,
+          } as Prisma.InputJsonValue,
+        }),
+      });
+      await log(order.id, 'info', `Order accepted for ${quote.serviceType}`, order.tenant_id);
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error;
+      order = await prisma.nigerianServiceOrder.findUnique({
+        where: { user_id_idempotency_key: { user_id: userId, idempotency_key: idempotencyKey } },
+      });
+      if (!order) throw error;
+      const existingFingerprint = (order.metadata as Record<string, unknown> | null)?.requestFingerprint;
+      if (existingFingerprint !== fingerprint) {
+        throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was already used for a different request');
+      }
+    }
+  }
+
+  return processPaidServiceOrder(order, fulfillmentProvider, { destination, metadata: input.metadata });
+}
+
+
+async function processPaidServiceOrder(
+  initialOrder: NigerianServiceOrder,
+  fulfillmentProvider: Provider,
+  payload: StoredCheckoutPayload,
+) {
+  let order = initialOrder;
+  const userId = order.user_id;
+  const destination = payload.destination;
+  // A deterministic wallet reference makes a replay an exact no-op. PENDING
+  // means charge has not been durably acknowledged; INITIATED means charged.
+  if (order.status === 'PENDING') {
+    try {
+      const { payServiceWithWallet } = await import('./wallet.service.js');
+      const paid = await payServiceWithWallet(userId, order.id, Number(order.amount), `Nigerian service: ${order.service_type}`);
+      await prisma.nigerianServiceOrder.updateMany({
+        where: { id: order.id, status: 'PENDING' },
+        data: { status: 'INITIATED' },
+      });
+      await log(order.id, 'info', `Wallet charged ${order.currency} ${Number(order.amount).toFixed(2)}${paid.idempotentReplay ? ' (idempotent replay)' : ''}`, order.tenant_id);
+      order = await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } });
+    } catch (error) {
+      // A concurrent replay can lose the unique-ledger race after another
+      // request charged successfully. Re-read before declaring failure.
+      const replayed = await prisma.walletLedger.findUnique({ where: { reference: `NGSVC-${order.id}` } });
+      if (replayed) {
+        await prisma.nigerianServiceOrder.updateMany({ where: { id: order.id, status: 'PENDING' }, data: { status: 'INITIATED' } });
+        order = await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } });
+      } else {
+        await prisma.nigerianServiceOrder.updateMany({ where: { id: order.id, status: 'PENDING' }, data: { status: 'FAILED', error: 'WALLET_DEBIT_FAILED' } });
+        await log(order.id, 'error', 'Wallet debit failed', order.tenant_id);
+        throw error;
+      }
+    }
+  }
+
+  // One request wins INITIATED → PROCESSING. A replay of a crash after the
+  // claim but before the provider response may safely retry because requestId
+  // is deterministic and is part of the provider adapter contract.
+  if (order.status === 'INITIATED') {
+    const claimed = await prisma.nigerianServiceOrder.updateMany({
+      where: { id: order.id, status: 'INITIATED' },
+      data: { status: 'PROCESSING' },
+    });
+    if (claimed.count === 0) {
+      return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+    }
+    order = await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } });
+  } else if (order.status !== 'PROCESSING' || order.external_ref) {
+    return customerOrderView(order);
+  }
+
   const providerInput: PurchaseInput = {
     orderId: order.id,
-    serviceType: input.serviceType,
-    destination: input.destination,
-    productCode: input.productCode,
-    amount: charge,
-    units: input.units,
+    requestId: `NGSVC-${order.id}`,
+    requestedAt: order.created_at,
+    serviceType: order.service_type,
+    destination,
+    productCode: order.product_code ?? undefined,
+    amount: Number(order.provider_amount ?? order.face_value),
+    currency: order.provider_currency ?? order.currency,
+    units: order.units ?? undefined,
+    metadata: payload.metadata,
   };
+
   let result;
   try {
-    result = await getProvider(entry.provider).purchase(providerInput);
-  } catch (err) {
-    // Provider error → refund the wallet and fail the order (status stays
-    // REFUNDED when money was returned — never overwritten to FAILED).
-    await refundWallet(userId, charge, order.id, 'provider_error');
-    await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { error: 'PROVIDER_ERROR' } });
-    await log(order.id, 'error', `Provider error: ${(err as Error).message}`);
-    throw createError(502, 'PROVIDER_ERROR', 'Service provider error; wallet refunded');
+    result = await fulfillmentProvider.purchase(providerInput);
+  } catch (error) {
+    const refunded = await refundWallet(userId, Number(order.amount), order.id, 'provider_error', order.tenant_id);
+    await prisma.nigerianServiceOrder.update({
+      where: { id: order.id },
+      data: { error: refunded ? 'PROVIDER_ERROR_REFUNDED' : 'PROVIDER_ERROR_REFUND_PENDING' },
+    });
+    await log(order.id, 'error', `Provider ${order.provider} request failed`, order.tenant_id);
+    throw createError(502, 'PROVIDER_ERROR', refunded
+      ? 'Service provider error; wallet refund completed'
+      : 'Service provider error; automatic refund requires reconciliation');
   }
 
-  const status = result.status === 'SUCCESS' ? 'SUCCESS' : result.status === 'PROCESSING' ? 'PROCESSING' : 'FAILED';
-  if (status === 'FAILED') {
-    await refundWallet(userId, charge, order.id, 'provider_failed');
+  const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
+  const fulfillmentData = await encryptFulfillment(result.fulfillment);
+  if (result.status === 'FAILED') {
+    const refundCompleted = await refundWallet(userId, Number(order.amount), order.id, 'provider_failed', order.tenant_id);
+    const refunded = await prisma.nigerianServiceOrder.update({
+      where: { id: order.id },
+      data: {
+        external_ref: result.externalRef ?? null,
+        provider_response: providerResponse,
+        error: refundCompleted ? (result.message || 'FAILED_REFUNDED') : 'PROVIDER_FAILED_REFUND_PENDING',
+      },
+    });
+    await log(order.id, 'error', `Provider ${order.provider}: FAILED`, order.tenant_id);
+    return customerOrderView(refunded);
   }
-  // Money-returned orders stay REFUNDED; only the error field is recorded.
+
   const updated = await prisma.nigerianServiceOrder.update({
     where: { id: order.id },
     data: {
-      ...(status === 'FAILED' ? {} : { status: status as never }),
+      status: result.status,
       external_ref: result.externalRef ?? null,
-      error: status === 'FAILED' ? (result.message || 'FAILED') : null,
+      provider_response: providerResponse,
+      ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
+      ...(['VIRTUAL_NUMBER', 'ESIM'].includes(order.service_type) && result.status === 'SUCCESS' ? { resource_status: 'ACTIVE' } : {}),
+      ...(result.status === 'PROCESSING' ? { next_reconciliation_at: new Date(Date.now() + serviceReconciliationBackoff(0)), reconciliation_error: result.raw?.transportUncertain === true ? (result.message ?? 'Provider outcome uncertain') : null } : {}),
+      error: null,
+      ...(result.status === 'SUCCESS' ? { fulfilled_at: new Date(), next_reconciliation_at: null } : {}),
     },
   });
-  await log(order.id, status === 'SUCCESS' ? 'info' : status === 'FAILED' ? 'error' : 'info', `Provider ${entry.provider}: ${result.message || status}`);
-  return updated;
+  await log(order.id, 'info', `Provider ${order.provider}: ${result.status}`, order.tenant_id);
+  return customerOrderView(updated);
 }
 
-/**
- * A service order may be refunded while it is INITIATED or PROCESSING.
- * Pure (unit-tested) — REFUNDED/SUCCESS are terminal; PENDING/FAILED have no
- * charged funds to return.
- */
+export async function resumeGatewayServiceAfterWalletCredit(
+  userId: number,
+  serviceOrderId: number,
+  paymentTransactionId: number,
+  paymentReference: string,
+) {
+  let order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Gateway transaction does not belong to this service customer');
+  if (!order.payment_intent_id || order.payment_reference !== paymentReference) throw createError(409, 'PAYMENT_LINK_MISMATCH', 'Service order is not linked to this payment reference');
+  if (['SUCCESS', 'REFUNDED'].includes(order.status) || (order.status === 'PROCESSING' && order.external_ref)) return customerOrderView(order);
+
+  const [intent, transaction, walletCredit] = await Promise.all([
+    prisma.paymentIntent.findUnique({ where: { id: order.payment_intent_id } }),
+    prisma.paymentTransaction.findUnique({ where: { id: paymentTransactionId } }),
+    prisma.walletLedger.findUnique({ where: { reference: paymentReference } }),
+  ]);
+  if (!intent || intent.status !== 'SUCCEEDED') throw createError(409, 'PAYMENT_NOT_CONFIRMED', 'Payment intent is not authoritatively succeeded');
+  if (!transaction || transaction.status !== 'SUCCESS' || transaction.user_id !== userId || transaction.gateway_reference !== paymentReference) throw createError(409, 'PAYMENT_TRANSACTION_NOT_CONFIRMED', 'Gateway transaction is not authoritatively settled');
+  if (!walletCredit || walletCredit.type !== 'CREDIT' || walletCredit.status !== 'COMPLETED') throw createError(409, 'WALLET_CREDIT_NOT_CONFIRMED', 'Verified gateway funds have not landed in the wallet ledger');
+  if (!isGatewayServiceMetadata(transaction.metadata) || transaction.metadata.nigerian_service_order_id !== serviceOrderId) throw createError(409, 'PAYMENT_METADATA_MISMATCH', 'Gateway metadata does not identify this service order');
+
+  const payload = await decryptCheckoutPayload(order);
+  const fulfillmentProvider = getProvider(order.provider, order.service_type);
+  if (!(await fulfillmentProvider.isConfigured())) throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${order.provider} is not configured; verified funds remain in the customer wallet`);
+  const validation: PurchaseInput = {
+    orderId: order.id, requestId: `NGSVC-${order.id}`, requestedAt: order.created_at,
+    serviceType: order.service_type, destination: payload.destination,
+    productCode: order.product_code ?? undefined,
+    amount: Number(order.provider_amount ?? order.face_value), currency: order.provider_currency ?? order.currency,
+    units: order.units ?? undefined, metadata: payload.metadata,
+  };
+  fulfillmentProvider.validatePurchase?.(validation);
+  await fulfillmentProvider.preflightPurchase?.(validation);
+  order = await prisma.nigerianServiceOrder.update({
+    where: { id: order.id },
+    data: { payment_status: 'SUCCEEDED', payment_transaction_id: transaction.id, error: null },
+  });
+  await log(order.id, 'info', `Gateway ${transaction.gateway} payment settled; service fulfilment resumed`, order.tenant_id);
+  return processPaidServiceOrder(order, fulfillmentProvider, payload);
+}
+
+export async function resumeMyGatewayService(userId: number, serviceOrderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (!order.payment_reference) throw createError(409, 'PAYMENT_REFERENCE_MISSING', 'Order has no gateway payment reference');
+  const transaction = await prisma.paymentTransaction.findFirst({ where: { gateway_reference: order.payment_reference, user_id: userId } });
+  if (!transaction) throw createError(409, 'PAYMENT_TRANSACTION_MISSING', 'Verified payment transaction has not arrived yet');
+  return resumeGatewayServiceAfterWalletCredit(userId, serviceOrderId, transaction.id, order.payment_reference);
+}
+
+export async function markGatewayServicePaymentFailed(paymentIntentId: number, reason: string) {
+  await prisma.nigerianServiceOrder.updateMany({
+    where: { payment_intent_id: paymentIntentId, status: 'PENDING' },
+    data: { payment_status: 'FAILED', error: reason },
+  });
+}
+
+export async function confirmGatewayServicePayment(userId: number, serviceOrderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (!order.payment_intent_id) throw createError(409, 'PAYMENT_INTENT_MISSING', 'Order has no payment intent');
+  const { confirmPaymentIntent } = await import('./paymentExecution.service.js');
+  const confirmation = await confirmPaymentIntent(order.payment_intent_id);
+  const paymentStatus = confirmation.mode === 'SANDBOX' && confirmation.status === 'SUCCEEDED' ? 'SANDBOX_SUCCEEDED' : confirmation.status;
+  const updated = await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { payment_status: paymentStatus } });
+  return { confirmation, order: await customerOrderView(updated) };
+}
+
 export function canRefundServiceOrder(status: string): boolean {
   return status === 'INITIATED' || status === 'PROCESSING';
 }
 
-/** Deterministic per-order refund reference (idempotency key). Pure. */
 export function serviceRefundReference(orderId: number): string {
   return `NGREFUND-${orderId}`;
 }
 
-/**
- * Refund a wallet for a failed service order — exactly-once (Deep Batch 2).
- * Claims the order INITIATED/PROCESSING → REFUNDED via updateMany inside the
- * same transaction as the atomic credit + immutable ledger row; a concurrent
- * poll or replay finds the claim already taken and returns false — a double
- * refund is impossible. The previous implementation wrote a stale absolute
- * balance unconditionally with a timestamped reference (double-credit race).
- */
-async function refundWallet(userId: number, amount: number, orderId: number, reason: string): Promise<boolean> {
+async function refundWallet(userId: number, amount: number, orderId: number, reason: string, tenantId?: number | null): Promise<boolean> {
   try {
     const reference = serviceRefundReference(orderId);
     const wallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
@@ -192,9 +858,9 @@ async function refundWallet(userId: number, amount: number, orderId: number, rea
     const refunded = await prisma.$transaction(async (tx) => {
       const claimed = await tx.nigerianServiceOrder.updateMany({
         where: { id: orderId, status: { in: ['INITIATED', 'PROCESSING'] } },
-        data: { status: 'REFUNDED', error: reason },
+        data: { status: 'REFUNDED', error: reason, refunded_at: new Date() },
       });
-      if (claimed.count === 0) return false; // already refunded/succeeded — never double-credit
+      if (claimed.count === 0) return false;
       await creditWalletInTx(tx, wallet.id, amount, reference, {
         category: 'REFUND',
         description: `Nigerian service refund (${reason})`,
@@ -204,43 +870,248 @@ async function refundWallet(userId: number, amount: number, orderId: number, rea
       });
       return true;
     });
-    if (refunded) await log(orderId, 'info', `Refunded ₦${amount} to wallet`);
+    if (refunded) await log(orderId, 'info', `Wallet refund completed (${reference})`, tenantId);
     return refunded;
-  } catch (e) {
-    await log(orderId, 'error', 'Refund failed');
+  } catch {
+    await log(orderId, 'error', 'Wallet refund failed; manual reconciliation required', tenantId);
     return false;
   }
 }
 
-/** Poll a PROCESSING order against its provider. */
+export function serviceReconciliationBackoff(attempt: number): number {
+  const schedule = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 6 * 60 * 60_000, 24 * 60 * 60_000];
+  return schedule[Math.min(Math.max(0, attempt), schedule.length - 1)];
+}
+
+async function applyProviderResultToOrder(order: NigerianServiceOrder, result: ProviderResult, source: string) {
+  if (['SUCCESS', 'REFUNDED', 'FAILED'].includes(order.status)) return customerOrderView(order);
+  const now = new Date();
+  const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
+  const fulfillmentData = await encryptFulfillment(result.fulfillment);
+  if (result.status === 'SUCCESS') {
+    await log(order.id, 'info', `Provider status SUCCESS via ${source}`, order.tenant_id);
+    await prisma.nigerianServiceOrder.updateMany({
+      where: { id: order.id, status: { in: ['INITIATED', 'PROCESSING'] } },
+      data: {
+        status: 'SUCCESS', error: null, provider_response: providerResponse,
+        ...(fulfillmentData ? { fulfillment_data: fulfillmentData } : {}),
+        ...(['VIRTUAL_NUMBER', 'ESIM'].includes(order.service_type) ? { resource_status: 'ACTIVE' } : {}),
+        fulfilled_at: now, last_reconciled_at: now, next_reconciliation_at: null, reconciliation_error: null,
+      },
+    });
+    return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+  }
+  if (result.status === 'FAILED') {
+    const refunded = await refundWallet(order.user_id, Number(order.amount), order.id, `provider_failed_${source}`, order.tenant_id);
+    if (!refunded) {
+      await prisma.nigerianServiceOrder.updateMany({
+        where: { id: order.id, status: { in: ['INITIATED', 'PROCESSING'] } },
+        data: { reconciliation_error: 'Provider failed but automatic wallet refund requires manual reconciliation', next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(5)), last_reconciled_at: now },
+      });
+    }
+    await prisma.nigerianServiceOrder.updateMany({
+      where: { id: order.id, status: 'REFUNDED' },
+      data: { error: result.message ?? 'FAILED', provider_response: providerResponse, last_reconciled_at: now, next_reconciliation_at: null, reconciliation_error: null },
+    });
+    return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+  }
+  const attempts = order.reconciliation_attempts + 1;
+  const uncertain = result.raw?.transportUncertain === true || String(result.externalRef ?? order.external_ref ?? '').includes('UNCERTAIN');
+  await prisma.nigerianServiceOrder.updateMany({
+    where: { id: order.id, status: { in: ['INITIATED', 'PROCESSING'] } },
+    data: {
+      provider_response: providerResponse, reconciliation_attempts: attempts,
+      last_reconciled_at: now, next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(attempts - 1)),
+      reconciliation_error: uncertain ? (result.message ?? 'Provider outcome uncertain') : null,
+    },
+  });
+  return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
+}
+
+export async function applyProviderWebhookResult(provider: string, externalRef: string, result: ProviderResult, source = 'webhook') {
+  const order = await prisma.nigerianServiceOrder.findFirst({ where: { provider: provider as ServiceProvider, external_ref: externalRef } });
+  if (!order) throw createError(404, 'SERVICE_ORDER_NOT_FOUND', `No ${provider} service order matches ${externalRef}`);
+  return applyProviderResultToOrder(order, result, source);
+}
+
 export async function pollOrderStatus(orderId: number, userId: number) {
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
-  if (!order.external_ref || (order.status !== 'PROCESSING' && order.status !== 'INITIATED')) return order;
+  if (!order.external_ref || !['PROCESSING', 'INITIATED'].includes(order.status)) return customerOrderView(order);
 
-  const result = await getProvider(order.provider).checkStatus(order.external_ref);
-  if (result.status === 'SUCCESS') {
-    await log(orderId, 'info', `Status poll: SUCCESS`);
-    return prisma.nigerianServiceOrder.update({ where: { id: orderId }, data: { status: 'SUCCESS' } });
-  }
-  if (result.status === 'FAILED') {
-    // Exactly-once refund; the order status stays REFUNDED when money moved.
-    await refundWallet(userId, Number(order.amount), orderId, 'provider_failed_on_poll');
-    return prisma.nigerianServiceOrder.update({
-      where: { id: orderId },
-      data: { error: result.message ?? 'FAILED' },
+  try {
+    const result = await getProvider(order.provider, order.service_type).checkStatus(order.external_ref, { serviceType: order.service_type, orderId });
+    return applyProviderResultToOrder(order, result, 'poll');
+  } catch (error) {
+    const attempts = order.reconciliation_attempts + 1; const now = new Date();
+    await prisma.nigerianServiceOrder.update({
+      where: { id: order.id },
+      data: { reconciliation_attempts: attempts, last_reconciled_at: now, next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(attempts - 1)), reconciliation_error: error instanceof Error ? error.message : 'provider status error' },
     });
+    await log(orderId, 'warn', `Provider ${order.provider} status check failed`, order.tenant_id);
+    throw createError(502, 'PROVIDER_STATUS_ERROR', 'Unable to check provider status; no financial state was changed');
   }
-  return order;
+}
+
+export async function runServiceReconciliationSweep(input: { limit?: number; now?: Date } = {}) {
+  const now = input.now ?? new Date(); const limit = Math.max(1, Math.min(200, input.limit ?? 50));
+  const orders = await prisma.nigerianServiceOrder.findMany({
+    where: {
+      status: { in: ['INITIATED', 'PROCESSING'] }, external_ref: { not: null },
+      OR: [{ next_reconciliation_at: null }, { next_reconciliation_at: { lte: now } }],
+    },
+    orderBy: { updated_at: 'asc' }, take: limit,
+  });
+  const outcomes: Array<{ orderId: number; ok: boolean; status?: string; error?: string }> = [];
+  for (const order of orders) {
+    try {
+      const result = await getProvider(order.provider, order.service_type).checkStatus(order.external_ref!, { serviceType: order.service_type, orderId: order.id });
+      await applyProviderResultToOrder(order, result, 'scheduled_reconciliation');
+      outcomes.push({ orderId: order.id, ok: true, status: result.status });
+    } catch (error) {
+      const attempts = order.reconciliation_attempts + 1;
+      await prisma.nigerianServiceOrder.update({
+        where: { id: order.id },
+        data: { reconciliation_attempts: attempts, last_reconciled_at: now, next_reconciliation_at: new Date(now.getTime() + serviceReconciliationBackoff(attempts - 1)), reconciliation_error: error instanceof Error ? error.message : 'reconciliation failed' },
+      }).catch(() => undefined);
+      outcomes.push({ orderId: order.id, ok: false, error: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return { processed: outcomes.length, succeeded: outcomes.filter(item => item.ok && item.status === 'SUCCESS').length, failed: outcomes.filter(item => item.ok && item.status === 'FAILED').length, pending: outcomes.filter(item => item.ok && item.status === 'PROCESSING').length, errors: outcomes.filter(item => !item.ok).length, outcomes };
+}
+
+export async function serviceReconciliationDashboard() {
+  const [byStatus, due, errors, oldest] = await Promise.all([
+    prisma.nigerianServiceOrder.groupBy({ by: ['status'], _count: true }),
+    prisma.nigerianServiceOrder.count({ where: { status: { in: ['INITIATED', 'PROCESSING'] }, OR: [{ next_reconciliation_at: null }, { next_reconciliation_at: { lte: new Date() } }] } }),
+    prisma.nigerianServiceOrder.count({ where: { reconciliation_error: { not: null }, status: { in: ['INITIATED', 'PROCESSING'] } } }),
+    prisma.nigerianServiceOrder.findMany({ where: { status: { in: ['INITIATED', 'PROCESSING'] } }, orderBy: { created_at: 'asc' }, take: 20 }),
+  ]);
+  return { byStatus, due, errors, oldest };
 }
 
 export async function listMyOrders(userId: number) {
-  return prisma.nigerianServiceOrder.findMany({
-    where: { user_id: userId },
-    orderBy: { created_at: 'desc' },
-    take: 100,
+  const orders = await prisma.nigerianServiceOrder.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100 });
+  return Promise.all(orders.map(customerOrderView));
+}
+
+export async function verifyServiceOtp(userId: number, orderId: number, code: string) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type !== 'OTP') throw createError(400, 'NOT_OTP_ORDER', 'This order is not an OTP verification');
+  if (order.status === 'SUCCESS') return { approved: true, order: await customerOrderView(order), replay: true };
+  if (order.status !== 'PROCESSING' && order.status !== 'INITIATED') throw createError(409, 'OTP_NOT_ACTIVE', `OTP cannot be checked while order is ${order.status}`);
+
+  let checked: { approved: boolean; response: Record<string, unknown> };
+  if (order.provider === 'TWILIO') {
+    const { checkTwilioOtp } = await import('./nigeria-providers/twilio.provider.js');
+    checked = await checkTwilioOtp(order.destination, code);
+  } else if (order.provider === 'VONAGE') {
+    if (!order.external_ref) throw createError(409, 'OTP_REFERENCE_MISSING', 'Vonage verification reference is missing');
+    const { checkVonageOtp } = await import('./nigeria-providers/vonage.provider.js');
+    checked = await checkVonageOtp(order.external_ref, code);
+  } else {
+    throw createError(501, 'OTP_PROVIDER_UNSUPPORTED', `${order.provider} OTP check is not implemented`);
+  }
+  if (!checked.approved) return { approved: false, order: await customerOrderView(order) };
+  const updated = await prisma.nigerianServiceOrder.update({
+    where: { id: orderId },
+    data: { status: 'SUCCESS', fulfilled_at: new Date(), error: null, provider_response: redactProviderPayload(checked.response) as Prisma.InputJsonValue },
   });
+  await log(orderId, 'info', `OTP approved by ${order.provider}`, order.tenant_id);
+  return { approved: true, order: await customerOrderView(updated) };
+}
+
+export async function searchCommunicationNumbers(input: { provider: string; country: string; type?: string; contains?: string; features?: string; limit?: number }) {
+  if (input.provider === 'TWILIO') {
+    const { searchTwilioNumbers } = await import('./nigeria-providers/twilio.provider.js');
+    const allowed = ['Local', 'Mobile', 'TollFree'];
+    const type = input.type && allowed.includes(input.type) ? input.type as 'Local' | 'Mobile' | 'TollFree' : undefined;
+    return searchTwilioNumbers({ ...input, type });
+  }
+  if (input.provider === 'VONAGE') {
+    const { searchVonageNumbers } = await import('./nigeria-providers/vonage.provider.js');
+    const allowed = ['landline', 'mobile-lvn', 'landline-toll-free'];
+    const type = input.type && allowed.includes(input.type) ? input.type as 'landline' | 'mobile-lvn' | 'landline-toll-free' : undefined;
+    return searchVonageNumbers({ country: input.country, type, features: input.features, pattern: input.contains, limit: input.limit });
+  }
+  throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${input.provider} number search is not implemented`);
+}
+
+export async function listEsimPackages(input: { provider: string; country?: string; limit?: number }) {
+  if (input.provider === 'AIRALO') {
+    const { listAiraloPackages } = await import('./nigeria-providers/airalo.provider.js');
+    return listAiraloPackages({ country: input.country, limit: input.limit });
+  }
+  if (input.provider === 'TRUPHONE') {
+    const { listTruphonePackages } = await import('./nigeria-providers/truphone.provider.js');
+    return listTruphonePackages({ limit: input.limit });
+  }
+  throw createError(400, 'ESIM_PROVIDER_UNSUPPORTED', 'eSIM provider must be AIRALO or TRUPHONE');
+}
+
+async function ownedEsimOrder(userId: number, orderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type !== 'ESIM') throw createError(400, 'NOT_ESIM_ORDER', 'This order is not an eSIM order');
+  if (order.status !== 'SUCCESS') throw createError(409, 'ESIM_NOT_READY', 'eSIM is not provisioned yet');
+  const fulfillment = await decryptFulfillmentData(order);
+  if (!fulfillment || fulfillment.unavailable) throw createError(409, 'ESIM_CREDENTIALS_UNAVAILABLE', 'eSIM credentials are unavailable');
+  return { order, fulfillment };
+}
+
+export async function getEsimUsage(userId: number, orderId: number) {
+  const { order, fulfillment } = await ownedEsimOrder(userId, orderId);
+  if (order.provider === 'AIRALO') {
+    const iccid = String(fulfillment.iccid ?? '');
+    const { getAiraloUsage } = await import('./nigeria-providers/airalo.provider.js');
+    return { provider: order.provider, iccid, usage: await getAiraloUsage(iccid) };
+  }
+  if (order.provider === 'TRUPHONE') {
+    const subscriptionId = String(fulfillment.subscriptionId ?? '');
+    const { getTruphoneUsage } = await import('./nigeria-providers/truphone.provider.js');
+    return { provider: order.provider, subscriptionId, usage: await getTruphoneUsage(subscriptionId) };
+  }
+  throw createError(501, 'ESIM_USAGE_UNSUPPORTED', `${order.provider} usage lookup is not implemented`);
+}
+
+export async function getEsimInstructions(userId: number, orderId: number, language = 'en') {
+  const { order, fulfillment } = await ownedEsimOrder(userId, orderId);
+  if (order.provider === 'AIRALO') {
+    const { getAiraloInstructions } = await import('./nigeria-providers/airalo.provider.js');
+    return { provider: order.provider, fulfillment, instructions: await getAiraloInstructions(String(fulfillment.iccid ?? ''), language) };
+  }
+  if (order.provider === 'TRUPHONE') {
+    const { getTruphoneOrder } = await import('./nigeria-providers/truphone.provider.js');
+    return { provider: order.provider, fulfillment, order: await getTruphoneOrder(order.external_ref ?? '') };
+  }
+  return { provider: order.provider, fulfillment };
+}
+
+export async function releaseVirtualNumber(userId: number, orderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type !== 'VIRTUAL_NUMBER') throw createError(400, 'NOT_VIRTUAL_NUMBER_ORDER', 'This order does not own a virtual number');
+  if (order.resource_status === 'RELEASED') return { released: true, replay: true, order: await customerOrderView(order) };
+  if (order.resource_status !== 'ACTIVE' || !order.external_ref) throw createError(409, 'NUMBER_NOT_ACTIVE', 'Virtual number is not active');
+  if (order.provider === 'TWILIO') {
+    const { releaseTwilioNumber } = await import('./nigeria-providers/twilio.provider.js');
+    await releaseTwilioNumber(order.external_ref);
+  } else if (order.provider === 'VONAGE') {
+    const { releaseVonageNumber } = await import('./nigeria-providers/vonage.provider.js');
+    await releaseVonageNumber(order.external_ref);
+  } else {
+    throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${order.provider} number release is not implemented`);
+  }
+  const updated = await prisma.nigerianServiceOrder.update({
+    where: { id: orderId }, data: { resource_status: 'RELEASED', released_at: new Date() },
+  });
+  await log(orderId, 'info', `Virtual number released through ${order.provider}`, order.tenant_id);
+  return { released: true, order: await customerOrderView(updated) };
 }
 
 export async function getOrderLogs(orderId: number, userId: number) {
@@ -249,8 +1120,6 @@ export async function getOrderLogs(orderId: number, userId: number) {
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   return prisma.nigerianServiceLog.findMany({ where: { order_id: orderId }, orderBy: { created_at: 'asc' } });
 }
-
-// ---- Super-admin usage dashboard ----
 
 export async function usageDashboard() {
   const [byStatus, byType, totalVolume, recent] = await Promise.all([
@@ -262,6 +1131,8 @@ export async function usageDashboard() {
   return { byStatus, byType, totalVolume: Number(totalVolume._sum.amount ?? 0), totalCount: totalVolume._count, recent };
 }
 
-async function log(orderId: number, level: string, message: string) {
-  await prisma.nigerianServiceLog.create({ data: { order_id: orderId, level, message } }).catch(() => undefined);
+async function log(orderId: number, level: string, message: string, tenantId?: number | null) {
+  await prisma.nigerianServiceLog.create({
+    data: withTenantId({ order_id: orderId, level, message, ...(tenantId != null ? { tenant_id: tenantId } : {}) }),
+  }).catch(() => undefined);
 }

@@ -1,0 +1,68 @@
+import type { Product } from '@/types/product.types';
+import type { Homepage } from '@/types/store.types';
+
+export interface HomeCategory {
+  id: number;
+  name: string;
+  slug: string;
+  icon?: string;
+  image?: string;
+}
+
+export interface HomeLiveStream {
+  id: number;
+  title: string;
+  status: string;
+  viewer_count: number;
+  thumbnail_url?: string | null;
+  vendor?: { id?: number; vendor_profile?: { business_name?: string; logo_url?: string | null } };
+}
+
+export interface HomeAnnouncement {
+  id: number;
+  title: string;
+  message: string;
+  icon?: string;
+  created_at?: string;
+  start_at?: string;
+  cta_destination?: string;
+  internal_url?: string;
+}
+
+export interface HomeVendor {
+  id: number;
+  name: string;
+  rating: number;
+  reviews: number;
+  logo?: string | null;
+  initials: string;
+}
+
+export interface MarketplaceHomeData {
+  products: Product[];
+  categories: HomeCategory[];
+  streams: HomeLiveStream[];
+  announcements: HomeAnnouncement[];
+  vendors: HomeVendor[];
+  homepage: Homepage | null;
+  walletBalance: number | null;
+}
+
+export interface HomepageSectionConfig {
+  key: string;
+  enabled?: boolean;
+  order?: number;
+}
+
+export interface MarketplaceHomepageConfig {
+  sections?: HomepageSectionConfig[];
+  hero?: {
+    eyebrow?: string;
+    heading?: string;
+    description?: string;
+    ctaText?: string;
+    ctaUrl?: string;
+    image?: string;
+    slides?: Array<Record<string, unknown>>;
+  };
+}

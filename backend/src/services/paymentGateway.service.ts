@@ -48,6 +48,14 @@ export function isWalletTopUp(tx: { order_id: number | null }): boolean {
   return tx.order_id === null || tx.order_id === undefined;
 }
 
+/** Extract the linked Nigerian-service order from preserved intent metadata. */
+export function gatewayServiceOrderId(metadata: unknown): number | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
+  const value = metadata as Record<string, unknown>;
+  const id = Number(value.nigerian_service_order_id ?? 0);
+  return value.purpose === 'NIGERIAN_SERVICE' && Number.isInteger(id) && id > 0 ? id : null;
+}
+
 // ---- Initialize ----
 
 export async function initializePayment(input: {
@@ -84,7 +92,10 @@ export async function initializePayment(input: {
       amount: input.amount,
       currency: input.currency ?? 'NGN',
       status: 'INITIATED',
-      metadata: result.raw ? JSON.parse(JSON.stringify(result.raw)) : undefined,
+      metadata: {
+        ...(input.metadata ?? {}),
+        ...(result.raw ? { provider_initialize: JSON.parse(JSON.stringify(result.raw)) } : {}),
+      } as never,
     }),
   });
 
@@ -100,9 +111,21 @@ export async function verifyPayment(userId: number, gateway: GatewayName, refere
   const result = await adapter.verify(reference);
 
   const status = result.status === 'SUCCESS' ? 'SUCCESS' : result.status === 'PENDING' ? 'PENDING' : 'FAILED';
+  const existingTransaction = await prisma.paymentTransaction.findUnique({
+    where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
+  });
+  const existingMetadata = existingTransaction?.metadata && typeof existingTransaction.metadata === 'object' && !Array.isArray(existingTransaction.metadata)
+    ? existingTransaction.metadata as Record<string, unknown>
+    : {};
   await prisma.paymentTransaction.updateMany({
     where: { gateway, gateway_reference: reference, user_id: userId },
-    data: { status, metadata: result.raw ? JSON.parse(JSON.stringify(result.raw)) : undefined },
+    data: {
+      status,
+      metadata: {
+        ...existingMetadata,
+        ...(result.raw ? { provider_verify: JSON.parse(JSON.stringify(result.raw)) } : {}),
+      } as never,
+    },
   });
 
   if (result.status === 'SUCCESS') {
@@ -268,6 +291,20 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       const code = (err as { code?: string }).code;
       if (code !== 'REFERENCE_CONFLICT') {
         console.error(`[payment] wallet top-up credit failed for ${reference}:`, (err as Error).message);
+      }
+    }
+
+    // Gateway-funded Nigerian Services intentionally bridge through the
+    // existing wallet ledger: verified gateway credit → deterministic service
+    // debit → provider fulfilment. Every step is replay-safe, and a crash after
+    // wallet credit can be resumed without another gateway charge.
+    const serviceOrderId = gatewayServiceOrderId(tx.metadata);
+    if (serviceOrderId) {
+      try {
+        const { resumeGatewayServiceAfterWalletCredit } = await import('./nigerianService.service.js');
+        await resumeGatewayServiceAfterWalletCredit(tx.user_id, serviceOrderId, tx.id, reference);
+      } catch (err) {
+        console.error(`[payment] Nigerian service ${serviceOrderId} resume failed after wallet credit:`, (err as Error).message);
       }
     }
   }

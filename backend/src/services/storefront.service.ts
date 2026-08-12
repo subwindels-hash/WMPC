@@ -322,6 +322,16 @@ export async function activateHomepage(homepageId: number, adminId: number) {
   return prisma.homepage.findUnique({ where: { id: homepageId } });
 }
 
+export async function updateHomepageConfig(homepageId: number, config: unknown) {
+  const existing = await prisma.homepage.findUnique({ where: { id: homepageId } });
+  if (!existing) throw createError(404, 'NOT_FOUND', 'Homepage not found');
+  if (existing.is_archived) throw createError(400, 'HOMEPAGE_ARCHIVED', 'Archived homepages cannot be configured');
+  return prisma.homepage.update({
+    where: { id: homepageId },
+    data: { config: validateHomepageConfig(config) },
+  });
+}
+
 /** Guard helper used by controllers to validate a config patch payload. */
 export function validateHomepageConfig(input: unknown): Prisma.InputJsonValue {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) {

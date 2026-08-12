@@ -20,19 +20,74 @@ interface Usage {
   totalVolume: number; totalCount: number;
   recent: Array<{ id: number; service_type: string; destination: string; amount: string; status: string; created_at: string }>;
 }
+interface VtpassConfig {
+  enabled: boolean; environment: 'sandbox' | 'live'; timeoutMs: number; baseUrl: string;
+  configured: boolean; hasApiKey: boolean; hasPublicKey: boolean; hasSecretKey: boolean;
+}
+interface TwilioConfig {
+  enabled: boolean; timeoutMs: number; configured: boolean; hasAccountSid: boolean; hasAuthToken: boolean;
+  senderNumber?: string; messagingServiceSid?: string; verifyServiceSid?: string;
+  whatsappFrom?: string; voiceFrom?: string; voiceAnswerUrl?: string; webhookUrl?: string;
+}
+interface VonageConfig {
+  enabled: boolean; timeoutMs: number; senderId: string; brand: string; configured: boolean; voiceConfigured: boolean;
+  hasApiKey: boolean; hasApiSecret: boolean; hasPrivateKey: boolean; hasSignatureSecret: boolean;
+  applicationId?: string; voiceFrom?: string; voiceAnswerUrl?: string; webhookUrl?: string;
+}
+interface AiraloConfig { enabled: boolean; environment: 'sandbox' | 'production'; timeoutMs: number; brandSettingsName?: string; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; baseUrl: string }
+interface TruphoneConfig { enabled: boolean; timeoutMs: number; activationMode: 'first_usage' | 'immediate'; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; hasWebhookUsername: boolean; hasWebhookPassword: boolean; apiBase: string; webhookUrl?: string }
+
+const SERVICE_TYPES = [
+  'AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
+  'EDUCATION', 'FLIGHT', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM',
+  'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL',
+  'ESIM', 'USAGE_MONITORING',
+];
+const PROVIDERS = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'];
 
 function NgServices() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [draft, setDraft] = useState({ serviceType: 'AIRTIME', provider: 'SANDBOX', label: '', category: 'telecom', priceMarkup: '0', isEnabled: true });
+  const [vtpass, setVtpass] = useState<VtpassConfig | null>(null);
+  const [vtpassSecrets, setVtpassSecrets] = useState({ apiKey: '', publicKey: '', secretKey: '' });
+  const [savingVtpass, setSavingVtpass] = useState(false);
+  const [testingVtpass, setTestingVtpass] = useState(false);
+  const [twilio, setTwilio] = useState<TwilioConfig | null>(null);
+  const [twilioSecrets, setTwilioSecrets] = useState({ accountSid: '', authToken: '' });
+  const [savingTwilio, setSavingTwilio] = useState(false);
+  const [testingTwilio, setTestingTwilio] = useState(false);
+  const [vonage, setVonage] = useState<VonageConfig | null>(null);
+  const [vonageSecrets, setVonageSecrets] = useState({ apiKey: '', apiSecret: '', privateKey: '', signatureSecret: '' });
+  const [savingVonage, setSavingVonage] = useState(false);
+  const [testingVonage, setTestingVonage] = useState(false);
+  const [airalo, setAiralo] = useState<AiraloConfig | null>(null);
+  const [airaloSecrets, setAiraloSecrets] = useState({ clientId: '', clientSecret: '' });
+  const [truphone, setTruphone] = useState<TruphoneConfig | null>(null);
+  const [truphoneSecrets, setTruphoneSecrets] = useState({ clientId: '', clientSecret: '', webhookUsername: '', webhookPassword: '' });
+  const [savingEsim, setSavingEsim] = useState<string | null>(null);
+  const [reconciliation, setReconciliation] = useState<any>(null);
+  const [runningReconciliation, setRunningReconciliation] = useState(false);
 
   async function load() {
-    const [c, u] = await Promise.all([
+    const [c, u, v, t, n, a, g, r] = await Promise.all([
       api.get('/ng/admin/services').catch(() => null),
       api.get('/ng/admin/usage').catch(() => null),
+      api.get('/ng/admin/providers/vtpass').catch(() => null),
+      api.get('/ng/admin/providers/twilio').catch(() => null),
+      api.get('/ng/admin/providers/vonage').catch(() => null),
+      api.get('/ng/admin/providers/airalo').catch(() => null),
+      api.get('/ng/admin/providers/truphone').catch(() => null),
+      api.get('/ng/admin/reconciliation').catch(() => null),
     ]);
     if (c?.data?.data) setCatalog(c.data.data);
     if (u?.data?.data) setUsage(u.data.data);
+    if (v?.data?.data) setVtpass(v.data.data);
+    if (t?.data?.data) setTwilio(t.data.data);
+    if (n?.data?.data) setVonage(n.data.data);
+    if (a?.data?.data) setAiralo(a.data.data);
+    if (g?.data?.data) setTruphone(g.data.data);
+    if (r?.data?.data) setReconciliation(r.data.data);
   }
   useEffect(() => { load(); }, []);
 
@@ -45,6 +100,120 @@ function NgServices() {
       setDraft({ ...draft, label: '' });
       load();
     } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Failed'); }
+  }
+
+  async function saveVtpass(e: React.FormEvent) {
+    e.preventDefault();
+    if (!vtpass) return;
+    setSavingVtpass(true);
+    try {
+      const response = await api.put('/ng/admin/providers/vtpass', {
+        enabled: vtpass.enabled,
+        environment: vtpass.environment,
+        timeoutMs: vtpass.timeoutMs,
+        ...(vtpassSecrets.apiKey ? { apiKey: vtpassSecrets.apiKey } : {}),
+        ...(vtpassSecrets.publicKey ? { publicKey: vtpassSecrets.publicKey } : {}),
+        ...(vtpassSecrets.secretKey ? { secretKey: vtpassSecrets.secretKey } : {}),
+      });
+      setVtpass(response.data.data);
+      setVtpassSecrets({ apiKey: '', publicKey: '', secretKey: '' });
+      toast.success('VTPass configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'VTPass configuration failed'); }
+    finally { setSavingVtpass(false); }
+  }
+
+  async function testVtpass() {
+    setTestingVtpass(true);
+    try {
+      const response = await api.post('/ng/admin/providers/vtpass/test');
+      toast.success(`VTPass connected · wallet ${formatNaira(Number(response.data.data.balance))}`);
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'VTPass connection failed'); }
+    finally { setTestingVtpass(false); }
+  }
+
+  async function saveTwilio(e: React.FormEvent) {
+    e.preventDefault();
+    if (!twilio) return;
+    setSavingTwilio(true);
+    try {
+      const response = await api.put('/ng/admin/providers/twilio', {
+        enabled: twilio.enabled, timeoutMs: twilio.timeoutMs,
+        senderNumber: twilio.senderNumber || undefined,
+        messagingServiceSid: twilio.messagingServiceSid || undefined,
+        verifyServiceSid: twilio.verifyServiceSid || undefined,
+        whatsappFrom: twilio.whatsappFrom || undefined,
+        voiceFrom: twilio.voiceFrom || undefined,
+        voiceAnswerUrl: twilio.voiceAnswerUrl || undefined,
+        webhookUrl: twilio.webhookUrl || undefined,
+        ...(twilioSecrets.accountSid ? { accountSid: twilioSecrets.accountSid } : {}),
+        ...(twilioSecrets.authToken ? { authToken: twilioSecrets.authToken } : {}),
+      });
+      setTwilio(response.data.data);
+      setTwilioSecrets({ accountSid: '', authToken: '' });
+      toast.success('Twilio configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Twilio configuration failed'); }
+    finally { setSavingTwilio(false); }
+  }
+
+  async function testTwilio() {
+    setTestingTwilio(true);
+    try { await api.post('/ng/admin/providers/twilio/test'); toast.success('Twilio account connection verified'); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Twilio connection failed'); }
+    finally { setTestingTwilio(false); }
+  }
+
+  async function saveVonage(e: React.FormEvent) {
+    e.preventDefault();
+    if (!vonage) return;
+    setSavingVonage(true);
+    try {
+      const response = await api.put('/ng/admin/providers/vonage', {
+        enabled: vonage.enabled, timeoutMs: vonage.timeoutMs, senderId: vonage.senderId, brand: vonage.brand,
+        applicationId: vonage.applicationId || undefined, voiceFrom: vonage.voiceFrom || undefined,
+        voiceAnswerUrl: vonage.voiceAnswerUrl || undefined, webhookUrl: vonage.webhookUrl || undefined,
+        ...(vonageSecrets.apiKey ? { apiKey: vonageSecrets.apiKey } : {}),
+        ...(vonageSecrets.apiSecret ? { apiSecret: vonageSecrets.apiSecret } : {}),
+        ...(vonageSecrets.privateKey ? { privateKey: vonageSecrets.privateKey } : {}),
+        ...(vonageSecrets.signatureSecret ? { signatureSecret: vonageSecrets.signatureSecret } : {}),
+      });
+      setVonage(response.data.data);
+      setVonageSecrets({ apiKey: '', apiSecret: '', privateKey: '', signatureSecret: '' });
+      toast.success('Vonage configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Vonage configuration failed'); }
+    finally { setSavingVonage(false); }
+  }
+
+  async function testVonage() {
+    setTestingVonage(true);
+    try { await api.post('/ng/admin/providers/vonage/test'); toast.success('Vonage account connection verified'); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Vonage connection failed'); }
+    finally { setTestingVonage(false); }
+  }
+
+  async function saveAiralo(e: React.FormEvent) {
+    e.preventDefault(); if (!airalo) return; setSavingEsim('airalo');
+    try {
+      const response = await api.put('/ng/admin/providers/airalo', { enabled: airalo.enabled, environment: airalo.environment, timeoutMs: airalo.timeoutMs, brandSettingsName: airalo.brandSettingsName || undefined, ...(airaloSecrets.clientId ? { clientId: airaloSecrets.clientId } : {}), ...(airaloSecrets.clientSecret ? { clientSecret: airaloSecrets.clientSecret } : {}) });
+      setAiralo(response.data.data); setAiraloSecrets({ clientId: '', clientSecret: '' }); toast.success('Airalo configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Airalo configuration failed'); } finally { setSavingEsim(null); }
+  }
+  async function saveTruphone(e: React.FormEvent) {
+    e.preventDefault(); if (!truphone) return; setSavingEsim('truphone');
+    try {
+      const response = await api.put('/ng/admin/providers/truphone', { enabled: truphone.enabled, timeoutMs: truphone.timeoutMs, activationMode: truphone.activationMode, webhookUrl: truphone.webhookUrl || undefined, ...(truphoneSecrets.clientId ? { clientId: truphoneSecrets.clientId } : {}), ...(truphoneSecrets.clientSecret ? { clientSecret: truphoneSecrets.clientSecret } : {}), ...(truphoneSecrets.webhookUsername ? { webhookUsername: truphoneSecrets.webhookUsername } : {}), ...(truphoneSecrets.webhookPassword ? { webhookPassword: truphoneSecrets.webhookPassword } : {}) });
+      setTruphone(response.data.data); setTruphoneSecrets({ clientId: '', clientSecret: '', webhookUsername: '', webhookPassword: '' }); toast.success('1GLOBAL configuration saved securely');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || '1GLOBAL configuration failed'); } finally { setSavingEsim(null); }
+  }
+  async function testEsim(provider: 'airalo' | 'truphone') {
+    setSavingEsim(`test-${provider}`);
+    try { await api.post(`/ng/admin/providers/${provider}/test`); toast.success(`${provider === 'airalo' ? 'Airalo' : '1GLOBAL'} connection verified`); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Provider connection failed'); } finally { setSavingEsim(null); }
+  }
+
+  async function runReconciliation() {
+    setRunningReconciliation(true);
+    try { const response = await api.post('/ng/admin/reconciliation/run', { limit: 100 }); toast.success(`${response.data.data.processed} pending orders checked`); await load(); }
+    catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Reconciliation failed'); } finally { setRunningReconciliation(false); }
   }
 
   return (
@@ -62,14 +231,139 @@ function NgServices() {
         </div>
       )}
 
-      <Card title="Configure a service">
-        <form onSubmit={save} className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-          <Input label="Service type" value={draft.serviceType} onChange={(e: any) => setDraft({ ...draft, serviceType: e.target.value })} />
-          <Input label="Label" value={draft.label} onChange={(e: any) => setDraft({ ...draft, label: e.target.value })} />
-          <Input label="Provider" value={draft.provider} onChange={(e: any) => setDraft({ ...draft, provider: e.target.value })} />
-          <Input label="Category" value={draft.category} onChange={(e: any) => setDraft({ ...draft, category: e.target.value })} />
-          <Input label="Markup %" type="number" value={draft.priceMarkup} onChange={(e: any) => setDraft({ ...draft, priceMarkup: e.target.value })} />
-          <div className="flex items-end"><Button type="submit" className="w-full">Save</Button></div>
+      {reconciliation && <Card title="Provider reconciliation" subtitle="Authenticated callbacks where supported; polling with persisted backoff everywhere else.">
+        <div className="flex flex-wrap items-center gap-4 text-sm"><span>Due: <strong>{reconciliation.due}</strong></span><span>Errors: <strong>{reconciliation.errors}</strong></span><span>Oldest pending: <strong>{reconciliation.oldest?.length ?? 0}</strong></span><Button size="sm" isLoading={runningReconciliation} onClick={runReconciliation}>Run now</Button></div>
+      </Card>}
+
+      {vtpass && (
+        <Card title="VTPass provider" subtitle={`${vtpass.configured ? 'Credentials configured' : 'Credentials incomplete'} · ${vtpass.baseUrl}`}>
+          <form onSubmit={saveVtpass} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <label className="space-y-1 text-sm font-medium text-gray-700">
+                <span className="block">Environment</span>
+                <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={vtpass.environment} onChange={(e) => setVtpass({ ...vtpass, environment: e.target.value as 'sandbox' | 'live' })}>
+                  <option value="sandbox">Sandbox</option><option value="live">Live</option>
+                </select>
+              </label>
+              <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={vtpass.timeoutMs} onChange={(e) => setVtpass({ ...vtpass, timeoutMs: Number(e.target.value) })} />
+              <Input label={`API key ${vtpass.hasApiKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vtpassSecrets.apiKey} onChange={(e) => setVtpassSecrets({ ...vtpassSecrets, apiKey: e.target.value })} />
+              <Input label={`Public key ${vtpass.hasPublicKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vtpassSecrets.publicKey} onChange={(e) => setVtpassSecrets({ ...vtpassSecrets, publicKey: e.target.value })} />
+              <Input label={`Secret key ${vtpass.hasSecretKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vtpassSecrets.secretKey} onChange={(e) => setVtpassSecrets({ ...vtpassSecrets, secretKey: e.target.value })} />
+              <label className="flex items-center gap-2 pt-7 text-sm font-medium text-gray-700"><input type="checkbox" checked={vtpass.enabled} onChange={(e) => setVtpass({ ...vtpass, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" isLoading={savingVtpass}>Save encrypted configuration</Button>
+              <Button type="button" variant="secondary" isLoading={testingVtpass} disabled={!vtpass.configured || !vtpass.enabled} onClick={testVtpass}>Test connection & balance</Button>
+            </div>
+            <p className="text-xs text-gray-500">Keys are encrypted in WMPC SecretEntry and are never returned by this page. Test in sandbox before selecting Live.</p>
+          </form>
+        </Card>
+      )}
+
+      {twilio && (
+        <Card title="Twilio communications" subtitle={twilio.configured ? 'Core credentials configured' : 'Credentials incomplete'}>
+          <form onSubmit={saveTwilio} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <Input label={`Account SID ${twilio.hasAccountSid ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={twilioSecrets.accountSid} onChange={(e) => setTwilioSecrets({ ...twilioSecrets, accountSid: e.target.value })} />
+              <Input label={`Auth token ${twilio.hasAuthToken ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={twilioSecrets.authToken} onChange={(e) => setTwilioSecrets({ ...twilioSecrets, authToken: e.target.value })} />
+              <Input label="SMS sender number" placeholder="+15017122661" value={twilio.senderNumber ?? ''} onChange={(e) => setTwilio({ ...twilio, senderNumber: e.target.value })} />
+              <Input label="Messaging Service SID" placeholder="MG…" value={twilio.messagingServiceSid ?? ''} onChange={(e) => setTwilio({ ...twilio, messagingServiceSid: e.target.value })} />
+              <Input label="Verify Service SID" placeholder="VA…" value={twilio.verifyServiceSid ?? ''} onChange={(e) => setTwilio({ ...twilio, verifyServiceSid: e.target.value })} />
+              <Input label="WhatsApp sender" placeholder="+14155238886" value={twilio.whatsappFrom ?? ''} onChange={(e) => setTwilio({ ...twilio, whatsappFrom: e.target.value })} />
+              <Input label="Voice sender" placeholder="+15017122661" value={twilio.voiceFrom ?? ''} onChange={(e) => setTwilio({ ...twilio, voiceFrom: e.target.value })} />
+              <Input label="Voice answer URL" type="url" placeholder="https://…/twiml" value={twilio.voiceAnswerUrl ?? ''} onChange={(e) => setTwilio({ ...twilio, voiceAnswerUrl: e.target.value })} />
+              <Input label="Signed status webhook URL" type="url" placeholder="https://…/api/v1/ng/webhooks/twilio" value={twilio.webhookUrl ?? ''} onChange={(e) => setTwilio({ ...twilio, webhookUrl: e.target.value })} />
+              <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={twilio.timeoutMs} onChange={(e) => setTwilio({ ...twilio, timeoutMs: Number(e.target.value) })} />
+              <label className="flex items-center gap-2 pt-7 text-sm font-medium text-gray-700"><input type="checkbox" checked={twilio.enabled} onChange={(e) => setTwilio({ ...twilio, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" isLoading={savingTwilio}>Save encrypted configuration</Button>
+              <Button type="button" variant="secondary" isLoading={testingTwilio} disabled={!twilio.configured || !twilio.enabled} onClick={testTwilio}>Test account</Button>
+            </div>
+            <p className="text-xs text-gray-500">Supports SMS, WhatsApp, Verify OTP, outbound voice and virtual-number provisioning. Account credentials are encrypted and never returned.</p>
+          </form>
+        </Card>
+      )}
+
+      {vonage && (
+        <Card title="Vonage communications" subtitle={`${vonage.configured ? 'Core credentials configured' : 'Credentials incomplete'} · ${vonage.voiceConfigured ? 'Voice ready' : 'Voice not configured'}`}>
+          <form onSubmit={saveVonage} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <Input label={`API key ${vonage.hasApiKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vonageSecrets.apiKey} onChange={(e) => setVonageSecrets({ ...vonageSecrets, apiKey: e.target.value })} />
+              <Input label={`API secret ${vonage.hasApiSecret ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={vonageSecrets.apiSecret} onChange={(e) => setVonageSecrets({ ...vonageSecrets, apiSecret: e.target.value })} />
+              <Input label="SMS sender ID" value={vonage.senderId} onChange={(e) => setVonage({ ...vonage, senderId: e.target.value })} />
+              <Input label="Verify brand" value={vonage.brand} onChange={(e) => setVonage({ ...vonage, brand: e.target.value })} />
+              <Input label="Application ID" value={vonage.applicationId ?? ''} onChange={(e) => setVonage({ ...vonage, applicationId: e.target.value })} />
+              <Input label="Voice sender" placeholder="447700900000" value={vonage.voiceFrom ?? ''} onChange={(e) => setVonage({ ...vonage, voiceFrom: e.target.value })} />
+              <Input label="Voice answer URL" type="url" placeholder="https://…/ncco" value={vonage.voiceAnswerUrl ?? ''} onChange={(e) => setVonage({ ...vonage, voiceAnswerUrl: e.target.value })} />
+              <Input label="Signed webhook URL" type="url" placeholder="https://…/api/v1/ng/webhooks/vonage" value={vonage.webhookUrl ?? ''} onChange={(e) => setVonage({ ...vonage, webhookUrl: e.target.value })} />
+              <Input label={`Signature secret ${vonage.hasSignatureSecret ? '(stored)' : ''}`} type="password" value={vonageSecrets.signatureSecret} onChange={(e) => setVonageSecrets({ ...vonageSecrets, signatureSecret: e.target.value })} />
+              <Input label="Timeout (ms)" type="number" min="1000" max="60000" value={vonage.timeoutMs} onChange={(e) => setVonage({ ...vonage, timeoutMs: Number(e.target.value) })} />
+              <label className="sm:col-span-2 space-y-1 text-sm font-medium text-gray-700">
+                <span className="block">Private key {vonage.hasPrivateKey ? '(stored)' : ''}</span>
+                <textarea className="block min-h-24 w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-xs" value={vonageSecrets.privateKey} onChange={(e) => setVonageSecrets({ ...vonageSecrets, privateKey: e.target.value })} autoComplete="off" />
+              </label>
+              <label className="flex items-center gap-2 pt-7 text-sm font-medium text-gray-700"><input type="checkbox" checked={vonage.enabled} onChange={(e) => setVonage({ ...vonage, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" isLoading={savingVonage}>Save encrypted configuration</Button>
+              <Button type="button" variant="secondary" isLoading={testingVonage} disabled={!vonage.configured || !vonage.enabled} onClick={testVonage}>Test account</Button>
+            </div>
+            <p className="text-xs text-gray-500">SMS, Verify v2 OTP and Numbers use encrypted API credentials. Voice additionally requires an application/private key and generates short-lived RS256 JWTs.</p>
+          </form>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {airalo && <Card title="Airalo eSIM" subtitle={`${airalo.configured ? 'Credentials configured' : 'Credentials incomplete'} · ${airalo.environment}`}>
+          <form onSubmit={saveAiralo} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Input label={`Client ID ${airalo.hasClientId ? '(stored)' : ''}`} type="password" value={airaloSecrets.clientId} onChange={(e) => setAiraloSecrets({ ...airaloSecrets, clientId: e.target.value })} />
+              <Input label={`Client secret ${airalo.hasClientSecret ? '(stored)' : ''}`} type="password" value={airaloSecrets.clientSecret} onChange={(e) => setAiraloSecrets({ ...airaloSecrets, clientSecret: e.target.value })} />
+              <label className="space-y-1 text-sm font-medium text-gray-700"><span className="block">Mode</span><select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={airalo.environment} onChange={(e) => setAiralo({ ...airalo, environment: e.target.value as 'sandbox' | 'production' })}><option value="sandbox">Sandbox</option><option value="production">Production</option></select></label>
+              <Input label="Brand settings" value={airalo.brandSettingsName ?? ''} onChange={(e) => setAiralo({ ...airalo, brandSettingsName: e.target.value })} />
+              <label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={airalo.enabled} onChange={(e) => setAiralo({ ...airalo, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2"><Button type="submit" isLoading={savingEsim === 'airalo'}>Save</Button><Button type="button" variant="secondary" disabled={!airalo.enabled || !airalo.configured} isLoading={savingEsim === 'test-airalo'} onClick={() => testEsim('airalo')}>Test balance</Button></div>
+          </form>
+        </Card>}
+        {truphone && <Card title="1GLOBAL Connect (Truphone)" subtitle={truphone.configured ? 'Credentials configured' : 'Credentials incomplete'}>
+          <form onSubmit={saveTruphone} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Input label={`Client ID ${truphone.hasClientId ? '(stored)' : ''}`} type="password" value={truphoneSecrets.clientId} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, clientId: e.target.value })} />
+              <Input label={`Client secret ${truphone.hasClientSecret ? '(stored)' : ''}`} type="password" value={truphoneSecrets.clientSecret} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, clientSecret: e.target.value })} />
+              <Input label={`Webhook username ${truphone.hasWebhookUsername ? '(stored)' : ''}`} type="password" value={truphoneSecrets.webhookUsername} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, webhookUsername: e.target.value })} />
+              <Input label={`Webhook password ${truphone.hasWebhookPassword ? '(stored)' : ''}`} type="password" value={truphoneSecrets.webhookPassword} onChange={(e) => setTruphoneSecrets({ ...truphoneSecrets, webhookPassword: e.target.value })} />
+              <Input label="Webhook URL" type="url" value={truphone.webhookUrl ?? ''} onChange={(e) => setTruphone({ ...truphone, webhookUrl: e.target.value })} />
+              <label className="space-y-1 text-sm font-medium text-gray-700"><span className="block">Activation</span><select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={truphone.activationMode} onChange={(e) => setTruphone({ ...truphone, activationMode: e.target.value as 'first_usage' | 'immediate' })}><option value="first_usage">First usage</option><option value="immediate">Immediate</option></select></label>
+              <label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={truphone.enabled} onChange={(e) => setTruphone({ ...truphone, enabled: e.target.checked })} /> Enabled</label>
+            </div>
+            <div className="flex gap-2"><Button type="submit" isLoading={savingEsim === 'truphone'}>Save</Button><Button type="button" variant="secondary" disabled={!truphone.enabled || !truphone.configured} isLoading={savingEsim === 'test-truphone'} onClick={() => testEsim('truphone')}>Test catalogue</Button></div>
+          </form>
+        </Card>}
+      </div>
+
+      <Card title="Configure a service" subtitle="Production providers remain fail-closed until their secret-backed adapter is configured.">
+        <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+          <label className="space-y-1 text-sm font-medium text-gray-700">
+            <span className="block">Service type</span>
+            <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={draft.serviceType} onChange={(e) => setDraft({ ...draft, serviceType: e.target.value })}>
+              {SERVICE_TYPES.map((type) => <option key={type} value={type}>{type.replace(/_/g, ' ')}</option>)}
+            </select>
+          </label>
+          <Input label="Label" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
+          <label className="space-y-1 text-sm font-medium text-gray-700">
+            <span className="block">Provider</span>
+            <select className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value })}>
+              {PROVIDERS.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
+            </select>
+          </label>
+          <Input label="Category" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+          <Input label="Markup %" type="number" min="0" max="100" step="0.01" value={draft.priceMarkup} onChange={(e) => setDraft({ ...draft, priceMarkup: e.target.value })} />
+          <div className="flex items-end gap-2">
+            <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" checked={draft.isEnabled} onChange={(e) => setDraft({ ...draft, isEnabled: e.target.checked })} /> Enabled</label>
+            <Button type="submit">Save</Button>
+          </div>
         </form>
       </Card>
 

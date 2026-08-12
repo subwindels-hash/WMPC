@@ -1,8 +1,8 @@
 -- ============================================================
--- WMPC Additive Migration — Tenant RLS Batch {batch_num}
+-- WMPC Additive Migration — Tenant RLS Batch 11
 -- Session: P3 - Completing unfinished modules in batches
 --
--- This migration applies RLS to {count} tables that have tenant_id
+-- This migration applies RLS to 20 tables that have tenant_id
 -- but don't yet have RLS policies.
 --
 -- Depends on helpers app_current_tenant_id() / app_is_super_admin()
@@ -19,14 +19,14 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE O
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO wmpc_runtime;
 
--- ---------- loyaltytransactions ----------
-ALTER TABLE "loyaltytransactions" ENABLE ROW LEVEL SECURITY;
+-- ---------- loyalty_transactions ----------
+ALTER TABLE "loyalty_transactions" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "loyaltytransactions";
-CREATE POLICY tenant_isolation ON "loyaltytransactions" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "loyalty_transactions";
+CREATE POLICY tenant_isolation ON "loyalty_transactions" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -37,14 +37,14 @@ CREATE POLICY tenant_isolation ON "loyaltytransactions" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- legaldocuments ----------
-ALTER TABLE "legaldocuments" ENABLE ROW LEVEL SECURITY;
+-- ---------- legal_documents ----------
+ALTER TABLE "legal_documents" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "legaldocuments";
-CREATE POLICY tenant_isolation ON "legaldocuments" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "legal_documents";
+CREATE POLICY tenant_isolation ON "legal_documents" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -55,14 +55,14 @@ CREATE POLICY tenant_isolation ON "legaldocuments" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- legalacceptances ----------
-ALTER TABLE "legalacceptances" ENABLE ROW LEVEL SECURITY;
+-- ---------- legal_acceptances ----------
+ALTER TABLE "legal_acceptances" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "legalacceptances";
-CREATE POLICY tenant_isolation ON "legalacceptances" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "legal_acceptances";
+CREATE POLICY tenant_isolation ON "legal_acceptances" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -73,14 +73,14 @@ CREATE POLICY tenant_isolation ON "legalacceptances" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- datarequests ----------
-ALTER TABLE "datarequests" ENABLE ROW LEVEL SECURITY;
+-- ---------- data_requests ----------
+ALTER TABLE "data_requests" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "datarequests";
-CREATE POLICY tenant_isolation ON "datarequests" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "data_requests";
+CREATE POLICY tenant_isolation ON "data_requests" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -91,14 +91,14 @@ CREATE POLICY tenant_isolation ON "datarequests" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- blogcategorys ----------
-ALTER TABLE "blogcategorys" ENABLE ROW LEVEL SECURITY;
+-- ---------- blog_categories ----------
+ALTER TABLE "blog_categories" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "blogcategorys";
-CREATE POLICY tenant_isolation ON "blogcategorys" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "blog_categories";
+CREATE POLICY tenant_isolation ON "blog_categories" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -109,14 +109,14 @@ CREATE POLICY tenant_isolation ON "blogcategorys" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- blogposts ----------
-ALTER TABLE "blogposts" ENABLE ROW LEVEL SECURITY;
+-- ---------- blog_posts ----------
+ALTER TABLE "blog_posts" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "blogposts";
-CREATE POLICY tenant_isolation ON "blogposts" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "blog_posts";
+CREATE POLICY tenant_isolation ON "blog_posts" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -145,14 +145,14 @@ CREATE POLICY tenant_isolation ON "disputes" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- vendorslas ----------
-ALTER TABLE "vendorslas" ENABLE ROW LEVEL SECURITY;
+-- ---------- vendor_slas ----------
+ALTER TABLE "vendor_slas" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "vendorslas";
-CREATE POLICY tenant_isolation ON "vendorslas" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "vendor_slas";
+CREATE POLICY tenant_isolation ON "vendor_slas" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -181,14 +181,14 @@ CREATE POLICY tenant_isolation ON "campaigns" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- productlikes ----------
-ALTER TABLE "productlikes" ENABLE ROW LEVEL SECURITY;
+-- ---------- product_likes ----------
+ALTER TABLE "product_likes" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "productlikes";
-CREATE POLICY tenant_isolation ON "productlikes" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "product_likes";
+CREATE POLICY tenant_isolation ON "product_likes" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -199,14 +199,14 @@ CREATE POLICY tenant_isolation ON "productlikes" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- vendorfollows ----------
-ALTER TABLE "vendorfollows" ENABLE ROW LEVEL SECURITY;
+-- ---------- vendor_follows ----------
+ALTER TABLE "vendor_follows" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "vendorfollows";
-CREATE POLICY tenant_isolation ON "vendorfollows" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "vendor_follows";
+CREATE POLICY tenant_isolation ON "vendor_follows" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -217,14 +217,14 @@ CREATE POLICY tenant_isolation ON "vendorfollows" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- showlovepayments ----------
-ALTER TABLE "showlovepayments" ENABLE ROW LEVEL SECURITY;
+-- ---------- show_love_payments ----------
+ALTER TABLE "show_love_payments" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "showlovepayments";
-CREATE POLICY tenant_isolation ON "showlovepayments" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "show_love_payments";
+CREATE POLICY tenant_isolation ON "show_love_payments" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -235,14 +235,14 @@ CREATE POLICY tenant_isolation ON "showlovepayments" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- productbundles ----------
-ALTER TABLE "productbundles" ENABLE ROW LEVEL SECURITY;
+-- ---------- product_bundles ----------
+ALTER TABLE "product_bundles" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "productbundles";
-CREATE POLICY tenant_isolation ON "productbundles" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "product_bundles";
+CREATE POLICY tenant_isolation ON "product_bundles" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -253,14 +253,14 @@ CREATE POLICY tenant_isolation ON "productbundles" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- bundleitems ----------
-ALTER TABLE "bundleitems" ENABLE ROW LEVEL SECURITY;
+-- ---------- bundle_items ----------
+ALTER TABLE "bundle_items" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "bundleitems";
-CREATE POLICY tenant_isolation ON "bundleitems" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "bundle_items";
+CREATE POLICY tenant_isolation ON "bundle_items" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -271,14 +271,14 @@ CREATE POLICY tenant_isolation ON "bundleitems" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- cartsessions ----------
-ALTER TABLE "cartsessions" ENABLE ROW LEVEL SECURITY;
+-- ---------- cart_sessions ----------
+ALTER TABLE "cart_sessions" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "cartsessions";
-CREATE POLICY tenant_isolation ON "cartsessions" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "cart_sessions";
+CREATE POLICY tenant_isolation ON "cart_sessions" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -325,14 +325,14 @@ CREATE POLICY tenant_isolation ON "pages" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- pageblocks ----------
-ALTER TABLE "pageblocks" ENABLE ROW LEVEL SECURITY;
+-- ---------- page_blocks ----------
+ALTER TABLE "page_blocks" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "pageblocks";
-CREATE POLICY tenant_isolation ON "pageblocks" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "page_blocks";
+CREATE POLICY tenant_isolation ON "page_blocks" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -343,14 +343,14 @@ CREATE POLICY tenant_isolation ON "pageblocks" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
--- ---------- nigerianservicecatalogs ----------
-ALTER TABLE "nigerianservicecatalogs" ENABLE ROW LEVEL SECURITY;
+-- ---------- nigerian_service_catalog ----------
+ALTER TABLE "nigerian_service_catalog" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "nigerianservicecatalogs";
-CREATE POLICY tenant_isolation ON "nigerianservicecatalogs" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "nigerian_service_catalog";
+CREATE POLICY tenant_isolation ON "nigerian_service_catalog" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
@@ -361,14 +361,14 @@ CREATE POLICY tenant_isolation ON "nigerianservicecatalogs" FOR ALL TO wmpc_runt
     OR app_is_super_admin()
   );
 
--- ---------- nigerianserviceorders ----------
-ALTER TABLE "nigerianserviceorders" ENABLE ROW LEVEL SECURITY;
+-- ---------- nigerian_service_orders ----------
+ALTER TABLE "nigerian_service_orders" ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY deferred: services use the base Prisma client (owner role),
 -- so FORCE would apply RLS to the owner with no applicable policy and break the platform.
 -- FINAL HARDENING (post service adoption of withTenantContext): uncomment FORCE on the
 -- target table below as the owning service is migrated to tenant-scoped transactions.
-DROP POLICY IF EXISTS tenant_isolation ON "nigerianserviceorders";
-CREATE POLICY tenant_isolation ON "nigerianserviceorders" FOR ALL TO wmpc_runtime
+DROP POLICY IF EXISTS tenant_isolation ON "nigerian_service_orders";
+CREATE POLICY tenant_isolation ON "nigerian_service_orders" FOR ALL TO wmpc_runtime
   USING (
     "tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)

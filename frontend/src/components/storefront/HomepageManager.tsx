@@ -7,12 +7,20 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 
+type MarketplaceSection = { key: string; enabled: boolean; order: number };
+
+const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
+  hero: 'Hero / Live / Subscriptions', trust: 'Trust bar', popularCategories: 'Popular categories',
+  featuredProducts: 'Featured products', promotions: 'Promotional cards', topVendors: 'Top vendors', announcements: 'Announcements',
+};
+
 const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   CLASSIC: 'Hero banner + category rail + shuffled product grid.',
   MINIMAL: 'Clean single-column grid, typographic.',
   BOLD: 'Large promo tiles + high-contrast deals grid.',
   EDITORIAL: 'Magazine-style sections + curated collections.',
   DEALS: 'Flash-deals-first layout with countdowns.',
+  MARKETPLACE: 'Premium WMPC marketplace with responsive hero, live commerce, subscriptions, products, vendors and announcements.',
 };
 
 /**
@@ -40,6 +48,35 @@ export default function HomepageManager() {
   useEffect(() => {
     load();
   }, []);
+
+  async function saveMarketplaceSections(homepage: Homepage, sections: Array<{ key: string; enabled: boolean; order: number }>) {
+    setActivating(homepage.id);
+    try {
+      const nextConfig = { ...(homepage.config ?? {}), sections };
+      await api.put(`/storefront/homepages/${homepage.id}/config`, { config: nextConfig });
+      setHomepages(items => items.map(item => item.id === homepage.id ? { ...item, config: nextConfig } : item));
+      toast.success('Marketplace sections updated');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to update homepage sections');
+    } finally { setActivating(null); }
+  }
+
+  async function saveMarketplaceHero(homepage: Homepage, form: HTMLFormElement) {
+    const values = new FormData(form);
+    const hero = {
+      eyebrow: String(values.get('eyebrow') ?? ''), heading: String(values.get('heading') ?? ''),
+      description: String(values.get('description') ?? ''), ctaText: String(values.get('ctaText') ?? ''),
+      ctaUrl: String(values.get('ctaUrl') ?? ''), image: String(values.get('image') ?? ''),
+    };
+    setActivating(homepage.id);
+    try {
+      const nextConfig = { ...(homepage.config ?? {}), hero };
+      await api.put(`/storefront/homepages/${homepage.id}/config`, { config: nextConfig });
+      setHomepages(items => items.map(item => item.id === homepage.id ? { ...item, config: nextConfig } : item));
+      toast.success('Marketplace hero updated');
+    } catch (err: any) { toast.error(err?.response?.data?.error?.message || 'Failed to update hero'); }
+    finally { setActivating(null); }
+  }
 
   async function activate(id: number, template: HomepageTemplate) {
     setActivating(id);
@@ -75,6 +112,16 @@ export default function HomepageManager() {
               </div>
               <p className="mt-1 text-xs text-gray-500">{TEMPLATE_DESC[hp.template]}</p>
               <p className="mt-1 text-[10px] uppercase tracking-wide text-gray-400">{hp.template}</p>
+              {hp.template === 'MARKETPLACE' && (() => {
+                const fallback: MarketplaceSection[] = Object.keys(MARKETPLACE_SECTION_LABELS).map((key, order) => ({ key, enabled: true, order: (order + 1) * 10 }));
+                const rawSections: unknown[] = Array.isArray((hp.config as any)?.sections) ? (hp.config as any).sections : fallback;
+                const sections: MarketplaceSection[] = rawSections
+                  .map((section: any) => ({ key: String(section.key), enabled: section.enabled !== false, order: Number(section.order ?? 0) }))
+                  .sort((a: MarketplaceSection, b: MarketplaceSection) => a.order - b.order);
+                const update = (next: MarketplaceSection[]) => saveMarketplaceSections(hp, next.map((section: MarketplaceSection, index: number) => ({ ...section, order: (index + 1) * 10 })));
+                const hero = ((hp.config as any)?.hero ?? {}) as Record<string, string>;
+                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{MARKETPLACE_SECTION_LABELS[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><details className="border-t pt-2"><summary className="cursor-pointer text-[10px] font-semibold">Hero campaign settings</summary><form className="mt-2 grid gap-1" onSubmit={event => { event.preventDefault(); saveMarketplaceHero(hp, event.currentTarget); }}><input name="eyebrow" defaultValue={hero.eyebrow} placeholder="Eyebrow" className="rounded border px-2 py-1 text-[10px]"/><input name="heading" defaultValue={hero.heading} placeholder="Heading" className="rounded border px-2 py-1 text-[10px]"/><textarea name="description" defaultValue={hero.description} placeholder="Description" className="rounded border px-2 py-1 text-[10px]"/><input name="ctaText" defaultValue={hero.ctaText} placeholder="Button text" className="rounded border px-2 py-1 text-[10px]"/><input name="ctaUrl" defaultValue={hero.ctaUrl} placeholder="Button URL" className="rounded border px-2 py-1 text-[10px]"/><input name="image" defaultValue={hero.image} placeholder="Hero image path" className="rounded border px-2 py-1 text-[10px]"/><button type="submit" className="rounded bg-primary-600 px-2 py-1 text-[10px] font-semibold text-white">Save hero</button></form></details></div>;
+              })()}
               <div className="mt-3">
                 <Button
                   size="sm"
