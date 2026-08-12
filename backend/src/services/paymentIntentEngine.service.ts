@@ -200,11 +200,11 @@ export function paymentMethodEligible(methods: string[], method: string): boolea
 
 // ---- Prisma wrappers ----
 
-export async function createPaymentIntent(input: { intentKey: string; tenantId?: number; customerId?: number; merchantId?: number; orderId?: number; productType?: string; amount: number; currency?: string; paymentMethod?: string; customerCountry?: string; merchantCountry?: string; riskLevel?: string }) {
+export async function createPaymentIntent(input: { intentKey: string; tenantId?: number; customerId?: number; merchantId?: number; orderId?: number; productType?: string; amount: number; currency?: string; paymentMethod?: string; customerCountry?: string; merchantCountry?: string; riskLevel?: string; metadata?: Record<string, unknown> }) {
   const existing = await prisma.paymentIntent.findUnique({ where: { intent_key: input.intentKey } });
   if (existing) throw createError(409, 'DUPLICATE_INTENT', `intent ${input.intentKey} already exists (${existing.status})`);
   return prisma.paymentIntent.create({
-    data: { intent_key: input.intentKey, tenant_id: input.tenantId, customer_id: input.customerId, merchant_id: input.merchantId, order_id: input.orderId, product_type: input.productType, amount: input.amount, currency: input.currency ?? 'NGN', payment_method: input.paymentMethod ?? 'card', customer_country: input.customerCountry, merchant_country: input.merchantCountry, risk_level: input.riskLevel ?? 'LOW' },
+    data: { intent_key: input.intentKey, tenant_id: input.tenantId, customer_id: input.customerId, merchant_id: input.merchantId, order_id: input.orderId, product_type: input.productType, amount: input.amount, currency: input.currency ?? 'NGN', payment_method: input.paymentMethod ?? 'card', customer_country: input.customerCountry, merchant_country: input.merchantCountry, risk_level: input.riskLevel ?? 'LOW', metadata: (input.metadata ?? {}) as Prisma.InputJsonValue },
   });
 }
 

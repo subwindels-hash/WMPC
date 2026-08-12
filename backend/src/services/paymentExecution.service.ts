@@ -254,6 +254,7 @@ export async function settleIntentMoney(intent: {
   amount: unknown;
   currency: string | null;
   tenant_id: number | null;
+  metadata?: unknown;
 }, provider: string): Promise<{ settled: boolean; reason: string }> {
   if (executionMode(provider).mode !== 'LIVE') {
     return { settled: false, reason: 'sandbox — no real funds moved, nothing to settle' };
@@ -286,7 +287,7 @@ export async function settleIntentMoney(intent: {
           amount: Number(intent.amount),
           currency: intent.currency ?? 'NGN',
           status: 'INITIATED',
-          metadata: { source: 'payment_intent', intent_id: intent.id, intent_key: intent.intent_key },
+          metadata: { ...((intent.metadata && typeof intent.metadata === 'object' && !Array.isArray(intent.metadata)) ? intent.metadata as Record<string, unknown> : {}), source: 'payment_intent', intent_id: intent.id, intent_key: intent.intent_key },
         }),
       });
     } catch (err) {
@@ -333,7 +334,7 @@ async function latestAttempt(intentId: number): Promise<PaymentAttempt | null> {
  * sandbox completion. Finalization happens via confirmPaymentIntent or the
  * engine webhook gateway.
  */
-export async function executePaymentIntent(intentId: number, opts: { email?: string; sandboxForce?: 'success' | 'failure'; needsSettlement?: boolean } = {}) {
+export async function executePaymentIntent(intentId: number, opts: { email?: string; sandboxForce?: 'success' | 'failure'; needsSettlement?: boolean; preferredProvider?: string } = {}) {
   const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
   if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
   ensureExecutable(intent);
@@ -351,9 +352,15 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
   // health seam is real, not decorative (latest period per provider wins).
   const healthRows = await listHealth();
   const accountsWithHealth = mergeHealthIntoAccounts(accounts, healthRows);
+  const candidateAccounts = opts.preferredProvider
+    ? accountsWithHealth.filter((account) => account.provider === opts.preferredProvider!.toUpperCase())
+    : accountsWithHealth;
+  if (opts.preferredProvider && candidateAccounts.length === 0) {
+    throw createError(422, 'PREFERRED_PROVIDER_UNAVAILABLE', `${opts.preferredProvider} is not an eligible configured provider account`);
+  }
 
   const pick = pickExecutionProvider({
-    accounts: accountsWithHealth,
+    accounts: candidateAccounts,
     geoRules,
     ctx: {
       country: intent.customer_country ?? 'NG',
@@ -552,6 +559,10 @@ export async function processEngineWebhook(provider: string, headers: Record<str
         if (attempt) await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: 'provider reported failure via webhook' } });
         const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intent.id, status: 'FAILED' } });
         await updateIntentStatus(intent.id, 'FAILED', { recentFailureCount: failedCount });
+      }
+      if (intent.product_type === 'NIGERIAN_SERVICE') {
+        const { markGatewayServicePaymentFailed } = await import('./nigerianService.service.js');
+        await markGatewayServicePaymentFailed(intent.id, 'Gateway provider reported payment failure');
       }
       return finishProcessed({ stateChange: true, intentStatus: 'FAILED' });
     }

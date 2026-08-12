@@ -52,6 +52,38 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
   } catch (error) { next(error); }
 }
 
+const gatewayPurchaseSchema = quoteSchema.extend({
+  destination: z.string().trim().min(1).max(255),
+  units: z.string().trim().min(1).max(100).optional(),
+  gateway: z.enum(ng.NIGERIAN_SERVICE_GATEWAYS),
+  idempotencyKey: z.string().optional(),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+export async function gatewayCheckout(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = gatewayPurchaseSchema.parse(req.body);
+    const idempotencyKey = data.idempotencyKey ?? req.get('Idempotency-Key');
+    if (!idempotencyKey) throw createError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Send an Idempotency-Key header for every gateway checkout');
+    successResponse(res, await ng.createGatewayServiceCheckout(req.user.userId, { ...data, idempotencyKey }), 201);
+  } catch (error) { next(error); }
+}
+
+export async function confirmGatewayPayment(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await ng.confirmGatewayServicePayment(req.user.userId, Number(req.params.id)));
+  } catch (error) { next(error); }
+}
+
+export async function resumeGatewayService(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await ng.resumeMyGatewayService(req.user.userId, Number(req.params.id)));
+  } catch (error) { next(error); }
+}
+
 const vtpassVerifySchema = z.object({
   serviceType: z.enum(ng.NIGERIAN_SERVICE_TYPES),
   productCode: z.string().trim().min(1).max(200),

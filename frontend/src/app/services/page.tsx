@@ -36,6 +36,8 @@ interface NgOrder {
   status: string;
   external_ref: string | null;
   resource_status?: string | null;
+  payment_status?: string;
+  payment_authorization_url?: string | null;
   fulfillment?: Record<string, unknown>;
   created_at: string;
 }
@@ -80,14 +82,18 @@ function Services() {
   const [quoting, setQuoting] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [purchasing, setPurchasing] = useState(false);
+  const [gateways, setGateways] = useState<string[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState('WALLET');
 
   async function load() {
-    const [catalogResponse, orderResponse] = await Promise.all([
+    const [catalogResponse, orderResponse, gatewayResponse] = await Promise.all([
       api.get('/ng/services').catch(() => null),
       api.get('/ng/orders').catch(() => null),
+      api.get('/payments/gateways').catch(() => null),
     ]);
     if (catalogResponse?.data?.data) setCatalog(catalogResponse.data.data);
     if (orderResponse?.data?.data) setOrders(orderResponse.data.data);
+    if (gatewayResponse?.data?.data) setGateways(gatewayResponse.data.data);
   }
   useEffect(() => { load(); }, []);
 
@@ -102,6 +108,7 @@ function Services() {
     setAmount('');
     setQuote(null);
     setVerifiedCustomer(null);
+    setPaymentMethod('WALLET');
     setIdempotencyKey('');
   }
 
@@ -190,16 +197,22 @@ function Services() {
     if (!active || !quote || !idempotencyKey) return;
     setPurchasing(true);
     try {
-      await api.post('/ng/services/purchase', {
+      const gatewayFunded = paymentMethod !== 'WALLET';
+      const response = await api.post(gatewayFunded ? '/ng/services/gateway-checkout' : '/ng/services/purchase', {
         catalogId: active.id,
         serviceType: active.service_type,
         destination,
         productCode: productCode || undefined,
         amount: quote.faceValue,
-        paymentMethod: 'WALLET',
+        ...(gatewayFunded ? { gateway: paymentMethod } : { paymentMethod: 'WALLET' }),
         ...(providerMetadata() ? { metadata: providerMetadata() } : {}),
       }, { headers: { 'Idempotency-Key': idempotencyKey } });
-      toast.success(`${active.label} request accepted`);
+      const authorizationUrl = response.data.data?.payment?.authorizationUrl;
+      toast.success(gatewayFunded ? 'Gateway payment initialized' : `${active.label} request accepted`);
+      if (gatewayFunded && authorizationUrl) {
+        globalThis.location.assign(authorizationUrl);
+        return;
+      }
       resetPurchase();
       await load();
     } catch (error: any) {
@@ -211,6 +224,16 @@ function Services() {
   async function poll(id: number) {
     try { await api.post(`/ng/orders/${id}/poll`); toast.success('Status refreshed'); await load(); }
     catch (error: any) { toast.error(error?.response?.data?.error?.message || 'Unable to refresh status'); }
+  }
+
+  async function confirmGatewayPayment(id: number) {
+    try { await api.post(`/ng/orders/${id}/payment/confirm`); toast.success('Gateway payment status checked'); await load(); }
+    catch (error: any) { toast.error(error?.response?.data?.error?.message || 'Payment confirmation failed'); }
+  }
+
+  async function resumeGatewayService(id: number) {
+    try { await api.post(`/ng/orders/${id}/payment/resume`); toast.success('Service fulfilment resumed'); await load(); }
+    catch (error: any) { toast.error(error?.response?.data?.error?.message || 'Service is not ready to resume'); }
   }
 
   async function verifyOtp(id: number) {
@@ -333,8 +356,14 @@ function Services() {
                 )}
                 <p>Service value: <strong>{formatNaira(quote.faceValue)}</strong></p>
                 <p>WMPC markup ({quote.markupPercent}%): <strong>{formatNaira(quote.markupAmount)}</strong></p>
-                <p className="text-base">Wallet debit: <strong>{formatNaira(quote.chargeAmount)}</strong></p>
-                <Button className="mt-2" type="button" isLoading={purchasing} onClick={confirmPurchase}>Confirm and pay from wallet</Button>
+                <p className="text-base">Amount due: <strong>{formatNaira(quote.chargeAmount)}</strong></p>
+                <label className="block max-w-xs text-sm font-medium text-gray-700">Payment method
+                  <select className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
+                    <option value="WALLET">WMPC Wallet</option>
+                    {gateways.map((gateway) => <option key={gateway} value={gateway}>{gateway.replace(/_/g, ' ')}</option>)}
+                  </select>
+                </label>
+                <Button className="mt-2" type="button" isLoading={purchasing} onClick={confirmPurchase}>Confirm and {paymentMethod === 'WALLET' ? 'pay from wallet' : `continue to ${paymentMethod}`}</Button>
               </div>
             </Alert>
           )}
@@ -348,7 +377,7 @@ function Services() {
               <div key={order.id} className="flex items-center justify-between gap-3 py-2">
                 <div>
                   <p className="font-medium text-gray-900">{order.service_type.replace(/_/g, ' ')} · {order.destination} · {formatNaira(Number(order.amount))}</p>
-                  <p className="text-xs text-gray-500">{formatDate(order.created_at)} · {order.status}{order.external_ref ? ` · ${order.external_ref}` : ''}</p>
+                  <p className="text-xs text-gray-500">{formatDate(order.created_at)} · Service {order.status}{order.payment_status && order.payment_status !== 'NOT_REQUIRED' ? ` · Payment ${order.payment_status}` : ''}{order.external_ref ? ` · ${order.external_ref}` : ''}</p>
                   {order.fulfillment && Object.keys(order.fulfillment).length > 0 && (
                     <pre className="mt-1 max-w-xl overflow-x-auto whitespace-pre-wrap rounded bg-green-50 p-2 text-xs text-green-900">{JSON.stringify(order.fulfillment, null, 2)}</pre>
                   )}
@@ -361,6 +390,9 @@ function Services() {
                       <Button size="sm" onClick={() => verifyOtp(order.id)}>Verify</Button>
                     </>
                   )}
+                  {order.payment_authorization_url && order.payment_status === 'REQUIRES_ACTION' && <a className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white" href={order.payment_authorization_url}>Pay now</a>}
+                  {['REQUIRES_ACTION', 'PROCESSING'].includes(order.payment_status ?? '') && <Button size="sm" variant="secondary" onClick={() => confirmGatewayPayment(order.id)}>Check payment</Button>}
+                  {order.payment_status === 'SUCCEEDED' && order.status === 'PENDING' && <Button size="sm" onClick={() => resumeGatewayService(order.id)}>Resume fulfilment</Button>}
                   {order.service_type === 'VIRTUAL_NUMBER' && order.resource_status === 'ACTIVE' && <Button size="sm" variant="danger" onClick={() => releaseNumber(order.id)}>Release</Button>}
                   {order.service_type === 'ESIM' && order.status === 'SUCCESS' && <><Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'usage')}>Usage</Button><Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'instructions')}>Install</Button></>}
                   {(order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}

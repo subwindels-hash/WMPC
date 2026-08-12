@@ -30,11 +30,14 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 | `GET` | `/api/v1/ng/services` | Public | Enabled catalog entries |
 | `POST` | `/api/v1/ng/services/quote` | Public | Authoritative face value, markup and final charge |
 | `POST` | `/api/v1/ng/services/purchase` | Customer | Idempotent wallet purchase; requires `Idempotency-Key` |
+| `POST` | `/api/v1/ng/services/gateway-checkout` | Customer | PaymentIntent-driven Paystack/Flutterwave/Stripe/PayPal/crypto checkout |
 | `POST` | `/api/v1/ng/services/vtpass/verify` | Customer | Verify meter/smartcard/profile with VTPass before payment |
 | `GET` | `/api/v1/ng/services/phone-numbers/search` | Customer | Search Twilio or Vonage virtual-number inventory |
 | `GET` | `/api/v1/ng/services/esim/packages` | Customer | Browse authoritative Airalo/1GLOBAL package pricing |
 | `GET` | `/api/v1/ng/orders` | Customer | Customer service orders + decrypted owner-only fulfilment tokens/numbers/eSIM credentials |
 | `POST` | `/api/v1/ng/orders/:id/poll` | Customer | Provider status refresh |
+| `POST` | `/api/v1/ng/orders/:id/payment/confirm` | Customer | Server-side gateway verification; never a client “paid” flag |
+| `POST` | `/api/v1/ng/orders/:id/payment/resume` | Customer | Replay-safe recovery after verified wallet credit |
 | `POST` | `/api/v1/ng/orders/:id/verify-otp` | Customer | Complete Twilio Verify or Vonage Verify v2 challenge |
 | `POST` | `/api/v1/ng/orders/:id/release-number` | Customer | Release an owned Twilio/Vonage number, replay-safe |
 | `GET` | `/api/v1/ng/orders/:id/esim/usage` | Customer | Owner-only Airalo/1GLOBAL usage and balances |
@@ -64,15 +67,20 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 8. The provider receives only its original catalog amount/currency and deterministic request context.
 9. Failed provider fulfilment claims one refund using `NGREFUND-{orderId}`.
 10. Timeout, interrupted POST, duplicate and unclear provider responses remain `PROCESSING` for requery/reconciliation—never prematurely refunded.
-11. Refund failure is reported as reconciliation-required; the API never falsely says money was refunded.
-12. Successful/processing/failed/refunded states are replay-safe.
+11. Gateway checkout creates one normalized PaymentIntent and pins only an eligible existing gateway adapter—never a second payment implementation.
+12. Only signed webhook/provider verification can mark the intent successful. Client “paid” claims are ignored.
+13. Verified gateway funds land through the canonical PaymentTransaction and wallet-credit ledger, then the deterministic `NGSVC-{orderId}` service debit and provider fulfilment run.
+14. A crash after wallet credit is recoverable through the resume endpoint without another gateway charge; encrypted provider inputs are retained for this asynchronous continuation.
+15. Refund failure is reported as reconciliation-required; the API never falsely says money was refunded.
+16. Successful/processing/failed/refunded states are replay-safe.
 
 ## Privacy and provider safety
 
 - NIN/BVN, CAC, trademark and bank destinations are masked before persistence.
 - Provider responses are recursively stripped of credentials and customer PII before reconciliation storage.
 - Electricity tokens, education PINs, internet cards and provisioned numbers are stored separately with AES-256-GCM encryption and decrypted only in the owning customer's order response.
-- Adapter capabilities, service-specific configuration and provider inputs are checked before any wallet debit.
+- Raw asynchronous fulfilment inputs are encrypted in `checkout_payload`; public order responses omit that ciphertext and internal request metadata.
+- Adapter capabilities, service-specific configuration and provider inputs are checked before any wallet debit or gateway initialization.
 - VTPass, Twilio, Vonage, Airalo and 1GLOBAL credentials use WMPC `SecretEntry`; secret-free settings live in `PlatformSetting`, and no admin read endpoint returns a key.
 - Provider base/token URLs are code-owned official HTTPS endpoints. Admins cannot configure arbitrary API destinations.
 - Voice answer URLs are admin-owned, public HTTPS URLs; customer input cannot make Twilio/Vonage fetch arbitrary endpoints.
@@ -97,6 +105,8 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 `20260811031500_communications_provider_lifecycle` adds provider-managed resource lifecycle state and release timestamps for Twilio/Vonage virtual numbers.
 
 `20260811033000_esim_provider_pricing` records provider amount/currency and the provider-to-wallet FX snapshot for externally priced eSIMs.
+
+`20260811034500_nigerian_service_gateway_checkout` adds payment state, PaymentIntent/PaymentTransaction linkage, authorization URL persistence and encrypted asynchronous checkout input.
 
 The imported batch RLS migrations were also repaired to use actual Prisma `@@map` table names. A migration integrity test now rejects nonexistent RLS targets and explicitly verifies all three Nigerian Services tables.
 
@@ -144,6 +154,15 @@ Official references: [Partner API](https://developers.partners.airalo.com/), [or
 
 Official reference: [1GLOBAL Connect V3](https://docs.connect.1global.com/static/connect_v3.html).
 
+## Gateway-funded service implementation
+
+- Creates a normalized `PaymentIntent` with explicit `NIGERIAN_SERVICE` purpose metadata and an encrypted service-order payload.
+- Executes through the existing geo/provider capability engine with an eligible customer-selected provider preference.
+- Reuses existing gateway adapters, signed webhook verification, `PaymentAttempt`, `WebhookInboundEvent`, reconciliation, financial events, and `PaymentTransaction`.
+- On confirmed live payment, the existing settlement chain credits the wallet once, resumes the service debit once, and invokes provider fulfilment once.
+- Gateway verify/webhook races, wallet-credit retries, service-debit retries and customer resume calls converge on deterministic references.
+- Sandbox intents never move production wallet balances and therefore remain explicitly marked `SANDBOX_SUCCEEDED` rather than falsely fulfilling a paid service.
+
 ## Validation
 
 - VTPass adapter contract tests: **15/15 pass**.
@@ -151,20 +170,21 @@ Official reference: [1GLOBAL Connect V3](https://docs.connect.1global.com/static
 - Vonage adapter contract tests: **14/14 pass**.
 - Airalo adapter contract tests: **7/7 pass**.
 - 1GLOBAL/Truphone adapter contract tests: **7/7 pass**.
-- Nigerian Services provider/core/RLS focused suite: **87/87 tests pass**.
+- Gateway-funded service contract tests: **8/8 pass**.
+- Nigerian Services provider/core/RLS focused suite: **95/95 tests pass**.
+- Payment-engine regression selection: **118/118 tests pass**.
 - Frontend typecheck: pass.
-- Baseline DDL drift check: pass (664 models, 71 enums, 6,232 columns).
+- Baseline DDL drift check: pass (664 models, 71 enums, 6,237 columns).
 - Changed-file ESLint: pass.
 
 ## Remaining go-live work
 
 This module is **not externally provider-certified** until the next slices are completed:
 
-1. Run all five external providers through sandbox/UAT with real credentials and wallet/FX reconciliation; obtain required live provisioning, sender/brand approval and telecom compliance.
-2. Add signed provider delivery/usage/order webhooks to reduce polling and automate uncertain-outcome reconciliation.
+1. Run all five external service providers and payment gateways through sandbox/UAT with real credentials and wallet/FX reconciliation; obtain required live provisioning, sender/brand approval and telecom compliance.
+2. Add signed service-provider delivery/usage/order webhooks to reduce polling and automate uncertain-outcome reconciliation.
 3. Certify and enable 1GLOBAL top-up plus Airalo refund/webhook contracts.
-4. Connect gateway-funded service orders to the existing payment-intent webhook flow; the current purchase mutation deliberately accepts wallet only.
-5. Add operational provider-health alerts and scheduled polling for orders that remain pending.
-6. Run PostgreSQL migration deployment and cross-tenant negative tests in staging.
+4. Add operational provider-health alerts and scheduled polling for orders that remain pending.
+5. Run PostgreSQL migration deployment and cross-tenant negative tests in staging.
 
 These boundaries are intentional: no placeholder adapter is represented as production-ready.

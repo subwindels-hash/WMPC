@@ -3054,8 +3054,13 @@ model NigerianServiceOrder {
   provider_currency String?           @db.Char(3) @map("provider_currency")
   exchange_rate    Decimal?          @db.Decimal(18, 8) @map("exchange_rate") // provider currency -> billing currency
   payment_method   String            @default("WALLET") @map("payment_method")
+  payment_status   String            @default("NOT_REQUIRED") @map("payment_status") // NOT_REQUIRED|PENDING|REQUIRES_ACTION|SUCCEEDED|FAILED
   payment_intent_id Int?              @map("payment_intent_id")
+  payment_transaction_id Int?         @map("payment_transaction_id")
+  payment_reference String?           @map("payment_reference")
+  payment_authorization_url String?   @map("payment_authorization_url")
   idempotency_key  String?            @map("idempotency_key")
+  checkout_payload String?             @db.Text @map("checkout_payload") // encrypted raw provider fulfilment input for async gateway completion
   units            String?           // e.g. "1GB", "100 units"
   external_ref     String?           @map("external_ref") // provider transaction ref
   provider_response Json?             @map("provider_response") // redacted provider response for reconciliation
@@ -3078,6 +3083,8 @@ model NigerianServiceOrder {
   @@index([service_type, status])
   @@index([external_ref])
   @@index([payment_intent_id])
+  @@index([payment_transaction_id])
+  @@index([payment_status])
   @@index([provider, resource_status])
   @@index([tenant_id])
   @@map("nigerian_service_orders")

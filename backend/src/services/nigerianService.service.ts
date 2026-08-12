@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
-import { PrismaClient, Prisma, ServiceProvider, type NigerianServiceOrder } from '@prisma/client';
+import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
-import type { ProviderQuote, ProviderQuoteInput, PurchaseInput } from './nigeria-providers/types.js';
+import type { Provider, ProviderQuote, ProviderQuoteInput, PurchaseInput } from './nigeria-providers/types.js';
 
 const prisma = new PrismaClient();
 
@@ -216,6 +216,26 @@ async function encryptFulfillment(fulfillment: Record<string, unknown> | undefin
   return encryptSecret(JSON.stringify(fulfillment), fulfillmentMasterKey());
 }
 
+interface StoredCheckoutPayload {
+  destination: string;
+  metadata?: Record<string, unknown>;
+}
+
+async function encryptCheckoutPayload(payload: StoredCheckoutPayload): Promise<string> {
+  const { encryptSecret } = await import('./secretsKeyManagement.service.js');
+  return encryptSecret(JSON.stringify(payload), fulfillmentMasterKey());
+}
+
+async function decryptCheckoutPayload(order: NigerianServiceOrder): Promise<StoredCheckoutPayload> {
+  if (!order.checkout_payload) throw createError(409, 'CHECKOUT_PAYLOAD_MISSING', 'Encrypted checkout payload is missing');
+  try {
+    const { decryptSecret } = await import('./secretsKeyManagement.service.js');
+    return JSON.parse(decryptSecret(order.checkout_payload, fulfillmentMasterKey())) as StoredCheckoutPayload;
+  } catch {
+    throw createError(409, 'CHECKOUT_PAYLOAD_UNREADABLE', 'Encrypted checkout payload cannot be decrypted');
+  }
+}
+
 async function decryptFulfillmentData(order: NigerianServiceOrder): Promise<Record<string, unknown> | undefined> {
   if (!order.fulfillment_data) return undefined;
   try {
@@ -232,6 +252,7 @@ async function customerOrderView(order: NigerianServiceOrder) {
     metadata: _metadata,
     provider_response: _providerResponse,
     fulfillment_data: _fulfillmentData,
+    checkout_payload: _checkoutPayload,
     idempotency_key: _idempotencyKey,
     ...customerSafeOrder
   } = order;
@@ -422,6 +443,119 @@ export async function getPurchaseQuote(input: {
 
 // ---- Purchase processing ----
 
+export const NIGERIAN_SERVICE_GATEWAYS = ['PAYSTACK', 'FLUTTERWAVE', 'STRIPE', 'PAYPAL', 'BLOCKONOMICS'] as const;
+
+export function gatewayServiceIntentKey(orderId: number): string {
+  return `NGSVC-PI-${orderId}`;
+}
+
+export function gatewayServiceMetadata(orderId: number): Record<string, unknown> {
+  return { purpose: 'NIGERIAN_SERVICE', nigerian_service_order_id: orderId };
+}
+
+export function isGatewayServiceMetadata(metadata: unknown): metadata is { purpose: 'NIGERIAN_SERVICE'; nigerian_service_order_id: number } {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return false;
+  const value = metadata as Record<string, unknown>;
+  return value.purpose === 'NIGERIAN_SERVICE' && Number.isInteger(Number(value.nigerian_service_order_id)) && Number(value.nigerian_service_order_id) > 0;
+}
+
+export async function createGatewayServiceCheckout(
+  userId: number,
+  input: ServicePurchaseInput & { gateway: typeof NIGERIAN_SERVICE_GATEWAYS[number] },
+) {
+  const destination = input.destination.trim();
+  if (!destination || destination.length > 255) throw createError(400, 'INVALID_DESTINATION', 'A destination of at most 255 characters is required');
+  const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
+  const gateway = input.gateway as GatewayName;
+  const entry = await resolveCatalog(input);
+  const gatewayInput = { ...input, paymentMethod: gateway };
+  const { quote, providerQuote } = await resolveAuthoritativeQuote(entry, {
+    serviceType: entry.service_type, productCode: input.productCode, destination,
+    amount: input.amount, currency: 'NGN', metadata: input.metadata,
+  }, true);
+  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'Nigerian Services wallet settlement currently requires NGN billing');
+  const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
+  const fingerprint = purchaseFingerprint(gatewayInput, quote);
+
+  let order = await prisma.nigerianServiceOrder.findUnique({ where: { user_id_idempotency_key: { user_id: userId, idempotency_key: idempotencyKey } } });
+  if (order) {
+    const existingFingerprint = (order.metadata as Record<string, unknown> | null)?.requestFingerprint;
+    if (existingFingerprint !== fingerprint) throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was already used for a different request');
+    if (order.payment_intent_id) {
+      const existingIntent = await prisma.paymentIntent.findUnique({ where: { id: order.payment_intent_id } });
+      if (existingIntent && !['CREATED', 'PENDING'].includes(existingIntent.status)) {
+        return { order: await customerOrderView(order), payment: { intentId: existingIntent.id, status: existingIntent.status, reference: existingIntent.intent_key, authorizationUrl: order.payment_authorization_url }, replay: true };
+      }
+    }
+  }
+
+  if (!(await fulfillmentProvider.isConfigured())) throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${entry.provider} is not configured; no payment was initialized`);
+  const validation: PurchaseInput = {
+    orderId: order?.id ?? 0, requestId: idempotencyKey, requestedAt: order?.created_at ?? new Date(),
+    serviceType: quote.serviceType, destination, productCode: quote.productCode ?? undefined,
+    amount: providerQuote?.faceValue ?? quote.faceValue, currency: providerQuote?.currency ?? quote.currency,
+    units: input.units, metadata: input.metadata,
+  };
+  fulfillmentProvider.validatePurchase?.(validation);
+  await fulfillmentProvider.preflightPurchase?.(validation);
+
+  if (!order) {
+    try {
+      order = await prisma.nigerianServiceOrder.create({
+        data: withTenantId({
+          user_id: userId, service_type: quote.serviceType, provider: entry.provider, catalog_id: entry.id,
+          destination: maskServiceDestination(quote.serviceType, destination), product_code: quote.productCode,
+          face_value: quote.faceValue, amount: quote.chargeAmount, currency: quote.currency,
+          provider_amount: providerQuote?.faceValue, provider_currency: providerQuote?.currency.toUpperCase(), exchange_rate: quote.exchangeRate,
+          payment_method: gateway, payment_status: 'PENDING', idempotency_key: idempotencyKey,
+          checkout_payload: await encryptCheckoutPayload({ destination, metadata: input.metadata }), units: input.units, status: 'PENDING',
+          metadata: { ...(safeMetadata(input.metadata) as Record<string, unknown>), requestFingerprint: fingerprint, markupPercent: quote.markupPercent, markupAmount: quote.markupAmount } as Prisma.InputJsonValue,
+        }),
+      });
+      await log(order.id, 'info', `Gateway checkout created via ${gateway}`, order.tenant_id);
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error;
+      order = await prisma.nigerianServiceOrder.findUnique({ where: { user_id_idempotency_key: { user_id: userId, idempotency_key: idempotencyKey } } });
+      if (!order) throw error;
+      const racedFingerprint = (order.metadata as Record<string, unknown> | null)?.requestFingerprint;
+      if (racedFingerprint !== fingerprint) throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was concurrently used for a different request');
+    }
+  }
+
+  const intentKey = gatewayServiceIntentKey(order.id);
+  const { createPaymentIntent } = await import('./paymentIntentEngine.service.js');
+  let intent = await prisma.paymentIntent.findUnique({ where: { intent_key: intentKey } });
+  if (!intent) {
+    try {
+      intent = await createPaymentIntent({
+        intentKey, tenantId: order.tenant_id ?? undefined, customerId: userId,
+        productType: 'NIGERIAN_SERVICE', amount: Number(order.amount), currency: order.currency,
+        paymentMethod: 'card', customerCountry: 'NG', metadata: gatewayServiceMetadata(order.id),
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'DUPLICATE_INTENT') throw error;
+      intent = await prisma.paymentIntent.findUnique({ where: { intent_key: intentKey } });
+      if (!intent) throw error;
+    }
+  }
+  order = await prisma.nigerianServiceOrder.update({
+    where: { id: order.id }, data: { payment_intent_id: intent.id, payment_reference: intent.intent_key, payment_status: intent.status },
+  });
+
+  const customer = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!customer?.email) throw createError(400, 'EMAIL_REQUIRED', 'A verified account email is required for gateway checkout');
+  const { executePaymentIntent } = await import('./paymentExecution.service.js');
+  const payment = await executePaymentIntent(intent.id, { email: customer.email, needsSettlement: false, preferredProvider: gateway });
+  const paymentStatus = payment.mode === 'SANDBOX' && payment.status === 'SUCCEEDED' ? 'SANDBOX_SUCCEEDED' : payment.status;
+  const rawAuthorizationUrl = 'authorizationUrl' in payment ? payment.authorizationUrl : null;
+  const authorizationUrl = rawAuthorizationUrl && /^https:\/\//i.test(rawAuthorizationUrl) ? rawAuthorizationUrl : null;
+  order = await prisma.nigerianServiceOrder.update({
+    where: { id: order.id },
+    data: { payment_status: paymentStatus, payment_reference: payment.reference, payment_authorization_url: authorizationUrl ?? null },
+  });
+  return { order: await customerOrderView(order), payment };
+}
+
 export async function purchaseService(userId: number, input: ServicePurchaseInput) {
   const destination = input.destination.trim();
   if (!destination || destination.length > 255) {
@@ -441,6 +575,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
     currency: 'NGN',
     metadata: input.metadata,
   }, true);
+  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'Nigerian Services wallet settlement currently requires NGN billing');
   const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
   const fingerprint = purchaseFingerprint(input, quote);
 
@@ -494,6 +629,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
           exchange_rate: quote.exchangeRate,
           payment_method: paymentMethod,
           idempotency_key: idempotencyKey,
+          checkout_payload: await encryptCheckoutPayload({ destination, metadata: input.metadata }),
           units: input.units,
           status: 'PENDING',
           metadata: {
@@ -518,6 +654,18 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
     }
   }
 
+  return processPaidServiceOrder(order, fulfillmentProvider, { destination, metadata: input.metadata });
+}
+
+
+async function processPaidServiceOrder(
+  initialOrder: NigerianServiceOrder,
+  fulfillmentProvider: Provider,
+  payload: StoredCheckoutPayload,
+) {
+  let order = initialOrder;
+  const userId = order.user_id;
+  const destination = payload.destination;
   // A deterministic wallet reference makes a replay an exact no-op. PENDING
   // means charge has not been durably acknowledged; INITIATED means charged.
   if (order.status === 'PENDING') {
@@ -571,7 +719,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
     amount: Number(order.provider_amount ?? order.face_value),
     currency: order.provider_currency ?? order.currency,
     units: order.units ?? undefined,
-    metadata: input.metadata,
+    metadata: payload.metadata,
   };
 
   let result;
@@ -619,6 +767,77 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
   });
   await log(order.id, 'info', `Provider ${order.provider}: ${result.status}`, order.tenant_id);
   return customerOrderView(updated);
+}
+
+export async function resumeGatewayServiceAfterWalletCredit(
+  userId: number,
+  serviceOrderId: number,
+  paymentTransactionId: number,
+  paymentReference: string,
+) {
+  let order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Gateway transaction does not belong to this service customer');
+  if (!order.payment_intent_id || order.payment_reference !== paymentReference) throw createError(409, 'PAYMENT_LINK_MISMATCH', 'Service order is not linked to this payment reference');
+  if (['SUCCESS', 'REFUNDED'].includes(order.status) || (order.status === 'PROCESSING' && order.external_ref)) return customerOrderView(order);
+
+  const [intent, transaction, walletCredit] = await Promise.all([
+    prisma.paymentIntent.findUnique({ where: { id: order.payment_intent_id } }),
+    prisma.paymentTransaction.findUnique({ where: { id: paymentTransactionId } }),
+    prisma.walletLedger.findUnique({ where: { reference: paymentReference } }),
+  ]);
+  if (!intent || intent.status !== 'SUCCEEDED') throw createError(409, 'PAYMENT_NOT_CONFIRMED', 'Payment intent is not authoritatively succeeded');
+  if (!transaction || transaction.status !== 'SUCCESS' || transaction.user_id !== userId || transaction.gateway_reference !== paymentReference) throw createError(409, 'PAYMENT_TRANSACTION_NOT_CONFIRMED', 'Gateway transaction is not authoritatively settled');
+  if (!walletCredit || walletCredit.type !== 'CREDIT' || walletCredit.status !== 'COMPLETED') throw createError(409, 'WALLET_CREDIT_NOT_CONFIRMED', 'Verified gateway funds have not landed in the wallet ledger');
+  if (!isGatewayServiceMetadata(transaction.metadata) || transaction.metadata.nigerian_service_order_id !== serviceOrderId) throw createError(409, 'PAYMENT_METADATA_MISMATCH', 'Gateway metadata does not identify this service order');
+
+  const payload = await decryptCheckoutPayload(order);
+  const fulfillmentProvider = getProvider(order.provider, order.service_type);
+  if (!(await fulfillmentProvider.isConfigured())) throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${order.provider} is not configured; verified funds remain in the customer wallet`);
+  const validation: PurchaseInput = {
+    orderId: order.id, requestId: `NGSVC-${order.id}`, requestedAt: order.created_at,
+    serviceType: order.service_type, destination: payload.destination,
+    productCode: order.product_code ?? undefined,
+    amount: Number(order.provider_amount ?? order.face_value), currency: order.provider_currency ?? order.currency,
+    units: order.units ?? undefined, metadata: payload.metadata,
+  };
+  fulfillmentProvider.validatePurchase?.(validation);
+  await fulfillmentProvider.preflightPurchase?.(validation);
+  order = await prisma.nigerianServiceOrder.update({
+    where: { id: order.id },
+    data: { payment_status: 'SUCCEEDED', payment_transaction_id: transaction.id, error: null },
+  });
+  await log(order.id, 'info', `Gateway ${transaction.gateway} payment settled; service fulfilment resumed`, order.tenant_id);
+  return processPaidServiceOrder(order, fulfillmentProvider, payload);
+}
+
+export async function resumeMyGatewayService(userId: number, serviceOrderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (!order.payment_reference) throw createError(409, 'PAYMENT_REFERENCE_MISSING', 'Order has no gateway payment reference');
+  const transaction = await prisma.paymentTransaction.findFirst({ where: { gateway_reference: order.payment_reference, user_id: userId } });
+  if (!transaction) throw createError(409, 'PAYMENT_TRANSACTION_MISSING', 'Verified payment transaction has not arrived yet');
+  return resumeGatewayServiceAfterWalletCredit(userId, serviceOrderId, transaction.id, order.payment_reference);
+}
+
+export async function markGatewayServicePaymentFailed(paymentIntentId: number, reason: string) {
+  await prisma.nigerianServiceOrder.updateMany({
+    where: { payment_intent_id: paymentIntentId, status: 'PENDING' },
+    data: { payment_status: 'FAILED', error: reason },
+  });
+}
+
+export async function confirmGatewayServicePayment(userId: number, serviceOrderId: number) {
+  const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
+  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (!order.payment_intent_id) throw createError(409, 'PAYMENT_INTENT_MISSING', 'Order has no payment intent');
+  const { confirmPaymentIntent } = await import('./paymentExecution.service.js');
+  const confirmation = await confirmPaymentIntent(order.payment_intent_id);
+  const paymentStatus = confirmation.mode === 'SANDBOX' && confirmation.status === 'SUCCEEDED' ? 'SANDBOX_SUCCEEDED' : confirmation.status;
+  const updated = await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { payment_status: paymentStatus } });
+  return { confirmation, order: await customerOrderView(updated) };
 }
 
 export function canRefundServiceOrder(status: string): boolean {

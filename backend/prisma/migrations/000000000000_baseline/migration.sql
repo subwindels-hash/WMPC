@@ -1754,8 +1754,13 @@ CREATE TABLE "nigerian_service_orders" (
   "provider_currency" CHAR(3),
   "exchange_rate" DECIMAL(18, 8),
   "payment_method" TEXT NOT NULL DEFAULT 'WALLET',
+  "payment_status" TEXT NOT NULL DEFAULT 'NOT_REQUIRED',
   "payment_intent_id" INTEGER,
+  "payment_transaction_id" INTEGER,
+  "payment_reference" TEXT,
+  "payment_authorization_url" TEXT,
   "idempotency_key" TEXT,
+  "checkout_payload" TEXT,
   "units" TEXT,
   "external_ref" TEXT,
   "provider_response" JSONB,
@@ -10406,6 +10411,10 @@ CREATE INDEX "nigerian_service_orders_service_type_status_idx" ON "nigerian_serv
 CREATE INDEX "nigerian_service_orders_external_ref_idx" ON "nigerian_service_orders" ("external_ref");
 
 CREATE INDEX "nigerian_service_orders_payment_intent_id_idx" ON "nigerian_service_orders" ("payment_intent_id");
+
+CREATE INDEX "nigerian_service_orders_payment_transaction_id_idx" ON "nigerian_service_orders" ("payment_transaction_id");
+
+CREATE INDEX "nigerian_service_orders_payment_status_idx" ON "nigerian_service_orders" ("payment_status");
 
 CREATE INDEX "nigerian_service_orders_provider_resource_status_idx" ON "nigerian_service_orders" ("provider", "resource_status");
 

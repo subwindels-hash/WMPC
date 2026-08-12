@@ -12,11 +12,14 @@ router.post('/services/quote', ngController.quote);
 // Authenticated customer
 router.use(authenticate);
 router.post('/services/purchase', ngController.purchase);
+router.post('/services/gateway-checkout', ngController.gatewayCheckout);
 router.post('/services/vtpass/verify', ngController.verifyVtpassDestination);
 router.get('/services/phone-numbers/search', ngController.searchPhoneNumbers);
 router.get('/services/esim/packages', ngController.listEsimPackages);
 router.get('/orders', ngController.listMyOrders);
 router.post('/orders/:id/poll', ngController.pollStatus);
+router.post('/orders/:id/payment/confirm', ngController.confirmGatewayPayment);
+router.post('/orders/:id/payment/resume', ngController.resumeGatewayService);
 router.post('/orders/:id/verify-otp', ngController.verifyOtp);
 router.post('/orders/:id/release-number', ngController.releaseNumber);
 router.get('/orders/:id/esim/usage', ngController.esimUsage);
