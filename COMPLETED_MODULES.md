@@ -56,7 +56,7 @@
 
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
-- Cross-cutting hardening (not modules): FORCE RLS + per-service `withTenantContext` adoption; staging PostgreSQL two-tenant negative-test evidence; hosted CI (`workflows` permission).
+- Cross-cutting hardening (not modules): FORCE RLS + per-service `withTenantContext` adoption; staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
 
 ## Certification Stance
 NOT PRODUCTION CERTIFIED — all P3 modules are code-complete: **645/664 tables (97.1%) under RLS; every tenant-bound table covered**; **31/31 auditLog create sites tenant-attributed**; baseline:check + tsc + eslint + backend tests green. FORCE RLS deferred; staging PostgreSQL evidence still pending (sandbox has no Docker/PG).

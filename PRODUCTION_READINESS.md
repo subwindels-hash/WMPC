@@ -50,7 +50,7 @@ Until these are attached (psql transcript + screenshots), certification remains 
 ## 4. Operational & Compliance Blockers
 
 - [ ] **Legacy backfill classification** — 645 covered tables' existing rows have `tenant_id IS NULL`; need per-table owner decision (default tenant, manual queue, orphan tenant). Backfill-audit SQL shipped per module (000001–000008, batches 09–34, finish module); execution + classification on staging data still pending.
-- [ ] **Hosted CI** — GitHub branch `arena/019fecdd-shop` has never been pushed (`workflows` permission missing). No hosted CI logs exist. Must fix Arena GitHub integration (`Workflows: Read and write`) and push, then attach Actions run URL.
+- [ ] **Hosted CI** — workflow authored + gates locally verified at `docs/ops/ci-workflow.yml` (2026-08-12; backend gates: baseline:check → typecheck → lint → tests, Node 22, WASM client generation). Activation blocked: pushing to `.github/workflows/` is rejected until the Arena GitHub App gains `workflows: write`. After activation: attach Actions run URL.
 - [ ] **Object storage / malware scanner / payment provider** — S3/R2, scanner credentials, Flutterwave/Paystack/Stripe live keys are not configured in staging; scans and payouts are stubbed/sandbox.
 - [ ] **Backup restore & DR** — `BackupRecord` / `BusinessContinuityPlan` tables exist, but no restore drill transcript.
 - [ ] **Deployed observability** — health endpoints and `apiUsageMonitor` work, but hosted Prometheus/Grafana/manual incident drill not evidenced.
