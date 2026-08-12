@@ -49,10 +49,13 @@ describe('WMPC premium marketplace homepage variant', () => {
   it('registers MARKETPLACE as an admin-switchable, configurable template', () => {
     const schema = read('backend/prisma/schema.prisma');
     const migration = read('backend/prisma/migrations/20260811041500_marketplace_homepage_variant/migration.sql');
+    const registration = read('backend/prisma/migrations/20260811041600_seed_marketplace_homepage_variant/migration.sql');
     const routes = read('backend/src/routes/storefront.routes.ts');
     const manager = read('frontend/src/components/storefront/HomepageManager.tsx');
     expect(schema).toContain('MARKETPLACE // premium WMPC marketplace');
     expect(migration).toContain("ADD VALUE IF NOT EXISTS 'MARKETPLACE'");
+    expect(registration).toContain("'WMPC Premium Marketplace'");
+    expect(registration).toContain('ON CONFLICT ("name") DO NOTHING');
     expect(routes).toContain("'/homepages/:id/config'");
     expect(manager).toContain('saveMarketplaceSections');
   });
