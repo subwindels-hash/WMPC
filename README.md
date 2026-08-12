@@ -125,6 +125,8 @@ SHOP/
 
 - ✅ **Session 69** — Reviews/ratings read posture: product-page reviews + admin moderation platform-scoped; my-reviews record-derived (owner's tenant); app-store reviews/averages platform-scoped. See `COMPLETED_MODULES.md` #28.
 
+- ✅ **Session 70** — Wishlist read posture: my-wishlist + membership check record-derived (owner's tenant). See `COMPLETED_MODULES.md` #29.
+
 ## Validation
 
 ```bash

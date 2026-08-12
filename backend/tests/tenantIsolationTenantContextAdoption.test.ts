@@ -1650,3 +1650,44 @@ describe('module 28 — reviews/ratings read posture', () => {
   });
 });
 
+// ------------------------------------------------------------------
+// Module 29 (2026-08-12) — Wishlist read posture.
+// Wishlist items are the USER's OWN data served to header-less
+// clients (mobile, API): getMyWishlist + isInWishlist resolve the
+// caller's OWN tenant (record-derived via authIdentityContext,
+// module-12 doctrine). Post-FORCE a NULL-GUC read returns zero
+// rows and the wishlist would silently empty.
+// Evidence: scripts/pg-evidence/wishlist-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §25.
+// ------------------------------------------------------------------
+describe('module 29 — wishlist read posture', () => {
+  it('wishlist.service: getMyWishlist + isInWishlist run under the record-derived tenant', () => {
+    const svc = read('src/services/wishlist.service.ts');
+    expect((svc.match(/withTenantContext\(wishlistUserContext\(await resolveWishlistUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'wishlist.user'");
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(svc).toContain('export async function resolveWishlistUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['getMyWishlist', 'isInWishlist']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter wishlistUserContext`).toContain('withTenantContext(wishlistUserContext(');
+    }
+  });
+
+  it('no RLS-bound wishlist read runs before its wrapper open', () => {
+    const svc = read('src/services/wishlist.service.ts');
+    for (const fn of ['getMyWishlist', 'isInWishlist']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.wishlistItem\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+

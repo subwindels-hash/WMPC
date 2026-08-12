@@ -217,6 +217,13 @@
    - **FORCE-readiness**: `reviews` / `review_helpful` / `app_reviews` (public + user + admin paths) now FORCE-flippable
    - Pins: 4 new tests (module-28 block; suite 131)
 
+29. **Wishlist read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Wishlist items are the USER's OWN data** served to header-less clients (mobile, API) — post-FORCE a NULL-GUC read returns zero rows and the wishlist would silently empty
+   - **Fix**: `getMyWishlist` + `isInWishlist` → `wishlistUserContext(<user tenant>)` via `resolveWishlistUserTenant()` (authIdentityContext, module-12 doctrine). Writers stay ambient-wrapped (phase 4)
+   - **Evidence**: `scripts/pg-evidence/wishlist-read-probe.mjs` — wishlist_items (owner tenant reads own; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `wishlist_items` (user read paths) now FORCE-flippable
+   - Pins: 2 new tests (module-29 block; suite 133)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

@@ -745,3 +745,27 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 
 **FORCE-readiness consequence:** `reviews`, `review_helpful`,
 `app_reviews` (public + user + admin paths) are now FORCE-flippable.
+
+## 25. Module 29 — Wishlist read posture (2026-08-12, this session)
+
+Wishlist items are the USER's OWN data served to header-less clients
+(mobile, API). Post-FORCE a NULL-GUC read returns zero rows and the
+wishlist would silently empty.
+
+**Probe (`scripts/pg-evidence/wishlist-read-probe.mjs`):**
+```
+owner tenant context reads its OWN wishlist + membership check
+NULL-GUC read sees NO wishlist (guardrail)
+platform context sees BOTH tenants' wishlist items
+FORCE: owner tenant context still reads its OWN wishlist + membership check
+FORCE: tenant 2 cannot see tenant 1 wishlist under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 2 tests):**
+- `wishlist.service.ts`: `getMyWishlist` / `isInWishlist` →
+  `wishlistUserContext(<user tenant>)` via `resolveWishlistUserTenant()`.
+
+**FORCE-readiness consequence:** `wishlist_items` (user read paths)
+are now FORCE-flippable.
+
