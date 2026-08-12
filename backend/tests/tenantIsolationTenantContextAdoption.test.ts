@@ -2989,3 +2989,77 @@ describe('module 46 — customer care/ai workforce/support tickets read posture'
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 47 (2026-08-12) — WhatsApp Commerce read posture.
+// wa_id federation is PLATFORM identity resolution. Cart +
+// order-by-number are USER-owned. Channel catalog is platform
+// (unique name). secret_entries is platform-global (unwrapped).
+// getOrCreateContext / resolveOrCreateIdentity stay get-or-CREATE.
+// Shopping search/product/order list delegates to already-wrapped
+// services. Evidence: scripts/pg-evidence/whatsapp-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §43.
+// ------------------------------------------------------------------
+describe('module 47 — whatsapp commerce read posture', () => {
+  it('config: channel catalog platform-scoped; secret_entries stay unwrapped; writers ambient', () => {
+    const svc = read('src/services/whatsapp/whatsApp.config.service.ts');
+    expect((svc.match(/withTenantContext\(whatsAppConfigPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'whatsapp.config'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    const ch = svc.slice(svc.indexOf('async function getChannel'), svc.indexOf('export async function getWhatsAppPublicConfig'));
+    expect(ch).toContain('withTenantContext(whatsAppConfigPlatformContext()');
+    const full = svc.slice(svc.indexOf('export async function getWhatsAppFullConfig'), svc.indexOf('export async function saveWhatsAppConfig'));
+    expect(full).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(full).toContain('secret_entries is');
+    expect((svc.match(/withTenantContext\(getServiceContext\('whatsapp\.whatsApp\.config\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('identity: wa_id lookup + verify platform-scoped; get-or-CREATE stays writer', () => {
+    const svc = read('src/services/whatsapp/whatsApp.identity.service.ts');
+    expect((svc.match(/withTenantContext\(whatsAppIdentityPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'whatsapp.identity'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['resolveUserForWaId', 'isVerifiedIdentity']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter whatsAppIdentityPlatformContext`).toContain('withTenantContext(whatsAppIdentityPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('whatsapp\.whatsApp\.identity\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('cart + shopping: user-owned cart/order-by-number; delegates stay unwrapped', () => {
+    const cart = read('src/services/whatsapp/whatsApp.cart.ts');
+    expect((cart.match(/withTenantContext\(whatsAppCartUserContext\(await resolveWhatsAppCartUserTenant\(/g) ?? []).length).toBe(1);
+    expect(cart).toContain("serviceIdentity: 'whatsapp.cart'");
+    expect(cart).toContain('export async function resolveWhatsAppCartUserTenant(userId: number): Promise<number | null>');
+    expect(cart).toContain('withTenantContext(authIdentityContext()');
+    const shop = read('src/services/whatsapp/whatsApp.shopping.service.ts');
+    const find = shop.slice(shop.indexOf('export async function findOrderByNumber'));
+    expect(find).toContain('withTenantContext(orderUserContext(await resolveOrderUserTenant(');
+    const search = shop.slice(shop.indexOf('export async function searchWmpcProducts'), shop.indexOf('export async function imageSearchWmpc'));
+    expect(search).not.toContain('withTenantContext(');
+    const care = read('src/services/whatsapp/whatsApp.care.service.ts');
+    expect((care.match(/withTenantContext\(getServiceContext\('whatsapp\.whatsApp\.care\.service'\)/g) ?? []).length).toBe(2);
+  });
+
+  it('no RLS-bound whatsapp read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/whatsapp/whatsApp.identity.service.ts', 'resolveUserForWaId'],
+      ['src/services/whatsapp/whatsApp.identity.service.ts', 'isVerifiedIdentity'],
+      ['src/services/whatsapp/whatsApp.cart.ts', 'getCartForUser'],
+      ['src/services/whatsapp/whatsApp.shopping.service.ts', 'findOrderByNumber'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(identityFederation|user|cartSession|order|omnichannelChannel)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

@@ -364,6 +364,14 @@
    - **FORCE-readiness**: support-ticket + CRM-interaction + care-conversation + segment + department tables (user + admin paths) now FORCE-flippable
    - Pins: 4 new tests (module-46 block; suite 197)
 
+47. **WhatsApp Commerce read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **wa_id federation is PLATFORM identity resolution** (the number is the credential). Cart + order-by-number are the USER's OWN data. The WhatsApp omnichannel row is a globally unique channel catalog
+   - **`secret_entries` is platform-global** (no tenant_id) — stays unwrapped. `getOrCreateContext` / `resolveOrCreateIdentity` stay get-or-CREATE. Shopping search/product/listOrders delegate to already-wrapped services
+   - **Fix**: `getChannel` → `whatsAppConfigPlatformContext()`; `resolveUserForWaId` / `isVerifiedIdentity` → `whatsAppIdentityPlatformContext()`; `getCartForUser` → `whatsAppCartUserContext(<user tenant>)`; `findOrderByNumber` → `orderUserContext(<user tenant>)`
+   - **Evidence**: `scripts/pg-evidence/whatsapp-read-probe.mjs` — identity_federations / cart_sessions / orders
+   - **FORCE-readiness**: identity-federation + WhatsApp cart + order-by-number paths now FORCE-flippable
+   - Pins: 4 new tests (module-47 block; suite 201)
+
 ## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

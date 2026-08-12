@@ -1337,3 +1337,38 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `customer_segments`, `ai_agent_departments` (user + admin paths)
 are now FORCE-flippable.
 
+## 43. Module 47 — WhatsApp Commerce read posture (2026-08-12, this session)
+
+wa_id federation is PLATFORM identity resolution. Cart +
+order-by-number are the USER's OWN data. The WhatsApp channel
+row is a globally unique catalog. `secret_entries` is
+platform-global (no tenant_id). get-or-CREATE identity/care
+writers stay ambient.
+
+**Probe (`scripts/pg-evidence/whatsapp-read-probe.mjs`):**
+```
+owner tenant context reads its OWN federation + cart + order
+NULL-GUC read sees NO whatsapp commerce rows (guardrail)
+platform context sees BOTH tenants' federations + carts + orders
+FORCE: owner tenant context still reads its OWN federation + cart + order
+FORCE: platform context still sees BOTH tenants' federations (wa_id lookup)
+FORCE: tenant 2 cannot see tenant 1 cart/order under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `whatsApp.config.service.ts`: `getChannel` →
+  `whatsAppConfigPlatformContext()`. `secret_entries` stays
+  unwrapped.
+- `whatsApp.identity.service.ts`: `resolveUserForWaId` /
+  `isVerifiedIdentity` → `whatsAppIdentityPlatformContext()`.
+  `resolveOrCreateIdentity` stays get-or-CREATE.
+- `whatsApp.cart.ts`: `getCartForUser` →
+  `whatsAppCartUserContext(<user tenant>)`.
+- `whatsApp.shopping.service.ts`: `findOrderByNumber` →
+  `orderUserContext(<user tenant>)`. Search/product/listOrders
+  only delegate.
+
+**FORCE-readiness consequence:** `identity_federations`,
+`cart_sessions` (WhatsApp paths) are now FORCE-flippable.
+

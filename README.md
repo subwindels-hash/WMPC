@@ -161,6 +161,8 @@ SHOP/
 
 - ✅ **Session 87** — Customer Care / AI Workforce / Support Tickets read posture: CRM timeline + 360 view record-derived; care-agent/escalation/analytics/supervision + AI-OS catalogs + agent/task lists platform-scoped. See `COMPLETED_MODULES.md` #46.
 
+- ✅ **Session 88** — WhatsApp Commerce read posture: wa_id federation platform-scoped; cart + order-by-number record-derived; channel catalog platform-scoped. See `COMPLETED_MODULES.md` #47.
+
 ## Validation
 
 ```bash
