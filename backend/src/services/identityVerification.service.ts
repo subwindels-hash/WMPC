@@ -1,8 +1,46 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 54 (2026-08-12) — Identity verification read posture.
+// listProviders is an AUTH catalog (name unique; not user-filtered).
+// listAttempts splits: userId → record-derived user tenant; else
+// AUTH admin console. Constructed directly (ambient ALS always
+// wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function identityVerificationPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'identityVerification.admin',
+    requestId: undefined,
+  };
+}
+
+export function identityVerificationUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'identityVerification.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveIdentityVerificationUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 19 Step 177 — Identity Verification Marketplace
@@ -74,7 +112,11 @@ export async function registerProvider(name: string, providerType: string, costP
   });}
 
 export async function listProviders(providerType?: string) {
+  // Module 54 — AUTH verification-provider catalog (name unique; spans tenants).
+  return withTenantContext(identityVerificationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.verificationProvider.findMany({ where: providerType ? { provider_type: providerType } : {}, orderBy: { name: 'asc' } });
+  });
 }
 
 export async function createAttempt(userId: number, checkType: string, providerId?: number, cost?: number) {
@@ -88,7 +130,18 @@ export async function createAttempt(userId: number, checkType: string, providerI
   });}
 
 export async function listAttempts(userId?: number, status?: string) {
-  return prisma.verificationAttempt.findMany({ where: { ...(userId ? { user_id: userId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  if (userId) {
+    // Module 54 — the user's OWN verification attempts under the user's OWN tenant.
+    return withTenantContext(identityVerificationUserContext(await resolveIdentityVerificationUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.verificationAttempt.findMany({ where: { user_id: userId, ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+    });
+  }
+  // Module 54 — AUTH admin verification-attempt console (spans tenants).
+  return withTenantContext(identityVerificationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+  return prisma.verificationAttempt.findMany({ where: { ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function attachDocument(attemptId: number, documentType: string, fileUrl: string) {

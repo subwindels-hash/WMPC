@@ -3148,7 +3148,7 @@ describe('module 48 — workflow/governance read posture', () => {
     expect((pol.match(/withTenantContext\(getServiceContext\('policyManagement\.service'\)/g) ?? []).length).toBe(5);
   });
 
-  it('commerceOS command-center: dashboards/alerts platform-scoped; identity/contract stay later', () => {
+  it('commerceOS command-center: dashboards/alerts platform-scoped; writers stay ambient', () => {
     const cos = read('src/services/commerceOS.service.ts');
     expect((cos.match(/withTenantContext\(commerceOsCommandPlatformContext\(\)/g) ?? []).length).toBe(2);
     expect((cos.match(/withTenantContext\(commerceOsAgentPlatformContext\(\)/g) ?? []).length).toBe(2);
@@ -3158,8 +3158,6 @@ describe('module 48 — workflow/governance read posture', () => {
     expect(db).toContain('withTenantContext(commerceOsCommandPlatformContext()');
     const al = cos.slice(cos.indexOf('export async function listAlerts'), cos.indexOf('export async function acknowledgeAlert'));
     expect(al).toContain('withTenantContext(commerceOsCommandPlatformContext()');
-    const id = cos.slice(cos.indexOf('export async function listIdentities'), cos.indexOf('export async function addCredential'));
-    expect(id).not.toContain('withTenantContext(');
     expect((cos.match(/withTenantContext\(getServiceContext\('commerceOS\.service'\)/g) ?? []).length).toBe(12);
   });
 
@@ -3510,7 +3508,7 @@ describe('module 52 — legal/compliance pages read posture', () => {
     expect((svc.match(/withTenantContext\(getServiceContext\('consentPrivacy\.service'\)/g) ?? []).length).toBe(4);
   });
 
-  it('accessibility + commerceOS contracts: catalogs platform-scoped; identities stay later', () => {
+  it('accessibility + commerceOS contracts: catalogs platform-scoped; writers stay ambient', () => {
     const ac = read('src/services/accessibilityCompliance.service.ts');
     expect((ac.match(/withTenantContext\(accessibilityCompliancePlatformContext\(\)/g) ?? []).length).toBe(2);
     expect(ac).toContain("serviceIdentity: 'accessibilityCompliance.public'");
@@ -3534,8 +3532,6 @@ describe('module 52 — legal/compliance pages read posture', () => {
     expect(cos).toContain("serviceIdentity: 'commerceOS.legal'");
     const ct = cos.slice(cos.indexOf('export async function listContracts'), cos.indexOf('export async function executeContract'));
     expect(ct).toContain('withTenantContext(commerceOsLegalPlatformContext()');
-    const id = cos.slice(cos.indexOf('export async function listIdentities'), cos.indexOf('export async function addCredential'));
-    expect(id).not.toContain('withTenantContext(');
     expect((cos.match(/withTenantContext\(getServiceContext\('commerceOS\.service'\)/g) ?? []).length).toBe(12);
   });
 
@@ -3624,6 +3620,109 @@ describe('module 53 — monetization read posture', () => {
       const body = srcF.slice(start, next > 0 ? next : start + 2500);
       const wrapperAt = body.indexOf('withTenantContext(');
       const firstRead = body.search(/prisma\.(featuredPlacement|bannerAd|apiMonetization|product)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+
+// ------------------------------------------------------------------
+// Module 54 (2026-08-12) — User profile read posture.
+// getUserProfile is the USER's OWN header-less profile.
+// listUsers / getUserById are ADMIN consoles. listCredentials /
+// listVerifiableCredentials are AUTH by-id catalogs. listProviders
+// is an AUTH catalog; listAttempts splits user vs admin.
+// listIdentities is the leftover commerceOS AUTH catalog.
+// Evidence: scripts/pg-evidence/userprofile-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §50.
+// ------------------------------------------------------------------
+describe('module 54 — user profile read posture', () => {
+  it('user.service: getUserProfile record-derived; listUsers + getUserById platform; writers ambient', () => {
+    const svc = read('src/services/user.service.ts');
+    expect((svc.match(/withTenantContext\(userProfileUserContext\(await resolveUserProfileUserTenant\(/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(userAdminPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'user.profile'");
+    expect(svc).toContain("serviceIdentity: 'user.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(svc).toContain('export async function resolveUserProfileUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const profile = svc.slice(svc.indexOf('export async function getUserProfile'), svc.indexOf('export async function updateUserProfile'));
+    expect(profile).toContain('withTenantContext(userProfileUserContext(');
+    for (const fn of ['listUsers', 'getUserById']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter userAdminPlatformContext`).toContain('withTenantContext(userAdminPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('user\.service'\)/g) ?? []).length).toBe(4);
+  });
+
+  it('digitalIdentity.service: listCredentials + listVerifiableCredentials platform-scoped; writers ambient', () => {
+    const svc = read('src/services/digitalIdentity.service.ts');
+    expect((svc.match(/withTenantContext\(digitalIdentityPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'digitalIdentity.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listCredentials', 'listVerifiableCredentials']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter digitalIdentityPlatformContext`).toContain('withTenantContext(digitalIdentityPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('digitalIdentity\.service'\)/g) ?? []).length).toBe(5);
+  });
+
+  it('identityVerification.service: listProviders platform; listAttempts splits user vs admin; writers ambient', () => {
+    const svc = read('src/services/identityVerification.service.ts');
+    expect((svc.match(/withTenantContext\(identityVerificationPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect((svc.match(/withTenantContext\(identityVerificationUserContext\(await resolveIdentityVerificationUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'identityVerification.admin'");
+    expect(svc).toContain("serviceIdentity: 'identityVerification.user'");
+    expect(svc).toContain('export async function resolveIdentityVerificationUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    const providers = svc.slice(svc.indexOf('export async function listProviders'), svc.indexOf('export async function createAttempt'));
+    expect(providers).toContain('withTenantContext(identityVerificationPlatformContext()');
+    const attempts = svc.slice(svc.indexOf('export async function listAttempts'), svc.indexOf('export async function attachDocument'));
+    expect(attempts).toContain('identityVerificationUserContext(await resolveIdentityVerificationUserTenant(');
+    expect(attempts).toContain('identityVerificationPlatformContext()');
+    expect((svc.match(/withTenantContext\(getServiceContext\('identityVerification\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('commerceOS listIdentities platform-scoped; agent/command/legal pins stay put; writers ambient', () => {
+    const cos = read('src/services/commerceOS.service.ts');
+    expect((cos.match(/withTenantContext\(commerceOsIdentityPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((cos.match(/withTenantContext\(commerceOsAgentPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect((cos.match(/withTenantContext\(commerceOsCommandPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect((cos.match(/withTenantContext\(commerceOsLegalPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(cos).toContain("serviceIdentity: 'commerceOS.identity'");
+    expect(cos).toContain("serviceIdentity: 'commerceOS.admin'");
+    expect(cos).toContain("serviceIdentity: 'commerceOS.command'");
+    expect(cos).toContain("serviceIdentity: 'commerceOS.legal'");
+    const id = cos.slice(cos.indexOf('export async function listIdentities'), cos.indexOf('export async function addCredential'));
+    expect(id).toContain('withTenantContext(commerceOsIdentityPlatformContext()');
+    expect((cos.match(/withTenantContext\(getServiceContext\('commerceOS\.service'\)/g) ?? []).length).toBe(12);
+  });
+
+  it('no RLS-bound user-profile read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/user.service.ts', 'getUserProfile'],
+      ['src/services/user.service.ts', 'listUsers'],
+      ['src/services/user.service.ts', 'getUserById'],
+      ['src/services/digitalIdentity.service.ts', 'listCredentials'],
+      ['src/services/digitalIdentity.service.ts', 'listVerifiableCredentials'],
+      ['src/services/identityVerification.service.ts', 'listProviders'],
+      ['src/services/identityVerification.service.ts', 'listAttempts'],
+      ['src/services/commerceOS.service.ts', 'listIdentities'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(user|vendorProfile|loginActivity|digitalIdentity|digitalCredential|verifiableCredential|verificationProvider|verificationAttempt)\.(findUnique|findFirst|findMany|count)/);
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);

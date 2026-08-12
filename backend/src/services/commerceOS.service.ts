@@ -11,7 +11,7 @@ const prisma = new PrismaClient();
 // Module 46 (2026-08-12) — Commerce OS AI-workforce read posture.
 // listAgents / listTasks are AUTH AI-agent consoles. Command-center
 // dashboards / alerts are wrapped in module 48. Contract lists are
-// wrapped in module 52. Identity lists stay for user-profile.
+// wrapped in module 52. Identity lists are wrapped in module 54.
 // ------------------------------------------------------------------
 export function commerceOsAgentPlatformContext(): RequestContext {
   return {
@@ -51,6 +51,22 @@ export function commerceOsLegalPlatformContext(): RequestContext {
     platformRole: 'SUPER_ADMIN',
     tenantRole: null,
     serviceIdentity: 'commerceOS.legal',
+    requestId: undefined,
+  };
+}
+
+// ------------------------------------------------------------------
+// Module 54 (2026-08-12) — Digital-identity catalog is an AUTH
+// unscoped admin console. Distinct identity so module-46/48/52
+// pins stay put.
+// ------------------------------------------------------------------
+export function commerceOsIdentityPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'commerceOS.identity',
     requestId: undefined,
   };
 }
@@ -117,7 +133,11 @@ export async function createIdentity(userId: number, did: string, input?: { wall
   return prisma.digitalIdentity.create({ data: { user_id: userId, did, wallet_address: input?.walletAddress, verification_level: input?.verificationLevel ?? 'BASIC' } });
   });}
 export async function listIdentities(userId?: number) {
+  // Module 54 — AUTH unscoped identity catalog (controller never passes userId).
+  return withTenantContext(commerceOsIdentityPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   return prisma.digitalIdentity.findMany({ where: userId ? { user_id: userId } : {}, orderBy: { created_at: 'desc' } });
+  });
 }
 export async function addCredential(identityId: number, credential: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

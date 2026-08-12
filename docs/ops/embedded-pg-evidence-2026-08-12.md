@@ -1598,3 +1598,48 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `banner_ads`, `api_monetizations` (public + admin paths)
 are now FORCE-flippable.
 
+## 50. Module 54 — User profile read posture (2026-08-12, this session)
+
+`GET /users/profile` is the USER's OWN header-less profile.
+`listUsers` / `getUserById` are ADMIN consoles. Digital
+credentials + verifiable credentials are AUTH by-id catalogs
+(identity id / holder userId is the credential). Provider
+catalog is AUTH and not user-filtered. `listAttempts` splits
+user vs admin. `commerceOS.listIdentities` is the leftover
+AUTH unscoped catalog. Notification prefs stay get-or-CREATE;
+2FA challenge stays auth-adjacent (module 12).
+
+**Probe (`scripts/pg-evidence/userprofile-read-probe.mjs`):**
+```
+owner tenant context reads its OWN user + identity + credential + VC + attempt
+NULL-GUC read sees NO user-profile rows (guardrail)
+platform context sees BOTH tenants' users + identities + credentials + attempts + providers
+FORCE: owner tenant context still reads its OWN user + identity + credential + VC + attempt
+FORCE: platform context still sees BOTH tenants' users + identities + credentials + attempts
+FORCE: tenant 2 cannot see tenant 1 user/identity under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `user.service.ts`: `getUserProfile` →
+  `userProfileUserContext(<user tenant>)` via
+  `resolveUserProfileUserTenant()`; `listUsers` /
+  `getUserById` → `userAdminPlatformContext()`.
+- `digitalIdentity.service.ts`: `listCredentials` /
+  `listVerifiableCredentials` →
+  `digitalIdentityPlatformContext()`.
+- `identityVerification.service.ts`: `listProviders` +
+  unscoped `listAttempts` →
+  `identityVerificationPlatformContext()`; user-scoped
+  `listAttempts` → `identityVerificationUserContext`.
+- `commerceOS.service.ts`: `listIdentities` →
+  `commerceOsIdentityPlatformContext()` (distinct identity
+  so module-46/48/52 pins stay put). Census stays 861.
+
+**FORCE-readiness consequence:** `users`,
+`digital_identities`, `digital_credentials`,
+`verifiable_credentials`, `verification_attempts`,
+`verification_providers` (own-profile + by-id + admin
+paths) are now FORCE-flippable. This was the last
+unfinished FORCE-RLS read-posture module.
+

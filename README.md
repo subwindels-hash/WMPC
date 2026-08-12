@@ -168,6 +168,7 @@ SHOP/
 - ✅ **Session 92** — Announcements read posture: public catalog + homepage bar + by-id analytics platform-scoped. See `COMPLETED_MODULES.md` #51.
 - ✅ **Session 93** — Legal / Compliance pages read posture: public ToS/privacy pages + admin request console platform-scoped; my GDPR/consent inbox record-derived. See `COMPLETED_MODULES.md` #52.
 - ✅ **Session 94** — Monetization read posture: public featured placements + banner ads + API-pricing catalog platform-scoped. See `COMPLETED_MODULES.md` #53.
+- ✅ **Session 95** — User profile read posture: own profile record-derived; admin user console + digital-identity / verification catalogs + leftover commerceOS identities platform-scoped. Last unfinished FORCE-RLS read-posture module. See `COMPLETED_MODULES.md` #54.
 
 ## Validation
 

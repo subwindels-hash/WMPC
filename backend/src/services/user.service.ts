@@ -1,13 +1,54 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 54 (2026-08-12) — User profile read posture.
+// getUserProfile is the USER's OWN header-less profile
+// (GET /users/profile). listUsers / getUserById are ADMIN
+// consoles (span tenants). Constructed directly (ambient ALS
+// always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function userAdminPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'user.admin',
+    requestId: undefined,
+  };
+}
+
+export function userProfileUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'user.profile',
+    requestId: undefined,
+  };
+}
+
+export async function resolveUserProfileUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ---- Get User Profile ----
 
 export async function getUserProfile(userId: number) {
+  // Module 54 — the user's OWN profile under the user's OWN tenant.
+  return withTenantContext(userProfileUserContext(await resolveUserProfileUserTenant(userId)), async (dbtx) => {
+  const prisma = dbtx;
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
@@ -44,6 +85,7 @@ export async function getUserProfile(userId: number) {
         }
       : null,
   };
+  });
 }
 
 // ---- Update User Profile ----
@@ -163,6 +205,9 @@ export async function listUsers(input: ListUsersInput) {
     where.account_status = input.accountStatus;
   }
 
+  // Module 54 — ADMIN user console (spans tenants).
+  return withTenantContext(userAdminPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const [users, total] = await Promise.all([
     prisma.user.findMany({
       where,
@@ -196,11 +241,15 @@ export async function listUsers(input: ListUsersInput) {
       totalPages: Math.ceil(total / limit),
     },
   };
+  });
 }
 
 // ---- Get User By ID (Admin) ----
 
 export async function getUserById(userId: number) {
+  // Module 54 — ADMIN by-id (includes vendor_profile + login_activities).
+  return withTenantContext(userAdminPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
@@ -218,6 +267,7 @@ export async function getUserById(userId: number) {
   }
 
   return user;
+  });
 }
 
 // ---- Update User Status (Admin) ----
