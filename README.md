@@ -141,6 +141,8 @@ SHOP/
 
 - ✅ **Session 77** — Show Love read posture: received-gift inbox record-derived; product like counts + vendor follower counts platform-scoped. See `COMPLETED_MODULES.md` #36.
 
+- ✅ **Session 78** — Warehouse / Inventory read posture: vendor inventory history + low-stock + warehouses/stock/picks/transfers record-derived; bins-by-warehouse-id platform-scoped. See `COMPLETED_MODULES.md` #37.
+
 ## Validation
 
 ```bash

@@ -1,7 +1,46 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 37 (2026-08-12) — Warehouse / Inventory read posture.
+// listWarehouses / listStock / listPickLists / listTransfers are the
+// VENDOR's OWN fulfillment console served to header-less clients
+// (record-derived tenant, module-12 doctrine). listBins is a
+// by-warehouse-id lookup (warehouse id is the credential) — platform
+// scope so any tenant's bins resolve post-FORCE.
+// ------------------------------------------------------------------
+export function warehousePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'warehouse.public',
+    requestId: undefined,
+  };
+}
+
+export function warehouseUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'warehouse.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveWarehouseUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // Session 15 — Step 132: Warehouse & Fulfillment Management.
 // Multi-warehouse inventory with reserved quantities + pick lists.
@@ -14,7 +53,13 @@ export async function createWarehouse(vendorId: number, input: { name: string; c
 
   return prisma.warehouse.create({ data: { vendor_id: vendorId, name: input.name, code: input.code.toUpperCase(), address: input.address, region: input.region } });
   });}
-export async function listWarehouses(vendorId: number) { return prisma.warehouse.findMany({ where: { vendor_id: vendorId }, include: { _count: { select: { items: true } } }, orderBy: { name: 'asc' } }); }
+export async function listWarehouses(vendorId: number) {
+  // Module 37 — the vendor's OWN warehouses under the vendor's OWN tenant.
+  return withTenantContext(warehouseUserContext(await resolveWarehouseUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.warehouse.findMany({ where: { vendor_id: vendorId }, include: { _count: { select: { items: true } } }, orderBy: { name: 'asc' } });
+  });
+}
 export async function upsertStock(vendorId: number, input: { warehouseId: number; productId: number; quantity: number; binLocation?: string; batchCode?: string }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -30,7 +75,11 @@ export async function upsertStock(vendorId: number, input: { warehouseId: number
   });
   });}
 export async function listStock(vendorId: number) {
-  return prisma.warehouseItem.findMany({ where: { warehouse: { vendor_id: vendorId } }, include: { warehouse: { select: { name: true, code: true } } }, orderBy: { updated_at: 'desc' } });
+  // Module 37 — the vendor's OWN warehouse stock under the vendor's OWN tenant.
+  return withTenantContext(warehouseUserContext(await resolveWarehouseUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.warehouseItem.findMany({ where: { warehouse: { vendor_id: vendorId } }, include: { warehouse: { select: { name: true, code: true } } }, orderBy: { updated_at: 'desc' } });
+  });
 }
 /** Available = quantity - reserved. Pure (unit-tested). */
 export function availableStock(quantity: number, reserved: number): number { return Math.max(0, quantity - reserved); }
@@ -47,7 +96,11 @@ export async function createPickList(vendorId: number, input: { warehouseId: num
   return prisma.pickList.create({ data: { warehouse_id: input.warehouseId, order_id: input.orderId, items: input.items as never } });
   });}
 export async function listPickLists(vendorId: number, status?: string) {
-  return prisma.pickList.findMany({ where: { warehouse: { vendor_id: vendorId }, ...(status ? { status } : {}) }, include: { warehouse: { select: { name: true } } }, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 37 — the vendor's OWN pick lists under the vendor's OWN tenant.
+  return withTenantContext(warehouseUserContext(await resolveWarehouseUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.pickList.findMany({ where: { warehouse: { vendor_id: vendorId }, ...(status ? { status } : {}) }, include: { warehouse: { select: { name: true } } }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 export async function advancePickList(vendorId: number, pickListId: number, toStatus: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -75,7 +128,11 @@ export async function createTransfer(vendorId: number, input: { fromWarehouseId:
   });}
 
 export async function listTransfers(vendorId: number) {
-  return prisma.warehouseTransfer.findMany({ where: { created_by: vendorId }, orderBy: { created_at: 'desc' }, take: 50 });
+  // Module 37 — the vendor's OWN warehouse transfers under the vendor's OWN tenant.
+  return withTenantContext(warehouseUserContext(await resolveWarehouseUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.warehouseTransfer.findMany({ where: { created_by: vendorId }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function addStaff(vendorId: number, warehouseId: number, userId: number, role = 'PICKER') {
@@ -101,7 +158,11 @@ export async function createBin(vendorId: number, warehouseId: number, input: { 
   });}
 
 export async function listBins(warehouseId: number) {
-  return prisma.warehouseBin.findMany({ where: { warehouse_id: warehouseId }, orderBy: [{ aisle: 'asc' }, { shelf: 'asc' }, { bin: 'asc' }] });
+  // Module 37 — by-warehouse-id lookup (warehouse id is the credential).
+  return withTenantContext(warehousePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.warehouseBin.findMany({ where: { warehouse_id: warehouseId }, orderBy: [{ aisle: 'asc' }, { shelf: 'asc' }, { bin: 'asc' }] });
+  });
 }
 
 export async function createShippingLabel(vendorId: number, orderId: number, carrier: string) {

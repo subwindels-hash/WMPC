@@ -1007,3 +1007,36 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 **FORCE-readiness consequence:** `product_likes`, `vendor_follows`,
 `show_love_payments` (public + user paths) are now FORCE-flippable.
 
+## 33. Module 37 — Warehouse / Inventory read posture (2026-08-12, this session)
+
+Inventory history, low-stock, warehouses, stock, pick lists, and
+transfers are the VENDOR's OWN fulfillment console served to
+header-less clients. Bins-by-warehouse-id is a by-id lookup
+(warehouse id is the credential). Post-FORCE an unscoped base
+read returns zero rows and the warehouse console would empty.
+
+**Probe (`scripts/pg-evidence/inventory-read-probe.mjs`):**
+```
+owner tenant context reads its OWN inventory + ledger + warehouses
+NULL-GUC read sees NO inventory/warehouse rows (guardrail)
+platform context sees BOTH tenants' inventory + bins + warehouses
+FORCE: owner tenant context still reads its OWN inventory + warehouses + stock + picks
+FORCE: platform context still sees BOTH tenants' bins + inventory
+FORCE: tenant 2 cannot see tenant 1 inventory/warehouses under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `productInventory.service.ts`: `inventoryHistory` / `listLowStock`
+  → `inventoryUserContext(<vendor tenant>)`. `getOrCreateInventory`
+  stays a get-or-CREATE writer. `decrementOrderStock` / `restockOrder`
+  stay caller-scoped (InTx).
+- `warehouse.service.ts`: `listWarehouses` / `listStock` /
+  `listPickLists` / `listTransfers` → `warehouseUserContext(<vendor
+  tenant>)`; `listBins` → `warehousePlatformContext()`.
+
+**FORCE-readiness consequence:** `product_inventory`,
+`product_inventory_transactions`, `warehouses`, `warehouse_items`,
+`pick_lists`, `warehouse_bins` (vendor + by-id paths) are now
+FORCE-flippable.
+

@@ -98,6 +98,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
   { file: 'src/services/productBrand.service.ts', serviceId: 'productBrand.service', wrappers: 3,
     writers: ['createBrand', 'updateBrand', 'deleteBrand'] },
   { file: 'src/services/productInventory.service.ts', serviceId: 'productInventory.service', wrappers: 2,
+    readerAliases: 2, // inventoryHistory + listLowStock (module 37) — vendor read wrappers
     writers: ['getOrCreateInventory', 'adjustInventory'] },
   { file: 'src/services/productMedia.service.ts', serviceId: 'productMedia.service', wrappers: 6,
     writers: ['addMedia', 'add360Images', 'add3DModel', 'createCaptureSession', 'addCaptureFrame', 'completeCaptureSession'] },
@@ -2227,6 +2228,80 @@ describe('module 36 — show love read posture', () => {
       if (firstRead === -1) continue;
       expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
       expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 37 (2026-08-12) — Warehouse / Inventory read posture.
+// inventoryHistory + listLowStock + warehouse/stock/pick/transfer
+// lists are the VENDOR's OWN fulfillment console (record-derived
+// tenant). listBins is a by-warehouse-id lookup (warehouse id is
+// the credential). decrementOrderStock / restockOrder stay
+// caller-scoped (InTx). getOrCreateInventory is get-or-CREATE.
+// Evidence: scripts/pg-evidence/inventory-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §33.
+// ------------------------------------------------------------------
+describe('module 37 — warehouse/inventory read posture', () => {
+  it('productInventory.service: inventoryHistory + listLowStock run under the record-derived tenant', () => {
+    const svc = read('src/services/productInventory.service.ts');
+    expect((svc.match(/withTenantContext\(inventoryUserContext\(await resolveInventoryUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'productInventory.user'");
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(svc).toContain('export async function resolveInventoryUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['inventoryHistory', 'listLowStock']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter inventoryUserContext`).toContain('withTenantContext(inventoryUserContext(');
+    }
+  });
+
+  it('warehouse.service: listWarehouses + listStock + listPickLists + listTransfers run under the record-derived tenant', () => {
+    const svc = read('src/services/warehouse.service.ts');
+    expect((svc.match(/withTenantContext\(warehouseUserContext\(await resolveWarehouseUserTenant\(/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'warehouse.user'");
+    expect(svc).toContain('export async function resolveWarehouseUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listWarehouses', 'listStock', 'listPickLists', 'listTransfers']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter warehouseUserContext`).toContain('withTenantContext(warehouseUserContext(');
+    }
+  });
+
+  it('warehouse.service: listBins runs platform-scoped (by-warehouse-id)', () => {
+    const svc = read('src/services/warehouse.service.ts');
+    expect((svc.match(/withTenantContext\(warehousePlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'warehouse.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    const start = svc.indexOf('export async function listBins');
+    const body = svc.slice(start, start + 1500);
+    expect(body).toContain('withTenantContext(warehousePlatformContext()');
+  });
+
+  it('no RLS-bound warehouse/inventory read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/productInventory.service.ts', 'inventoryHistory'],
+      ['src/services/productInventory.service.ts', 'listLowStock'],
+      ['src/services/warehouse.service.ts', 'listWarehouses'],
+      ['src/services/warehouse.service.ts', 'listStock'],
+      ['src/services/warehouse.service.ts', 'listPickLists'],
+      ['src/services/warehouse.service.ts', 'listTransfers'],
+      ['src/services/warehouse.service.ts', 'listBins'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(product|productInventory|productInventoryTransaction|warehouse|warehouseItem|pickList|warehouseTransfer|warehouseBin)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
     }
   });
 });

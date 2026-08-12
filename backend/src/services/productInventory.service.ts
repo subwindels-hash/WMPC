@@ -1,8 +1,36 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 37 (2026-08-12) — Warehouse / Inventory read posture.
+// inventoryHistory + listLowStock are the VENDOR's OWN stock ledger
+// and low-stock console, served to header-less clients (record-derived
+// tenant, module-12 doctrine). getOrCreateInventory is a get-or-CREATE
+// writer (already ambient). decrementOrderStock / restockOrder stay
+// caller-scoped (InTx helpers on the payment/cancel transaction).
+// ------------------------------------------------------------------
+export function inventoryUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'productInventory.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveInventoryUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 14 Step 129 — Inventory Engine
@@ -249,19 +277,27 @@ export async function adjustInventory(productId: number, vendorId: number, input
   });}
 
 export async function inventoryHistory(productId: number, vendorId: number) {
-  const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
-  return prisma.productInventoryTransaction.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 37 — the vendor's OWN inventory ledger under the vendor's OWN tenant.
+  return withTenantContext(inventoryUserContext(await resolveInventoryUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    const product = await prisma.product.findUnique({ where: { id: productId } });
+    if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
+    return prisma.productInventoryTransaction.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function listLowStock(vendorId: number) {
-  const products = await prisma.product.findMany({ where: { vendor_id: vendorId }, select: { id: true } });
-  const ids = products.map(p => p.id);
-  return prisma.productInventory.findMany({
-    where: {
-      product_id: { in: ids },
-      available: { lte: prisma.productInventory.fields.low_stock_threshold as any }, // workaround: we filter in-memory below for simplicity
-    },
-    include: { product: { select: { name: true, slug: true } } },
-  }).then(list => list.filter(i => isLowStock(i.available, i.low_stock_threshold)));
+  // Module 37 — the vendor's OWN low-stock console under the vendor's OWN tenant.
+  return withTenantContext(inventoryUserContext(await resolveInventoryUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    const products = await prisma.product.findMany({ where: { vendor_id: vendorId }, select: { id: true } });
+    const ids = products.map(p => p.id);
+    return prisma.productInventory.findMany({
+      where: {
+        product_id: { in: ids },
+        available: { lte: prisma.productInventory.fields.low_stock_threshold as any }, // workaround: we filter in-memory below for simplicity
+      },
+      include: { product: { select: { name: true, slug: true } } },
+    }).then(list => list.filter(i => isLowStock(i.available, i.low_stock_threshold)));
+  });
 }
