@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -17,6 +19,32 @@ export const POINTS_PER_UNIT = 0.01; // 1 point per ₦100
  * Compute points earned for a spend amount. Pure (unit-tested).
  * Floor at integer points; no fractional balances.
  */
+
+// ------------------------------------------------------------------
+// Module 24 (2026-08-12) — Loyalty read posture.
+// Loyalty accounts/transactions are the USER's OWN data served to
+// header-less clients (mobile, API): reads resolve the caller's OWN
+// tenant (record-derived via authIdentityContext, module-12 doctrine)
+// — a NULL GUC would return zero rows post-FORCE.
+// ------------------------------------------------------------------
+export function loyaltyUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'loyalty.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveLoyaltyUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
+
 export function pointsForSpend(amount: number): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
   return Math.floor(amount * POINTS_PER_UNIT);
@@ -49,9 +77,8 @@ async function ensureAccount(userId: number) {
   });}
 
 export async function getAccount(userId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('loyalty.service'), async (dbtx) => {
+  // Module 24 — the user's OWN account under the user's OWN tenant.
+  return withTenantContext(loyaltyUserContext(await resolveLoyaltyUserTenant(userId)), async (dbtx) => {
   const prisma = dbtx;
 
   const account = await ensureAccount(userId);
@@ -119,10 +146,14 @@ export async function accrueForOrder(userId: number, orderId: number, amount: nu
   });}
 
 export async function listTransactions(userId: number, limit = 20) {
-  return prisma.loyaltyTransaction.findMany({
-    where: { user_id: userId },
-    orderBy: { created_at: 'desc' },
-    take: Math.min(100, Math.max(1, limit)),
+  // Module 24 — the user's OWN transactions under the user's OWN tenant.
+  return withTenantContext(loyaltyUserContext(await resolveLoyaltyUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.loyaltyTransaction.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
+      take: Math.min(100, Math.max(1, limit)),
+    });
   });
 }
 

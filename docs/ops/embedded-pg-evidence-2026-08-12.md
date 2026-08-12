@@ -579,3 +579,31 @@ AFFILIATE READ-POSTURE PROBE: 7/7 passed
 **FORCE-readiness consequence:** `affiliate_programs`, `affiliate_links`,
 `affiliate_referrals`, `commission_records`, `commission_rules` (public + user
 paths) are now FORCE-flippable.
+
+## 20. Module 24 — Loyalty/bundles read posture (2026-08-12, same session)
+
+Loyalty accounts/transactions are the USER's OWN data served to header-less
+clients (mobile, API). Product bundles are PUBLIC product-facing data shown on
+storefront/search/product pages across the whole mall. Post-FORCE unscoped base
+reads return zero rows.
+
+**Probe (7/7, idempotent — `scripts/pg-evidence/loyalty-read-probe.mjs`):**
+```
+PASS  owner tenant context reads its OWN loyalty account + transactions — acct=[9901] txns=1
+PASS  NULL-GUC read sees NO loyalty account (guardrail — user-owned reads must use the record-derived tenant) — rows=0
+PASS  platform context sees BOTH tenants' bundles (public storefront) — rows=[9801,9802]
+PASS  FORCE: owner tenant context still reads its OWN loyalty account + transactions — acct=1 txns=1
+PASS  FORCE: platform context still sees BOTH tenants' bundles — rows=[9801,9802]
+PASS  FORCE: tenant 2 cannot see tenant 1 loyalty account under its own GUC — rows=0
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+LOYALTY READ-POSTURE PROBE: 7/7 passed
+```
+
+**Changes (pinned by 2 tests, census 864, suite 1,510 tests):**
+- `loyalty.service.ts`: `getAccount` (moved off the ambient wrapper) +
+  `listTransactions` → `loyaltyUserContext(<user tenant>)` via
+  `resolveLoyaltyUserTenant()`.
+- `bundle.service.ts`: `listBundles` → `bundlePlatformContext()`.
+
+**FORCE-readiness consequence:** `loyalty_accounts`, `loyalty_transactions`,
+`product_bundles` (public + user paths) are now FORCE-flippable.

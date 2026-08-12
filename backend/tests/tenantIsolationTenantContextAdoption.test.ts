@@ -305,7 +305,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 865 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 864 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -315,6 +315,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // getServiceContext wrapper with the explicit authIdentityContext() /
     // authUserWriteContext() factories (auth identity read posture — all
     // still inside withTenantContext; see the module-12 block).
+    // -1 since module 24 (2026-08-12): loyalty.getAccount moved from the
+    // ambient wrapper to loyaltyUserContext (record-derived user reads).
     // +2 since module 15 (2026-08-12): food.service listMenus + listKitchenQueue
     // (vendor's own authenticated reads) gained ambient wrappers.
     // +1 since module 14 (2026-08-12): search.service recentSearches (user's
@@ -340,7 +342,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(865);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15)
+    expect(spans).toBe(864);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -1256,5 +1258,34 @@ describe('module 23 — affiliate/commission read posture', () => {
     expect(svc).toContain("serviceIdentity: 'commission.admin'");
     expect(svc).toContain("serviceIdentity: 'commission.user'");
     expect(svc).toContain('export async function resolveCommissionUserTenant(userId: number): Promise<number | null>');
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 24 (2026-08-12) — Loyalty/bundles read posture.
+// Loyalty accounts/transactions are the USER's OWN data served to
+// header-less clients (mobile, API): reads resolve the caller's OWN
+// tenant (record-derived via authIdentityContext, module-12 doctrine).
+// Product bundles are PUBLIC product-facing data (storefront/search/
+// product pages across the whole mall) — platform scope.
+// Evidence: scripts/pg-evidence/loyalty-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §20.
+// ------------------------------------------------------------------
+describe('module 24 — loyalty/bundles read posture', () => {
+  it('loyalty.service: user-owned reads (getAccount, listTransactions) run under the record-derived tenant', () => {
+    const svc = read('src/services/loyalty.service.ts');
+    expect((svc.match(/withTenantContext\(loyaltyUserContext\(await resolveLoyaltyUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'loyalty.user'");
+    expect(svc).toContain('export async function resolveLoyaltyUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('bundle.service: listBundles runs platform-scoped (public product-facing)', () => {
+    const svc = read('src/services/bundle.service.ts');
+    const start = svc.indexOf('export async function listBundles');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(bundlePlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'bundle.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
   });
 });

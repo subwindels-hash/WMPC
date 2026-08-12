@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -11,14 +12,37 @@ function slugify(s: string): string {
   return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80);
 }
 
+
+// ------------------------------------------------------------------
+// Module 24 — product bundles are PUBLIC product-facing data (shown on
+// the storefront/search/product pages across the whole mall): the
+// listing runs under the explicit SUPER_ADMIN context (constructed
+// directly — the ambient request context always wins inside
+// getServiceContext).
+// ------------------------------------------------------------------
+export function bundlePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'bundle.public',
+    requestId: undefined,
+  };
+}
+
 export async function listBundles(opts: { vendorId?: number; activeOnly?: boolean } = {}) {
-  const where: Record<string, unknown> = {};
-  if (opts.vendorId) where.vendor_id = opts.vendorId;
-  if (opts.activeOnly) where.is_active = true;
-  return prisma.productBundle.findMany({
-    where,
-    include: { items: { include: { product: { select: { id: true, name: true, price: true, images: true } } } } },
-    orderBy: { created_at: 'desc' },
+  // Module 24 — public cross-tenant bundle listing (storefront surface).
+  return withTenantContext(bundlePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const where: Record<string, unknown> = {};
+    if (opts.vendorId) where.vendor_id = opts.vendorId;
+    if (opts.activeOnly) where.is_active = true;
+    return prisma.productBundle.findMany({
+      where,
+      include: { items: { include: { product: { select: { id: true, name: true, price: true, images: true } } } } },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 

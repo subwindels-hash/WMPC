@@ -115,6 +115,8 @@ SHOP/
 
 - ✅ **Session 64** — Affiliate/commission read posture: public program listing/detail + link-by-code platform-scoped; my-links/my-referrals + vendor commission summary record-derived; checkout rate resolution + admin consoles platform-scoped. Probe 7/7 incl. FORCE simulation on affiliate/commission tables. Suite 1,508 tests. See `COMPLETED_MODULES.md` #23.
 
+- ✅ **Session 65** — Loyalty/bundles read posture: loyalty account/transactions record-derived (owner's tenant); product-bundle listing platform-scoped (public storefront data). Probe 7/7 incl. FORCE simulation on loyalty/bundle tables. Suite 1,510 tests. See `COMPLETED_MODULES.md` #24.
+
 ## Validation
 
 ```bash
