@@ -105,6 +105,8 @@ SHOP/
 
 - ✅ **Session 59** — Chat/notification read posture: user-owned conversation/message/inbox reads now resolve the caller's own tenant (record-derived via `authIdentityContext`) — `chatUserContext`/`notificationUserContext`. Header-less clients (socket.io/mobile) keep their chat + inbox post-FORCE. Probe 6/6 incl. FORCE simulation on conversations/chat_messages/notifications. Suite 1,492 tests. See `COMPLETED_MODULES.md` #18.
 
+- ✅ **Session 60** — Shipment/logistics read posture: public tracking + shipment-by-id + shipping-zone validation platform-scoped; order/driver/vendor shipment reads record-derived (owner's own tenant); delivery-framework repos + courier catalogs platform-scoped. Probe 7/7 incl. FORCE simulation on shipments. Suite 1,497 tests. See `COMPLETED_MODULES.md` #19.
+
 ## Validation
 
 ```bash

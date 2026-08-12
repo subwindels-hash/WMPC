@@ -110,8 +110,10 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
   { file: 'src/services/vendorSuccess.service.ts', serviceId: 'vendorSuccess.service', wrappers: 1,
     writers: ['recordPerformance'] },
   { file: 'src/services/deliveryFramework.service.ts', serviceId: 'deliveryFramework.service', wrappers: 7,
+    readerAliases: 2, // listRepositories + listReferenceImplementations (module 19) — platform read wrappers
     writers: ['createRepository', 'markPopulated', 'addReferenceImplementation', 'createPipelineStage', 'setGatePassed', 'createEvolutionReview', 'completeEvolutionReview'] },
   { file: 'src/services/logisticsNetwork.service.ts', serviceId: 'logisticsNetwork.service', wrappers: 5,
+    readerAliases: 1, // listCouriers (module 19) — platform read wrapper
     writers: ['createCourier', 'createFleet', 'createRoute', 'trackDelivery', 'logColdChain'] },
   { file: 'src/services/commission.service.ts', serviceId: 'commission.service', wrappers: 4,
     writers: ['recordCommission', 'settleCommissionForOrder', 'createRule', 'updateRule'] },
@@ -1034,5 +1036,71 @@ describe('module 18 — chat/notification read posture', () => {
     expect(body).toContain('withTenantContext(notificationUserContext(await resolveNotificationUserTenant(');
     expect(svc).toContain("serviceIdentity: 'notification.user'");
     expect(svc).toContain('export async function resolveNotificationUserTenant(userId: number): Promise<number | null>');
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 19 (2026-08-12) — Shipment/logistics read posture.
+// Public tracking (tracking number is the credential) and shipment-by-id
+// reads are CROSS-TENANT: any tenant's shipment must resolve from a
+// public page — post-FORCE an unscoped base read returns zero rows.
+// Authenticated user-owned reads (order shipment, driver jobs, vendor
+// shipments) resolve the caller's OWN tenant (record-derived via
+// authIdentityContext, module-12 doctrine). Shipping-zone validation
+// reads product/vendor location rules across the whole mall (checkout
+// seam) — platform context. Delivery-framework repos + courier
+// integrations are platform-wide admin catalogs.
+// Evidence: scripts/pg-evidence/shipment-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §15.
+// ------------------------------------------------------------------
+describe('module 19 — shipment/logistics read posture', () => {
+  it('shipment.service: public reads (getShipment, trackByNumber) run platform-scoped', () => {
+    const svc = read('src/services/shipment.service.ts');
+    expect((svc.match(/withTenantContext\(shipmentPlatformContext\(\)/g) ?? []).length).toBe(4); // getShipment + getShipmentByOrder(order resolve) + trackByNumber + validateShippingZone
+    expect(svc).toContain("serviceIdentity: 'shipment.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('shipment.service: user-owned reads (getShipmentByOrder, deliveryJobs, vendorShipments) run under the record-derived tenant', () => {
+    const svc = read('src/services/shipment.service.ts');
+    expect((svc.match(/withTenantContext\(shipmentUserContext\(/g) ?? []).length).toBe(3);
+    expect(svc).toContain('shipmentUserContext(orderTenant)');
+    expect(svc).toContain('shipmentUserContext(await resolveShipmentUserTenant(driverId))');
+    expect(svc).toContain('shipmentUserContext(await resolveShipmentUserTenant(vendorId))');
+    expect(svc).toContain('export async function resolveShipmentUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('deliveryFramework.service: 2 admin catalog reads run platform-scoped', () => {
+    const svc = read('src/services/deliveryFramework.service.ts');
+    expect((svc.match(/withTenantContext\(deliveryFrameworkPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'deliveryFramework.admin'");
+    for (const fn of ['listRepositories', 'listReferenceImplementations']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const body = svc.slice(start, start + 800);
+      expect(body, `${fn} must enter deliveryFrameworkPlatformContext`).toContain('withTenantContext(deliveryFrameworkPlatformContext()');
+    }
+  });
+
+  it('logisticsNetwork.service: listCouriers runs platform-scoped', () => {
+    const svc = read('src/services/logisticsNetwork.service.ts');
+    const start = svc.indexOf('export async function listCouriers');
+    const body = svc.slice(start, start + 700);
+    expect(body).toContain('withTenantContext(logisticsPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'logisticsNetwork.admin'");
+  });
+
+  it('no RLS-bound shipment read runs before its wrapper open', () => {
+    const svc = read('src/services/shipment.service.ts');
+    for (const fn of ['getShipment', 'getShipmentByOrder', 'trackByNumber', 'deliveryJobs', 'vendorShipments']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(shipment|shipmentStatusHistory|order|productShippingLocation|vendorDefaultLocation)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
   });
 });

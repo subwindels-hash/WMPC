@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -7,6 +8,23 @@ const prisma = new PrismaClient();
 // ============================================================
 // Session 18 Step 164 — Logistics Network
 // ============================================================
+
+
+// ------------------------------------------------------------------
+// Module 19 — courier integrations are a PLATFORM-wide catalog (admin
+// console). Post-FORCE an unscoped base read returns zero rows; this
+// runs under the explicit SUPER_ADMIN context (constructed directly).
+// ------------------------------------------------------------------
+export function logisticsPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'logisticsNetwork.admin',
+    requestId: undefined,
+  };
+}
 
 export function optimizeRoute(waypoints: Array<{ lat: number; lng: number; order_id?: number }>): { optimized: Array<{ lat: number; lng: number; order_id?: number; eta?: string }>; distanceKm: number; durationMin: number } {
   // Simple nearest-neighbor TSP heuristic
@@ -64,7 +82,11 @@ export async function createCourier(name: string, config?: Record<string, unknow
   });}
 
 export async function listCouriers() {
-  return prisma.courierIntegration.findMany({ where: { is_active: true } });
+  // Module 19 — platform-wide courier catalog read.
+  return withTenantContext(logisticsPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.courierIntegration.findMany({ where: { is_active: true } });
+  });
 }
 
 export async function createFleet(name: string, vehicleType: string, capacityKg = 1000) {

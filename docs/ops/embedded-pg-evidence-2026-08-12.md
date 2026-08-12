@@ -431,3 +431,36 @@ CHAT READ-POSTURE PROBE: 6/6 passed
 
 **FORCE-readiness consequence:** `conversations`, `conversation_participants`,
 `chat_messages`, `notifications` (user read paths) are now FORCE-flippable.
+
+## 15. Module 19 — Shipment/logistics read posture (2026-08-12, same session)
+
+Public tracking (tracking number is the credential) and shipment-by-id reads
+are CROSS-TENANT — any tenant's shipment must resolve from a public page.
+Post-FORCE an unscoped base read returns zero rows.
+
+**Probe (7/7, idempotent — `scripts/pg-evidence/shipment-read-probe.mjs`):**
+```
+PASS  platform context reads any tenant shipment by tracking number / id (public tracking) — track=1 byid=1
+PASS  NULL-GUC read sees NO shipment (guardrail — public tracking must use the platform context) — rows=0
+PASS  owner tenant context reads its OWN shipment (authenticated order view) — rows=[9601]
+PASS  FORCE: platform context still reads any tenant shipment (public tracking) — track=1 byid=1
+PASS  FORCE: owner tenant context still reads its OWN shipment — rows=[9601]
+PASS  FORCE: tenant 2 cannot see tenant 1 shipment under its own GUC — rows=0
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+SHIPMENT READ-POSTURE PROBE: 7/7 passed
+```
+
+**Changes (pinned by 5 tests, suite 1,497 tests):**
+- `shipment.service.ts`: `trackByNumber` / `getShipment` / `validateShippingZone`
+  → `shipmentPlatformContext()`; `getShipmentByOrder` resolves the order under
+  the platform context then reads the shipment under the ORDER's own tenant
+  (`shipmentUserContext(orderTenant)`); `deliveryJobs` / `vendorShipments`
+  resolve the caller's own tenant (`resolveShipmentUserTenant`) and run under
+  `shipmentUserContext(<tenant_id>)`.
+- `deliveryFramework.service.ts`: `listRepositories` / `listReferenceImplementations`
+  → `deliveryFrameworkPlatformContext()`.
+- `logisticsNetwork.service.ts`: `listCouriers` → `logisticsPlatformContext()`.
+
+**FORCE-readiness consequence:** `shipments`, `shipment_status_history`,
+`product_shipping_locations`, `vendor_default_locations` (public + user paths)
+are now FORCE-flippable.

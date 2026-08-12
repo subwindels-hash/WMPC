@@ -140,6 +140,14 @@
    - **FORCE-readiness**: `conversations`/`conversation_participants`/`chat_messages`/`notifications` (user read paths) now FORCE-flippable — evidence doc §14
    - Pins: 3 new tests (module-18 block; suite 1,492 tests)
 
+19. **Shipment/logistics read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Public tracking is cross-tenant**: `trackByNumber` (tracking number is the credential) + `getShipment` (public by-id) + `validateShippingZone` (checkout seam reads product/vendor location rules across the mall) → `shipmentPlatformContext()` (SUPER_ADMIN GUC)
+   - **User-owned reads are record-derived**: `getShipmentByOrder` (order's own tenant), `deliveryJobs` (driver's tenant), `vendorShipments` (vendor's tenant) → `shipmentUserContext(<tenant_id>)` via `resolveShipmentUserTenant()` (authIdentityContext, module-12 doctrine); ownership checks stay enforced inside
+   - **Admin catalogs**: `deliveryFramework.listRepositories` + `listReferenceImplementations` → `deliveryFrameworkPlatformContext()`; `logisticsNetwork.listCouriers` → `logisticsPlatformContext()`
+   - **Evidence**: `scripts/pg-evidence/shipment-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on shipments/shipment_status_history/product_shipping_locations/vendor_default_locations (platform context reads any tenant's shipment by tracking number/id; owner tenant reads own; NULL-GUC zero rows; cross-tenant denial). Idempotent
+   - **FORCE-readiness**: shipment tables (public + user paths) now FORCE-flippable — evidence doc §15
+   - Pins: 5 new tests + readerAliases census updates (deliveryFramework +2, logisticsNetwork +1); suite 1,497 tests
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
