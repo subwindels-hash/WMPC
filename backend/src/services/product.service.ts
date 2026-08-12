@@ -2,7 +2,7 @@ import { PrismaClient, ProductStatus } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
-import { enrichWithFlashSales } from './storefront.service.js';
+import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient();
 
@@ -117,6 +117,12 @@ export async function deleteProduct(productId: number, vendorId: number) {
   });}
 
 export async function getProduct(productId: number, includeInactive = false, customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null) {
+  // Module 16 — cross-tenant mall read (public product page + WINDELS
+  // gateway). When called inside an active tenant tx the tx's GUCs are
+  // reused (withTenantContext nesting) — the caller's tenant view.
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findFirst({
     where: { id: productId, ...(includeInactive ? {} : { status: 'ACTIVE' }) },
     include: {
@@ -138,6 +144,7 @@ export async function getProduct(productId: number, includeInactive = false, cus
     return regionEnriched;
   }
   return { ...(enriched as Record<string, unknown>), region_price: null };
+  });
 }
 
 export async function listProducts(query: {

@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -75,6 +76,28 @@ function tokenOverlap(queryTokens: string[], targetTokens: string[]): number {
  * - description/tags/category/vendor signals
  * - popularity tie-breaks (small contribution to avoid overriding text relevance)
  */
+
+// ------------------------------------------------------------------
+// Module 14 (2026-08-12) — Search read posture.
+// Search is a CROSS-TENANT marketplace surface: results, autocomplete,
+// and trending span every tenant's ACTIVE products/analytics (the same
+// mall semantics as the catalog, module 13). Post-FORCE, unscoped base
+// reads would return zero rows. These reads run under the explicit
+// SUPER_ADMIN context (constructed directly — the ambient request
+// context always wins inside getServiceContext). User-scoped history
+// stays under the ambient tenant context (getServiceContext below).
+// ------------------------------------------------------------------
+export function searchPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'search.public',
+    requestId: undefined,
+  };
+}
+
 export function relevanceScore(product: SearchableProduct, rawQuery: string): number {
   const query = normalizeTerm(rawQuery);
   if (!query) return 0;
@@ -122,6 +145,10 @@ export function sortByRelevance<T extends SearchableProduct>(items: T[], query: 
 
 
 export async function searchProducts(query: SearchQuery) {
+  // Module 14 — cross-tenant mall read (see searchPlatformContext).
+  return withTenantContext(searchPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const { page, limit, skip } = getPagination(query);
   const q = query.q?.trim();
 
@@ -253,6 +280,7 @@ export async function searchProducts(query: SearchQuery) {
   const { enrichWithFlashSales } = await import('./storefront.service.js');
   const enriched = await enrichWithFlashSales(items as unknown as Record<string, unknown>[]);
   return { items: enriched, meta: { ...paginationMeta(page, limit, total), geoFiltered: false }, query: q ?? '' };
+  });
 }
 
 // ---- Location resolvers (name → ID, case-insensitive, best-effort) ----
@@ -290,6 +318,10 @@ async function cityIdByName(name: string, stateId: number | null): Promise<numbe
 // ---- Autocomplete (prefix + tag suggestions) ----
 
 export async function autocomplete(prefix: string, limit = 10) {
+  // Module 14 — cross-tenant mall read.
+  return withTenantContext(searchPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const q = prefix.trim();
   if (!q) return { suggestions: [] };
 
@@ -322,11 +354,16 @@ export async function autocomplete(prefix: string, limit = 10) {
     suggestions: products.map((p) => ({ type: 'product', id: p.id, label: p.name, slug: p.slug, price: p.price, image: (p.images as { images?: string[] } | null)?.images?.[0] })),
     tags: [...tagSet].slice(0, 5).map((tag) => ({ type: 'tag', label: tag })),
   };
+  });
 }
 
 // ---- Trending searches (from analytics SEARCH events) ----
 
 export async function trendingSearches(days = 7, limit = 10) {
+  // Module 14 — marketplace-wide trend (cross-tenant analytics).
+  return withTenantContext(searchPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const since = new Date();
   since.setDate(since.getDate() - days);
 
@@ -349,6 +386,7 @@ export async function trendingSearches(days = 7, limit = 10) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([term, count]) => ({ term, count }));
+  });
 }
 
 // ============================================================
@@ -381,10 +419,16 @@ export async function recordSearchHistory(userId: number, query: string) {
   });}
 
 export async function recentSearches(userId: number, limit = 10) {
-  return prisma.searchHistory.findMany({
-    where: { user_id: userId },
-    orderBy: { created_at: 'desc' },
-    take: Math.min(50, Math.max(1, limit)),
+  // Module 14 — the user's OWN history is tenant-scoped (search_history is
+  // RLS-bound): wrap with the ambient context so the tenant GUC is set and
+  // post-FORCE the base client sees the right rows.
+  return withTenantContext(getServiceContext('search.service'), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.searchHistory.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
+      take: Math.min(50, Math.max(1, limit)),
+    });
   });
 }
 

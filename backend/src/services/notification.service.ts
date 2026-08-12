@@ -1,4 +1,6 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, NotificationType, NotificationChannel } from '@prisma/client';
 import { getNotificationQueue, NotificationJobPayload } from '../queue/queue.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -7,6 +9,33 @@ import { getPagination, paginationMeta } from '../utils/pagination.js';
 const prisma = new PrismaClient();
 
 // ---- Enqueue multi-channel notification (fire-and-forget via BullMQ) ----
+
+
+// ------------------------------------------------------------------
+// Module 18 (2026-08-12) — Notification read posture.
+// The inbox is USER-owned data served to header-less clients (mobile,
+// API, socket). Post-FORCE a NULL-GUC read returns zero rows — the
+// inbox would silently empty. Reads resolve the caller's OWN tenant
+// (record-derived via authIdentityContext, module-12 doctrine) and run
+// under notificationUserContext(<user.tenant_id>).
+// ------------------------------------------------------------------
+export function notificationUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'notification.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveNotificationUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 export async function notify(
   userId: number,
@@ -51,30 +80,34 @@ export async function notify(
 // ---- In-app notification center ----
 
 export async function getMyNotifications(userId: number, query: { page?: number; limit?: number; unreadOnly?: boolean; type?: string; archived?: boolean }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = {
-    user_id: userId,
-    ...(query.unreadOnly ? { read_at: null } : {}),
-    ...(query.type ? { type: query.type as NotificationType } : {}),
-    archived: query.archived === true,
-  };
+  // Module 18 — user-owned inbox read under the caller's OWN tenant.
+  return withTenantContext(notificationUserContext(await resolveNotificationUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = {
+      user_id: userId,
+      ...(query.unreadOnly ? { read_at: null } : {}),
+      ...(query.type ? { type: query.type as NotificationType } : {}),
+      archived: query.archived === true,
+    };
 
-  const [items, total, unread] = await Promise.all([
-    prisma.notification.findMany({
-      where,
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.notification.count({ where }),
-    prisma.notification.count({ where: { user_id: userId, read_at: null } }),
-  ]);
+    const [items, total, unread] = await Promise.all([
+      prisma.notification.findMany({
+        where,
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.notification.count({ where }),
+      prisma.notification.count({ where: { user_id: userId, read_at: null } }),
+    ]);
 
-  return {
-    items,
-    unread,
-    meta: paginationMeta(page, limit, total),
-  };
+    return {
+      items,
+      unread,
+      meta: paginationMeta(page, limit, total),
+    };
+  });
 }
 
 export async function markNotificationRead(userId: number, notificationId: number) {

@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
@@ -64,6 +66,30 @@ export function installmentReference(planId: number, scheduleId: number): string
 /** Deterministic early-payoff reference. Pure (unit-tested). */
 export function payoffReference(planId: number): string {
   return `INST-${planId}-PAYOFF`;
+}
+
+
+// ------------------------------------------------------------------
+// Module 22 — installment plans are the CUSTOMER's OWN data: reads
+// resolve the caller's OWN tenant (record-derived via
+// authIdentityContext, module-12 doctrine).
+// ------------------------------------------------------------------
+export function installmentUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'installment.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveInstallmentUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
 }
 
 export async function createInstallmentPlan(input: { productId: number; orderId?: number; customerId: number; totalAmount: number; depositAmount?: number; installments?: number; intervalDays?: number }) {
@@ -175,7 +201,12 @@ export async function payInstallment(scheduleId: number, customerId: number) {
   });}
 
 export async function listCustomerPlans(customerId: number) {
-  return prisma.installmentPlan.findMany({ where: { customer_id: customerId }, orderBy: { created_at: 'desc' }, include: { schedules: true, product: { select: { name: true } } } });
+  // Module 22 — the customer's OWN installment plans under the customer's
+  // OWN tenant (record-derived).
+  return withTenantContext(installmentUserContext(await resolveInstallmentUserTenant(customerId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.installmentPlan.findMany({ where: { customer_id: customerId }, orderBy: { created_at: 'desc' }, include: { schedules: true, product: { select: { name: true } } } });
+  });
 }
 
 export async function earlyPayoff(planId: number, customerId: number) {

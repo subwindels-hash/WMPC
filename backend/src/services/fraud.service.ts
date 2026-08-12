@@ -1,9 +1,34 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 20 (2026-08-12) — Fraud/AML read posture.
+// The fraud engine is a PLATFORM-level control center: alert lists,
+// stats, trends, breakdowns, and at-risk users span ALL tenants (a
+// fraud actor crosses tenants by definition), and the scoring/scanning
+// paths read device fingerprints / alerts / vendor profiles across the
+// whole marketplace. Post-FORCE, unscoped base reads return zero rows.
+// These reads run under the explicit SUPER_ADMIN context (constructed
+// directly — the ambient request context always wins inside
+// getServiceContext). User-row lookups in scoring use the identity
+// context (module 12).
+// ------------------------------------------------------------------
+export function fraudPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'fraud.engine',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 2 (Step 10) — Fraud detection engine.
@@ -139,6 +164,11 @@ interface FraudScoreInput {
 }
 
 export async function calculateFraudScore(input: FraudScoreInput) {
+  // Module 20 — platform-wide signal gathering (device fingerprints and
+  // alerts span tenants; the target user may be any tenant).
+  return withTenantContext(fraudPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   // Gather signals (DB), then score via the pure helper (unit-tested math).
   let sameDeviceUsers = 0;
   let sameIpUsers = 0;
@@ -185,6 +215,7 @@ export async function calculateFraudScore(input: FraudScoreInput) {
     amount: input.amount,
     accountAgeDays,
     previousConfirmedAlerts,
+  });
   });
 }
 
@@ -404,6 +435,10 @@ export async function listFraudAlerts(
   status?: string,
   alertType?: string
 ) {
+  // Module 20 — platform-wide alert list (admin console).
+  return withTenantContext(fraudPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const skip = (page - 1) * limit;
   const where: any = {};
   if (status) where.status = status;
@@ -428,6 +463,7 @@ export async function listFraudAlerts(
     alerts,
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
+  });
 }
 
 // ---- Resolve Fraud Alert ----
@@ -499,6 +535,10 @@ export async function resolveFraudAlert(
 // ---- Get Fraud Stats ----
 
 export async function getFraudStats() {
+  // Module 20 — platform-wide stats (admin console).
+  return withTenantContext(fraudPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const [pendingCount, investigatingCount, resolvedToday, totalAlerts] = await Promise.all([
     prisma.fraudAlert.count({ where: { status: 'PENDING_REVIEW' } }),
     prisma.fraudAlert.count({ where: { status: 'INVESTIGATING' } }),
@@ -517,6 +557,7 @@ export async function getFraudStats() {
     resolvedToday,
     totalAlerts,
   };
+  });
 }
 
 // ============================================================
@@ -526,6 +567,10 @@ export async function getFraudStats() {
 // ---- Trend (alerts per day for the last N days) ----
 
 export async function getFraudTrend(days = 14) {
+  // Module 20 — platform-wide trend (admin console).
+  return withTenantContext(fraudPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const since = new Date();
   since.setDate(since.getDate() - days);
   since.setHours(0, 0, 0, 0);
@@ -554,11 +599,16 @@ export async function getFraudTrend(days = 14) {
     days,
     trend: Object.entries(trend).map(([date, v]) => ({ date, ...v })),
   };
+  });
 }
 
 // ---- Breakdown by type / status / severity band ----
 
 export async function getFraudBreakdown() {
+  // Module 20 — platform-wide breakdown (admin console).
+  return withTenantContext(fraudPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const [byType, byStatus, bySeverity, rules] = await Promise.all([
     prisma.fraudAlert.groupBy({
       by: ['alert_type'],
@@ -593,11 +643,16 @@ export async function getFraudBreakdown() {
     bySeverity: severityBands,
     rules: rules.map((r) => ({ id: r.id, name: r.name, rule_type: r.rule_type, is_active: r.is_active, threshold: r.threshold })),
   };
+  });
 }
 
 // ---- At-risk users (highest severity open alerts) ----
 
 export async function getAtRiskUsers(limit = 10) {
+  // Module 20 — platform-wide at-risk list (admin console).
+  return withTenantContext(fraudPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const alerts = await prisma.fraudAlert.findMany({
     where: { status: { in: ['PENDING_REVIEW', 'INVESTIGATING'] } },
     include: { target_user: { select: { id: true, email: true, first_name: true, last_name: true, account_status: true } } },
@@ -616,6 +671,7 @@ export async function getAtRiskUsers(limit = 10) {
   return [...users.values()]
     .sort((a, b) => b.maxSeverity - a.maxSeverity)
     .slice(0, limit);
+  });
 }
 
 // ---- Rule management (enable/disable, thresholds) ----

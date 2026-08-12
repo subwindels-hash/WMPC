@@ -1,8 +1,51 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, ShipmentStatus } from '@prisma/client';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
+
+// ------------------------------------------------------------------
+// Module 19 (2026-08-12) — Shipment/logistics read posture.
+// Public tracking (tracking number is the credential) and shipment-by-id
+// reads are CROSS-TENANT: any tenant's shipment must resolve from a
+// public page — post-FORCE an unscoped base read returns zero rows.
+// Authenticated user-owned reads (order shipment, driver jobs, vendor
+// shipments) resolve the caller's OWN tenant (record-derived via
+// authIdentityContext, module-12 doctrine). Shipping-zone validation
+// reads product/vendor location rules across the whole mall (checkout
+// seam) — platform context. Geo reference tables are platform-global.
+// ------------------------------------------------------------------
+export function shipmentPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'shipment.public',
+    requestId: undefined,
+  };
+}
+
+export function shipmentUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'shipment.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveShipmentUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
+
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { isShippingAllowed, resolveShippingRate, type ShippingRule, type VendorShippingDefault } from './locationEngine.js';
 
@@ -263,59 +306,88 @@ export function optimizeRoute(waypoints: Array<{ lat: number; lng: number; label
 // ---- Queries ----
 
 export async function getShipment(shipmentId: number) {
-  const shipment = await prisma.shipment.findUnique({
-    where: { id: shipmentId },
-    include: { order: { include: { items: true } }, status_history: { orderBy: { created_at: 'asc' } }, delivery_user: { select: { id: true, first_name: true, last_name: true, phone: true } } },
+  // Module 19 — public shipment-by-id read spans tenants (platform scope).
+  return withTenantContext(shipmentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const shipment = await prisma.shipment.findUnique({
+      where: { id: shipmentId },
+      include: { order: { include: { items: true } }, status_history: { orderBy: { created_at: 'asc' } }, delivery_user: { select: { id: true, first_name: true, last_name: true, phone: true } } },
+    });
+    if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
+    return shipment;
   });
-  if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
-  return shipment;
 }
 
 export async function getShipmentByOrder(orderId: number, userId: number) {
-  const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
-  if (order.customer_id !== userId && order.vendor_id !== userId) {
-    const isAdmin = await prisma.user.findFirst({ where: { id: userId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } });
-    if (!isAdmin) throw createError(403, 'FORBIDDEN', 'You cannot view this shipment');
-  }
-  return prisma.shipment.findUnique({ where: { order_id: orderId } });
+  // Module 19 — the order + its shipment resolve under the ORDER's OWN
+  // tenant (record-derived); ownership checks stay enforced inside.
+  return withTenantContext(shipmentPlatformContext(), async (dbtx) => {
+    const order = await dbtx.order.findUnique({ where: { id: orderId } });
+    if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+    const orderTenant = order.tenant_id ?? null;
+    if (order.customer_id !== userId && order.vendor_id !== userId) {
+      const isAdmin = await withTenantContext(authIdentityContext(), async (itx) =>
+        itx.user.findFirst({ where: { id: userId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
+      );
+      if (!isAdmin) throw createError(403, 'FORBIDDEN', 'You cannot view this shipment');
+    }
+    return withTenantContext(shipmentUserContext(orderTenant), async (stx) => {
+      const prisma = stx;
+      return prisma.shipment.findUnique({ where: { order_id: orderId } });
+    });
+  });
 }
 
 export async function trackByNumber(trackingNumber: string) {
-  const shipment = await prisma.shipment.findUnique({
-    where: { tracking_number: trackingNumber },
-    include: { status_history: { orderBy: { created_at: 'asc' } } },
+  // Module 19 — public tracking (tracking number is the credential) spans
+  // tenants (platform scope).
+  return withTenantContext(shipmentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const shipment = await prisma.shipment.findUnique({
+      where: { tracking_number: trackingNumber },
+      include: { status_history: { orderBy: { created_at: 'asc' } } },
+    });
+    if (!shipment) throw createError(404, 'NOT_FOUND', 'Invalid tracking number');
+    return shipment;
   });
-  if (!shipment) throw createError(404, 'NOT_FOUND', 'Invalid tracking number');
-  return shipment;
 }
 
 export async function deliveryJobs(driverId: number, query: { page?: number; limit?: number; status?: ShipmentStatus }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = { delivery_user_id: driverId, ...(query.status ? { status: query.status } : {}) };
-  const [items, total] = await Promise.all([
-    prisma.shipment.findMany({
-      where,
-      include: { order: { include: { items: true, customer: { select: { id: true, first_name: true, last_name: true, phone: true } } } }, status_history: true },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.shipment.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 19 — the driver's OWN jobs under the driver's OWN tenant
+  // (record-derived).
+  return withTenantContext(shipmentUserContext(await resolveShipmentUserTenant(driverId)), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = { delivery_user_id: driverId, ...(query.status ? { status: query.status } : {}) };
+    const [items, total] = await Promise.all([
+      prisma.shipment.findMany({
+        where,
+        include: { order: { include: { items: true, customer: { select: { id: true, first_name: true, last_name: true, phone: true } } } }, status_history: true },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.shipment.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function vendorShipments(vendorId: number, query: { page?: number; limit?: number }) {
-  const { page, limit, skip } = getPagination(query);
-  const orders = await prisma.order.findMany({ where: { vendor_id: vendorId }, select: { id: true } });
-  const orderIds = orders.map((o) => o.id);
-  const where = orderIds.length ? { order_id: { in: orderIds } } : { order_id: -1 };
-  const [items, total] = await Promise.all([
-    prisma.shipment.findMany({ where, include: { order: true, status_history: true }, orderBy: { created_at: 'desc' }, skip, take: limit }),
-    prisma.shipment.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 19 — the vendor's OWN shipments under the vendor's OWN tenant
+  // (record-derived).
+  return withTenantContext(shipmentUserContext(await resolveShipmentUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const orders = await prisma.order.findMany({ where: { vendor_id: vendorId }, select: { id: true } });
+    const orderIds = orders.map((o) => o.id);
+    const where = orderIds.length ? { order_id: { in: orderIds } } : { order_id: -1 };
+    const [items, total] = await Promise.all([
+      prisma.shipment.findMany({ where, include: { order: true, status_history: true }, orderBy: { created_at: 'desc' }, skip, take: limit }),
+      prisma.shipment.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 // ---- Shipping-zone validation (Step 21 hook; Session 10 plugs in the
@@ -340,10 +412,15 @@ export async function validateShippingZone(
     return { allowed: true, reason: 'unknown_location', note: 'No resolvable country on the shipping address — zone validation skipped (permissive unknown)' };
   }
 
-  const [shippingRows, vendorDefault] = await Promise.all([
-    productIds.length > 0 ? prisma.productShippingLocation.findMany({ where: { product_id: { in: productIds } } }) : Promise.resolve([]),
-    prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } }),
-  ]);
+  // Module 19 — shipping-zone rules are product/vendor-owned rows read
+  // from the checkout seam across the whole mall (platform scope).
+  const [shippingRows, vendorDefault] = await withTenantContext(shipmentPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return Promise.all([
+      productIds.length > 0 ? prisma.productShippingLocation.findMany({ where: { product_id: { in: productIds } } }) : Promise.resolve([]),
+      prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } }),
+    ]);
+  });
 
   const rulesByProduct = new Map<number, ShippingRule[]>();
   for (const r of shippingRows) {

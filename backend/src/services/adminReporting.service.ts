@@ -1,8 +1,27 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 17 — Admin financial reports are PLATFORM-wide (admin:manage
+// routes): revenue time-series, payout/tax summaries, retention cohorts
+// span all tenants. Post-FORCE an unscoped base read returns zero rows;
+// these run under the explicit SUPER_ADMIN context (constructed directly
+// — the ambient request context always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function adminReportingPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'adminReporting.admin',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 6 — Admin financial reporting (Step 54)
@@ -33,6 +52,10 @@ export function fillDayRange(start: string, end: string, known: Record<string, n
 }
 
 export async function revenueTimeSeries(days = 30) {
+  // Module 17 — platform-wide admin report (see adminReportingPlatformContext).
+  return withTenantContext(adminReportingPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const to = new Date();
   const from = new Date(to.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
   from.setUTCHours(0, 0, 0, 0);
@@ -50,9 +73,14 @@ export async function revenueTimeSeries(days = 30) {
   const series = fillDayRange(dayBucket(from), dayBucket(to), byDay);
   const total = series.reduce((s, p) => s + p.value, 0);
   return { series, total, orderCount: orders.length };
+  });
 }
 
 export async function payoutSummary() {
+  // Module 17 — platform-wide admin report (see adminReportingPlatformContext).
+  return withTenantContext(adminReportingPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   // Payouts = WITHDRAWAL debits (vendor/customer cash-out). Reuses the wallet ledger.
   const withdrawals = await prisma.walletLedger.aggregate({
     _sum: { amount: true },
@@ -70,6 +98,7 @@ export async function payoutSummary() {
     pendingAmount: Number(pending._sum.amount ?? 0),
     pendingCount: pending._count,
   };
+  });
 }
 
 /**
@@ -78,6 +107,10 @@ export async function payoutSummary() {
  * multi-jurisdiction tax engine is Session 18 (Step 161).
  */
 export async function taxSummary(ratePct = 7.5, days = 30) {
+  // Module 17 — platform-wide admin report (see adminReportingPlatformContext).
+  return withTenantContext(adminReportingPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const to = new Date();
   const from = new Date(to.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
   const agg = await prisma.order.aggregate({
@@ -88,6 +121,7 @@ export async function taxSummary(ratePct = 7.5, days = 30) {
   const gross = Number(agg._sum.total_amount ?? 0);
   const tax = Math.round(((gross * ratePct) / 100) * 100) / 100;
   return { gross, tax, ratePct, orderCount: agg._count, note: 'Indicative flat-rate estimate; full tax engine lands in Session 18 (Step 161).' };
+  });
 }
 
 export function assertAdmin(roleName: string): void {
@@ -148,6 +182,10 @@ function addMonths(ym: string, n: number): string {
 }
 
 export async function getRetentionCohorts(months = 6) {
+  // Module 17 — platform-wide admin report (see adminReportingPlatformContext).
+  return withTenantContext(adminReportingPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const since = new Date();
   since.setUTCMonth(since.getUTCMonth() - months);
   const orders = await prisma.order.findMany({
@@ -171,4 +209,5 @@ export async function getRetentionCohorts(months = 6) {
   }));
 
   return buildRetentionCohorts(customers);
+  });
 }

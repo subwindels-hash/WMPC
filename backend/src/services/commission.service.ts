@@ -1,5 +1,7 @@
 import { PrismaClient, CommissionScope, CommissionStatus } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -10,6 +12,42 @@ const prisma = new PrismaClient();
 // Rules: GLOBAL (fallback) → CATEGORY → VENDOR (highest priority wins).
 // Real-time calculation at checkout; CommissionRecord per order;
 // settlement on escrow release (PENDING → PAID) with wallet credit.
+
+
+// ------------------------------------------------------------------
+// Module 23 — commission-rate resolution (checkout seam) reads rules
+// across the whole mall (platform scope); the vendor's OWN commission
+// summary resolves the vendor's OWN tenant (record-derived); admin
+// listing + rules are platform-wide consoles.
+// ------------------------------------------------------------------
+export function commissionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'commission.admin',
+    requestId: undefined,
+  };
+}
+
+export function commissionUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'commission.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveCommissionUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 export interface CommissionResult {
   rate: number;
@@ -34,14 +72,18 @@ export function pickCommissionRule(
 }
 
 export async function resolveCommissionRate(input: { vendorId: number; categoryId?: number | null; orderAmount: number }): Promise<CommissionResult> {
-  const [globalRules, categoryRules, vendorRules] = await Promise.all([
+  // Module 23 — checkout seam: rule resolution spans tenants (platform scope).
+  return withTenantContext(commissionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [globalRules, categoryRules, vendorRules] = await Promise.all([
     prisma.commissionRule.findMany({ where: { scope: 'GLOBAL', is_active: true }, orderBy: { priority: 'asc' } }),
     input.categoryId
       ? prisma.commissionRule.findMany({ where: { scope: 'CATEGORY', category_id: input.categoryId, is_active: true }, orderBy: { priority: 'asc' } })
       : [],
     prisma.commissionRule.findMany({ where: { scope: 'VENDOR', vendor_id: input.vendorId, is_active: true }, orderBy: { priority: 'asc' } }),
   ]);
-  return pickCommissionRule(vendorRules as never, categoryRules as never, globalRules as never, input.orderAmount);
+    return pickCommissionRule(vendorRules as never, categoryRules as never, globalRules as never, input.orderAmount);
+  });
 }
 
 // ---- Record at checkout ----
@@ -133,7 +175,10 @@ export async function settleCommissionForOrder(orderId: number) {
 // ---- Queries ----
 
 export async function vendorCommissionSummary(vendorId: number) {
-  const [records, pendingAgg, paidAgg] = await Promise.all([
+  // Module 23 — the vendor's OWN commissions under the vendor's OWN tenant.
+  return withTenantContext(commissionUserContext(await resolveCommissionUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    const [records, pendingAgg, paidAgg] = await Promise.all([
     prisma.commissionRecord.findMany({
       where: { vendor_id: vendorId },
       include: { order: { select: { order_number: true, created_at: true } } },
@@ -152,37 +197,42 @@ export async function vendorCommissionSummary(vendorId: number) {
     }),
   ]);
 
-  return {
-    records,
-    totals: {
-      pending: pendingAgg._sum.commission_amount ?? 0,
-      pendingCount: pendingAgg._count,
-      paid: paidAgg._sum.commission_amount ?? 0,
-      paidCount: paidAgg._count,
-    },
-  };
+    return {
+      records,
+      totals: {
+        pending: pendingAgg._sum.commission_amount ?? 0,
+        pendingCount: pendingAgg._count,
+        paid: paidAgg._sum.commission_amount ?? 0,
+        paidCount: paidAgg._count,
+      },
+    };
+  });
 }
 
 export async function adminListCommissions(query: { page?: number; limit?: number; status?: CommissionStatus; vendorId?: number }) {
-  const { page, limit, skip } = getPagination(query);
-  const where: Record<string, unknown> = {};
-  if (query.status) where.status = query.status;
-  if (query.vendorId) where.vendor_id = query.vendorId;
+  // Module 23 — platform-wide admin commission console.
+  return withTenantContext(commissionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where: Record<string, unknown> = {};
+    if (query.status) where.status = query.status;
+    if (query.vendorId) where.vendor_id = query.vendorId;
 
-  const [items, total] = await Promise.all([
-    prisma.commissionRecord.findMany({
-      where,
-      include: {
-        vendor: { select: { id: true, email: true, vendor_profile: { select: { business_name: true } } } },
-        order: { select: { order_number: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.commissionRecord.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+    const [items, total] = await Promise.all([
+      prisma.commissionRecord.findMany({
+        where,
+        include: {
+          vendor: { select: { id: true, email: true, vendor_profile: { select: { business_name: true } } } },
+          order: { select: { order_number: true } },
+        },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.commissionRecord.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 // ---- Rules (admin CRUD) ----
@@ -233,17 +283,21 @@ export async function updateRule(ruleId: number, data: { name?: string; rate?: n
   });}
 
 export async function listRules() {
-  const rules = await prisma.commissionRule.findMany({
-    orderBy: [{ scope: 'asc' }, { priority: 'asc' }],
+  // Module 23 — platform-wide admin rule catalog (admin:manage route).
+  return withTenantContext(commissionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const rules = await prisma.commissionRule.findMany({
+      orderBy: [{ scope: 'asc' }, { priority: 'asc' }],
+    });
+    // Attach vendor business names for VENDOR-scope rules (no FK relation on the rule)
+    const vendorIds = [...new Set(rules.map((r) => r.vendor_id).filter((v): v is number => v != null))];
+    const vendors = vendorIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: vendorIds } },
+          select: { id: true, vendor_profile: { select: { business_name: true } } },
+        })
+      : [];
+    const vendorMap = new Map(vendors.map((v) => [v.id, v.vendor_profile?.business_name ?? null]));
+    return rules.map((r) => ({ ...r, vendorName: r.vendor_id ? vendorMap.get(r.vendor_id) ?? null : null }));
   });
-  // Attach vendor business names for VENDOR-scope rules (no FK relation on the rule)
-  const vendorIds = [...new Set(rules.map((r) => r.vendor_id).filter((v): v is number => v != null))];
-  const vendors = vendorIds.length
-    ? await prisma.user.findMany({
-        where: { id: { in: vendorIds } },
-        select: { id: true, vendor_profile: { select: { business_name: true } } },
-      })
-    : [];
-  const vendorMap = new Map(vendors.map((v) => [v.id, v.vendor_profile?.business_name ?? null]));
-  return rules.map((r) => ({ ...r, vendorName: r.vendor_id ? vendorMap.get(r.vendor_id) ?? null : null }));
 }

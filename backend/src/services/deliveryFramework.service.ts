@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -32,6 +33,24 @@ export const RELEASE_CRITERIA = [
   'Runbooks approved',
   'Executive production-readiness review completed',
 ] as const;
+
+
+// ------------------------------------------------------------------
+// Module 19 — the delivery-framework repository catalog is a
+// PLATFORM-wide admin surface (repos/reference implementations span
+// tenants). Post-FORCE an unscoped base read returns zero rows; these
+// run under the explicit SUPER_ADMIN context (constructed directly).
+// ------------------------------------------------------------------
+export function deliveryFrameworkPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'deliveryFramework.admin',
+    requestId: undefined,
+  };
+}
 
 export function repoCoverage(repos: Array<{ status: string }>): { populated: number; draft: number; stale: number; pct: number } {
   const populated = repos.filter(r => r.status === 'POPULATED').length;
@@ -85,7 +104,11 @@ export async function createRepository(step: number, category: string, name: str
   });}
 
 export async function listRepositories(category?: string, status?: string) {
-  return prisma.deliveryRepository.findMany({ where: { ...(category ? { category } : {}), ...(status ? { status } : {}) }, orderBy: { step: 'asc' } });
+  // Module 19 — platform-wide admin catalog read.
+  return withTenantContext(deliveryFrameworkPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.deliveryRepository.findMany({ where: { ...(category ? { category } : {}), ...(status ? { status } : {}) }, orderBy: { step: 'asc' } });
+  });
 }
 
 export async function markPopulated(repoId: number, artifactCount: number) {
@@ -109,7 +132,11 @@ export async function addReferenceImplementation(repoId: number, artifact: strin
   });}
 
 export async function listReferenceImplementations(repoId?: number) {
-  return prisma.referenceImplementation.findMany({ where: repoId ? { repo_id: repoId } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 19 — platform-wide admin catalog read.
+  return withTenantContext(deliveryFrameworkPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.referenceImplementation.findMany({ where: repoId ? { repo_id: repoId } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 export async function createPipelineStage(name: string, stage = 'code', gatePassed = false) {

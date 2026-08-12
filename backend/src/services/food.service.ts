@@ -1,4 +1,6 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, Prisma, KitchenOrderStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -52,13 +54,39 @@ export function canTransition(from: KitchenOrderStatus, to: KitchenOrderStatus):
   return (KITCHEN_TRANSITIONS[from] ?? []).includes(to);
 }
 
+// ------------------------------------------------------------------
+// Module 15 (2026-08-12) — Food/vendor-storefront read posture.
+// The PUBLIC vendor menu page (`GET /food/vendors/:vendorId/menu`)
+// shows a vendor's food_menus/menu_categories/dishes — tenant-owned
+// rows served without any tenant header. Post-FORCE, an unscoped base
+// read would return zero rows and every vendor menu page would empty.
+// Public menu reads run under this explicit SUPER_ADMIN context
+// (constructed directly — the ambient request context always wins
+// inside getServiceContext). Vendor-authenticated reads (own menus,
+// kitchen queue) stay tenant-ambient; vendor-guard identity lookups
+// use authIdentityContext() (module 12).
+// ------------------------------------------------------------------
+export function foodPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'food.public',
+    requestId: undefined,
+  };
+}
+
 // ---- Vendor guard ----
 
 async function assertFoodVendor(userId: number): Promise<{ id: number }> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, role: { select: { name: true } }, vendor_profile: { select: { vendor_type: true } } },
-  });
+  // Module 15 — identity read is platform-level (module 12 doctrine).
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: { select: { name: true } }, vendor_profile: { select: { vendor_type: true } } },
+    }),
+  );
   if (!user || user.role.name !== 'VENDOR') {
     throw createError(403, 'NOT_VENDOR', 'Only vendors can manage food menus');
   }
@@ -68,10 +96,14 @@ async function assertFoodVendor(userId: number): Promise<{ id: number }> {
 // ---- Menus ----
 
 export async function listMenus(vendorId: number) {
-  return prisma.foodMenu.findMany({
-    where: { vendor_id: vendorId },
-    include: { categories: { orderBy: { sort_order: 'asc' } } },
-    orderBy: { created_at: 'asc' },
+  // Module 15 — vendor's OWN menus (authenticated): tenant-ambient scope.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.foodMenu.findMany({
+      where: { vendor_id: vendorId },
+      include: { categories: { orderBy: { sort_order: 'asc' } } },
+      orderBy: { created_at: 'asc' },
+    });
   });
 }
 
@@ -159,6 +191,10 @@ export async function createDish(vendorId: number, input: DishInput) {
 
 /** Public: a vendor's full menu (for the vendor store page). */
 export async function getVendorMenu(vendorId: number) {
+  // Module 15 — PUBLIC vendor menu page (no tenant header): platform scope.
+  return withTenantContext(foodPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const menus = await prisma.foodMenu.findMany({
     where: { vendor_id: vendorId, is_active: true },
     include: {
@@ -175,6 +211,7 @@ export async function getVendorMenu(vendorId: number) {
     orderBy: { created_at: 'asc' },
   });
   return menus;
+  });
 }
 
 // ---- Kitchen workflow ----
@@ -252,6 +289,10 @@ export async function ensureKitchenOrderForPaidOrder(orderId: number): Promise<{
   });}
 
 export async function listKitchenQueue(vendorId: number, status?: KitchenOrderStatus) {
+  // Module 15 — vendor's OWN kitchen queue (authenticated): tenant-ambient.
+  return withTenantContext(getServiceContext('food.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.kitchenOrder.findMany({
     where: { vendor_id: vendorId, ...(status ? { status } : { status: { notIn: ['DELIVERED', 'CANCELLED'] } }) },
     include: {
@@ -259,6 +300,7 @@ export async function listKitchenQueue(vendorId: number, status?: KitchenOrderSt
     },
     orderBy: [{ status: 'asc' }, { created_at: 'asc' }],
     take: 100,
+  });
   });
 }
 

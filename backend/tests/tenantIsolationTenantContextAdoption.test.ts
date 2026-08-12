@@ -57,12 +57,14 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     file: 'src/services/paymentIntentEngine.service.ts',
     serviceId: 'paymentIntentEngine.service',
     wrappers: 15,
+    readerAliases: 1, // listProviderAccounts (module 16) — platform read wrapper
     writers: ['createPaymentIntent', 'updateIntentStatus', 'selectProvider', 'recordAttempt', 'upsertProviderAccount', 'recordHealth', 'createGeoRule', 'createReconciliation', 'createReconciliationCase', 'resolveReconciliationCase', 'createDispute', 'resolveDispute', 'ingestWebhook', 'markWebhookProcessed', 'upsertCurrencyRule'],
   },
   {
     file: 'src/services/subscription.service.ts',
     serviceId: 'subscription.service',
     wrappers: 8,
+    readerAliases: 4, // listPlans + getMySubscription + listMyInvoices + adminListSubscriptions (module 22)
     writers: ['createPlan', 'updatePlan', 'subscribe', 'cancelSubscription', 'pauseSubscription', 'resumeSubscription', 'upgradeDowngrade', 'renewSubscription'],
   },
   {
@@ -82,6 +84,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
   },
   // ---- Phase 3 (2026-08-12): catalog / vendor / logistics / payout ----
   { file: 'src/services/product.service.ts', serviceId: 'product.service', wrappers: 5,
+    readerAliases: 1, // getProduct (module 16) — platform read wrapper
     writers: ['createProduct', 'updateProduct', 'deleteProduct', 'createCategory', 'bulkCreateProducts'] },
   { file: 'src/services/productApproval.service.ts', serviceId: 'productApproval.service', wrappers: 2,
     writers: ['transitionProductStatus', 'adminApprove'] },
@@ -108,15 +111,18 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
   { file: 'src/services/vendorSuccess.service.ts', serviceId: 'vendorSuccess.service', wrappers: 1,
     writers: ['recordPerformance'] },
   { file: 'src/services/deliveryFramework.service.ts', serviceId: 'deliveryFramework.service', wrappers: 7,
+    readerAliases: 2, // listRepositories + listReferenceImplementations (module 19) — platform read wrappers
     writers: ['createRepository', 'markPopulated', 'addReferenceImplementation', 'createPipelineStage', 'setGatePassed', 'createEvolutionReview', 'completeEvolutionReview'] },
   { file: 'src/services/logisticsNetwork.service.ts', serviceId: 'logisticsNetwork.service', wrappers: 5,
+    readerAliases: 1, // listCouriers (module 19) — platform read wrapper
     writers: ['createCourier', 'createFleet', 'createRoute', 'trackDelivery', 'logColdChain'] },
   { file: 'src/services/commission.service.ts', serviceId: 'commission.service', wrappers: 4,
+    readerAliases: 4, // resolveCommissionRate + vendorCommissionSummary + adminListCommissions + listRules (module 23)
     writers: ['recordCommission', 'settleCommissionForOrder', 'createRule', 'updateRule'] },
 ];
 
 describe('module 8 withTenantContext adoption — money path', () => {
-  for (const { file, serviceId, wrappers, writers, aliasFree } of MONEY_PATH) {
+  for (const { file, serviceId, wrappers, writers, aliasFree, readerAliases } of MONEY_PATH) {
     it(`${file}: every writer runs inside withTenantContext`, () => {
       const src = read(file);
       const hits = src.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`, 'g')) ?? [];
@@ -139,7 +145,10 @@ describe('module 8 withTenantContext adoption — money path', () => {
       expect(src.match(/prisma\.\$transaction\(/g) ?? []).toEqual([]);
       // The shadow alias must exist per wrapper so body text is unchanged —
       // except documented alias-free delegators (pure in-tx hand-offs).
-      const expectedAliases = writers.length - (aliasFree?.length ?? 0);
+      // readerAliases: non-writer platform read-wrappers added by modules
+      // 13/16 (e.g. listProviderAccounts, getProduct) — each adds one
+      // `const prisma = dbtx;` alias beyond the writer list.
+      const expectedAliases = writers.length - (aliasFree?.length ?? 0) + (readerAliases ?? 0);
       for (const fn of aliasFree ?? []) expect(writers).toContain(fn);
       expect(src.match(/const prisma = dbtx;/g)?.length ?? 0).toBe(expectedAliases);
     });
@@ -296,7 +305,26 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 870 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 864 withTenantContext(getServiceContext) wrappers across src/services', () => {
+    // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
+    // activateHomepage/updateHomepageConfig moved from the tenant-ambient
+    // getServiceContext wrapper to the explicit homepagePlatformContext()
+    // (homepages platform-global classification — see module 10 block).
+    // -5 since module 12 (2026-08-12): auth.service login/loginWithTwoFactor/
+    // refreshTokens/requestPasswordReset/resetPassword replaced the ambient
+    // getServiceContext wrapper with the explicit authIdentityContext() /
+    // authUserWriteContext() factories (auth identity read posture — all
+    // still inside withTenantContext; see the module-12 block).
+    // -1 since module 24 (2026-08-12): loyalty.getAccount moved from the
+    // ambient wrapper to loyaltyUserContext (record-derived user reads).
+    // +2 since module 15 (2026-08-12): food.service listMenus + listKitchenQueue
+    // (vendor's own authenticated reads) gained ambient wrappers.
+    // +1 since module 14 (2026-08-12): search.service recentSearches (user's
+    // own RLS-bound history) gained an ambient getServiceContext wrapper.
+    // -1 since module 13 (2026-08-12): storefront recordProductView moved
+    // from the ambient getServiceContext wrapper to the explicit
+    // catalogPlatformContext()/catalogWriteContext() factories (catalog
+    // read posture — see the module-13 block).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -314,7 +342,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(870);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net)
+    expect(spans).toBe(864);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -508,5 +536,756 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     };
     walk(path.join(backendRoot, 'src'));
     expect(sites).toBe(0);
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 10 (2026-08-12) — Homepages platform-global classification.
+// `homepages` are PLATFORM-admin-managed marketplace templates, not
+// tenant-owned rows: the seed row is NULL-tenant, the read endpoints are
+// public, and admin switching is platform-wide. All four homepage
+// functions (2 public reads + 2 admin writes) must run under the explicit
+// homepagePlatformContext() (SUPER_ADMIN GUC) — NOT the tenant-ambient
+// getServiceContext() path, because the ambient request context (from the
+// X-Tenant-ID header) always wins and would hide the NULL-tenant platform
+// row from tenant sessions (verified live: tenant-scoped sessions read 0
+// homepages; the premium homepage vanished for logged-in tenants).
+// See docs/ops/embedded-pg-evidence-2026-08-12.md §4 finding 2 (resolved).
+// ------------------------------------------------------------------
+describe('module 10 — homepages platform-global classification (storefront)', () => {
+  const svc = read('src/services/storefront.service.ts');
+
+  it('all 4 homepage functions run inside homepagePlatformContext()', () => {
+    const hits = (svc.match(/withTenantContext\(homepagePlatformContext\(\)/g) ?? []).length;
+    expect(hits).toBe(4);
+  });
+
+  it('homepage surface contains NO tenant-ambient getServiceContext wrapper', () => {
+    // The four homepage functions span from the helper to the first
+    // non-homepage wrapper (featured placements / banner ads stay
+    // tenant-scoped and keep getServiceContext('storefront.service')).
+    const start = svc.indexOf('export function homepagePlatformContext');
+    const end = svc.indexOf('export async function ', start + 50);
+    const homepageSurface = svc.slice(start, svc.indexOf('// =====', start));
+    expect(homepageSurface).not.toContain("getServiceContext('storefront.service')");
+  });
+
+  it('platform context is explicit with SUPER_ADMIN role + storefront.homepages identity', () => {
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain("serviceIdentity: 'storefront.homepages'");
+    expect(svc).toContain('tenantId: null');
+  });
+
+  it('classification rationale documented in the helper', () => {
+    expect(svc).toContain('`homepages` are PLATFORM-admin-managed marketplace templates');
+    expect(svc).toContain('embedded-pg-evidence-2026-08-12.md');
+  });
+
+  it('non-homepage storefront writer remains tenant-ambient (1 wrapper intact after module 13)', () => {
+    // recordRecommendationFeedback stays ambient (recommendation_feedbacks
+    // is NOT RLS-bound — no FORCE concern); recordProductView moved to the
+    // catalog contexts in module 13.
+    const n = (svc.match(/withTenantContext\(getServiceContext\('storefront\.service'\)/g) ?? []).length;
+    expect(n).toBe(1);
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 12 (2026-08-12) — Auth identity read posture (phase-6-adjacent).
+// Identity resolution (login by email, register collision check, token
+// validation, refresh/reset lookups, auth-middleware user resolution) is
+// PLATFORM-LEVEL and runs under the explicit authIdentityContext()
+// (SUPER_ADMIN GUC, constructed directly — the ambient request context
+// always wins inside getServiceContext, and public routes have a null
+// ambient context). Session WRITES are attributed to the resolved user's
+// OWN tenant via authUserWriteContext() (record-derived, phase-5a
+// doctrine) so WITH CHECK passes post-FORCE. Verified live: the previous
+// ambient wrappers broke header-less login for tenant users and allowed
+// cross-tenant duplicate emails (evidence: scripts/pg-evidence/
+// auth-read-probe.mjs + docs/ops/embedded-pg-evidence-2026-08-12.md §8).
+// ------------------------------------------------------------------
+describe('module 12 — auth identity read posture', () => {
+  const svc = read('src/services/auth.service.ts');
+
+  it('identity-context helpers exist with the correct GUC shape', () => {
+    expect(svc).toContain('export function authIdentityContext(): RequestContext');
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain("serviceIdentity: 'auth.identity'");
+    expect(svc).toContain('export function authUserWriteContext(tenantId: number | null): RequestContext');
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+  });
+
+  it('all six identity-resolution reads run under authIdentityContext()', () => {
+    const hits = (svc.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length;
+    expect(hits).toBe(6); // register, login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+  });
+
+  it('session writes run under authUserWriteContext (record-derived tenant)', () => {
+    const hits = (svc.match(/withTenantContext\(authUserWriteContext\(/g) ?? []).length;
+    expect(hits).toBe(5); // login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+    expect(svc).toContain('authUserWriteContext(user.tenant_id)');
+    expect(svc).toContain('authUserWriteContext(tokenTenantId ?? user.tenant_id)');
+    expect(svc).toContain('authUserWriteContext(matchedToken.tenant_id)');
+  });
+
+  it('register collision check is platform-scoped (spans tenants)', () => {
+    const start = svc.indexOf('export async function register');
+    const end = svc.indexOf('export async function login');
+    const body = svc.slice(start, end);
+    expect(body).toContain('withTenantContext(authIdentityContext()');
+    expect(body).not.toContain("prisma.user.findUnique({ where: { email } })"); // no ambient-scoped collision read
+  });
+
+  it('auth.middleware resolves token identity platform-scoped (2 sites, no base reads)', () => {
+    const mid = read('src/middleware/auth.middleware.ts');
+    expect((mid.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length).toBe(2);
+    expect(mid).not.toContain('prisma.user.findUnique(');
+  });
+
+  it('rbac.middleware resolves identity platform-scoped (3 sites) and keeps the ambient audit wrapper', () => {
+    const mid = read('src/middleware/rbac.middleware.ts');
+    expect((mid.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length).toBe(3);
+    expect(mid).toContain("getServiceContext('middleware.rbac')"); // unauthorized_access audit stays ambient
+    expect(mid).not.toContain('prisma.user.findUnique(');
+    expect(mid).not.toContain('prisma.vendorProfile.findUnique(');
+  });
+
+  it('windels.auth.middleware resolves WINDELS-supplied user ids platform-scoped', () => {
+    const mid = read('src/middleware/windels.auth.middleware.ts');
+    expect((mid.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length).toBe(1);
+    expect(mid).not.toContain('prisma.user.findUnique(');
+  });
+
+  it('no base-client auth-table reads remain in middleware (FORCE-safe)', () => {
+    for (const f of ['src/middleware/auth.middleware.ts', 'src/middleware/rbac.middleware.ts', 'src/middleware/windels.auth.middleware.ts']) {
+      const srcF = read(f);
+      expect(srcF.match(/prisma\.(user|refreshToken|passwordResetToken|deviceFingerprint)\./g) ?? []).toEqual([]);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 13 (2026-08-12) — Storefront/catalog read posture.
+// The marketplace catalog is a CROSS-TENANT mall: public feed / product
+// detail / recommendation endpoints have always shown every tenant's
+// ACTIVE products, views, flash sales (owner-bypass base reads). Under a
+// tenant or NULL GUC the tenant_isolation policy hides other tenants'
+// rows — post-FORCE those reads would return zero rows. All catalog
+// READS run under the explicit catalogPlatformContext() (SUPER_ADMIN
+// GUC); personalized/recently-viewed still filter by the caller's OWN
+// userId inside the platform scope (no cross-tenant disclosure).
+// recordProductView WRITES are attributed to the PRODUCT's own tenant
+// (record-derived) — the previous ambient context stamped NULL tenant_id
+// and WITH CHECK denied it (header-less view tracking silently dropped
+// every event).
+// Evidence: scripts/pg-evidence/storefront-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §9.
+// ------------------------------------------------------------------
+describe('module 13 — storefront/catalog read posture', () => {
+  const svc = read('src/services/storefront.service.ts');
+
+  it('all 7 catalog read functions run inside catalogPlatformContext()', () => {
+    const hits = (svc.match(/withTenantContext\(catalogPlatformContext\(\)/g) ?? []).length;
+    expect(hits).toBe(8); // 7 read functions + recordProductView's product-tenant resolution
+    for (const fn of [
+      'getStorefrontFeed',
+      'enrichWithFlashSales',
+      'getRecommendations',
+      'getFrequentlyBoughtTogether',
+      'getCustomersAlsoViewed',
+      'getPersonalizedRecommendations',
+      'getRecentlyViewed',
+    ]) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter catalogPlatformContext`).toContain('withTenantContext(catalogPlatformContext()');
+    }
+  });
+
+  it('catalog context is explicit SUPER_ADMIN with storefront.catalog identity', () => {
+    expect(svc).toContain("serviceIdentity: 'storefront.catalog'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('The marketplace catalog is a CROSS-TENANT mall');
+  });
+
+  it('recordProductView attributes the view to the PRODUCT\'s own tenant', () => {
+    const start = svc.indexOf('export async function recordProductView');
+    const end = svc.indexOf('export const RECOMMENDATION_SOURCES');
+    const body = svc.slice(start, end);
+    expect(body).toContain('catalogWriteContext(product.tenant_id ?? null)');
+    expect(body).toContain('dbtx.product.findUnique({ where: { id: productId }, select: { id: true, tenant_id: true } })');
+    expect(body).not.toContain("getServiceContext('storefront.service')");
+    // the create (withTenantId stamps the ambient context's tenant = the
+    // product's tenant inside catalogWriteContext) sits inside the write scope
+    const writeScope = body.slice(body.indexOf('catalogWriteContext'));
+    expect(writeScope).toContain('withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined })');
+  });
+
+  it('no catalog read runs before its function\'s wrapper open (FORCE-safe)', () => {
+    // Each catalog function shadows `prisma` onto the scoped tx as its
+    // FIRST statement after entering withTenantContext(catalogPlatformContext);
+    // any read before that would hit the module-level base client.
+    for (const fn of [
+      'getStorefrontFeed',
+      'enrichWithFlashSales',
+      'getRecommendations',
+      'getFrequentlyBoughtTogether',
+      'getCustomersAlsoViewed',
+      'getPersonalizedRecommendations',
+      'getRecentlyViewed',
+    ]) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      const wrapperAt = body.indexOf('withTenantContext(catalogPlatformContext()');
+      const firstRead = body.search(/await prisma\.(product|productView|flashSale|orderItem)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+
+  it('non-homepage storefront writer remains tenant-ambient (1 getServiceContext wrapper intact)', () => {
+    const n = (svc.match(/withTenantContext\(getServiceContext\('storefront\.service'\)/g) ?? []).length;
+    expect(n).toBe(1);
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 14 (2026-08-12) — Search/geo read posture.
+// Search is a CROSS-TENANT marketplace surface: results, autocomplete,
+// and trending span every tenant's ACTIVE products/analytics (mall
+// semantics, like the catalog — module 13). Post-FORCE, unscoped base
+// reads would return zero rows. Public search reads run under the
+// explicit searchPlatformContext() (SUPER_ADMIN GUC); user-scoped
+// history stays tenant-ambient (getServiceContext). Search-intelligence
+// index listing and product-location reads (display rules, region
+// pricing, effective price, enrichment) are product-owned rows read from
+// public surfaces — platform context (locationPlatformContext /
+// searchIndexPlatformContext).
+// Evidence: scripts/pg-evidence/search-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §10.
+// ------------------------------------------------------------------
+describe('module 14 — search/geo read posture', () => {
+  it('search.service: 3 public cross-tenant reads + 1 user-scoped history read are wrapped', () => {
+    const svc = read('src/services/search.service.ts');
+    // searchPlatformContext is used by searchProducts, autocomplete, trendingSearches
+    expect((svc.match(/withTenantContext\(searchPlatformContext\(\)/g) ?? []).length).toBe(3);
+    // recentSearches (user's own history) uses the tenant-ambient context
+    const recentStart = svc.indexOf('export async function recentSearches');
+    const recentBody = svc.slice(recentStart, svc.indexOf('export async function clearSearchHistory', recentStart));
+    expect(recentBody).toContain("withTenantContext(getServiceContext('search.service')");
+    expect(recentBody).not.toContain('searchPlatformContext');
+    // recordSearchHistory + clearSearchHistory remain ambient (2 pre-existing) + recentSearches = 3 total
+    expect((svc.match(/withTenantContext\(getServiceContext\('search\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('search.service: searchPlatformContext has the explicit SUPER_ADMIN shape', () => {
+    const svc = read('src/services/search.service.ts');
+    expect(svc).toContain("serviceIdentity: 'search.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('Search is a CROSS-TENANT marketplace surface');
+  });
+
+  it('searchIntelligence.service: listSearchIndexes runs platform-scoped', () => {
+    const svc = read('src/services/searchIntelligence.service.ts');
+    const start = svc.indexOf('export async function listSearchIndexes');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(searchIndexPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'searchIntelligence.index'");
+  });
+
+  it('location.service: 4 product-location public reads run platform-scoped', () => {
+    const svc = read('src/services/location.service.ts');
+    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(4);
+    for (const fn of ['getProductDisplayRules', 'getRegionPricing', 'effectivePrice', 'enrichWithRegionPricing']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter locationPlatformContext`).toContain('withTenantContext(locationPlatformContext()');
+    }
+    // geo reference tables stay unwrapped (platform-global) — listCountries/listStates/listCities unchanged
+    expect(svc).toContain('platform-global and stay unwrapped');
+  });
+
+  it('no RLS-bound read runs before its function\'s wrapper open (FORCE-safe)', () => {
+    const funcs: Array<[string, string]> = [
+      ['src/services/search.service.ts', 'searchProducts'],
+      ['src/services/search.service.ts', 'autocomplete'],
+      ['src/services/search.service.ts', 'trendingSearches'],
+      ['src/services/search.service.ts', 'recentSearches'],
+      ['src/services/searchIntelligence.service.ts', 'listSearchIndexes'],
+      ['src/services/location.service.ts', 'getProductDisplayRules'],
+      ['src/services/location.service.ts', 'getRegionPricing'],
+      ['src/services/location.service.ts', 'effectivePrice'],
+      ['src/services/location.service.ts', 'enrichWithRegionPricing'],
+    ];
+    for (const [f, fn] of funcs) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 4000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(product|productView|flashSale|orderItem|analyticsEvent|searchHistory|searchIndex|productDisplayLocation|productRegionPricing)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 15 (2026-08-12) — Food/vendor-storefront read posture.
+// The PUBLIC vendor menu page (`GET /food/vendors/:vendorId/menu`)
+// shows a vendor's food_menus/menu_categories/dishes — tenant-owned
+// rows served without any tenant header. Post-FORCE, an unscoped base
+// read would return zero rows and every vendor menu page would empty.
+// Public menu reads run under the explicit foodPlatformContext()
+// (SUPER_ADMIN GUC); vendor-authenticated reads (own menus, kitchen
+// queue) are tenant-ambient; vendor-guard identity lookups use
+// authIdentityContext() (module 12).
+// Evidence: scripts/pg-evidence/food-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §11.
+// ------------------------------------------------------------------
+describe('module 15 — food/vendor-storefront read posture', () => {
+  it('food.service: public menu read platform-scoped, vendor reads tenant-ambient, guards identity-scoped', () => {
+    const svc = read('src/services/food.service.ts');
+    expect((svc.match(/withTenantContext\(foodPlatformContext\(\)/g) ?? []).length).toBe(1);
+    // listMenus + listKitchenQueue (vendor's OWN data, authenticated)
+    expect((svc.match(/withTenantContext\(getServiceContext\('food\.service'\)/g) ?? []).length).toBe(8); // 6 pre-existing writers + listMenus + listKitchenQueue
+    // assertFoodVendor identity read
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('food.service: foodPlatformContext has the explicit SUPER_ADMIN shape', () => {
+    const svc = read('src/services/food.service.ts');
+    expect(svc).toContain("serviceIdentity: 'food.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('PUBLIC vendor menu page');
+  });
+
+  it('vendorStore.service: assertVendor identity read is platform-scoped', () => {
+    const svc = read('src/services/vendorStore.service.ts');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('no RLS-bound food read runs before its function\'s wrapper open', () => {
+    const svc = read('src/services/food.service.ts');
+    for (const fn of ['getVendorMenu', 'listMenus', 'listKitchenQueue']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(foodMenu|menuCategory|dish|kitchenOrder|product)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 16 (2026-08-12) — WINDELS M2M gateway read posture.
+// The gateway is service-to-service (machine JWT): no browser tenant
+// header, and its reads span tenants (user in tenant A querying a
+// product/gift card in tenant B). Post-FORCE, unscoped base reads would
+// return zero rows. Cross-tenant/platform reads (product by id, gift
+// card by code, payment-method catalog) run under explicit platform
+// contexts; identity reads use authIdentityContext(); the gateway guard
+// now derives req.tenantId from the user's OWN tenant_id when WINDELS
+// omits the tenant header (record-derived, module-12 doctrine) so
+// user-owned rows resolve correctly post-FORCE.
+// Evidence: scripts/pg-evidence/gateway-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §12.
+// ------------------------------------------------------------------
+describe('module 16 — windels M2M gateway read posture', () => {
+  it('product.service.getProduct runs inside catalogPlatformContext (cross-tenant mall read)', () => {
+    const svc = read('src/services/product.service.ts');
+    const start = svc.indexOf('export async function getProduct');
+    const body = svc.slice(start, start + 1400);
+    expect(body).toContain('withTenantContext(catalogPlatformContext()');
+    expect(svc).toContain("catalogPlatformContext } from './storefront.service.js'");
+  });
+
+  it('paymentIntentEngine.listProviderAccounts runs platform-scoped', () => {
+    const svc = read('src/services/paymentIntentEngine.service.ts');
+    const start = svc.indexOf('export async function listProviderAccounts');
+    const body = svc.slice(start, start + 1200);
+    expect(body).toContain('withTenantContext(');
+    expect(body).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('gateway: gift-card reads (validate + status) run inside gatewayPlatformContext', () => {
+    const svc = read('src/services/windels/windels.gateway.service.ts');
+    expect((svc.match(/withTenantContext\(gatewayPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'windels.gateway'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('service-to-service (WINDELS machine JWT)');
+  });
+
+  it('gateway: getCustomerContext identity read uses authIdentityContext', () => {
+    const svc = read('src/services/windels/windels.gateway.service.ts');
+    const start = svc.indexOf('export async function getCustomerContext');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('windelsTenantUserGuard derives req.tenantId from the user row when the header is absent', () => {
+    const mid = read('src/middleware/windels.auth.middleware.ts');
+    expect(mid).toContain('tenant_id: true');
+    expect(mid).toContain('reqWithTenant.tenantId == null && u.tenant_id != null');
+    expect(mid).toContain('reqWithTenant.tenantId = u.tenant_id');
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 17 (2026-08-12) — Analytics/admin reporting read posture.
+// Vendor dashboards/performance are the VENDOR's OWN data: they run
+// under the vendor's OWN tenant (record-derived from the user/product
+// row — module 12 doctrine), so a header-less API client resolves its
+// data correctly post-FORCE. Admin platform stats, event listing, admin
+// financial reports, BI reports, scheduled reports, and the executive
+// summary are PLATFORM-wide and run under explicit SUPER_ADMIN
+// contexts. Server-side attribution (resolveVendorForEntity) resolves a
+// product/event across tenants.
+// Evidence: scripts/pg-evidence/analytics-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §13.
+// ------------------------------------------------------------------
+describe('module 17 — analytics/admin-reporting read posture', () => {
+  it('analytics.service: admin platform reads run under analyticsPlatformContext', () => {
+    const svc = read('src/services/analytics.service.ts');
+    // resolveVendorForEntity + adminPlatformStats + listAnalyticsEvents
+    expect((svc.match(/withTenantContext\(analyticsPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'analytics.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('analytics.service: vendor dashboards run under vendorAnalyticsContext (record-derived tenant)', () => {
+    const svc = read('src/services/analytics.service.ts');
+    expect((svc.match(/withTenantContext\(vendorAnalyticsContext\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('vendorAnalyticsContext(vendor.tenant_id ?? null)');
+    expect(svc).toContain('vendorAnalyticsContext(product.tenant_id ?? null)');
+    // identity reads
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    // product resolution
+    expect(svc).toContain('withTenantContext(catalogPlatformContext()');
+  });
+
+  it('adminReporting.service: 4 platform-wide reports run under adminReportingPlatformContext', () => {
+    const svc = read('src/services/adminReporting.service.ts');
+    expect((svc.match(/withTenantContext\(adminReportingPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'adminReporting.admin'");
+    for (const fn of ['revenueTimeSeries', 'payoutSummary', 'taxSummary', 'getRetentionCohorts']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter adminReportingPlatformContext`).toContain('withTenantContext(adminReportingPlatformContext()');
+    }
+  });
+
+  it('biReporting.service: 3 platform-wide reads run under biReportingPlatformContext', () => {
+    const svc = read('src/services/biReporting.service.ts');
+    expect((svc.match(/withTenantContext\(biReportingPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'biReporting.admin'");
+    for (const fn of ['listBiReports', 'listScheduledReports', 'executiveSummary']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      expect(body, `${fn} must enter biReportingPlatformContext`).toContain('withTenantContext(biReportingPlatformContext()');
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 18 (2026-08-12) — Chat/notification read posture.
+// Conversations/messages/inbox are USER-owned rows (participant/user-
+// scoped) served to header-less clients (socket.io, mobile, API).
+// Post-FORCE a NULL-GUC read returns zero rows — chat/inbox would
+// silently empty. Reads resolve the caller's OWN tenant (record-derived
+// via authIdentityContext, module-12 doctrine) and run under
+// chatUserContext / notificationUserContext(<user.tenant_id>); the
+// participant/ownership checks inside each function still enforce
+// access.
+// Evidence: scripts/pg-evidence/chat-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §14.
+// ------------------------------------------------------------------
+describe('module 18 — chat/notification read posture', () => {
+  it('chat.service: 4 user-owned reads run under chatUserContext (record-derived tenant)', () => {
+    const svc = read('src/services/chat.service.ts');
+    expect((svc.match(/withTenantContext\(chatUserContext\(await resolveUserTenant\(/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'chat.user'");
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    for (const fn of ['getStreamChat', 'listMessages', 'getConversationForUser', 'listMyConversations']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      expect(body, `${fn} must enter chatUserContext`).toContain('withTenantContext(chatUserContext(');
+    }
+    // the participant/ownership checks remain inside the scoped body
+    expect(svc).toContain('NOT_PARTICIPANT');
+  });
+
+  it('chat.service: resolveUserTenant uses the identity context', () => {
+    const svc = read('src/services/chat.service.ts');
+    expect(svc).toContain('export async function resolveUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('notification.service: getMyNotifications runs under notificationUserContext (record-derived tenant)', () => {
+    const svc = read('src/services/notification.service.ts');
+    const start = svc.indexOf('export async function getMyNotifications');
+    const next = svc.indexOf('\nexport ', start + 10);
+    const body = svc.slice(start, next > 0 ? next : start + 2000);
+    expect(body).toContain('withTenantContext(notificationUserContext(await resolveNotificationUserTenant(');
+    expect(svc).toContain("serviceIdentity: 'notification.user'");
+    expect(svc).toContain('export async function resolveNotificationUserTenant(userId: number): Promise<number | null>');
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 19 (2026-08-12) — Shipment/logistics read posture.
+// Public tracking (tracking number is the credential) and shipment-by-id
+// reads are CROSS-TENANT: any tenant's shipment must resolve from a
+// public page — post-FORCE an unscoped base read returns zero rows.
+// Authenticated user-owned reads (order shipment, driver jobs, vendor
+// shipments) resolve the caller's OWN tenant (record-derived via
+// authIdentityContext, module-12 doctrine). Shipping-zone validation
+// reads product/vendor location rules across the whole mall (checkout
+// seam) — platform context. Delivery-framework repos + courier
+// integrations are platform-wide admin catalogs.
+// Evidence: scripts/pg-evidence/shipment-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §15.
+// ------------------------------------------------------------------
+describe('module 19 — shipment/logistics read posture', () => {
+  it('shipment.service: public reads (getShipment, trackByNumber) run platform-scoped', () => {
+    const svc = read('src/services/shipment.service.ts');
+    expect((svc.match(/withTenantContext\(shipmentPlatformContext\(\)/g) ?? []).length).toBe(4); // getShipment + getShipmentByOrder(order resolve) + trackByNumber + validateShippingZone
+    expect(svc).toContain("serviceIdentity: 'shipment.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('shipment.service: user-owned reads (getShipmentByOrder, deliveryJobs, vendorShipments) run under the record-derived tenant', () => {
+    const svc = read('src/services/shipment.service.ts');
+    expect((svc.match(/withTenantContext\(shipmentUserContext\(/g) ?? []).length).toBe(3);
+    expect(svc).toContain('shipmentUserContext(orderTenant)');
+    expect(svc).toContain('shipmentUserContext(await resolveShipmentUserTenant(driverId))');
+    expect(svc).toContain('shipmentUserContext(await resolveShipmentUserTenant(vendorId))');
+    expect(svc).toContain('export async function resolveShipmentUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('deliveryFramework.service: 2 admin catalog reads run platform-scoped', () => {
+    const svc = read('src/services/deliveryFramework.service.ts');
+    expect((svc.match(/withTenantContext\(deliveryFrameworkPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'deliveryFramework.admin'");
+    for (const fn of ['listRepositories', 'listReferenceImplementations']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const body = svc.slice(start, start + 800);
+      expect(body, `${fn} must enter deliveryFrameworkPlatformContext`).toContain('withTenantContext(deliveryFrameworkPlatformContext()');
+    }
+  });
+
+  it('logisticsNetwork.service: listCouriers runs platform-scoped', () => {
+    const svc = read('src/services/logisticsNetwork.service.ts');
+    const start = svc.indexOf('export async function listCouriers');
+    const body = svc.slice(start, start + 700);
+    expect(body).toContain('withTenantContext(logisticsPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'logisticsNetwork.admin'");
+  });
+
+  it('no RLS-bound shipment read runs before its wrapper open', () => {
+    const svc = read('src/services/shipment.service.ts');
+    for (const fn of ['getShipment', 'getShipmentByOrder', 'trackByNumber', 'deliveryJobs', 'vendorShipments']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(shipment|shipmentStatusHistory|order|productShippingLocation|vendorDefaultLocation)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 20 (2026-08-12) — Fraud/AML read posture.
+// The fraud engine is a PLATFORM-level control center: alert lists,
+// stats, trends, breakdowns, and at-risk users span ALL tenants (a
+// fraud actor crosses tenants by definition), and the scoring path
+// reads device fingerprints/alerts across the whole marketplace.
+// Post-FORCE, unscoped base reads return zero rows. All six read
+// surfaces run under the explicit fraudPlatformContext() (SUPER_ADMIN
+// GUC, constructed directly — the ambient request context always wins
+// inside getServiceContext).
+// Evidence: scripts/pg-evidence/fraud-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §16.
+// ------------------------------------------------------------------
+describe('module 20 — fraud/AML read posture', () => {
+  it('fraud.service: 6 platform-wide reads run under fraudPlatformContext', () => {
+    const svc = read('src/services/fraud.service.ts');
+    expect((svc.match(/withTenantContext\(fraudPlatformContext\(\)/g) ?? []).length).toBe(6);
+    expect(svc).toContain("serviceIdentity: 'fraud.engine'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['calculateFraudScore', 'listFraudAlerts', 'getFraudStats', 'getFraudTrend', 'getFraudBreakdown', 'getAtRiskUsers']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter fraudPlatformContext`).toContain('withTenantContext(fraudPlatformContext()');
+    }
+  });
+
+  it('no RLS-bound fraud read runs before its wrapper open', () => {
+    const svc = read('src/services/fraud.service.ts');
+    for (const fn of ['calculateFraudScore', 'listFraudAlerts', 'getFraudStats', 'getFraudTrend', 'getFraudBreakdown', 'getAtRiskUsers']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(fraudAlert|fraudRule|deviceFingerprint|vendorProfile|order|giftCardRedemption|user|wallet)\.(findUnique|findFirst|findMany|count|groupBy)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 21 (2026-08-12) — Events/community read posture.
+// Event listing + detail are PUBLIC cross-tenant marketplace surfaces
+// (any tenant's published event must show) — platform scope. User-owned
+// reads (my tickets) and vendor-owned reads (my events) resolve the
+// caller's OWN tenant (record-derived via authIdentityContext,
+// module-12 doctrine). Admin event listing is a platform-wide console.
+// Stream sessions are public product-facing data; playback events are
+// the user's own (record-derived).
+// Evidence: scripts/pg-evidence/event-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §17.
+// ------------------------------------------------------------------
+describe('module 21 — events/community read posture', () => {
+  it('event.service: public reads (listEvents, getEvent, adminListEvents) run platform-scoped', () => {
+    const svc = read('src/services/event.service.ts');
+    expect((svc.match(/withTenantContext\(eventPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'event.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listEvents', 'getEvent', 'adminListEvents']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      expect(body, `${fn} must enter eventPlatformContext`).toContain('withTenantContext(eventPlatformContext()');
+    }
+  });
+
+  it('event.service: user/vendor-owned reads (myTickets, vendorEvents) run under the record-derived tenant', () => {
+    const svc = read('src/services/event.service.ts');
+    expect((svc.match(/withTenantContext\(eventUserContext\(await resolveEventUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('export async function resolveEventUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('streamSession.service: listSessions platform-scoped, playbackSummary record-derived', () => {
+    const svc = read('src/services/streamSession.service.ts');
+    expect((svc.match(/withTenantContext\(streamPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(streamUserContext\(await resolveStreamUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'stream.public'");
+    expect(svc).toContain("serviceIdentity: 'stream.user'");
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 22 (2026-08-12) — Subscription/billing read posture.
+// Plan LISTING is a PUBLIC cross-tenant surface (any tenant's active
+// plans must show on the pricing page) — platform scope. User-owned
+// reads (my subscription, my invoices) and customer-owned installment
+// plans resolve the caller's OWN tenant (record-derived via
+// authIdentityContext, module-12 doctrine). Admin subscription listing
+// is a platform-wide console.
+// Evidence: scripts/pg-evidence/subscription-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §18.
+// ------------------------------------------------------------------
+describe('module 22 — subscription/billing read posture', () => {
+  it('subscription.service: public plan listing + admin console run platform-scoped', () => {
+    const svc = read('src/services/subscription.service.ts');
+    expect((svc.match(/withTenantContext\(subscriptionPlatformContext\(\)/g) ?? []).length).toBe(2); // listPlans + adminListSubscriptions
+    expect(svc).toContain("serviceIdentity: 'subscription.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('subscription.service: user-owned reads (getMySubscription, listMyInvoices) run under the record-derived tenant', () => {
+    const svc = read('src/services/subscription.service.ts');
+    expect((svc.match(/withTenantContext\(subscriptionUserContext\(await resolveSubscriptionUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('export async function resolveSubscriptionUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('installment.service: listCustomerPlans runs under the record-derived tenant', () => {
+    const svc = read('src/services/installment.service.ts');
+    expect((svc.match(/withTenantContext\(installmentUserContext\(await resolveInstallmentUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'installment.user'");
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 23 (2026-08-12) — Affiliate/commission read posture.
+// Program listing/detail + link-by-code are PUBLIC cross-tenant
+// surfaces (affiliate marketplace; the code is the credential) —
+// platform scope. The affiliate's OWN links/referrals and the vendor's
+// OWN commission summary resolve the caller's OWN tenant (record-derived
+// via authIdentityContext, module-12 doctrine). Admin commission
+// listing/rules + checkout rate resolution are platform-wide.
+// Evidence: scripts/pg-evidence/affiliate-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §19.
+// ------------------------------------------------------------------
+describe('module 23 — affiliate/commission read posture', () => {
+  it('affiliate.service: public reads (getProgram, listPrograms, getLinkByCode) run platform-scoped', () => {
+    const svc = read('src/services/affiliate.service.ts');
+    expect((svc.match(/withTenantContext\(affiliatePlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'affiliate.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('affiliate.service: user-owned reads (myLinks, myReferrals) run under the record-derived tenant', () => {
+    const svc = read('src/services/affiliate.service.ts');
+    expect((svc.match(/withTenantContext\(affiliateUserContext\(await resolveAffiliateUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('export async function resolveAffiliateUserTenant(userId: number): Promise<number | null>');
+  });
+
+  it('commission.service: platform reads (resolveCommissionRate, adminListCommissions, listRules) + vendor summary record-derived', () => {
+    const svc = read('src/services/commission.service.ts');
+    expect((svc.match(/withTenantContext\(commissionPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect((svc.match(/withTenantContext\(commissionUserContext\(await resolveCommissionUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'commission.admin'");
+    expect(svc).toContain("serviceIdentity: 'commission.user'");
+    expect(svc).toContain('export async function resolveCommissionUserTenant(userId: number): Promise<number | null>');
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 24 (2026-08-12) — Loyalty/bundles read posture.
+// Loyalty accounts/transactions are the USER's OWN data served to
+// header-less clients (mobile, API): reads resolve the caller's OWN
+// tenant (record-derived via authIdentityContext, module-12 doctrine).
+// Product bundles are PUBLIC product-facing data (storefront/search/
+// product pages across the whole mall) — platform scope.
+// Evidence: scripts/pg-evidence/loyalty-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §20.
+// ------------------------------------------------------------------
+describe('module 24 — loyalty/bundles read posture', () => {
+  it('loyalty.service: user-owned reads (getAccount, listTransactions) run under the record-derived tenant', () => {
+    const svc = read('src/services/loyalty.service.ts');
+    expect((svc.match(/withTenantContext\(loyaltyUserContext\(await resolveLoyaltyUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'loyalty.user'");
+    expect(svc).toContain('export async function resolveLoyaltyUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('bundle.service: listBundles runs platform-scoped (public product-facing)', () => {
+    const svc = read('src/services/bundle.service.ts');
+    const start = svc.indexOf('export async function listBundles');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(bundlePlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'bundle.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
   });
 });

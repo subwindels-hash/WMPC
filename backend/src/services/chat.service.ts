@@ -1,5 +1,7 @@
 import { PrismaClient, ChatMessageType, ModerationStatus } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -12,6 +14,34 @@ const prisma = new PrismaClient();
 // sharing (multer uploads), and moderation flags.
 
 // ---- Conversations ----
+
+
+// ------------------------------------------------------------------
+// Module 18 (2026-08-12) — Chat read posture.
+// Conversations/messages are USER-owned rows (participant-scoped) served
+// to header-less clients (socket.io, mobile, API). Post-FORCE, a NULL-GUC
+// read returns zero rows — the chat would silently empty. These reads
+// resolve the caller's OWN tenant (record-derived via authIdentityContext,
+// module-12 doctrine) and run under chatUserContext(<user.tenant_id>);
+// the participant check inside each function still enforces ownership.
+// ------------------------------------------------------------------
+export function chatUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'chat.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 export async function createDirectConversation(userId: number, otherUserId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -70,15 +100,19 @@ export function streamChatJoinDecision(
 
 /** Resolve (never creates) the stream's chat conversation with viewer's membership status. */
 export async function getStreamChat(streamId: number, viewerId: number) {
-  const conversation = await prisma.conversation.findUnique({
-    where: { stream_id: streamId },
-    select: { id: true, title: true, type: true },
+  // Module 18 — user-owned chat read under the viewer's OWN tenant.
+  return withTenantContext(chatUserContext(await resolveUserTenant(viewerId)), async (dbtx) => {
+    const prisma = dbtx;
+    const conversation = await prisma.conversation.findUnique({
+      where: { stream_id: streamId },
+      select: { id: true, title: true, type: true },
+    });
+    if (!conversation) return { conversation: null, joined: false };
+    const participant = await prisma.conversationParticipant.findUnique({
+      where: { conversation_id_user_id: { conversation_id: conversation.id, user_id: viewerId } },
+    });
+    return { conversation, joined: Boolean(participant) };
   });
-  if (!conversation) return { conversation: null, joined: false };
-  const participant = await prisma.conversationParticipant.findUnique({
-    where: { conversation_id_user_id: { conversation_id: conversation.id, user_id: viewerId } },
-  });
-  return { conversation, joined: Boolean(participant) };
 }
 
 /**
@@ -209,25 +243,30 @@ export async function sendMessage(input: {
   });}
 
 export async function listMessages(conversationId: number, userId: number, query: { page?: number; limit?: number }) {
-  const participant = await prisma.conversationParticipant.findUnique({
-    where: { conversation_id_user_id: { conversation_id: conversationId, user_id: userId } },
+  // Module 18 — user-owned chat read under the caller's OWN tenant; the
+  // participant check below still enforces ownership.
+  return withTenantContext(chatUserContext(await resolveUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const participant = await prisma.conversationParticipant.findUnique({
+      where: { conversation_id_user_id: { conversation_id: conversationId, user_id: userId } },
+    });
+    if (!participant) throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
+
+    const { page, limit, skip } = getPagination(query);
+    const where = { conversation_id: conversationId, is_deleted: false };
+    const [items, total] = await Promise.all([
+      prisma.chatMessage.findMany({
+        where,
+        include: { sender: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.chatMessage.count({ where }),
+    ]);
+
+    return { items: items.reverse(), meta: paginationMeta(page, limit, total) };
   });
-  if (!participant) throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
-
-  const { page, limit, skip } = getPagination(query);
-  const where = { conversation_id: conversationId, is_deleted: false };
-  const [items, total] = await Promise.all([
-    prisma.chatMessage.findMany({
-      where,
-      include: { sender: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.chatMessage.count({ where }),
-  ]);
-
-  return { items: items.reverse(), meta: paginationMeta(page, limit, total) };
 }
 
 export async function markConversationRead(conversationId: number, userId: number) {
@@ -249,41 +288,49 @@ export async function markConversationRead(conversationId: number, userId: numbe
   });}
 
 export async function getConversationForUser(conversationId: number, userId: number) {
-  const conversation = await prisma.conversation.findUnique({
-    where: { id: conversationId },
-    include: {
-      participants: {
-        include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true, vendor_profile: { select: { business_name: true } } } } },
-      },
-      messages: { orderBy: { created_at: 'desc' }, take: 50 },
-    },
-  });
-  if (!conversation) throw createError(404, 'NOT_FOUND', 'Conversation not found');
-  if (!conversation.participants.some((p) => p.user_id === userId)) {
-    throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
-  }
-  return conversation;
-}
-
-export async function listMyConversations(userId: number, query: { page?: number; limit?: number }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = { participants: { some: { user_id: userId } } };
-  const [items, total] = await Promise.all([
-    prisma.conversation.findMany({
-      where,
+  // Module 18 — user-owned chat read under the caller's OWN tenant.
+  return withTenantContext(chatUserContext(await resolveUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: conversationId },
       include: {
         participants: {
           include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true, vendor_profile: { select: { business_name: true } } } } },
         },
-        messages: { orderBy: { created_at: 'desc' }, take: 1 },
+        messages: { orderBy: { created_at: 'desc' }, take: 50 },
       },
-      orderBy: { updated_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.conversation.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+    });
+    if (!conversation) throw createError(404, 'NOT_FOUND', 'Conversation not found');
+    if (!conversation.participants.some((p) => p.user_id === userId)) {
+      throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
+    }
+    return conversation;
+  });
+}
+
+export async function listMyConversations(userId: number, query: { page?: number; limit?: number }) {
+  // Module 18 — user-owned chat read under the caller's OWN tenant.
+  return withTenantContext(chatUserContext(await resolveUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = { participants: { some: { user_id: userId } } };
+    const [items, total] = await Promise.all([
+      prisma.conversation.findMany({
+        where,
+        include: {
+          participants: {
+            include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true, vendor_profile: { select: { business_name: true } } } } },
+          },
+          messages: { orderBy: { created_at: 'desc' }, take: 1 },
+        },
+        orderBy: { updated_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.conversation.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 // ---- Moderation (admin) ----

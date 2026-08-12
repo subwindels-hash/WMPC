@@ -23,7 +23,7 @@ Vitest forks-pool workers run many files sequentially in one process; per-file m
 WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://... npm --prefix backend test   # staging only
 ```
 
-Sandbox limitation: **no Docker/PostgreSQL**, so suites that require a live database or external providers (real S3, Paystack, malware scan) are stubbed or offline. RLS negative tests are **pending staging evidence** — see `RLS_DEPLOYMENT.md`.
+Sandbox limitation (2026-08-12 update): a **real PostgreSQL 17.10 server now runs in-sandbox** (embedded-postgres npm binaries) and the SQL-level evidence suite is executed against it (migrations, verify SQL, 17/17 two-tenant negative tests — see the Staging-Only Suites section). The 31 `describeDb` suites still cannot run here because the **Prisma native query engine** cannot be downloaded (binaries.prisma.sh egress blocked; no 5.20 WASM engine exists — verified 2026-08-12); suites needing external providers (real S3, Paystack, malware scan) remain stubbed/offline.
 
 ## Backend — Foundation Contracts (new)
 
@@ -82,12 +82,11 @@ platform-context discovery reads + per-row tenant writer scopes for out-of-reque
 network-in-tx guardrails, explicit tenant stamps on job-created rows, and the src-wide
 `prisma.$transaction(` = 0 burn-down pin.
 
-Generation for offline CI:
+Generation for offline CI (self-contained — no stub server needed):
 
 ```bash
-node backend/scripts/stub-engine-server.mjs 5555 &
-PRISMA_ENGINES_MIRROR=http://127.0.0.1:5555 npm --prefix backend run db:generate:offline
-kill %1
+npm ci --prefix backend --no-audit --no-fund
+npm --prefix backend run db:generate:offline   # WASM-only; fetch-engine download no-op'd by the script
 npm --prefix backend test
 ```
 
@@ -95,16 +94,19 @@ npm --prefix backend test
 
 No frontend unit tests are configured in this workspace (Next.js 14.2.6). Static certification is via `next lint`, `tsc --noEmit`, and `next build` (162 pages). Tenant header injection (`frontend/src/lib/api.ts`) and storage (`wmpc_tenant_id` + `useTenant`) are covered indirectly by the backend `tenantIsolation.test.ts` contract tests until frontend harness is added.
 
-## Staging-Only Suites (pending)
+## Staging-Only Suites
 
-These require a live `DATABASE_URL` + `wmpc_runtime` role and must be executed on staging before prod:
+**Executed in-sandbox on real PostgreSQL 17.10 — 2026-08-12** (transcript: `docs/ops/embedded-pg-evidence-2026-08-12.md`; reproducible: `backend/scripts/pg-evidence/*`):
 
-- `backend/scripts/tenant-rls-verify.sql` — RLS flags, 645-policy list (subsection 2k), helper existence
-- Two-tenant negative tests (tenant 1 ≠ tenant 2, cross-tenant insert blocked, super-admin bypass) — see `RLS_DEPLOYMENT.md`
-- Legacy backfill audit (classify `tenant_id IS NULL` rows per table)
-- Payment provider webhook signature verification (HMAC with real secrets)
-- Malware-scanned media upload flow
-- Backup restore drill
+- ✅ `backend/scripts/tenant-rls-verify.sql` — 13 result sets / 791 rows; census **645 ENABLE · 29 FORCE · 645 policies** (runner: `scripts/pg-evidence/verify-rls.mjs`)
+- ✅ Two-tenant negative tests — **17/17 PASS** (`scripts/pg-evidence/two-tenant-negative-tests.mjs`): read isolation, cross-tenant INSERT/UPDATE/DELETE denial, NULL-tenant denial, no-GUC zero rows, SUPER_ADMIN bypass, FORCE owner-bypass closed, foundation-FORCE flow, EXPLAIN index scan
+- ✅ 52/52 migrations on a FRESH empty database (`scripts/pg-evidence/apply-migrations.mjs`) — fixed pre-existing drift in `20260811012000_animal_livestock_commerce`
+- ✅ Legacy backfill dry-run — fresh DB has NULL-tenant rows only in `homepages` (known platform seed; classification decision pinned in evidence doc §4 finding 2)
+- ⏳ Payment provider webhook signature verification (HMAC with real secrets) — needs external credentials
+- ⏳ Malware-scanned media upload flow — needs scanner credentials
+- ⏳ Backup restore drill — needs staging ops
+
+Still required on the provisioned staging instance (sign-off gate): real `prisma migrate deploy` + psql transcripts + the 31 `describeDb` suites (`WMPC_RUN_DB_TESTS=1`), which need the Prisma native engine (binaries.prisma.sh egress is blocked in the sandbox).
 
 ## How to Reproduce
 
@@ -126,7 +128,7 @@ npm --prefix frontend run build
 
 ## Known Gaps
 
-- Tenant binding is code-complete (645/664 tables = 97.1%, all tenant-bound tables covered; 19 platform-global tables intentionally unbound) — but **RLS negative tests still need staging PostgreSQL** (sandbox has no Docker/PG).
-- The 31 `describeDb`-gated suites are skipped offline; they must run once on staging (`WMPC_RUN_DB_TESTS=1`) before production sign-off.
-- No hosted CI run URL (branch has not been pushed — `workflows` permission awaited).
+- Tenant binding is code-complete (645/664 tables = 97.1%, all tenant-bound tables covered; 19 platform-global tables intentionally unbound). **RLS negative tests PASSED in-sandbox on real PG 17.10 (17/17, 2026-08-12)**; the provisioned staging instance must re-run the same scripts for sign-off.
+- The 31 `describeDb`-gated suites are skipped offline; they must run once on staging (`WMPC_RUN_DB_TESTS=1`) before production sign-off (they need the Prisma native engine — egress-blocked in the sandbox).
+- No hosted CI run URL (`.github/workflows/ci.yml` push rejected — `workflows` permission awaited; file staged on `arena/019ff52c-shop`).
 - Error-path coverage for tenant middleware is contract-tested (header parsing, sanitization) but not integration-tested against a live Express server.

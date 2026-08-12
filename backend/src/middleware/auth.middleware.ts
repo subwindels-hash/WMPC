@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/token.js';
 import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
+import { withTenantContext } from '../config/database.js';
+import { authIdentityContext } from '../services/auth.service.js';
 
 const prisma = new PrismaClient();
 
@@ -22,11 +24,17 @@ export async function authenticate(
     const token = authHeader.split(' ')[1];
     const payload = verifyAccessToken(token);
 
-    // Verify user still exists and is active
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
-      select: { id: true, account_status: true },
-    });
+    // Module 12 — identity resolution is platform-level: the token's own
+    // user row must resolve regardless of the request tenant header (a
+    // header-less API client with a valid Bearer token must authenticate;
+    // under a tenant/NULL GUC the tenant_isolation policy would hide the
+    // row post-FORCE). Only ever reads the caller's OWN row by token userId.
+    const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+      dbtx.user.findUnique({
+        where: { id: payload.userId },
+        select: { id: true, account_status: true },
+      }),
+    );
 
     if (!user || user.account_status !== 'ACTIVE') {
       throw createError(401, 'ACCOUNT_INACTIVE', 'Account is not active');
@@ -52,10 +60,13 @@ export async function optionalAuthenticate(
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
       const payload = verifyAccessToken(token);
-      const user = await prisma.user.findUnique({
-        where: { id: payload.userId },
-        select: { id: true, account_status: true },
-      });
+      // Module 12 — platform identity read (see authenticate above).
+      const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+        dbtx.user.findUnique({
+          where: { id: payload.userId },
+          select: { id: true, account_status: true },
+        }),
+      );
       if (user && user.account_status === 'ACTIVE') {
         req.user = payload;
       }

@@ -1,9 +1,32 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { isProductVisible, resolveRegionPrice, type DisplayRule, type CustomerLocation, type RegionPrice } from './locationEngine.js';
 
 const prisma = new PrismaClient();
+
+
+// ------------------------------------------------------------------
+// Module 14 — product-location read posture.
+// Product display rules, region pricing, and effective prices are
+// PRODUCT-owned rows read from PUBLIC surfaces (product page, feed,
+// search, checkout) across the whole mall. Post-FORCE, unscoped base
+// reads would return zero rows. These reads run under the explicit
+// SUPER_ADMIN context (constructed directly — the ambient request
+// context always wins inside getServiceContext). Geo reference tables
+// (countries/states/cities) are platform-global and stay unwrapped.
+// ------------------------------------------------------------------
+export function locationPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'location.public',
+    requestId: undefined,
+  };
+}
 
 export async function listCountries(opts: { enabledForDisplay?: boolean } = {}) {
   return prisma.country.findMany({ where: { is_active: true, ...(opts.enabledForDisplay ? { enabled_for_display: true } : {}) }, orderBy: { name: 'asc' } });
@@ -32,8 +55,12 @@ export async function searchLocations(q: string, limit = 20) {
 }
 
 export async function getProductDisplayRules(productId: number): Promise<DisplayRule[]> {
-  const rows = await prisma.productDisplayLocation.findMany({ where: { product_id: productId } });
-  return rows.map((r) => ({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, ruleType: r.rule_type, isWorldwide: r.is_worldwide }));
+  // Module 14 — cross-tenant product-location read.
+  return withTenantContext(locationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const rows = await prisma.productDisplayLocation.findMany({ where: { product_id: productId } });
+    return rows.map((r) => ({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, ruleType: r.rule_type, isWorldwide: r.is_worldwide }));
+  });
 }
 export async function setProductDisplayLocations(vendorId: number, productId: number, input: { worldwide?: boolean; rules?: Array<{ countryId: number; stateId?: number | null; cityId?: number | null; ruleType: 'INCLUDE' | 'EXCLUDE' }> }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -91,26 +118,38 @@ export async function setRegionPricing(vendorId: number, productId: number, inpu
   return prisma.productRegionPricing.create({ data: { product_id: productId, country_id: input.countryId, state_id: input.stateId, city_id: input.cityId, price: input.price, compare_price: input.comparePrice, currency_code: input.currencyCode ?? 'NGN', valid_until: input.validUntil } });
   });}
 export async function getRegionPricing(productId: number) {
-  return prisma.productRegionPricing.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });
+  // Module 14 — cross-tenant product-location read.
+  return withTenantContext(locationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.productRegionPricing.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });
+  });
 }
 export function locationModuleReady(countryCount: number, locationFlagCount: number): boolean {
   return countryCount >= 1 && locationFlagCount >= 4;
 }
 export async function effectivePrice(productId: number, customer: CustomerLocation | null) {
-  const base = await prisma.product.findUnique({ where: { id: productId }, select: { price: true } });
-  if (!base) throw createError(404, 'NOT_FOUND', 'Product not found');
-  if (!customer || customer.countryId == null) return Number(base.price);
-  const rows = await prisma.productRegionPricing.findMany({ where: { product_id: productId, is_active: true } });
-  const region = resolveRegionPrice(rows.map((r) => ({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, price: Number(r.price), isActive: r.is_active, validUntil: r.valid_until, createdAt: r.created_at })) as RegionPrice[], customer);
-  return region ?? Number(base.price);
+  // Module 14 — cross-tenant product price read (public checkout/page).
+  return withTenantContext(locationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const base = await prisma.product.findUnique({ where: { id: productId }, select: { price: true } });
+    if (!base) throw createError(404, 'NOT_FOUND', 'Product not found');
+    if (!customer || customer.countryId == null) return Number(base.price);
+    const rows = await prisma.productRegionPricing.findMany({ where: { product_id: productId, is_active: true } });
+    const region = resolveRegionPrice(rows.map((r) => ({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, price: Number(r.price), isActive: r.is_active, validUntil: r.valid_until, createdAt: r.created_at })) as RegionPrice[], customer);
+    return region ?? Number(base.price);
+  });
 }
 export async function enrichWithRegionPricing<T extends { id: number; price: unknown }>(products: T[], customer: CustomerLocation | null | undefined): Promise<Array<T & { region_price: number | null }>> {
   if (!customer || customer.countryId == null || products.length === 0) return products.map((p) => ({ ...p, region_price: null }));
-  const ids = products.map((p) => p.id);
-  const rows = await prisma.productRegionPricing.findMany({ where: { product_id: { in: ids }, is_active: true } });
-  const byProduct = new Map<number, RegionPrice[]>();
-  for (const r of rows) { const arr = byProduct.get(r.product_id) ?? []; arr.push({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, price: Number(r.price), isActive: r.is_active, validUntil: r.valid_until, createdAt: r.created_at }); byProduct.set(r.product_id, arr); }
-  return products.map((p) => { const pricings = byProduct.get(p.id) ?? []; if (pricings.length === 0) return { ...p, region_price: null }; return { ...p, region_price: resolveRegionPrice(pricings, customer) }; });
+  // Module 14 — cross-tenant region-pricing enrichment (feed/search pools).
+  return withTenantContext(locationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const ids = products.map((p) => p.id);
+    const rows = await prisma.productRegionPricing.findMany({ where: { product_id: { in: ids }, is_active: true } });
+    const byProduct = new Map<number, RegionPrice[]>();
+    for (const r of rows) { const arr = byProduct.get(r.product_id) ?? []; arr.push({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, price: Number(r.price), isActive: r.is_active, validUntil: r.valid_until, createdAt: r.created_at }); byProduct.set(r.product_id, arr); }
+    return products.map((p) => { const pricings = byProduct.get(p.id) ?? []; if (pricings.length === 0) return { ...p, region_price: null }; return { ...p, region_price: resolveRegionPrice(pricings, customer) }; });
+  });
 }
 export async function adminUpsertCountry(input: { iso2: string; iso3: string; name: string; phoneCode?: string; currency?: string; region?: string; enabledForDisplay?: boolean; enabledForShipping?: boolean }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

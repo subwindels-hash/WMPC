@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -85,10 +86,13 @@ export function buildStoreSettings(
 
 /** Ensure the caller is a vendor and return their user id (ownership scope). */
 async function assertVendor(userId: number): Promise<void> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: { select: { name: true } } },
-  });
+  // Module 15 — identity read is platform-level (module 12 doctrine).
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({
+      where: { id: userId },
+      select: { role: { select: { name: true } } },
+    }),
+  );
   if (!user || user.role.name !== 'VENDOR') {
     throw createError(403, 'NOT_VENDOR', 'Only vendor accounts can manage store settings');
   }

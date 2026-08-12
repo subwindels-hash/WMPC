@@ -3,6 +3,7 @@ import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { authIdentityContext } from '../services/auth.service.js';
 
 const prisma = new PrismaClient();
 
@@ -17,16 +18,22 @@ export function requireRoles(...allowedRoles: RoleName[]) {
       if (!req.user) {
         throw createError(401, 'UNAUTHORIZED', 'Authentication required');
       }
+      const userId = req.user.userId;
 
-      // Fetch the user's role from DB (not just the JWT claim)
-      const user = await prisma.user.findUnique({
-        where: { id: req.user.userId },
-        select: {
-          role: {
-            select: { name: true },
+      // Fetch the user's role from DB (not just the JWT claim).
+      // Module 12 — identity read is platform-level (the token already
+      // proved identity; the row must resolve regardless of the request
+      // tenant header, and roles/permissions are platform-global tables).
+      const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+        dbtx.user.findUnique({
+          where: { id: userId },
+          select: {
+            role: {
+              select: { name: true },
+            },
           },
-        },
-      });
+        }),
+      );
 
       if (!user) {
         throw createError(401, 'UNAUTHORIZED', 'User not found');
@@ -76,21 +83,25 @@ export function requirePermission(resource: string, action: string) {
       if (!req.user) {
         throw createError(401, 'UNAUTHORIZED', 'Authentication required');
       }
+      const userId = req.user.userId;
 
-      const user = await prisma.user.findUnique({
-        where: { id: req.user.userId },
-        select: {
-          role: {
-            select: {
-              name: true,
-              permissions: {
-                where: { resource, action },
-                select: { id: true },
+      // Module 12 — platform identity read (same rationale as requireRoles).
+      const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+        dbtx.user.findUnique({
+          where: { id: userId },
+          select: {
+            role: {
+              select: {
+                name: true,
+                permissions: {
+                  where: { resource, action },
+                  select: { id: true },
+                },
               },
             },
           },
-        },
-      });
+        }),
+      );
 
       if (!user) {
         throw createError(401, 'UNAUTHORIZED', 'User not found');
@@ -125,16 +136,22 @@ export async function verifyVendorProductOwnership(
     if (!req.user) {
       throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     }
+    const userId = req.user.userId;
 
     const productId = parseInt(req.params.product_id || req.body.product_id);
     if (isNaN(productId)) {
       throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
     }
 
-    const vendorProfile = await prisma.vendorProfile.findUnique({
-      where: { user_id: req.user.userId },
-      select: { id: true },
-    });
+    // Module 12 — the vendor's OWN profile, keyed by the caller's userId:
+    // platform identity read (a vendor acting header-less must still pass;
+    // this never reads another user's profile).
+    const vendorProfile = await withTenantContext(authIdentityContext(), async (dbtx) =>
+      dbtx.vendorProfile.findUnique({
+        where: { user_id: userId },
+        select: { id: true },
+      }),
+    );
 
     if (!vendorProfile) {
       throw createError(403, 'FORBIDDEN', 'Not a vendor account');

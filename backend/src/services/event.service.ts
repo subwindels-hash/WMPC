@@ -1,5 +1,7 @@
 import { PrismaClient, EventStatus, TicketStatus } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { generateQrDataUrl, buildTicketPayload } from '../utils/qr.js';
@@ -45,6 +47,45 @@ async function uniqueSlug(title: string): Promise<string> {
     slug = `${base}-${i++}`;
   }
   return slug;
+}
+
+
+// ------------------------------------------------------------------
+// Module 21 (2026-08-12) — Events/community read posture.
+// The event LISTING + event detail are PUBLIC cross-tenant surfaces
+// (any tenant's published event must show on the marketplace) —
+// platform scope. User-owned reads (my tickets) and vendor-owned reads
+// (my events) resolve the caller's OWN tenant (record-derived via
+// authIdentityContext, module-12 doctrine). Admin listing is a
+// platform-wide console.
+// ------------------------------------------------------------------
+export function eventPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'event.public',
+    requestId: undefined,
+  };
+}
+
+export function eventUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'event.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveEventUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
 }
 
 export async function createEvent(input: CreateEventInput) {
@@ -343,19 +384,23 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
 // ---- My tickets & check-in ----
 
 export async function myTickets(userId: number, query: { page?: number; limit?: number }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = { user_id: userId };
-  const [items, total] = await Promise.all([
-    prisma.ticketPurchase.findMany({
-      where,
-      include: { event: true, ticket: { select: { id: true, name: true } } },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.ticketPurchase.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 21 — the user's OWN tickets under the user's OWN tenant.
+  return withTenantContext(eventUserContext(await resolveEventUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = { user_id: userId };
+    const [items, total] = await Promise.all([
+      prisma.ticketPurchase.findMany({
+        where,
+        include: { event: true, ticket: { select: { id: true, name: true } } },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.ticketPurchase.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function checkIn(ticketCode: string, checkerId: number) {
@@ -414,63 +459,79 @@ export async function leaveWaitlist(userId: number, eventId: number) {
 // ---- Public list/detail ----
 
 export async function listEvents(query: { page?: number; limit?: number; featuredOnly?: boolean; upcoming?: boolean; city?: string }) {
-  const { page, limit, skip } = getPagination(query);
-  const where: Record<string, unknown> = { status: 'PUBLISHED' };
-  if (query.featuredOnly) where.is_featured = true;
-  if (query.upcoming) where.start_time = { gte: new Date() };
-  if (query.city) where.city = query.city;
+  // Module 21 — public cross-tenant event listing (marketplace surface).
+  return withTenantContext(eventPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where: Record<string, unknown> = { status: 'PUBLISHED' };
+    if (query.featuredOnly) where.is_featured = true;
+    if (query.upcoming) where.start_time = { gte: new Date() };
+    if (query.city) where.city = query.city;
 
-  const [items, total] = await Promise.all([
-    prisma.event.findMany({
-      where,
-      include: {
-        vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } },
-        tickets: true,
-        _count: { select: { purchases: true } },
-      },
-      orderBy: [{ is_featured: 'desc' }, { start_time: 'asc' }],
-      skip,
-      take: limit,
-    }),
-    prisma.event.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+    const [items, total] = await Promise.all([
+      prisma.event.findMany({
+        where,
+        include: {
+          vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } },
+          tickets: true,
+          _count: { select: { purchases: true } },
+        },
+        orderBy: [{ is_featured: 'desc' }, { start_time: 'asc' }],
+        skip,
+        take: limit,
+      }),
+      prisma.event.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 export async function getEvent(eventId: number) {
-  const event = await prisma.event.findFirst({
-    where: { id: eventId },
-    include: {
-      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
-      tickets: true,
-    },
+  // Module 21 — public cross-tenant event detail (marketplace surface).
+  return withTenantContext(eventPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const event = await prisma.event.findFirst({
+      where: { id: eventId },
+      include: {
+        vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+        tickets: true,
+      },
+    });
+    if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
+    return event;
   });
-  if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
-  return event;
 }
 
 export async function vendorEvents(vendorId: number) {
-  return prisma.event.findMany({
-    where: { vendor_id: vendorId },
-    include: { tickets: true, _count: { select: { purchases: true } } },
-    orderBy: { created_at: 'desc' },
+  // Module 21 — the vendor's OWN events under the vendor's OWN tenant.
+  return withTenantContext(eventUserContext(await resolveEventUserTenant(vendorId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.event.findMany({
+      where: { vendor_id: vendorId },
+      include: { tickets: true, _count: { select: { purchases: true } } },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 
 // ---- Admin ----
 
 export async function adminListEvents(query: { page?: number; limit?: number; status?: EventStatus }) {
-  const { page, limit, skip } = getPagination(query);
-  const where = query.status ? { status: query.status } : {};
-  const [items, total] = await Promise.all([
-    prisma.event.findMany({
-      where,
-      include: { vendor: { select: { id: true, email: true, vendor_profile: { select: { business_name: true } } } }, _count: { select: { purchases: true } } },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.event.count({ where }),
-  ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Module 21 — platform-wide admin event console.
+  return withTenantContext(eventPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const { page, limit, skip } = getPagination(query);
+    const where = query.status ? { status: query.status } : {};
+    const [items, total] = await Promise.all([
+      prisma.event.findMany({
+        where,
+        include: { vendor: { select: { id: true, email: true, vendor_profile: { select: { business_name: true } } } }, _count: { select: { purchases: true } } },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.event.count({ where }),
+    ]);
+    return { items, meta: paginationMeta(page, limit, total) };
+  });
 }

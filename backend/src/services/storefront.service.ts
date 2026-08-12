@@ -1,8 +1,78 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
+
+/**
+ * Platform context for the homepage-template surface (classification decision
+ * 2026-08-12 — see docs/ops/embedded-pg-evidence-2026-08-12.md §4 finding 2):
+ *
+ * `homepages` are PLATFORM-admin-managed marketplace templates, NOT
+ * tenant-owned rows. The seed row ('WMPC Premium Marketplace') is
+ * NULL-tenant, the read endpoints are public, and the admin switches ONE
+ * active template platform-wide. The context is constructed EXPLICITLY —
+ * not via `getServiceContext(…, { overrides })` — because the ambient
+ * request context (set from the X-Tenant-ID header on every route) always
+ * wins inside getServiceContext, and a tenant-scoped GUC would hide the
+ * NULL-tenant platform row from tenant sessions (verified: tenant-scoped
+ * sessions read 0 homepages; the premium homepage vanished for logged-in
+ * tenants even before FORCE).
+ */
+export function homepagePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'storefront.homepages',
+    requestId: undefined,
+  };
+}
+
+/**
+ * Module 13 (2026-08-12) — catalog read posture.
+ *
+ * The marketplace catalog is a CROSS-TENANT mall: the public feed,
+ * product detail, and recommendation endpoints have always shown every
+ * tenant's ACTIVE products / views / flash sales (owner-bypass base
+ * reads). Under a tenant or NULL GUC the tenant_isolation policy hides
+ * other tenants' rows — post-FORCE those reads would return zero rows
+ * and break the marketplace. All catalog READS run under this explicit
+ * SUPER_ADMIN context (constructed directly — the ambient request
+ * context always wins inside getServiceContext). Personalized
+ * recommendations/recently-viewed still filter by the caller's OWN
+ * userId/session inside the platform scope, so no cross-tenant
+ * disclosure happens.
+ */
+export function catalogPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'storefront.catalog',
+    requestId: undefined,
+  };
+}
+
+/**
+ * Module 13 — per-row tenant scope for catalog WRITES (views, feedback).
+ * Record-derived from the row's parent (product.tenant_id) per the
+ * phase-5a doctrine; platform-owned products (tenant NULL) get the
+ * SUPER_ADMIN bypass for their own rows.
+ */
+export function catalogWriteContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'storefront.catalog',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 4 — Storefront service
@@ -113,6 +183,10 @@ export async function getStorefrontFeed(opts: {
   template?: string;
   customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null;
 } = {}): Promise<{ items: (WeightableProduct & Record<string, unknown>)[]; shuffled: boolean }> {
+  // Module 13 — cross-tenant mall read (see catalogPlatformContext).
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const limit = Math.min(48, Math.max(1, opts.limit || 16));
   // Geo-filter cache key includes the customer country so different regions get different shuffles.
   const key = cacheKey(limit, opts.categoryId, opts.template) + `:loc:${opts.customerLocation?.countryId ?? 'all'}`;
@@ -168,6 +242,7 @@ export async function getStorefrontFeed(opts: {
   });
 
   return { items: shuffled as (WeightableProduct & Record<string, unknown>)[], shuffled: true };
+  });
 }
 
 /**
@@ -191,6 +266,12 @@ export async function enrichWithFlashSales<T extends Record<string, unknown>>(
   if (rows.length === 0) return rows;
   const ids = rows.map((r) => Number(r.id)).filter((n) => Number.isFinite(n));
   if (ids.length === 0) return rows;
+  // Module 13 — flash-sale enrichment reads the live sales pool across the
+  // whole mall (platform context); when called inside an outer tenant tx
+  // (product/search services) the active tx is reused instead.
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     const { liveFlashBadge } = await import('./flashSale.service.js');
     const sales = await prisma.flashSale.findMany({
@@ -211,6 +292,7 @@ export async function enrichWithFlashSales<T extends Record<string, unknown>>(
   } catch {
     return rows; // flash enrich is best-effort; never break the feed
   }
+  });
 }
 
 // ---- Product recommendations (Step 30 — product detail page) ----
@@ -218,6 +300,10 @@ export async function enrichWithFlashSales<T extends Record<string, unknown>>(
 // excluding the current product. Reuses the existing Product model only.
 
 export async function getRecommendations(productId: number, limit = 6) {
+  // Module 13 — cross-tenant mall read (recommendations span the catalog).
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({
     where: { id: productId },
     select: { id: true, category_id: true, vendor_id: true, tags: true },
@@ -261,24 +347,29 @@ export async function getRecommendations(productId: number, limit = 6) {
     .map((s) => s.p);
 
   return scored;
+  });
 }
 
 // ---- Multi-homepage template system (admin-controlled switching) ----
 
 export async function listHomepages(includeArchived = false) {
-  return prisma.homepage.findMany({
-    where: includeArchived ? {} : { is_archived: false },
-    orderBy: [{ is_default: 'desc' }, { name: 'asc' }],
-    select: {
-      id: true,
-      name: true,
-      template: true,
-      config: true,
-      is_active: true,
-      is_default: true,
-      is_archived: true,
-      updated_at: true,
-    },
+  // Platform-global discovery read (SUPER_ADMIN GUC) — public endpoint.
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.homepage.findMany({
+      where: includeArchived ? {} : { is_archived: false },
+      orderBy: [{ is_default: 'desc' }, { name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        template: true,
+        config: true,
+        is_active: true,
+        is_default: true,
+        is_archived: true,
+        updated_at: true,
+      },
+    });
   });
 }
 
@@ -286,19 +377,24 @@ export async function listHomepages(includeArchived = false) {
  * Resolve the active homepage. Resolution order: the row flagged is_active →
  * the is_default row → the first non-archived row. Never throws if the table
  * is empty (storefront falls back to a sensible default client-side).
+ * Platform-global read (SUPER_ADMIN GUC) — the active template is a
+ * platform-wide setting, not a tenant-owned row.
  */
 export async function getActiveHomepage() {
-  const active = await prisma.homepage.findFirst({
-    where: { is_active: true, is_archived: false },
-  });
-  if (active) return active;
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const active = await prisma.homepage.findFirst({
+      where: { is_active: true, is_archived: false },
+    });
+    if (active) return active;
 
-  const def = await prisma.homepage.findFirst({
-    where: { is_default: true, is_archived: false },
-  });
-  if (def) return def;
+    const def = await prisma.homepage.findFirst({
+      where: { is_default: true, is_archived: false },
+    });
+    if (def) return def;
 
-  return prisma.homepage.findFirst({ where: { is_archived: false }, orderBy: { id: 'asc' } });
+    return prisma.homepage.findFirst({ where: { is_archived: false }, orderBy: { id: 'asc' } });
+  });
 }
 
 /**
@@ -308,9 +404,10 @@ export async function getActiveHomepage() {
  * controller.
  */
 export async function activateHomepage(homepageId: number, adminId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  // Module 10 (2026-08-12) — homepages platform-global classification:
+  // the previous tenant-ambient wrapper hid the NULL-tenant seed row from
+  // tenant admins (404). `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const target = await prisma.homepage.findUnique({ where: { id: homepageId } });
@@ -328,9 +425,9 @@ export async function activateHomepage(homepageId: number, adminId: number) {
   });}
 
 export async function updateHomepageConfig(homepageId: number, config: unknown) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  // Module 10 (2026-08-12) — homepages platform-global classification
+  // (same rationale as activateHomepage).
+  return withTenantContext(homepagePlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const existing = await prisma.homepage.findUnique({ where: { id: homepageId } });
@@ -374,6 +471,10 @@ export function scoreCoOccurrences(productIds: number[]): Array<{ productId: num
  * given product. Derived from OrderItem co-occurrence (no extra table).
  */
 export async function getFrequentlyBoughtTogether(productId: number, limit = 4) {
+  // Module 13 — cross-tenant mall read (co-purchase spans the catalog).
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const items = await prisma.orderItem.findMany({
     where: { product_id: productId },
     select: { order_id: true },
@@ -402,6 +503,7 @@ export async function getFrequentlyBoughtTogether(productId: number, limit = 4) 
   return topIds
     .map((id) => products.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  });
 }
 
 /**
@@ -409,6 +511,10 @@ export async function getFrequentlyBoughtTogether(productId: number, limit = 4) 
  * viewed the given product, with a same-category/vendor backfill.
  */
 export async function getCustomersAlsoViewed(productId: number, limit = 6) {
+  // Module 13 — cross-tenant mall read.
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({
     where: { id: productId },
     select: { id: true, category_id: true, vendor_id: true },
@@ -463,10 +569,16 @@ export async function getCustomersAlsoViewed(productId: number, limit = 6) {
     },
   });
   return topIds.map((id) => products.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  });
 }
 
 /** Personalized recommendations from the user's view history; cold-start falls back to top-rated. */
 export async function getPersonalizedRecommendations(userId: number, limit = 8) {
+  // Module 13 — cross-tenant mall read; results still filtered by the
+  // caller's OWN userId (no cross-tenant disclosure).
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const history = await prisma.productView.findMany({
     where: { user_id: userId },
     select: { product: { select: { category_id: true, vendor_id: true } } },
@@ -509,23 +621,33 @@ export async function getPersonalizedRecommendations(userId: number, limit = 8) 
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
     },
   });
+  });
 }
 
 /** Record a product view ("customers also viewed" + personalization signal). Best-effort. */
 export async function recordProductView(productId: number, userId: number | null, sessionId?: string | null) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
-  const prisma = dbtx;
-
+  // Module 13 — views are attributed to the PRODUCT's own tenant
+  // (record-derived, phase-5a doctrine). Under the previous ambient
+  // context the create stamped tenant_id NULL, and the tenant_isolation
+  // WITH CHECK denies NULL-tenant creates under a NULL GUC — so
+  // header-less view tracking silently dropped EVERY event (the
+  // best-effort catch hid it). Now: resolve the product under the
+  // platform catalog context, then write under its tenant.
   try {
-    await prisma.productView.create({
-    data: withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined }),
+    const product = await withTenantContext(catalogPlatformContext(), async (dbtx) =>
+      dbtx.product.findUnique({ where: { id: productId }, select: { id: true, tenant_id: true } }),
+    );
+    if (!product) return;
+    await withTenantContext(catalogWriteContext(product.tenant_id ?? null), async (dbtx) => {
+      const prisma = dbtx;
+      await prisma.productView.create({
+        data: withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined }),
+      });
     });
   } catch {
     // Views are best-effort; never break a page render on a view failure.
   }
-  });}
+}
 
 /** Feedback loop: up/down-rank a recommendation. Idempotent per (user, product, source). */
 export const RECOMMENDATION_SOURCES = ['related', 'frequently_bought', 'also_viewed', 'personalized'] as const;
@@ -554,6 +676,11 @@ export async function recordRecommendationFeedback(
 
 // Session 6 — Recently viewed products for a user (reuses ProductView).
 export async function getRecentlyViewed(userId: number, limit = 10) {
+  // Module 13 — cross-tenant mall read; results filtered by the caller's
+  // OWN userId (no cross-tenant disclosure).
+  return withTenantContext(catalogPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   const views = await prisma.productView.findMany({
     where: { user_id: userId },
     orderBy: { created_at: 'desc' },
@@ -573,4 +700,5 @@ export async function getRecentlyViewed(userId: number, limit = 10) {
   return ids
     .map((id) => products.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  });
 }
