@@ -1,10 +1,49 @@
 import { PrismaClient, Prisma, WalletTransactionCategory } from '@prisma/client';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 25 (2026-08-12) — Wallet/escrow/payments read posture.
+// Wallet balance + ledger history are the USER's OWN data served to
+// header-less clients (mobile, API): reads resolve the caller's OWN
+// tenant (record-derived via authIdentityContext, module-12 doctrine)
+// — a NULL GUC would return zero rows post-FORCE and the wallet UI
+// would silently empty. Admin wallet stats are PLATFORM-wide.
+// ------------------------------------------------------------------
+export function walletUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'wallet.user',
+    requestId: undefined,
+  };
+}
+
+export function walletPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'wallet.admin',
+    requestId: undefined,
+  };
+}
+
+export async function resolveWalletUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ============================================================
 // Session 2 (Steps 8–9) — Digital wallet + ledger integrity.
@@ -102,18 +141,23 @@ export async function ensureWallet(userId: number) {
 // ---- Get Wallet ----
 
 export async function getWallet(userId: number) {
-  const wallet = await ensureWallet(userId);
-  return {
-    id: wallet.id,
-    userId: wallet.user_id,
-    balance: wallet.balance,
-    pendingBalance: wallet.pending_balance,
-    frozenBalance: wallet.frozen_balance,
-    availableBalance: Number(wallet.balance) - Number(wallet.frozen_balance),
-    currency: wallet.currency,
-    isFrozen: wallet.is_frozen,
-    createdAt: wallet.created_at,
-  };
+  // Module 25 — the user's OWN wallet under the user's OWN tenant.
+  // Nested ensureWallet reuses this tx (no new SET LOCAL) so a create-on-
+  // miss stamps tenant_id from this record-derived context.
+  return withTenantContext(walletUserContext(await resolveWalletUserTenant(userId)), async () => {
+    const wallet = await ensureWallet(userId);
+    return {
+      id: wallet.id,
+      userId: wallet.user_id,
+      balance: wallet.balance,
+      pendingBalance: wallet.pending_balance,
+      frozenBalance: wallet.frozen_balance,
+      availableBalance: Number(wallet.balance) - Number(wallet.frozen_balance),
+      currency: wallet.currency,
+      isFrozen: wallet.is_frozen,
+      createdAt: wallet.created_at,
+    };
+  });
 }
 
 // ---- Fund Wallet (deposit) — atomic + idempotent ----
@@ -483,16 +527,20 @@ export async function payServiceWithWallet(
 // ---- Reconciliation (Steps 8–9) — drift report, never auto-mutates ----
 
 export async function reconcileWallet(userId: number) {
-  const wallet = await ensureWallet(userId);
-  const entries = await prisma.walletLedger.findMany({
-    where: { wallet_id: wallet.id },
-    select: { type: true, amount: true, status: true },
-  });
-  const computed = ledgerNet(entries as never);
-  return reconciliationReport({
-    ledgerNet: computed,
-    recordedBalance: Number(wallet.balance),
-    recordedPending: Number(wallet.pending_balance),
+  // Module 25 — the user's OWN ledger under the user's OWN tenant.
+  return withTenantContext(walletUserContext(await resolveWalletUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const wallet = await ensureWallet(userId);
+    const entries = await prisma.walletLedger.findMany({
+      where: { wallet_id: wallet.id },
+      select: { type: true, amount: true, status: true },
+    });
+    const computed = ledgerNet(entries as never);
+    return reconciliationReport({
+      ledgerNet: computed,
+      recordedBalance: Number(wallet.balance),
+      recordedPending: Number(wallet.pending_balance),
+    });
   });
 }
 
@@ -504,26 +552,30 @@ export async function getTransactionHistory(
   limit = 20,
   category?: string
 ) {
-  const wallet = await ensureWallet(userId);
-  const skip = (page - 1) * limit;
+  // Module 25 — the user's OWN ledger history under the user's OWN tenant.
+  return withTenantContext(walletUserContext(await resolveWalletUserTenant(userId)), async (dbtx) => {
+    const prisma = dbtx;
+    const wallet = await ensureWallet(userId);
+    const skip = (page - 1) * limit;
 
-  const where: any = { wallet_id: wallet.id };
-  if (category) where.category = category;
+    const where: any = { wallet_id: wallet.id };
+    if (category) where.category = category;
 
-  const [transactions, total] = await Promise.all([
-    prisma.walletLedger.findMany({
-      where,
-      skip,
-      take: limit,
-      orderBy: { created_at: 'desc' },
-    }),
-    prisma.walletLedger.count({ where }),
-  ]);
+    const [transactions, total] = await Promise.all([
+      prisma.walletLedger.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+      }),
+      prisma.walletLedger.count({ where }),
+    ]);
 
-  return {
-    transactions,
-    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-  };
+    return {
+      transactions,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  });
 }
 
 // ---- Freeze/Unfreeze Wallet (admin) ----
@@ -607,20 +659,24 @@ export async function unfreezeWallet(
 // ---- Get Wallet Stats (admin) ----
 
 export async function getWalletStats() {
-  const [totalBalance, totalPending, totalFrozen, walletCount] = await Promise.all([
-    prisma.wallet.aggregate({ _sum: { balance: true } }),
-    prisma.wallet.aggregate({ _sum: { pending_balance: true } }),
-    prisma.wallet.aggregate({
-      where: { is_frozen: true },
-      _sum: { frozen_balance: true },
-    }),
-    prisma.wallet.count(),
-  ]);
+  // Module 25 — admin wallet totals span ALL tenants.
+  return withTenantContext(walletPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [totalBalance, totalPending, totalFrozen, walletCount] = await Promise.all([
+      prisma.wallet.aggregate({ _sum: { balance: true } }),
+      prisma.wallet.aggregate({ _sum: { pending_balance: true } }),
+      prisma.wallet.aggregate({
+        where: { is_frozen: true },
+        _sum: { frozen_balance: true },
+      }),
+      prisma.wallet.count(),
+    ]);
 
-  return {
-    totalBalance: totalBalance._sum.balance || 0,
-    totalPending: totalPending._sum.pending_balance || 0,
-    totalFrozen: totalFrozen._sum.frozen_balance || 0,
-    walletCount,
-  };
+    return {
+      totalBalance: totalBalance._sum.balance || 0,
+      totalPending: totalPending._sum.pending_balance || 0,
+      totalFrozen: totalFrozen._sum.frozen_balance || 0,
+      walletCount,
+    };
+  });
 }

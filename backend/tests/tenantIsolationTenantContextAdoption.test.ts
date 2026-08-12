@@ -20,18 +20,21 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     file: 'src/services/escrow.service.ts',
     serviceId: 'escrow.service',
     wrappers: 5,
+    readerAliases: 2, // listEscrow + getEscrowStats (module 25) — platform read wrappers
     writers: ['holdInEscrow', 'releaseEscrow', 'refundEscrow', 'freezeEscrow', 'unfreezeEscrow'],
   },
   {
     file: 'src/services/wallet.service.ts',
     serviceId: 'wallet.service',
     wrappers: 7,
+    readerAliases: 3, // reconcileWallet + getTransactionHistory + getWalletStats (module 25)
     writers: ['ensureWallet', 'fundWallet', 'withdrawFromWallet', 'payFromWallet', 'payServiceWithWallet', 'freezeWallet', 'unfreezeWallet'],
   },
   {
     file: 'src/services/paymentGateway.service.ts',
     serviceId: 'paymentGateway.service',
     wrappers: 4,
+    readerAliases: 1, // myPaymentTransactions (module 25) — user read wrapper
     writers: ['initializePayment', 'verifyPayment', 'settleGatewayPaymentSuccess', 'settleSuccessfulPayment'],
   },
   // ---- Phase 2 (2026-08-12): order / checkout core ----
@@ -39,25 +42,28 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     file: 'src/services/order.service.ts',
     serviceId: 'order.service',
     wrappers: 4,
+    readerAliases: 3, // resolveOrderPromotionDiscount + getOrder + listOrders (module 26)
     writers: ['recordPromotionUsage', 'createOrder', 'payOrderWithWallet', 'updateOrderStatus'],
   },
   {
     file: 'src/services/cartRecovery.service.ts',
     serviceId: 'cartRecovery.service',
     wrappers: 2,
+    readerAliases: 1, // cartRecoveryAnalytics (module 26)
     writers: ['upsertActiveCart', 'markConverted'],
   },
   {
     file: 'src/services/refund.service.ts',
     serviceId: 'refund.service',
     wrappers: 6,
+    readerAliases: 1, // listRefunds (module 26)
     writers: ['requestRefund', 'approveRefund', 'rejectRefund', 'approveFromEscrow', 'approveFromVendorWallet', 'completeRefundRecord'],
   },
   {
     file: 'src/services/paymentIntentEngine.service.ts',
     serviceId: 'paymentIntentEngine.service',
     wrappers: 15,
-    readerAliases: 1, // listProviderAccounts (module 16) — platform read wrapper
+    readerAliases: 9, // listProviderAccounts (module 16) + 8 admin lists (module 25)
     writers: ['createPaymentIntent', 'updateIntentStatus', 'selectProvider', 'recordAttempt', 'upsertProviderAccount', 'recordHealth', 'createGeoRule', 'createReconciliation', 'createReconciliationCase', 'resolveReconciliationCase', 'createDispute', 'resolveDispute', 'ingestWebhook', 'markWebhookProcessed', 'upsertCurrencyRule'],
   },
   {
@@ -77,6 +83,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     file: 'src/services/giftCardCheckout.service.ts',
     serviceId: 'giftCardCheckout.service',
     wrappers: 3,
+    readerAliases: 1, // validateCheckoutGiftCard (module 27) — platform read wrapper
     writers: ['redeemCheckoutGiftCard', 'releaseCheckoutGiftCard', 'payOrderWithGiftCard'],
     // redeemCheckoutGiftCard delegates straight to redeemCheckoutGiftCardInTx
     // on the scoped tx — it declares no shadow alias (would be an unused var).
@@ -1289,3 +1296,288 @@ describe('module 24 — loyalty/bundles read posture', () => {
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
   });
 });
+
+// ------------------------------------------------------------------
+// Module 25 (2026-08-12) — Wallet/escrow/payments read posture.
+// Wallet balance + ledger + payment-transaction history are the USER's
+// OWN data served to header-less clients (mobile, API): reads resolve
+// the caller's OWN tenant (record-derived via authIdentityContext,
+// module-12 doctrine). Admin wallet/escrow stats and payment-engine
+// consoles (intents/attempts/geo/recon/disputes/webhooks/health) are
+// PLATFORM-wide — several of those tables already carry FORCE RLS
+// (foundation), so an unscoped base read returns zero rows TODAY.
+// Evidence: scripts/pg-evidence/wallet-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §21.
+// ------------------------------------------------------------------
+describe('module 25 — wallet/escrow/payments read posture', () => {
+  it('wallet.service: user-owned reads (getWallet, reconcileWallet, getTransactionHistory) run under the record-derived tenant', () => {
+    const svc = read('src/services/wallet.service.ts');
+    expect((svc.match(/withTenantContext\(walletUserContext\(await resolveWalletUserTenant\(/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'wallet.user'");
+    expect(svc).toContain('export async function resolveWalletUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('wallet.service: getWalletStats runs platform-scoped (admin totals)', () => {
+    const svc = read('src/services/wallet.service.ts');
+    const start = svc.indexOf('export async function getWalletStats');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(walletPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'wallet.admin'");
+  });
+
+  it('escrow.service: listEscrow + getEscrowStats run platform-scoped (admin console)', () => {
+    const svc = read('src/services/escrow.service.ts');
+    expect((svc.match(/withTenantContext\(escrowPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'escrow.admin'");
+    for (const fn of ['listEscrow', 'getEscrowStats']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter escrowPlatformContext`).toContain('withTenantContext(escrowPlatformContext()');
+    }
+  });
+
+  it('paymentGateway.service: myPaymentTransactions runs under the record-derived tenant', () => {
+    const svc = read('src/services/paymentGateway.service.ts');
+    const start = svc.indexOf('export async function myPaymentTransactions');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(paymentUserContext(await resolvePaymentUserTenant(');
+    expect(svc).toContain("serviceIdentity: 'paymentGateway.user'");
+    expect(svc).toContain('export async function resolvePaymentUserTenant(userId: number): Promise<number | null>');
+  });
+
+  it('paymentIntentEngine.service: 8 admin list consoles run under paymentIntentPlatformContext', () => {
+    const svc = read('src/services/paymentIntentEngine.service.ts');
+    expect((svc.match(/withTenantContext\(paymentIntentPlatformContext\(\)/g) ?? []).length).toBe(8);
+    expect(svc).toContain("serviceIdentity: 'paymentIntentEngine.admin'");
+    for (const fn of ['listIntents', 'listAttempts', 'listHealth', 'listGeoRules', 'listReconciliations', 'listReconciliationCases', 'listDisputes', 'listWebhookEvents']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1200);
+      expect(body, `${fn} must enter paymentIntentPlatformContext`).toContain('withTenantContext(paymentIntentPlatformContext()');
+    }
+  });
+
+  it('no RLS-bound money read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/wallet.service.ts', 'getWallet'],
+      ['src/services/wallet.service.ts', 'reconcileWallet'],
+      ['src/services/wallet.service.ts', 'getTransactionHistory'],
+      ['src/services/wallet.service.ts', 'getWalletStats'],
+      ['src/services/escrow.service.ts', 'listEscrow'],
+      ['src/services/escrow.service.ts', 'getEscrowStats'],
+      ['src/services/paymentGateway.service.ts', 'myPaymentTransactions'],
+      ['src/services/paymentIntentEngine.service.ts', 'listIntents'],
+      ['src/services/paymentIntentEngine.service.ts', 'listAttempts'],
+      ['src/services/paymentIntentEngine.service.ts', 'listHealth'],
+      ['src/services/paymentIntentEngine.service.ts', 'listGeoRules'],
+      ['src/services/paymentIntentEngine.service.ts', 'listReconciliations'],
+      ['src/services/paymentIntentEngine.service.ts', 'listReconciliationCases'],
+      ['src/services/paymentIntentEngine.service.ts', 'listDisputes'],
+      ['src/services/paymentIntentEngine.service.ts', 'listWebhookEvents'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(wallet|walletLedger|escrowLedger|paymentTransaction|paymentIntent|paymentAttempt|providerHealthMetric|geoBillingRule|reconciliationRecord|reconciliationCase|paymentDispute|webhookInboundEvent)\.(findUnique|findFirst|findMany|count|aggregate)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 26 (2026-08-12) — Orders/checkout read posture.
+// getOrder is a by-id lookup (order id + RBAC is the credential) —
+// platform-scoped so any tenant's order resolves post-FORCE. listOrders
+// for CUSTOMER/VENDOR is the user's OWN data (record-derived tenant);
+// ADMIN/SUPER_ADMIN lists are platform-wide. listRefunds/listReturns
+// follow the same user-vs-admin split. cartRecoveryAnalytics is a
+// platform-wide admin console. sweepAbandonedCarts stays unwrapped
+// (documented batch-loop exclusion).
+// Evidence: scripts/pg-evidence/order-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §22.
+// ------------------------------------------------------------------
+describe('module 26 — orders/checkout read posture', () => {
+  it('order.service: getOrder + resolveOrderPromotionDiscount run platform-scoped', () => {
+    const svc = read('src/services/order.service.ts');
+    expect((svc.match(/withTenantContext\(orderPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'order.public'");
+    const getStart = svc.indexOf('export async function getOrder');
+    const getBody = svc.slice(getStart, svc.indexOf('export async function listOrders'));
+    expect(getBody).toContain('withTenantContext(orderPlatformContext()');
+    const promoStart = svc.indexOf('export async function resolveOrderPromotionDiscount');
+    const promoBody = svc.slice(promoStart, svc.indexOf('export async function recordPromotionUsage'));
+    expect(promoBody).toContain('withTenantContext(orderPlatformContext()');
+  });
+
+  it('order.service: listOrders uses platform context for admins and record-derived tenant for users', () => {
+    const svc = read('src/services/order.service.ts');
+    const start = svc.indexOf('export async function listOrders');
+    const body = svc.slice(start, svc.indexOf('export async function updateOrderStatus'));
+    expect(body).toContain('orderPlatformContext()');
+    expect(body).toContain('orderUserContext(await resolveOrderUserTenant(input.userId))');
+    expect(svc).toContain('export async function resolveOrderUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain("serviceIdentity: 'order.user'");
+  });
+
+  it('refund.service: listRefunds splits user-owned vs admin platform', () => {
+    const svc = read('src/services/refund.service.ts');
+    const start = svc.indexOf('export async function listRefunds');
+    const body = svc.slice(start, svc.indexOf('export function resolveRefundSource'));
+    expect(body).toContain('refundUserContext(await resolveRefundUserTenant(opts.userId))');
+    expect(body).toContain('refundPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'refund.admin'");
+    expect(svc).toContain("serviceIdentity: 'refund.user'");
+  });
+
+  it('returnRequest.service: listReturns splits user-owned vs admin platform', () => {
+    const svc = read('src/services/returnRequest.service.ts');
+    const start = svc.indexOf('export async function listReturns');
+    const body = svc.slice(start);
+    expect(body).toContain('returnUserContext(await resolveReturnUserTenant(userId))');
+    expect(body).toContain('returnPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'returnRequest.admin'");
+    expect(svc).toContain('export async function resolveReturnUserTenant(userId: number): Promise<number | null>');
+  });
+
+  it('cartRecovery.service: cartRecoveryAnalytics runs platform-scoped; sweep stays unwrapped', () => {
+    const svc = read('src/services/cartRecovery.service.ts');
+    const start = svc.indexOf('export async function cartRecoveryAnalytics');
+    const body = svc.slice(start, svc.indexOf('export async function sweepAbandonedCarts'));
+    expect(body).toContain('withTenantContext(cartRecoveryPlatformContext()');
+    expect(svc).toContain("serviceIdentity: 'cartRecovery.admin'");
+    const sweep = svc.slice(svc.indexOf('async function sweepAbandonedCarts'));
+    expect(sweep).toContain('Intentionally NOT wrapped in withTenantContext');
+    expect(sweep.slice(0, 400)).not.toContain('withTenantContext(');
+  });
+
+  it('no RLS-bound order/refund/return/cart read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/order.service.ts', 'getOrder'],
+      ['src/services/order.service.ts', 'listOrders'],
+      ['src/services/order.service.ts', 'resolveOrderPromotionDiscount'],
+      ['src/services/refund.service.ts', 'listRefunds'],
+      ['src/services/returnRequest.service.ts', 'listReturns'],
+      ['src/services/cartRecovery.service.ts', 'cartRecoveryAnalytics'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(order|refund|returnRequest|cartSession|promotion)\.(findUnique|findFirst|findMany|count|aggregate)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 27 (2026-08-12) — Gift Cards read posture.
+// Templates + marketplace listings are PUBLIC cross-tenant mall
+// surfaces; admin consoles (batches/cards/corporate/analytics/
+// providers/external orders/onboardings) are PLATFORM-wide.
+// validateCheckoutGiftCard is a by-code lookup (code is the
+// credential) — platform-scoped. External gift-card payment
+// sessions/settlements/chargebacks/attempts are platform-wide
+// admin/merchant consoles. redeemCheckoutGiftCardInTx stays
+// caller-scoped. WINDELS gateway validate/status already wrapped
+// in module 16 (do not duplicate).
+// Evidence: scripts/pg-evidence/giftcard-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §23.
+// ------------------------------------------------------------------
+describe('module 27 — gift cards read posture', () => {
+  it('giftCardPlatform.service: 9 catalog/admin lists run under giftCardPlatformContext', () => {
+    const svc = read('src/services/giftCardPlatform.service.ts');
+    expect((svc.match(/withTenantContext\(giftCardPlatformContext\(\)/g) ?? []).length).toBe(9);
+    expect(svc).toContain("serviceIdentity: 'giftCardPlatform.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of [
+      'listTemplates',
+      'listBatches',
+      'listCards',
+      'listListings',
+      'listCorporatePrograms',
+      'listAnalytics',
+      'listProviders',
+      'listExternalOrders',
+      'listOnboardings',
+    ]) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1200);
+      expect(body, `${fn} must enter giftCardPlatformContext`).toContain('withTenantContext(giftCardPlatformContext()');
+    }
+  });
+
+  it('giftCardCheckout.service: validateCheckoutGiftCard runs platform-scoped; InTx stays unwrapped', () => {
+    const svc = read('src/services/giftCardCheckout.service.ts');
+    expect((svc.match(/withTenantContext\(giftCardCheckoutPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'giftCardCheckout.public'");
+    const start = svc.indexOf('export async function validateCheckoutGiftCard');
+    const body = svc.slice(start, svc.indexOf('export async function redeemCheckoutGiftCardInTx'));
+    expect(body).toContain('withTenantContext(giftCardCheckoutPlatformContext()');
+    const inTx = svc.slice(svc.indexOf('async function redeemCheckoutGiftCardInTx'), svc.indexOf('async function redeemCheckoutGiftCard('));
+    expect(inTx).not.toContain('withTenantContext(');
+    expect(inTx).toContain('tx:');
+  });
+
+  it('externalGiftCardPayment.service: 5 admin/merchant lists run under externalGiftCardPlatformContext', () => {
+    const svc = read('src/services/externalGiftCardPayment.service.ts');
+    expect((svc.match(/withTenantContext\(externalGiftCardPlatformContext\(\)/g) ?? []).length).toBe(5);
+    expect(svc).toContain("serviceIdentity: 'externalGiftCardPayment.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listPaymentSessions', 'listSettlements', 'listScheduleConfigs', 'listChargebacks', 'listAttempts']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1200);
+      expect(body, `${fn} must enter externalGiftCardPlatformContext`).toContain('withTenantContext(externalGiftCardPlatformContext()');
+    }
+  });
+
+  it('gateway gift-card reads stay on gatewayPlatformContext (module 16 — no duplicate wrap)', () => {
+    const svc = read('src/services/windels/windels.gateway.service.ts');
+    expect((svc.match(/withTenantContext\(gatewayPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'windels.gateway'");
+  });
+
+  it('no RLS-bound gift-card read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/giftCardPlatform.service.ts', 'listTemplates'],
+      ['src/services/giftCardPlatform.service.ts', 'listBatches'],
+      ['src/services/giftCardPlatform.service.ts', 'listCards'],
+      ['src/services/giftCardPlatform.service.ts', 'listListings'],
+      ['src/services/giftCardPlatform.service.ts', 'listCorporatePrograms'],
+      ['src/services/giftCardPlatform.service.ts', 'listAnalytics'],
+      ['src/services/giftCardPlatform.service.ts', 'listProviders'],
+      ['src/services/giftCardPlatform.service.ts', 'listExternalOrders'],
+      ['src/services/giftCardPlatform.service.ts', 'listOnboardings'],
+      ['src/services/giftCardCheckout.service.ts', 'validateCheckoutGiftCard'],
+      ['src/services/externalGiftCardPayment.service.ts', 'listPaymentSessions'],
+      ['src/services/externalGiftCardPayment.service.ts', 'listSettlements'],
+      ['src/services/externalGiftCardPayment.service.ts', 'listScheduleConfigs'],
+      ['src/services/externalGiftCardPayment.service.ts', 'listChargebacks'],
+      ['src/services/externalGiftCardPayment.service.ts', 'listAttempts'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(giftCardTemplate|giftCardBatch|giftCard|giftCardListing|corporateGiftCardProgram|giftCardAnalytics|giftCardProvider|externalGiftCardOrder|giftCardMerchantOnboarding|giftCardRedemption|externalPaymentSession|merchantSettlement|settlementScheduleConfig|externalChargeback|externalPaymentAttempt)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+

@@ -177,14 +177,38 @@
    - **FORCE-readiness**: affiliate/commission tables now FORCE-flippable — evidence doc §19
    - Pins: 3 new tests + readerAliases census (+4 commission); suite 1,508 tests
 
-24. **Loyalty/bundles read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+24. **Loyalty/bundles read posture** (P3 hardening — 2026-08-12)
    - **Loyalty accounts/transactions are the USER's OWN data** served to header-less clients (mobile, API) — post-FORCE a NULL-GUC read returns zero rows and the loyalty wallet would silently empty
    - **Fix**: `getAccount` + `listTransactions` → `loyaltyUserContext(<user tenant>)` via `resolveLoyaltyUserTenant()` (authIdentityContext, module-12 doctrine; getAccount moved off the ambient wrapper); `bundle.listBundles` (public product-facing storefront data across the mall) → `bundlePlatformContext()` (SUPER_ADMIN GUC)
-   - **Evidence**: `scripts/pg-evidence/loyalty-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on loyalty_accounts/loyalty_transactions/product_bundles (owner tenant reads own account+transactions; platform context sees both tenants' bundles; NULL-GUC zero rows; cross-tenant denial). Idempotent
-   - **FORCE-readiness**: loyalty/bundle tables now FORCE-flippable — evidence doc §20
-   - Pins: 2 new tests; adoption census 865 → 864 (getAccount left the ambient wrapper); suite 1,510 tests
+   - **Evidence**: `scripts/pg-evidence/loyalty-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on loyalty_accounts/loyalty_transactions/product_bundles
+   - Pins: 2 tests; adoption census 865 → 864; suite 1,510 tests
 
-## Remaining (as of 2026-08-11)
+25. **Wallet / Escrow / Payments read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Wallet balance + ledger + payment-transaction history are the USER's OWN data** served to header-less clients (mobile, API) — post-FORCE a NULL-GUC read returns zero rows and the wallet UI / payment history would silently empty
+   - **Admin wallet/escrow totals + payment-engine consoles are PLATFORM-wide** — several engine tables (`payment_intents`, `payment_attempts`, `geo_billing_rules`, `reconciliation_*`, `payment_disputes`, `webhook_inbound_events`) already carry **foundation FORCE**, so an unscoped base read returns zero rows TODAY (live empty-console bug)
+   - **Fix**: `getWallet` / `reconcileWallet` / `getTransactionHistory` → `walletUserContext(<user tenant>)` via `resolveWalletUserTenant()` (authIdentityContext, module-12 doctrine; nested `ensureWallet` reuses the user-tenant tx); `getWalletStats` → `walletPlatformContext()`; `listEscrow` / `getEscrowStats` → `escrowPlatformContext()`; `myPaymentTransactions` → `paymentUserContext(<user tenant>)`; 8 payment-engine list consoles (`listIntents` / `listAttempts` / `listHealth` / `listGeoRules` / `listReconciliations` / `listReconciliationCases` / `listDisputes` / `listWebhookEvents`) → `paymentIntentPlatformContext()` (SUPER_ADMIN GUC). Writers stay ambient-wrapped (phase 1)
+   - **Evidence**: `scripts/pg-evidence/wallet-read-probe.mjs` — wallets/wallet_ledger/escrow_ledger/payment_transactions/payment_intents (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `wallets` / `wallet_ledger` / `escrow_ledger` / `payment_transactions` (user + admin paths) now FORCE-flippable — foundation payment-engine tables already FORCE, now readable via the platform context
+   - Pins: 6 new tests (module-25 block; readerAliases census: wallet +3, escrow +2, paymentGateway +1, paymentIntentEngine 1→9; suite +6)
+
+26. **Orders / Checkout read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **getOrder is a by-id lookup** (order id + RBAC is the credential) — post-FORCE an unscoped read 404s every order page
+   - **listOrders for CUSTOMER/VENDOR is the user's OWN data**; ADMIN/SUPER_ADMIN lists are platform-wide. listRefunds/listReturns follow the same split. cartRecoveryAnalytics is a platform-wide admin console
+   - **Fix**: `getOrder` + `resolveOrderPromotionDiscount` → `orderPlatformContext()`; `listOrders` → platform for ADMIN/SUPER_ADMIN, `orderUserContext(<user tenant>)` for CUSTOMER/VENDOR; `listRefunds`/`listReturns` → user vs admin contexts; `cartRecoveryAnalytics` → `cartRecoveryPlatformContext()`. `sweepAbandonedCarts` stays unwrapped (documented batch-loop exclusion). Writers stay ambient-wrapped (phase 2)
+   - **Evidence**: `scripts/pg-evidence/order-read-probe.mjs` — orders/refunds/return_requests/cart_sessions (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: `orders` / `refunds` / `return_requests` / `cart_sessions` (user + admin paths) now FORCE-flippable
+   - Pins: 6 new tests (module-26 block; readerAliases: order +3, refund +1, cartRecovery +1; suite 122)
+
+27. **Gift Cards read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Templates + marketplace listings are PUBLIC cross-tenant mall surfaces** (any tenant's active card design must show) — post-FORCE an unscoped read empties the gift-card shop
+   - **validateCheckoutGiftCard is a by-code lookup** (the code is the credential, redeemed across tenants). When nested inside `createOrder` it reuses the outer tenant tx (no new SET LOCAL) — same nesting doctrine as `resolveOrderPromotionDiscount` (module 26). `redeemCheckoutGiftCardInTx` stays caller-scoped
+   - **Admin/merchant consoles are PLATFORM-wide**: batches/cards/corporate/analytics/providers/external orders/onboardings + payment sessions/settlements/schedule configs/chargebacks/attempts
+   - **Fix**: 9 `giftCardPlatform` lists → `giftCardPlatformContext()`; `validateCheckoutGiftCard` → `giftCardCheckoutPlatformContext()`; 5 `externalGiftCardPayment` lists → `externalGiftCardPlatformContext()` (all SUPER_ADMIN GUC). WINDELS gateway `validateGiftCard`/`getGiftCardTransactionStatus` stay on `gatewayPlatformContext()` (module 16 — not duplicated). Writers stay ambient-wrapped (phases 2/4)
+   - **Evidence**: `scripts/pg-evidence/giftcard-read-probe.mjs` — gift_cards/gift_card_templates/gift_card_listings/gift_card_redemptions/external_payment_sessions/merchant_settlements (owner tenant reads own; platform context spans all; NULL-GUC zero rows; FORCE simulation; cross-tenant denial)
+   - **FORCE-readiness**: gift-card + external-payment tables (mall + admin + by-code paths) now FORCE-flippable
+   - Pins: 5 new tests (module-27 block; readerAliases: giftCardCheckout +1; suite 127)
+
+## Remaining (as of 2026-08-12)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
 

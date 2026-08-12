@@ -1,9 +1,45 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 26 (2026-08-12) — Orders/checkout read posture.
+// listRefunds with a userId is the customer's OWN refunds (record-
+// derived tenant). Without a userId it is the admin console (platform).
+// ------------------------------------------------------------------
+export function refundPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'refund.admin',
+    requestId: undefined,
+  };
+}
+
+export function refundUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'refund.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveRefundUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // Session 8 — Chargeback & refund (Step 90). Precursor to the full Returns,
 // Refunds & Dispute Resolution system (Step 133). Reuses the escrow refund
@@ -25,10 +61,17 @@ export async function requestRefund(userId: number, orderId: number, reason: str
   });}
 
 export async function listRefunds(opts: { userId?: number; status?: string } = {}) {
-  const where: Record<string, unknown> = {};
-  if (opts.status) where.status = opts.status;
-  if (opts.userId) where.order = { customer_id: opts.userId };
-  return prisma.refund.findMany({ where, include: { order: { select: { id: true, order_number: true, customer_id: true, vendor_id: true } } }, orderBy: { created_at: 'desc' }, take: 100 });
+  // Module 26 — user-scoped vs admin console.
+  const ctx = opts.userId
+    ? refundUserContext(await resolveRefundUserTenant(opts.userId))
+    : refundPlatformContext();
+  return withTenantContext(ctx, async (dbtx) => {
+    const prisma = dbtx;
+    const where: Record<string, unknown> = {};
+    if (opts.status) where.status = opts.status;
+    if (opts.userId) where.order = { customer_id: opts.userId };
+    return prisma.refund.findMany({ where, include: { order: { select: { id: true, order_number: true, customer_id: true, vendor_id: true } } }, orderBy: { created_at: 'desc' }, take: 100 });
+  });
 }
 
 /** Determine the refund source by order state. Pure (unit-tested). */

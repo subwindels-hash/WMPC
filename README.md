@@ -117,6 +117,12 @@ SHOP/
 
 - ✅ **Session 65** — Loyalty/bundles read posture: loyalty account/transactions record-derived (owner's tenant); product-bundle listing platform-scoped (public storefront data). Probe 7/7 incl. FORCE simulation on loyalty/bundle tables. Suite 1,510 tests. See `COMPLETED_MODULES.md` #24.
 
+- ✅ **Session 66** — Wallet/escrow/payments read posture: wallet balance + ledger + payment history record-derived (owner's tenant); admin wallet/escrow totals + 8 payment-engine list consoles platform-scoped (closes a live empty-console bug on foundation-FORCE tables). See `COMPLETED_MODULES.md` #25.
+
+- ✅ **Session 67** — Orders/checkout read posture: getOrder platform-scoped (by-id + RBAC); listOrders/listRefunds/listReturns user-vs-admin split; cart-recovery analytics platform-scoped. See `COMPLETED_MODULES.md` #26.
+
+- ✅ **Session 68** — Gift Cards read posture: public templates/listings + by-code checkout validation platform-scoped; admin/merchant gift-card + external-payment consoles platform-scoped. WINDELS gateway gift-card reads stay on module 16. See `COMPLETED_MODULES.md` #27.
+
 ## Validation
 
 ```bash

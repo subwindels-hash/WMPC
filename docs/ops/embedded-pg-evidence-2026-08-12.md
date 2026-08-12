@@ -607,3 +607,110 @@ LOYALTY READ-POSTURE PROBE: 7/7 passed
 
 **FORCE-readiness consequence:** `loyalty_accounts`, `loyalty_transactions`,
 `product_bundles` (public + user paths) are now FORCE-flippable.
+
+## 21. Module 25 — Wallet/escrow/payments read posture (2026-08-12, this session)
+
+Wallet balance + ledger + payment-transaction history are the USER's OWN
+data served to header-less clients (mobile, API). Admin wallet/escrow
+totals and payment-engine consoles (intents/attempts/geo/recon/disputes/
+webhooks/health) are PLATFORM-wide. Several engine tables already carry
+**foundation FORCE** — an unscoped base read returns zero rows TODAY
+(live empty-console bug), not just post-FORCE.
+
+**Probe (`scripts/pg-evidence/wallet-read-probe.mjs`):**
+```
+owner tenant context reads its OWN wallet + ledger + payment history
+NULL-GUC read sees NO wallet (guardrail)
+platform context sees BOTH tenants' escrows + payment intents (admin console)
+FORCE: owner tenant context still reads its OWN wallet + ledger + payments
+FORCE: platform context still sees BOTH tenants' escrows + intents
+FORCE: tenant 2 cannot see tenant 1 wallet under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 6 tests):**
+- `wallet.service.ts`: `getWallet` / `reconcileWallet` / `getTransactionHistory`
+  → `walletUserContext(<user tenant>)` via `resolveWalletUserTenant()`;
+  `getWalletStats` → `walletPlatformContext()`.
+- `escrow.service.ts`: `listEscrow` / `getEscrowStats` → `escrowPlatformContext()`.
+- `paymentGateway.service.ts`: `myPaymentTransactions` → `paymentUserContext(<user tenant>)`.
+- `paymentIntentEngine.service.ts`: 8 admin list consoles →
+  `paymentIntentPlatformContext()` (SUPER_ADMIN GUC).
+
+**FORCE-readiness consequence:** `wallets`, `wallet_ledger`, `escrow_ledger`,
+`payment_transactions` (user + admin paths) are now FORCE-flippable.
+Foundation payment-engine tables were already FORCE; they are now readable
+via the platform context.
+
+## 22. Module 26 — Orders/checkout read posture (2026-08-12, this session)
+
+getOrder is a by-id lookup (order id + RBAC is the credential). listOrders
+for CUSTOMER/VENDOR is the user's OWN data; ADMIN lists + refund/return
+consoles + cart-recovery analytics are PLATFORM-wide. Post-FORCE an
+unscoped base read returns zero rows and order pages / refund queues
+would empty.
+
+**Probe (`scripts/pg-evidence/order-read-probe.mjs`):**
+```
+owner tenant context reads its OWN order by id + list
+NULL-GUC read sees NO order (guardrail)
+platform context sees BOTH tenants' orders + refunds + returns + carts
+FORCE: owner tenant context still reads its OWN order by id + list
+FORCE: platform context still sees BOTH tenants' orders + refunds
+FORCE: tenant 2 cannot see tenant 1 order under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 6 tests):**
+- `order.service.ts`: `getOrder` / `resolveOrderPromotionDiscount` →
+  `orderPlatformContext()`; `listOrders` → platform for ADMIN/SUPER_ADMIN,
+  `orderUserContext(<user tenant>)` for CUSTOMER/VENDOR.
+- `refund.service.ts`: `listRefunds` → user vs admin contexts.
+- `returnRequest.service.ts`: `listReturns` → user vs admin contexts.
+- `cartRecovery.service.ts`: `cartRecoveryAnalytics` →
+  `cartRecoveryPlatformContext()`. `sweepAbandonedCarts` stays unwrapped.
+
+**FORCE-readiness consequence:** `orders`, `refunds`, `return_requests`,
+`cart_sessions` (user + admin paths) are now FORCE-flippable.
+
+## 23. Module 27 — Gift Cards read posture (2026-08-12, this session)
+
+Templates + marketplace listings are PUBLIC cross-tenant mall surfaces
+(any tenant's active card design must show). validateCheckoutGiftCard
+is a by-code lookup (the code is the credential, redeemed across
+tenants). Admin/merchant consoles (batches/cards/corporate/analytics/
+providers/external orders/onboardings + payment sessions/settlements/
+chargebacks/attempts) are PLATFORM-wide. Post-FORCE an unscoped base
+read returns zero rows and the gift-card shop / settlement console
+would empty.
+
+**Probe (`scripts/pg-evidence/giftcard-read-probe.mjs`):**
+```
+owner tenant context reads its OWN card by code + template
+NULL-GUC read sees NO gift card (guardrail)
+platform context sees BOTH tenants' templates + listings + cards + sessions + settlements
+FORCE: owner tenant context still reads its OWN card by code + template
+FORCE: platform context still sees BOTH tenants' templates + cards + sessions + settlements
+FORCE: tenant 2 cannot see tenant 1 card under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 5 tests):**
+- `giftCardPlatform.service.ts`: `listTemplates` / `listBatches` /
+  `listCards` / `listListings` / `listCorporatePrograms` /
+  `listAnalytics` / `listProviders` / `listExternalOrders` /
+  `listOnboardings` → `giftCardPlatformContext()`.
+- `giftCardCheckout.service.ts`: `validateCheckoutGiftCard` →
+  `giftCardCheckoutPlatformContext()`. Nested calls from `createOrder`
+  reuse the outer tenant tx (no new GUC). `redeemCheckoutGiftCardInTx`
+  stays caller-scoped.
+- `externalGiftCardPayment.service.ts`: `listPaymentSessions` /
+  `listSettlements` / `listScheduleConfigs` / `listChargebacks` /
+  `listAttempts` → `externalGiftCardPlatformContext()`.
+- WINDELS gateway `validateGiftCard` / `getGiftCardTransactionStatus`
+  stay on `gatewayPlatformContext()` (module 16 — not duplicated).
+
+**FORCE-readiness consequence:** `gift_cards`, `gift_card_templates`,
+`gift_card_listings`, `gift_card_redemptions`,
+`external_payment_sessions`, `merchant_settlements` (mall + admin +
+by-code paths) are now FORCE-flippable.

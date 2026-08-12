@@ -1,11 +1,52 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { resolveFlashPrice, claimFlashStock, releaseFlashStock } from './flashSale.service.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 26 (2026-08-12) — Orders/checkout read posture.
+// getOrder is a by-id lookup (order id + RBAC is the credential) —
+// platform-scoped so any tenant's order resolves for the owner/admin
+// post-FORCE. listOrders for CUSTOMER/VENDOR is the user's OWN data
+// (record-derived tenant); ADMIN/SUPER_ADMIN lists are platform-wide.
+// resolveOrderPromotionDiscount is a checkout seam that scans active
+// promotions across the mall (standalone); when nested inside
+// createOrder it reuses the outer tenant tx (no new SET LOCAL).
+// ------------------------------------------------------------------
+export function orderPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'order.public',
+    requestId: undefined,
+  };
+}
+
+export function orderUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'order.user',
+    requestId: undefined,
+  };
+}
+
+export async function resolveOrderUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
 
 // ---- Order status machine — pure, unit-tested (Deep Batch 2 extraction) ----
 
@@ -45,6 +86,10 @@ export function newOrderNumber(date = new Date()): string {
  * must not block checkout (coupons remain the hard-fail surface).
  */
 export async function resolveOrderPromotionDiscount(customerId: number, vendorId: number, subtotal: number): Promise<{ promotionId?: number; discount: number; code?: string }> {
+  // Module 26 — checkout seam: scan active promotions across the mall.
+  // Nested calls from createOrder reuse the outer tenant tx (no new GUC).
+  return withTenantContext(orderPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   try {
     const { promotionApplies, calculateDiscount } = await import('./promotion.service.js');
     const promos = await prisma.promotion.findMany({
@@ -83,6 +128,7 @@ export async function resolveOrderPromotionDiscount(customerId: number, vendorId
   } catch {
     return { discount: 0 };
   }
+  });
 }
 
 export async function recordPromotionUsage(promotionId: number, userId: number, orderId: number, discountApplied: number, metadata?: Record<string, unknown>) {
@@ -762,30 +808,35 @@ export async function payOrderWithWallet(input: {
 // ---- Get Order ----
 
 export async function getOrder(orderId: number, userId: number, userRole: string) {
-  const order = await prisma.order.findUnique({
-    where: { id: orderId },
-    include: {
-      items: true,
-      escrow: true,
-      status_history: { orderBy: { created_at: 'desc' } },
-      customer: { select: { id: true, first_name: true, last_name: true, email: true } },
-      vendor: { select: { id: true, first_name: true, last_name: true, email: true } },
-    },
+  // Module 26 — by-id lookup (order id + RBAC is the credential). Platform
+  // scope so any tenant's order resolves for the owner/admin post-FORCE.
+  return withTenantContext(orderPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        escrow: true,
+        status_history: { orderBy: { created_at: 'desc' } },
+        customer: { select: { id: true, first_name: true, last_name: true, email: true } },
+        vendor: { select: { id: true, first_name: true, last_name: true, email: true } },
+      },
+    });
+
+    if (!order) {
+      throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+    }
+
+    // RBAC: customers see own orders, vendors see own orders, admins see all
+    if (userRole === 'CUSTOMER' && order.customer_id !== userId) {
+      throw createError(403, 'FORBIDDEN', 'Not your order');
+    }
+    if (userRole === 'VENDOR' && order.vendor_id !== userId) {
+      throw createError(403, 'FORBIDDEN', 'Not your order');
+    }
+
+    return order;
   });
-
-  if (!order) {
-    throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
-  }
-
-  // RBAC: customers see own orders, vendors see own orders, admins see all
-  if (userRole === 'CUSTOMER' && order.customer_id !== userId) {
-    throw createError(403, 'FORBIDDEN', 'Not your order');
-  }
-  if (userRole === 'VENDOR' && order.vendor_id !== userId) {
-    throw createError(403, 'FORBIDDEN', 'Not your order');
-  }
-
-  return order;
 }
 
 // ---- List Orders ----
@@ -799,47 +850,56 @@ interface ListOrdersInput {
 }
 
 export async function listOrders(input: ListOrdersInput) {
-  const page = input.page || 1;
-  const limit = Math.min(input.limit || 20, 100);
-  const skip = (page - 1) * limit;
+  // Module 26 — ADMIN/SUPER_ADMIN lists are platform-wide; CUSTOMER/VENDOR
+  // lists are the caller's OWN orders under the record-derived tenant.
+  const admin = input.userRole === 'ADMIN' || input.userRole === 'SUPER_ADMIN';
+  const ctx = admin
+    ? orderPlatformContext()
+    : orderUserContext(await resolveOrderUserTenant(input.userId));
+  return withTenantContext(ctx, async (dbtx) => {
+    const prisma = dbtx;
+    const page = input.page || 1;
+    const limit = Math.min(input.limit || 20, 100);
+    const skip = (page - 1) * limit;
 
-  const where: any = {};
-  if (input.userRole === 'CUSTOMER') {
-    where.customer_id = input.userId;
-  } else if (input.userRole === 'VENDOR') {
-    where.vendor_id = input.userId;
-  }
-  // ADMIN/SUPER_ADMIN see all
+    const where: any = {};
+    if (input.userRole === 'CUSTOMER') {
+      where.customer_id = input.userId;
+    } else if (input.userRole === 'VENDOR') {
+      where.vendor_id = input.userId;
+    }
+    // ADMIN/SUPER_ADMIN see all
 
-  if (input.status) {
-    where.status = input.status;
-  }
+    if (input.status) {
+      where.status = input.status;
+    }
 
-  const [orders, total] = await Promise.all([
-    prisma.order.findMany({
-      where,
-      skip,
-      take: limit,
-      orderBy: { created_at: 'desc' },
-      include: {
-        items: { take: 3 }, // Preview items
-        customer: { select: { id: true, first_name: true, last_name: true } },
-        vendor: { select: { id: true, first_name: true, last_name: true } },
-        escrow: { select: { status: true, amount_held: true } },
+    const [orders, total] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+        include: {
+          items: { take: 3 }, // Preview items
+          customer: { select: { id: true, first_name: true, last_name: true } },
+          vendor: { select: { id: true, first_name: true, last_name: true } },
+          escrow: { select: { status: true, amount_held: true } },
+        },
+      }),
+      prisma.order.count({ where }),
+    ]);
+
+    return {
+      orders,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
       },
-    }),
-    prisma.order.count({ where }),
-  ]);
-
-  return {
-    orders,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit),
-    },
-  };
+    };
+  });
 }
 
 // ---- Update Order Status ----

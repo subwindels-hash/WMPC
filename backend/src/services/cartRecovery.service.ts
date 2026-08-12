@@ -1,7 +1,25 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 26 (2026-08-12) — Orders/checkout read posture.
+// cartRecoveryAnalytics is a platform-wide admin console (conversion
+// rate across every tenant's carts). sweepAbandonedCarts stays
+// unwrapped (documented batch-loop exclusion).
+// ------------------------------------------------------------------
+export function cartRecoveryPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'cartRecovery.admin',
+    requestId: undefined,
+  };
+}
 
 // Session 8 — Abandoned cart recovery (Step 95). Server-side CartSession (the
 // Session 4 client-cart seam) + a sweep job that marks abandoned carts and
@@ -54,23 +72,27 @@ export async function markConverted(userId: number, orderId?: number) {
   });}
 
 export async function cartRecoveryAnalytics(days = 30) {
-  const since = new Date(Date.now() - days * 86400000);
-  const [created, converted, reminders] = await Promise.all([
-    prisma.cartSession.count({ where: { created_at: { gte: since } } }),
-    prisma.cartSession.count({ where: { created_at: { gte: since }, status: 'CONVERTED' } }),
-    prisma.cartSession.aggregate({
-      where: { created_at: { gte: since } },
-      _count: true,
-      _sum: { total: true },
-    }),
-  ]);
-  return {
-    days,
-    createdCarts: created,
-    convertedCarts: converted,
-    conversionRate: created ? Math.round((converted / created) * 10000) / 100 : 0,
-    recoveredRevenue: Number(reminders._sum.total ?? 0),
-  };
+  // Module 26 — admin conversion console spans ALL tenants.
+  return withTenantContext(cartRecoveryPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const since = new Date(Date.now() - days * 86400000);
+    const [created, converted, reminders] = await Promise.all([
+      prisma.cartSession.count({ where: { created_at: { gte: since } } }),
+      prisma.cartSession.count({ where: { created_at: { gte: since }, status: 'CONVERTED' } }),
+      prisma.cartSession.aggregate({
+        where: { created_at: { gte: since } },
+        _count: true,
+        _sum: { total: true },
+      }),
+    ]);
+    return {
+      days,
+      createdCarts: created,
+      convertedCarts: converted,
+      conversionRate: created ? Math.round((converted / created) * 10000) / 100 : 0,
+      recoveredRevenue: Number(reminders._sum.total ?? 0),
+    };
+  });
 }
 
 /**
