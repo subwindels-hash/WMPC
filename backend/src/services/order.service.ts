@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { resolveFlashPrice, claimFlashStock, releaseFlashStock } from './flashSale.service.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 

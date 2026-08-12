@@ -20,6 +20,7 @@ import { withTenantId } from '../config/database.js';
 import { env } from '../../config/env.js';
 import { createError } from '../../middleware/errorHandler.js';
 import {
+import { recordAdminAudit } from './adminAudit.service.js';
   WINDELS_DEFAULT_CAPABILITIES,
   WINDELS_PLATFORM_SETTING_KEY,
   WINDELS_CLIENT_SECRET_KEY,

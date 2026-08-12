@@ -5,6 +5,7 @@ import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
 import { getSubscriptionQueue } from '../queue/queue.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -141,55 +142,7 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
     channels: ['IN_APP', 'EMAIL'],
   });
 
-  await prisma.auditLog.create({
-    data: {
-      user_id: userId,
-      action_type: 'subscription_subscribe',
-      entity_type: 'user_subscription',
-      entity_id: subscription.id,
-      metadata: { plan_id: planId, price: plan.price.toString() },
-    },
-  });
-
-  return getMySubscription(userId);
-}
-
-// Wallet debit with double-entry ledger (category: SUBSCRIPTION_RENEWAL)
-// Deep Batch 2: tx-client only, guarded conditional debit (concurrent
-// charges lose at the WHERE clause), chain from post-state, deterministic
-// caller-supplied references (renewal job retries are idempotent).
-async function chargeFromWallet(
-  tx: any,
-  userId: number,
-  subscriptionId: number,
-  amount: number,
-  description: string,
-  reference?: string
-): Promise<void> {
-  const wallet = await tx.wallet.upsert({
-    where: { user_id: userId },
-    update: {},
-    create: { user_id: userId },
-  });
-  if (wallet.is_frozen) throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
-  const available = Number(wallet.balance) - Number(wallet.frozen_balance);
-  if (amount > available) {
-    throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient wallet balance. Available: ₦${available}`);
-  }
-
-  const guard = await tx.wallet.updateMany({
-    where: {
-      id: wallet.id,
-      is_frozen: false,
-      balance: { gte: Math.round((amount + Number(wallet.frozen_balance)) * 100) / 100 },
-    },
-    data: { balance: { decrement: amount } },
-  });
-  if (guard.count === 0) {
-    throw createError(409, 'BALANCE_RACE', 'Balance changed concurrently — renewal will be retried by the scheduler');
-  }
-
-  const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
+  await recordAdminAudit(userId, 'subscription_subscribe', 'user_subscription', subscription.id, { plan_id: planId);
   const balanceAfter = Number(refreshed.balance);
   await tx.walletLedger.create({
     data: {

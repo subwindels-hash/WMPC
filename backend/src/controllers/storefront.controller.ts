@@ -4,6 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import * as storefrontService from '../services/storefront.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
 
 const prisma = new PrismaClient();
 

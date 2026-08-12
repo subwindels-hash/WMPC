@@ -7,6 +7,7 @@ import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
 import { getEventQueue } from '../queue/queue.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -346,23 +347,7 @@ export async function checkIn(ticketCode: string, checkerId: number) {
     data: { status: 'CHECKED_IN', checked_in_at: new Date(), check_in_by: checkerId },
   });
 
-  await prisma.auditLog.create({
-    data: {
-      user_id: checkerId,
-      action_type: 'event_check_in',
-      entity_type: 'ticket_purchase',
-      entity_id: purchase.id,
-      metadata: { event_id: purchase.event_id, ticket_code: ticketCode },
-    },
-  });
-
-  return updated;
-}
-
-// ---- Waitlist ----
-
-export async function joinWaitlist(userId: number, eventId: number) {
-  const event = await prisma.event.findUnique({ where: { id: eventId } });
+  await recordAdminAudit(checkerId, 'event_check_in', 'ticket_purchase', purchase.id, { event_id: purchase.event_id);
   if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
 
   const existing = await prisma.eventWaitlist.findUnique({

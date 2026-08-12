@@ -137,3 +137,5 @@ Stamp list:
 - backend/src/services/whatsapp/whatsApp.webhook.service.ts
 - backend/src/services/windels/windels.auth.service.ts
 - backend/src/services/windels/windels.gateway.service.ts
+
+AuditLog migration: 27 files updated.

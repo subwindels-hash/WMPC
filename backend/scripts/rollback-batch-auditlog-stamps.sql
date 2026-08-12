@@ -1,0 +1,4 @@
+-- ============================================================
+-- WMPC Batch Rollback — AuditLog Migration (P3)
+-- Note: stamps are source-level; rollback is git revert.
+-- ============================================================

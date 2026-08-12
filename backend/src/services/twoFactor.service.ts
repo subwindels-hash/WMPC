@@ -3,6 +3,7 @@ import { withTenantId } from '../config/database.js';
 import { generateSecret as otpGenerateSecret, generateURI, verifySync } from 'otplib';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
 

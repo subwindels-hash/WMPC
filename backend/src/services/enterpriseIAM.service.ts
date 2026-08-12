@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { withTenantId } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from './adminAudit.service.js';
 const prisma = new PrismaClient();
 // Session 16 — Step 146: Enterprise IAM — SSO/OIDC configuration + approval-based
 // temporary privilege elevation (the TemporaryElevation table existed with zero

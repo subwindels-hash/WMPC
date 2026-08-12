@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { releaseEscrow } from '../services/escrow.service.js';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
