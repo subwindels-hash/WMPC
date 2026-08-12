@@ -1146,3 +1146,45 @@ describe('module 20 — fraud/AML read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 21 (2026-08-12) — Events/community read posture.
+// Event listing + detail are PUBLIC cross-tenant marketplace surfaces
+// (any tenant's published event must show) — platform scope. User-owned
+// reads (my tickets) and vendor-owned reads (my events) resolve the
+// caller's OWN tenant (record-derived via authIdentityContext,
+// module-12 doctrine). Admin event listing is a platform-wide console.
+// Stream sessions are public product-facing data; playback events are
+// the user's own (record-derived).
+// Evidence: scripts/pg-evidence/event-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §17.
+// ------------------------------------------------------------------
+describe('module 21 — events/community read posture', () => {
+  it('event.service: public reads (listEvents, getEvent, adminListEvents) run platform-scoped', () => {
+    const svc = read('src/services/event.service.ts');
+    expect((svc.match(/withTenantContext\(eventPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'event.public'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listEvents', 'getEvent', 'adminListEvents']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      expect(body, `${fn} must enter eventPlatformContext`).toContain('withTenantContext(eventPlatformContext()');
+    }
+  });
+
+  it('event.service: user/vendor-owned reads (myTickets, vendorEvents) run under the record-derived tenant', () => {
+    const svc = read('src/services/event.service.ts');
+    expect((svc.match(/withTenantContext\(eventUserContext\(await resolveEventUserTenant\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('export async function resolveEventUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('streamSession.service: listSessions platform-scoped, playbackSummary record-derived', () => {
+    const svc = read('src/services/streamSession.service.ts');
+    expect((svc.match(/withTenantContext\(streamPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(streamUserContext\(await resolveStreamUserTenant\(/g) ?? []).length).toBe(1);
+    expect(svc).toContain("serviceIdentity: 'stream.public'");
+    expect(svc).toContain("serviceIdentity: 'stream.user'");
+  });
+});

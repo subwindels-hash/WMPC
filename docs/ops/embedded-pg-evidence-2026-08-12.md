@@ -493,3 +493,31 @@ FRAUD READ-POSTURE PROBE: 5/5 passed
 
 **FORCE-readiness consequence:** `fraud_alerts`, `fraud_rules`,
 `device_fingerprints` are now FORCE-flippable.
+
+## 17. Module 21 — Events/community read posture (2026-08-12, same session)
+
+Event listing + detail are PUBLIC cross-tenant marketplace surfaces (any
+tenant's published event must show). Post-FORCE unscoped base reads return zero
+rows and the events marketplace would empty.
+
+**Probe (7/7, idempotent — `scripts/pg-evidence/event-read-probe.mjs`):**
+```
+PASS  platform context sees BOTH tenants' published events (public listing) — rows=[9901,9902]
+PASS  NULL-GUC read sees NO published events (guardrail — public listing must use the platform context) — rows=0
+PASS  owner tenant context reads its OWN ticket purchases (my tickets) — rows=[9701]
+PASS  FORCE: platform context still sees BOTH tenants' published events — rows=[9901,9902]
+PASS  FORCE: owner tenant context still reads its OWN tickets — rows=[9701]
+PASS  FORCE: tenant 1 cannot see tenant 2 event under its own GUC — rows=0
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+EVENT READ-POSTURE PROBE: 7/7 passed
+```
+
+**Changes (pinned by 3 tests, suite 1,502 tests):**
+- `event.service.ts`: `listEvents` / `getEvent` / `adminListEvents` →
+  `eventPlatformContext()`; `myTickets` / `vendorEvents` →
+  `eventUserContext(<owner tenant>)` via `resolveEventUserTenant()`.
+- `streamSession.service.ts`: `listSessions` → `streamPlatformContext()`;
+  `playbackSummary` → `streamUserContext(<user tenant>)`.
+
+**FORCE-readiness consequence:** `events`, `event_tickets`, `ticket_purchases`,
+`stream_sessions` (public + user paths) are now FORCE-flippable.
