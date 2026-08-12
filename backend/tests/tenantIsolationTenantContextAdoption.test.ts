@@ -316,7 +316,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 863 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 862 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -338,6 +338,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // read posture — see the module-13 block).
     // -1 since module 32 (2026-08-12): blog.getPost moved from the ambient
     // getServiceContext wrapper to blogPlatformContext (public by-slug).
+    // -1 since module 49 (2026-08-12): knowledgeGraph.semanticSearch moved
+    // from the ambient getServiceContext wrapper to
+    // knowledgeGraphPlatformContext (AUTH admin graph search).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -355,7 +358,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(863);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32)
+    expect(spans).toBe(862);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -3188,6 +3191,109 @@ describe('module 48 — workflow/governance read posture', () => {
       const body = srcF.slice(start, next > 0 ? next : start + 2500);
       const wrapperAt = body.indexOf('withTenantContext(');
       const firstRead = body.search(/prisma\.(workflow|workflowRun|workflowVersion|workflowAuditLog|governanceBody|charterMember|metadataSchema|governancePolicy|sop|complianceChecklist|riskRegister|technologyRadar|policyVersion|policyApproval|policyEnforcement|evidenceItem|marketplaceReviewCase|commandCenterDashboard|operationalAlert)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 49 (2026-08-12) — Data Platform / Mesh / Content Intelligence
+// read posture.
+// Catalog / quality / compliance reports, data products / contracts,
+// twin assets / networks / replays, and knowledge-graph nodes / edges
+// / semantic search are AUTH admin consoles. Content-intelligence DAM
+// lists stay on module 41. BI reports stay on module 17.
+// semanticSearch moved off ambient getServiceContext (census 863 → 862).
+// Evidence: scripts/pg-evidence/dataplatform-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §45.
+// ------------------------------------------------------------------
+describe('module 49 — data platform/mesh read posture', () => {
+  it('dataGovernance: catalog + quality/compliance reports platform-scoped; controller has no PrismaClient', () => {
+    const svc = read('src/services/dataGovernance.service.ts');
+    expect((svc.match(/withTenantContext\(dataGovernancePlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'dataGovernance.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['listCatalog', 'listQualityReports', 'listComplianceReports']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter dataGovernancePlatformContext`).toContain('withTenantContext(dataGovernancePlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('dataGovernance\.service'\)/g) ?? []).length).toBe(5);
+    const ctrl = read('src/controllers/dataGovernance.controller.ts');
+    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).toContain('svc.listQualityReports');
+    expect(ctrl).toContain('svc.listComplianceReports');
+  });
+
+  it('dataMesh + digitalTwin: admin catalogs platform-scoped; writers ambient', () => {
+    const mesh = read('src/services/dataMesh.service.ts');
+    expect((mesh.match(/withTenantContext\(dataMeshPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(mesh).toContain("serviceIdentity: 'dataMesh.admin'");
+    for (const fn of ['listDataProducts', 'listDataContracts']) {
+      const start = mesh.indexOf(`export async function ${fn}`);
+      const next = mesh.indexOf('\nexport ', start + 10);
+      const body = mesh.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter dataMeshPlatformContext`).toContain('withTenantContext(dataMeshPlatformContext()');
+    }
+    expect((mesh.match(/withTenantContext\(getServiceContext\('dataMesh\.service'\)/g) ?? []).length).toBe(2);
+
+    const twin = read('src/services/digitalTwin.service.ts');
+    expect((twin.match(/withTenantContext\(digitalTwinPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect(twin).toContain("serviceIdentity: 'digitalTwin.admin'");
+    const assets = twin.slice(twin.indexOf('export async function listTwinAssets'), twin.indexOf('export async function recordEvent'));
+    expect(assets).toContain('withTenantContext(digitalTwinPlatformContext()');
+    expect((twin.match(/withTenantContext\(getServiceContext\('digitalTwin\.service'\)/g) ?? []).length).toBe(4);
+
+    const net = read('src/services/digitalTwinPlatform.service.ts');
+    expect((net.match(/withTenantContext\(digitalTwinNetworkPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(net).toContain("serviceIdentity: 'digitalTwinPlatform.admin'");
+    for (const fn of ['listNetworks', 'listReplays']) {
+      const start = net.indexOf(`export async function ${fn}`);
+      const next = net.indexOf('\nexport ', start + 10);
+      const body = net.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter digitalTwinNetworkPlatformContext`).toContain('withTenantContext(digitalTwinNetworkPlatformContext()');
+    }
+    expect((net.match(/withTenantContext\(getServiceContext\('digitalTwinPlatform\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('knowledgeGraph: nodes/edges/search platform-scoped; semanticSearch left ambient writers', () => {
+    const svc = read('src/services/knowledgeGraph.service.ts');
+    expect((svc.match(/withTenantContext\(knowledgeGraphPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'knowledgeGraph.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['semanticSearch', 'listNodes', 'listEdges']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must enter knowledgeGraphPlatformContext`).toContain('withTenantContext(knowledgeGraphPlatformContext()');
+    }
+    expect((svc.match(/withTenantContext\(getServiceContext\('knowledgeGraph\.service'\)/g) ?? []).length).toBe(3);
+  });
+
+  it('no RLS-bound data-platform read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/dataGovernance.service.ts', 'listCatalog'],
+      ['src/services/dataGovernance.service.ts', 'listQualityReports'],
+      ['src/services/dataGovernance.service.ts', 'listComplianceReports'],
+      ['src/services/dataMesh.service.ts', 'listDataProducts'],
+      ['src/services/dataMesh.service.ts', 'listDataContracts'],
+      ['src/services/digitalTwin.service.ts', 'listTwinAssets'],
+      ['src/services/digitalTwinPlatform.service.ts', 'listNetworks'],
+      ['src/services/digitalTwinPlatform.service.ts', 'listReplays'],
+      ['src/services/knowledgeGraph.service.ts', 'semanticSearch'],
+      ['src/services/knowledgeGraph.service.ts', 'listNodes'],
+      ['src/services/knowledgeGraph.service.ts', 'listEdges'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 2500);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(dataCatalog|dataQualityReport|complianceReport|dataProduct|dataContract|digitalTwinAsset|digitalTwinNetwork|twinReplay|knowledgeGraphNode|knowledgeGraphEdge|semanticSearchIndex)\.(findUnique|findFirst|findMany|count)/);
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);

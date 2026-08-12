@@ -1417,3 +1417,45 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `compliance_checklists` (admin catalog paths) are now
 FORCE-flippable.
 
+## 45. Module 49 — Data Platform / Mesh / Content Intelligence
+read posture (2026-08-12, this session)
+
+Data catalog / quality / compliance reports, data products /
+contracts, twin assets / networks / replays, and knowledge-graph
+nodes / edges / semantic search are AUTH admin catalogs.
+Catalog + data-product names are globally unique, so lists span
+tenants. Content-intelligence DAM lists stay on module 41. BI
+reports stay on module 17. `semanticSearch` moved off ambient
+`getServiceContext` (census 863 → 862). Controller quality /
+compliance reports no longer construct `new PrismaClient()`.
+
+**Probe (`scripts/pg-evidence/dataplatform-read-probe.mjs`):**
+```
+owner tenant context reads its OWN catalog + product + twin + node + network
+NULL-GUC read sees NO data-platform rows (guardrail)
+platform context sees BOTH tenants' catalogs + products + twins + nodes + networks
+FORCE: owner tenant context still reads its OWN catalog + product + twin + node + network
+FORCE: platform context still sees BOTH tenants' catalogs + products + twins + nodes + networks
+FORCE: tenant 2 cannot see tenant 1 catalog/product/twin under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `dataGovernance.service.ts`: `listCatalog` /
+  `listQualityReports` / `listComplianceReports` →
+  `dataGovernancePlatformContext()`. Controller no longer
+  constructs `new PrismaClient()`.
+- `dataMesh.service.ts`: `listDataProducts` /
+  `listDataContracts` → `dataMeshPlatformContext()`.
+- `digitalTwin.service.ts`: `listTwinAssets` →
+  `digitalTwinPlatformContext()`.
+- `digitalTwinPlatform.service.ts`: `listNetworks` /
+  `listReplays` → `digitalTwinNetworkPlatformContext()`.
+- `knowledgeGraph.service.ts`: `listNodes` / `listEdges` /
+  `semanticSearch` → `knowledgeGraphPlatformContext()`.
+
+**FORCE-readiness consequence:** `data_catalogs`,
+`data_products`, `digital_twin_assets`,
+`knowledge_graph_nodes`, `digital_twin_networks` (admin
+catalog paths) are now FORCE-flippable.
+
