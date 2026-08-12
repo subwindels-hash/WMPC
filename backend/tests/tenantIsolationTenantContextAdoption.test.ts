@@ -349,6 +349,7 @@ const PHASE5A_FILES: { file: string; wrappers: number }[] = [
   { file: 'src/jobs/escrowRelease.job.ts', wrappers: 4 },
   { file: 'src/jobs/eventReminder.job.ts', wrappers: 3 },
   { file: 'src/jobs/subscriptionRenewal.job.ts', wrappers: 5 },
+  { file: 'src/jobs/fraudScan.job.ts', wrappers: 5 },
   { file: 'src/queue/notification.worker.ts', wrappers: 5 },
   { file: 'src/middleware/rbac.middleware.ts', wrappers: 1 },
   { file: 'src/controllers/animalMarketplace.controller.ts', wrappers: 1 },
@@ -366,7 +367,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     });
   }
 
-  it('census: exactly 22 wrappers across 8 non-service files (no strays)', () => {
+  it('census: exactly 27 wrappers across 9 non-service files (no strays)', () => {
     let spans = 0;
     let files = 0;
     for (const dir of ['jobs', 'queue', 'middleware', 'controllers']) {
@@ -386,8 +387,8 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    expect(spans).toBe(22); // 4 + 3 + 5 + 5 + 1 + 1 + 1 + 2
-    expect(files).toBe(8);
+    expect(spans).toBe(27); // jobs 17 (4 + 3 + 5 + 5) + queue 5 + middleware 1 + controllers 4
+    expect(files).toBe(9);
   });
 
   it('jobs/workers hand DB access fully to scoped txs (no stray PrismaClient)', () => {
@@ -395,6 +396,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       'src/jobs/escrowRelease.job.ts',
       'src/jobs/eventReminder.job.ts',
       'src/jobs/subscriptionRenewal.job.ts',
+      'src/jobs/fraudScan.job.ts',
       'src/queue/notification.worker.ts',
     ]) {
       expect(read(file)).not.toContain('new PrismaClient()');
@@ -412,6 +414,9 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     );
     expect(read('src/jobs/subscriptionRenewal.job.ts')).toContain(
       "getServiceContext('job.subscriptionRenewal', { platformRole: 'SUPER_ADMIN' })",
+    );
+    expect(read('src/jobs/fraudScan.job.ts')).toContain(
+      "getServiceContext('job.fraudScan', { platformRole: 'SUPER_ADMIN' })",
     );
     expect(read('src/queue/notification.worker.ts')).toContain(
       "getServiceContext('worker.notification', { platformRole: 'SUPER_ADMIN' })",

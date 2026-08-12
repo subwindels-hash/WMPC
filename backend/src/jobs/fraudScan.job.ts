@@ -1,11 +1,17 @@
-import { PrismaClient } from '@prisma/client';
 import * as fraudService from '../services/fraud.service.js';
-
-const prisma = new PrismaClient();
+import { withTenantContext, getServiceContext } from '../config/database.js';
 
 /**
  * Fraud Scan Job
  * Runs periodically to scan for suspicious patterns across the platform.
+ *
+ * FORCE-RLS phase 5a (2026-08-12): this job is platform-level code with NO
+ * request ALS context, and every sweep below enumerates rows across ALL
+ * tenants. Discovery reads run under a platform context (platformRole
+ * 'SUPER_ADMIN' GUC) so they stay correct after per-domain FORCE flips — a
+ * NULL-tenant GUC would hide every tenant-stamped row. The scan performs NO
+ * direct writes (alerts are created by the self-wrapped fraud service, which
+ * is called OUTSIDE any scan-side transaction — never one giant scan tx).
  */
 export async function runFraudScanJob() {
   console.log('[FraudScanJob] Running...');
@@ -15,12 +21,16 @@ export async function runFraudScanJob() {
 
   try {
     // 1. Check for accounts with multiple device fingerprints (potential multi-account)
-    const multiDeviceUsers = await prisma.deviceFingerprint.groupBy({
-      by: ['user_id'],
-      having: { user_id: { _count: { gt: 3 } } },
-      orderBy: { user_id: 'desc' },
-      take: 100,
-    });
+    const multiDeviceUsers = await withTenantContext(
+      getServiceContext('job.fraudScan', { platformRole: 'SUPER_ADMIN' }),
+      async (dbtx) =>
+        dbtx.deviceFingerprint.groupBy({
+          by: ['user_id'],
+          having: { user_id: { _count: { gt: 3 } } },
+          orderBy: { user_id: 'desc' },
+          take: 100,
+        }),
+    );
 
     for (const entry of multiDeviceUsers) {
       scanned++;
@@ -31,22 +41,30 @@ export async function runFraudScanJob() {
     }
 
     // 2. Check for recently created accounts with high-value orders
-    const recentUsers = await prisma.user.findMany({
-      where: {
-        created_at: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-        account_status: 'ACTIVE',
-      },
-      take: 200,
-      select: { id: true },
-    });
+    const recentUsers = await withTenantContext(
+      getServiceContext('job.fraudScan', { platformRole: 'SUPER_ADMIN' }),
+      async (dbtx) =>
+        dbtx.user.findMany({
+          where: {
+            created_at: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+            account_status: 'ACTIVE',
+          },
+          take: 200,
+          select: { id: true },
+        }),
+    );
 
     for (const user of recentUsers) {
-      const recentOrders = await prisma.order.findMany({
-        where: {
-          customer_id: user.id,
-          created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-        },
-      });
+      const recentOrders = await withTenantContext(
+        getServiceContext('job.fraudScan', { platformRole: 'SUPER_ADMIN' }),
+        async (dbtx) =>
+          dbtx.order.findMany({
+            where: {
+              customer_id: user.id,
+              created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+            },
+          }),
+      );
 
       if (recentOrders.length > 5) {
         scanned++;
@@ -59,13 +77,17 @@ export async function runFraudScanJob() {
     }
 
     // 3. Check for wallets with rapid balance changes
-    const recentTxns = await prisma.walletLedger.findMany({
-      where: {
-        created_at: { gte: new Date(Date.now() - 60 * 60 * 1000) },
-        category: 'DEPOSIT',
-      },
-      take: 500,
-    });
+    const recentTxns = await withTenantContext(
+      getServiceContext('job.fraudScan', { platformRole: 'SUPER_ADMIN' }),
+      async (dbtx) =>
+        dbtx.walletLedger.findMany({
+          where: {
+            created_at: { gte: new Date(Date.now() - 60 * 60 * 1000) },
+            category: 'DEPOSIT',
+          },
+          take: 500,
+        }),
+    );
 
     // Group by wallet
     const walletTxnCounts = new Map<number, number>();
@@ -75,7 +97,10 @@ export async function runFraudScanJob() {
 
     for (const [walletId, count] of walletTxnCounts) {
       if (count > 5) {
-        const wallet = await prisma.wallet.findUnique({ where: { id: walletId } });
+        const wallet = await withTenantContext(
+          getServiceContext('job.fraudScan', { platformRole: 'SUPER_ADMIN' }),
+          async (dbtx) => dbtx.wallet.findUnique({ where: { id: walletId } }),
+        );
         if (wallet) {
           scanned++;
           const result = await fraudService.evaluateAndAlert({ userId: wallet.user_id });
