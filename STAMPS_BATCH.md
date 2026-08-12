@@ -142,9 +142,11 @@ AuditLog migration: 27 files updated.
 
 ---
 
-## AuditLog migration (2026-08-12 verification census)
+## AuditLog migration (2026-08-12 verification census; completed 2026-08-12)
 
 - Centralized helper: `backend/src/services/adminAudit.service.ts` `recordAdminAudit` (tenant-stamped; admin flows route through it).
-- Ad-hoc `prisma.auditLog.create` / `tx.auditLog.create` call sites: **31** total across services/controllers/jobs.
-- **20 of 31** carry `withTenantId` stamps (batch + module passes verified during the 2026-08-12 syntax-integrity repair, which reconstructed the corrputed codemod output so the audit writes compile and stamp correctly).
-- **11 of 31** intentionally remain un-stamped (write `tenant_id: NULL` — visible only to super-admin / no-tenant contexts) pending per-service review; rollback: `backend/scripts/rollback-batch-auditlog-stamps.sql`.
+- Ad-hoc `prisma.auditLog.create` / `tx.auditLog.create` call sites: **31** total across services/controllers/jobs/workers/middleware.
+- **31 of 31 now tenant-attributed.** The final 11 sites were stamped 2026-08-12 in the P3 auditLog-hardening sweep:
+  - Request-scoped (ALS-active) sites wrap with `withTenantId`: storefront.controller ×2, rbac.middleware, chat.service, escrow.service, order.service, wallet.service ×2.
+  - Out-of-request sites stamp **explicit record-derived `tenant_id`** (no ambient ALS context exists there): paymentGateway.service (from settled payment transaction), escrowRelease.job (from escrow ledger row), notification.worker (from recipient user row).
+- Regression pin: `backend/tests/tenantIsolationBatchAuditLog.test.ts` re-runs the census and fails on any un-attributed site; rollback for earlier stamp batches: `backend/scripts/rollback-batch-auditlog-stamps.sql`.

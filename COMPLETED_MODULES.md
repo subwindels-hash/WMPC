@@ -47,9 +47,16 @@
    - Tests: `backend/tests/tenantIsolationWebhooksIntegrationsFinish.test.ts` + `tenantRlsMigrationIntegrity.test.ts` now enforces a **completeness invariant**: every schema table with `tenant_id` (645) must be covered by exactly one policy target across all migrations, with zero phantom (nonexistent-table) policy targets anywhere
    - Ancillary repairs this session: prior codemod syntax corruption across 39 service files fully fixed; 6 AI/admin services rewritten onto the real frozen schema; 31 DB-dependent test files gated behind `WMPC_RUN_DB_TESTS=1` (`tests/dbGate.ts`) so the suite is honest offline; vitest forks-pool worker heap raised to 3 GB (OOM crash fix)
 
+7. **AuditLog ad-hoc writes — full tenant attribution** (P3 hardening — 2026-08-12, THIS SESSION)
+   - Final **11 of 31** ad-hoc `prisma.auditLog.create` call sites stamped:
+     - Request-scoped (ALS-active) → `withTenantId`: storefront.controller (`activate_homepage`, `update_homepage_config`), rbac.middleware (`unauthorized_access`), chat.service (`chat_message_hidden`), escrow.service (`escrow_unfreeze`), order.service (`update_order_status`), wallet.service (`wallet_freeze` + `wallet_unfreeze`)
+     - Out-of-request (no ALS context) → explicit record-derived `tenant_id`: paymentGateway.service `stock_decrement_failed` (from settled payment transaction), escrowRelease.job `escrow_failed_delivery_trigger` (from escrow ledger row), notification.worker `notification_dispatch` (from recipient user row)
+   - Census: **31/31 tenant-attributed**; regression pin in `tests/tenantIsolationBatchAuditLog.test.ts` re-runs the census on every build (fails on any un-attributed site + requires explicit stamps in jobs/queue/webhook paths)
+   - Docs: STAMPS_BATCH.md census section rewritten
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
-- Cross-cutting hardening (not modules): FORCE RLS + per-service `withTenantContext` adoption; 11 un-stamped ad-hoc `prisma.auditLog.create` call sites; staging PostgreSQL two-tenant negative-test evidence; hosted CI (`workflows` permission).
+- Cross-cutting hardening (not modules): FORCE RLS + per-service `withTenantContext` adoption; staging PostgreSQL two-tenant negative-test evidence; hosted CI (`workflows` permission).
 
 ## Certification Stance
-NOT PRODUCTION CERTIFIED — both remaining P3 modules are now code-complete: **645/664 tables (97.1%) under RLS; every tenant-bound table covered**; baseline:check + tsc + eslint + 1,396 backend tests green. FORCE RLS deferred; staging PostgreSQL evidence still pending (sandbox has no Docker/PG).
+NOT PRODUCTION CERTIFIED — all P3 modules are code-complete: **645/664 tables (97.1%) under RLS; every tenant-bound table covered**; **31/31 auditLog create sites tenant-attributed**; baseline:check + tsc + eslint + backend tests green. FORCE RLS deferred; staging PostgreSQL evidence still pending (sandbox has no Docker/PG).

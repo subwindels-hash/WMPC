@@ -66,6 +66,9 @@ export async function runEscrowReleaseJob() {
         });
         await prisma.auditLog.create({
           data: {
+            // Explicit tenant stamp: cron jobs have no request ALS context,
+            // so attribute from the escrow ledger row itself.
+            tenant_id: escrow.tenant_id ?? null,
             user_id: 0,
             action_type: 'escrow_failed_delivery_trigger',
             entity_type: 'escrow',

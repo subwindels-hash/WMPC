@@ -143,9 +143,12 @@ export function startNotificationWorker(): void {
         if (ok) results.push('sms');
       }
 
-      // Audit trail for multi-channel dispatch
+      // Audit trail for multi-channel dispatch. Explicit tenant stamp:
+      // queue workers have no request ALS context — attribute from the
+      // recipient user's tenant (same source as the notification row above).
       await prisma.auditLog.create({
         data: {
+          tenant_id: user.tenant_id ?? undefined,
           user_id: userId,
           role: undefined,
           action_type: 'notification_dispatch',

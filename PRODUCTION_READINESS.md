@@ -54,7 +54,7 @@ Until these are attached (psql transcript + screenshots), certification remains 
 - [ ] **Object storage / malware scanner / payment provider** — S3/R2, scanner credentials, Flutterwave/Paystack/Stripe live keys are not configured in staging; scans and payouts are stubbed/sandbox.
 - [ ] **Backup restore & DR** — `BackupRecord` / `BusinessContinuityPlan` tables exist, but no restore drill transcript.
 - [ ] **Deployed observability** — health endpoints and `apiUsageMonitor` work, but hosted Prometheus/Grafana/manual incident drill not evidenced.
-- [ ] **FORCE RLS + `withTenantContext` adoption** — SEE GAP_ANALYSIS.md §6. 11 un-stamped ad-hoc `prisma.auditLog.create` call sites remain (20/31 wrapped). Product sign-off required on FORCE cutover order.
+- [ ] **FORCE RLS + `withTenantContext` adoption** — SEE GAP_ANALYSIS.md §6. All 31 ad-hoc `prisma.auditLog.create` call sites are tenant-attributed (completed 2026-08-12; census-regression pin in `tenantIsolationBatchAuditLog.test.ts`). Product sign-off required on FORCE cutover order.
 
 ## 5. Deployment Pre-flight (when all above checked)
 
@@ -85,3 +85,4 @@ No single party may self-certify production. The PR must link to this document a
 - 2026-08-10 (handoff): 14 tenant modules claimed done on `arena/019feab8-shop`; branch lost, never pushed.
 - 2026-08-11 (re-baseline): Re-baselined at baseline + 29-table RLS foundation. Quantified isolation gap. No production certification claimed.
 - 2026-08-11 (P3 finish, branch `arena/019ff41e-shop`): Completed the two remaining P3 modules — webhooks/integrations + final unbound models. Repaired `batch_remaining` migration (9 real tables); RLS now covers **645/664 tables (97.1%)**, every tenant-bound table. Full gates green: baseline:check, tsc, eslint, 1,396 tests (31 live-DB files gated behind `WMPC_RUN_DB_TESTS=1`). Vitest forks workers raised to 3 GB heap (OOM fix). No production certification claimed — staging PostgreSQL evidence still pending.
+- 2026-08-12 (audit-log attribution): Stamped the final 11 ad-hoc `prisma.auditLog.create` call sites — request-scoped via `withTenantId` ALS, job/worker/webhook via explicit record-derived `tenant_id`. Census 31/31 with test-pinned regression guard. Hard blocker status unchanged (staging PostgreSQL evidence + FORCE RLS plan still pending).

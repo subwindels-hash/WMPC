@@ -354,13 +354,13 @@ export async function unfreezeEscrow(
   });
 
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: unfrozenBy,
       action_type: 'escrow_unfreeze',
       entity_type: 'escrow',
       entity_id: escrowId,
       metadata: { reason },
-    },
+    }),
   });
 
   return updated;

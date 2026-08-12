@@ -900,15 +900,15 @@ export async function updateOrderStatus(
     return tx.order.findUniqueOrThrow({ where: { id: orderId } });
   });
 
-  // Audit log
+  // Audit log (tenant-attributed via ALS request context)
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: changedBy,
       action_type: 'update_order_status',
       entity_type: 'order',
       entity_id: orderId,
       metadata: { oldStatus: order.status, newStatus },
-    },
+    }),
   });
 
   return updated;

@@ -228,6 +228,10 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
           console.error(`[stock] gateway settle decrement failed for order ${order.id}:`, (err as Error).message);
           await prisma.auditLog.create({
             data: {
+              // Explicit tenant stamp: gateway webhooks run outside the
+              // request ALS context, so attribute from the settled
+              // payment transaction row instead of ambient context.
+              tenant_id: tx.tenant_id ?? null,
               user_id: tx.user_id,
               action_type: 'stock_decrement_failed',
               entity_type: 'order',

@@ -502,13 +502,13 @@ export async function freezeWallet(
   });
 
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: adminId,
       action_type: 'wallet_freeze',
       entity_type: 'wallet',
       entity_id: wallet.id,
       metadata: { targetUserId: userId, reason },
-    },
+    }),
   });
 
   return updated;
@@ -532,13 +532,13 @@ export async function unfreezeWallet(
   });
 
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: adminId,
       action_type: 'wallet_unfreeze',
       entity_type: 'wallet',
       entity_id: wallet.id,
       metadata: { targetUserId: userId, reason },
-    },
+    }),
   });
 
   return updated;

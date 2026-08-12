@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -33,9 +34,10 @@ export function requireRoles(...allowedRoles: RoleName[]) {
 
       const userRole = user.role.name as RoleName;
       if (!allowedRoles.includes(userRole)) {
-        // Log unauthorized attempt
+        // Log unauthorized attempt (tenant-attributed from the request ALS
+        // context; platform-only contexts remain NULL by design)
         await prisma.auditLog.create({
-          data: {
+          data: withTenantId({
             user_id: req.user.userId,
             role: userRole,
             action_type: 'unauthorized_access',
@@ -46,7 +48,7 @@ export function requireRoles(...allowedRoles: RoleName[]) {
               requiredRoles: allowedRoles,
             },
             ip_address: req.ip,
-          },
+          }),
         });
         throw createError(403, 'FORBIDDEN', 'Insufficient permissions');
       }

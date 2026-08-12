@@ -5,6 +5,7 @@ import * as storefrontService from '../services/storefront.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
+import { withTenantId } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -84,7 +85,7 @@ export async function activateHomepage(req: Request, res: Response, next: NextFu
 
     // Audit trail (unified audit_logs table, per Section 16)
     await prisma.auditLog.create({
-      data: {
+      data: withTenantId({
         user_id: req.user.userId,
         role: req.user.roleName,
         action_type: 'activate_homepage',
@@ -92,7 +93,7 @@ export async function activateHomepage(req: Request, res: Response, next: NextFu
         entity_id: homepageId,
         metadata: { template: (homepage as { template?: string }).template, name: (homepage as { name?: string }).name },
         ip_address: req.ip,
-      },
+      }),
     });
 
     successResponse(res, homepage);
@@ -109,7 +110,7 @@ export async function updateHomepageConfig(req: Request, res: Response, next: Ne
     const config = z.record(z.unknown()).parse(req.body?.config ?? req.body);
     const updated = await storefrontService.updateHomepageConfig(homepageId, config);
     await prisma.auditLog.create({
-      data: {
+      data: withTenantId({
         user_id: req.user.userId,
         role: req.user.roleName,
         action_type: 'update_homepage_config',
@@ -117,7 +118,7 @@ export async function updateHomepageConfig(req: Request, res: Response, next: Ne
         entity_id: homepageId,
         metadata: { template: updated.template, keys: Object.keys(config) },
         ip_address: req.ip,
-      },
+      }),
     });
     successResponse(res, updated);
   } catch (error) { next(error); }

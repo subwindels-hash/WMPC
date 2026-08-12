@@ -280,12 +280,12 @@ export async function hideMessage(messageId: number, moderatorId: number) {
     data: { moderation_status: 'HIDDEN' },
   });
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: moderatorId,
       action_type: 'chat_message_hidden',
       entity_type: 'chat_message',
       entity_id: messageId,
-    },
+    }),
   });
   return { hidden: true };
 }
