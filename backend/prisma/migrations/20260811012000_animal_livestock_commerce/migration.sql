@@ -143,6 +143,7 @@ CREATE TABLE IF NOT EXISTS "animal_fulfillments" (
 CREATE UNIQUE INDEX IF NOT EXISTS "animal_fulfillments_order_id_key" ON "animal_fulfillments"("order_id");
 CREATE INDEX IF NOT EXISTS "animal_fulfillments_tenant_id_status_idx" ON "animal_fulfillments"("tenant_id","status");
 
+ALTER TABLE "animal_products" DROP CONSTRAINT IF EXISTS "animal_products_product_id_fkey";
 ALTER TABLE "animal_products" ADD CONSTRAINT "animal_products_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 -- RLS for Animal & Livestock tables (ENABLE-not-FORCE consistent with WMPC).
 -- Runtime grants follow the existing 20260811000000_tenant_rls_foundation pattern.
@@ -191,5 +192,7 @@ CREATE POLICY tenant_isolation ON "animal_fulfillments" FOR ALL TO wmpc_runtime
     OR ("tenant_id" IS NULL AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL)
     OR app_is_super_admin())
   WITH CHECK ("tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '') OR app_is_super_admin());
+ALTER TABLE "animal_fulfillments" DROP CONSTRAINT IF EXISTS "animal_fulfillments_order_id_fkey";
 ALTER TABLE "animal_fulfillments" ADD CONSTRAINT "animal_fulfillments_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "order_items" DROP CONSTRAINT IF EXISTS "order_items_product_id_fkey";
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

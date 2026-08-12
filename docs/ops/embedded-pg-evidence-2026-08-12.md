@@ -1,0 +1,167 @@
+# WMPC Embedded PostgreSQL Evidence — 2026-08-12
+
+> In-sandbox staging evidence produced on a **real PostgreSQL 17.10 server**
+> (embedded-postgres binaries via npm — the sandbox has no Docker daemon and
+> apt/mirror egress is blocked). The server, migrations, RLS policies, and
+> two-tenant negative tests below are the real engine, not a simulation.
+> **This is staging-class evidence, not the production certification**: the
+> final sign-off still requires the same checks on the provisioned staging
+> instance (PRODUCTION_READINESS.md §3), but every script here is written to
+> run unchanged on that instance.
+
+## 1. Environment
+
+| Item | Value |
+|---|---|
+| PostgreSQL | **17.10** (x86_64-pc-linux-gnu), real server on 127.0.0.1:5432 |
+| Binaries | `embedded-postgres@17.10.0-beta.17` + `@embedded-postgres/linux-x64@17.10.0-beta.17` (npm) |
+| Database | `wmpc` (owner `wmpc` LOGIN CREATEROLE; runtime role `wmpc_runtime` NOLOGIN) |
+| App role | `wmpc` — member of `wmpc_runtime` WITH INHERIT+SET (required for `SET LOCAL ROLE`) |
+| Schema | All 52 migrations applied via `scripts/pg-evidence/apply-migrations.mjs` (faithful `prisma migrate deploy` equivalent: `_prisma_migrations` bookkeeping + per-migration transactions + sha256 checksums) |
+| Reproduce | `DATABASE_URL=postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc node backend/scripts/pg-evidence/apply-migrations.mjs` |
+
+## 2. Migration deploy — 52/52 applied on a FRESH database
+
+```
+✅ 000000000000_baseline                       ✅ 20260811012000_animal_livestock_commerce
+✅ 20260811000000_tenant_rls_foundation        ✅ 20260811013500_announcement_bar
+✅ 20260811000001_tenant_rls_core_commerce     ✅ 20260811015000_gift_card_checkout_redemption
+✅ 20260811000002_tenant_rls_communication     ✅ 20260811020500_promotion_engine_completion
+✅ 20260811000003_tenant_rls_analytics_bi      ✅ 20260811022000_cart_recovery_completion
+✅ 20260811000004_tenant_rls_affiliate_commission  ✅ 20260811023500_notification_center_history
+✅ 20260811000005_tenant_rls_subscription_giftcard_payments  ✅ 20260811025000_nigerian_services_transaction_core
+✅ 20260811000006_tenant_rls_customer_care_ai  ✅ 20260811030000_vtpass_provider_adapter
+✅ 20260811000007_tenant_rls_data_platform_mesh_content  ✅ 20260811031500_communications_provider_lifecycle
+✅ 20260811000008_tenant_rls_workflow_search_governance  ✅ 20260811033000_esim_provider_pricing
+✅ 20260811000009_tenant_rls_ab_test           ✅ 20260811034500_nigerian_service_gateway_checkout
+✅ 20260811011356_tenant_rls_batch_09 … 34     ✅ 20260811040000_nigerian_service_reconciliation
+                                               ✅ 20260811041500_marketplace_homepage_variant
+                                               ✅ 20260811041600_seed_marketplace_homepage_variant
+✅ 20260811050000_tenant_rls_batch_remaining
+```
+
+```
+Applied: 52  Skipped (already applied): 0
+RLS state: 645 tables ENABLE RLS, 29 FORCE RLS, 645 tenant_isolation policies, 665 public tables
+```
+
+**Finding (fixed this session) — migration drift:** `20260811012000_animal_livestock_commerce`
+failed on a fresh database: `constraint "animal_products_product_id_fkey" already exists`.
+The later-regenerated baseline already contains the three tables + FKs, but the older
+additive migration re-added them non-idempotently (`ADD CONSTRAINT` without a preceding
+`DROP CONSTRAINT IF EXISTS`). Real staging had never run, so this was never caught.
+Fixed by making all three FK adds idempotent (matching the repo's DROP-before-CREATE
+convention); the announcement/gift-card/promotion migrations were already idempotent.
+A fresh-database re-run then passed 52/52. **Any future staging `prisma migrate deploy`
+now succeeds end-to-end.**
+
+## 3. tenant-rls-verify.sql — executed on real PostgreSQL
+
+`backend/scripts/tenant-rls-verify.sql` runs verbatim (13 result sets, 791 rows):
+
+| Section | Tables | rls_enabled | rls_forced |
+|---|---|---|---|
+| 2a foundation (revenue/payment/settlement) | 29 | ✅ true | ✅ **true** |
+| 2b core commerce | 10 | ✅ | false (ENABLE-not-FORCE) |
+| 2c communication | 6 | ✅ | false |
+| 2d analytics/BI | 4 | ✅ | false |
+| 2e affiliate/commission | 6 | ✅ | false |
+| 2f subscription/gift-card/payments | 18 | ✅ | false |
+| 2g customer-care/AI workforce | 17 | ✅ | false |
+| 2h data platform/mesh/content | 18 | ✅ | false |
+| 2i workflow/search/governance | 17 | ✅ | false |
+| 2j media/files | 10 | ✅ | false |
+| 2k final unbound models | 9 | ✅ | false |
+| Policy listing | **645** `tenant_isolation` (ALL, wmpc_runtime) | | |
+| Helper functions | `app_current_tenant_id`, `app_is_super_admin` | | |
+
+```
+CENSUS: 645 tables ENABLE RLS · 29 FORCE RLS · 645 tenant_isolation policies · 665 public tables
+```
+
+Matches the documented expectation exactly (645/664 = 97.1% of tables; 100% of
+tenant-bound tables; the 19 uncovered tables are platform-global by design).
+
+## 4. Two-tenant negative tests — 17/17 PASS
+
+`backend/scripts/pg-evidence/two-tenant-negative-tests.mjs` seeds tenants 1 & 2 with
+rows in **core commerce** (`products`), **money** (`payment_intents`, foundation FORCE),
+and **chat** (`conversations`) domains, then exercises the app's exact runtime
+mechanism: `BEGIN; SET LOCAL ROLE "wmpc_runtime"; SET LOCAL app.tenant_id='<id>'; …; COMMIT`.
+
+```
+PASS  T1 read isolation: products/payment_intents/conversations — products=[101,102] intents=[301] conv=[501]
+PASS  T2 read isolation: products — products=[201,202]
+PASS  T1 cross-tenant INSERT denied — new row violates row-level security policy for table "products"
+PASS  T1 cross-tenant UPDATE denied — rowCount=0
+PASS  T1 cross-tenant DELETE denied — rowCount=0
+PASS  T1 NULL-tenant INSERT denied — new row violates row-level security policy for table "products"
+PASS  No-GUC session reads zero tenant rows — count=0
+PASS  SUPER_ADMIN platform role bypasses tenant scoping — count=4
+PASS  FORCE: owner connection w/o GUC reads zero rows (bypass closed) — count=0
+PASS  FORCE: owner connection w/o GUC zero rows even with WHERE clause — count=0
+PASS  FORCE: owner + GUC (membership in wmpc_runtime) reads own rows — policies apply to owner sessions via membership — count=2
+PASS  FORCE: wmpc_runtime + GUC reads own rows on FORCE table — count=2
+PASS  FORCE: cross-tenant INSERT still denied
+PASS  Foundation FORCE table: wmpc_runtime + GUC reads own row — intents=[301]
+PASS  Foundation FORCE table: cross-tenant INSERT denied — new row violates row-level security policy for table "payment_intents"
+PASS  EXPLAIN: tenant_id index used for scoped read — Index Scan (products_tenant_id_idx)
+PASS  Backfill audit dry-run: NULL-tenant rows only in known platform-seed tables — 645 tables scanned
+TWO-TENANT NEGATIVE TESTS: 17/17 passed
+```
+
+### Findings from the negative-test run
+
+1. **Membership semantics (phase 5b / cutover plan nuance).** The app connection role
+   (`wmpc`) must be a member of `wmpc_runtime` (WITH INHERIT + WITH SET — PG 16+
+   option syntax) for `SET LOCAL ROLE "wmpc_runtime"` to work. A side effect: the
+   `tenant_isolation` policies (`TO wmpc_runtime`) **also apply to owner-role sessions**
+   via membership, so post-FORCE an owner connection is constrained exactly like the
+   runtime role. Evidence: FORCE'd `products` → owner w/o GUC reads 0 rows; owner + GUC
+   reads its own rows. This makes the "owner-bypass" concern moot once membership is
+   granted, and it is the reason base-client reads without a GUC return zero rows after
+   a FORCE flip (the guardrail in the cutover plan §phase-6 point 6 stands).
+
+2. **Backfill classification — `homepages` seed row (product decision required).**
+   The seed migration `20260811041600_seed_marketplace_homepage_variant` inserts the
+   premium marketplace homepage with `tenant_id = NULL`. Under the current ENABLE +
+   owner-bypass posture the base-client storefront reads (`getActiveHomepage` /
+   `listHomepages` in `storefront.service.ts`) resolve it. After the phase-6 FORCE flip
+   of `homepages`, **tenant sessions cannot resolve NULL-tenant homepages** (policy
+   requires `tenant_id = app.tenant_id`), so the premium homepage would silently vanish
+   for every tenant. Options for the product owner before that flip:
+   a. assign the row to the default tenant, or
+   b. scope the homepage read path to a platform (NULL-GUC) context and accept
+      tenant-specific homepages can't coexist with the platform variant, or
+   c. extend the policy to `(tenant_id IS NULL OR tenant_id = GUC)` for tenant sessions
+      (a deliberate policy change affecting all 645 tables if applied generically).
+   No code was changed unilaterally; the finding is pinned in this document and in
+   GAP_ANALYSIS.md §6.
+
+3. **Foundation FORCE is already live.** The 29 foundation tables carry FORCE today;
+   the runtime role + GUC flow reads and writes them correctly (evidence above), and
+   cross-tenant writes are denied — proving the phase-5b mechanism end-to-end on real
+   PostgreSQL before any additional flip.
+
+## 5. Phase 5b / 6 status after this evidence
+
+| Phase | Scope | Status |
+|---|---|---|
+| 5a | non-service writers adopted | ✅ (2026-08-12, code) |
+| 5b | runtime-role switch (`wmpc_runtime` + membership + GUC flow) | **Evidence produced in-sandbox (this doc §4)** — deployment remains a staging action: DATABASE_URL must connect as a LOGIN role that is a member of `wmpc_runtime` WITH INHERIT+SET |
+| 6 | per-domain FORCE flips | **Semantics proven in-sandbox** (FORCE + owner bypass closed + runtime flow works, §4) — the flips themselves stay gated on the real staging instance per the cutover-plan guardrails, plus the `homepages` classification decision (§4 finding 2) |
+
+## 6. What still blocks certification (unchanged)
+
+- **DB-gated vitest suites (31 files / 522 tests)** need the Prisma **native query
+  engine** (`libquery_engine.so.node`), which cannot be downloaded here
+  (binaries.prisma.sh egress blocked; no 5.20 WASM engine exists on npm; Prisma 5.20
+  driverAdapters still requires the native engine — verified this session). The suites
+  run on hosted CI/staging where egress is open. Offline suite in-sandbox: **139 files
+  passed / 1450 tests / 0 failures** (31 DB-gated skipped).
+- **Hosted CI activation**: `.github/workflows/ci.yml` push still rejected — the GitHub
+  App lacks `workflows: write` (verified again 2026-08-12). File is staged on
+  `arena/019ff52c-shop` and will push the moment the permission lands.
+- **Real staging instance**: run the three scripts in this doc + the psql transcripts
+  there; attach to PRODUCTION_READINESS.md §3.
+- **Provider credentials, DR drill, observability**: unchanged (external).

@@ -11,7 +11,7 @@ This document is the single source of truth for release gating. **Do not deploy 
 | Baseline migration | `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS | `71 enums · 664 tables · 6,241 cols · 335 uniq · 1,278 idx · 276 FK` |
 | Backend lint | `npm --prefix backend run lint` | ✅ (see TEST_REPORT.md) | ESLint flat config |
 | Backend typecheck | `npm --prefix backend run typecheck` | ✅ | `tsc --noEmit` |
-| Backend tests | `npm --prefix backend test` | ✅ 138 files passing, 31 DB-gated skipped / 1,396 tests, 0 errors | 19 `tenantIsolation*`/`tenantRls*` files / 196 tests included |
+| Backend tests | `npm --prefix backend test` | ✅ 139 files passing, 31 DB-gated skipped / 1,450 tests, 0 errors (2026-08-12 re-run) | 19 `tenantIsolation*`/`tenantRls*` files / 196+ tests included |
 | Backend build | `npm --prefix backend run build` | ✅ | `tsc` |
 | Frontend lint | `npm --prefix frontend run lint` | ✅ | `next lint` |
 | Frontend typecheck | `npm --prefix frontend run typecheck` | ✅ | `tsc --noEmit` |
@@ -35,22 +35,45 @@ These checks prove source, types, and static artifacts are healthy. They do **no
 
 **Overall**: **645 / 664 tables (97.1%) under RLS — every table carrying `tenant_id` is covered** (19 remaining tables are platform-global by design). All P3 modules are code-complete: schema binding, additive idempotent RLS migrations (DROP-before-CREATE), service `withTenantId` stamping, backfill-audit + rollback + verify scripts, and contract tests (196 tests / 19 files incl. a completeness invariant guarding against phantom policy targets). RLS remains ENABLE-not-FORCE because services use the raw base Prisma client; **FORCE + per-service `withTenantContext` adoption is the documented next hardening step**, followed by staging PostgreSQL two-tenant negative tests, before any tenant holds real revenue data.
 
-## 3. Staging PostgreSQL Evidence — PENDING (sandbox limitation)
+## 3. Staging PostgreSQL Evidence — IN-SANDBOX PRODUCED (real PG 17.10); REAL-STAGING RE-RUN STILL REQUIRED
 
-The sandbox has **no Docker daemon and no local PostgreSQL server**, so real database evidence cannot be produced here. The following must be executed on a provisioned staging instance before the first tenant onboard:
+The sandbox has no Docker daemon and apt/mirror egress is blocked, so a **real
+PostgreSQL 17.10 server was stood up from embedded-postgres npm binaries** and the
+full evidence suite was executed against it on 2026-08-12 (transcripts:
+`docs/ops/embedded-pg-evidence-2026-08-12.md`; reproducible scripts:
+`backend/scripts/pg-evidence/*`). This is the real engine — migrations, RLS policies,
+and two-tenant negative tests are genuine — and it closed the pre-existing migration
+drift (see the evidence doc §2). The provisioned staging instance must still re-run the
+same checks before the first tenant onboard:
 
-- [ ] `npx --prefix backend prisma migrate deploy` applies `000000000000_baseline` + `20260811000000_tenant_rls_foundation` cleanly on an empty database
-- [ ] `backend/scripts/tenant-rls-verify.sql` — RLS flags and **645 policies** reported present (subsection 2k)
-- [ ] **Two-tenant negative tests** (tenant 1 cannot read tenant 2, cross-tenant insert blocked, super-admin bypass) — see `RLS_DEPLOYMENT.md` § Verify & Two-Tenant Negative Tests
-- [ ] Legacy backfill dry-run on a copy of production data (classify `tenant_id IS NULL` rows)
-- [ ] `EXPLAIN` plan verifies tenant indexes are used under RLS
+- [x] **Migrations apply cleanly on an EMPTY database** — 52/52 applied on a fresh DB
+      via `scripts/pg-evidence/apply-migrations.mjs` (faithful `prisma migrate deploy`
+      equivalent: `_prisma_migrations` bookkeeping, per-migration transactions, sha256
+      checksums). Evidence: evidence doc §2.
+- [ ] `npx --prefix backend prisma migrate deploy` on the provisioned staging instance
+      (real Prisma CLI; the sandbox cannot download the Prisma schema-engine binary —
+      egress to binaries.prisma.sh is blocked — so the sandbox used the equivalent
+      runner above).
+- [x] `backend/scripts/tenant-rls-verify.sql` — RLS flags and **645 policies** reported
+      present (13 result sets, 791 rows; 29 foundation tables FORCE). Evidence: §3.
+- [x] **Two-tenant negative tests** — 17/17 PASS on real PG (read isolation across 3
+      domains, cross-tenant INSERT/UPDATE/DELETE denied, NULL-tenant writes denied,
+      no-GUC zero rows, super-admin bypass, FORCE owner-bypass closed, foundation FORCE
+      flow, EXPLAIN index scan, backfill dry-run). Evidence: §4.
+- [ ] Legacy backfill dry-run **on a copy of production data** (fresh-DB dry-run shows
+      one NULL-tenant seed row needing classification — `homepages` premium variant;
+      see evidence doc §4 finding 2).
+- [x] `EXPLAIN` plan verifies tenant indexes are used under RLS (Index Scan on
+      `products_tenant_id_idx`). Evidence: §4.
+- [ ] Attach psql transcripts + screenshots from the provisioned instance.
 
-Until these are attached (psql transcript + screenshots), certification remains blocked.
+**Certification remains blocked** until the provisioned-staging re-run is attached —
+the in-sandbox evidence de-risks the cutover but is not the sign-off.
 
 ## 4. Operational & Compliance Blockers
 
 - [ ] **Legacy backfill classification** — 645 covered tables' existing rows have `tenant_id IS NULL`; need per-table owner decision (default tenant, manual queue, orphan tenant). Backfill-audit SQL shipped per module (000001–000008, batches 09–34, finish module); execution + classification on staging data still pending.
-- [ ] **Hosted CI** — workflow authored + gates locally verified at `docs/ops/ci-workflow.yml` (2026-08-12; backend gates: baseline:check → typecheck → lint → tests, Node 22, WASM client generation). Activation blocked: pushing to `.github/workflows/` is rejected until the Arena GitHub App gains `workflows: write`. After activation: attach Actions run URL.
+- [ ] **Hosted CI** — workflow authored + gates locally verified at `docs/ops/ci-workflow.yml` (2026-08-12; backend gates: baseline:check → typecheck → lint → tests, Node 22, WASM client generation). Activation blocked: pushing to `.github/workflows/` is rejected until the Arena GitHub App gains `workflows: write` — **re-verified 2026-08-12** (push of `ci.yml` from `arena/019ff52c-shop` rejected with the same permission error; commit staged locally). After activation: attach Actions run URL.
 - [ ] **Object storage / malware scanner / payment provider** — S3/R2, scanner credentials, Flutterwave/Paystack/Stripe live keys are not configured in staging; scans and payouts are stubbed/sandbox.
 - [ ] **Backup restore & DR** — `BackupRecord` / `BusinessContinuityPlan` tables exist, but no restore drill transcript.
 - [ ] **Deployed observability** — health endpoints and `apiUsageMonitor` work, but hosted Prometheus/Grafana/manual incident drill not evidenced.
@@ -88,3 +111,4 @@ No single party may self-certify production. The PR must link to this document a
 - 2026-08-12 (audit-log attribution): Stamped the final 11 ad-hoc `prisma.auditLog.create` call sites — request-scoped via `withTenantId` ALS, job/worker/webhook via explicit record-derived `tenant_id`. Census 31/31 with test-pinned regression guard. Hard blocker status unchanged (staging PostgreSQL evidence + FORCE RLS plan still pending).
 - 2026-08-12 (FORCE-RLS adoption phases 1–2): 56 money-path + order/checkout-core writer functions now execute inside `withTenantContext` GUC-scoped transactions; provider network calls hoisted outside tx windows; payout notify is a true post-commit hook; engine create-paths thread explicit tenantId via `getServiceContext` overrides. Phases 3–6 in `docs/ops/force-rls-cutover-plan.md`. Hard blocker status unchanged (staging PostgreSQL evidence still pending).
 - 2026-08-12 (FORCE-RLS adoption phases 3–4 + 5a): All remaining SERVICE writers adopted (870 wrappers / 212 files; burn-down of base `prisma.$transaction(` in src/** = 0). Phase 5a then adopted every NON-SERVICE direct DB call — jobs, queue workers, middleware, controllers (27 wrappers / 9 files): out-of-request discovery reads run under a platform context (`platformRole: 'SUPER_ADMIN'` GUC) and per-row writes under the row's own tenant GUC, so WITH CHECK passes post-FORCE; cron loops stay per-row transactions; notify/queue/email/SMS never inside a PG tx; all job-created rows tenant-stamped; stray module/per-request `PrismaClient`s removed from all job/worker files (jobs/queue hold zero unscoped DB calls; remaining middleware request reads are phase-6-adjacent — auth-critical FORCE-flip guardrail documented). Contract: 53 tests. Remaining: phase 5b runtime-role switch + phase 6 per-domain FORCE flips — both staging-PostgreSQL-gated. Hard blocker status unchanged.
+- 2026-08-12 (embedded-PG staging evidence): stood up real PostgreSQL 17.10 in-sandbox (embedded-postgres npm binaries) and executed the full evidence suite — **52/52 migrations on a fresh DB** (fixed pre-existing drift in `20260811012000_animal_livestock_commerce`: non-idempotent FK adds now DROP-before-CREATE), **tenant-rls-verify.sql green (645 policies / 29 FORCE)**, **17/17 two-tenant negative tests** (read isolation, cross-tenant INSERT/UPDATE/DELETE denial, NULL-tenant denial, no-GUC zero rows, SUPER_ADMIN bypass, FORCE owner-bypass closed, foundation-FORCE runtime flow, EXPLAIN index scan, backfill dry-run). Findings: `homepages` seed row is NULL-tenant (product decision required before phase-6 FORCE flip); runtime-role membership semantics (policies apply to owner sessions via membership). Offline suite 139 files / 1,450 tests / 0 failures. Hosted CI push still blocked (`workflows` permission). Hard blocker: provisioned-staging re-run + Prisma-native-engine-dependent DB suites still pending. See `docs/ops/embedded-pg-evidence-2026-08-12.md`.
