@@ -39,8 +39,8 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
     if (!productName.trim()) return;
     setBusy(true);
     setError('');
-    const draft: RfqDraft = {
-      id: `rfq-${Date.now()}`,
+    setDone(false);
+    const payload = {
       productName: productName.trim(),
       description: description.trim(),
       quantity: quantity.trim(),
@@ -48,21 +48,26 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
       location: location.trim(),
       specs: specs.trim(),
       deadline,
+    };
+    const draft: RfqDraft = {
+      id: `rfq-${Date.now()}`,
+      ...payload,
       createdAt: new Date().toISOString(),
     };
     try {
-      // Seam: POST /marketplace/rfq — RFQ matching engine (matches vendors,
-      // notifies them and collects quotes). The existing B2B-quote system
-      // covers account-scoped quotes; the marketplace RFQ endpoint lands here.
-      const endpoint = '/marketplace/rfq';
-      try {
-        if (isAuthenticated) await api.post(endpoint, draft);
-      } catch {
-        /* Endpoint ships next; persist locally so the flow stays functional. */
+      if (isAuthenticated) {
+        // WMPC marketplace RFQ engine: stores the request, matches vendors
+        // from the authoritative catalog and notifies them to submit quotes.
+        const res = await api.post('/marketplace/rfq', payload);
+        const rfqId = res.data?.data?.rfqId;
+        if (!rfqId) throw new Error('RFQ endpoint returned no id');
+        window.sessionStorage.setItem('wmpc:last-rfq', String(rfqId));
+      } else {
+        // Guests: persist locally until sign-in (requests are re-posted later).
+        const drafts = loadDrafts();
+        drafts.unshift(draft);
+        window.localStorage.setItem(RFQ_KEY, JSON.stringify(drafts.slice(0, 20)));
       }
-      const drafts = loadDrafts();
-      drafts.unshift(draft);
-      window.localStorage.setItem(RFQ_KEY, JSON.stringify(drafts.slice(0, 20)));
       setDone(true);
       setProductName(''); setDescription(''); setQuantity(''); setTargetPrice(''); setSpecs(''); setDeadline('');
     } catch {

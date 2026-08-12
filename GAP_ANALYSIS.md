@@ -15,7 +15,7 @@
 | Unique indexes | **335** | 330 |
 | Regular indexes | **1,278** | 774 |
 | Foreign keys | **276** | 387 |
-| Tables with `tenant_id` / RLS | **645 / 664 (97.1%)** — 100% of tenant-bound tables; remaining 19 are intentionally platform-global | ~290 claimed |
+| Tables with `tenant_id` / RLS | **647 / 666 (97.1%)** — 100% of tenant-bound tables; remaining 19 are intentionally platform-global | ~290 claimed |
 | RLS policies | **645** distinct `tenant_isolation` policies (125 named-module + 520 numbered-batch + 9 final finish-module; the 13 `ab_test`/`animal`/`announcement` CREATE POLICY statements and 9 batch_remaining repairs overlap earlier targets — total `CREATE POLICY` statements 667, distinct tables 645) | 228 |
 | Backend test files | **169** (138 run + 31 DB-gated via `tests/dbGate.ts`) | 108 |
 | Backend tests | **1,396 passing + 522 gated-skipped, 0 failures** (incl. 19 tenantIsolation*/tenantRls* files / 196 tests) | 1,136 |
@@ -181,7 +181,7 @@ Each module requires: schema additive migration (nullable `tenant_id` + index), 
 
 ## 8. Certification Stance
 
-**NOT PRODUCTION CERTIFIED** — the isolation gap is now closed at the policy layer: **645/664 tables (97.1%) under RLS — every table that carries `tenant_id` is covered**; the 19 uncovered tables are intentionally platform-global. All P3 modules (media/files, events/community/learning, escrow lifecycle, loyalty/referrals/credits, storefront/customization, webhooks/integrations, remaining unbound models) are code-complete with backfill audits, rollbacks, verify SQL, and contract tests. Remaining before production: FORCE RLS + per-service `withTenantContext` adoption (ENABLE-not-FORCE today), staging PostgreSQL two-tenant negative-test evidence, hosted CI activation (`docs/ops/ci-workflow.yml` ready; needs `workflows: write`). (Audit-log attribution completed 2026-08-12: 31/31 sites stamped.) No staging PG evidence yet — certification stays blocked until that lands.
+**NOT PRODUCTION CERTIFIED** — the isolation gap is now closed at the policy layer: **647/666 tables (97.1%) under RLS — every table that carries `tenant_id` is covered**; the 19 uncovered tables are intentionally platform-global. All P3 modules (media/files, events/community/learning, escrow lifecycle, loyalty/referrals/credits, storefront/customization, webhooks/integrations, remaining unbound models) are code-complete with backfill audits, rollbacks, verify SQL, and contract tests. Remaining before production: FORCE RLS + per-service `withTenantContext` adoption (ENABLE-not-FORCE today), staging PostgreSQL two-tenant negative-test evidence, hosted CI activation (`docs/ops/ci-workflow.yml` ready; needs `workflows: write`). (Audit-log attribution completed 2026-08-12: 31/31 sites stamped.) No staging PG evidence yet — certification stays blocked until that lands.
 
 ## 9. References
 

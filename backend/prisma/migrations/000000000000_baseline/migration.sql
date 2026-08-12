@@ -74,7 +74,7 @@ CREATE TYPE "EventStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'LIVE', 'COMPLETED', 'C
 CREATE TYPE "TicketStatus" AS ENUM ('RESERVED', 'PAID', 'CHECKED_IN', 'REFUNDED', 'CANCELLED');
 
 -- Enum: NotificationType
-CREATE TYPE "NotificationType" AS ENUM ('ORDER', 'WALLET', 'ESCROW', 'SUBSCRIPTION', 'EVENT', 'CHAT', 'FRAUD', 'DELIVERY', 'PROMOTION', 'SYSTEM', 'AFFILIATE', 'ANNOUNCEMENT', 'SECURITY');
+CREATE TYPE "NotificationType" AS ENUM ('ORDER', 'WALLET', 'ESCROW', 'SUBSCRIPTION', 'EVENT', 'CHAT', 'FRAUD', 'DELIVERY', 'PROMOTION', 'SYSTEM', 'AFFILIATE', 'ANNOUNCEMENT', 'SECURITY', 'MARKETPLACE');
 
 -- Enum: NotificationChannel
 CREATE TYPE "NotificationChannel" AS ENUM ('IN_APP', 'EMAIL', 'SMS', 'PUSH', 'WHATSAPP');
@@ -216,6 +216,12 @@ CREATE TYPE "ThreatFeedStatus" AS ENUM ('ACTIVE', 'PAUSED', 'ERROR');
 
 -- Enum: WorkflowTrigger
 CREATE TYPE "WorkflowTrigger" AS ENUM ('ORDER_CREATED', 'ORDER_PAID', 'ORDER_DELIVERED', 'PRODUCT_CREATED', 'USER_REGISTERED', 'FRAUD_DETECTED', 'MANUAL', 'SCHEDULED');
+
+-- Enum: RfqStatus
+CREATE TYPE "RfqStatus" AS ENUM ('OPEN', 'MATCHED', 'CLOSED', 'EXPIRED');
+
+-- Enum: RfqQuoteStatus
+CREATE TYPE "RfqQuoteStatus" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED');
 
 -- Table: Role
 CREATE TABLE "roles" (
@@ -9778,6 +9784,42 @@ CREATE TABLE "financial_domain_events" (
   CONSTRAINT "financial_domain_events_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: MarketplaceRfq
+CREATE TABLE "marketplace_rfqs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "product_name" TEXT NOT NULL,
+  "description" TEXT,
+  "quantity" TEXT,
+  "target_price" TEXT,
+  "location" TEXT,
+  "specs" TEXT,
+  "deadline" TIMESTAMP(3),
+  "status" "RfqStatus" NOT NULL DEFAULT 'OPEN',
+  "matched_vendors" INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[],
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "marketplace_rfqs_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: MarketplaceRfqQuote
+CREATE TABLE "marketplace_rfq_quotes" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "rfq_id" INTEGER NOT NULL,
+  "vendor_id" INTEGER NOT NULL,
+  "unit_price" DECIMAL(14, 2),
+  "total_price" DECIMAL(14, 2),
+  "moq" INTEGER,
+  "lead_time" TEXT,
+  "notes" TEXT,
+  "status" "RfqQuoteStatus" NOT NULL DEFAULT 'PENDING',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "marketplace_rfq_quotes_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -13004,6 +13046,18 @@ CREATE INDEX "financial_domain_events_status_created_at_idx" ON "financial_domai
 
 CREATE INDEX "financial_domain_events_tenant_id_occurred_at_idx" ON "financial_domain_events" ("tenant_id", "occurred_at");
 
+CREATE INDEX "marketplace_rfqs_user_id_idx" ON "marketplace_rfqs" ("user_id");
+
+CREATE INDEX "marketplace_rfqs_tenant_id_idx" ON "marketplace_rfqs" ("tenant_id");
+
+CREATE INDEX "marketplace_rfqs_status_idx" ON "marketplace_rfqs" ("status");
+
+CREATE UNIQUE INDEX "marketplace_rfq_quotes_rfq_id_vendor_id_key" ON "marketplace_rfq_quotes" ("rfq_id", "vendor_id");
+
+CREATE INDEX "marketplace_rfq_quotes_vendor_id_idx" ON "marketplace_rfq_quotes" ("vendor_id");
+
+CREATE INDEX "marketplace_rfq_quotes_tenant_id_idx" ON "marketplace_rfq_quotes" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -13555,3 +13609,9 @@ ALTER TABLE "api_monetizations" ADD CONSTRAINT "api_monetizations_api_id_fkey" F
 ALTER TABLE "form_submissions" ADD CONSTRAINT "form_submissions_form_id_fkey" FOREIGN KEY ("form_id") REFERENCES "dynamic_forms" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "gift_card_redemptions" ADD CONSTRAINT "gift_card_redemptions_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "marketplace_rfqs" ADD CONSTRAINT "marketplace_rfqs_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "marketplace_rfq_quotes" ADD CONSTRAINT "marketplace_rfq_quotes_rfq_id_fkey" FOREIGN KEY ("rfq_id") REFERENCES "marketplace_rfqs" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "marketplace_rfq_quotes" ADD CONSTRAINT "marketplace_rfq_quotes_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
