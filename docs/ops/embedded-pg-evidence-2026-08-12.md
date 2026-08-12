@@ -370,3 +370,36 @@ GATEWAY READ-POSTURE PROBE: 7/7 passed
 
 **FORCE-readiness consequence:** `provider_accounts`, `gift_cards`,
 `gift_card_redemptions` (gateway paths) are now FORCE-flippable.
+
+## 13. Module 17 — Analytics/admin-reporting read posture (2026-08-12, same session)
+
+Vendor dashboards are the VENDOR's OWN data; admin platform stats and financial
+reports are PLATFORM-wide. Under a NULL GUC, post-FORCE unscoped reads return
+zero rows — a header-less API client would get an empty dashboard, and the admin
+console would show nothing.
+
+**Probe (7/7, idempotent — `scripts/pg-evidence/analytics-read-probe.mjs`):**
+```
+PASS  vendor tenant context sees its OWN orders + events (vendor dashboard) — orders=[9701] events=1
+PASS  NULL-GUC read sees NO vendor orders (guardrail — vendor dashboards must use the record-derived tenant) — rows=0
+PASS  admin platform context sees ALL tenants' orders + events (platform stats) — orders=2 events=2
+PASS  FORCE: vendor tenant context still sees its OWN orders + events — orders=[9701] events=1
+PASS  FORCE: admin platform context still sees ALL tenants (platform stats) — orders=2 events=2
+PASS  FORCE: tenant 2 cannot see vendor 1's orders — rows=0
+PASS  FORCE: NULL-GUC platform read returns ZERO rows (the failure the module prevents) — rows=0
+ANALYTICS READ-POSTURE PROBE: 7/7 passed
+```
+
+**Changes (pinned by 4 tests, suite 1,489 tests):**
+- `analytics.service.ts`: `vendorDashboard` / `vendorProductPerformance` resolve
+  the vendor/product row under `authIdentityContext()` / `catalogPlatformContext()`
+  then run all reads under `vendorAnalyticsContext(<tenant_id>)` (record-derived);
+  `adminPlatformStats` / `listAnalyticsEvents` / `resolveVendorForEntity` →
+  `analyticsPlatformContext()`.
+- `adminReporting.service.ts`: `revenueTimeSeries` / `payoutSummary` /
+  `taxSummary` / `getRetentionCohorts` → `adminReportingPlatformContext()`.
+- `biReporting.service.ts`: `listBiReports` / `listScheduledReports` /
+  `executiveSummary` → `biReportingPlatformContext()`.
+
+**FORCE-readiness consequence:** `orders`, `analytics_events`, `bi_reports`,
+`scheduled_reports` (analytics paths) are now FORCE-flippable.

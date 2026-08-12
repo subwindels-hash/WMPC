@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -9,6 +10,24 @@ const prisma = new PrismaClient();
 // Reuses AnalyticsEvent, adminReporting service aggregation.
 // Pure helpers for CLV, churn, forecast, health score, heatmap aggregation.
 // ============================================================
+
+
+// ------------------------------------------------------------------
+// Module 17 — BI reports / scheduled reports / executive summary are
+// PLATFORM-wide (admin:manage routes) and run under this explicit
+// SUPER_ADMIN context (constructed directly — the ambient request
+// context always wins inside getServiceContext).
+// ------------------------------------------------------------------
+export function biReportingPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'biReporting.admin',
+    requestId: undefined,
+  };
+}
 
 export function calculateCLV(avgOrderValue: number, purchaseFrequencyPerMonth: number, customerLifespanMonths: number): number {
   return Math.round(avgOrderValue * purchaseFrequencyPerMonth * customerLifespanMonths * 100) / 100;
@@ -69,7 +88,11 @@ export async function createBiReport(name: string, type: string, data: Record<st
   });}
 
 export async function listBiReports(type?: string) {
-  return prisma.biReport.findMany({ where: type ? { type } : {}, orderBy: { generated_at: 'desc' }, take: 50 });
+  // Module 17 — platform-wide admin listing.
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.biReport.findMany({ where: type ? { type } : {}, orderBy: { generated_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function generateRevenueForecast(period: string, predictedRevenue: number, confidence: number, factors?: Record<string, unknown>) {
@@ -134,7 +157,11 @@ export async function createScheduledReport(input: { name: string; reportType: s
   });}
 
 export async function listScheduledReports() {
-  return prisma.scheduledReport.findMany({ orderBy: { created_at: 'desc' } });
+  // Module 17 — platform-wide admin listing.
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.scheduledReport.findMany({ orderBy: { created_at: 'desc' } });
+  });
 }
 
 /**
@@ -190,6 +217,10 @@ export async function dispatchDueReports(now = new Date()) {
   });}
 
 export async function executiveSummary(): Promise<{ totalRevenue: number; marketplaceHealth: number; topVendors: number; activePromotions: number; fraudAlerts: number }> {
+  // Module 17 — platform-wide executive summary under the admin context.
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
+
   // Stub aggregation — in prod would query Order/Wallet/Fraud tables
   const [revenue, health, vendors, promos, fraud] = await Promise.all([
     prisma.order.aggregate({ _sum: { total_amount: true } }).then(r => Number(r._sum.total_amount ?? 0)).catch(() => 0),
@@ -199,4 +230,5 @@ export async function executiveSummary(): Promise<{ totalRevenue: number; market
     prisma.fraudAlert.count({ where: { status: 'PENDING_REVIEW' } }).catch(() => 0),
   ]);
   return { totalRevenue: revenue, marketplaceHealth: health, topVendors: vendors, activePromotions: promos, fraudAlerts: fraud };
+  });
 }

@@ -125,6 +125,13 @@
    - **FORCE-readiness**: `provider_accounts`/`gift_cards`/`gift_card_redemptions` (gateway paths) now FORCE-flippable — evidence doc §12
    - Pins: 5 new tests + `readerAliases` support in the money-path alias census (2 read-wrappers beyond writer lists); gateway unit-test mock updated; suite 1,485 tests
 
+17. **Analytics/admin-reporting read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Vendor dashboards are the vendor's OWN data**: `vendorDashboard`/`vendorProductPerformance` resolve the vendor/product row under identity/catalog contexts (module-12 doctrine) then run all reads under `vendorAnalyticsContext(<tenant_id>)` (record-derived) — a header-less API client resolves its data post-FORCE (NULL GUC would return zero rows)
+   - **Admin surfaces are platform-wide**: `adminPlatformStats` + `listAnalyticsEvents` + `resolveVendorForEntity` → `analyticsPlatformContext()`; `adminReporting.service` (revenueTimeSeries/payoutSummary/taxSummary/getRetentionCohorts — 4) → `adminReportingPlatformContext()`; `biReporting.service` (listBiReports/listScheduledReports/executiveSummary — 3) → `biReportingPlatformContext()` (all SUPER_ADMIN GUC)
+   - **Evidence**: `scripts/pg-evidence/analytics-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on orders/analytics_events/bi_reports/scheduled_reports (vendor tenant sees own rows; admin platform context spans all; NULL-GUC zero rows; cross-tenant denial). Idempotent
+   - **FORCE-readiness**: `orders`/`analytics_events`/`bi_reports`/`scheduled_reports` (analytics paths) now FORCE-flippable — evidence doc §13
+   - Pins: 4 new tests (module-17 block; suite 1,489 tests)
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

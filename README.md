@@ -101,6 +101,8 @@ SHOP/
 
 - ✅ **Session 57** — WINDELS M2M gateway read posture: cross-tenant gateway reads (product by id, gift card by code, payment-method catalog) now platform-scoped; `getCustomerContext` identity-scoped; the gateway guard derives the user's tenant from the user row when the header is absent (record-derived). Probe 7/7 incl. FORCE simulation on the gateway tables. Suite 1,485 tests. See `COMPLETED_MODULES.md` #16.
 
+- ✅ **Session 58** — Analytics/admin-reporting read posture: vendor dashboards run under the vendor's own tenant (record-derived); admin platform stats, admin financial reports (4), and BI reports/executive summary (3) run under explicit SUPER_ADMIN contexts. Probe 7/7 incl. FORCE simulation on orders/analytics_events/bi_reports/scheduled_reports. Suite 1,489 tests. See `COMPLETED_MODULES.md` #17.
+
 ## Validation
 
 ```bash

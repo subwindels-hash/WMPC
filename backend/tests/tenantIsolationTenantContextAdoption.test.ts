@@ -932,3 +932,61 @@ describe('module 16 — windels M2M gateway read posture', () => {
     expect(mid).toContain('reqWithTenant.tenantId = u.tenant_id');
   });
 });
+
+// ------------------------------------------------------------------
+// Module 17 (2026-08-12) — Analytics/admin reporting read posture.
+// Vendor dashboards/performance are the VENDOR's OWN data: they run
+// under the vendor's OWN tenant (record-derived from the user/product
+// row — module 12 doctrine), so a header-less API client resolves its
+// data correctly post-FORCE. Admin platform stats, event listing, admin
+// financial reports, BI reports, scheduled reports, and the executive
+// summary are PLATFORM-wide and run under explicit SUPER_ADMIN
+// contexts. Server-side attribution (resolveVendorForEntity) resolves a
+// product/event across tenants.
+// Evidence: scripts/pg-evidence/analytics-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §13.
+// ------------------------------------------------------------------
+describe('module 17 — analytics/admin-reporting read posture', () => {
+  it('analytics.service: admin platform reads run under analyticsPlatformContext', () => {
+    const svc = read('src/services/analytics.service.ts');
+    // resolveVendorForEntity + adminPlatformStats + listAnalyticsEvents
+    expect((svc.match(/withTenantContext\(analyticsPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'analytics.admin'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('analytics.service: vendor dashboards run under vendorAnalyticsContext (record-derived tenant)', () => {
+    const svc = read('src/services/analytics.service.ts');
+    expect((svc.match(/withTenantContext\(vendorAnalyticsContext\(/g) ?? []).length).toBe(2);
+    expect(svc).toContain('vendorAnalyticsContext(vendor.tenant_id ?? null)');
+    expect(svc).toContain('vendorAnalyticsContext(product.tenant_id ?? null)');
+    // identity reads
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    // product resolution
+    expect(svc).toContain('withTenantContext(catalogPlatformContext()');
+  });
+
+  it('adminReporting.service: 4 platform-wide reports run under adminReportingPlatformContext', () => {
+    const svc = read('src/services/adminReporting.service.ts');
+    expect((svc.match(/withTenantContext\(adminReportingPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'adminReporting.admin'");
+    for (const fn of ['revenueTimeSeries', 'payoutSummary', 'taxSummary', 'getRetentionCohorts']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter adminReportingPlatformContext`).toContain('withTenantContext(adminReportingPlatformContext()');
+    }
+  });
+
+  it('biReporting.service: 3 platform-wide reads run under biReportingPlatformContext', () => {
+    const svc = read('src/services/biReporting.service.ts');
+    expect((svc.match(/withTenantContext\(biReportingPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'biReporting.admin'");
+    for (const fn of ['listBiReports', 'listScheduledReports', 'executiveSummary']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      expect(body, `${fn} must enter biReportingPlatformContext`).toContain('withTenantContext(biReportingPlatformContext()');
+    }
+  });
+});
