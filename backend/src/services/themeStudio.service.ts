@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -51,7 +52,7 @@ export async function listPackages() {
 export async function createAsset(packageId: number, type: string, url: string) {
   const validTypes=['css','js','image','font'];
   if (!validTypes.includes(type)) throw createError(400,'INVALID_TYPE',`Type must be ${validTypes.join(', ')}`);
-  return prisma.themeAsset.create({ data: { package_id: packageId, type, url } });
+  return prisma.themeAsset.create({ data: withTenantId({ package_id: packageId, type, url }) });
 }
 
 export async function createTemplate(packageId: number, templateType: string, name: string, blocks?: Array<Record<string, unknown>>, config?: Record<string, unknown>) {

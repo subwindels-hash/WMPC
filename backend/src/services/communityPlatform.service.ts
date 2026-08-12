@@ -1,5 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 168 Community & Collaboration Platform
 export function reputationScore(posts: number, likes: number, badges: number): { score: number; level: string } {
@@ -28,8 +29,8 @@ export function eventAttendance(capacity: number, registered: number): { occupan
   return { occupancy: capacity?Math.round((registered/capacity)*100):0, isFull: registered>=capacity };
 }
 export async function createCommunityGroup(name: string, slug: string, description?: string, type='general', isPrivate=false, createdBy?: number) {
-  return prisma.communityGroup.create({ data: { name, slug, description, type, is_private:isPrivate, created_by:createdBy } });
+  return prisma.communityGroup.create({ data: withTenantId({ name, slug, description, type, is_private:isPrivate, created_by:createdBy }) });
 }
 export async function createCommunityEvent(groupId: number | undefined, title: string, eventType='discussion', startTime: Date = new Date(), endTime?: Date, location?: string, isVirtual=false, createdBy?: number) {
-  return prisma.communityEvent.create({ data: { group_id:groupId, title, event_type:eventType, start_time:startTime, end_time:endTime, location, is_virtual:isVirtual, created_by:createdBy } });
+  return prisma.communityEvent.create({ data: withTenantId({ group_id:groupId, title, event_type:eventType, start_time:startTime, end_time:endTime, location, is_virtual:isVirtual, created_by:createdBy }) });
 }

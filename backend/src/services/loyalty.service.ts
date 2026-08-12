@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -38,7 +39,7 @@ async function ensureAccount(userId: number) {
   return prisma.loyaltyAccount.upsert({
     where: { user_id: userId },
     update: {},
-    create: { user_id: userId },
+    create: withTenantId({ user_id: userId }),
   });
 }
 
@@ -75,7 +76,7 @@ export async function accrueForOrder(userId: number, orderId: number, amount: nu
       await tx.loyaltyAccount.upsert({
         where: { user_id: userId },
         update: {},
-        create: { user_id: userId },
+        create: withTenantId({ user_id: userId }),
       });
       // Atomic increment — no stale-read math; tier chains from post-state.
       const updated = await tx.loyaltyAccount.update({
@@ -89,7 +90,7 @@ export async function accrueForOrder(userId: number, orderId: number, amount: nu
         await tx.loyaltyAccount.update({ where: { user_id: userId }, data: { tier: newTier } });
       }
       await tx.loyaltyTransaction.create({
-        data: { user_id: userId, points, reason: 'PURCHASE', order_id: orderId, balance_after: newBalance },
+        data: withTenantId({ user_id: userId, points, reason: 'PURCHASE', order_id: orderId, balance_after: newBalance }),
       });
       return { points, balanceAfter: newBalance, tier: newTier };
     });
@@ -131,7 +132,7 @@ export async function redeem(userId: number, points: number, reason = 'REDEMPTIO
     }
     const refreshed = await tx.loyaltyAccount.findUniqueOrThrow({ where: { user_id: userId } });
     await tx.loyaltyTransaction.create({
-      data: { user_id: userId, points: -points, reason, balance_after: refreshed.points_balance },
+      data: withTenantId({ user_id: userId, points: -points, reason, balance_after: refreshed.points_balance }),
     });
     return { balanceAfter: refreshed.points_balance };
   });

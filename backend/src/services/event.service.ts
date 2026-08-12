@@ -1,4 +1,5 @@
 import { PrismaClient, EventStatus, TicketStatus } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { generateQrDataUrl, buildTicketPayload } from '../utils/qr.js';
@@ -53,7 +54,7 @@ export async function createEvent(input: CreateEventInput) {
   }
 
   const event = await prisma.event.create({
-    data: {
+    data: withTenantId({
       vendor_id: input.vendorId,
       title: input.title,
       slug: await uniqueSlug(input.title),
@@ -69,7 +70,7 @@ export async function createEvent(input: CreateEventInput) {
       cover_image_url: input.coverImageUrl,
       is_featured: input.isFeatured ?? false,
       status: 'DRAFT',
-    },
+    }),
   });
 
   return event;

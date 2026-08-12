@@ -129,13 +129,13 @@ export async function releaseEscrow(
     }
 
     await tx.escrowEvent.create({
-      data: {
+      data: withTenantId({
         escrow_id: escrowId,
         event_type: 'release',
         amount: amountToRelease,
         performed_by: releasedBy,
         note: reason || 'Escrow released to vendor wallet',
-      },
+      }),
     });
 
     // Credit vendor wallet (atomic increment)
@@ -239,13 +239,13 @@ export async function refundEscrow(
     }
 
     await tx.escrowEvent.create({
-      data: {
+      data: withTenantId({
         escrow_id: escrowId,
         event_type: 'refund',
         amount: amountToRefund,
         performed_by: refundedBy,
         note: reason || 'Escrow refunded to customer',
-      },
+      }),
     });
 
     // Credit customer wallet (atomic)
@@ -322,11 +322,11 @@ export async function freezeEscrow(
       frozen_by: frozenBy,
       frozen_at: new Date(),
       events: {
-        create: {
+        create: withTenantId({
           event_type: 'freeze',
           performed_by: frozenBy,
           note: reason,
-        },
+        }) as any,
       },
     },
   });
@@ -370,12 +370,12 @@ export async function unfreezeEscrow(
       throw createError(409, 'ESCROW_STATE_CHANGED', 'Escrow state changed concurrently — no changes applied');
     }
     await tx.escrowEvent.create({
-      data: {
+      data: withTenantId({
         escrow_id: escrowId,
         event_type: 'unfreeze',
         performed_by: unfrozenBy,
         note: reason,
-      },
+      }),
     });
     return tx.escrowLedger.findUniqueOrThrow({ where: { id: escrowId } });
   });

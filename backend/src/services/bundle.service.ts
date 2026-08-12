@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -38,16 +39,16 @@ export async function createBundle(
 
   const slug = `${slugify(input.name) || 'bundle'}-${Date.now().toString(36)}`;
   return prisma.productBundle.create({
-    data: {
+    data: withTenantId({
       vendor_id: vendorId,
       name: input.name,
       slug,
       description: input.description,
       bundle_price: input.bundlePrice,
       items: {
-        create: input.items.map((it) => ({ product_id: it.productId, quantity: Math.max(1, it.quantity ?? 1) })),
+        create: input.items.map((it) => withTenantId({ product_id: it.productId, quantity: Math.max(1, it.quantity ?? 1) }) as any),
       },
-    },
+    }),
     include: { items: true },
   });
 }
