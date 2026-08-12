@@ -1104,3 +1104,45 @@ describe('module 19 — shipment/logistics read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 20 (2026-08-12) — Fraud/AML read posture.
+// The fraud engine is a PLATFORM-level control center: alert lists,
+// stats, trends, breakdowns, and at-risk users span ALL tenants (a
+// fraud actor crosses tenants by definition), and the scoring path
+// reads device fingerprints/alerts across the whole marketplace.
+// Post-FORCE, unscoped base reads return zero rows. All six read
+// surfaces run under the explicit fraudPlatformContext() (SUPER_ADMIN
+// GUC, constructed directly — the ambient request context always wins
+// inside getServiceContext).
+// Evidence: scripts/pg-evidence/fraud-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §16.
+// ------------------------------------------------------------------
+describe('module 20 — fraud/AML read posture', () => {
+  it('fraud.service: 6 platform-wide reads run under fraudPlatformContext', () => {
+    const svc = read('src/services/fraud.service.ts');
+    expect((svc.match(/withTenantContext\(fraudPlatformContext\(\)/g) ?? []).length).toBe(6);
+    expect(svc).toContain("serviceIdentity: 'fraud.engine'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    for (const fn of ['calculateFraudScore', 'listFraudAlerts', 'getFraudStats', 'getFraudTrend', 'getFraudBreakdown', 'getAtRiskUsers']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter fraudPlatformContext`).toContain('withTenantContext(fraudPlatformContext()');
+    }
+  });
+
+  it('no RLS-bound fraud read runs before its wrapper open', () => {
+    const svc = read('src/services/fraud.service.ts');
+    for (const fn of ['calculateFraudScore', 'listFraudAlerts', 'getFraudStats', 'getFraudTrend', 'getFraudBreakdown', 'getAtRiskUsers']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/await prisma\.(fraudAlert|fraudRule|deviceFingerprint|vendorProfile|order|giftCardRedemption|user|wallet)\.(findUnique|findFirst|findMany|count|groupBy)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

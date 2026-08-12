@@ -107,6 +107,8 @@ SHOP/
 
 - ✅ **Session 60** — Shipment/logistics read posture: public tracking + shipment-by-id + shipping-zone validation platform-scoped; order/driver/vendor shipment reads record-derived (owner's own tenant); delivery-framework repos + courier catalogs platform-scoped. Probe 7/7 incl. FORCE simulation on shipments. Suite 1,497 tests. See `COMPLETED_MODULES.md` #19.
 
+- ✅ **Session 61** — Fraud/AML read posture: the fraud engine (alert list/stats/trend/breakdown/at-risk + scoring signal gathering) runs under `fraudPlatformContext()` (SUPER_ADMIN GUC) — the control center spans all tenants post-FORCE. Probe 5/5 incl. FORCE simulation on fraud_alerts/device_fingerprints. Suite 1,499 tests. See `COMPLETED_MODULES.md` #20.
+
 ## Validation
 
 ```bash

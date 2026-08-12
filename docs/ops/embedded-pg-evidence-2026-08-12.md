@@ -464,3 +464,32 @@ SHIPMENT READ-POSTURE PROBE: 7/7 passed
 **FORCE-readiness consequence:** `shipments`, `shipment_status_history`,
 `product_shipping_locations`, `vendor_default_locations` (public + user paths)
 are now FORCE-flippable.
+
+## 16. Module 20 — Fraud/AML read posture (2026-08-12, same session)
+
+The fraud engine is a PLATFORM-level control center: alert lists, stats,
+trends, breakdowns, and at-risk users span ALL tenants (a fraud actor crosses
+tenants by definition), and scoring reads device fingerprints / alerts /
+vendor profiles across the whole marketplace. Post-FORCE unscoped base reads
+return zero rows.
+
+**Probe (5/5, idempotent — `scripts/pg-evidence/fraud-read-probe.mjs`):**
+```
+PASS  fraud platform context sees alerts + fingerprints from BOTH tenants (control center) — alerts=2 fps=2
+PASS  NULL-GUC read sees NO fraud alerts (guardrail — fraud engine must use the platform context) — rows=0
+PASS  FORCE: fraud platform context still sees alerts + fingerprints from BOTH tenants — alerts=2 fps=2
+PASS  FORCE: tenant context sees only its own alerts — rows=[9701]
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+FRAUD READ-POSTURE PROBE: 5/5 passed
+```
+
+**Changes (pinned by 2 tests, suite 1,499 tests):**
+- `fraud.service.ts`: `calculateFraudScore` (signal gathering),
+  `listFraudAlerts`, `getFraudStats`, `getFraudTrend`, `getFraudBreakdown`,
+  `getAtRiskUsers` → `fraudPlatformContext()` (SUPER_ADMIN GUC). Writes
+  (`evaluateAndAlert`, `scanGiftCardAbuse`, `scanFakeVendors`,
+  `recordDeviceFingerprint`, `resolveFraudAlert`, `updateFraudRule`) were
+  already ambient-wrapped (phase 4/5a).
+
+**FORCE-readiness consequence:** `fraud_alerts`, `fraud_rules`,
+`device_fingerprints` are now FORCE-flippable.

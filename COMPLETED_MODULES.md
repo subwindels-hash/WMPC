@@ -148,6 +148,13 @@
    - **FORCE-readiness**: shipment tables (public + user paths) now FORCE-flippable — evidence doc §15
    - Pins: 5 new tests + readerAliases census updates (deliveryFramework +2, logisticsNetwork +1); suite 1,497 tests
 
+20. **Fraud/AML read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **The fraud engine is a PLATFORM-level control center**: alert lists, stats, trends, breakdowns, and at-risk users span ALL tenants (a fraud actor crosses tenants by definition), and scoring reads device fingerprints/alerts/vendor profiles across the whole marketplace — post-FORCE unscoped base reads return zero rows
+   - **Fix**: 6 platform-wide read surfaces → `fraudPlatformContext()` (SUPER_ADMIN GUC): `calculateFraudScore` (signal gathering), `listFraudAlerts`, `getFraudStats`, `getFraudTrend`, `getFraudBreakdown`, `getAtRiskUsers`; writes (`evaluateAndAlert`, scans, `resolveFraudAlert`, `recordDeviceFingerprint`, `updateFraudRule`) were already ambient-wrapped
+   - **Evidence**: `scripts/pg-evidence/fraud-read-probe.mjs` — **5/5 PASS incl. FORCE simulation** on fraud_alerts/fraud_rules/device_fingerprints (platform context sees alerts+fingerprints from both tenants; tenant context sees own; NULL-GUC zero rows). Idempotent
+   - **FORCE-readiness**: `fraud_alerts`/`fraud_rules`/`device_fingerprints` now FORCE-flippable — evidence doc §16
+   - Pins: 2 new tests (module-20 block; suite 1,499 tests)
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
