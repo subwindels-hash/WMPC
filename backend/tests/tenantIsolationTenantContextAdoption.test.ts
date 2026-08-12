@@ -296,7 +296,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 863 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 862 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -306,6 +306,10 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // getServiceContext wrapper with the explicit authIdentityContext() /
     // authUserWriteContext() factories (auth identity read posture — all
     // still inside withTenantContext; see the module-12 block).
+    // -1 since module 13 (2026-08-12): storefront recordProductView moved
+    // from the ambient getServiceContext wrapper to the explicit
+    // catalogPlatformContext()/catalogWriteContext() factories (catalog
+    // read posture — see the module-13 block).
     let spans = 0;
     let files = 0;
     const walk = (dir: string): void => {
@@ -323,7 +327,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(863);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10) - 5 (module 12)
+    expect(spans).toBe(862);   // 16 (p1) + 40 (p2) + 59 (p3 incl. lazily-detected writers) + 755 (p4 net) - 2 (module 10) - 5 (module 12) - 1 (module 13)
     expect(files).toBe(212);   // every service file with writes is adopted
   });
 
@@ -562,9 +566,12 @@ describe('module 10 — homepages platform-global classification (storefront)', 
     expect(svc).toContain('embedded-pg-evidence-2026-08-12.md');
   });
 
-  it('non-homepage storefront writers remain tenant-ambient (2 wrappers intact)', () => {
+  it('non-homepage storefront writer remains tenant-ambient (1 wrapper intact after module 13)', () => {
+    // recordRecommendationFeedback stays ambient (recommendation_feedbacks
+    // is NOT RLS-bound — no FORCE concern); recordProductView moved to the
+    // catalog contexts in module 13.
     const n = (svc.match(/withTenantContext\(getServiceContext\('storefront\.service'\)/g) ?? []).length;
-    expect(n).toBe(2);
+    expect(n).toBe(1);
   });
 });
 
@@ -639,5 +646,93 @@ describe('module 12 — auth identity read posture', () => {
       const srcF = read(f);
       expect(srcF.match(/prisma\.(user|refreshToken|passwordResetToken|deviceFingerprint)\./g) ?? []).toEqual([]);
     }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 13 (2026-08-12) — Storefront/catalog read posture.
+// The marketplace catalog is a CROSS-TENANT mall: public feed / product
+// detail / recommendation endpoints have always shown every tenant's
+// ACTIVE products, views, flash sales (owner-bypass base reads). Under a
+// tenant or NULL GUC the tenant_isolation policy hides other tenants'
+// rows — post-FORCE those reads would return zero rows. All catalog
+// READS run under the explicit catalogPlatformContext() (SUPER_ADMIN
+// GUC); personalized/recently-viewed still filter by the caller's OWN
+// userId inside the platform scope (no cross-tenant disclosure).
+// recordProductView WRITES are attributed to the PRODUCT's own tenant
+// (record-derived) — the previous ambient context stamped NULL tenant_id
+// and WITH CHECK denied it (header-less view tracking silently dropped
+// every event).
+// Evidence: scripts/pg-evidence/storefront-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §9.
+// ------------------------------------------------------------------
+describe('module 13 — storefront/catalog read posture', () => {
+  const svc = read('src/services/storefront.service.ts');
+
+  it('all 7 catalog read functions run inside catalogPlatformContext()', () => {
+    const hits = (svc.match(/withTenantContext\(catalogPlatformContext\(\)/g) ?? []).length;
+    expect(hits).toBe(8); // 7 read functions + recordProductView's product-tenant resolution
+    for (const fn of [
+      'getStorefrontFeed',
+      'enrichWithFlashSales',
+      'getRecommendations',
+      'getFrequentlyBoughtTogether',
+      'getCustomersAlsoViewed',
+      'getPersonalizedRecommendations',
+      'getRecentlyViewed',
+    ]) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter catalogPlatformContext`).toContain('withTenantContext(catalogPlatformContext()');
+    }
+  });
+
+  it('catalog context is explicit SUPER_ADMIN with storefront.catalog identity', () => {
+    expect(svc).toContain("serviceIdentity: 'storefront.catalog'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('The marketplace catalog is a CROSS-TENANT mall');
+  });
+
+  it('recordProductView attributes the view to the PRODUCT\'s own tenant', () => {
+    const start = svc.indexOf('export async function recordProductView');
+    const end = svc.indexOf('export const RECOMMENDATION_SOURCES');
+    const body = svc.slice(start, end);
+    expect(body).toContain('catalogWriteContext(product.tenant_id ?? null)');
+    expect(body).toContain('dbtx.product.findUnique({ where: { id: productId }, select: { id: true, tenant_id: true } })');
+    expect(body).not.toContain("getServiceContext('storefront.service')");
+    // the create (withTenantId stamps the ambient context's tenant = the
+    // product's tenant inside catalogWriteContext) sits inside the write scope
+    const writeScope = body.slice(body.indexOf('catalogWriteContext'));
+    expect(writeScope).toContain('withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined })');
+  });
+
+  it('no catalog read runs before its function\'s wrapper open (FORCE-safe)', () => {
+    // Each catalog function shadows `prisma` onto the scoped tx as its
+    // FIRST statement after entering withTenantContext(catalogPlatformContext);
+    // any read before that would hit the module-level base client.
+    for (const fn of [
+      'getStorefrontFeed',
+      'enrichWithFlashSales',
+      'getRecommendations',
+      'getFrequentlyBoughtTogether',
+      'getCustomersAlsoViewed',
+      'getPersonalizedRecommendations',
+      'getRecentlyViewed',
+    ]) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      const wrapperAt = body.indexOf('withTenantContext(catalogPlatformContext()');
+      const firstRead = body.search(/await prisma\.(product|productView|flashSale|orderItem)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+
+  it('non-homepage storefront writer remains tenant-ambient (1 getServiceContext wrapper intact)', () => {
+    const n = (svc.match(/withTenantContext\(getServiceContext\('storefront\.service'\)/g) ?? []).length;
+    expect(n).toBe(1);
   });
 });

@@ -242,3 +242,38 @@ and `vendor_profiles` (own-profile reads) are now FORCE-flippable — the
 cutover-plan phase-6 guardrail 6 (auth-critical reads) is satisfied. Adoption
 census re-pinned 868 → 863 (5 ambient wrappers replaced by the explicit
 context factories).
+
+## 9. Module 13 — Storefront/catalog read posture (2026-08-12, same session)
+
+**The marketplace catalog is a cross-tenant mall.** The public feed / product
+detail / recommendation endpoints have always shown every tenant's ACTIVE
+products, views, and flash sales (owner-bypass base reads). Under a tenant or
+NULL GUC the `tenant_isolation` policy hides other tenants' rows — post-FORCE
+those unscoped reads would return **zero rows** and the marketplace would
+silently empty.
+
+**Live bug fixed alongside:** `recordProductView` (public, no auth) ran under
+the ambient context, stamped `tenant_id NULL`, and the WITH CHECK denies
+NULL-tenant creates under a NULL GUC — so **header-less view tracking silently
+dropped every event** (the best-effort catch hid it). Now the product's tenant
+is resolved under the catalog context and the view is created under
+`catalogWriteContext(product.tenant_id)`.
+
+**Probe (10/10, idempotent — `scripts/pg-evidence/storefront-read-probe.mjs`):**
+```
+PASS  catalog context (SUPER_ADMIN GUC) sees BOTH tenants' products (mall) — rows=2
+PASS  tenant context sees only its own products — rows=[9101]
+PASS  NULL-GUC read sees NO tenant products (guardrail — app must use the catalog context) — rows=0
+PASS  FORCE: catalog context still sees the whole mall (feed+flash+views) — feed=2 flash=1 views=1
+PASS  FORCE: tenant context still sees only its own rows — feed=[9101]
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+PASS  catalog context resolves the product's tenant (9101 -> tenant 1) — tenant_id=1
+PASS  view create under the PRODUCT's own tenant passes WITH CHECK (FORCE)
+PASS  view create under a WRONG tenant is denied (WITH CHECK)
+PASS  NULL-tenant view create is denied (WITH CHECK)
+STOREFRONT READ-POSTURE PROBE: 10/10 passed
+```
+
+**FORCE-readiness consequence:** `products`, `product_views`, `flash_sales`,
+and `order_items` (catalog read/write paths) are now FORCE-flippable. Adoption
+census re-pinned 863 → 862 (recordProductView left the ambient wrapper).

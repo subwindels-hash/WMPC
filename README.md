@@ -93,6 +93,8 @@ SHOP/
 
 - ✅ **Session 53** — Auth identity read posture: fixed two live bugs (header-less login broken for tenant users; cross-tenant duplicate emails) by making identity-resolution reads platform-level (`authIdentityContext()`, SUPER_ADMIN GUC) across auth.service + auth/rbac/windels.auth middleware, and session writes record-derived per-user-tenant (`authUserWriteContext`). `users`/`refresh_tokens`/`password_reset_tokens`/`vendor_profiles` FORCE flips unblocked (phase-6 guardrail satisfied). Probe 9/9; suite 1,466 tests. See `COMPLETED_MODULES.md` #12.
 
+- ✅ **Session 54** — Storefront/catalog read posture: marketplace catalog classified as a cross-tenant mall — all 7 public catalog read functions now run under `catalogPlatformContext()` (SUPER_ADMIN GUC) so FORCE flips won't empty the feed; `recordProductView` fixed (views now attributed to the product's own tenant — header-less view tracking was silently dropping every event). Probe 10/10 incl. FORCE simulation on products/product_views/flash_sales/order_items. Suite 1,471 tests. See `COMPLETED_MODULES.md` #13.
+
 ## Validation
 
 ```bash
