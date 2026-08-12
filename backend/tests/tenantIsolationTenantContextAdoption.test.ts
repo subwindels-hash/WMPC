@@ -2674,3 +2674,111 @@ describe('module 42 — livestream read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 43 (2026-08-12) — B2B read posture.
+// Admin / unscoped account+PO+quote lists are platform consoles.
+// Owner/vendor-filtered lists are the USER's OWN data. Public
+// by-id / by-reg / by-quote-number + quote consoles are platform.
+// Procurement supplier/tender/bid/contract lists are AUTH
+// consoles. procurementDashboard stays get-or-CREATE.
+// Evidence: scripts/pg-evidence/b2b-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §39.
+// ------------------------------------------------------------------
+describe('module 43 — b2b read posture', () => {
+  it('b2b.service: admin lists platform-scoped; owner/vendor lists record-derived', () => {
+    const svc = read('src/services/b2b.service.ts');
+    expect((svc.match(/withTenantContext\(b2bPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect((svc.match(/withTenantContext\(b2bUserContext\(await resolveB2BUserTenant\(/g) ?? []).length).toBe(3);
+    expect(svc).toContain("serviceIdentity: 'b2b.public'");
+    expect(svc).toContain("serviceIdentity: 'b2b.user'");
+    expect(svc).toContain('export async function resolveB2BUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+    for (const fn of ['listB2BAccounts', 'listPurchaseOrders', 'listQuotes']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, `${fn} must split platform vs user`).toContain('withTenantContext(b2bPlatformContext()');
+      expect(body, `${fn} must split platform vs user`).toContain('withTenantContext(b2bUserContext(');
+    }
+    const teamStart = svc.indexOf('export async function listTeams');
+    const teamBody = svc.slice(teamStart, svc.indexOf('export async function createQuote'));
+    expect(teamBody).toContain('withTenantContext(b2bPlatformContext()');
+    expect((svc.match(/withTenantContext\(getServiceContext\('b2b\.service'\)/g) ?? []).length).toBe(7);
+  });
+
+  it('b2bAccount + b2bQuote: public/by-id/by-number platform; by-owner record-derived', () => {
+    const acct = read('src/services/b2bAccount.service.ts');
+    expect((acct.match(/withTenantContext\(b2bAccountPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect((acct.match(/withTenantContext\(b2bAccountUserContext\(await resolveB2BAccountUserTenant\(/g) ?? []).length).toBe(1);
+    expect(acct).toContain("serviceIdentity: 'b2bAccount.public'");
+    expect(acct).toContain("serviceIdentity: 'b2bAccount.user'");
+    for (const fn of ['listB2BAccounts', 'getB2BAccount', 'getB2BAccountByRegNumber']) {
+      const start = acct.indexOf(`export async function ${fn}`);
+      const next = acct.indexOf('\nexport ', start + 10);
+      const body = acct.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter b2bAccountPlatformContext`).toContain('withTenantContext(b2bAccountPlatformContext()');
+    }
+    const ownStart = acct.indexOf('export async function getB2BAccountsByOwner');
+    const ownBody = acct.slice(ownStart, acct.indexOf('export async function updateB2BAccount'));
+    expect(ownBody).toContain('withTenantContext(b2bAccountUserContext(');
+
+    const qt = read('src/services/b2bQuote.service.ts');
+    expect((qt.match(/withTenantContext\(b2bQuotePlatformContext\(\)/g) ?? []).length).toBe(7);
+    expect(qt).toContain("serviceIdentity: 'b2bQuote.public'");
+    for (const fn of ['listB2BQuotes', 'getB2BQuote', 'getB2BQuoteByNumber', 'getB2BQuotesByAccount', 'getB2BQuotesByVendor', 'getQuotesNeedingFollowUp', 'getExpiredQuotes']) {
+      const start = qt.indexOf(`export async function ${fn}`);
+      const next = qt.indexOf('\nexport ', start + 10);
+      const body = qt.slice(start, next > 0 ? next : start + 2000);
+      expect(body, `${fn} must enter b2bQuotePlatformContext`).toContain('withTenantContext(b2bQuotePlatformContext()');
+    }
+  });
+
+  it('procurement.service: list consoles platform-scoped; dashboard stays get-or-CREATE', () => {
+    const svc = read('src/services/procurement.service.ts');
+    expect((svc.match(/withTenantContext\(procurementPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'procurement.public'");
+    for (const fn of ['listSuppliers', 'listTenders', 'listBids', 'listContracts']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 1500);
+      expect(body, `${fn} must enter procurementPlatformContext`).toContain('withTenantContext(procurementPlatformContext()');
+    }
+    const dash = svc.slice(svc.indexOf('export async function procurementDashboard'));
+    expect(dash).toContain("withTenantContext(getServiceContext('procurement.service')");
+    const ctrl = read('src/controllers/procurement.controller.ts');
+    expect(ctrl).not.toContain('new PrismaClient()');
+  });
+
+  it('no RLS-bound b2b read runs before its wrapper open', () => {
+    const checks: Array<[string, string]> = [
+      ['src/services/b2b.service.ts', 'listB2BAccounts'],
+      ['src/services/b2b.service.ts', 'listPurchaseOrders'],
+      ['src/services/b2b.service.ts', 'listTeams'],
+      ['src/services/b2b.service.ts', 'listQuotes'],
+      ['src/services/b2bAccount.service.ts', 'listB2BAccounts'],
+      ['src/services/b2bAccount.service.ts', 'getB2BAccount'],
+      ['src/services/b2bAccount.service.ts', 'getB2BAccountByRegNumber'],
+      ['src/services/b2bAccount.service.ts', 'getB2BAccountsByOwner'],
+      ['src/services/b2bQuote.service.ts', 'listB2BQuotes'],
+      ['src/services/b2bQuote.service.ts', 'getB2BQuote'],
+      ['src/services/b2bQuote.service.ts', 'getB2BQuoteByNumber'],
+      ['src/services/b2bQuote.service.ts', 'getExpiredQuotes'],
+      ['src/services/procurement.service.ts', 'listSuppliers'],
+      ['src/services/procurement.service.ts', 'listTenders'],
+      ['src/services/procurement.service.ts', 'listBids'],
+      ['src/services/procurement.service.ts', 'listContracts'],
+    ];
+    for (const [f, fn] of checks) {
+      const srcF = read(f);
+      const start = srcF.indexOf(`export async function ${fn}`);
+      const next = srcF.indexOf('\nexport ', start + 10);
+      const body = srcF.slice(start, next > 0 ? next : start + 3000);
+      const wrapperAt = body.indexOf('withTenantContext(');
+      const firstRead = body.search(/prisma\.(b2BAccount|purchaseOrder|b2BTeam|b2BQuote|supplierRegistration|tender|bid|contractManagement)\.(findUnique|findFirst|findMany|count)/);
+      if (firstRead === -1) continue;
+      expect(wrapperAt, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(-1);
+      expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});

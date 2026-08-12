@@ -1,7 +1,26 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
+
+// ------------------------------------------------------------------
+// Module 43 (2026-08-12) — B2B read posture.
+// Quote list / by-id / by-number / by-account / by-vendor /
+// follow-up / expired are PUBLIC read-only routes (id/number
+// are the credentials). Post-FORCE an unscoped read empties
+// the quote register.
+// ------------------------------------------------------------------
+export function b2bQuotePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'b2bQuote.public',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // B2B Quote Module
@@ -47,14 +66,18 @@ export async function listB2BQuotes(
   vendorId?: number,
   status?: string
 ) {
-  return prisma.b2BQuote.findMany({
-    where: {
-      account_id: accountId,
-      vendor_id: vendorId,
-      status: status,
-    },
-    orderBy: { created_at: 'desc' },
-    take: 50,
+  // Module 43 — public quote register.
+  return withTenantContext(b2bQuotePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findMany({
+      where: {
+        account_id: accountId,
+        vendor_id: vendorId,
+        status: status,
+      },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
   });
 }
 
@@ -62,8 +85,12 @@ export async function listB2BQuotes(
  * Get a specific B2B Quote
  */
 export async function getB2BQuote(id: number) {
-  return prisma.b2BQuote.findUnique({
-    where: { id },
+  // Module 43 — public by-id quote lookup (id is the credential).
+  return withTenantContext(b2bQuotePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findUnique({
+      where: { id },
+    });
   });
 }
 
@@ -71,8 +98,12 @@ export async function getB2BQuote(id: number) {
  * Get B2B Quote by quote number
  */
 export async function getB2BQuoteByNumber(quoteNumber: string) {
-  return prisma.b2BQuote.findUnique({
-    where: { quote_number: quoteNumber },
+  // Module 43 — by-quote-number lookup (number is the globally unique credential).
+  return withTenantContext(b2bQuotePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findUnique({
+      where: { quote_number: quoteNumber },
+    });
   });
 }
 
@@ -80,9 +111,13 @@ export async function getB2BQuoteByNumber(quoteNumber: string) {
  * Get B2B Quotes by account
  */
 export async function getB2BQuotesByAccount(accountId: number) {
-  return prisma.b2BQuote.findMany({
-    where: { account_id: accountId },
-    orderBy: { created_at: 'desc' },
+  // Module 43 — quotes-by-account-id (account id is the credential).
+  return withTenantContext(b2bQuotePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findMany({
+      where: { account_id: accountId },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 
@@ -90,9 +125,13 @@ export async function getB2BQuotesByAccount(accountId: number) {
  * Get B2B Quotes by vendor
  */
 export async function getB2BQuotesByVendor(vendorId: number) {
-  return prisma.b2BQuote.findMany({
-    where: { vendor_id: vendorId },
-    orderBy: { created_at: 'desc' },
+  // Module 43 — quotes-by-vendor-id (vendor id is the credential).
+  return withTenantContext(b2bQuotePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findMany({
+      where: { vendor_id: vendorId },
+      orderBy: { created_at: 'desc' },
+    });
   });
 }
 
@@ -202,12 +241,16 @@ export async function rejectB2BQuote(id: number) {
  * Get quotes that need follow-up (DRAFT or NEGOTIATING)
  */
 export async function getQuotesNeedingFollowUp(accountId?: number) {
-  return prisma.b2BQuote.findMany({
-    where: {
-      status: { in: ['DRAFT', 'NEGOTIATING'] },
-      account_id: accountId,
-    },
-    orderBy: { created_at: 'asc' },
+  // Module 43 — public follow-up console.
+  return withTenantContext(b2bQuotePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findMany({
+      where: {
+        status: { in: ['DRAFT', 'NEGOTIATING'] },
+        account_id: accountId,
+      },
+      orderBy: { created_at: 'asc' },
+    });
   });
 }
 
@@ -215,11 +258,15 @@ export async function getQuotesNeedingFollowUp(accountId?: number) {
  * Get expired quotes
  */
 export async function getExpiredQuotes() {
-  return prisma.b2BQuote.findMany({
-    where: {
-      valid_until: { lt: new Date() },
-      status: { in: ['SENT', 'NEGOTIATING'] },
-    },
-    orderBy: { valid_until: 'asc' },
+  // Module 43 — public expired-quote console.
+  return withTenantContext(b2bQuotePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.b2BQuote.findMany({
+      where: {
+        valid_until: { lt: new Date() },
+        status: { in: ['SENT', 'NEGOTIATING'] },
+      },
+      orderBy: { valid_until: 'asc' },
+    });
   });
 }

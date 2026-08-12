@@ -1206,3 +1206,39 @@ FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
 `live_stream_products` (public + vendor paths) are now
 FORCE-flippable.
 
+## 39. Module 43 — B2B read posture (2026-08-12, this session)
+
+Admin / unscoped account + PO + quote lists are PLATFORM consoles.
+Owner/vendor-filtered lists are the USER's OWN data. Public by-id /
+by-reg / by-quote-number + quote consoles are mall/credential
+lookups. Post-FORCE an unscoped base read empties the B2B desk.
+`procurementDashboard` stays get-or-CREATE.
+
+**Probe (`scripts/pg-evidence/b2b-read-probe.mjs`):**
+```
+owner tenant context reads its OWN account + PO + quote
+NULL-GUC read sees NO b2b rows (guardrail)
+platform context sees BOTH tenants' accounts + POs + quotes
+FORCE: owner tenant context still reads its OWN account + PO + quote
+FORCE: platform context still sees BOTH tenants' accounts + POs + quotes
+FORCE: tenant 2 cannot see tenant 1 accounts/POs under its own GUC
+FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents)
+```
+
+**Changes (pinned by 4 tests):**
+- `b2b.service.ts`: `listB2BAccounts` / `listPurchaseOrders` /
+  `listQuotes` split platform vs `b2bUserContext(<owner/vendor
+  tenant>)`; `listTeams` → `b2bPlatformContext()`.
+- `b2bAccount.service.ts`: list / by-id / by-reg →
+  `b2bAccountPlatformContext()`; by-owner →
+  `b2bAccountUserContext(<owner tenant>)`.
+- `b2bQuote.service.ts`: 7 public/console reads →
+  `b2bQuotePlatformContext()`.
+- `procurement.service.ts`: 4 list consoles →
+  `procurementPlatformContext()`. Controller lists no longer
+  construct a per-request `PrismaClient`.
+
+**FORCE-readiness consequence:** `b2b_accounts`,
+`purchase_orders`, `b2b_quotes` (public + owner + admin paths)
+are now FORCE-flippable.
+

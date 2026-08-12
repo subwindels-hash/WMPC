@@ -153,6 +153,8 @@ SHOP/
 
 - ✅ **Session 83** — Livestream read posture: public catalog + by-id detail platform-scoped; vendor's own streams record-derived. See `COMPLETED_MODULES.md` #42.
 
+- ✅ **Session 84** — B2B read posture: public/admin account+PO+quote lists platform-scoped; owner/vendor lists record-derived. See `COMPLETED_MODULES.md` #43.
+
 ## Validation
 
 ```bash

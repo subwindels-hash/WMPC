@@ -17,9 +17,7 @@ export async function registerSupplier(req: Request, res: Response, next: NextFu
 
 export async function listSuppliers(req: Request, res: Response, next: NextFunction) {
   try {
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient();
-    successResponse(res, await prisma.supplierRegistration.findMany({ orderBy: { created_at: 'desc' }, take: 50 }));
+    successResponse(res, await svc.listSuppliers());
   } catch (e) { next(e); }
 }
 
@@ -34,9 +32,7 @@ export async function createTender(req: Request, res: Response, next: NextFuncti
 
 export async function listTenders(req: Request, res: Response, next: NextFunction) {
   try {
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient();
-    successResponse(res, await prisma.tender.findMany({ orderBy: { created_at: 'desc' }, take: 50 }));
+    successResponse(res, await svc.listTenders());
   } catch (e) { next(e); }
 }
 
@@ -51,9 +47,7 @@ export async function submitBid(req: Request, res: Response, next: NextFunction)
 
 export async function listBids(req: Request, res: Response, next: NextFunction) {
   try {
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient();
-    successResponse(res, await prisma.bid.findMany({ orderBy: { submitted_at: 'desc' }, take: 50 }));
+    successResponse(res, await svc.listBids());
   } catch (e) { next(e); }
 }
 
@@ -87,9 +81,7 @@ export async function createContract(req: Request, res: Response, next: NextFunc
 
 export async function listContracts(req: Request, res: Response, next: NextFunction) {
   try {
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient();
-    successResponse(res, await prisma.contractManagement.findMany({ orderBy: { created_at: 'desc' }, take: 50 }));
+    successResponse(res, await svc.listContracts());
   } catch (e) { next(e); }
 }
 
