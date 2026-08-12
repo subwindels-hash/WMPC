@@ -103,6 +103,8 @@ SHOP/
 
 - ✅ **Session 58** — Analytics/admin-reporting read posture: vendor dashboards run under the vendor's own tenant (record-derived); admin platform stats, admin financial reports (4), and BI reports/executive summary (3) run under explicit SUPER_ADMIN contexts. Probe 7/7 incl. FORCE simulation on orders/analytics_events/bi_reports/scheduled_reports. Suite 1,489 tests. See `COMPLETED_MODULES.md` #17.
 
+- ✅ **Session 59** — Chat/notification read posture: user-owned conversation/message/inbox reads now resolve the caller's own tenant (record-derived via `authIdentityContext`) — `chatUserContext`/`notificationUserContext`. Header-less clients (socket.io/mobile) keep their chat + inbox post-FORCE. Probe 6/6 incl. FORCE simulation on conversations/chat_messages/notifications. Suite 1,492 tests. See `COMPLETED_MODULES.md` #18.
+
 ## Validation
 
 ```bash

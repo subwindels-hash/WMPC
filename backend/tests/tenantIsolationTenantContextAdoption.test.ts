@@ -990,3 +990,49 @@ describe('module 17 — analytics/admin-reporting read posture', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------
+// Module 18 (2026-08-12) — Chat/notification read posture.
+// Conversations/messages/inbox are USER-owned rows (participant/user-
+// scoped) served to header-less clients (socket.io, mobile, API).
+// Post-FORCE a NULL-GUC read returns zero rows — chat/inbox would
+// silently empty. Reads resolve the caller's OWN tenant (record-derived
+// via authIdentityContext, module-12 doctrine) and run under
+// chatUserContext / notificationUserContext(<user.tenant_id>); the
+// participant/ownership checks inside each function still enforce
+// access.
+// Evidence: scripts/pg-evidence/chat-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §14.
+// ------------------------------------------------------------------
+describe('module 18 — chat/notification read posture', () => {
+  it('chat.service: 4 user-owned reads run under chatUserContext (record-derived tenant)', () => {
+    const svc = read('src/services/chat.service.ts');
+    expect((svc.match(/withTenantContext\(chatUserContext\(await resolveUserTenant\(/g) ?? []).length).toBe(4);
+    expect(svc).toContain("serviceIdentity: 'chat.user'");
+    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    for (const fn of ['getStreamChat', 'listMessages', 'getConversationForUser', 'listMyConversations']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 3000);
+      expect(body, `${fn} must enter chatUserContext`).toContain('withTenantContext(chatUserContext(');
+    }
+    // the participant/ownership checks remain inside the scoped body
+    expect(svc).toContain('NOT_PARTICIPANT');
+  });
+
+  it('chat.service: resolveUserTenant uses the identity context', () => {
+    const svc = read('src/services/chat.service.ts');
+    expect(svc).toContain('export async function resolveUserTenant(userId: number): Promise<number | null>');
+    expect(svc).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('notification.service: getMyNotifications runs under notificationUserContext (record-derived tenant)', () => {
+    const svc = read('src/services/notification.service.ts');
+    const start = svc.indexOf('export async function getMyNotifications');
+    const next = svc.indexOf('\nexport ', start + 10);
+    const body = svc.slice(start, next > 0 ? next : start + 2000);
+    expect(body).toContain('withTenantContext(notificationUserContext(await resolveNotificationUserTenant(');
+    expect(svc).toContain("serviceIdentity: 'notification.user'");
+    expect(svc).toContain('export async function resolveNotificationUserTenant(userId: number): Promise<number | null>');
+  });
+});

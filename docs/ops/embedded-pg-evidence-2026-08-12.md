@@ -403,3 +403,31 @@ ANALYTICS READ-POSTURE PROBE: 7/7 passed
 
 **FORCE-readiness consequence:** `orders`, `analytics_events`, `bi_reports`,
 `scheduled_reports` (analytics paths) are now FORCE-flippable.
+
+## 14. Module 18 — Chat/notification read posture (2026-08-12, same session)
+
+Conversations/messages/inbox are USER-owned rows (participant/user-scoped)
+served to header-less clients (socket.io, mobile, API). Post-FORCE a NULL-GUC
+read returns zero rows — chat and the notification inbox would silently empty.
+
+**Probe (6/6, idempotent — `scripts/pg-evidence/chat-read-probe.mjs`):**
+```
+PASS  user tenant context sees OWN conversation + messages + notifications — conv=1 msgs=1 notif=1
+PASS  NULL-GUC read sees NO conversation (guardrail — user-owned reads must use the record-derived tenant) — rows=0
+PASS  FORCE: user tenant context still sees OWN conversation + messages + notifications — conv=1 msgs=1 notif=1
+PASS  FORCE: tenant 2 cannot see tenant 1 conversation under its own GUC — rows=0
+PASS  FORCE: NULL-GUC read returns ZERO rows (the failure the module prevents) — rows=0
+PASS  FORCE: participant check resolves under own tenant — rows=1
+CHAT READ-POSTURE PROBE: 6/6 passed
+```
+
+**Changes (pinned by 3 tests, suite 1,492 tests):**
+- `chat.service.ts`: `getStreamChat` / `listMessages` / `getConversationForUser`
+  / `listMyConversations` resolve the caller's OWN tenant via
+  `resolveUserTenant()` (authIdentityContext) then run under
+  `chatUserContext(<user.tenant_id>)`; participant checks stay inside.
+- `notification.service.ts`: `getMyNotifications` runs under
+  `notificationUserContext(<user.tenant_id>)` via `resolveNotificationUserTenant()`.
+
+**FORCE-readiness consequence:** `conversations`, `conversation_participants`,
+`chat_messages`, `notifications` (user read paths) are now FORCE-flippable.

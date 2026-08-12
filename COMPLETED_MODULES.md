@@ -132,6 +132,14 @@
    - **FORCE-readiness**: `orders`/`analytics_events`/`bi_reports`/`scheduled_reports` (analytics paths) now FORCE-flippable — evidence doc §13
    - Pins: 4 new tests (module-17 block; suite 1,489 tests)
 
+18. **Chat/notification read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **Conversations/messages/inbox are USER-owned rows** (participant/user-scoped) served to header-less clients (socket.io, mobile, API). Post-FORCE a NULL-GUC read returns zero rows — chat and the notification inbox would silently empty
+   - **Fix**: reads resolve the caller's OWN tenant (record-derived via `authIdentityContext`, module-12 doctrine) then run under `chatUserContext(<user.tenant_id>)` / `notificationUserContext(<user.tenant_id>)`; the participant/ownership checks inside each function still enforce access
+   - **Scope**: `chat.service.ts` — `getStreamChat`, `listMessages`, `getConversationForUser`, `listMyConversations` (4 reads); `notification.service.ts` — `getMyNotifications` (inbox read; history delegates to it). Writes were already ambient-wrapped
+   - **Evidence**: `scripts/pg-evidence/chat-read-probe.mjs` — **6/6 PASS incl. FORCE simulation** on conversations/conversation_participants/chat_messages/notifications (user tenant sees own conversation+messages+notifications; NULL-GUC zero rows; cross-tenant denial; participant check works). Idempotent
+   - **FORCE-readiness**: `conversations`/`conversation_participants`/`chat_messages`/`notifications` (user read paths) now FORCE-flippable — evidence doc §14
+   - Pins: 3 new tests (module-18 block; suite 1,492 tests)
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).
