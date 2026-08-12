@@ -1,0 +1,64 @@
+# ============================================================
+# READY-TO-ACTIVATE CI WORKFLOW — NOT YET LIVE
+# Activation: move this file to .github/workflows/ci.yml once the Arena
+# GitHub App is reconnected with `workflows: Read and write` (push of
+# workflow files is rejected without that scope — verified 2026-08-12).
+# Content was validated (yaml-parse + gates verified locally) the day it
+# was authored; do not edit without re-running the gates.
+# ============================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-gates:
+    name: Backend gates (baseline, typecheck, lint, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Pure-WASM client generation (@prisma/internals) — no download from
+      # binaries.prisma.sh required; identical to the sandbox-verified client.
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+
+      - name: Generate Prisma client (offline/WASM)
+        run: npm run db:generate:offline
+        working-directory: backend
+
+      - name: Baseline schema drift check
+        run: npm run db:migrate:baseline:check
+        working-directory: backend
+
+      - name: Typecheck
+        run: npm run typecheck
+        working-directory: backend
+
+      - name: Lint
+        run: npm run lint
+        working-directory: backend
+
+      # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
+      # stay skipped (tests/dbGate.ts) until a staging database service is
+      # attached; everything else (1,397+ tests, incl. the tenant-isolation
+      # contract family) runs. Worker heap is pinned at 3 GB in
+      # vitest.config.ts — GitHub-hosted runners provide 7 GB.
+      - name: Backend tests
+        run: npm test
+        working-directory: backend
+
+  # NOTE: frontend build/typecheck gate intentionally omitted until verified
+  # — PRODUCTION_READINESS.md §1 lists it as pending. Add here once verified
+  # locally so CI never enforces an untested gate.

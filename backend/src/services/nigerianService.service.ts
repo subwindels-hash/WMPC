@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
 import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, PurchaseInput } from './nigeria-providers/types.js';
@@ -320,11 +320,16 @@ export async function listCatalog(opts: { enabledOnly?: boolean } = {}) {
 }
 
 export async function ensureDefaultCatalog() {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.nigerianServiceCatalog.createMany({
     data: defaultCatalog() as never,
     skipDuplicates: true,
   });
-}
+  });}
 
 export async function upsertCatalogEntry(adminId: number, input: {
   serviceType: string;
@@ -335,6 +340,11 @@ export async function upsertCatalogEntry(adminId: number, input: {
   priceMarkup?: number;
   config?: Record<string, unknown>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const serviceType = validateServiceType(input.serviceType);
   const provider = (input.provider ?? 'SANDBOX').toUpperCase() as ServiceProvider;
   if (!Object.values(ServiceProvider).includes(provider)) {
@@ -368,7 +378,7 @@ export async function upsertCatalogEntry(adminId: number, input: {
     serviceType, provider, enabled: saved.is_enabled, markup: Number(saved.price_markup),
   });
   return saved;
-}
+  });}
 
 async function resolveCatalog(input: { catalogId?: number; serviceType: string }) {
   const serviceType = validateServiceType(input.serviceType);
@@ -463,6 +473,11 @@ export async function createGatewayServiceCheckout(
   userId: number,
   input: ServicePurchaseInput & { gateway: typeof NIGERIAN_SERVICE_GATEWAYS[number] },
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const destination = input.destination.trim();
   if (!destination || destination.length > 255) throw createError(400, 'INVALID_DESTINATION', 'A destination of at most 255 characters is required');
   const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
@@ -554,9 +569,14 @@ export async function createGatewayServiceCheckout(
     data: { payment_status: paymentStatus, payment_reference: payment.reference, payment_authorization_url: authorizationUrl ?? null },
   });
   return { order: await customerOrderView(order), payment };
-}
+  });}
 
 export async function purchaseService(userId: number, input: ServicePurchaseInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const destination = input.destination.trim();
   if (!destination || destination.length > 255) {
     throw createError(400, 'INVALID_DESTINATION', 'A destination of at most 255 characters is required');
@@ -655,7 +675,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
   }
 
   return processPaidServiceOrder(order, fulfillmentProvider, { destination, metadata: input.metadata });
-}
+  });}
 
 
 async function processPaidServiceOrder(
@@ -663,6 +683,11 @@ async function processPaidServiceOrder(
   fulfillmentProvider: Provider,
   payload: StoredCheckoutPayload,
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   let order = initialOrder;
   const userId = order.user_id;
   const destination = payload.destination;
@@ -768,7 +793,7 @@ async function processPaidServiceOrder(
   });
   await log(order.id, 'info', `Provider ${order.provider}: ${result.status}`, order.tenant_id);
   return customerOrderView(updated);
-}
+  });}
 
 export async function resumeGatewayServiceAfterWalletCredit(
   userId: number,
@@ -776,6 +801,11 @@ export async function resumeGatewayServiceAfterWalletCredit(
   paymentTransactionId: number,
   paymentReference: string,
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   let order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Gateway transaction does not belong to this service customer');
@@ -810,7 +840,7 @@ export async function resumeGatewayServiceAfterWalletCredit(
   });
   await log(order.id, 'info', `Gateway ${transaction.gateway} payment settled; service fulfilment resumed`, order.tenant_id);
   return processPaidServiceOrder(order, fulfillmentProvider, payload);
-}
+  });}
 
 export async function resumeMyGatewayService(userId: number, serviceOrderId: number) {
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
@@ -823,13 +853,23 @@ export async function resumeMyGatewayService(userId: number, serviceOrderId: num
 }
 
 export async function markGatewayServicePaymentFailed(paymentIntentId: number, reason: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.nigerianServiceOrder.updateMany({
     where: { payment_intent_id: paymentIntentId, status: 'PENDING' },
     data: { payment_status: 'FAILED', error: reason },
   });
-}
+  });}
 
 export async function confirmGatewayServicePayment(userId: number, serviceOrderId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
@@ -839,7 +879,7 @@ export async function confirmGatewayServicePayment(userId: number, serviceOrderI
   const paymentStatus = confirmation.mode === 'SANDBOX' && confirmation.status === 'SUCCEEDED' ? 'SANDBOX_SUCCEEDED' : confirmation.status;
   const updated = await prisma.nigerianServiceOrder.update({ where: { id: order.id }, data: { payment_status: paymentStatus } });
   return { confirmation, order: await customerOrderView(updated) };
-}
+  });}
 
 export function canRefundServiceOrder(status: string): boolean {
   return status === 'INITIATED' || status === 'PROCESSING';
@@ -850,12 +890,17 @@ export function serviceRefundReference(orderId: number): string {
 }
 
 async function refundWallet(userId: number, amount: number, orderId: number, reason: string, tenantId?: number | null): Promise<boolean> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     const reference = serviceRefundReference(orderId);
     const wallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
     if (!wallet) return false;
     const { creditWalletInTx } = await import('./wallet.service.js');
-    const refunded = await prisma.$transaction(async (tx) => {
+    const refunded = await (async (tx) => {
       const claimed = await tx.nigerianServiceOrder.updateMany({
         where: { id: orderId, status: { in: ['INITIATED', 'PROCESSING'] } },
         data: { status: 'REFUNDED', error: reason, refunded_at: new Date() },
@@ -869,14 +914,14 @@ async function refundWallet(userId: number, amount: number, orderId: number, rea
         metadata: { contra: 'platform_service_revenue_voided' },
       });
       return true;
-    });
+    })(dbtx);
     if (refunded) await log(orderId, 'info', `Wallet refund completed (${reference})`, tenantId);
     return refunded;
   } catch {
     await log(orderId, 'error', 'Wallet refund failed; manual reconciliation required', tenantId);
     return false;
   }
-}
+  });}
 
 export function serviceReconciliationBackoff(attempt: number): number {
   const schedule = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 6 * 60 * 60_000, 24 * 60 * 60_000];
@@ -884,6 +929,11 @@ export function serviceReconciliationBackoff(attempt: number): number {
 }
 
 async function applyProviderResultToOrder(order: NigerianServiceOrder, result: ProviderResult, source: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (['SUCCESS', 'REFUNDED', 'FAILED'].includes(order.status)) return customerOrderView(order);
   const now = new Date();
   const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
@@ -926,7 +976,7 @@ async function applyProviderResultToOrder(order: NigerianServiceOrder, result: P
     },
   });
   return customerOrderView(await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: order.id } }));
-}
+  });}
 
 export async function applyProviderWebhookResult(provider: string, externalRef: string, result: ProviderResult, source = 'webhook') {
   const order = await prisma.nigerianServiceOrder.findFirst({ where: { provider: provider as ServiceProvider, external_ref: externalRef } });
@@ -935,6 +985,11 @@ export async function applyProviderWebhookResult(provider: string, externalRef: 
 }
 
 export async function pollOrderStatus(orderId: number, userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
@@ -952,9 +1007,14 @@ export async function pollOrderStatus(orderId: number, userId: number) {
     await log(orderId, 'warn', `Provider ${order.provider} status check failed`, order.tenant_id);
     throw createError(502, 'PROVIDER_STATUS_ERROR', 'Unable to check provider status; no financial state was changed');
   }
-}
+  });}
 
 export async function runServiceReconciliationSweep(input: { limit?: number; now?: Date } = {}) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const now = input.now ?? new Date(); const limit = Math.max(1, Math.min(200, input.limit ?? 50));
   const orders = await prisma.nigerianServiceOrder.findMany({
     where: {
@@ -979,7 +1039,7 @@ export async function runServiceReconciliationSweep(input: { limit?: number; now
     }
   }
   return { processed: outcomes.length, succeeded: outcomes.filter(item => item.ok && item.status === 'SUCCESS').length, failed: outcomes.filter(item => item.ok && item.status === 'FAILED').length, pending: outcomes.filter(item => item.ok && item.status === 'PROCESSING').length, errors: outcomes.filter(item => !item.ok).length, outcomes };
-}
+  });}
 
 export async function serviceReconciliationDashboard() {
   const [byStatus, due, errors, oldest] = await Promise.all([
@@ -997,6 +1057,11 @@ export async function listMyOrders(userId: number) {
 }
 
 export async function verifyServiceOtp(userId: number, orderId: number, code: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
@@ -1022,7 +1087,7 @@ export async function verifyServiceOtp(userId: number, orderId: number, code: st
   });
   await log(orderId, 'info', `OTP approved by ${order.provider}`, order.tenant_id);
   return { approved: true, order: await customerOrderView(updated) };
-}
+  });}
 
 export async function searchCommunicationNumbers(input: { provider: string; country: string; type?: string; contains?: string; features?: string; limit?: number }) {
   if (input.provider === 'TWILIO') {
@@ -1092,6 +1157,11 @@ export async function getEsimInstructions(userId: number, orderId: number, langu
 }
 
 export async function releaseVirtualNumber(userId: number, orderId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
@@ -1112,7 +1182,7 @@ export async function releaseVirtualNumber(userId: number, orderId: number) {
   });
   await log(orderId, 'info', `Virtual number released through ${order.provider}`, order.tenant_id);
   return { released: true, order: await customerOrderView(updated) };
-}
+  });}
 
 export async function getOrderLogs(orderId: number, userId: number) {
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
@@ -1132,7 +1202,12 @@ export async function usageDashboard() {
 }
 
 async function log(orderId: number, level: string, message: string, tenantId?: number | null) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.nigerianServiceLog.create({
     data: withTenantId({ order_id: orderId, level, message, ...(tenantId != null ? { tenant_id: tenantId } : {}) }),
   }).catch(() => undefined);
-}
+  });}

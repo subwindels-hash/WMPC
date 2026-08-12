@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { resolveFlashPrice, claimFlashStock, releaseFlashStock } from './flashSale.service.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -86,6 +86,11 @@ export async function resolveOrderPromotionDiscount(customerId: number, vendorId
 }
 
 export async function recordPromotionUsage(promotionId: number, userId: number, orderId: number, discountApplied: number, metadata?: Record<string, unknown>) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('order.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.promotionUsage.create({
     data: {
       promotion_id: promotionId,
@@ -99,7 +104,7 @@ export async function recordPromotionUsage(promotionId: number, userId: number, 
     where: { id: promotionId },
     data: { used_count: { increment: 1 } },
   });
-}
+  });}
 
 export function composeOrderNotes(
   notes?: string,
@@ -314,6 +319,11 @@ interface CreateOrderInput {
 }
 
 export async function createOrder(input: CreateOrderInput) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('order.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Idempotent replay: the same key returns the original order.
   if (input.idempotencyKey) {
     const existing = await prisma.order.findUnique({
@@ -447,7 +457,7 @@ export async function createOrder(input: CreateOrderInput) {
   // without its stock claim.
   let order;
   try {
-    order = await prisma.$transaction(async (tx) => {
+    order = await (async (tx) => {
       const created = await tx.order.create({
         data: withTenantId({
           order_number: newOrderNumber(),
@@ -516,7 +526,7 @@ export async function createOrder(input: CreateOrderInput) {
       }
 
       return created;
-    });
+    })(dbtx);
   } catch (err) {
     // Map the final-arbiter unique-key outcomes to documented retry signals.
     const code = (err as { code?: string }).code;
@@ -604,7 +614,7 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   return order;
-}
+  });}
 
 // ---- Atomic wallet checkout (Deep Batch 2, Steps 6–9) ----
 // One all-or-nothing unit: guarded wallet debit (balance → escrow hold),
@@ -619,6 +629,11 @@ export async function payOrderWithWallet(input: {
   amount: number;
   autoReleaseAfterDays?: number;
 }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('order.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const amount = input.amount;
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
@@ -636,7 +651,7 @@ export async function payOrderWithWallet(input: {
     throw createError(400, 'INSUFFICIENT_BALANCE', `Insufficient balance. Available: ₦${available}`);
   }
 
-  const completed = await prisma.$transaction(async (tx) => {
+  const completed = await (async (tx) => {
     // 1. Guarded conditional debit (concurrency-safe, no stale-read math)
     const guard = await tx.wallet.updateMany({
       where: {
@@ -729,7 +744,7 @@ export async function payOrderWithWallet(input: {
       },
       include: { events: true },
     });
-  });
+  })(dbtx);
 
   // Deep Batch 2 (Session 5) — kitchen pipeline hook: paid FOOD orders enter
   // the vendor kitchen queue (idempotent by order_id, best-effort — kitchen
@@ -742,7 +757,7 @@ export async function payOrderWithWallet(input: {
   }
 
   return completed;
-}
+  });}
 
 // ---- Get Order ----
 
@@ -835,6 +850,11 @@ export async function updateOrderStatus(
   changedBy: number,
   note?: string
 ) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('order.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) {
     throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
@@ -854,7 +874,7 @@ export async function updateOrderStatus(
   // winner when two transitions race (documented 409 retry signal), so
   // exactly-once side effects (flash-stock release below) fire once.
   const historyNote = note || `Status changed to ${newStatus}`;
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await (async (tx) => {
     const claimed = await tx.order.updateMany({
       where: { id: orderId, status: order.status as never },
       data: statusUpdates,
@@ -898,21 +918,21 @@ export async function updateOrderStatus(
     }
 
     return tx.order.findUniqueOrThrow({ where: { id: orderId } });
-  });
+  })(dbtx);
 
-  // Audit log
+  // Audit log (tenant-attributed via ALS request context)
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: changedBy,
       action_type: 'update_order_status',
       entity_type: 'order',
       entity_id: orderId,
       metadata: { oldStatus: order.status, newStatus },
-    },
+    }),
   });
 
   return updated;
-}
+  });}
 
 /**
  * Session 34 — Legacy checkout → Payment Intent wiring (carried item #1)

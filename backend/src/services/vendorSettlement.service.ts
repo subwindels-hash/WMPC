@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { debitWalletInTx } from './wallet.service.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -31,6 +31,11 @@ const prisma = new PrismaClient();
 // ============================================================
 
 async function emitSettlementEvent(input: { eventKey: string; eventType: string; aggregateType?: string; aggregateId?: number | string; tenantId?: number | null; payload: Record<string, unknown> }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   await emitFinancialEvent({
     eventKey: input.eventKey,
     eventType: input.eventType,
@@ -40,7 +45,7 @@ async function emitSettlementEvent(input: { eventKey: string; eventType: string;
     payload: input.payload,
     emittedBy: 'SETTLEMENT_ENGINE',
   }).catch((err: unknown) => console.error('[financial-events] settlement event emit failed:', err instanceof Error ? err.message : err));
-}
+  });}
 
 export const SETTLEMENT_STATUSES = ['PENDING','ELIGIBLE','APPROVED','TRANSFER_CREATED','PROCESSING','COMPLETED','FAILED','REQUIRES_REVIEW','REVERSED','CANCELLED','ON_HOLD'] as const;
 
@@ -177,26 +182,41 @@ export function retryPolicy(attempts: number, maxAttempts = 3, baseMs = 3600000)
 // ---- Prisma wrappers ----
 
 export async function upsertSettlementAccount(input: { vendorId: number; tenantId?: number; legalBusinessName: string; settlementCurrency?: string; bankCountry?: string; bankName?: string; bankAccountIdentifier?: string; accountHolderName?: string; providerConnection?: string; verificationStatus?: string }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.vendorSettlementAccount.findUnique({ where: { vendor_id: input.vendorId } });
   if (existing) return prisma.vendorSettlementAccount.update({ where: { id: existing.id }, data: { legal_business_name: input.legalBusinessName, settlement_currency: input.settlementCurrency ?? existing.settlement_currency, bank_country: input.bankCountry ?? existing.bank_country, bank_name: input.bankName ?? existing.bank_name, bank_account_identifier: input.bankAccountIdentifier ?? existing.bank_account_identifier, account_holder_name: input.accountHolderName ?? existing.account_holder_name, provider_connection: input.providerConnection ?? existing.provider_connection, verification_status: input.verificationStatus ?? existing.verification_status } });
   return prisma.vendorSettlementAccount.create({ data: { vendor_id: input.vendorId, tenant_id: input.tenantId, legal_business_name: input.legalBusinessName, settlement_currency: input.settlementCurrency ?? 'NGN', bank_country: input.bankCountry, bank_name: input.bankName, bank_account_identifier: input.bankAccountIdentifier, account_holder_name: input.accountHolderName, provider_connection: input.providerConnection, verification_status: input.verificationStatus ?? 'PENDING' } });
-}
+  });}
 
 export async function listSettlementAccounts(tenantId?: number, verificationStatus?: string) {
   return prisma.vendorSettlementAccount.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(verificationStatus ? { verification_status: verificationStatus } : {}) }, orderBy: { vendor_id: 'asc' } });
 }
 
 export async function upsertSettlementRule(input: { tenantId?: number; vendorCategory: string; productType?: string; settlementDelayDays?: number; settlementTrigger?: string; minSettlementAmount?: number; maxSettlementAmount?: number; settlementFrequency?: string; holdingPeriodDays?: number; riskBasedHold?: boolean; disputeHold?: boolean; refundHold?: boolean; manualReviewRequired?: boolean }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.vendorSettlementRule.findUnique({ where: { tenant_id_vendor_category_product_type: { tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL' } } });
   if (existing) return prisma.vendorSettlementRule.update({ where: { id: existing.id }, data: { settlement_delay_days: input.settlementDelayDays ?? existing.settlement_delay_days, settlement_trigger: input.settlementTrigger ?? existing.settlement_trigger, min_settlement_amount: input.minSettlementAmount ?? existing.min_settlement_amount, max_settlement_amount: input.maxSettlementAmount ?? existing.max_settlement_amount, settlement_frequency: input.settlementFrequency ?? existing.settlement_frequency, holding_period_days: input.holdingPeriodDays ?? existing.holding_period_days, risk_based_hold: input.riskBasedHold ?? existing.risk_based_hold, dispute_hold: input.disputeHold ?? existing.dispute_hold, refund_hold: input.refundHold ?? existing.refund_hold, manual_review_required: input.manualReviewRequired ?? existing.manual_review_required } });
   return prisma.vendorSettlementRule.create({ data: { tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL', settlement_delay_days: input.settlementDelayDays ?? settlementDelayFor(input.vendorCategory, input.productType), settlement_trigger: input.settlementTrigger ?? 'ORDER_COMPLETED', min_settlement_amount: input.minSettlementAmount ?? 0, max_settlement_amount: input.maxSettlementAmount, settlement_frequency: input.settlementFrequency ?? 'DAILY', holding_period_days: input.holdingPeriodDays ?? 0, risk_based_hold: input.riskBasedHold ?? false, dispute_hold: input.disputeHold ?? true, refund_hold: input.refundHold ?? true, manual_review_required: input.manualReviewRequired ?? false } });
-}
+  });}
 
 export async function listSettlementRules(tenantId?: number) {
   return prisma.vendorSettlementRule.findMany({ where: tenantId ? { tenant_id: tenantId, is_active: true } : { is_active: true }, orderBy: [{ vendor_category: 'asc' }, { product_type: 'asc' }] });
 }
 
 export async function createVendorSettlement(input: { vendorId: number; tenantId?: number; orderId?: number; intentId?: number; vendorCategory: string; productType?: string; grossAmount: number; wmpcFeePct?: number; processingFeePct?: number; affiliateCommissionPct?: number; taxPct?: number; refundAdjustment?: number; otherFees?: number; paymentDate?: Date; settlementCurrency?: string; exchangeRate?: number }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const calc = netSettlementFromLedger({ gross: input.grossAmount, wmpcFeePct: input.wmpcFeePct ?? 5, processingFeePct: input.processingFeePct ?? 1.5, affiliateCommissionPct: input.affiliateCommissionPct ?? 0, taxPct: input.taxPct ?? 7.5, refundAdjustment: input.refundAdjustment, otherFees: input.otherFees });
   const rule = await prisma.vendorSettlementRule.findUnique({ where: { tenant_id_vendor_category_product_type: { tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL' } } });
   const delay = rule?.settlement_delay_days ?? settlementDelayFor(input.vendorCategory, input.productType);
@@ -215,7 +235,7 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
   }
   const ref = `VS-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const s = await prisma.vendorSettlement.create({
-    data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' },
+    data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' }),
   });
   const fxNote = input.settlementCurrency && input.settlementCurrency !== 'NGN' ? ` — ${netAmount} ${input.settlementCurrency} @ ${exchangeRate}` : '';
   await prisma.settlementAuditEntry.create({ data: { settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` } });
@@ -227,7 +247,7 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
     payload: { vendor_id: input.vendorId, settlement_ref: ref, gross_amount: input.grossAmount, net_amount: netAmount, amount: netAmount, settlement_date: due.toISOString(), vendor_category: input.vendorCategory, product_type: input.productType, order_id: input.orderId, intent_id: input.intentId, tenant_id: input.tenantId, settlement_currency: settlementCurrency, exchange_rate: exchangeRate },
   });
   return s;
-}
+  });}
 
 export async function listVendorSettlements(tenantId?: number, vendorId?: number, status?: string) {
   return prisma.vendorSettlement.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(vendorId ? { vendor_id: vendorId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
@@ -271,6 +291,11 @@ async function deriveEligibilityFlags(s: { vendor_id: number; order_id: number |
 }
 
 export async function checkEligibility(settlementId: number, flags: Record<string, boolean>, dueDate: Date) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   // Empty flags = auto-derive from real records (fail-closed on unverifiable
@@ -319,9 +344,14 @@ export async function checkEligibility(settlementId: number, flags: Record<strin
     });
   }
   return { eligible, failed };
-}
+  });}
 
 export async function approveSettlement(settlementId: number, approverId?: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(s.status, 'APPROVED');
@@ -336,9 +366,14 @@ export async function approveSettlement(settlementId: number, approverId?: numbe
     payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), amount: Number(s.net_amount), approved_by: approverId, tenant_id: s.tenant_id },
   });
   return updated;
-}
+  });}
 
 export async function createTransferInstruction(settlementId: number, provider?: string, providerTransferId?: string) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   if (s.status !== 'APPROVED') throw createError(400, 'NOT_APPROVED', 'settlement must be APPROVED before transfer');
@@ -361,7 +396,7 @@ export async function createTransferInstruction(settlementId: number, provider?:
           actor_type: 'SYSTEM',
           action: 'TRANSFER_HELD_FEATURE_DISABLED',
           detail: `automatic transfer held — platform feature '${gateKey}' is disabled; payable balance preserved, settlement remains APPROVED until re-enabled`,
-        },
+        }),
       });
       throw createError(423, 'SETTLEMENT_HELD_BY_FEATURE_CONTROL', `Automatic vendor settlement is held: platform feature '${gateKey}' is disabled. Payable balances are preserved and settle when the feature is re-enabled.`, { feature: gateKey, settlementId });
     }
@@ -407,7 +442,7 @@ export async function createTransferInstruction(settlementId: number, provider?:
   const ref = `TRF-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   let t;
   try {
-    t = await prisma.bankTransferInstruction.create({ data: { settlement_id: settlementId, transfer_ref: ref, idempotency_key: idemKey, provider: chosenProvider, provider_transfer_id: providerTransferId, vendor_id: s.vendor_id, amount: s.net_amount, currency: s.settlement_currency } });
+    t = await prisma.bankTransferInstruction.create({ data: withTenantId({ settlement_id: settlementId, transfer_ref: ref, idempotency_key: idemKey, provider: chosenProvider, provider_transfer_id: providerTransferId, vendor_id: s.vendor_id, amount: s.net_amount, currency: s.settlement_currency }) });
   } catch (err) {
     // Concurrent creation with the same idempotency key → unique violation = duplicate (retry signal)
     if ((err as { code?: string }).code === 'P2002') {
@@ -422,9 +457,14 @@ export async function createTransferInstruction(settlementId: number, provider?:
   }
   await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, transfer_id: t.id, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: 'TRANSFER_CREATED', detail: `${ref} → ${chosenProvider}${routingReasons.length ? ` (routed: ${routingReasons.join('; ')})` : ''}` } });
   return t;
-}
+  });}
 
 export async function submitTransfer(transferId: number, providerTransferId: string) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const t = await prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
   if (!t) throw createError(404, 'NOT_FOUND', 'Transfer not found');
   // Guarded claim (Session 31 DB2): a CREATED transfer submits exactly once —
@@ -447,9 +487,14 @@ export async function submitTransfer(transferId: number, providerTransferId: str
     payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), provider: t.provider, provider_transfer_id: providerTransferId, settlement_id: t.settlement_id },
   });
   return u;
-}
+  });}
 
 export async function completeTransfer(transferId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const t = await prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
   if (!t) throw createError(404, 'NOT_FOUND', 'Transfer not found');
 
@@ -458,7 +503,7 @@ export async function completeTransfer(transferId: number) {
   // this wrote a fabricated ledger DEBIT to wallet_id 0 (balance_before/after
   // 0) with a swallowed .catch() — the payout appeared in the books without
   // any wallet balance change, and a double-call could post it twice.
-  await prisma.$transaction(async (tx) => {
+  await (async (tx) => {
     // Guarded claim — a SUBMITTED transfer completes exactly once (never double-pay)
     const transferClaim = await tx.bankTransferInstruction.updateMany({
       where: { id: transferId, status: 'SUBMITTED' },
@@ -490,7 +535,7 @@ export async function completeTransfer(transferId: number) {
       metadata: { settlement_id: t.settlement_id, transfer_ref: t.transfer_ref, contra: 'bank_transfer_payout' },
     });
     await tx.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted (wallet ${wallet.id})` } });
-  });
+  })(dbtx);
 
   const settlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
   await emitSettlementEvent({
@@ -511,9 +556,14 @@ export async function completeTransfer(transferId: number) {
     });
   }
   return prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
-}
+  });}
 
 export async function failTransfer(transferId: number, error: string) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const t = await prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
   if (!t) throw createError(404, 'NOT_FOUND', 'Transfer not found');
   // Guarded claim (Session 31 DB2): only an in-flight transfer (SUBMITTED/
@@ -557,11 +607,16 @@ export async function failTransfer(transferId: number, error: string) {
     });
   }
   return prisma.bankTransferInstruction.findUnique({ where: { id: transferId } });
-}
+  });}
 
 export type RiskHoldFlags = { fraudSuspected?: boolean; chargeback?: boolean; reversal?: boolean; refundRisk?: boolean; accountCompromise?: boolean; complianceIssue?: boolean; bankUnverified?: boolean; suspiciousActivity?: boolean; accountRestricted?: boolean };
 
 export async function holdSettlement(settlementId: number, reason: string, actorType = 'ADMIN', actorId?: number, riskFlags?: RiskHoldFlags) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(s.status, 'ON_HOLD');
@@ -583,9 +638,14 @@ export async function holdSettlement(settlementId: number, reason: string, actor
     payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), amount: Number(s.net_amount), hold_reason: fullReason, risk_reasons: risk, hold_cycle: holdCycle, tenant_id: s.tenant_id },
   });
   return updated;
-}
+  });}
 
 export async function releaseSettlement(settlementId: number, actorType = 'ADMIN', actorId?: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const s = await prisma.vendorSettlement.findUnique({ where: { id: settlementId } });
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(s.status, 'PENDING');
@@ -601,13 +661,18 @@ export async function releaseSettlement(settlementId: number, actorType = 'ADMIN
     payload: { vendor_id: s.vendor_id, settlement_ref: s.settlement_ref, net_amount: Number(s.net_amount), release_cycle: releaseCycle, tenant_id: s.tenant_id },
   });
   return updated;
-}
+  });}
 
 export async function listTransfers(settlementId?: number, status?: string) {
   return prisma.bankTransferInstruction.findMany({ where: { ...(settlementId ? { settlement_id: settlementId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function createBatch(input: { tenantId?: number; provider?: string; currency?: string; settlementIds: number[]; totalAmount: number }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   // Session 31 DB2 — batchGroup is real: the batch is validated against the
   // actual settlements and grouped by payout currency/provider for the audit
   // trail (individual settlement records per vendor preserved in settlement_ids).
@@ -619,22 +684,32 @@ export async function createBatch(input: { tenantId?: number; provider?: string;
   const batch = await prisma.settlementBatch.create({ data: { batch_ref: `BATCH-${Date.now().toString(36).toUpperCase()}`, tenant_id: input.tenantId, provider: input.provider, currency: input.currency ?? 'NGN', settlement_ids: input.settlementIds as Prisma.InputJsonValue, total_amount: input.totalAmount, status: 'BUILDING' } });
   await prisma.settlementAuditEntry.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'BATCH_CREATED', detail: `${input.settlementIds.length} settlements — ₦${input.totalAmount} — ${groups.length} payout group(s): ${groups.map((g) => `${g.currency}/${g.provider}(${g.ids.length})`).join(', ')}` } });
   return batch;
-}
+  });}
 
 export async function submitBatch(batchId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.settlementBatch.update({ where: { id: batchId }, data: { status: 'SUBMITTED', submitted_at: new Date() } });
-}
+  });}
 
 export async function listBatches(tenantId?: number, status?: string) {
   return prisma.settlementBatch.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function recordFundsCheck(input: { tenantId?: number; provider?: string; availableBalance: number; requiredAmount: number }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const check = fundsSufficient(input.availableBalance, input.requiredAmount);
   const r = await prisma.settlementFundsCheck.create({ data: { tenant_id: input.tenantId, provider: input.provider, available_balance: input.availableBalance, required_amount: input.requiredAmount, sufficient: check.sufficient } });
   if (!check.sufficient) await prisma.settlementAuditEntry.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'FUNDS_INSUFFICIENT', detail: `shortfall ₦${check.shortfall} — settlements placed on controlled hold, admins alerted` } });
   return r;
-}
+  });}
 
 export async function listFundsChecks(tenantId?: number) {
   return prisma.settlementFundsCheck.findMany({ where: tenantId ? { tenant_id: tenantId } : {}, orderBy: { checked_at: 'desc' }, take: 50 });

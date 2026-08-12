@@ -128,33 +128,33 @@ describe('P1 subscription/gift-card/payments - operational scripts', () => {
 describe('P1 subscription/gift-card/payments - service withTenantId stamping', () => {
   it('subscription service stamps tenant_id on createPlan / subscribe / plan change / renewal', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/subscription.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
   });
 
   it('giftCardPlatform service stamps tenant_id on all create paths', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/giftCardPlatform.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(16); // 16 create() calls in giftCardPlatform
   });
 
   it('paymentGateway service stamps tenant_id on initializePayment create', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/paymentGateway.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toContain('withTenantId({');
   });
 
   it('paymentExecution service stamps tenant_id on intent payment create', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/paymentExecution.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toContain('withTenantId({');
   });
 
   it('externalGiftCardPayment stamps tenant_id on redemption + lifecycle events', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/externalGiftCardPayment.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(3);
   });

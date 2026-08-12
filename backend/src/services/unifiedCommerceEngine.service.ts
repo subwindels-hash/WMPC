@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -101,6 +101,11 @@ export function gmvShare(rows: Array<{ product_type: string; gmv: number }>): Ar
 // ---- Prisma wrappers ----
 
 export async function seedCapabilities() {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedCommerceEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const seeded: Array<{ product_type: string; display_name: string }> = [];
   for (const p of PRODUCT_TYPES) {
     const existing = await prisma.productTypeCapability.findUnique({ where: { product_type: p.type } });
@@ -112,18 +117,23 @@ export async function seedCapabilities() {
         specialized_features: (SPECIALIZED[p.type] ?? []) as Prisma.InputJsonValue,
         ai_features: [...AI_COMMERCE_FEATURES] as Prisma.InputJsonValue,
         affiliate_eligible: p.type !== 'INSTALLMENT' && p.type !== 'COMMUNITY',
-      },
+      }),
     });
     seeded.push({ product_type: p.type, display_name: p.name });
   }
   return { seeded: seeded.length, total: PRODUCT_TYPES.length };
-}
+  });}
 
 export async function listCapabilities() {
   return prisma.productTypeCapability.findMany({ where: { is_active: true }, orderBy: { product_type: 'asc' } });
 }
 
 export async function upsertVendorConfig(input: { vendorId: number; productType: string; isEnabled?: boolean; affiliateEnabled?: boolean; commissionPct?: number; fixedCommission?: number | null }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedCommerceEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!commerceTypeValid(input.productType)) throw createError(400, 'INVALID_PRODUCT_TYPE', 'unknown product type');
   const existing = await prisma.vendorCommerceConfig.findUnique({ where: { vendor_id_product_type: { vendor_id: input.vendorId, product_type: input.productType } } });
   if (existing) return prisma.vendorCommerceConfig.update({
@@ -133,17 +143,22 @@ export async function upsertVendorConfig(input: { vendorId: number; productType:
   return prisma.vendorCommerceConfig.create({
     data: { vendor_id: input.vendorId, product_type: input.productType, is_enabled: input.isEnabled ?? true, affiliate_enabled: input.affiliateEnabled ?? false, affiliate_commission_pct: input.commissionPct ?? 5, ...(input.fixedCommission != null ? { affiliate_fixed_commission: input.fixedCommission } : {}) },
   });
-}
+  });}
 
 export async function listVendorConfigs(vendorId?: number) {
   return prisma.vendorCommerceConfig.findMany({ where: vendorId ? { vendor_id: vendorId } : {}, orderBy: [{ vendor_id: 'asc' }, { product_type: 'asc' }], take: 200 });
 }
 
 export async function recordInsight(input: { period: string; productType: string; productCount?: number; orders?: number; gmv?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('unifiedCommerceEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.commerceEngineInsight.findUnique({ where: { period_product_type: { period: input.period, product_type: input.productType } } });
   if (existing) return prisma.commerceEngineInsight.update({ where: { id: existing.id }, data: { product_count: input.productCount ?? existing.product_count, orders: input.orders ?? existing.orders, gmv: input.gmv ?? existing.gmv } });
   return prisma.commerceEngineInsight.create({ data: { period: input.period, product_type: input.productType, product_count: input.productCount ?? 0, orders: input.orders ?? 0, gmv: input.gmv ?? 0 } });
-}
+  });}
 
 export async function listInsights(period?: string) {
   return prisma.commerceEngineInsight.findMany({ where: period ? { period } : {}, orderBy: [{ period: 'desc' }, { product_type: 'asc' }], take: 200 });

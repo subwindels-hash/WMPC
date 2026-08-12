@@ -115,32 +115,32 @@ describe('P0 core commerce - service withTenantId stamping', () => {
   const media = fs.readFileSync(path.join(__dirname, '../src/services/productMedia.service.ts'), 'utf8');
 
   it('auth service stamps user + nested vendor profile', () => {
-    expect(auth).toContain("import { withTenantId } from '../config/database.js'");
+    expect(auth).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(auth).toContain('withTenantId({');
   });
 
   it('product service stamps product creates', () => {
-    expect(product).toContain("import { withTenantId } from '../config/database.js'");
+    expect(product).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(product).toContain('withTenantId({');
   });
 
   it('order service stamps order + nested items', () => {
-    expect(order).toContain("import { withTenantId } from '../config/database.js'");
+    expect(order).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(order).toContain('withTenantId({');
   });
 
   it('wallet service stamps wallet creates', () => {
-    expect(wallet).toContain("import { withTenantId } from '../config/database.js'");
+    expect(wallet).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(wallet).toContain('withTenantId({ user_id: userId })');
   });
 
   it('escrow service stamps escrow ledger creates', () => {
-    expect(escrow).toContain("import { withTenantId } from '../config/database.js'");
+    expect(escrow).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(escrow).toContain('withTenantId({');
   });
 
   it('product media service stamps media creates', () => {
-    expect(media).toContain("import { withTenantId } from '../config/database.js'");
+    expect(media).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(media).toContain('withTenantId({');
   });
 });

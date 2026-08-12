@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -72,14 +72,24 @@ export function identifyUpsell(purchaseHistory: Array<{ category: string; total:
 }
 
 export async function getOrCreate360Profile(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customer360.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   let profile = await prisma.customer360Profile.findUnique({ where: { user_id: userId } });
   if (!profile) {
     profile = await prisma.customer360Profile.create({ data: { user_id: userId, purchase_history: [], browsing_history: [], wishlist: [], cart: {}, communication_timeline: [], support_tickets_count: 0, refunds_returns_count: 0, loyalty_points: 0, rewards: [], ltv: 0, churn_risk: 0, churn_level: 'LOW', segments: [], campaign_history: [], preferred_channels: ['email'], ai_customer_score: 0 } });
   }
   return profile;
-}
+  });}
 
 export async function recordInteraction(userId: number, interactionType: string, entityType?: string, entityId?: number, metadata?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customer360.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const interaction = await prisma.customerInteraction.create({ data: { user_id: userId, interaction_type: interactionType, entity_type: entityType, entity_id: entityId, metadata: metadata as any } });
   // Update 360 profile communication timeline
   const profile = await getOrCreate360Profile(userId);
@@ -87,23 +97,33 @@ export async function recordInteraction(userId: number, interactionType: string,
   timeline.push({ type: interactionType, date: new Date().toISOString(), entity_type: entityType, entity_id: entityId, metadata });
   await prisma.customer360Profile.update({ where: { user_id: userId }, data: { communication_timeline: timeline.slice(-100) as any } });
   return interaction;
-}
+  });}
 
 export async function getTimeline(userId: number, limit = 50) {
   return prisma.customerInteraction.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: limit });
 }
 
 export async function createSupportTicket(userId: number, subject: string, description: string, priority = 'MEDIUM') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customer360.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const ticket = await prisma.supportTicket.create({ data: withTenantId({ user_id: userId, subject, description, priority, status: 'OPEN' }) });
   await prisma.customer360Profile.update({ where: { user_id: userId }, data: { support_tickets_count: { increment: 1 } } }).catch(() => {});
   return ticket;
-}
+  });}
 
 export async function updateChurnPrediction(userId: number, daysSinceLastOrder: number, avgDaysBetween: number, satisfaction: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customer360.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const churn = calculateChurnRisk(daysSinceLastOrder, avgDaysBetween, satisfaction);
   return prisma.customerChurnPrediction.upsert({
     where: { user_id: userId },
     create: { user_id: userId, churn_risk: churn.risk, churn_level: churn.level, factors: churn.factors as any, predicted_churn_date: new Date(Date.now() + churn.risk * 24 * 60 * 60 * 1000) },
     update: { churn_risk: churn.risk, churn_level: churn.level, factors: churn.factors as any },
   });
-}
+  });}

@@ -207,6 +207,33 @@ export function withTenantId<T extends Record<string, unknown>>(data: T): T & { 
 }
 
 // ------------------------------------------------------------------
+// Service-scope context resolution (module 8 — FORCE RLS adoption)
+// Request handlers inherit the ALS context populated by
+// databaseContextMiddleware — the ambient request context ALWAYS wins
+// (X-Tenant-ID header authority; overrides never apply to requests).
+// Background jobs / queue workers / reconciliation tasks run WITHOUT an
+// ambient request context — for those the caller passes a service
+// identity plus, where the engine call carries an explicit tenant
+// (e.g. paymentIntentEngine.createPaymentIntent({ tenantId })), a tenant
+// override so the GUC is scoped for that tenant. Service-to-service
+// trust: overrides apply only when no ambient request context exists.
+// Under ENABLE-not-FORCE today this is inert; it becomes load-bearing
+// when tables flip to FORCE RLS.
+// ------------------------------------------------------------------
+export function getServiceContext(serviceIdentity?: string, overrides?: Partial<TenantContext>): RequestContext {
+  const ambient = getTenantContext();
+  if (ambient) return ambient;
+  return {
+    tenantId: overrides?.tenantId ?? null,
+    userId: overrides?.userId ?? null,
+    platformRole: overrides?.platformRole ?? null,
+    tenantRole: overrides?.tenantRole ?? null,
+    serviceIdentity: serviceIdentity ?? overrides?.serviceIdentity ?? null,
+    requestId: undefined,
+  };
+}
+
+// ------------------------------------------------------------------
 // Utility for tests: clear context
 // ------------------------------------------------------------------
 

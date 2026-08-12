@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -53,39 +53,64 @@ export function aiComplianceAssistant(policy: { name: string; category: string; 
 // ---- Prisma wrappers ----
 
 export async function createPolicyVersion(policyId: number, version: number, content: string, createdBy?: number, effectiveFrom?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('policyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.policyVersion.create({ data: withTenantId({ policy_id: policyId, version, content, created_by: createdBy, effective_from: effectiveFrom }) });
-}
+  });}
 
 export async function listPolicyVersions(policyId: number) {
   return prisma.policyVersion.findMany({ where: { policy_id: policyId }, orderBy: { version: 'desc' } });
 }
 
 export async function addPolicyApproval(policyId: number, approverId: number, level = 1, comments?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('policyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.policyApproval.create({ data: withTenantId({ policy_id: policyId, approver_id: approverId, level, comments }) });
-}
+  });}
 
 export async function listPolicyApprovals(policyId: number) {
   return prisma.policyApproval.findMany({ where: { policy_id: policyId }, orderBy: { level: 'asc' } });
 }
 
 export async function recordEnforcement(policyId: number, entityType: string, entityId: number, rule: string, enforced: boolean, result?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('policyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.policyEnforcement.create({ data: withTenantId({ policy_id: policyId, entity_type: entityType, entity_id: entityId, rule, enforced, result: result as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function listEnforcements(policyId?: number) {
   return prisma.policyEnforcement.findMany({ where: policyId ? { policy_id: policyId } : {}, orderBy: { enforced_at: 'desc' }, take: 100 });
 }
 
 export async function upsertComplianceDashboard(period: string, policyCount: number, violations: number, openActions: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('policyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const pct = Math.max(0, Math.min(100, Math.round(((policyCount - violations) / Math.max(1, policyCount)) * 100)));
   const existing = await prisma.complianceDashboard.findUnique({ where: { period } });
   if (existing) return prisma.complianceDashboard.update({ where: { id: existing.id }, data: { policy_count: policyCount, violations, compliance_pct: pct, open_actions: openActions } });
   return prisma.complianceDashboard.create({ data: withTenantId({ period, policy_count: policyCount, violations, compliance_pct: pct, open_actions: openActions }) });
-}
+  });}
 
 export async function attachEvidence(policyId: number, evidenceType: string, fileUrl: string, description?: string, attachedBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('policyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.evidenceItem.create({ data: { policy_id: policyId, evidence_type: evidenceType, file_url: fileUrl, description, attached_by: attachedBy } });
-}
+  });}
 
 export async function listEvidence(policyId: number) {
   return prisma.evidenceItem.findMany({ where: { policy_id: policyId }, orderBy: { created_at: 'desc' } });

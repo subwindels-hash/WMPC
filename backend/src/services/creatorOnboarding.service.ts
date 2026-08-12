@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -14,13 +14,23 @@ export function isValidStep(step: string): step is OnboardingStep {
 }
 
 export async function getOnboarding(vendorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('creatorOnboarding.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   let row = await prisma.creatorOnboarding.findUnique({ where: { vendor_id: vendorId } });
   if (!row) row = await prisma.creatorOnboarding.create({ data: { vendor_id: vendorId } });
   return row;
-}
+  });}
 
 /** Mark a step complete + advance current_step. Pure-ish. */
 export async function completeStep(vendorId: number, step: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('creatorOnboarding.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!isValidStep(step)) throw createError(400, 'INVALID_STEP', `Step must be one of ${ONBOARDING_STEPS.join(', ')}`);
   const row = await getOnboarding(vendorId);
   const completed = Array.from(new Set([...row.completed_steps, step]));
@@ -31,7 +41,7 @@ export async function completeStep(vendorId: number, step: string) {
     where: { vendor_id: vendorId },
     data: { completed_steps: completed, current_step: nextStep, status: isComplete ? 'COMPLETED' : 'IN_PROGRESS' },
   });
-}
+  });}
 
 export function progressPct(completedSteps: string[]): number {
   if (completedSteps.length === 0) return 0;

@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -31,15 +31,30 @@ export function vendorScorecard(quality: number, delivery: number, cost: number,
 }
 
 export async function createSupplyForecast(productId: number, period: string, predictedDemand: number, confidence = 75, factors?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('supplyChain.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.supplyForecast.create({ data: { product_id: productId, period, predicted_demand: predictedDemand, confidence, factors: factors as any } });
-}
+  });}
 
 export async function createOptimization(productId: number, currentStock: number, avgDailyDemand: number, leadTimeDays: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('supplyChain.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const opt = inventoryOptimization(currentStock, avgDailyDemand, leadTimeDays);
   return prisma.inventoryOptimization.create({ data: { product_id: productId, current_stock: currentStock, optimal_stock: opt.optimalStock, reorder_point: opt.reorderPoint, suggested_order_qty: opt.suggestedOrderQty } });
-}
+  });}
 
 export async function recordScorecard(supplierId: number, period: string, quality: number, delivery: number, cost: number, responsiveness = 80) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('supplyChain.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const card = vendorScorecard(quality, delivery, cost, responsiveness);
   return prisma.vendorScorecard.create({ data: { supplier_id: supplierId, period, quality_score: card.quality, delivery_score: card.delivery, cost_score: card.cost, overall_score: card.overall } });
-}
+  });}

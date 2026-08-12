@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createApiGateway,
@@ -22,7 +23,7 @@ function apiGatewayData(overrides: Partial<Parameters<typeof createApiGateway>[0
   };
 }
 
-describe('ApiGateway Service', () => {
+describeDb('ApiGateway Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.apiGateway.deleteMany({
@@ -37,7 +38,7 @@ describe('ApiGateway Service', () => {
     });
   });
 
-  describe('createApiGateway', () => {
+  describeDb('createApiGateway', () => {
     it('creates an API Gateway with required fields', async () => {
       const data = apiGatewayData();
       const result = await createApiGateway(data);
@@ -61,7 +62,7 @@ describe('ApiGateway Service', () => {
     });
   });
 
-  describe('listApiGateways', () => {
+  describeDb('listApiGateways', () => {
     it('returns an array of API Gateways', async () => {
       const results = await listApiGateways();
       expect(Array.isArray(results)).toBe(true);
@@ -82,7 +83,7 @@ describe('ApiGateway Service', () => {
     });
   });
 
-  describe('getApiGateway', () => {
+  describeDb('getApiGateway', () => {
     it('retrieves a specific API Gateway by ID', async () => {
       const data = apiGatewayData();
       const created = await createApiGateway(data);
@@ -101,7 +102,7 @@ describe('ApiGateway Service', () => {
     });
   });
 
-  describe('updateApiGateway', () => {
+  describeDb('updateApiGateway', () => {
     it('updates an API Gateway', async () => {
       const data = apiGatewayData();
       const created = await createApiGateway(data);
@@ -135,7 +136,7 @@ describe('ApiGateway Service', () => {
     });
   });
 
-  describe('deleteApiGateway', () => {
+  describeDb('deleteApiGateway', () => {
     it('deletes an API Gateway', async () => {
       const data = apiGatewayData();
       const created = await createApiGateway(data);

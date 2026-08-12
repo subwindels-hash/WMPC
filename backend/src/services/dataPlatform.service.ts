@@ -1,6 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 169 Data Platform & Analytics Lake
 export function etlStatus(lastRunAt: Date | null, schedule: string | null): 'IDLE'|'RUNNING'|'OVERDUE' {
@@ -35,8 +35,18 @@ export function dataSharingPermission(permission: string, expiresAt?: Date | nul
   return { allowed: !expired && ['view','edit'].includes(permission), expired };
 }
 export async function createDataLake(name: string, type: string, location: string, config?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.dataLake.create({ data: { name, type, location, config: config as any ?? {}, is_active:true } });
-}
+  });}
 export async function createEtlJob(name: string, type: string, source: string, destination: string, schedule?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.etlJob.create({ data: { name, type, source, destination, schedule, status:'IDLE' } });
-}
+  });}

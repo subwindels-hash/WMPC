@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAiAuditLog,
@@ -23,7 +24,7 @@ function auditLogData(overrides: Partial<Parameters<typeof createAiAuditLog>[0]>
   };
 }
 
-describe('AI Audit Log Service', () => {
+describeDb('AI Audit Log Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.aiAuditLog.deleteMany({
@@ -38,7 +39,7 @@ describe('AI Audit Log Service', () => {
     });
   });
 
-  describe('createAiAuditLog', () => {
+  describeDb('createAiAuditLog', () => {
     it('creates an AI audit log with required fields', async () => {
       const data = auditLogData({ agentId: undefined, riskScore: undefined, confidence: undefined });
       const result = await createAiAuditLog(data);
@@ -59,7 +60,7 @@ describe('AI Audit Log Service', () => {
     });
   });
 
-  describe('listAiAuditLogs', () => {
+  describeDb('listAiAuditLogs', () => {
     it('returns an array of AI audit logs', async () => {
       const results = await listAiAuditLogs();
       expect(Array.isArray(results)).toBe(true);
@@ -87,7 +88,7 @@ describe('AI Audit Log Service', () => {
     });
   });
 
-  describe('getAiAuditLog', () => {
+  describeDb('getAiAuditLog', () => {
     it('retrieves a specific AI audit log by ID', async () => {
       const data = auditLogData();
       const created = await createAiAuditLog(data);
@@ -105,7 +106,7 @@ describe('AI Audit Log Service', () => {
     });
   });
 
-  describe('deleteAiAuditLog', () => {
+  describeDb('deleteAiAuditLog', () => {
     it('deletes an AI audit log', async () => {
       const data = auditLogData();
       const created = await createAiAuditLog(data);
@@ -121,7 +122,7 @@ describe('AI Audit Log Service', () => {
     });
   });
 
-  describe('getAiAuditLogsByDate', () => {
+  describeDb('getAiAuditLogsByDate', () => {
     it('returns logs within date range', async () => {
       const data = auditLogData();
       await createAiAuditLog(data);
@@ -148,7 +149,7 @@ describe('AI Audit Log Service', () => {
     });
   });
 
-  describe('getHighRiskAiAuditLogs', () => {
+  describeDb('getHighRiskAiAuditLogs', () => {
     it('returns logs with risk score above threshold', async () => {
       const data = auditLogData({ riskScore: 85 });
       await createAiAuditLog(data);

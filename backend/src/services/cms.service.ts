@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -23,6 +23,11 @@ export function personalizationScore(userSegments: string[], targetSegments: str
 }
 
 export async function createLandingPage(input: { slug: string; title: string; blocks?: Array<Record<string, unknown>>; template?: string; seo?: Record<string, unknown>; abTestId?: number; createdBy?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.landingPage.findUnique({ where: { slug: input.slug } });
   if (existing) throw createError(409, 'EXISTS', 'Slug already exists');
   return prisma.landingPage.create({
@@ -37,29 +42,49 @@ export async function createLandingPage(input: { slug: string; title: string; bl
       status: 'DRAFT',
     },
   });
-}
+  });}
 
 export async function listLandingPages(status?: string) {
   return prisma.landingPage.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } });
 }
 
 export async function publishLandingPage(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.landingPage.update({ where: { id }, data: { status: 'PUBLISHED' } });
-}
+  });}
 
 export async function createHelpArticle(input: { slug: string; title: string; body: string; category?: string; order?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.helpArticle.create({ data: { slug: input.slug, title: input.title, body: input.body, category: input.category, order: input.order ?? 0, is_published: false } });
-}
+  });}
 
 export async function createFaq(input: { question: string; answer: string; category?: string; order?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.faqItem.create({ data: { question: input.question, answer: input.answer, category: input.category, order: input.order ?? 0, is_published: true } });
-}
+  });}
 
 export async function listFaq(category?: string) {
   return prisma.faqItem.findMany({ where: { is_published: true, ...(category ? { category } : {}) }, orderBy: { order: 'asc' } });
 }
 
 export async function createAbTest(input: { name: string; pageId?: number; variants: Array<{ name: string; blocks?: unknown; weight: number }>; trafficSplit?: Record<string, number> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.abTest.create({
     data: {
       name: input.name,
@@ -69,9 +94,14 @@ export async function createAbTest(input: { name: string; pageId?: number; varia
       status: 'DRAFT',
     },
   });
-}
+  });}
 
 export async function runAbTestWinnerCalc(abTestId: number, results: Array<{ name: string; conversions: number; views: number }>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const calc = calculateAbTestWinner(results);
   return prisma.abTest.update({ where: { id: abTestId }, data: { winner_variant: calc.winner, status: 'COMPLETED' } });
-}
+  });}

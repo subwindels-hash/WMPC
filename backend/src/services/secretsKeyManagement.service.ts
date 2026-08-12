@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -59,37 +59,57 @@ export function policyCompliant(policy: { rotation_days: number; last_rotated?: 
 // ---- Prisma wrappers ----
 
 export async function storeSecret(key: string, plaintext: string, masterKey: string, input?: { description?: string; category?: string; rotationDays?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('secretsKeyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const encrypted = encryptSecret(plaintext, masterKey);
   return prisma.secretEntry.upsert({
     where: { key },
     create: { key, encrypted_value: encrypted, description: input?.description, category: input?.category ?? 'general', rotation_days: input?.rotationDays, last_rotated: new Date() },
     update: { encrypted_value: encrypted, last_rotated: new Date() },
   });
-}
+  });}
 
 export async function listSecrets() {
   return prisma.secretEntry.findMany({ select: { id: true, key: true, description: true, category: true, rotation_days: true, last_rotated: true, is_active: true }, orderBy: { key: 'asc' } });
 }
 
 export async function createEncryptionKey(name: string, algorithm = 'AES-256-GCM', keyType = 'symmetric') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('secretsKeyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.encryptionKey.create({ data: { name, algorithm, key_type: keyType } });
-}
+  });}
 
 export async function listEncryptionKeys() {
   return prisma.encryptionKey.findMany({ orderBy: { name: 'asc' } });
 }
 
 export async function createCertificate(name: string, input?: { issuer?: string; subject?: string; fingerprint?: string; expiresAt?: Date; keyId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('secretsKeyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.certificateEntry.create({ data: { name, issuer: input?.issuer, subject: input?.subject, fingerprint: input?.fingerprint, expires_at: input?.expiresAt, key_id: input?.keyId } });
-}
+  });}
 
 export async function listCertificates() {
   return prisma.certificateEntry.findMany({ orderBy: { name: 'asc' } });
 }
 
 export async function createRotationPolicy(target: string, rotationDays: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('secretsKeyManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.rotationPolicy.create({ data: { target, rotation_days: rotationDays, next_rotation: nextRotationDate(null, rotationDays) } });
-}
+  });}
 
 export async function listRotationPolicies() {
   return prisma.rotationPolicy.findMany({ orderBy: { next_rotation: 'asc' } });

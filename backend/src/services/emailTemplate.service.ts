@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { renderTemplate } from '../utils/email.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -71,14 +71,24 @@ export async function listTemplates() {
 }
 
 export async function upsertTemplate(adminId: number, name: string, subject: string, body: string, description?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('emailTemplate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.emailTemplate.upsert({
     where: { name },
     update: { subject, body, description, updated_by: adminId },
     create: { name, subject, body, description, updated_by: adminId },
   });
-}
+  });}
 
 export async function ensureBuiltinTemplates(): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('emailTemplate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.emailTemplate.findMany({ select: { name: true } });
   const have = new Set(existing.map((t) => t.name));
   const missing = builtinTemplates().filter((t) => !have.has(t.name));
@@ -86,4 +96,4 @@ export async function ensureBuiltinTemplates(): Promise<void> {
   await prisma.emailTemplate.createMany({
     data: missing.map((t) => ({ name: t.name, subject: t.subject, body: t.body, description: t.description })) as Prisma.EmailTemplateCreateManyInput[],
   });
-}
+  });}

@@ -10,7 +10,7 @@ import {
   markAsFalsePositive,
   getAnomalyStatistics,
 } from '../controllers/anomalyDetection.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -27,5 +27,7 @@ router.patch('/:id', updateAnomalyDetection);
 router.delete('/:id', deleteAnomalyDetection);
 router.post('/:id/resolve', resolveAnomaly);
 router.post('/:id/false-positive', markAsFalsePositive);
+
+export const anomalyDetectionRoutes = router;
 
 export default router;

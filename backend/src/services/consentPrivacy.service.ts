@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -44,6 +44,11 @@ export function privacyRequestStatus(steps: Array<{ name: string; done: boolean 
 // ---- Prisma wrappers ----
 
 export async function upsertConsent(userId: number, consentType: string, status: 'GRANTED' | 'REVOKED', source = 'user', version = 1) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.consentRecord.findFirst({ where: { user_id: userId, consent_type: consentType } });
   if (existing) {
     if (status === 'GRANTED' && !canGrant(existing.status)) throw createError(400, 'CONSENT_STATE', `Consent ${consentType} is already ${existing.status}`);
@@ -53,24 +58,39 @@ export async function upsertConsent(userId: number, consentType: string, status:
     });
   }
   return prisma.consentRecord.create({ data: { user_id: userId, consent_type: consentType, status, source, version } });
-}
+  });}
 
 export async function listConsents(userId: number) {
   return prisma.consentRecord.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' } });
 }
 
 export async function createConsentVersion(consentType: string, version: number, text: string, effectiveFrom: Date, locale = 'en') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.consentVersion.create({ data: { consent_type: consentType, version, text, effective_from: effectiveFrom, locale } });
-}
+  });}
 
 export async function createPrivacyRequest(userId: number, requestType: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.privacyRequest.create({ data: { user_id: userId, request_type: requestType, status: 'SUBMITTED' } });
-}
+  });}
 
 export async function listPrivacyRequests(userId: number) {
   return prisma.privacyRequest.findMany({ where: { user_id: userId }, orderBy: { requested_at: 'desc' } });
 }
 
 export async function completePrivacyRequest(requestId: number, data?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.privacyRequest.update({ where: { id: requestId }, data: { status: 'COMPLETED', data: data as any, completed_at: new Date() } });
-}
+  });}

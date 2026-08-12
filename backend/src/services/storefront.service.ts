@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -308,22 +308,31 @@ export async function getActiveHomepage() {
  * controller.
  */
 export async function activateHomepage(homepageId: number, adminId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const target = await prisma.homepage.findUnique({ where: { id: homepageId } });
   if (!target) throw createError(404, 'NOT_FOUND', 'Homepage not found');
   if (target.is_archived) throw createError(400, 'HOMEPAGE_ARCHIVED', 'Archived homepages cannot be activated');
 
-  await prisma.$transaction([
-    // Clear any existing active/activator links
-    prisma.homepage.updateMany({ where: { is_active: true }, data: { is_active: false } }),
-    prisma.homepage.updateMany({ where: { activated_by: { not: null } }, data: { activated_by: null } }),
-    // Activate the target
-    prisma.homepage.update({ where: { id: homepageId }, data: { is_active: true, activated_by: adminId } }),
-  ]);
+  // Sequential on the tenant-scoped tx (was array-form $transaction).
+  // Clear any existing active/activator links
+  await prisma.homepage.updateMany({ where: { is_active: true }, data: { is_active: false } });
+  await prisma.homepage.updateMany({ where: { activated_by: { not: null } }, data: { activated_by: null } });
+  // Activate the target
+  await prisma.homepage.update({ where: { id: homepageId }, data: { is_active: true, activated_by: adminId } });
 
   return prisma.homepage.findUnique({ where: { id: homepageId } });
-}
+  });}
 
 export async function updateHomepageConfig(homepageId: number, config: unknown) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.homepage.findUnique({ where: { id: homepageId } });
   if (!existing) throw createError(404, 'NOT_FOUND', 'Homepage not found');
   if (existing.is_archived) throw createError(400, 'HOMEPAGE_ARCHIVED', 'Archived homepages cannot be configured');
@@ -331,7 +340,7 @@ export async function updateHomepageConfig(homepageId: number, config: unknown) 
     where: { id: homepageId },
     data: { config: validateHomepageConfig(config) },
   });
-}
+  });}
 
 /** Guard helper used by controllers to validate a config patch payload. */
 export function validateHomepageConfig(input: unknown): Prisma.InputJsonValue {
@@ -504,14 +513,19 @@ export async function getPersonalizedRecommendations(userId: number, limit = 8) 
 
 /** Record a product view ("customers also viewed" + personalization signal). Best-effort. */
 export async function recordProductView(productId: number, userId: number | null, sessionId?: string | null) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     await prisma.productView.create({
-    data: withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined },
+    data: withTenantId({ product_id: productId, user_id: userId ?? undefined, session_id: sessionId ?? undefined }),
     });
   } catch {
     // Views are best-effort; never break a page render on a view failure.
   }
-}
+  });}
 
 /** Feedback loop: up/down-rank a recommendation. Idempotent per (user, product, source). */
 export const RECOMMENDATION_SOURCES = ['related', 'frequently_bought', 'also_viewed', 'personalized'] as const;
@@ -523,6 +537,11 @@ export async function recordRecommendationFeedback(
   source: string,
   helpful: boolean
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('storefront.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!(RECOMMENDATION_SOURCES as readonly string[]).includes(source)) {
     throw createError(400, 'INVALID_SOURCE', `source must be one of ${RECOMMENDATION_SOURCES.join(', ')}`);
   }
@@ -531,7 +550,7 @@ export async function recordRecommendationFeedback(
     update: { helpful },
     create: { user_id: userId, product_id: productId, source, helpful },
   });
-}
+  });}
 
 // Session 6 — Recently viewed products for a user (reuses ProductView).
 export async function getRecentlyViewed(userId: number, limit = 10) {

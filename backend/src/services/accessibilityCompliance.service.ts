@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,11 @@ export async function createAccessibilityCompliance(input: {
   status?: string;
   issues?: Array<Record<string, unknown>>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('accessibilityCompliance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.accessibilityCompliance.create({
     data: withTenantId({
       entity_type: input.entityType,
@@ -25,10 +30,10 @@ export async function createAccessibilityCompliance(input: {
       wcag_version: input.wcagVersion ?? '2.2',
       level: input.level ?? 'AA',
       status: input.status ?? 'FAIL',
-      issues: input.issues as unknown as Record<string, unknown>,
+      issues: input.issues as Prisma.InputJsonValue,
     }),
   });
-}
+  });}
 
 /**
  * List accessibility compliance records
@@ -67,6 +72,11 @@ export async function updateAccessibilityCompliance(
     issues?: Array<Record<string, unknown>>;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('accessibilityCompliance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.entityType !== undefined) data.entity_type = input.entityType;
   if (input.entityId !== undefined) data.entity_id = input.entityId;
@@ -79,13 +89,18 @@ export async function updateAccessibilityCompliance(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an accessibility compliance record
  */
 export async function deleteAccessibilityCompliance(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('accessibilityCompliance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.accessibilityCompliance.delete({
     where: { id },
   });
-}
+  });}

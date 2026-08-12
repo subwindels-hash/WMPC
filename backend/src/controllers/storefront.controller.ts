@@ -5,6 +5,7 @@ import * as storefrontService from '../services/storefront.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -80,19 +81,26 @@ export async function activateHomepage(req: Request, res: Response, next: NextFu
     if (!Number.isFinite(homepageId) || homepageId < 1) {
       throw createError(400, 'INVALID_INPUT', 'Invalid homepage ID');
     }
-    const homepage = await storefrontService.activateHomepage(homepageId, req.user.userId);
+    const actingUserId = req.user.userId;
+    const actingRole = req.user.roleName;
+    const homepage = await storefrontService.activateHomepage(homepageId, actingUserId);
 
-    // Audit trail (unified audit_logs table, per Section 16)
-    await prisma.auditLog.create({
-      data: {
-        user_id: req.user.userId,
-        role: req.user.roleName,
-        action_type: 'activate_homepage',
-        entity_type: 'homepage',
-        entity_id: homepageId,
-        metadata: { template: (homepage as { template?: string }).template, name: (homepage as { name?: string }).name },
-        ip_address: req.ip,
-      },
+    // Audit trail (unified audit_logs table, per Section 16).
+    // FORCE-RLS phase 5a: the write runs inside the request's tenant-scoped
+    // transaction (ambient ALS context) — WITH CHECK passes after FORCE.
+    await withTenantContext(getServiceContext('controller.storefront'), async (dbtx) => {
+      const prisma = dbtx;
+      await prisma.auditLog.create({
+        data: withTenantId({
+          user_id: actingUserId,
+          role: actingRole,
+          action_type: 'activate_homepage',
+          entity_type: 'homepage',
+          entity_id: homepageId,
+          metadata: { template: (homepage as { template?: string }).template, name: (homepage as { name?: string }).name },
+          ip_address: req.ip,
+        }),
+      });
     });
 
     successResponse(res, homepage);
@@ -107,17 +115,23 @@ export async function updateHomepageConfig(req: Request, res: Response, next: Ne
     const homepageId = Number(req.params.id);
     if (!Number.isFinite(homepageId) || homepageId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid homepage ID');
     const config = z.record(z.unknown()).parse(req.body?.config ?? req.body);
+    const actingUserId2 = req.user.userId;
+    const actingRole2 = req.user.roleName;
     const updated = await storefrontService.updateHomepageConfig(homepageId, config);
-    await prisma.auditLog.create({
-      data: {
-        user_id: req.user.userId,
-        role: req.user.roleName,
-        action_type: 'update_homepage_config',
-        entity_type: 'homepage',
-        entity_id: homepageId,
-        metadata: { template: updated.template, keys: Object.keys(config) },
-        ip_address: req.ip,
-      },
+    // FORCE-RLS phase 5a: audit write under the request's tenant GUC.
+    await withTenantContext(getServiceContext('controller.storefront'), async (dbtx) => {
+      const prisma = dbtx;
+      await prisma.auditLog.create({
+        data: withTenantId({
+          user_id: actingUserId2,
+          role: actingRole2,
+          action_type: 'update_homepage_config',
+          entity_type: 'homepage',
+          entity_id: homepageId,
+          metadata: { template: updated.template, keys: Object.keys(config) },
+          ip_address: req.ip,
+        }),
+      });
     });
     successResponse(res, updated);
   } catch (error) { next(error); }

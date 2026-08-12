@@ -1,13 +1,19 @@
 import { Worker, Job } from 'bullmq';
-import { PrismaClient } from '@prisma/client';
 import { QUEUES, getRedisConnection, EventReminderJobPayload } from '../queue/queue.js';
 import { notify } from '../services/notification.service.js';
-
-const prisma = new PrismaClient();
+import { withTenantContext, getServiceContext } from '../config/database.js';
 
 // ---- Step 15 — Event reminders (24h / 2h before start) ----
 // Scheduled when an event is published; sends email + in-app reminders
 // to every ticket holder (and notifies the waitlist when it's close).
+//
+// FORCE-RLS phase 5a (2026-08-12): workers have NO request ALS context.
+//  • Cross-tenant discovery reads run under a platform context
+//    (platformRole 'SUPER_ADMIN' GUC) so they survive per-domain FORCE
+//    flips — a NULL-tenant GUC would hide all tenant-stamped rows.
+//  • The waitlist write runs under the event's OWN tenant GUC so
+//    WITH CHECK passes after FORCE.
+//  • `notify` (Redis enqueue) is never called inside a PG tx.
 
 export function startEventWorker(): void {
   const worker = new Worker<EventReminderJobPayload>(
@@ -15,17 +21,27 @@ export function startEventWorker(): void {
     async (job: Job<EventReminderJobPayload>) => {
       const { eventId, hoursBefore } = job.data;
 
-      const event = await prisma.event.findUnique({ where: { id: eventId } });
-      if (!event || event.status === 'CANCELLED') return { skipped: 'event_unavailable' };
-
-      const purchases = await prisma.ticketPurchase.findMany({
-        where: { event_id: eventId, status: { in: ['PAID', 'CHECKED_IN'] } },
-        distinct: ['user_id'],
-        select: { user_id: true },
-      });
+      // Discovery reads (event + purchasers) under the platform context.
+      const { event, purchases } = await withTenantContext(
+        getServiceContext('job.eventReminder', { platformRole: 'SUPER_ADMIN' }),
+        async (dbtx) => {
+          const found = await dbtx.event.findUnique({ where: { id: eventId } });
+          if (!found || found.status === 'CANCELLED') {
+            return { event: null, purchases: [] as { user_id: number }[] };
+          }
+          const rows = await dbtx.ticketPurchase.findMany({
+            where: { event_id: eventId, status: { in: ['PAID', 'CHECKED_IN'] } },
+            distinct: ['user_id'],
+            select: { user_id: true },
+          });
+          return { event: found, purchases: rows };
+        },
+      );
+      if (!event) return { skipped: 'event_unavailable' };
 
       const userCount = new Set(purchases.map((p) => p.user_id)).size;
       for (const purchase of purchases) {
+        // Redis enqueue — never hold a PG transaction across this call.
         await notify(purchase.user_id, {
           type: 'EVENT',
           title: `⏰ ${event.title} starts in ${hoursBefore}h`,
@@ -36,10 +52,14 @@ export function startEventWorker(): void {
 
       // Notify waitlist members there may be last-minute availability
       if (hoursBefore === 24) {
-        const waitlist = await prisma.eventWaitlist.findMany({
-          where: { event_id: eventId, notified: false },
-          select: { id: true, user_id: true },
-        });
+        const waitlist = await withTenantContext(
+          getServiceContext('job.eventReminder', { platformRole: 'SUPER_ADMIN' }),
+          async (dbtx) =>
+            dbtx.eventWaitlist.findMany({
+              where: { event_id: eventId, notified: false },
+              select: { id: true, user_id: true },
+            }),
+        );
         for (const w of waitlist) {
           await notify(w.user_id, {
             type: 'EVENT',
@@ -47,7 +67,13 @@ export function startEventWorker(): void {
             body: 'Check availability now — the event is coming up soon.',
             data: { eventId },
           });
-          await prisma.eventWaitlist.update({ where: { id: w.id }, data: { notified: true } });
+          // Flag write under the event's own tenant GUC (row was stamped
+          // with the event's tenant when the user joined the waitlist).
+          await withTenantContext(
+            getServiceContext('job.eventReminder', { tenantId: event.tenant_id ?? null }),
+            async (dbtx) =>
+              dbtx.eventWaitlist.update({ where: { id: w.id }, data: { notified: true } }),
+          );
         }
       }
 

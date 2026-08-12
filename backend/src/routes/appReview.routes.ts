@@ -8,7 +8,7 @@ import {
   updateAppReview,
   deleteAppReview,
 } from '../controllers/appReview.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -23,5 +23,7 @@ router.use(authenticate);
 router.post('/', createAppReview);
 router.patch('/:id', updateAppReview);
 router.delete('/:id', deleteAppReview);
+
+export const appReviewRoutes = router;
 
 export default router;

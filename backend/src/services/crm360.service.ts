@@ -1,10 +1,15 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 const prisma = new PrismaClient();
 // Session 16 — Step 145: CRM Customer 360 — segments + unified view.
 export async function createSegment(input: { name: string; description?: string; rules?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('crm360.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.customerSegment.create({ data: { name: input.name, description: input.description, rules: (input.rules ?? {}) as Prisma.InputJsonValue } });
-}
+  });}
 export async function listSegments() { return prisma.customerSegment.findMany({ orderBy: { name: 'asc' } }); }
 /** Get a unified customer 360 view from existing data (orders, reviews, wallet, wishlist, loyalty). */
 export async function customer360(userId: number) {

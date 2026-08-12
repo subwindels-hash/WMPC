@@ -11,7 +11,7 @@ import {
   updateB2BAccount,
   deleteB2BAccount,
 } from '../controllers/b2bAccount.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -29,5 +29,7 @@ router.post('/:id/suspend', suspendB2BAccount);
 router.patch('/:id/credit-limit', updateCreditLimit);
 router.patch('/:id', updateB2BAccount);
 router.delete('/:id', deleteB2BAccount);
+
+export const b2bAccountRoutes = router;
 
 export default router;

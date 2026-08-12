@@ -8,7 +8,7 @@ import {
   updateAppStoreVersion,
   deleteAppStoreVersion,
 } from '../controllers/appStoreVersion.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -23,5 +23,7 @@ router.use(authenticate);
 router.post('/', createAppStoreVersion);
 router.patch('/:id', updateAppStoreVersion);
 router.delete('/:id', deleteAppStoreVersion);
+
+export const appStoreVersionRoutes = router;
 
 export default router;

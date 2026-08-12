@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAssetAssignment,
@@ -22,7 +23,7 @@ function assetAssignmentData(overrides: Partial<Parameters<typeof createAssetAss
   };
 }
 
-describe('AssetAssignment Service', () => {
+describeDb('AssetAssignment Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.assetAssignment.deleteMany({
@@ -37,7 +38,7 @@ describe('AssetAssignment Service', () => {
     });
   });
 
-  describe('createAssetAssignment', () => {
+  describeDb('createAssetAssignment', () => {
     it('creates an Asset Assignment with required fields', async () => {
       const data = assetAssignmentData();
       const result = await createAssetAssignment(data);
@@ -80,7 +81,7 @@ describe('AssetAssignment Service', () => {
     });
   });
 
-  describe('listAssetAssignments', () => {
+  describeDb('listAssetAssignments', () => {
     it('returns an array of Asset Assignments', async () => {
       const results = await listAssetAssignments();
       expect(Array.isArray(results)).toBe(true);
@@ -120,7 +121,7 @@ describe('AssetAssignment Service', () => {
     });
   });
 
-  describe('getAssetAssignment', () => {
+  describeDb('getAssetAssignment', () => {
     it('retrieves a specific Asset Assignment by ID', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
@@ -139,7 +140,7 @@ describe('AssetAssignment Service', () => {
     });
   });
 
-  describe('getCurrentAssignment', () => {
+  describeDb('getCurrentAssignment', () => {
     it('retrieves the current (not returned) assignment for an asset', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
@@ -176,7 +177,7 @@ describe('AssetAssignment Service', () => {
     });
   });
 
-  describe('returnAssetAssignment', () => {
+  describeDb('returnAssetAssignment', () => {
     it('marks an Asset Assignment as returned', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
@@ -194,7 +195,7 @@ describe('AssetAssignment Service', () => {
     });
   });
 
-  describe('updateAssetAssignment', () => {
+  describeDb('updateAssetAssignment', () => {
     it('updates an Asset Assignment', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
@@ -236,7 +237,7 @@ describe('AssetAssignment Service', () => {
     });
   });
 
-  describe('deleteAssetAssignment', () => {
+  describeDb('deleteAssetAssignment', () => {
     it('deletes an Asset Assignment', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);

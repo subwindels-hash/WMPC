@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -43,18 +43,28 @@ export function domainOwnership(domains: Array<{ domain: string; owner_id: numbe
 // ---- Prisma wrappers ----
 
 export async function createDataProduct(name: string, domain: string, schema?: Record<string, unknown>, ownerId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataMesh.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.dataProduct.create({ data: withTenantId({ name, domain, schema: (schema ?? {}) as Prisma.InputJsonValue, owner_id: ownerId }) });
-}
+  });}
 
 export async function listDataProducts(domain?: string, status?: string) {
   return prisma.dataProduct.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { name: 'asc' } });
 }
 
 export async function createDataContract(productId: number, consumer: string, schemaVersion: string, guarantees?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('dataMesh.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.dataProduct.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Data product not found');
   return prisma.dataContract.create({ data: withTenantId({ product_id: productId, consumer, schema_version: schemaVersion, guarantees: (guarantees ?? {}) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function listDataContracts(productId?: number) {
   return prisma.dataContract.findMany({ where: productId ? { product_id: productId } : {}, orderBy: { created_at: 'desc' }, take: 50 });

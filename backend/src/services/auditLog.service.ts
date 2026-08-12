@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient();
@@ -21,6 +21,11 @@ export async function createAuditLog(input: {
   ipAddress?: string;
   deviceInfo?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auditLog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.auditLog.create({
     data: withTenantId({
       user_id: input.userId,
@@ -28,12 +33,12 @@ export async function createAuditLog(input: {
       action_type: input.actionType,
       entity_type: input.entityType,
       entity_id: input.entityId,
-      metadata: input.metadata as unknown as Record<string, unknown>,
+      metadata: input.metadata as Prisma.InputJsonValue,
       ip_address: input.ipAddress,
       device_info: input.deviceInfo,
     }),
   });
-}
+  });}
 
 /**
  * List all Audit Log entries
@@ -99,10 +104,15 @@ export async function getAuditLogsByUser(userId: number) {
  * Delete an Audit Log entry
  */
 export async function deleteAuditLog(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('auditLog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.auditLog.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get recent audit logs

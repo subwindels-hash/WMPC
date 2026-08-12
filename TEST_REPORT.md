@@ -4,13 +4,24 @@
 
 | Suite | Result |
 |---|---|
-| `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS — `68 enums · 652 tables · 5,424 cols · 328 uniq · 644 idx · 266 FK` — 000000000000_baseline matches schema |
-| `npm --prefix backend test` | ✅ **94 files, ~1015 tests** (93 pre-existing + `tenantIsolation.test.ts`) |
-| `npm --prefix backend run lint` | pending (run in CI) |
-| `npm --prefix backend run typecheck` | pending |
-| `npm --prefix backend run build` | pending |
+| `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS — `71 enums · 664 tables · 6,241 cols · 335 uniq · 1,278 idx · 276 FK` — 000000000000_baseline matches schema |
+| `npm --prefix backend test` | ✅ **139 files passing | 31 DB-gated skipped (170 total) · 1,450 tests passed · 0 errors** — incl. 20 `tenantIsolation*`/`tenantRls*` files / 249 tests (53 in `tenantIsolationTenantContextAdoption.test.ts` after the phase-5a pins) |
+| `npm --prefix backend run lint` | ✅ clean (`eslint src/ tests/`) |
+| `npm --prefix backend run typecheck` | ✅ clean (`tsc --noEmit`, 0 errors) |
 | `npm --prefix frontend run build` | pending |
 | Frontend static pages | 162 |
+
+### Worker OOM fix (2026-08-11)
+
+Vitest forks-pool workers run many files sequentially in one process; per-file module graphs (the generated Prisma client alone is ~12 MB per `PrismaClient` over 664 models) are only partially released between files, so a worker crossed the default ~2 GB V8 heap limit and died (`Worker exited unexpectedly`, `V8 FatalProcessOutOfMemory`) after all its tests had passed — all 139 files green but the run exited 1. Fixed by raising the forks-pool worker heap to 3 GB in `backend/vitest.config.ts` (`poolOptions.forks.execArgv: ['--max-old-space-size=3072']`); measured need ≈1.5 GB/worker, GitHub-hosted runners provide 7 GB. Full suite now exits 0.
+
+### Live-DB test gate (`tests/dbGate.ts`)
+
+31 test files require a live PostgreSQL connection (`new PrismaClient()` + real queries). They are pure DB-integration suites that can never pass offline (the sandbox engine binary is a placeholder — see Generation below). Each is wrapped with `describeDb` from `backend/tests/dbGate.ts`, which maps to `describe.skip` unless `WMPC_RUN_DB_TESTS=1`. This makes the offline suite honest (no false-timeout failures) while keeping the suites executable on staging:
+
+```bash
+WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://... npm --prefix backend test   # staging only
+```
 
 Sandbox limitation: **no Docker/PostgreSQL**, so suites that require a live database or external providers (real S3, Paystack, malware scan) are stubbed or offline. RLS negative tests are **pending staging evidence** — see `RLS_DEPLOYMENT.md`.
 
@@ -30,7 +41,21 @@ File: `backend/tests/tenantIsolation.test.ts` — pure-helper, no DB, 100% offli
 
 All tests are deterministic and run without network or DB.
 
-## Backend — Pre-existing Suites (93 files, ~1003 tests)
+## Backend — Tenant-Isolation Contract Families (19 files, 196 tests)
+
+All pure-helper / source-scan contracts, 100% offline:
+
+| File | Tests | Locks |
+|---|---|---|
+| `tenantIsolation.test.ts` | 19 | GUC sanitization, ALS, header parsing, foundation migration shape |
+| `tenantIsolationCoreCommerce` / `Communication` / `AnalyticsBi` / `AffiliateCommission` / `SubscriptionGiftcardPayments` / `CustomerCareAi` / `DataPlatformMeshContent` / `WorkflowSearchGovernance` | — | per-module 000001–000008 policy + stamp contracts |
+| `tenantIsolationMediaFiles` / `EventsCommunity` / `EscrowLifecycle` / `LoyaltyBundle` / `WebhooksIntegrations` | — | P3 long-tail module contracts |
+| `tenantIsolationBatchRemaining.test.ts` | — | 9 finish-module tables: ENABLE + policy + GUC shape |
+| `tenantIsolationWebhooksIntegrationsFinish.test.ts` | — | FINAL_TABLES (9) + PLATFORM_GLOBAL_TABLES (19) constants, stamp regexes, verify-2k expectation |
+| `tenantIsolationBatchStamps` / `BatchAuditLog` | — | 133-service stamp census + 31-site auditLog census (STAMPS_BATCH.md is source of truth) |
+| `tenantRlsMigrationIntegrity.test.ts` | 4+ | **zero phantom policy targets across all migrations**; every numbered-batch target exists in the baseline; **completeness invariant: exactly 645 tenant-bound tables, all covered** |
+
+## Backend — Pre-existing Suites (150 files incl. gated; 119 passing + 31 gated)
 
 All sessions 2–32 pure-helper tests continue to pass, including:
 
@@ -38,13 +63,24 @@ All sessions 2–32 pure-helper tests continue to pass, including:
 - Session deep suites: `session10`–`session32Deep` (incl. `session32Deep` consumer registry completeness, notifier templates)
 - `locationEngine`, `session11`–`session30Expanded` / `session31Deep` / `session32` (payment execution, financial event bus routing, baseline DDL)
 
-Sample run (post-stub-engine):
+Sample run (post-stub-engine, post-OOM-fix):
 
 ```
-Test Files  94 passed (94)
-     Tests  ~1015 passed (~1015)
-  Duration  ~50s (transform + collect + tests)
+Test Files  139 passed | 31 skipped (170)
+     Tests  1450 passed (1972)
+     Errors  0
+  Duration  ~89s (transform + collect + tests)
 ```
+
+Latest run (2026-08-12, FORCE-RLS phase 5a — jobs/queue/middleware/controllers adoption):
+5a added 18 contract tests (35 → 53 in `tenantIsolationTenantContextAdoption.test.ts`): per-file wrapper
+pins (escrowRelease.job 4, eventReminder.job 3, subscriptionRenewal.job 5, fraudScan.job 5,
+notification.worker 5, rbac.middleware 1, animalMarketplace.controller 1, security.controller 1,
+storefront.controller 2),
+non-service census (27 wrappers / 9 files — no strays), no-stray-`PrismaClient` in job/worker files,
+platform-context discovery reads + per-row tenant writer scopes for out-of-request code, giant-tx and
+network-in-tx guardrails, explicit tenant stamps on job-created rows, and the src-wide
+`prisma.$transaction(` = 0 burn-down pin.
 
 Generation for offline CI:
 
@@ -63,7 +99,7 @@ No frontend unit tests are configured in this workspace (Next.js 14.2.6). Static
 
 These require a live `DATABASE_URL` + `wmpc_runtime` role and must be executed on staging before prod:
 
-- `backend/scripts/tenant-rls-verify.sql` — RLS flags, policy list, helper existence
+- `backend/scripts/tenant-rls-verify.sql` — RLS flags, 645-policy list (subsection 2k), helper existence
 - Two-tenant negative tests (tenant 1 ≠ tenant 2, cross-tenant insert blocked, super-admin bypass) — see `RLS_DEPLOYMENT.md`
 - Legacy backfill audit (classify `tenant_id IS NULL` rows per table)
 - Payment provider webhook signature verification (HMAC with real secrets)
@@ -90,6 +126,7 @@ npm --prefix frontend run build
 
 ## Known Gaps
 
-- 95.6% of tables remain tenant-unbound (see `GAP_ANALYSIS.md` §3) — no RLS negative test can pass for those until P0 bindings land.
+- Tenant binding is code-complete (645/664 tables = 97.1%, all tenant-bound tables covered; 19 platform-global tables intentionally unbound) — but **RLS negative tests still need staging PostgreSQL** (sandbox has no Docker/PG).
+- The 31 `describeDb`-gated suites are skipped offline; they must run once on staging (`WMPC_RUN_DB_TESTS=1`) before production sign-off.
 - No hosted CI run URL (branch has not been pushed — `workflows` permission awaited).
-- Error-path coverage for new middleware is contract-tested (header parsing, sanitization) but not integration-tested against a live Express server.
+- Error-path coverage for tenant middleware is contract-tested (header parsing, sanitization) but not integration-tested against a live Express server.

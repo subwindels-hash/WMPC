@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -19,6 +19,11 @@ export async function recordAdminAudit(
   entityId: number | null | undefined,
   metadata?: Record<string, unknown>
 ): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('adminAudit.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     await prisma.auditLog.create({
       data: withTenantId({
@@ -32,4 +37,4 @@ export async function recordAdminAudit(
   } catch (err) {
     console.error('[admin-audit] failed to record', action, (err as Error).message);
   }
-}
+  });}

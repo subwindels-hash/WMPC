@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAssessmentResult,
@@ -28,7 +29,7 @@ function assessmentResultData(overrides: Partial<Parameters<typeof createAssessm
   };
 }
 
-describe('AssessmentResult Service', () => {
+describeDb('AssessmentResult Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.assessmentResult.deleteMany({
@@ -43,7 +44,7 @@ describe('AssessmentResult Service', () => {
     });
   });
 
-  describe('createAssessmentResult', () => {
+  describeDb('createAssessmentResult', () => {
     it('creates an Assessment Result with required fields', async () => {
       const data = assessmentResultData();
       const result = await createAssessmentResult(data);
@@ -88,7 +89,7 @@ describe('AssessmentResult Service', () => {
     });
   });
 
-  describe('listAssessmentResults', () => {
+  describeDb('listAssessmentResults', () => {
     it('returns an array of Assessment Results', async () => {
       const results = await listAssessmentResults();
       expect(Array.isArray(results)).toBe(true);
@@ -124,7 +125,7 @@ describe('AssessmentResult Service', () => {
     });
   });
 
-  describe('getAssessmentResult', () => {
+  describeDb('getAssessmentResult', () => {
     it('retrieves a specific Assessment Result by ID', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
@@ -142,7 +143,7 @@ describe('AssessmentResult Service', () => {
     });
   });
 
-  describe('getAssessmentResultByUser', () => {
+  describeDb('getAssessmentResultByUser', () => {
     it('retrieves an Assessment Result by assessment_id and user_id', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
@@ -161,7 +162,7 @@ describe('AssessmentResult Service', () => {
     });
   });
 
-  describe('updateAssessmentResult', () => {
+  describeDb('updateAssessmentResult', () => {
     it('updates an Assessment Result', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
@@ -206,7 +207,7 @@ describe('AssessmentResult Service', () => {
     });
   });
 
-  describe('deleteAssessmentResult', () => {
+  describeDb('deleteAssessmentResult', () => {
     it('deletes an Assessment Result', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);

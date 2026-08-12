@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -20,6 +20,11 @@ export async function createAssetMaintenance(input: {
   vendor?: string;
   notes?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetMaintenance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetMaintenance.create({
     data: withTenantId({
       asset_id: input.assetId,
@@ -32,7 +37,7 @@ export async function createAssetMaintenance(input: {
       notes: input.notes,
     }),
   });
-}
+  });}
 
 /**
  * List all Asset Maintenance records
@@ -108,6 +113,11 @@ export async function updateAssetMaintenance(
     notes?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetMaintenance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.assetId !== undefined) data.asset_id = input.assetId;
   if (input.maintenanceType !== undefined) data.maintenance_type = input.maintenanceType;
@@ -122,21 +132,31 @@ export async function updateAssetMaintenance(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Asset Maintenance record
  */
 export async function deleteAssetMaintenance(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetMaintenance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetMaintenance.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Mark maintenance as completed
  */
 export async function completeMaintenance(id: number, cost?: number, vendor?: string, notes?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetMaintenance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetMaintenance.update({
     where: { id },
     data: {
@@ -147,16 +167,21 @@ export async function completeMaintenance(id: number, cost?: number, vendor?: st
       notes: notes,
     },
   });
-}
+  });}
 
 /**
  * Mark maintenance as in progress
  */
 export async function startMaintenance(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetMaintenance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetMaintenance.update({
     where: { id },
     data: {
       status: 'IN_PROGRESS',
     },
   });
-}
+  });}

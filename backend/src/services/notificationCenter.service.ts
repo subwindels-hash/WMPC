@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -47,48 +47,83 @@ export function deliveryRetryBackoff(attempt: number, baseMs = 1000): number {
 }
 
 export async function createInboxEntry(userId: number, notificationId: number, priority = 'MEDIUM') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationInbox.upsert({
     where: { user_id_notification_id: { user_id: userId, notification_id: notificationId } },
     create: { user_id: userId, notification_id: notificationId, priority, is_read: false },
     update: { priority },
   });
-}
+  });}
 
 export async function markRead(userId: number, notificationId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationInbox.update({ where: { user_id_notification_id: { user_id: userId, notification_id: notificationId } }, data: { is_read: true, read_at: new Date() } });
-}
+  });}
 
 export async function listInbox(userId: number, unreadOnly = false) {
   return prisma.notificationInbox.findMany({ where: { user_id: userId, ...(unreadOnly ? { is_read: false } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function recordDelivery(notificationId: number, channel: string, status = 'PENDING') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationDelivery.create({ data: { notification_id: notificationId, channel, status } });
-}
+  });}
 
 export async function updateDeliveryStatus(deliveryId: number, status: string, delivered = false) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationDelivery.update({ where: { id: deliveryId }, data: { status, delivered_at: delivered ? new Date() : undefined, last_attempt_at: new Date(), attempts: { increment: 1 } } });
-}
+  });}
 
 export async function createTemplate(name: string, channel: string, subject: string | undefined, body: string, variables: string[] = []) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationTemplate.create({ data: { name, channel, subject, body, variables, is_active: true } });
-}
+  });}
 
 export async function listTemplates(channel?: string) {
   return prisma.notificationTemplate.findMany({ where: channel ? { channel, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
 }
 
 export async function upsertPreference(userId: number, channel: string, enabled: boolean, quietHours?: { start: string; end: string }, priorityThreshold = 'LOW') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationPreferenceEnhanced.upsert({
     where: { user_id_channel: { user_id: userId, channel } },
     create: { user_id: userId, channel, enabled, quiet_hours: quietHours as any, priority_threshold: priorityThreshold },
     update: { enabled, quiet_hours: quietHours as any, priority_threshold: priorityThreshold },
   });
-}
+  });}
 
 export async function scheduleNotification(notificationId: number, scheduledAt: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationScheduling.create({ data: { notification_id: notificationId, scheduled_at: scheduledAt, status: 'PENDING' } });
-}
+  });}
 
 export async function getCommunicationTimeline(entityType: string, entityId: number) {
   const existing = await prisma.communicationTimeline.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } });
@@ -96,6 +131,11 @@ export async function getCommunicationTimeline(entityType: string, entityId: num
 }
 
 export async function appendTimeline(entityType: string, entityId: number, entry: { channel: string; sender: string; receiver: string; message: string; status?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.communicationTimeline.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } });
   const timeline = (existing?.timeline as Array<Record<string, unknown>>) ?? [];
   timeline.push({ ...entry, timestamp: new Date().toISOString() });
@@ -104,8 +144,13 @@ export async function appendTimeline(entityType: string, entityId: number, entry
   } else {
     return prisma.communicationTimeline.create({ data: { entity_type: entityType, entity_id: entityId, timeline: timeline as any } });
   }
-}
+  });}
 
 export async function aiOptimize(notificationId: number, predictedChannel?: string, optimalTime?: Date, openRate?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.notificationAiOptimization.create({ data: { notification_id: notificationId, channel: predictedChannel, optimal_time: optimalTime, open_rate_predicted: openRate } });
-}
+  });}

@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, NotificationType, NotificationChannel } from '@prisma/client';
 import { getNotificationQueue, NotificationJobPayload } from '../queue/queue.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -78,6 +78,11 @@ export async function getMyNotifications(userId: number, query: { page?: number;
 }
 
 export async function markNotificationRead(userId: number, notificationId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const notification = await prisma.notification.findFirst({
     where: { id: notificationId, user_id: userId },
   });
@@ -89,42 +94,67 @@ export async function markNotificationRead(userId: number, notificationId: numbe
     });
   }
   return prisma.notification.findUniqueOrThrow({ where: { id: notificationId } });
-}
+  });}
 
 export async function markAllNotificationsRead(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const result = await prisma.notification.updateMany({
     where: { user_id: userId, read_at: null },
     data: { read_at: new Date() },
   });
   return { updated: result.count };
-}
+  });}
 
 export async function deleteNotification(userId: number, notificationId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const notification = await prisma.notification.findFirst({
     where: { id: notificationId, user_id: userId },
   });
   if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
   await prisma.notification.delete({ where: { id: notificationId } });
   return { deleted: true };
-}
+  });}
 
 
 export async function archiveNotification(userId: number, notificationId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const notification = await prisma.notification.findFirst({ where: { id: notificationId, user_id: userId } });
   if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
   return prisma.notification.update({ where: { id: notificationId }, data: { archived: true, read_at: notification.read_at ?? new Date() } });
-}
+  });}
 
 export async function archiveAllNotifications(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const result = await prisma.notification.updateMany({ where: { user_id: userId, archived: false }, data: { archived: true, read_at: new Date() } });
   return { updated: result.count };
-}
+  });}
 
 export async function unarchiveNotification(userId: number, notificationId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const notification = await prisma.notification.findFirst({ where: { id: notificationId, user_id: userId } });
   if (!notification) throw createError(404, 'NOT_FOUND', 'Notification not found');
   return prisma.notification.update({ where: { id: notificationId }, data: { archived: false } });
-}
+  });}
 
 export async function getNotificationHistory(userId: number, query: { page?: number; limit?: number; type?: string }) {
   return getMyNotifications(userId, { ...query, archived: false });
@@ -133,6 +163,11 @@ export async function getNotificationHistory(userId: number, query: { page?: num
 // ---- Notification preferences ----
 
 export async function getMyPreferences(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const prefs = await prisma.notificationPreference.findMany({ where: { user_id: userId } });
   const channels: NotificationChannel[] = ['IN_APP', 'EMAIL', 'SMS'];
   // Ensure a row exists per channel so the UI has a complete shape
@@ -146,13 +181,18 @@ export async function getMyPreferences(userId: number) {
     }
   }
   return prisma.notificationPreference.findMany({ where: { user_id: userId } });
-}
+  });}
 
 export async function updateMyPreference(userId: number, channel: NotificationChannel, data: {
   inAppEnabled?: boolean;
   emailEnabled?: boolean;
   smsEnabled?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('notification.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!['IN_APP', 'EMAIL', 'SMS'].includes(channel)) {
     throw createError(400, 'INVALID_CHANNEL', 'Channel must be IN_APP, EMAIL or SMS');
   }
@@ -171,4 +211,4 @@ export async function updateMyPreference(userId: number, channel: NotificationCh
       sms_enabled: data.smsEnabled ?? false,
     },
   });
-}
+  });}

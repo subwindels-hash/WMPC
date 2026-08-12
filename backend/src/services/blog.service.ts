@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -28,9 +28,14 @@ export async function listCategories() {
 }
 
 export async function createCategory(name: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('blog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const slug = slugify(name) || `cat-${Date.now()}`;
   return prisma.blogCategory.create({ data: { name, slug } });
-}
+  });}
 
 export async function listPosts(opts: { publishedOnly?: boolean; categoryId?: number; page?: number; limit?: number; q?: string } = {}) {
   const { page, limit, skip } = getPagination(opts);
@@ -55,6 +60,11 @@ export async function listPosts(opts: { publishedOnly?: boolean; categoryId?: nu
 }
 
 export async function getPost(slug: string, includeDraft = false) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('blog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const post = await prisma.blogPost.findUnique({
     where: { slug },
     include: {
@@ -67,12 +77,17 @@ export async function getPost(slug: string, includeDraft = false) {
   // best-effort view increment
   prisma.blogPost.update({ where: { id: post.id }, data: { views: { increment: 1 } } }).catch(() => undefined);
   return post;
-}
+  });}
 
 export async function createPost(
   authorId: number,
   input: { title: string; body: string; excerpt?: string; categoryId?: number; tags?: string[]; coverImageUrl?: string; status?: string; isFeatured?: boolean; seoTitle?: string; seoDescription?: string }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('blog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!input.title.trim() || !input.body.trim()) throw createError(400, 'INVALID_INPUT', 'Title and body are required');
   return prisma.blogPost.create({
     data: {
@@ -90,7 +105,7 @@ export async function createPost(
       seo_description: input.seoDescription,
     },
   });
-}
+  });}
 
 /** Editable post fields: camelCase API input → snake_case DB column. Pure (unit-tested). */
 const POST_UPDATE_MAP: Record<string, string> = {
@@ -120,6 +135,11 @@ export function mapPostUpdate(input: Record<string, unknown>): Record<string, un
 }
 
 export async function updatePost(slug: string, authorId: number, roleName: string, data: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('blog.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const post = await prisma.blogPost.findUnique({ where: { slug } });
   if (!post) throw createError(404, 'NOT_FOUND', 'Post not found');
   if (roleName !== 'ADMIN' && roleName !== 'SUPER_ADMIN' && post.author_id !== authorId) {
@@ -130,4 +150,4 @@ export async function updatePost(slug: string, authorId: number, roleName: strin
     throw createError(400, 'INVALID_INPUT', 'No editable fields provided');
   }
   return prisma.blogPost.update({ where: { slug }, data: patch });
-}
+  });}

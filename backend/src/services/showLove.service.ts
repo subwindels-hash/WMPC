@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 
@@ -14,17 +14,27 @@ const prisma = new PrismaClient();
 // ---- Likes ----
 
 export async function likeProduct(userId: number, productId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('showLove.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.productLike.upsert({
     where: { user_id_product_id: { user_id: userId, product_id: productId } },
     update: {},
     create: { user_id: userId, product_id: productId },
   });
-}
+  });}
 
 export async function unlikeProduct(userId: number, productId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('showLove.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.productLike.deleteMany({ where: { user_id: userId, product_id: productId } });
   return { unliked: true };
-}
+  });}
 
 export async function productLikeCount(productId: number) {
   return prisma.productLike.count({ where: { product_id: productId } });
@@ -33,18 +43,28 @@ export async function productLikeCount(productId: number) {
 // ---- Follows ----
 
 export async function followVendor(userId: number, vendorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('showLove.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (userId === vendorId) throw createError(400, 'INVALID_INPUT', 'You cannot follow yourself');
   return prisma.vendorFollow.upsert({
     where: { user_id_vendor_id: { user_id: userId, vendor_id: vendorId } },
     update: {},
     create: { user_id: userId, vendor_id: vendorId },
   });
-}
+  });}
 
 export async function unfollowVendor(userId: number, vendorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('showLove.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.vendorFollow.deleteMany({ where: { user_id: userId, vendor_id: vendorId } });
   return { unfollowed: true };
-}
+  });}
 
 export async function vendorFollowerCount(vendorId: number) {
   return prisma.vendorFollow.count({ where: { vendor_id: vendorId } });
@@ -79,6 +99,11 @@ export async function sendLove(input: {
   message?: string;
   idempotencyKey?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('showLove.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (input.fromUserId === input.toUserId) throw createError(400, 'INVALID_INPUT', 'You cannot send love to yourself');
   if (!Number.isFinite(input.amount) || input.amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
@@ -101,7 +126,7 @@ export async function sendLove(input: {
     create: { user_id: input.toUserId },
   });
 
-  const { payment } = await prisma.$transaction(async (tx) => {
+  const { payment } = await (async (tx) => {
     // Guarded conditional debit — exactly one winner across concurrent sends.
     await debitWalletInTx(tx, senderWallet.id, input.amount, reference, {
       category: 'SHOW_LOVE',
@@ -126,7 +151,7 @@ export async function sendLove(input: {
       },
     });
     return { payment: created };
-  });
+  })(dbtx);
 
   // Best-effort notify
   try {
@@ -135,7 +160,7 @@ export async function sendLove(input: {
   } catch { /* non-fatal */ }
 
   return { sent: true, replayed: false, reference, paymentId: payment.id };
-}
+  });}
 
 export async function listLoveReceived(userId: number) {
   return prisma.showLovePayment.findMany({

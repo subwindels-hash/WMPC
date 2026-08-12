@@ -6,7 +6,7 @@ import {
   updateArchitectureDecision,
   deleteArchitectureDecision,
 } from '../controllers/architectureDecision.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -19,5 +19,7 @@ router.use(authenticate);
 router.post('/', createArchitectureDecision);
 router.patch('/:id', updateArchitectureDecision);
 router.delete('/:id', deleteArchitectureDecision);
+
+export const architectureDecisionRoutes = router;
 
 export default router;

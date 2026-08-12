@@ -6,7 +6,7 @@ import {
   updateApiGateway,
   deleteApiGateway,
 } from '../controllers/apiGateway.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -19,5 +19,7 @@ router.use(authenticate);
 router.post('/', createApiGateway);
 router.patch('/:id', updateApiGateway);
 router.delete('/:id', deleteApiGateway);
+
+export const apiGatewayRoutes = router;
 
 export default router;

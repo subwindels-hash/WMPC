@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, PlatformFeatureStatus, PlatformFeatureLevel } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { FEATURE_CATALOG, FEATURE_KEYS, type CatalogEntry, type FeatureLevel, type FeatureStatus } from './platformFeatureControl.catalog.js';
@@ -400,6 +400,11 @@ export async function assertFeatureEnabled(key: string, env: Environment = curre
 
 /** Seed/refresh the registry from the typed catalog. Idempotent; safe at boot. */
 export async function seedFeatureRegistry(): Promise<{ created: number; updated: number }> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const check = validateCatalog(FEATURE_CATALOG);
   if (!check.valid) {
     // Never boot a broken governance registry
@@ -430,10 +435,15 @@ export async function seedFeatureRegistry(): Promise<{ created: number; updated:
     }
   }
   return { created, updated };
-}
+  });}
 
 /** Ensure a state row exists for (feature, env); defaults from registry. */
 async function ensureState(featureId: number, env: Environment) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const feature = await prisma.platformFeature.findUnique({ where: { id: featureId } });
   if (!feature) throw createError(404, 'FEATURE_NOT_FOUND', 'Feature not found in registry');
   return prisma.platformFeatureState.upsert({
@@ -445,7 +455,7 @@ async function ensureState(featureId: number, env: Environment) {
       status: feature.default_status,
     },
   });
-}
+  });}
 
 // ------------------------------------------------------------
 // Control-plane reads (Super Admin UI)
@@ -569,6 +579,11 @@ export async function setFeatureStatus(
   statusInput: unknown,
   ctx: ControlContext
 ): Promise<FeatureStatusView> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const status = assertDirectStatus(statusInput);
   if (!isEnvironment(env)) throw createError(400, 'INVALID_ENVIRONMENT', `environment must be one of: ${ENVIRONMENTS.join(', ')}`);
   const feature = await prisma.platformFeature.findUnique({ where: { key } });
@@ -613,8 +628,9 @@ export async function setFeatureStatus(
   }
 
   const previous = await ensureState(feature.id, env);
-  await prisma.$transaction([
-    prisma.platformFeatureState.update({
+  // Sequential on the tenant-scoped tx (was array-form $transaction).
+
+  await prisma.platformFeatureState.update({
       where: { feature_id_environment: { feature_id: feature.id, environment: env } },
       data: {
         status: status as PlatformFeatureStatus,
@@ -627,8 +643,9 @@ export async function setFeatureStatus(
         scheduled_enable_at: null, // manual change wins over pending schedule
         scheduled_disable_at: null,
       },
-    }),
-    prisma.platformFeatureAudit.create({
+    });
+
+  await prisma.platformFeatureAudit.create({
       data: {
         feature_id: feature.id,
         environment: env,
@@ -643,11 +660,10 @@ export async function setFeatureStatus(
         device_info: ctx.device ?? null,
         ticket_ref: ctx.ticket ?? null,
       },
-    }),
-  ]);
+    });
   clearFeatureControlCache();
   return getFeature(key, env);
-}
+  });}
 
 /** §17 schedule enable/disable windows (UTC, server-side). */
 export async function scheduleFeature(
@@ -656,6 +672,11 @@ export async function scheduleFeature(
   input: { enableAt?: Date | null; disableAt?: Date | null },
   ctx: ControlContext
 ): Promise<FeatureStatusView> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!isEnvironment(env)) throw createError(400, 'INVALID_ENVIRONMENT', `environment must be one of: ${ENVIRONMENTS.join(', ')}`);
   const feature = await prisma.platformFeature.findUnique({ where: { key } });
   if (!feature) throw createError(404, 'FEATURE_NOT_FOUND', `Feature '${key}' is not registered in the platform catalog`);
@@ -687,8 +708,9 @@ export async function scheduleFeature(
   }
 
   const previous = await ensureState(feature.id, env);
-  await prisma.$transaction([
-    prisma.platformFeatureState.update({
+  // Sequential on the tenant-scoped tx (was array-form $transaction).
+
+  await prisma.platformFeatureState.update({
       where: { feature_id_environment: { feature_id: feature.id, environment: env } },
       data: {
         scheduled_enable_at: enableAt,
@@ -699,8 +721,9 @@ export async function scheduleFeature(
         changed_by_name: ctx.adminName ?? null,
         changed_at: new Date(),
       },
-    }),
-    prisma.platformFeatureAudit.create({
+    });
+
+  await prisma.platformFeatureAudit.create({
       data: {
         feature_id: feature.id,
         environment: env,
@@ -715,14 +738,18 @@ export async function scheduleFeature(
         device_info: ctx.device ?? null,
         ticket_ref: ctx.ticket ?? null,
       },
-    }),
-  ]);
+    });
   clearFeatureControlCache();
   return getFeature(key, env);
-}
+  });}
 
 /** Restore the previous configuration (one-step rollback). */
 export async function restoreFeature(key: string, env: Environment, ctx: ControlContext): Promise<FeatureStatusView> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!isEnvironment(env)) throw createError(400, 'INVALID_ENVIRONMENT', `environment must be one of: ${ENVIRONMENTS.join(', ')}`);
   const feature = await prisma.platformFeature.findUnique({ where: { key } });
   if (!feature) throw createError(404, 'FEATURE_NOT_FOUND', `Feature '${key}' is not registered in the platform catalog`);
@@ -730,8 +757,9 @@ export async function restoreFeature(key: string, env: Environment, ctx: Control
   if (!current.previous_status) {
     throw createError(409, 'NOTHING_TO_RESTORE', `Feature '${key}' has no previous configuration to restore`);
   }
-  await prisma.$transaction([
-    prisma.platformFeatureState.update({
+  // Sequential on the tenant-scoped tx (was array-form $transaction).
+
+  await prisma.platformFeatureState.update({
       where: { feature_id_environment: { feature_id: feature.id, environment: env } },
       data: {
         status: current.previous_status,
@@ -744,8 +772,9 @@ export async function restoreFeature(key: string, env: Environment, ctx: Control
         scheduled_enable_at: null,
         scheduled_disable_at: null,
       },
-    }),
-    prisma.platformFeatureAudit.create({
+    });
+
+  await prisma.platformFeatureAudit.create({
       data: {
         feature_id: feature.id,
         environment: env,
@@ -760,11 +789,10 @@ export async function restoreFeature(key: string, env: Environment, ctx: Control
         device_info: ctx.device ?? null,
         ticket_ref: ctx.ticket ?? null,
       },
-    }),
-  ]);
+    });
   clearFeatureControlCache();
   return getFeature(key, env);
-}
+  });}
 
 // ------------------------------------------------------------
 // Audit reads (immutable — read-only by design)
@@ -796,6 +824,11 @@ export async function auditFeed(env: Environment, limit = 200) {
 // ------------------------------------------------------------
 
 export async function materializeScheduledFeatures(now = new Date()): Promise<number> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const due = await prisma.platformFeatureState.findMany({
     where: {
       OR: [{ scheduled_enable_at: { lte: now } }, { scheduled_disable_at: { lte: now } }],
@@ -813,8 +846,9 @@ export async function materializeScheduledFeatures(now = new Date()): Promise<nu
     const pastEnable = st.scheduled_enable_at && st.scheduled_enable_at.getTime() <= now.getTime();
     const pastDisable = st.scheduled_disable_at && st.scheduled_disable_at.getTime() <= now.getTime();
     if ((st.status as FeatureStatus) !== target) {
-      await prisma.$transaction([
-        prisma.platformFeatureState.update({
+      // Sequential on the tenant-scoped tx (was array-form $transaction).
+
+      await prisma.platformFeatureState.update({
           where: { id: st.id },
           data: {
             status: target as PlatformFeatureStatus,
@@ -825,8 +859,9 @@ export async function materializeScheduledFeatures(now = new Date()): Promise<nu
             scheduled_enable_at: pastEnable ? null : st.scheduled_enable_at,
             scheduled_disable_at: pastDisable ? null : st.scheduled_disable_at,
           },
-        }),
-        prisma.platformFeatureAudit.create({
+        });
+
+      await prisma.platformFeatureAudit.create({
           data: {
             feature_id: st.feature_id,
             environment: st.environment,
@@ -836,8 +871,7 @@ export async function materializeScheduledFeatures(now = new Date()): Promise<nu
             admin_name: 'system:scheduler',
             reason: 'Scheduled change became effective (UTC)',
           },
-        }),
-      ]);
+        });
       processed++;
     } else {
       // Same status — just consume the past window(s)
@@ -852,7 +886,7 @@ export async function materializeScheduledFeatures(now = new Date()): Promise<nu
   }
   if (processed > 0) clearFeatureControlCache();
   return processed;
-}
+  });}
 
 /** Boot hook: validate + seed registry, never crash the server. */
 export async function initPlatformFeatureControl(): Promise<void> {

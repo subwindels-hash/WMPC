@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, ProductStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -31,6 +31,11 @@ export function canTransitionStatus(from: string, to: string): boolean {
 }
 
 export async function transitionProductStatus(vendorId: number, productId: number, toStatus: string, actorId?: number, note?: string) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productApproval.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const to = toStatus.toUpperCase();
   if (!Object.values(ProductStatus).includes(to as ProductStatus)) throw createError(400, 'INVALID_STATUS', `Invalid status ${to}`);
   const product = await prisma.product.findUnique({ where: { id: productId } });
@@ -44,9 +49,14 @@ export async function transitionProductStatus(vendorId: number, productId: numbe
     }),
   ]);
   return updated;
-}
+  });}
 
 export async function adminApprove(productId: number, adminId: number, approve: boolean, note?: string) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productApproval.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   const from = product.status;
@@ -57,7 +67,7 @@ export async function adminApprove(productId: number, adminId: number, approve: 
     prisma.productStatusHistory.create({ data: { product_id: productId, from_status: from, to_status: to as ProductStatus, changed_by: adminId, note } }),
   ]);
   return updated;
-}
+  });}
 
 export async function statusHistory(productId: number) {
   return prisma.productStatusHistory.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });

@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, ShipmentStatus } from '@prisma/client';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
@@ -37,6 +37,11 @@ export async function createShipment(input: {
   route?: unknown;
   notes?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('shipment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const order = await prisma.order.findUnique({ where: { id: input.orderId } });
   if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
 
@@ -57,7 +62,7 @@ export async function createShipment(input: {
       },
     },
   });
-}
+  });}
 
 // ---- Transition ----
 
@@ -67,6 +72,11 @@ export async function updateShipmentStatus(
   status: ShipmentStatus,
   note?: string
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('shipment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId }, include: { order: true } });
   if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
 
@@ -87,7 +97,7 @@ export async function updateShipmentStatus(
     throw createError(400, 'INVALID_TRANSITION', `Cannot move shipment from ${shipment.status} to ${status}`);
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await (async (tx) => {
     // Deep Batch 2 — conditional from-state claim: two concurrent transitions
     // from the same observed state cannot both succeed, so the DELIVERED
     // effects (order flip, delivery-wallet credit) can never occur twice.
@@ -133,10 +143,10 @@ export async function updateShipmentStatus(
       });
     }
     return result;
-  });
+  })(dbtx);
 
   return updated;
-}
+  });}
 
 async function creditDeliveryEarning(tx: any, driverId: number, orderId: number, amount: number) {
   // Deep Batch 2 — tx-client wallet + post-state chain (no stale reads).
@@ -166,6 +176,11 @@ async function creditDeliveryEarning(tx: any, driverId: number, orderId: number,
 // ---- Assign driver ----
 
 export async function assignDriver(shipmentId: number, actorId: number, driverUserId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('shipment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId }, include: { order: true } });
   if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
 
@@ -181,7 +196,7 @@ export async function assignDriver(shipmentId: number, actorId: number, driverUs
     data: { delivery_user_id: driverUserId, status: 'ASSIGNED' },
   });
   await prisma.shipmentStatusHistory.create({
-    data: withTenantId({ shipment_id: shipmentId, status: 'ASSIGNED', changed_by: actorId, note: `Assigned to delivery user #${driverUserId}` },
+    data: withTenantId({ shipment_id: shipmentId, status: 'ASSIGNED', changed_by: actorId, note: `Assigned to delivery user #${driverUserId}` }),
   });
   await notify(driverUserId, {
     type: 'DELIVERY',
@@ -190,11 +205,16 @@ export async function assignDriver(shipmentId: number, actorId: number, driverUs
     data: { shipmentId },
   });
   return updated;
-}
+  });}
 
 // ---- Proof of delivery (image / signature) ----
 
 export async function uploadProofOfDelivery(shipmentId: number, actorId: number, input: { imageUrl?: string; signatureUrl?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('shipment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId }, include: { order: true } });
   if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
 
@@ -211,7 +231,7 @@ export async function uploadProofOfDelivery(shipmentId: number, actorId: number,
       ...(input.signatureUrl ? { proof_signature_url: input.signatureUrl } : {}),
     },
   });
-}
+  });}
 
 // ---- Route optimization (simple nearest-neighbour per vendor's pending jobs) ----
 

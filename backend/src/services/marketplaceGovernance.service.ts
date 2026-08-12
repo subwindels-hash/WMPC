@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -42,15 +42,25 @@ export function moderationDecision(reports: number, severity: 'low' | 'medium' |
 // ---- Prisma wrappers ----
 
 export async function createReviewCase(listingType: string, listingId: number, reviewType: string, findings?: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('marketplaceGovernance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!REVIEW_TYPES.includes(reviewType as any)) throw createError(400, 'INVALID_REVIEW_TYPE', `review_type must be one of ${REVIEW_TYPES.join(', ')}`);
   return prisma.marketplaceReviewCase.create({ data: { listing_type: listingType, listing_id: listingId, review_type: reviewType, findings: (findings ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listReviewCases(status?: string) {
   return prisma.marketplaceReviewCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function resolveReviewCase(caseId: number, verdict: string, reviewedBy: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('marketplaceGovernance.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!['PASSED','FAILED','ESCALATED'].includes(verdict)) throw createError(400, 'INVALID_VERDICT', 'verdict must be PASSED/FAILED/ESCALATED');
   return prisma.marketplaceReviewCase.update({ where: { id: caseId }, data: { status: verdict, reviewed_by: reviewedBy, resolved_at: new Date() } });
-}
+  });}

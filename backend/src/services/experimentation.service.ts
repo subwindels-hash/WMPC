@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -61,25 +61,45 @@ export function experimentHealth(daysRunning: number, samples: number, minSample
 // ---- Prisma wrappers ----
 
 export async function createExperiment(name: string, description: string | undefined, hypothesis: string | undefined, trafficPct = 100, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('experimentation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.experiment.create({ data: { name, description, hypothesis, traffic_pct: trafficPct, created_by: createdBy } });
-}
+  });}
 
 export async function listExperiments(status?: string) {
   return prisma.experiment.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function addVariant(experimentId: number, name: string, config?: Record<string, unknown>, weight = 50) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('experimentation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const exp = await prisma.experiment.findUnique({ where: { id: experimentId } });
   if (!exp) throw createError(404, 'NOT_FOUND', 'Experiment not found');
   return prisma.experimentVariant.create({ data: { experiment_id: experimentId, name, config: (config ?? {}) as any, weight } });
-}
+  });}
 
 export async function recordMetric(experimentId: number, metric: string, controlValue: number, variantValue: number, pValue: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('experimentation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.experimentMetric.create({ data: { experiment_id: experimentId, metric, control_value: controlValue, variant_value: variantValue, p_value: pValue, significant: significant(pValue) } });
-}
+  });}
 
 export async function updateExperimentStatus(experimentId: number, status: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('experimentation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const allowed = ['DRAFT','RUNNING','PAUSED','COMPLETED','ROLLED_BACK'];
   if (!allowed.includes(status)) throw createError(400, 'INVALID_STATUS', `status must be one of ${allowed.join(', ')}`);
   return prisma.experiment.update({ where: { id: experimentId }, data: { status } });
-}
+  });}

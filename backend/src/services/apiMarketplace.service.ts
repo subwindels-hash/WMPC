@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -17,16 +17,21 @@ export async function createApiMarketplace(input: {
   pricing?: Record<string, unknown>;
   isPublic?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiMarketplace.create({
     data: withTenantId({
       api_id: input.apiId,
       name: input.name,
       description: input.description,
-      pricing: input.pricing as unknown as Record<string, unknown>,
+      pricing: input.pricing as Prisma.InputJsonValue,
       is_public: input.isPublic !== undefined ? input.isPublic : true,
     }),
   });
-}
+  });}
 
 /**
  * List all API Marketplace entries
@@ -72,6 +77,11 @@ export async function updateApiMarketplace(
     isPublic?: boolean;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.description !== undefined) data.description = input.description;
@@ -82,13 +92,18 @@ export async function updateApiMarketplace(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an API Marketplace entry
  */
 export async function deleteApiMarketplace(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiMarketplace.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiMarketplace.delete({
     where: { id },
   });
-}
+  });}

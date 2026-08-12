@@ -7,7 +7,7 @@
  * No second support inbox, no second notification system.
  */
 import { createError } from '../../middleware/errorHandler.js';
-import { withTenantId } from '../../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { normalizeWaId } from './whatsApp.utils.js';
 import { resolveOrCreateIdentity } from './whatsApp.identity.service.js';
 
@@ -18,10 +18,14 @@ export interface CareContext {
 
 /** Get (or create) the persistent customer-care conversation for a wa_id. */
 export async function getOrCreateContext(waIdRaw: string): Promise<CareContext> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('whatsapp.whatsApp.care.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const waId = normalizeWaId(waIdRaw);
   const { userId } = await resolveOrCreateIdentity(waId);
   const sessionKey = `wa:${waId}`;
-  const { prisma } = await import('../../config/database.js');
   let conv = await prisma.customerCareConversation.findUnique({ where: { session_key: sessionKey } });
   if (!conv) {
     conv = await prisma.customerCareConversation.create({
@@ -30,17 +34,20 @@ export async function getOrCreateContext(waIdRaw: string): Promise<CareContext> 
   }
   const messages = (conv.messages as unknown as Array<{ from: string; text: string }>) ?? [];
   return { conversationId: conv.id, history: messages.map((m) => ({ from: m.from, text: m.text })) };
-}
+  });}
 
 /** Append a message to the persistent conversation history. */
 export async function appendCareMessage(conversationId: number, message: { from: string; text: string; intent?: string }) {
-  const { prisma } = await import('../../config/database.js');
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('whatsapp.whatsApp.care.service'), async (dbtx) => {
+  const prisma = dbtx;
   const conv = await prisma.customerCareConversation.findUnique({ where: { id: conversationId } });
   if (!conv) throw createError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
   const messages = [...(((conv.messages as unknown) as Array<Record<string, unknown>>) ?? [])];
   messages.push({ from: message.from, text: message.text, intent: message.intent, ts: new Date().toISOString() });
   await prisma.customerCareConversation.update({ where: { id: conversationId }, data: { messages: messages as never } });
-}
+  });}
 
 /** Route a support message to a WMPC AI agent department (reuses care workforce). */
 export async function routeMessage(message: string): Promise<{ department: string; confidence: number; reasons: string[] }> {

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAdr,
@@ -24,7 +25,7 @@ function adrData(overrides: Partial<Parameters<typeof createAdr>[0]> = {}) {
   };
 }
 
-describe('ADR Service', () => {
+describeDb('ADR Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.adr.deleteMany({
@@ -39,7 +40,7 @@ describe('ADR Service', () => {
     });
   });
 
-  describe('createAdr', () => {
+  describeDb('createAdr', () => {
     it('creates an ADR with required fields', async () => {
       const data = adrData({ consequences: undefined, tags: undefined });
       const result = await createAdr(data);
@@ -65,7 +66,7 @@ describe('ADR Service', () => {
     });
   });
 
-  describe('listAdrs', () => {
+  describeDb('listAdrs', () => {
     it('returns an array of ADRs', async () => {
       const results = await listAdrs();
       expect(Array.isArray(results)).toBe(true);
@@ -88,7 +89,7 @@ describe('ADR Service', () => {
     });
   });
 
-  describe('getAdr', () => {
+  describeDb('getAdr', () => {
     it('retrieves a specific ADR by ID', async () => {
       const data = adrData();
       const created = await createAdr(data);
@@ -106,7 +107,7 @@ describe('ADR Service', () => {
     });
   });
 
-  describe('updateAdr', () => {
+  describeDb('updateAdr', () => {
     it('updates an ADR', async () => {
       const data = adrData();
       const created = await createAdr(data);
@@ -135,7 +136,7 @@ describe('ADR Service', () => {
     });
   });
 
-  describe('deleteAdr', () => {
+  describeDb('deleteAdr', () => {
     it('deletes an ADR', async () => {
       const data = adrData();
       const created = await createAdr(data);
@@ -151,7 +152,7 @@ describe('ADR Service', () => {
     });
   });
 
-  describe('searchAdrs', () => {
+  describeDb('searchAdrs', () => {
     it('searches ADRs by title', async () => {
       const data = adrData({ title: 'Unique Searchable ADR Title' });
       await createAdr(data);

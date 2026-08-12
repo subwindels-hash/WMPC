@@ -7,7 +7,7 @@ import {
   updateAssessmentResult,
   deleteAssessmentResult,
 } from '../controllers/assessmentResult.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createAssessmentResult);
 router.patch('/:id', updateAssessmentResult);
 router.delete('/:id', deleteAssessmentResult);
+
+export const assessmentResultRoutes = router;
 
 export default router;

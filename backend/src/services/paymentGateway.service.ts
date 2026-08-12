@@ -1,6 +1,6 @@
 import { PrismaClient, GatewayName } from '@prisma/client';
 import crypto from 'crypto';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { paystackGateway } from './gateways/paystack.gateway.js';
 import { flutterwaveGateway } from './gateways/flutterwave.gateway.js';
 import { stripeGateway } from './gateways/stripe.gateway.js';
@@ -76,6 +76,9 @@ export async function initializePayment(input: {
   }
 
   const reference = input.reference || newReference('PAY');
+  // Module 8 (FORCE-RLS adoption): the gateway network call is hoisted
+  // OUTSIDE the tenant-scoped transaction — a PG transaction must never
+  // span external provider latency.
   const result = await adapter.initialize({
     amount: input.amount,
     currency: input.currency ?? 'NGN',
@@ -84,23 +87,26 @@ export async function initializePayment(input: {
     metadata: { ...(input.metadata ?? {}), userId: input.userId, orderId: input.orderId },
   });
 
-  const transaction = await prisma.paymentTransaction.create({
-    data: withTenantId({
-      user_id: input.userId,
-      order_id: input.orderId,
-      gateway: input.gateway,
-      gateway_reference: reference,
-      amount: input.amount,
-      currency: input.currency ?? 'NGN',
-      status: 'INITIATED',
-      metadata: {
-        ...(input.metadata ?? {}),
-        ...(result.raw ? { provider_initialize: JSON.parse(JSON.stringify(result.raw)) } : {}),
-      } as never,
-    }),
-  });
+  return withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const transaction = await prisma.paymentTransaction.create({
+      data: withTenantId({
+        user_id: input.userId,
+        order_id: input.orderId,
+        gateway: input.gateway,
+        gateway_reference: reference,
+        amount: input.amount,
+        currency: input.currency ?? 'NGN',
+        status: 'INITIATED',
+        metadata: {
+          ...(input.metadata ?? {}),
+          ...(result.raw ? { provider_initialize: JSON.parse(JSON.stringify(result.raw)) } : {}),
+        } as never,
+      }),
+    });
 
-  return { ...result, transactionId: transaction.id };
+    return { ...result, transactionId: transaction.id };
+  });
 }
 
 // ---- Verify (after redirect back from gateway) ----
@@ -109,31 +115,35 @@ export async function verifyPayment(userId: number, gateway: GatewayName, refere
   const adapter = gateways[gateway];
   if (!adapter) throw createError(400, 'UNSUPPORTED_GATEWAY', 'Unsupported gateway');
 
+  // Module 8: network verify hoisted outside the tenant-scoped transaction.
   const result = await adapter.verify(reference);
 
   const status = result.status === 'SUCCESS' ? 'SUCCESS' : result.status === 'PENDING' ? 'PENDING' : 'FAILED';
-  const existingTransaction = await prisma.paymentTransaction.findUnique({
-    where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
-  });
-  const existingMetadata = existingTransaction?.metadata && typeof existingTransaction.metadata === 'object' && !Array.isArray(existingTransaction.metadata)
-    ? existingTransaction.metadata as Record<string, unknown>
-    : {};
-  await prisma.paymentTransaction.updateMany({
-    where: { gateway, gateway_reference: reference, user_id: userId },
-    data: {
-      status,
-      metadata: {
-        ...existingMetadata,
-        ...(result.raw ? { provider_verify: JSON.parse(JSON.stringify(result.raw)) } : {}),
-      } as never,
-    },
-  });
+  return withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const existingTransaction = await prisma.paymentTransaction.findUnique({
+      where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
+    });
+    const existingMetadata = existingTransaction?.metadata && typeof existingTransaction.metadata === 'object' && !Array.isArray(existingTransaction.metadata)
+      ? existingTransaction.metadata as Record<string, unknown>
+      : {};
+    await prisma.paymentTransaction.updateMany({
+      where: { gateway, gateway_reference: reference, user_id: userId },
+      data: {
+        status,
+        metadata: {
+          ...existingMetadata,
+          ...(result.raw ? { provider_verify: JSON.parse(JSON.stringify(result.raw)) } : {}),
+        } as never,
+      },
+    });
 
-  if (result.status === 'SUCCESS') {
-    await settleSuccessfulPayment(userId, gateway, reference);
-  }
+    if (result.status === 'SUCCESS') {
+      await settleSuccessfulPayment(userId, gateway, reference);
+    }
 
-  return result;
+    return result;
+  });
 }
 
 // ---- Webhook entry ----
@@ -142,6 +152,9 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
   const adapter = gateways[gateway];
   if (!adapter) throw createError(400, 'UNSUPPORTED_GATEWAY', 'Unsupported gateway');
 
+  // Module 8: provider webhook verification (may perform provider I/O) is
+  // hoisted outside the tenant-scoped transaction; settlement opens its own
+  // withTenantContext internally.
   const result: VerifyResult | null = await adapter.verifyWebhook(headers, rawBody);
   if (!result) return { handled: false }; // non-payment event
 
@@ -160,8 +173,16 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
  * for every payment rail — the intent engine never re-implements it.
  */
 export async function settleGatewayPaymentSuccess(userId: number, gateway: GatewayName, reference: string) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return settleSuccessfulPayment(userId, gateway, reference);
-}
+  });}
 
 // ---- Settlement (Deep Batch 2 hardened) ----
 // On confirmed payment: mark the PaymentTransaction SUCCESS and flip the
@@ -174,6 +195,14 @@ export async function settleGatewayPaymentSuccess(userId: number, gateway: Gatew
 //    fundWallet with the gateway reference (idempotent replay-proof).
 
 async function settleSuccessfulPayment(userId: number, gateway: GatewayName, reference: string) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const tx = await prisma.paymentTransaction.findUnique({
     where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
   });
@@ -185,8 +214,20 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
     });
   } else if (!tx) {
     // Webhook for a payment we never initialized (e.g. race) — log for audit
-    await recordAdminAudit(userId || null, 'payment_webhook_unknown', 'payment_transaction', undefined, { gateway);
-    if (order) {
+    await recordAdminAudit(userId || null, 'payment_webhook_unknown', 'payment_transaction', undefined, { gateway});
+    return;
+  }
+
+  // Order-bound transactions settle order-side; order-less transactions are
+  // wallet top-ups (handled below). Every step in both chains is replay-safe
+  // because the PENDING→PAID claim and the gateway-reference idempotency
+  // guard decide exactly-once semantics.
+  const order = tx.order_id
+    ? await prisma.order.findUnique({ where: { id: tx.order_id } })
+    : null;
+  void userId;
+
+  if (order) {
       // Conditional transition — exactly one winner across verify+webhook races
       const transitioned = await prisma.order.updateMany({
         where: { id: order.id, status: 'PENDING' },
@@ -209,13 +250,17 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
         // guard remains the primary control).
         try {
           const { decrementOrderStock } = await import('./productInventory.service.js');
-          await prisma.$transaction(async (ptx) => {
+          await (async (ptx) => {
             await decrementOrderStock(ptx as never, order.id);
-          });
+          })(dbtx);
         } catch (err) {
           console.error(`[stock] gateway settle decrement failed for order ${order.id}:`, (err as Error).message);
           await prisma.auditLog.create({
             data: {
+              // Explicit tenant stamp: gateway webhooks run outside the
+              // request ALS context, so attribute from the settled
+              // payment transaction row instead of ambient context.
+              tenant_id: tx.tenant_id ?? null,
               user_id: tx.user_id,
               action_type: 'stock_decrement_failed',
               entity_type: 'order',
@@ -262,8 +307,7 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       } catch (err) {
         console.error(`[loyalty] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
       }
-    }
-  } else if (tx?.user_id) {
+    } else if (tx?.user_id) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;
     // verify+webhook races replay idempotently on the gateway reference.
     try {
@@ -297,7 +341,7 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       }
     }
   }
-}
+  });}
 
 // ---- History ----
 

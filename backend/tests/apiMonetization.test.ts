@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createApiMonetization,
@@ -22,7 +23,7 @@ function apiMonetizationData(overrides: Partial<Parameters<typeof createApiMonet
   };
 }
 
-describe('ApiMonetization Service', () => {
+describeDb('ApiMonetization Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.apiMonetization.deleteMany({
@@ -37,7 +38,7 @@ describe('ApiMonetization Service', () => {
     });
   });
 
-  describe('createApiMonetization', () => {
+  describeDb('createApiMonetization', () => {
     it('creates an API Monetization entry with required fields', async () => {
       const data = apiMonetizationData();
       const result = await createApiMonetization(data);
@@ -69,7 +70,7 @@ describe('ApiMonetization Service', () => {
     });
   });
 
-  describe('listApiMonetizations', () => {
+  describeDb('listApiMonetizations', () => {
     it('returns an array of API Monetization entries', async () => {
       const results = await listApiMonetizations();
       expect(Array.isArray(results)).toBe(true);
@@ -92,7 +93,7 @@ describe('ApiMonetization Service', () => {
     });
   });
 
-  describe('getApiMonetization', () => {
+  describeDb('getApiMonetization', () => {
     it('retrieves a specific API Monetization entry by ID', async () => {
       const data = apiMonetizationData();
       const created = await createApiMonetization(data);
@@ -111,7 +112,7 @@ describe('ApiMonetization Service', () => {
     });
   });
 
-  describe('getApiMonetizationByApiId', () => {
+  describeDb('getApiMonetizationByApiId', () => {
     it('retrieves an API Monetization entry by api_id', async () => {
       const data = apiMonetizationData();
       const created = await createApiMonetization(data);
@@ -129,7 +130,7 @@ describe('ApiMonetization Service', () => {
     });
   });
 
-  describe('updateApiMonetization', () => {
+  describeDb('updateApiMonetization', () => {
     it('updates an API Monetization entry', async () => {
       const data = apiMonetizationData();
       const created = await createApiMonetization(data);
@@ -175,7 +176,7 @@ describe('ApiMonetization Service', () => {
     });
   });
 
-  describe('deleteApiMonetization', () => {
+  describeDb('deleteApiMonetization', () => {
     it('deletes an API Monetization entry', async () => {
       const data = apiMonetizationData();
       const created = await createApiMonetization(data);

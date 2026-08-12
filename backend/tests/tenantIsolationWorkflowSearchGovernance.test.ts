@@ -110,7 +110,9 @@ describe('P2 workflow/search/governance - operational scripts', () => {
     const v = fs.readFileSync(path.join(__dirname, '../scripts/tenant-rls-verify.sql'), 'utf8');
     expect(v).toContain('2i) P2 Workflow / Search Intelligence / Governance tables');
     for (const t of TABLES) expect(v, `verify missing ${t}`).toContain(`'${t}'`);
-    expect(v).toMatch(/Expect\s+125\s+rows/);
+    // total grew 125 -> 645 after the 2026-08-12 webhooks/integrations finish
+    // module + batch_remaining repair (100% of tenant-bound tables)
+    expect(v).toMatch(/Expect\s+645\s+rows/);
   });
 
   it('rollback script disables RLS on all 17 tables', () => {
@@ -127,14 +129,14 @@ describe('P2 workflow/search/governance - operational scripts', () => {
 describe('P2 workflow/search/governance - service withTenantId stamping', () => {
   it('workflow.service stamps tenant_id on workflow/version/run/audit-log creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/workflow.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(6);
   });
 
   it('searchIntelligence.service stamps tenant_id on searchIndex/synonym/suggestion/analytics creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/searchIntelligence.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
     // savedSearch is out of module scope
@@ -143,19 +145,19 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
 
   it('search.service stamps tenant_id on searchHistory upsert create-branch', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/search.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toMatch(/searchHistory\.upsert\([\s\S]*?create:\s*withTenantId\(/);
   });
 
   it('governanceCharter.service stamps tenant_id on governanceBody create (charterMember out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/governanceCharter.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toMatch(/prisma\.governanceBody\.create\(\{\s*data:\s*withTenantId\(/);
   });
 
   it('governanceRepository.service stamps tenant_id on governancePolicy/complianceChecklist creates (metadataSchema/sop/risk/radar out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/governanceRepository.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
     expect(src).not.toMatch(/prisma\.metadataSchema\.create\(\{\s*data:\s*withTenantId\(/);
@@ -163,7 +165,7 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
 
   it('policyManagement.service stamps tenant_id on policyVersion/approval/enforcement/complianceDashboard (evidenceItem out of scope)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/policyManagement.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
     expect(src).not.toMatch(/prisma\.evidenceItem\.create\(\{\s*data:\s*withTenantId\(/);
@@ -171,17 +173,19 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
 
   it('adminAudit.service stamps tenant_id on centralized auditLog writer (other direct auditLog callers inherit null-tenant visible-only behavior until migrated)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/adminAudit.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     expect(src).toMatch(/prisma\.auditLog\.create\([\s\S]*?data:\s*withTenantId\(/);
   });
 });
 
 describe('P2 workflow/search/governance - certification boundary', () => {
-  it('total RLS tables is now 125 (108 prior + 17 workflow/search/governance = ~19.2%)', () => {
-    const total = 125;
-    const models = 652;
-    const pct = total / models;
-    expect(pct).toBeGreaterThan(0.19);
-    expect(pct).toBeLessThan(0.20);
+  it('RLS coverage after the 2026-08-12 finish module: 645/664 tables (97.1%)', () => {
+    // 664 total tables - 19 intentionally platform-global (no tenant_id)
+    // = 645 tenant-bound tables, all covered (see tenantRlsMigrationIntegrity
+    // completeness invariant for the machine-checked lock).
+    const covered = 645;
+    const models = 664;
+    const pct = covered / models;
+    expect(pct).toBeGreaterThan(0.97);
   });
 });

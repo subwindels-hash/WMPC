@@ -1,11 +1,18 @@
 import { Worker, Job } from 'bullmq';
-import { PrismaClient, Prisma, NotificationChannel } from '@prisma/client';
+import { Prisma, NotificationChannel } from '@prisma/client';
 import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
 import { sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
-import { recordAdminAudit } from '../services/adminAudit.service.js';
+import { withTenantContext, getServiceContext } from '../config/database.js';
 
-const prisma = new PrismaClient();
+// ------------------------------------------------------------------
+// FORCE-RLS phase 5a (2026-08-12): queue workers have NO request ALS
+// context. Reads that resolve the recipient across tenants run under a
+// platform context (platformRole 'SUPER_ADMIN' GUC); row writes run
+// under the recipient's own tenant GUC so WITH CHECK passes after the
+// per-domain FORCE flips. Email/SMS network calls are NEVER made while
+// holding a PG transaction.
+// ------------------------------------------------------------------
 
 // ---- SMS provider abstraction (spec: multi-channel email/in-app/SMS) ----
 // Any HTTP SMS provider can be wired here via SMS_API_URL + SMS_API_KEY.
@@ -45,7 +52,11 @@ interface ChannelPrefs {
 }
 
 async function getChannelPrefs(userId: number): Promise<ChannelPrefs> {
-  const prefs = await prisma.notificationPreference.findMany({ where: { user_id: userId } });
+  // Preferences are read by user_id across tenants → platform-scoped read.
+  const prefs = await withTenantContext(
+    getServiceContext('worker.notification', { platformRole: 'SUPER_ADMIN' }),
+    async (dbtx) => dbtx.notificationPreference.findMany({ where: { user_id: userId } }),
+  );
   const byChannel = new Map(prefs.map((p) => [p.channel, p]));
   const pick = (channel: NotificationChannel, field: 'in_app_enabled' | 'email_enabled' | 'sms_enabled') => {
     const p = byChannel.get(channel);
@@ -70,27 +81,39 @@ export function startNotificationWorker(): void {
       const requested = channels?.length ? channels : ['IN_APP', 'EMAIL'];
       const prefs = await getChannelPrefs(userId);
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { id: true, tenant_id: true, first_name: true, last_name: true, email: true, phone: true },
-      });
+      // Recipient resolution spans tenants → platform-scoped read.
+      const user = await withTenantContext(
+        getServiceContext('worker.notification', { platformRole: 'SUPER_ADMIN' }),
+        async (dbtx) =>
+          dbtx.user.findUnique({
+            where: { id: userId },
+            select: { id: true, tenant_id: true, first_name: true, last_name: true, email: true, phone: true },
+          }),
+      );
       if (!user) return;
 
       const results: string[] = [];
 
       // 1. In-app (always persisted; read by NotificationCenter)
       if (requested.includes('IN_APP') && prefs.inApp) {
-        await prisma.notification.create({
-          data: {
-            tenant_id: user.tenant_id ?? undefined,
-            user_id: userId,
-            type,
-            channel: 'IN_APP' as const,
-            title,
-            body,
-            data: (data ?? {}) as Prisma.InputJsonValue,
+        // Write under the recipient's own tenant GUC.
+        await withTenantContext(
+          getServiceContext('worker.notification', { tenantId: user.tenant_id ?? null }),
+          async (dbtx) => {
+            const prisma = dbtx;
+            await prisma.notification.create({
+              data: {
+                tenant_id: user.tenant_id ?? undefined,
+                user_id: userId,
+                type,
+                channel: 'IN_APP' as const,
+                title,
+                body,
+                data: (data ?? {}) as Prisma.InputJsonValue,
+              },
+            });
           },
-        });
+        );
         results.push('in-app');
       }
 
@@ -105,10 +128,14 @@ export function startNotificationWorker(): void {
           const { renderNamedTemplate } = await import('../services/emailTemplate.service.js');
           const payload = (data ?? {}) as Record<string, unknown>;
           if (type === 'ORDER' && typeof payload.orderId === 'number') {
-            const order = await prisma.order.findUnique({
-              where: { id: payload.orderId as number },
-              select: { order_number: true, total_amount: true },
-            });
+            const order = await withTenantContext(
+              getServiceContext('worker.notification', { platformRole: 'SUPER_ADMIN' }),
+              async (dbtx) =>
+                dbtx.order.findUnique({
+                  where: { id: payload.orderId as number },
+                  select: { order_number: true, total_amount: true },
+                }),
+            );
             if (order) {
               const rendered = await renderNamedTemplate('order_confirmation', {
                 first_name: user.first_name ?? 'Customer',
@@ -143,22 +170,32 @@ export function startNotificationWorker(): void {
         if (ok) results.push('sms');
       }
 
-      // Audit trail for multi-channel dispatch
-      await prisma.auditLog.create({
-        data: {
-          user_id: userId,
-          role: undefined,
-          action_type: 'notification_dispatch',
-          entity_type: 'notification',
-          metadata: {
-            type,
-            title,
-            channels: results,
-            jobId: job.id,
-            attempts: job.attemptsMade,
-          } as Prisma.InputJsonValue,
+      // Audit trail for multi-channel dispatch. Explicit tenant stamp:
+      // queue workers have no request ALS context — attribute from the
+      // recipient user's tenant (same source as the notification row above).
+      // Written under the recipient's own tenant GUC.
+      await withTenantContext(
+        getServiceContext('worker.notification', { tenantId: user.tenant_id ?? null }),
+        async (dbtx) => {
+          const prisma = dbtx;
+          await prisma.auditLog.create({
+            data: {
+              tenant_id: user.tenant_id ?? undefined,
+              user_id: userId,
+              role: undefined,
+              action_type: 'notification_dispatch',
+              entity_type: 'notification',
+              metadata: {
+                type,
+                title,
+                channels: results,
+                jobId: job.id,
+                attempts: job.attemptsMade,
+              } as Prisma.InputJsonValue,
+            },
+          });
         },
-      });
+      );
     },
     { connection: getRedisConnection(), concurrency: 10 }
   );

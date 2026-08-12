@@ -1,5 +1,5 @@
 import { PrismaClient, ChatMessageType, ModerationStatus } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -14,6 +14,11 @@ const prisma = new PrismaClient();
 // ---- Conversations ----
 
 export async function createDirectConversation(userId: number, otherUserId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (userId === otherUserId) throw createError(400, 'INVALID_PARTICIPANT', 'Cannot chat with yourself');
   const other = await prisma.user.findUnique({ where: { id: otherUserId } });
   if (!other) throw createError(404, 'USER_NOT_FOUND', 'User not found');
@@ -37,7 +42,7 @@ export async function createDirectConversation(userId: number, otherUserId: numb
     }),
   });
   return getConversationForUser(conversation.id, userId);
-}
+  });}
 
 // ---- Stream live chat (Session 5, Step 43) ----
 // A GROUP conversation linked 1:1 to a live stream (conversations.stream_id).
@@ -83,6 +88,11 @@ export async function getStreamChat(streamId: number, viewerId: number) {
  * through the find path).
  */
 export async function joinStreamChat(streamId: number, viewerId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const stream = await prisma.liveStream.findUnique({ where: { id: streamId }, select: { id: true, title: true } });
   if (!stream) throw createError(404, 'STREAM_NOT_FOUND', 'Live stream not found');
 
@@ -108,9 +118,14 @@ export async function joinStreamChat(streamId: number, viewerId: number) {
   }
   // Unreachable in practice (two attempts), but keep TS honest.
   throw createError(409, 'CHAT_JOIN_RACE', 'Chat room is being created — retry');
-}
+  });}
 
 export async function createSupportConversation(userId: number, title?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const conversation = await prisma.conversation.create({
     data: {
       type: 'SUPPORT',
@@ -119,9 +134,14 @@ export async function createSupportConversation(userId: number, title?: string) 
     },
   });
   return getConversationForUser(conversation.id, userId);
-}
+  });}
 
 export async function addParticipant(conversationId: number, adminId: number, newUserId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const conv = await prisma.conversation.findUnique({ where: { id: conversationId }, include: { participants: true } });
   if (!conv) throw createError(404, 'NOT_FOUND', 'Conversation not found');
   const isAdmin = await prisma.user.findFirst({ where: { id: adminId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } });
@@ -133,7 +153,7 @@ export async function addParticipant(conversationId: number, adminId: number, ne
     update: {},
     create: { conversation_id: conversationId, user_id: newUserId },
   });
-}
+  });}
 
 // ---- Messages ----
 
@@ -146,6 +166,11 @@ export async function sendMessage(input: {
   attachmentName?: string;
   attachmentSize?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const participant = await prisma.conversationParticipant.findUnique({
     where: { conversation_id_user_id: { conversation_id: input.conversationId, user_id: input.senderId } },
   });
@@ -181,7 +206,7 @@ export async function sendMessage(input: {
   });
 
   return message;
-}
+  });}
 
 export async function listMessages(conversationId: number, userId: number, query: { page?: number; limit?: number }) {
   const participant = await prisma.conversationParticipant.findUnique({
@@ -206,6 +231,11 @@ export async function listMessages(conversationId: number, userId: number, query
 }
 
 export async function markConversationRead(conversationId: number, userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const participant = await prisma.conversationParticipant.findUnique({
     where: { conversation_id_user_id: { conversation_id: conversationId, user_id: userId } },
   });
@@ -216,7 +246,7 @@ export async function markConversationRead(conversationId: number, userId: numbe
     data: { last_read_at: new Date(), unread_count: 0 },
   });
   return { readAt: new Date().toISOString() };
-}
+  });}
 
 export async function getConversationForUser(conversationId: number, userId: number) {
   const conversation = await prisma.conversation.findUnique({
@@ -259,28 +289,46 @@ export async function listMyConversations(userId: number, query: { page?: number
 // ---- Moderation (admin) ----
 
 export async function flagMessage(messageId: number, flaggerId: number, reason?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const message = await prisma.chatMessage.findUnique({ where: { id: messageId } });
   if (!message) throw createError(404, 'NOT_FOUND', 'Message not found');
   const updated = await prisma.chatMessage.update({
     where: { id: messageId },
     data: { moderation_status: 'FLAGGED', flagged_by: flaggerId },
   });
-  await recordAdminAudit(flaggerId, 'chat_message_flagged', 'chat_message', messageId, { reason);
+  await recordAdminAudit(flaggerId, 'chat_message_flagged', 'chat_message', messageId, { reason});
+
+  return updated;
+  });}
+
+// ---- Hide message (moderation) ----
+
+export async function hideMessage(messageId: number, moderatorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('chat.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  const message = await prisma.chatMessage.findUnique({ where: { id: messageId } });
   if (!message) throw createError(404, 'NOT_FOUND', 'Message not found');
   await prisma.chatMessage.update({
     where: { id: messageId },
     data: { moderation_status: 'HIDDEN' },
   });
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: moderatorId,
       action_type: 'chat_message_hidden',
       entity_type: 'chat_message',
       entity_id: messageId,
-    },
+    }),
   });
   return { hidden: true };
-}
+  });}
 
 export async function adminListFlagged(query: { page?: number; limit?: number; status?: ModerationStatus }) {
   const { page, limit, skip } = getPagination(query);

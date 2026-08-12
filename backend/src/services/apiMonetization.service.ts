@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -16,6 +16,11 @@ export async function createApiMonetization(input: {
   price?: number;
   currency?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiMonetization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiMonetization.create({
     data: withTenantId({
       api_id: input.apiId,
@@ -24,7 +29,7 @@ export async function createApiMonetization(input: {
       currency: input.currency || 'NGN',
     }),
   });
-}
+  });}
 
 /**
  * List all API Monetization entries
@@ -69,6 +74,11 @@ export async function updateApiMonetization(
     currency?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiMonetization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.pricingModel !== undefined) data.pricing_model = input.pricingModel;
   if (input.price !== undefined) data.price = input.price;
@@ -78,13 +88,18 @@ export async function updateApiMonetization(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an API Monetization entry
  */
 export async function deleteApiMonetization(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('apiMonetization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiMonetization.delete({
     where: { id },
   });
-}
+  });}

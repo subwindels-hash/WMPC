@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -362,6 +362,11 @@ export function normalizeSearchTerm(term: string): string {
 }
 
 export async function recordSearchHistory(userId: number, query: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('search.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const normalized = normalizeSearchTerm(query);
   if (!normalized) return;
   try {
@@ -373,7 +378,7 @@ export async function recordSearchHistory(userId: number, query: string) {
   } catch {
     // best-effort
   }
-}
+  });}
 
 export async function recentSearches(userId: number, limit = 10) {
   return prisma.searchHistory.findMany({
@@ -384,5 +389,10 @@ export async function recentSearches(userId: number, limit = 10) {
 }
 
 export async function clearSearchHistory(userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('search.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.searchHistory.deleteMany({ where: { user_id: userId } });
-}
+  });}

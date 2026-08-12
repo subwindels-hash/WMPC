@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -29,23 +29,37 @@ export async function getPage(slug: string, includeDraft = false) {
 }
 
 export async function createPage(authorId: number, input: { title: string; slug?: string; template?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('pageBuilder.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const slug = input.slug?.trim() ? slugify(input.slug) : `${slugify(input.title) || 'page'}-${Date.now().toString(36)}`;
   return prisma.page.create({ data: { title: input.title, slug, template: input.template ?? 'DEFAULT', created_by: authorId } });
-}
+  });}
 
 export async function setBlocks(pageId: number, blocks: Array<{ type: string; config: Record<string, unknown>; position: number }>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('pageBuilder.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   for (const b of blocks) {
     if (!(BLOCK_TYPES as readonly string[]).includes(b.type)) {
       throw createError(400, 'INVALID_BLOCK_TYPE', `Unknown block type: ${b.type}`);
     }
   }
-  await prisma.$transaction([
-    prisma.pageBlock.deleteMany({ where: { page_id: pageId } }),
-    prisma.pageBlock.createMany({ data: blocks.map((b) => ({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) }),
-  ]);
+  // Sequential on the tenant-scoped tx (was array-form $transaction).
+  await prisma.pageBlock.deleteMany({ where: { page_id: pageId } });
+  await prisma.pageBlock.createMany({ data: blocks.map((b) => ({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) });
   return prisma.page.findUnique({ where: { id: pageId }, include: { blocks: { orderBy: { position: 'asc' } } } });
-}
+  });}
 
 export async function publishPage(pageId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('pageBuilder.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.page.update({ where: { id: pageId }, data: { status: 'PUBLISHED' } });
-}
+  });}

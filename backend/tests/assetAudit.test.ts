@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAssetAudit,
@@ -24,7 +25,7 @@ function assetAuditData(overrides: Partial<Parameters<typeof createAssetAudit>[0
   };
 }
 
-describe('AssetAudit Service', () => {
+describeDb('AssetAudit Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.assetAudit.deleteMany({
@@ -39,7 +40,7 @@ describe('AssetAudit Service', () => {
     });
   });
 
-  describe('createAssetAudit', () => {
+  describeDb('createAssetAudit', () => {
     it('creates an Asset Audit with required fields', async () => {
       const data = assetAuditData();
       const result = await createAssetAudit(data);
@@ -95,7 +96,7 @@ describe('AssetAudit Service', () => {
     });
   });
 
-  describe('listAssetAudits', () => {
+  describeDb('listAssetAudits', () => {
     it('returns an array of Asset Audits', async () => {
       const results = await listAssetAudits();
       expect(Array.isArray(results)).toBe(true);
@@ -134,7 +135,7 @@ describe('AssetAudit Service', () => {
     });
   });
 
-  describe('getAssetAudit', () => {
+  describeDb('getAssetAudit', () => {
     it('retrieves a specific Asset Audit by ID', async () => {
       const data = assetAuditData();
       const created = await createAssetAudit(data);
@@ -153,7 +154,7 @@ describe('AssetAudit Service', () => {
     });
   });
 
-  describe('getLatestAudit', () => {
+  describeDb('getLatestAudit', () => {
     it('retrieves the latest audit for an asset', async () => {
       const assetId = 100;
       await createAssetAudit({ assetId, auditor: 'Audit 1' });
@@ -173,7 +174,7 @@ describe('AssetAudit Service', () => {
     });
   });
 
-  describe('closeAssetAudit', () => {
+  describeDb('closeAssetAudit', () => {
     it('closes an Asset Audit', async () => {
       const data = assetAuditData({ status: 'OPEN' });
       const created = await createAssetAudit(data);
@@ -195,7 +196,7 @@ describe('AssetAudit Service', () => {
     });
   });
 
-  describe('updateAssetAudit', () => {
+  describeDb('updateAssetAudit', () => {
     it('updates an Asset Audit', async () => {
       const data = assetAuditData();
       const created = await createAssetAudit(data);
@@ -229,7 +230,7 @@ describe('AssetAudit Service', () => {
     });
   });
 
-  describe('deleteAssetAudit', () => {
+  describeDb('deleteAssetAudit', () => {
     it('deletes an Asset Audit', async () => {
       const data = assetAuditData();
       const created = await createAssetAudit(data);

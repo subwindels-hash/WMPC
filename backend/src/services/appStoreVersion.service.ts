@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -17,6 +17,11 @@ export async function createAppStoreVersion(input: {
   fileUrl?: string;
   isActive?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appStoreVersion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appStoreVersion.create({
     data: withTenantId({
       app_id: input.appId,
@@ -26,7 +31,7 @@ export async function createAppStoreVersion(input: {
       is_active: input.isActive !== undefined ? input.isActive : true,
     }),
   });
-}
+  });}
 
 /**
  * List all App Store Versions
@@ -87,6 +92,11 @@ export async function updateAppStoreVersion(
     isActive?: boolean;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appStoreVersion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.version !== undefined) data.version = input.version;
   if (input.changelog !== undefined) data.changelog = input.changelog;
@@ -97,13 +107,18 @@ export async function updateAppStoreVersion(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an App Store Version
  */
 export async function deleteAppStoreVersion(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appStoreVersion.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appStoreVersion.delete({
     where: { id },
   });
-}
+  });}

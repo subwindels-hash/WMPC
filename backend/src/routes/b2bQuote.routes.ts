@@ -14,7 +14,7 @@ import {
   updateB2BQuote,
   deleteB2BQuote,
 } from '../controllers/b2bQuote.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -35,5 +35,7 @@ router.post('/:id/accept', acceptB2BQuote);
 router.post('/:id/reject', rejectB2BQuote);
 router.patch('/:id', updateB2BQuote);
 router.delete('/:id', deleteB2BQuote);
+
+export const b2bQuoteRoutes = router;
 
 export default router;

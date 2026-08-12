@@ -7,7 +7,7 @@ import {
   deleteAiCommunityAssistant,
   toggleAiCommunityAssistant,
 } from '../controllers/aiCommunityAssistant.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.post('/', createAiCommunityAssistant);
 router.patch('/:id', updateAiCommunityAssistant);
 router.delete('/:id', deleteAiCommunityAssistant);
 router.patch('/:id/toggle', toggleAiCommunityAssistant);
+
+export const aiCommunityAssistantRoutes = router;
 
 export default router;

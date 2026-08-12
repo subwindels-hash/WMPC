@@ -1,6 +1,6 @@
 import { PrismaClient, GatewayName, PaymentIntent, PaymentAttempt } from '@prisma/client';
 import crypto from 'crypto';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { gateways, settleGatewayPaymentSuccess } from './paymentGateway.service.js';
 import {
@@ -256,6 +256,11 @@ export async function settleIntentMoney(intent: {
   tenant_id: number | null;
   metadata?: unknown;
 }, provider: string): Promise<{ settled: boolean; reason: string }> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (executionMode(provider).mode !== 'LIVE') {
     return { settled: false, reason: 'sandbox — no real funds moved, nothing to settle' };
   }
@@ -311,7 +316,7 @@ export async function settleIntentMoney(intent: {
     console.error(`[payment-execution] intent ${intent.intent_key} succeeded but settlement failed:`, message);
     return { settled: false, reason: message };
   }
-}
+  });}
 
 // ---- Orchestration ----
 
@@ -335,6 +340,11 @@ async function latestAttempt(intentId: number): Promise<PaymentAttempt | null> {
  * engine webhook gateway.
  */
 export async function executePaymentIntent(intentId: number, opts: { email?: string; sandboxForce?: 'success' | 'failure'; needsSettlement?: boolean; preferredProvider?: string } = {}) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
   if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
   ensureExecutable(intent);
@@ -434,13 +444,18 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
   await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: outcome.reason } });
   await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: attempts.filter((a) => a.status === 'FAILED').length + 1 });
   return { intentId, attemptId: attempt.id, attemptNumber, provider: pick.provider, mode: mode.mode, status: 'FAILED', reference: intent.intent_key, sandboxNote: outcome.reason, score: pick.score, reasons: pick.reasons };
-}
+  });}
 
 /**
  * Confirm an intent after the customer completes the provider flow
  * (LIVE: adapter verify; SANDBOX: deterministic outcome).
  */
 export async function confirmPaymentIntent(intentId: number, opts: { sandboxForce?: 'success' | 'failure' } = {}) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
   if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
   ensureExecutable(intent);
@@ -482,7 +497,7 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
     await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: failedCount + 1 });
   }
   return { intentId, provider, mode: mode.mode, status: succeeded ? 'SUCCEEDED' : 'FAILED', note, providerTransactionId: providerTx };
-}
+  });}
 
 /**
  * Engine webhook gateway (Session 30 webhook contract, Session 32 wiring):
@@ -492,6 +507,11 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
  * flows finalize via /confirm, never via unsigned webhooks).
  */
 export async function processEngineWebhook(provider: string, headers: Record<string, string | undefined>, rawBody: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const adapter = adapterForProvider(provider);
   if (!adapter) throw createError(400, 'UNSUPPORTED_PROVIDER', `no adapter for ${provider}`);
   if (!adapter.isConfigured()) {
@@ -581,4 +601,4 @@ export async function processEngineWebhook(provider: string, headers: Record<str
     }).catch(() => undefined);
     throw err;
   }
-}
+  });}

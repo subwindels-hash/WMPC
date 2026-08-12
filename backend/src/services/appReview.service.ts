@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -16,6 +16,11 @@ export async function createAppReview(input: {
   rating: number;
   review?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appReview.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appReview.create({
     data: withTenantId({
       app_id: input.appId,
@@ -24,7 +29,7 @@ export async function createAppReview(input: {
       review: input.review,
     }),
   });
-}
+  });}
 
 /**
  * List all App Reviews
@@ -72,6 +77,11 @@ export async function updateAppReview(
     review?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appReview.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.rating !== undefined) data.rating = input.rating;
   if (input.review !== undefined) data.review = input.review;
@@ -80,16 +90,21 @@ export async function updateAppReview(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an App Review
  */
 export async function deleteAppReview(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appReview.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appReview.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get average rating for an app

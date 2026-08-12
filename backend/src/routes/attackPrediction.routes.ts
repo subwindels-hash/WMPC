@@ -10,7 +10,7 @@ import {
   updateAttackPrediction,
   deleteAttackPrediction,
 } from '../controllers/attackPrediction.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -27,5 +27,7 @@ router.post('/:id/mitigate', mitigatePrediction);
 router.post('/:id/dismiss', dismissPrediction);
 router.patch('/:id', updateAttackPrediction);
 router.delete('/:id', deleteAttackPrediction);
+
+export const attackPredictionRoutes = router;
 
 export default router;

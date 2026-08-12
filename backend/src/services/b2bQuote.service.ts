@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -20,19 +20,24 @@ export async function createB2BQuote(input: {
   validUntil?: Date;
   notes?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bQuote.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BQuote.create({
     data: withTenantId({
       quote_number: input.quoteNumber,
       account_id: input.accountId,
       vendor_id: input.vendorId,
-      items: input.items as unknown as Array<Record<string, unknown>>,
+      items: input.items as Prisma.InputJsonValue,
       status: input.status || 'DRAFT',
       quoted_price: input.quotedPrice,
       valid_until: input.validUntil,
       notes: input.notes,
     }),
   });
-}
+  });}
 
 /**
  * List all B2B Quotes
@@ -107,6 +112,11 @@ export async function updateB2BQuote(
     notes?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bQuote.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.quoteNumber !== undefined) data.quote_number = input.quoteNumber;
   if (input.accountId !== undefined) data.account_id = input.accountId;
@@ -121,52 +131,72 @@ export async function updateB2BQuote(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete a B2B Quote
  */
 export async function deleteB2BQuote(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bQuote.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BQuote.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Send a B2B Quote
  */
 export async function sendB2BQuote(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bQuote.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BQuote.update({
     where: { id },
     data: {
       status: 'SENT',
     },
   });
-}
+  });}
 
 /**
  * Accept a B2B Quote
  */
 export async function acceptB2BQuote(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bQuote.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BQuote.update({
     where: { id },
     data: {
       status: 'ACCEPTED',
     },
   });
-}
+  });}
 
 /**
  * Reject a B2B Quote
  */
 export async function rejectB2BQuote(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('b2bQuote.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.b2BQuote.update({
     where: { id },
     data: {
       status: 'REJECTED',
     },
   });
-}
+  });}
 
 /**
  * Get quotes that need follow-up (DRAFT or NEGOTIATING)

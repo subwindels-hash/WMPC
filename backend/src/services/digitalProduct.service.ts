@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -51,6 +51,11 @@ export async function createDigitalProduct(
   vendorId: number,
   input: { productId: number; fileUrl: string; fileSizeBytes?: number; contentType?: string; version?: string; licenseEnabled?: boolean; expiryDays?: number; maxDownloads?: number }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
   if (!product || product.vendor_id !== vendorId) {
     throw createError(403, 'FORBIDDEN', 'You can only add digital content to your own products');
@@ -69,7 +74,7 @@ export async function createDigitalProduct(
       max_downloads: input.maxDownloads,
     },
   });
-}
+  });}
 
 export async function listMyDigitalProducts(vendorId: number) {
   return prisma.digitalProduct.findMany({
@@ -81,6 +86,11 @@ export async function listMyDigitalProducts(vendorId: number) {
 
 /** Mint a batch of license keys for a digital product (vendor). */
 export async function mintLicenseKeys(vendorId: number, productId: number, count: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const dp = await prisma.digitalProduct.findUnique({ where: { product_id: productId }, include: { product: true } });
   if (!dp || dp.product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your digital product');
   if (!dp.license_enabled) throw createError(400, 'LICENSES_DISABLED', 'License keys are disabled for this product');
@@ -94,7 +104,7 @@ export async function mintLicenseKeys(vendorId: number, productId: number, count
   }
   await prisma.licenseKey.createMany({ data: keys.map((key) => ({ digital_product_id: dp.id, key })) });
   return { minted: keys.length, keys };
-}
+  });}
 
 // ---- Access grants + secure download ----
 
@@ -103,6 +113,11 @@ export async function mintLicenseKeys(vendorId: number, productId: number, count
  * Idempotent per (user, product). Assigns a license key if enabled.
  */
 export async function grantAccess(userId: number, digitalProductId: number, orderId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const dp = await prisma.digitalProduct.findUnique({ where: { id: digitalProductId } });
   if (!dp) throw createError(404, 'NOT_FOUND', 'Digital product not found');
 
@@ -137,7 +152,7 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
   const expiresAt = dp.expiry_days ? new Date(Date.now() + dp.expiry_days * 24 * 60 * 60 * 1000) : null;
   try {
     return await prisma.digitalAccess.create({
-    data: withTenantId({ user_id: userId, digital_product_id: digitalProductId, granted_by_order_id: orderId, expires_at: expiresAt, license_key: licenseKey },
+    data: withTenantId({ user_id: userId, digital_product_id: digitalProductId, granted_by_order_id: orderId, expires_at: expiresAt, license_key: licenseKey }),
     });
   } catch (err) {
     // Deep Batch 2: concurrent grants race the unique (user, product) row —
@@ -150,7 +165,7 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
     }
     throw err;
   }
-}
+  });}
 
 /** Grant digital access for every digital item in a paid order. Best-effort. */
 export async function grantAccessForOrder(orderId: number) {
@@ -191,6 +206,11 @@ export async function myLibrary(userId: number) {
  * the stored URL). Throws if access is revoked/expired/exhausted.
  */
 export async function resolveDownload(userId: number, digitalProductId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const access = await prisma.digitalAccess.findUnique({
     where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } },
     include: { digital_product: true },
@@ -222,4 +242,4 @@ export async function resolveDownload(userId: number, digitalProductId: number) 
     licenseKey: access.license_key,
     downloadsRemaining: maxDownloads !== null ? Math.max(0, maxDownloads - refreshed.downloads_used) : null,
   };
-}
+  });}

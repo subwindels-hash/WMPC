@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -15,6 +15,11 @@ const prisma = new PrismaClient();
 // ---- Programs (vendor side) ----
 
 export async function getOrCreateProgram(vendorId: number, input?: { commissionRate?: number; minPayout?: number; description?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const vendor = await prisma.user.findFirst({
     where: { id: vendorId, role: { name: 'VENDOR' } },
   });
@@ -47,7 +52,7 @@ export async function getOrCreateProgram(vendorId: number, input?: { commissionR
       description: input.description,
     }),
   });
-}
+  });}
 
 export async function getProgram(programId: number) {
   const program = await prisma.affiliateProgram.findUnique({
@@ -77,6 +82,11 @@ export async function listPrograms(query: { page?: number; limit?: number }) {
 // ---- Links (affiliate side) ----
 
 export async function generateLink(programId: number, affiliateId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const program = await prisma.affiliateProgram.findUnique({ where: { id: programId } });
   if (!program) throw createError(404, 'NOT_FOUND', 'Affiliate program not found');
   if (!program.is_active) throw createError(400, 'PROGRAM_INACTIVE', 'This affiliate program is inactive');
@@ -95,7 +105,7 @@ export async function generateLink(programId: number, affiliateId: number) {
       url_path: `/r/${code}`,
     }),
   });
-}
+  });}
 
 export async function getLinkByCode(code: string) {
   return prisma.affiliateLink.findUnique({
@@ -105,8 +115,13 @@ export async function getLinkByCode(code: string) {
 }
 
 export async function recordClick(code: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.affiliateLink.updateMany({ where: { code }, data: { click_count: { increment: 1 } } });
-}
+  });}
 
 export async function myLinks(userId: number) {
   return prisma.affiliateLink.findMany({
@@ -122,6 +137,11 @@ export async function myLinks(userId: number) {
 // ---- Attribution (called at order creation) ----
 
 export async function attributeReferral(linkCode: string, orderId: number, referredUserId: number | null, orderAmount: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const link = await prisma.affiliateLink.findUnique({
     where: { code: linkCode },
     include: { program: true },
@@ -152,7 +172,7 @@ export async function attributeReferral(linkCode: string, orderId: number, refer
   });
 
   return referral;
-}
+  });}
 
 export async function myReferrals(userId: number, query: { page?: number; limit?: number; status?: string }) {
   const { page, limit, skip } = getPagination(query);
@@ -192,6 +212,11 @@ export async function myReferrals(userId: number, query: { page?: number; limit?
 // ---- Payouts ----
 
 export async function requestPayout(affiliateId: number, payoutMethod: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const links = await prisma.affiliateLink.findMany({ where: { affiliate_id: affiliateId }, select: { id: true } });
   const linkIds = links.map((l) => l.id);
   if (linkIds.length === 0) throw createError(400, 'NO_EARNINGS', 'You have no affiliate earnings');
@@ -211,7 +236,7 @@ export async function requestPayout(affiliateId: number, payoutMethod: string) {
     throw createError(400, 'BELOW_MIN_PAYOUT', `Minimum payout is ₦${program.min_payout} (currently ₦${total.toFixed(2)})`);
   }
 
-  const payout = await prisma.$transaction(async (tx) => {
+  const payout = await (async (tx) => {
     const created = await tx.affiliatePayout.create({
       data: withTenantId({
         affiliate_id: affiliateId,
@@ -226,7 +251,7 @@ export async function requestPayout(affiliateId: number, payoutMethod: string) {
       data: { status: 'PAID', paid_at: new Date() },
     });
     return created;
-  });
+  })(dbtx);
 
   await notify(affiliateId, {
     type: 'AFFILIATE',
@@ -235,7 +260,7 @@ export async function requestPayout(affiliateId: number, payoutMethod: string) {
   });
 
   return payout;
-}
+  });}
 
 export async function myPayouts(userId: number) {
   return prisma.affiliatePayout.findMany({
@@ -247,6 +272,11 @@ export async function myPayouts(userId: number) {
 // ---- Admin ----
 
 export async function adminApproveReferral(referralId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const referral = await prisma.affiliateReferral.findUnique({
     where: { id: referralId },
     include: { link: true },
@@ -256,7 +286,7 @@ export async function adminApproveReferral(referralId: number) {
   // Deep Batch 2 — ONE atomic unit: conditional PENDING→APPROVED claim +
   // wallet credit + ledger row. Concurrent approvals lose at the claim —
   // the affiliate can never be double-credited.
-  return prisma.$transaction(async (tx) => {
+  return (async (tx) => {
     const claim = await tx.affiliateReferral.updateMany({
       where: { id: referralId, status: 'PENDING' },
       data: { status: 'APPROVED', approved_at: new Date() },
@@ -293,17 +323,22 @@ export async function adminApproveReferral(referralId: number) {
     });
 
     return tx.affiliateReferral.findUniqueOrThrow({ where: { id: referralId } });
-  });
-}
+  })(dbtx);
+  });}
 
 export async function adminRejectReferral(referralId: number, reason: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const referral = await prisma.affiliateReferral.findUnique({ where: { id: referralId } });
   if (!referral) throw createError(404, 'NOT_FOUND', 'Referral not found');
   return prisma.affiliateReferral.update({
     where: { id: referralId },
     data: { status: 'REJECTED' },
   });
-}
+  });}
 
 export async function adminListReferrals(query: { page?: number; limit?: number; status?: string }) {
   const { page, limit, skip } = getPagination(query);

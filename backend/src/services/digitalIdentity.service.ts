@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
@@ -51,33 +51,58 @@ export function revocationId(): string {
 // ---- Prisma wrappers (existing /commerce-os createIdentity/listIdentities reused) ----
 
 export async function createCredential(identityId: number, credentialType: string, issuer: string, subject: string, expiresAt?: Date, metadata?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalIdentity.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const identity = await prisma.digitalIdentity.findUnique({ where: { id: identityId } });
   if (!identity) throw createError(404, 'NOT_FOUND', 'Identity not found');
   return prisma.digitalCredential.create({ data: { identity_id: identityId, credential_type: credentialType, issuer, subject, expires_at: expiresAt, metadata: metadata as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listCredentials(identityId: number) {
   return prisma.digitalCredential.findMany({ where: { identity_id: identityId }, orderBy: { created_at: 'desc' } });
 }
 
 export async function issueVerifiableCredential(holderUserId: number, type: string, issuer: string, proof?: Record<string, unknown>, expiresAt?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalIdentity.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.verifiableCredential.create({ data: { holder_user_id: holderUserId, type, issuer, revocation_id: revocationId(), proof: (proof ?? {}) as Prisma.InputJsonValue, expires_at: expiresAt } });
-}
+  });}
 
 export async function listVerifiableCredentials(holderUserId: number) {
   return prisma.verifiableCredential.findMany({ where: { holder_user_id: holderUserId }, orderBy: { issued_at: 'desc' } });
 }
 
 export async function revokeCredential(credentialId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalIdentity.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.verifiableCredential.update({ where: { id: credentialId }, data: { status: 'REVOKED' } });
-}
+  });}
 
 export async function upsertWallet(userId: number, walletType = 'LOCAL') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalIdentity.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.credentialWallet.findUnique({ where: { user_id: userId } });
   if (existing) return prisma.credentialWallet.update({ where: { id: existing.id }, data: { wallet_type: walletType } });
   return prisma.credentialWallet.create({ data: { user_id: userId, wallet_type: walletType } });
-}
+  });}
 
 export async function addTrustChainEntry(root: string, issuer: string, subject: string, depth: number, trustScore: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('digitalIdentity.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.trustChain.create({ data: { root, issuer, subject, depth, trust_score: trustScore } });
-}
+  });}

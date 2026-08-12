@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
+import { withTenantContext, getServiceContext } from '../../config/database.js';
 
 const prisma = new PrismaClient();
 export const TRUPHONE_SETTING_KEY = 'nigerian_provider_truphone_1global';
@@ -50,6 +51,11 @@ export async function getTruphoneFullConfig(): Promise<TruphoneFullConfig> {
 export async function getTruphonePublicConfig(): Promise<TruphonePublicConfig> { const { clientId: _id, clientSecret: _secret, webhookUsername: _webhookUsername, webhookPassword: _webhookPassword, ...pub } = await getTruphoneFullConfig(); return pub; }
 async function store(key: string, value?: string) { if (!value?.trim()) return; const { storeSecret } = await import('../secretsKeyManagement.service.js'); await storeSecret(key, value.trim(), masterKey(), { category: 'api', description: `1GLOBAL Connect credential (${key})` }); }
 export async function saveTruphoneConfig(actorId: number, input: SaveTruphoneConfigInput): Promise<TruphonePublicConfig> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigeria-providers.truphone.config'), async (dbtx) => {
+  const prisma = dbtx;
+
   const current = await getTruphoneFullConfig(); const enabled = input.enabled ?? current.enabled;
   if (enabled && (!(input.clientId?.trim() || current.clientId) || !(input.clientSecret?.trim() || current.clientSecret))) throw createError(400, 'TRUPHONE_CREDENTIALS_INCOMPLETE', '1GLOBAL client ID and secret are required before enabling');
   const timeoutMs = input.timeoutMs ?? current.timeoutMs; if (!Number.isFinite(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 60_000) throw createError(400, 'INVALID_TIMEOUT', '1GLOBAL timeout must be between 1000 and 60000 milliseconds');
@@ -65,4 +71,4 @@ export async function saveTruphoneConfig(actorId: number, input: SaveTruphoneCon
   await prisma.platformSetting.upsert({ where: { key: TRUPHONE_SETTING_KEY }, create: { key: TRUPHONE_SETTING_KEY, value: value as Prisma.InputJsonValue, category: 'integrations', updated_by: actorId }, update: { value: value as Prisma.InputJsonValue, category: 'integrations', updated_by: actorId } });
   await recordAdminAudit(actorId, 'truphone_1global_config_update', 'platform_setting', null, { enabled, timeoutMs, activationMode, credentialsUpdated: [input.clientId ? 'clientId' : null, input.clientSecret ? 'clientSecret' : null, input.webhookUsername ? 'webhookUsername' : null, input.webhookPassword ? 'webhookPassword' : null].filter(Boolean) });
   return getTruphonePublicConfig();
-}
+  });}

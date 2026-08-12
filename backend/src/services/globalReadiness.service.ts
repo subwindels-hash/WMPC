@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -48,11 +48,16 @@ export function weakestLinkGate(scores: Record<string, number>, minPerDimension 
 // ---- Prisma wrappers ----
 
 export async function upsertReadinessScore(period: string, scores: Record<string, number>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('globalReadiness.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const { overall, status } = globalReadinessScore(scores);
   const existing = await prisma.globalReadinessScore.findUnique({ where: { period } });
   if (existing) return prisma.globalReadinessScore.update({ where: { id: existing.id }, data: { dimension_scores: scores as Prisma.InputJsonValue, overall, status, computed_at: new Date() } });
   return prisma.globalReadinessScore.create({ data: { period, dimension_scores: scores as Prisma.InputJsonValue, overall, status } });
-}
+  });}
 
 export async function listReadinessScores() {
   return prisma.globalReadinessScore.findMany({ orderBy: { period: 'desc' }, take: 50 });

@@ -8,7 +8,7 @@ import {
   updateAssetAudit,
   deleteAssetAudit,
 } from '../controllers/assetAudit.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -23,5 +23,7 @@ router.post('/', createAssetAudit);
 router.post('/:id/close', closeAssetAudit);
 router.patch('/:id', updateAssetAudit);
 router.delete('/:id', deleteAssetAudit);
+
+export const assetAuditRoutes = router;
 
 export default router;

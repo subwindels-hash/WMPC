@@ -1,9 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import path from 'node:path';
+
+// Repaired 2026-08-12: STAMPS_BATCH.md lives at the REPO ROOT — the
+// original read it from the backend cwd and could never pass.
+
+const repoRoot = path.resolve(__dirname, '../..');
 
 describe('batch service stamps', () => {
   it('STAMPS_BATCH.md exists with 133 stamped services', () => {
-    const doc = fs.readFileSync('STAMPS_BATCH.md', 'utf8');
+    const doc = fs.readFileSync(path.join(repoRoot, 'STAMPS_BATCH.md'), 'utf8');
     expect(doc).toContain('Stamped: 133');
   });
 });

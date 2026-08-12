@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -44,6 +44,11 @@ export function generatedAssetNames(productId: number): { spin_url: string; thum
 }
 
 export async function addMedia(vendorId: number, productId: number, input: { url: string; type?: string; alt?: string; isPrimary?: boolean }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productMedia.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const type = input.type ?? 'image';
@@ -59,13 +64,18 @@ export async function addMedia(vendorId: number, productId: number, input: { url
       is_primary: input.isPrimary ?? count === 0,
     }),
   });
-}
+  });}
 
 export async function listMedia(productId: number) {
   return prisma.productMedia.findMany({ where: { product_id: productId }, orderBy: { position: 'asc' } });
 }
 
 export async function add360Images(vendorId: number, productId: number, images: Array<{ url: string; position: number }>) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productMedia.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const created = [];
@@ -73,25 +83,40 @@ export async function add360Images(vendorId: number, productId: number, images: 
     created.push(await prisma.product360Image.create({ data: withTenantId({ product_id: productId, url: img.url, position: img.position }) }));
   }
   return created;
-}
+  });}
 
 export async function add3DModel(vendorId: number, productId: number, input: { url: string; format?: string }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productMedia.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const fmt = (input.format ?? 'glb').toLowerCase();
   if (!isValid3DFormat(fmt)) throw createError(400, 'INVALID_FORMAT', `format must be ${ALLOWED_3D_FORMATS.join(', ')}`);
   return prisma.product3DModel.create({ data: withTenantId({ product_id: productId, url: input.url, format: fmt }) });
-}
+  });}
 
 export async function createCaptureSession(vendorId: number, productId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productMedia.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.product360CaptureSession.create({
     data: withTenantId({ product_id: productId, status: 'PENDING', captures: [] }),
   });
-}
+  });}
 
 export async function addCaptureFrame(vendorId: number, productId: number, sessionId: number, frame: { position: string; url: string }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productMedia.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (!isValidCapturePosition(frame.position)) throw createError(400, 'INVALID_POSITION', `position must be ${CAPTURE_POSITIONS.join(', ')}`);
@@ -108,13 +133,18 @@ export async function addCaptureFrame(vendorId: number, productId: number, sessi
       generated_assets: hasMin ? (generatedAssetNames(productId) as any) : undefined,
     },
   });
-}
+  });}
 
 export async function completeCaptureSession(vendorId: number, productId: number, sessionId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productMedia.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.product360CaptureSession.update({
     where: { id: sessionId },
     data: { status: 'COMPLETED' },
   });
-}
+  });}

@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -69,6 +69,11 @@ export function computeSeoScore(input: { title?: string; description?: string; k
 }
 
 export async function getOrCreateSeo(productId: number, vendorId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productSeo.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId }, include: { category: true, brand: true } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   let seo = await prisma.productSeo.findUnique({ where: { product_id: productId } });
@@ -91,13 +96,18 @@ export async function getOrCreateSeo(productId: number, vendorId: number) {
         og_description: auto.og_description,
         structured_data: auto.structured_data as any,
         seo_score: computeSeoScore({ title: auto.seo_title, description: auto.seo_description, keywords: auto.meta_keywords, images: 1 }),
-      },
+      }),
     });
   }
   return seo;
-}
+  });}
 
 export async function updateSeo(vendorId: number, productId: number, input: { seoTitle?: string; seoDescription?: string; metaKeywords?: string[]; canonicalUrl?: string; ogImage?: string }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productSeo.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const existing = await prisma.productSeo.findUnique({ where: { product_id: productId } });
@@ -114,4 +124,4 @@ export async function updateSeo(vendorId: number, productId: number, input: { se
       seo_score: score,
     },
   });
-}
+  });}

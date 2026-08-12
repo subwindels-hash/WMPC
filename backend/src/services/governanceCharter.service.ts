@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -45,17 +45,27 @@ export function deprecationDecision(monthsActive: number, usagePct: number): 'RE
 // ---- Prisma wrappers ----
 
 export async function createBody(name: string, bodyType: string, mandate?: string, members?: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceCharter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!GOVERNANCE_BODIES.includes(bodyType as any)) throw createError(400, 'INVALID_BODY_TYPE', `body_type must be one of ${GOVERNANCE_BODIES.join(', ')}`);
   return prisma.governanceBody.create({ data: withTenantId({ name, body_type: bodyType, mandate, members: (members ?? []) as Prisma.InputJsonValue }) });
-}
+  });}
 
 export async function listBodies(bodyType?: string) {
   return prisma.governanceBody.findMany({ where: bodyType ? { body_type: bodyType, status: 'ACTIVE' } : { status: 'ACTIVE' }, orderBy: { name: 'asc' } });
 }
 
 export async function addCharterMember(bodyId: number, userId: number, role = 'MEMBER') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governanceCharter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.charterMember.create({ data: { body_id: bodyId, user_id: userId, role } }).catch(() => prisma.charterMember.update({ where: { body_id_user_id: { body_id: bodyId, user_id: userId } }, data: { role } }));
-}
+  });}
 
 export async function listCharterMembers(bodyId: number) {
   return prisma.charterMember.findMany({ where: { body_id: bodyId } });

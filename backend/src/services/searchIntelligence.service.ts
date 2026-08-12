@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -103,29 +103,54 @@ export function autocompleteSuggest(prefix: string, dictionary: string[], max = 
 // ---- Prisma wrappers ----
 
 export async function indexEntity(entityType: string, entityId: number, content: string, title?: string, locale = 'en') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('searchIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.searchIndex.findFirst({ where: { entity_type: entityType, entity_id: entityId } });
   if (existing) {
     return prisma.searchIndex.update({ where: { id: existing.id }, data: { content, title, locale, last_indexed_at: new Date() } });
   }
   return prisma.searchIndex.create({ data: withTenantId({ entity_type: entityType, entity_id: entityId, content, title, locale, is_active: true, last_indexed_at: new Date() }) });
-}
+  });}
 
 export async function listSearchIndexes(entityType?: string) {
   return prisma.searchIndex.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { updated_at: 'desc' }, take: 50 });
 }
 
 export async function createSynonym(term: string, synonyms: string[], locale = 'en') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('searchIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.searchSynonym.create({ data: withTenantId({ term, synonyms, locale }) });
-}
+  });}
 
 export async function createSuggestion(query: string, suggestion: string, weight = 0, locale = 'en') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('searchIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.searchSuggestion.create({ data: withTenantId({ query, suggestion, weight, locale }) });
-}
+  });}
 
 export async function saveSearch(userId: number, name: string, query: string, filters?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('searchIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.savedSearch.create({ data: { user_id: userId, name, query, filters: (filters ?? {}) as any } });
-}
+  });}
 
 export async function recordSearchAnalytics(input: { query: string; userId?: number; resultsCount?: number; clickCount?: number; conversion?: boolean; sessionId?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('searchIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.searchAnalytics.create({ data: withTenantId({ query: input.query, user_id: input.userId, results_count: input.resultsCount ?? 0, click_count: input.clickCount ?? 0, conversion: input.conversion ?? false, session_id: input.sessionId }) });
-}
+  });}

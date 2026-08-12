@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -60,22 +60,37 @@ export function nextRunAt(schedule: string, lastRun?: Date): Date {
 }
 
 export async function createBiReport(name: string, type: string, data: Record<string, unknown>, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.biReport.create({ data: withTenantId({ name, type, data: data as any, created_by: createdBy }) });
-}
+  });}
 
 export async function listBiReports(type?: string) {
   return prisma.biReport.findMany({ where: type ? { type } : {}, orderBy: { generated_at: 'desc' }, take: 50 });
 }
 
 export async function generateRevenueForecast(period: string, predictedRevenue: number, confidence: number, factors?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.revenueForecast.upsert({
     where: { period },
     create: withTenantId({ period, predicted_revenue: predictedRevenue, confidence, factors: factors as any }),
     update: { predicted_revenue: predictedRevenue, confidence, factors: factors as any },
   });
-}
+  });}
 
 export async function recordMarketplaceHealth(date: Date, input: { overallScore: number; vendorHealthAvg: number; inventoryHealth: number; orderFulfillmentRate: number; fraudRate: number; operationalKpi?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const dateOnly = new Date(date.toISOString().slice(0, 10));
   return prisma.marketplaceHealth.upsert({
     where: { date: dateOnly },
@@ -97,9 +112,14 @@ export async function recordMarketplaceHealth(date: Date, input: { overallScore:
       operational_kpi: input.operationalKpi as any,
     },
   });
-}
+  });}
 
 export async function createScheduledReport(input: { name: string; reportType: string; schedule: string; recipients: string[] }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const next = nextRunAt(input.schedule);
   return prisma.scheduledReport.create({
     data: {
@@ -111,7 +131,7 @@ export async function createScheduledReport(input: { name: string; reportType: s
       is_active: true,
     },
   });
-}
+  });}
 
 export async function listScheduledReports() {
   return prisma.scheduledReport.findMany({ orderBy: { created_at: 'desc' } });
@@ -127,6 +147,11 @@ export async function listScheduledReports() {
  * run claim (exactly-once: two concurrent dispatches can't double-run).
  */
 export async function dispatchDueReports(now = new Date()) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const due = await prisma.scheduledReport.findMany({
     where: { is_active: true, next_run_at: { lte: now } },
     take: 100,
@@ -162,7 +187,7 @@ export async function dispatchDueReports(now = new Date()) {
     }
   }
   return { due: due.length, dispatched };
-}
+  });}
 
 export async function executiveSummary(): Promise<{ totalRevenue: number; marketplaceHealth: number; topVendors: number; activePromotions: number; fraudAlerts: number }> {
   // Stub aggregation — in prod would query Order/Wallet/Fraud tables

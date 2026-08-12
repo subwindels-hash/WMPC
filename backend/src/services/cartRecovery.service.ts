@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +18,11 @@ export interface CartSessionItem {
 
 /** Upsert the active cart session for a user (called from the client periodically). */
 export async function upsertActiveCart(userId: number, items: CartSessionItem[]) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cartRecovery.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const total = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const existing = await prisma.cartSession.findFirst({ where: { user_id: userId, status: 'ACTIVE' } });
   if (existing) {
@@ -27,9 +32,14 @@ export async function upsertActiveCart(userId: number, items: CartSessionItem[])
     });
   }
   return prisma.cartSession.create({ data: { user_id: userId, items: items as never, total } });
-}
+  });}
 
 export async function markConverted(userId: number, orderId?: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('cartRecovery.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const active = await prisma.cartSession.findFirst({ where: { user_id: userId, status: 'ACTIVE' } });
   if (!active) return { updated: 0 };
   return prisma.cartSession.update({
@@ -41,7 +51,7 @@ export async function markConverted(userId: number, orderId?: number) {
       items: active.items as never,
     },
   });
-}
+  });}
 
 export async function cartRecoveryAnalytics(days = 30) {
   const since = new Date(Date.now() - days * 86400000);
@@ -70,6 +80,10 @@ export async function cartRecoveryAnalytics(days = 30) {
  * via shouldSendReminder).
  */
 export async function sweepAbandonedCarts(now = new Date()) {
+  // Intentionally NOT wrapped in withTenantContext (phase 2/4 documented
+  // exclusion): this batch reminder loop must not hold one PG transaction
+  // across a 500-row sweep with notification round-trips; its per-reminder
+  // claims are already race-safe conditional updateMany.
   const HOUR = 60 * 60 * 1000;
   const active = await prisma.cartSession.findMany({ where: { status: 'ACTIVE' }, take: 500 });
   let sent = 0;

@@ -99,7 +99,7 @@ describe('P0 communication - operational scripts', () => {
 describe('P0 communication - service withTenantId stamping', () => {
   it('chat service stamps conversation + participants + message creates', () => {
     const chat = fs.readFileSync(path.join(__dirname, '../src/services/chat.service.ts'), 'utf8');
-    expect(chat).toContain("import { withTenantId } from '../config/database.js'");
+    expect(chat).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';?/);
     expect(chat).toContain('withTenantId({');
   });
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAnomalyDetection,
@@ -32,7 +33,7 @@ function anomalyData(overrides: Partial<Parameters<typeof createAnomalyDetection
   };
 }
 
-describe('Anomaly Detection Service', () => {
+describeDb('Anomaly Detection Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.anomalyDetection.deleteMany({
@@ -47,7 +48,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('createAnomalyDetection', () => {
+  describeDb('createAnomalyDetection', () => {
     it('creates an anomaly detection record with required fields', async () => {
       const data = anomalyData({
         featureValues: undefined,
@@ -89,7 +90,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('listAnomalyDetections', () => {
+  describeDb('listAnomalyDetections', () => {
     it('returns an array of anomaly detections', async () => {
       const results = await listAnomalyDetections();
       expect(Array.isArray(results)).toBe(true);
@@ -128,7 +129,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('getAnomalyDetection', () => {
+  describeDb('getAnomalyDetection', () => {
     it('retrieves a specific anomaly detection by ID', async () => {
       const data = anomalyData();
       const created = await createAnomalyDetection(data);
@@ -146,7 +147,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('updateAnomalyDetection', () => {
+  describeDb('updateAnomalyDetection', () => {
     it('updates an anomaly detection', async () => {
       const data = anomalyData();
       const created = await createAnomalyDetection(data);
@@ -177,7 +178,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('deleteAnomalyDetection', () => {
+  describeDb('deleteAnomalyDetection', () => {
     it('deletes an anomaly detection', async () => {
       const data = anomalyData();
       const created = await createAnomalyDetection(data);
@@ -193,7 +194,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('getHighSeverityAnomalies', () => {
+  describeDb('getHighSeverityAnomalies', () => {
     it('returns high and critical severity anomalies', async () => {
       const data1 = anomalyData({ severity: 'HIGH', status: 'DETECTED' });
       await createAnomalyDetection(data1);
@@ -216,7 +217,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('resolveAnomaly', () => {
+  describeDb('resolveAnomaly', () => {
     it('marks an anomaly as resolved', async () => {
       const data = anomalyData();
       const created = await createAnomalyDetection(data);
@@ -237,7 +238,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('markAsFalsePositive', () => {
+  describeDb('markAsFalsePositive', () => {
     it('marks an anomaly as false positive', async () => {
       const data = anomalyData();
       const created = await createAnomalyDetection(data);
@@ -258,7 +259,7 @@ describe('Anomaly Detection Service', () => {
     });
   });
 
-  describe('getAnomalyStatistics', () => {
+  describeDb('getAnomalyStatistics', () => {
     it('returns anomaly statistics', async () => {
       const data1 = anomalyData({ severity: 'LOW' });
       await createAnomalyDetection(data1);

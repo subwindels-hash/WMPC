@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { hasConflict as canonicalHasConflict } from './schedulingCalendar.service.js';
@@ -14,10 +14,15 @@ const prisma = new PrismaClient();
 
 // ---- Scheduling (173) ----
 export async function createEvent(ownerId: number, input: { title: string; description?: string; eventType?: string; startTime: string; endTime: string; timezone?: string; attendees?: Array<Record<string, unknown>> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('intelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const start = new Date(input.startTime), end = new Date(input.endTime);
   if (end <= start) throw createError(400, 'INVALID_TIME', 'end must be after start');
   return prisma.calendarEvent.create({ data: { owner_id: ownerId, title: input.title, description: input.description, event_type: input.eventType ?? 'MEETING', start_time: start, end_time: end, timezone: input.timezone ?? 'Africa/Lagos', attendees: (input.attendees ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 export async function listEvents(ownerId: number, from?: Date, to?: Date) {
   return prisma.calendarEvent.findMany({ where: { owner_id: ownerId, ...(from || to ? { start_time: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}) }, orderBy: { start_time: 'asc' }, take: 100 });
 }
@@ -28,13 +33,23 @@ export function hasConflict(a: { start: Date; end: Date }, b: { start: Date; end
 
 // ---- Forms Builder (174) ----
 export async function createForm(input: { name: string; slug?: string; description?: string; fields?: Array<Record<string, unknown>> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('intelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const slug = input.slug || input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   return prisma.dynamicForm.create({ data: { name: input.name, slug, description: input.description, fields: (input.fields ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 export async function listForms() { return prisma.dynamicForm.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } }); }
 export async function submitForm(formId: number, userId: number | null, data: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('intelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.formSubmission.create({ data: { form_id: formId, user_id: userId, data: data as Prisma.InputJsonValue } });
-}
+  });}
 /** Validate submission data against required fields. Pure (unit-tested). */
 export function validateSubmission(fields: Array<{ name: string; required?: boolean }>, data: Record<string, unknown>): { ok: boolean; missing: string[] } {
   const missing = fields.filter(f => f.required && (data[f.name] === undefined || data[f.name] === null || data[f.name] === '')).map(f => f.name);
@@ -65,6 +80,11 @@ export async function listSecrets() {
 
 // ---- ADR Repository (180) ----
 export async function createAdr(creatorId: number, input: { title: string; context: string; decision: string; consequences?: string; tags?: string[] }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('intelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.architectureDecision.create({ data: { title: input.title, context: input.context, decision: input.decision, consequences: input.consequences, tags: input.tags ?? [], created_by: creatorId } });
-}
+  });}
 export async function listAdrs(status?: string) { return prisma.architectureDecision.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } }); }

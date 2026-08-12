@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAssetDepreciation,
@@ -26,7 +27,7 @@ function assetDepreciationData(overrides: Partial<Parameters<typeof createAssetD
   };
 }
 
-describe('AssetDepreciation Service', () => {
+describeDb('AssetDepreciation Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.assetDepreciation.deleteMany({
@@ -41,7 +42,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('createAssetDepreciation', () => {
+  describeDb('createAssetDepreciation', () => {
     it('creates an Asset Depreciation record with required fields', async () => {
       const data = assetDepreciationData();
       const result = await createAssetDepreciation(data);
@@ -100,7 +101,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('listAssetDepreciations', () => {
+  describeDb('listAssetDepreciations', () => {
     it('returns an array of Asset Depreciation records', async () => {
       const results = await listAssetDepreciations();
       expect(Array.isArray(results)).toBe(true);
@@ -132,7 +133,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('getAssetDepreciation', () => {
+  describeDb('getAssetDepreciation', () => {
     it('retrieves a specific Asset Depreciation record by ID', async () => {
       const data = assetDepreciationData();
       const created = await createAssetDepreciation(data);
@@ -151,7 +152,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('getAssetDepreciationByPeriod', () => {
+  describeDb('getAssetDepreciationByPeriod', () => {
     it('retrieves an Asset Depreciation record by asset_id and period', async () => {
       const data = assetDepreciationData();
       const created = await createAssetDepreciation(data);
@@ -170,7 +171,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('getTotalAccumulatedDepreciation', () => {
+  describeDb('getTotalAccumulatedDepreciation', () => {
     it('returns total accumulated depreciation for an asset', async () => {
       const assetId = 100;
       await createAssetDepreciation({ assetId, period: '2024-01', valueBefore: 10000, valueAfter: 9000, accumulated: 1000 });
@@ -188,7 +189,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('getDepreciationHistory', () => {
+  describeDb('getDepreciationHistory', () => {
     it('returns depreciation history for an asset', async () => {
       const assetId = 200;
       await createAssetDepreciation({ assetId, period: '2024-01', valueBefore: 10000, valueAfter: 9000, accumulated: 1000 });
@@ -226,7 +227,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('updateAssetDepreciation', () => {
+  describeDb('updateAssetDepreciation', () => {
     it('updates an Asset Depreciation record', async () => {
       const data = assetDepreciationData();
       const created = await createAssetDepreciation(data);
@@ -272,7 +273,7 @@ describe('AssetDepreciation Service', () => {
     });
   });
 
-  describe('deleteAssetDepreciation', () => {
+  describeDb('deleteAssetDepreciation', () => {
     it('deletes an Asset Depreciation record', async () => {
       const data = assetDepreciationData();
       const created = await createAssetDepreciation(data);

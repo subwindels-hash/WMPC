@@ -1,6 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 166 Government & Regulated Industry Edition
 export function multiAgencyWorkflow(agencies: string[], steps: Array<{ agency: string; action: string; order: number }>): { valid: boolean; missingAgencies: string[] } {
@@ -17,11 +17,26 @@ export function accessibilityCompliance(issues: Array<{ impact: string }>): { co
   return { compliant: critical===0, score: Math.max(0, 100 - critical*25) };
 }
 export async function createGovernmentProcurement(title: string, agency: string, procurementType: string, value?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governmentEdition.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.governmentProcurement.create({ data: { title, agency, procurement_type: procurementType, value, status: 'DRAFT' } });
-}
+  });}
 export async function createPublicTender(tenderNumber: string, title: string, agency: string, description?: string, value?: number, deadline?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governmentEdition.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.publicTender.create({ data: { tender_number: tenderNumber, title, agency, description, value, deadline, status: 'OPEN' } });
-}
+  });}
 export async function createRegulatoryReport(regulation: string, agency: string, period: string, data?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('governmentEdition.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.regulatoryReport.create({ data: { regulation, agency, period, data: data as any ?? {}, status: 'DRAFT' } });
-}
+  });}

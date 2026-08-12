@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAssetMaintenance,
@@ -31,7 +32,7 @@ function assetMaintenanceData(overrides: Partial<Parameters<typeof createAssetMa
   };
 }
 
-describe('AssetMaintenance Service', () => {
+describeDb('AssetMaintenance Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.assetMaintenance.deleteMany({
@@ -46,7 +47,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('createAssetMaintenance', () => {
+  describeDb('createAssetMaintenance', () => {
     it('creates an Asset Maintenance record with required fields', async () => {
       const data = assetMaintenanceData();
       const result = await createAssetMaintenance(data);
@@ -101,7 +102,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('listAssetMaintenances', () => {
+  describeDb('listAssetMaintenances', () => {
     it('returns an array of Asset Maintenance records', async () => {
       const results = await listAssetMaintenances();
       expect(Array.isArray(results)).toBe(true);
@@ -161,7 +162,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('getAssetMaintenance', () => {
+  describeDb('getAssetMaintenance', () => {
     it('retrieves a specific Asset Maintenance record by ID', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);
@@ -180,7 +181,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('getUpcomingMaintenance', () => {
+  describeDb('getUpcomingMaintenance', () => {
     it('retrieves upcoming maintenance for an asset', async () => {
       const assetId = 100;
       const futureDate = new Date();
@@ -210,7 +211,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('getOverdueMaintenance', () => {
+  describeDb('getOverdueMaintenance', () => {
     it('retrieves overdue maintenance records', async () => {
       const pastDate = new Date();
       pastDate.setDate(pastDate.getDate() - 7);
@@ -235,7 +236,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('startMaintenance', () => {
+  describeDb('startMaintenance', () => {
     it('marks maintenance as in progress', async () => {
       const data = assetMaintenanceData({ status: 'SCHEDULED' });
       const created = await createAssetMaintenance(data);
@@ -257,7 +258,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('completeMaintenance', () => {
+  describeDb('completeMaintenance', () => {
     it('marks maintenance as completed with details', async () => {
       const data = assetMaintenanceData({ status: 'IN_PROGRESS' });
       const created = await createAssetMaintenance(data);
@@ -284,7 +285,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('updateAssetMaintenance', () => {
+  describeDb('updateAssetMaintenance', () => {
     it('updates an Asset Maintenance record', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);
@@ -339,7 +340,7 @@ describe('AssetMaintenance Service', () => {
     });
   });
 
-  describe('deleteAssetMaintenance', () => {
+  describeDb('deleteAssetMaintenance', () => {
     it('deletes an Asset Maintenance record', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);

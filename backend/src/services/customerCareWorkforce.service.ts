@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -200,6 +200,11 @@ export function conversationContinuity(messages: Array<{ text: string }>): { sum
 // ---- Prisma wrappers ----
 
 export async function assignIdentities(roster: Array<{ name: string; department: string; specialization: string; languages: string[]; escalation: string }>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const identities = buildAgentIdentities(roster);
   const assigned: Array<{ display_name: string; avatar_seed: string; agent_id: number }> = [];
   for (const id of identities) {
@@ -211,7 +216,7 @@ export async function assignIdentities(roster: Array<{ name: string; department:
     assigned.push({ display_name: id.display_name, avatar_seed: id.avatar_seed, agent_id: agent.id });
   }
   return { assigned: assigned.length, total: identities.length };
-}
+  });}
 
 export async function listProfiles(department?: string) {
   const agents = await prisma.aiAgent.findMany({ where: department ? { agent_type: 'customer_care', config: { path: ['department'], equals: department } as any } : { agent_type: 'customer_care' }, orderBy: { name: 'asc' } });
@@ -220,57 +225,97 @@ export async function listProfiles(department?: string) {
 }
 
 export async function createCareConversation(input: { sessionKey: string; customerUserId?: number; agentId?: number; department?: string; language?: string; region?: string; priority?: string; greeting?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.customerCareConversation.create({
     data: withTenantId({ session_key: input.sessionKey, customer_user_id: input.customerUserId, current_agent_id: input.agentId, department: input.department, language: input.language ?? 'en', region: input.region, priority: input.priority ?? 'NORMAL', context_summary: input.greeting, messages: [] }),
   });
-}
+  });}
 
 export async function appendCareMessage(conversationId: number, message: { from: string; agentId?: number; text: string; intent?: string; attachments?: Array<Record<string, unknown>> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const conv = await prisma.customerCareConversation.findUnique({ where: { id: conversationId } });
   if (!conv) throw createError(404, 'NOT_FOUND', 'Conversation not found');
   const messages = [...(conv.messages as unknown as Array<Record<string, unknown>>), { ...message, ts: new Date().toISOString() }];
   return prisma.customerCareConversation.update({ where: { id: conversationId }, data: { messages: messages as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listCareConversations(customerUserId?: number, status?: string) {
   return prisma.customerCareConversation.findMany({ where: { ...(customerUserId ? { customer_user_id: customerUserId } : {}), ...(status ? { status } : {}) }, orderBy: { updated_at: 'desc' }, take: 50 });
 }
 
 export async function updateCareConversation(conversationId: number, data: { status?: string; currentAgentId?: number; satisfaction?: number; contextSummary?: string; department?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.customerCareConversation.update({ where: { id: conversationId }, data: { ...(data.status ? { status: data.status } : {}), ...(data.currentAgentId ? { current_agent_id: data.currentAgentId } : {}), ...(data.satisfaction != null ? { satisfaction: data.satisfaction } : {}), ...(data.contextSummary ? { context_summary: data.contextSummary } : {}), ...(data.department ? { department: data.department } : {}) } });
-}
+  });}
 
 export async function createEscalation(input: { conversationId?: number; reason: string; history: Array<{ from: string; text: string }>; customer?: Record<string, unknown>; references?: Record<string, unknown>; aiAnalysis?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const built = buildEscalationCase({ reason: input.reason, messages: input.history, customer: input.customer, references: input.references, aiAnalysis: input.aiAnalysis });
   if (input.conversationId) await prisma.customerCareConversation.update({ where: { id: input.conversationId }, data: { status: 'ESCALATED' } });
   return prisma.escalationCase.create({ data: withTenantId({ conversation_id: input.conversationId, reason: built.reason, conversation_history: built.conversation_history as Prisma.InputJsonValue, customer_info: built.customer_info as Prisma.InputJsonValue, references: built.references as Prisma.InputJsonValue, ai_analysis: built.ai_analysis as Prisma.InputJsonValue, recommended_action: built.recommended_action }) });
-}
+  });}
 
 export async function listEscalations(status?: string) {
   return prisma.escalationCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function resolveEscalation(caseId: number, resolvedBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.escalationCase.update({ where: { id: caseId }, data: { status: 'RESOLVED', assigned_to: resolvedBy, resolved_at: new Date() } });
-}
+  });}
 
 export async function upsertAnalytics(agentId: number, period: string, data: Partial<{ conversations: number; resolution_rate: number; escalation_rate: number; csat: number; avg_response_ms: number; recommendation_conversion: number; click_through: number; purchase_conversion: number; refund_resolution: number; accuracy: number }>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.customerCareAnalytics.findUnique({ where: { agent_id_period: { agent_id: agentId, period } } });
   if (existing) return prisma.customerCareAnalytics.update({ where: { id: existing.id }, data: data as Prisma.InputJsonValue });
   return prisma.customerCareAnalytics.create({ data: withTenantId({ agent_id: agentId, period, ...data } as any) });
-}
+  });}
 
 export async function listAnalytics(period?: string) {
   return prisma.customerCareAnalytics.findMany({ where: period ? { period } : {}, orderBy: [{ period: 'desc' }, { agent_id: 'asc' }], take: 200 });
 }
 
 export async function recordSupervisionEvent(input: { agentId?: number; event: string; detail?: string; severity?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.agentSupervisionEvent.create({ data: withTenantId({ agent_id: input.agentId, event: input.event, detail: input.detail, severity: input.severity ?? 'LOW' }) });
-}
+  });}
 
 export async function createSupervisionEvent(agentId: number | undefined, event: string, detail: string, severity = 'LOW') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('customerCareWorkforce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.agentSupervisionEvent.create({ data: withTenantId({ agent_id: agentId, event, detail, severity }) });
-}
+  });}
 
 export async function listSupervisionEvents(event?: string, severity?: string) {
   return prisma.agentSupervisionEvent.findMany({ where: { ...(event ? { event } : {}), ...(severity ? { severity } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });

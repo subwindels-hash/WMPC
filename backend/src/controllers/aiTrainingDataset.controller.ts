@@ -5,14 +5,14 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAiTrainingDataset(req: Request, res: Response, next: NextFunction) {
   try {
+    // matches the authoritative ai_training_datasets model: format carries
+    // the former dataType semantics; recordCount/qualityScore have no columns
     const schema = z.object({
       name: z.string(),
       description: z.string().optional(),
-      dataType: z.string(),
-      sizeBytes: z.number().int().positive(),
-      recordCount: z.number().int().nonnegative(),
-      source: z.string().optional(),
-      qualityScore: z.number().min(0).max(100).optional(),
+      format: z.string().optional(),
+      sizeBytes: z.number().int().positive().optional(),
+      source: z.string(),
       isActive: z.boolean().optional(),
     });
     const data = schema.parse(req.body);
@@ -22,9 +22,9 @@ export async function createAiTrainingDataset(req: Request, res: Response, next:
 
 export async function listAiTrainingDatasets(req: Request, res: Response, next: NextFunction) {
   try {
-    const dataType = typeof req.query.dataType === 'string' ? req.query.dataType : undefined;
+    const format = typeof req.query.format === 'string' ? req.query.format : undefined;
     const isActive = typeof req.query.isActive === 'string' ? req.query.isActive === 'true' : undefined;
-    successResponse(res, await svc.listAiTrainingDatasets(dataType, isActive));
+    successResponse(res, await svc.listAiTrainingDatasets(format, isActive));
   } catch (e) { next(e); }
 }
 

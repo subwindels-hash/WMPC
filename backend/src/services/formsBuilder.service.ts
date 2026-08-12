@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -65,16 +65,26 @@ export function aiGenerateForm(prompt: string): Array<{ name: string; type: stri
 // ---- Prisma wrappers ----
 
 export async function createTemplate(name: string, slug: string, category: string, fields: Array<Record<string, unknown>>, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('formsBuilder.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!slug.match(/^[a-z0-9-]+$/)) throw createError(400, 'INVALID_SLUG', 'slug must be kebab-case');
   return prisma.formTemplate.create({ data: { name, slug, category, fields: fields as any, version: 1, created_by: createdBy } });
-}
+  });}
 
 export async function listTemplates(category?: string) {
   return prisma.formTemplate.findMany({ where: category ? { category, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
 }
 
 export async function createFormFromTemplate(templateId: number, name: string, slug: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('formsBuilder.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const template = await prisma.formTemplate.findUnique({ where: { id: templateId } });
   if (!template) throw createError(404, 'NOT_FOUND', 'Template not found');
   return prisma.dynamicForm.create({ data: { name, slug, description: `From template ${template.name}`, fields: template.fields as any } });
-}
+  });}

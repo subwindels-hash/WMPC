@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAiModelVersion,
@@ -24,7 +25,7 @@ function versionData(overrides: Partial<Parameters<typeof createAiModelVersion>[
   };
 }
 
-describe('AI Model Version Service', () => {
+describeDb('AI Model Version Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.aiModelVersion.deleteMany({
@@ -39,7 +40,7 @@ describe('AI Model Version Service', () => {
     });
   });
 
-  describe('createAiModelVersion', () => {
+  describeDb('createAiModelVersion', () => {
     it('creates an AI model version with required fields', async () => {
       const data = versionData({ description: undefined, config: undefined, performanceMetrics: undefined });
       const result = await createAiModelVersion(data);
@@ -69,7 +70,7 @@ describe('AI Model Version Service', () => {
     });
   });
 
-  describe('listAiModelVersions', () => {
+  describeDb('listAiModelVersions', () => {
     it('returns an array of AI model versions', async () => {
       const results = await listAiModelVersions();
       expect(Array.isArray(results)).toBe(true);
@@ -92,7 +93,7 @@ describe('AI Model Version Service', () => {
     });
   });
 
-  describe('getAiModelVersion', () => {
+  describeDb('getAiModelVersion', () => {
     it('retrieves a specific AI model version by ID', async () => {
       const data = versionData();
       const created = await createAiModelVersion(data);
@@ -110,7 +111,7 @@ describe('AI Model Version Service', () => {
     });
   });
 
-  describe('updateAiModelVersion', () => {
+  describeDb('updateAiModelVersion', () => {
     it('updates an AI model version', async () => {
       const data = versionData();
       const created = await createAiModelVersion(data);
@@ -150,7 +151,7 @@ describe('AI Model Version Service', () => {
     });
   });
 
-  describe('deleteAiModelVersion', () => {
+  describeDb('deleteAiModelVersion', () => {
     it('deletes an AI model version', async () => {
       const data = versionData();
       const created = await createAiModelVersion(data);
@@ -166,7 +167,7 @@ describe('AI Model Version Service', () => {
     });
   });
 
-  describe('getLatestModelVersion', () => {
+  describeDb('getLatestModelVersion', () => {
     it('returns the latest version for a model', async () => {
       const data1 = versionData({ version: '1.0.0' });
       await createAiModelVersion(data1);

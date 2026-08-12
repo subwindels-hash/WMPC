@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -43,17 +43,27 @@ export function rollbackPlan(changes: string[], rollbackSteps: Record<string, st
 // ---- Prisma wrappers ----
 
 export async function createScenario(name: string, domain: string, parameters?: Record<string, unknown>, createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('businessSimulation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!SIM_DOMAINS.includes(domain as any)) throw createError(400, 'INVALID_DOMAIN', `domain must be one of ${SIM_DOMAINS.join(', ')}`);
   return prisma.simulationScenario.create({ data: { name, domain, parameters: (parameters ?? {}) as Prisma.InputJsonValue, created_by: createdBy } });
-}
+  });}
 
 export async function listScenarios(domain?: string, status?: string) {
   return prisma.simulationScenario.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function runScenario(scenarioId: number, runNumber: number, outcome?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('businessSimulation.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.simulationRun.create({ data: { scenario_id: scenarioId, run_number: runNumber, outcome: (outcome ?? {}) as Prisma.InputJsonValue, status: 'DONE' } });
-}
+  });}
 
 export async function listRuns(scenarioId: number) {
   return prisma.simulationRun.findMany({ where: { scenario_id: scenarioId }, orderBy: { run_number: 'desc' }, take: 20 });

@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -48,19 +48,29 @@ export function predictiveFailure(series: number[], threshold: number): { predic
 // ---- Prisma wrappers ----
 
 export async function upsertErrorBudget(service: string, period: string, sloTarget: number, errorBudgetPct: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('reliabilityPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const status = errorBudgetStatus(errorBudgetPct);
   const existing = await prisma.errorBudget.findUnique({ where: { service_period: { service, period } } });
   if (existing) return prisma.errorBudget.update({ where: { id: existing.id }, data: { slo_target: sloTarget, error_budget_pct: errorBudgetPct, status } });
   return prisma.errorBudget.create({ data: { service, period, slo_target: sloTarget, error_budget_pct: errorBudgetPct, status } });
-}
+  });}
 
 export async function listErrorBudgets(service?: string) {
   return prisma.errorBudget.findMany({ where: service ? { service } : {}, orderBy: { period: 'desc' }, take: 50 });
 }
 
 export async function createRca(incidentId: string, service: string, symptoms?: string[], rootCause?: string, fix?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('reliabilityPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.rootCauseAnalysis.create({ data: { incident_id: incidentId, service, symptoms: (symptoms ?? []) as Prisma.InputJsonValue, root_cause: rootCause, fix } });
-}
+  });}
 
 export async function listRcas(service?: string, status?: string) {
   return prisma.rootCauseAnalysis.findMany({ where: { ...(service ? { service } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });

@@ -1,5 +1,5 @@
 import { PrismaClient, ProductStatus } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales } from './storefront.service.js';
@@ -44,6 +44,11 @@ export interface CreateProductInput {
 }
 
 export async function createProduct(input: CreateProductInput) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const vendor = await prisma.user.findFirst({
     where: { id: input.vendorId, role: { name: 'VENDOR' } },
   });
@@ -69,9 +74,14 @@ export async function createProduct(input: CreateProductInput) {
       status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
   });
-}
+  });}
 
 export async function updateProduct(productId: number, vendorId: number, data: Partial<CreateProductInput>) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   if (product.vendor_id !== vendorId) {
@@ -89,9 +99,14 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });
-}
+  });}
 
 export async function deleteProduct(productId: number, vendorId: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   if (product.vendor_id !== vendorId) {
@@ -99,7 +114,7 @@ export async function deleteProduct(productId: number, vendorId: number) {
   }
   await prisma.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
   return { deleted: true };
-}
+  });}
 
 export async function getProduct(productId: number, includeInactive = false, customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null) {
   const product = await prisma.product.findFirst({
@@ -202,11 +217,16 @@ export async function listCategories() {
 }
 
 export async function createCategory(name: string, parentId?: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const slug = await uniqueSlug(name);
   return prisma.productCategory.create({
     data: { name, slug, parent_id: parentId },
   });
-}
+  });}
 
 // ============================================================
 // Session 6 follow-up — Bulk CSV product upload (Step 52)
@@ -336,6 +356,11 @@ export async function bulkCreateProducts(
   vendorId: number,
   rows: ParsedProductRow[]
 ): Promise<{ created: number; failed: Array<{ row: ParsedProductRow; error: string }> }> {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const vendor = await prisma.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } });
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can upload products');
 
@@ -372,4 +397,4 @@ export async function bulkCreateProducts(
   }
 
   return { created, failed };
-}
+  });}

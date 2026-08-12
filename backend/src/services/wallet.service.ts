@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma, WalletTransactionCategory } from '@prisma/client';
 import crypto from 'crypto';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
@@ -82,6 +82,14 @@ export function reconciliationReport(input: {
 // ---- Ensure Wallet Exists ----
 
 export async function ensureWallet(userId: number) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('wallet.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   let wallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
   if (!wallet) {
     wallet = await prisma.wallet.create({
@@ -89,7 +97,7 @@ export async function ensureWallet(userId: number) {
     });
   }
   return wallet;
-}
+  });}
 
 // ---- Get Wallet ----
 
@@ -116,6 +124,14 @@ export async function fundWallet(
   reference?: string,
   description?: string
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('wallet.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   assertPositiveAmount(amount);
   const wallet = await ensureWallet(userId);
   const txReference = reference || ledgerReferenceFor('FUND');
@@ -131,7 +147,7 @@ export async function fundWallet(
     }
   }
 
-  const { transaction, updatedWallet } = await prisma.$transaction(async (tx) => {
+  const { transaction, updatedWallet } = await (async (tx) => {
     // Atomic increment — no stale-read math.
     const updatedWallet = await tx.wallet.update({
       where: { id: wallet.id },
@@ -153,9 +169,40 @@ export async function fundWallet(
       },
     });
     return { transaction, updatedWallet };
-  });
+  })(dbtx);
 
-  await recordAdminAudit(userId, 'wallet_fund', 'wallet', wallet.id, { amount: amount.toString());
+  await recordAdminAudit(userId, 'wallet_fund', 'wallet', wallet.id, { amount: amount.toString()});
+
+  return { wallet: updatedWallet, transaction };
+  });}
+
+// ---- Withdraw from Wallet (payout) — atomic + guarded ----
+
+export async function withdrawFromWallet(
+  userId: number,
+  amount: number,
+  destination: string,
+  reference?: string
+) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('wallet.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  assertPositiveAmount(amount);
+  const wallet = await ensureWallet(userId);
+  if (wallet.is_frozen) {
+    throw createError(423, 'WALLET_FROZEN', 'Wallet is frozen — withdrawals are disabled');
+  }
+  assertSufficientFunds(availableBalanceOf(Number(wallet.balance), Number(wallet.frozen_balance)), amount);
+  const txReference = reference || ledgerReferenceFor('WDR');
+
+  // Idempotent replay: same reference + same wallet → original result (200).
+  if (reference) {
+    const existing = await prisma.walletLedger.findUnique({ where: { reference } });
     if (existing) {
       if (existing.wallet_id !== wallet.id) {
         throw createError(409, 'REFERENCE_CONFLICT', 'reference already used by another wallet transaction');
@@ -164,7 +211,7 @@ export async function fundWallet(
     }
   }
 
-  const { transaction, updatedWallet } = await prisma.$transaction(async (tx) => {
+  const { transaction, updatedWallet } = await (async (tx) => {
     // Guarded conditional debit: available = balance − frozen ≥ amount, enforced
     // in the WHERE clause — a concurrent change loses the race atomically.
     const guard = await tx.wallet.updateMany({
@@ -195,27 +242,31 @@ export async function fundWallet(
       },
     });
     return { transaction, updatedWallet: refreshed };
-  });
+  })(dbtx);
 
   // Deep Batch 2 (Session 6) — payout notification (rendered through the
   // payout_processed email template by the notification worker; the in-app
   // copy is the raw message). Best-effort, post-commit: the ledger row is the
-  // money truth; the notification is courtesy.
-  try {
-    const { notify } = await import('./notification.service.js');
-    await notify(userId, {
-      type: 'WALLET',
-      title: 'Payout processed ✅',
-      body: `Your payout of ₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })} to ${destination} has been processed.`,
-      data: { kind: 'payout', amount: `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`, destination, reference: txReference },
-      channels: ['IN_APP', 'EMAIL'],
-    });
-  } catch (err) {
-    console.error('[wallet] payout notify failed:', (err as Error).message);
-  }
+  // money truth; the notification is courtesy. Module 8: registered as a
+  // real post-commit hook so it fires only after the ledger transaction
+  // actually commits (previously it merely ran after a shorter inner tx).
+  onPostCommit(async () => {
+    try {
+      const { notify } = await import('./notification.service.js');
+      await notify(userId, {
+        type: 'WALLET',
+        title: 'Payout processed ✅',
+        body: `Your payout of ₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })} to ${destination} has been processed.`,
+        data: { kind: 'payout', amount: `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`, destination, reference: txReference },
+        channels: ['IN_APP', 'EMAIL'],
+      });
+    } catch (err) {
+      console.error('[wallet] payout notify failed:', (err as Error).message);
+    }
+  });
 
   return { wallet: updatedWallet, transaction };
-}
+  });}
 
 // ---- Pay from Wallet (for order) — atomic + guarded ----
 // Contra leg: the platform escrow payable (EscrowLedger row created by the
@@ -227,6 +278,14 @@ export async function payFromWallet(
   orderId: number,
   amount: number
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('wallet.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   assertPositiveAmount(amount);
   const wallet = await ensureWallet(customerId);
 
@@ -235,7 +294,7 @@ export async function payFromWallet(
   }
   assertSufficientFunds(availableBalanceOf(Number(wallet.balance), Number(wallet.frozen_balance)), amount);
 
-  const { newBalance } = await prisma.$transaction(async (tx) => {
+  const { newBalance } = await (async (tx) => {
     // Guarded conditional debit + escrow sub-account hold, atomically.
     const guard = await tx.wallet.updateMany({
       where: {
@@ -271,10 +330,10 @@ export async function payFromWallet(
       },
     });
     return { newBalance: balanceAfter };
-  });
+  })(dbtx);
 
   return { success: true, newBalance };
-}
+  });}
 
 // ---- Transaction-scoped money primitives (Session 8 Deep Batch 2) ----
 // Shared by Show Love gifting, admin refunds (vendor-wallet source), and the
@@ -392,6 +451,14 @@ export async function payServiceWithWallet(
   amount: number,
   description: string
 ): Promise<{ success: boolean; idempotentReplay: boolean; reference: string }> {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('wallet.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   assertPositiveAmount(amount);
   const reference = `NGSVC-${orderId}`;
   const existing = await prisma.walletLedger.findUnique({ where: { reference } });
@@ -402,16 +469,16 @@ export async function payServiceWithWallet(
     update: {},
     create: { user_id: customerId },
   });
-  await prisma.$transaction(async (tx) => {
+  await (async (tx) => {
     await debitWalletInTx(tx, wallet.id, amount, reference, {
       description,
       relatedEntity: 'nigerian_service_order',
       relatedEntityId: orderId,
       metadata: { contra: 'platform_service_revenue' },
     });
-  });
+  })(dbtx);
   return { success: true, idempotentReplay: false, reference };
-}
+  });}
 
 // ---- Reconciliation (Steps 8–9) — drift report, never auto-mutates ----
 
@@ -466,6 +533,14 @@ export async function freezeWallet(
   userId: number,
   reason: string
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('wallet.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wallet = await ensureWallet(userId);
 
   const updated = await prisma.wallet.update({
@@ -479,23 +554,31 @@ export async function freezeWallet(
   });
 
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: adminId,
       action_type: 'wallet_freeze',
       entity_type: 'wallet',
       entity_id: wallet.id,
       metadata: { targetUserId: userId, reason },
-    },
+    }),
   });
 
   return updated;
-}
+  });}
 
 export async function unfreezeWallet(
   adminId: number,
   userId: number,
   reason: string
 ) {
+  // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
+  // so every read/write in this function flows through withTenantContext.
+  // Jobs/workers/webhooks arrive with no ALS request context —
+  // getServiceContext then attributes via service identity.
+  return withTenantContext(getServiceContext('wallet.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const wallet = await ensureWallet(userId);
 
   const updated = await prisma.wallet.update({
@@ -509,17 +592,17 @@ export async function unfreezeWallet(
   });
 
   await prisma.auditLog.create({
-    data: {
+    data: withTenantId({
       user_id: adminId,
       action_type: 'wallet_unfreeze',
       entity_type: 'wallet',
       entity_id: wallet.id,
       metadata: { targetUserId: userId, reason },
-    },
+    }),
   });
 
   return updated;
-}
+  });}
 
 // ---- Get Wallet Stats (admin) ----
 

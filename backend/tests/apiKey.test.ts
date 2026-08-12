@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createApiKey,
@@ -24,7 +25,7 @@ function apiKeyData(overrides: Partial<Parameters<typeof createApiKey>[0]> = {})
   };
 }
 
-describe('ApiKey Service', () => {
+describeDb('ApiKey Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.apiKey.deleteMany({
@@ -39,7 +40,7 @@ describe('ApiKey Service', () => {
     });
   });
 
-  describe('createApiKey', () => {
+  describeDb('createApiKey', () => {
     it('creates an API Key with required fields', async () => {
       const data = apiKeyData();
       const result = await createApiKey(data);
@@ -63,7 +64,7 @@ describe('ApiKey Service', () => {
     });
   });
 
-  describe('listApiKeys', () => {
+  describeDb('listApiKeys', () => {
     it('returns an array of API Keys', async () => {
       const results = await listApiKeys();
       expect(Array.isArray(results)).toBe(true);
@@ -88,7 +89,7 @@ describe('ApiKey Service', () => {
     });
   });
 
-  describe('getApiKey', () => {
+  describeDb('getApiKey', () => {
     it('retrieves a specific API Key by ID', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
@@ -107,7 +108,7 @@ describe('ApiKey Service', () => {
     });
   });
 
-  describe('getApiKeyByPrefix', () => {
+  describeDb('getApiKeyByPrefix', () => {
     it('retrieves an API Key by key prefix', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
@@ -125,7 +126,7 @@ describe('ApiKey Service', () => {
     });
   });
 
-  describe('updateApiKey', () => {
+  describeDb('updateApiKey', () => {
     it('updates an API Key', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
@@ -169,7 +170,7 @@ describe('ApiKey Service', () => {
     });
   });
 
-  describe('deleteApiKey', () => {
+  describeDb('deleteApiKey', () => {
     it('deletes an API Key', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);

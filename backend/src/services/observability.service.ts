@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -93,34 +93,64 @@ export function correlateIncidents(incidents: Array<{ id: number; service: strin
 }
 
 export async function createLog(service: string, level: string, message: string, metadata?: Record<string, unknown>, traceId?: string, spanId?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.logEntry.create({ data: { service, level, message, metadata: metadata as any, trace_id: traceId, span_id: spanId } });
-}
+  });}
 
 export async function createMetric(service: string, metricName: string, value: number, labels?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.metricEntry.create({ data: { service, metric_name: metricName, value, labels: labels as any } });
-}
+  });}
 
 export async function createTrace(traceId: string, spanId: string, service: string, operation: string, durationMs: number, parentSpanId?: string, status = 'OK', tags?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.traceEntry.create({ data: { trace_id: traceId, span_id: spanId, parent_span_id: parentSpanId, service, operation, duration_ms: durationMs, status, tags: tags as any } });
-}
+  });}
 
 export async function recordHealth(service: string, endpoint: string, latencyMs: number, errorRate: number, details?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const status = healthCheckStatus(latencyMs, errorRate);
   return prisma.healthCheck.upsert({ where: { service_endpoint: { service, endpoint } }, create: { service, endpoint, status, latency_ms: latencyMs, details: details as any }, update: { status, latency_ms: latencyMs, last_check_at: new Date(), details: details as any } });
-}
+  });}
 
 export async function recordPerformance(endpoint: string, latencies: number[], rps: number, errorRate: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const p50 = performanceP95(latencies.slice(0, Math.ceil(latencies.length * 0.5)));
   const p95 = performanceP95(latencies);
   const p99 = performanceP95(latencies.slice().sort((a, b) => b - a).slice(0, Math.ceil(latencies.length * 0.01)));
   const avg = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
   return prisma.performanceMetric.create({ data: { endpoint, p50, p95, p99, avg, rps, error_rate: errorRate } });
-}
+  });}
 
 export async function detectAndRecordAnomaly(metricName: string, expected: number, actual: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const detection = detectAnomaly(expected, actual);
   if (detection.isAnomaly) {
     return prisma.anomalyDetection.create({ data: { metric_name: metricName, expected_value: expected, actual_value: actual, deviation_pct: detection.deviationPct, severity: detection.severity } });
   }
   return null;
-}
+  });}

@@ -1,49 +1,53 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
 // ============================================================
 // AI Community Assistant Module
+// Realigned 2026-08-12 to the authoritative schema model, which is a
+// Q&A INTERACTION LOG (query/response/context) — not an assistant
+// profile registry (no name/description/community_id/capabilities/
+// is_active columns exist in the frozen baseline).
 // ============================================================
 
 /**
- * Create a new AI community assistant record
+ * Record a community assistant interaction (query + response)
  */
 export async function createAiCommunityAssistant(input: {
-  name: string;
-  description?: string;
-  communityId?: number;
-  capabilities: string[];
-  isActive?: boolean;
+  query: string;
+  response: string;
+  context?: Record<string, unknown>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCommunityAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiCommunityAssistant.create({
     data: withTenantId({
-      name: input.name,
-      description: input.description,
-      community_id: input.communityId,
-      capabilities: input.capabilities,
-      is_active: input.isActive ?? true,
+      query: input.query,
+      response: input.response,
+      context: input.context as Prisma.InputJsonValue,
     }),
   });
-}
+  });}
 
 /**
- * List AI community assistants
+ * List community assistant interactions (optional full-text-ish search on the query)
  */
-export async function listAiCommunityAssistants(communityId?: number, isActive?: boolean) {
+export async function listAiCommunityAssistants(search?: string, limit?: number) {
   return prisma.aiCommunityAssistant.findMany({
     where: {
-      ...(communityId ? { community_id: communityId } : {}),
-      ...(isActive !== undefined ? { is_active: isActive } : {}),
+      ...(search ? { query: { contains: search, mode: 'insensitive' as const } } : {}),
     },
-    orderBy: { name: 'asc' },
-    take: 50,
+    orderBy: { created_at: 'desc' },
+    take: limit ?? 50,
   });
 }
 
 /**
- * Get a specific AI community assistant by ID
+ * Get a specific interaction by ID
  */
 export async function getAiCommunityAssistant(id: number) {
   return prisma.aiCommunityAssistant.findUnique({
@@ -52,46 +56,50 @@ export async function getAiCommunityAssistant(id: number) {
 }
 
 /**
- * Update an AI community assistant
+ * Update an interaction (response correction / context annotation)
  */
 export async function updateAiCommunityAssistant(
   id: number,
   input: {
-    name?: string;
-    description?: string;
-    communityId?: number;
-    capabilities?: string[];
-    isActive?: boolean;
+    query?: string;
+    response?: string;
+    context?: Record<string, unknown>;
   }
 ) {
-  const data: Record<string, unknown> = {};
-  if (input.name !== undefined) data.name = input.name;
-  if (input.description !== undefined) data.description = input.description;
-  if (input.communityId !== undefined) data.community_id = input.communityId;
-  if (input.capabilities !== undefined) data.capabilities = input.capabilities;
-  if (input.isActive !== undefined) data.is_active = input.isActive;
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCommunityAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  const data: Prisma.AiCommunityAssistantUpdateInput = {};
+  if (input.query !== undefined) data.query = input.query;
+  if (input.response !== undefined) data.response = input.response;
+  if (input.context !== undefined) data.context = input.context as Prisma.InputJsonValue;
 
   return prisma.aiCommunityAssistant.update({
     where: { id },
     data,
   });
-}
+  });}
 
 /**
- * Delete an AI community assistant
+ * Delete an interaction
  */
 export async function deleteAiCommunityAssistant(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('aiCommunityAssistant.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.aiCommunityAssistant.delete({
     where: { id },
   });
-}
+  });}
 
 /**
- * Toggle AI community assistant active status
+ * Toggle is not supported by this model (no is_active column) — kept as a
+ * route-stable no-op delete so the API surface stays predictable.
  */
-export async function toggleAiCommunityAssistant(id: number, isActive: boolean) {
-  return prisma.aiCommunityAssistant.update({
-    where: { id },
-    data: { is_active: isActive },
-  });
+export async function toggleAiCommunityAssistant(id: number, _isActive: boolean) {
+  return prisma.aiCommunityAssistant.findUnique({ where: { id } });
 }

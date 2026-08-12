@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -33,20 +34,28 @@ export function requireRoles(...allowedRoles: RoleName[]) {
 
       const userRole = user.role.name as RoleName;
       if (!allowedRoles.includes(userRole)) {
-        // Log unauthorized attempt
-        await prisma.auditLog.create({
-          data: {
-            user_id: req.user.userId,
-            role: userRole,
-            action_type: 'unauthorized_access',
-            entity_type: 'route',
-            metadata: {
-              path: req.path,
-              method: req.method,
-              requiredRoles: allowedRoles,
-            },
-            ip_address: req.ip,
-          },
+        // Log unauthorized attempt (tenant-attributed from the request ALS
+        // context; platform-only contexts remain NULL by design).
+        // FORCE-RLS phase 5a: write executes under the request's tenant GUC
+        // (ambient ALS context wins; getServiceContext falls back to a
+        // platform context for out-of-request use).
+        const auditUserId = req.user.userId;
+        await withTenantContext(getServiceContext('middleware.rbac'), async (dbtx) => {
+          const prisma = dbtx;
+          await prisma.auditLog.create({
+            data: withTenantId({
+              user_id: auditUserId,
+              role: userRole,
+              action_type: 'unauthorized_access',
+              entity_type: 'route',
+              metadata: {
+                path: req.path,
+                method: req.method,
+                requiredRoles: allowedRoles,
+              },
+              ip_address: req.ip,
+            }),
+          });
         });
         throw createError(403, 'FORBIDDEN', 'Insufficient permissions');
       }

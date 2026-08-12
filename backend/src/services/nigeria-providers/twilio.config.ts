@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
+import { withTenantContext, getServiceContext } from '../../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -142,6 +143,11 @@ async function storeIfProvided(key: string, value: string | undefined): Promise<
 }
 
 export async function saveTwilioConfig(actorId: number, input: SaveTwilioConfigInput): Promise<TwilioPublicConfig> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('nigeria-providers.twilio.config'), async (dbtx) => {
+  const prisma = dbtx;
+
   const current = await getTwilioFullConfig();
   const enabled = input.enabled ?? current.enabled;
   const accountSid = input.accountSid?.trim() || current.accountSid;
@@ -178,4 +184,4 @@ export async function saveTwilioConfig(actorId: number, input: SaveTwilioConfigI
     services: { sms: !!(value.senderNumber || value.messagingServiceSid), otp: !!value.verifyServiceSid, whatsapp: !!value.whatsappFrom, voice: !!(value.voiceFrom && value.voiceAnswerUrl) },
   });
   return getTwilioPublicConfig();
-}
+  });}

@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -73,38 +73,63 @@ export function recordStewardship(record: { status: string; quality_score: numbe
 // ---- Prisma wrappers ----
 
 export async function createMdmRecord(masterEntity: string, goldenFields: Record<string, unknown>, source = 'manual') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('masterData.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!MDM_ENTITIES.includes(masterEntity as any)) throw createError(400, 'INVALID_ENTITY', `master_entity must be one of ${MDM_ENTITIES.join(', ')}`);
   const q = qualityScore({ completeness: goldenFields.completeness as number });
   return prisma.mdmRecord.create({ data: { master_entity: masterEntity, golden_fields: goldenFields as Prisma.InputJsonValue, source, quality_score: q } });
-}
+  });}
 
 export async function listMdmRecords(masterEntity?: string, status?: string) {
   return prisma.mdmRecord.findMany({ where: { ...(masterEntity ? { master_entity: masterEntity } : {}), ...(status ? { status } : {}) }, orderBy: { updated_at: 'desc' }, take: 100 });
 }
 
 export async function recordDuplicate(recordAId: number, recordBId: number, similarity: number, matchedFields: string[]) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('masterData.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.mdmDuplicate.create({ data: { record_a_id: recordAId, record_b_id: recordBId, similarity, matched_fields: matchedFields as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listDuplicates(status?: string) {
   return prisma.mdmDuplicate.findMany({ where: status ? { status } : {}, orderBy: { similarity: 'desc' }, take: 50 });
 }
 
 export async function createMergeRequest(primaryId: number, secondaryId: number, mergedFields: Record<string, unknown>, requestedBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('masterData.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.mdmMergeRequest.create({ data: { primary_id: primaryId, secondary_id: secondaryId, merged_fields: mergedFields as Prisma.InputJsonValue, requested_by: requestedBy } });
-}
+  });}
 
 export async function approveMerge(mergeId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('masterData.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const merge = await prisma.mdmMergeRequest.findUnique({ where: { id: mergeId } });
   if (!merge) throw createError(404, 'NOT_FOUND', 'Merge request not found');
   await prisma.mdmRecord.update({ where: { id: merge.primary_id }, data: { golden_fields: merge.merged_fields as Prisma.InputJsonValue } });
   await prisma.mdmRecord.update({ where: { id: merge.secondary_id }, data: { status: 'MERGED' } });
   await prisma.mdmDuplicate.updateMany({ where: { OR: [{ record_a_id: merge.secondary_id }, { record_b_id: merge.secondary_id }] }, data: { status: 'MERGED' } });
   return prisma.mdmMergeRequest.update({ where: { id: mergeId }, data: { status: 'COMPLETED', completed_at: new Date() } });
-}
+  });}
 
 export async function updateQuality(recordId: number, dimensions: { completeness?: number; accuracy?: number; consistency?: number; timeliness?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('masterData.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const score = qualityScore(dimensions);
   await prisma.mdmRecord.update({ where: { id: recordId }, data: { quality_score: score } });
   return prisma.mdmQualityScore.create({ data: { record_id: recordId, score, dimensions: dimensions as Prisma.InputJsonValue } });
-}
+  });}

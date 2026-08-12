@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createApiLifecycle,
@@ -22,7 +23,7 @@ function apiLifecycleData(overrides: Partial<Parameters<typeof createApiLifecycl
   };
 }
 
-describe('ApiLifecycle Service', () => {
+describeDb('ApiLifecycle Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.apiLifecycle.deleteMany({
@@ -37,7 +38,7 @@ describe('ApiLifecycle Service', () => {
     });
   });
 
-  describe('createApiLifecycle', () => {
+  describeDb('createApiLifecycle', () => {
     it('creates an API Lifecycle entry with required fields', async () => {
       const data = apiLifecycleData();
       const result = await createApiLifecycle(data);
@@ -68,7 +69,7 @@ describe('ApiLifecycle Service', () => {
     });
   });
 
-  describe('listApiLifecycles', () => {
+  describeDb('listApiLifecycles', () => {
     it('returns an array of API Lifecycle entries', async () => {
       const results = await listApiLifecycles();
       expect(Array.isArray(results)).toBe(true);
@@ -99,7 +100,7 @@ describe('ApiLifecycle Service', () => {
     });
   });
 
-  describe('getApiLifecycle', () => {
+  describeDb('getApiLifecycle', () => {
     it('retrieves a specific API Lifecycle entry by ID', async () => {
       const data = apiLifecycleData();
       const created = await createApiLifecycle(data);
@@ -118,7 +119,7 @@ describe('ApiLifecycle Service', () => {
     });
   });
 
-  describe('getApiLifecycleByVersion', () => {
+  describeDb('getApiLifecycleByVersion', () => {
     it('retrieves an API Lifecycle entry by api_id and version', async () => {
       const data = apiLifecycleData();
       const created = await createApiLifecycle(data);
@@ -137,7 +138,7 @@ describe('ApiLifecycle Service', () => {
     });
   });
 
-  describe('updateApiLifecycle', () => {
+  describeDb('updateApiLifecycle', () => {
     it('updates an API Lifecycle entry', async () => {
       const data = apiLifecycleData();
       const created = await createApiLifecycle(data);
@@ -182,7 +183,7 @@ describe('ApiLifecycle Service', () => {
     });
   });
 
-  describe('deleteApiLifecycle', () => {
+  describeDb('deleteApiLifecycle', () => {
     it('deletes an API Lifecycle entry', async () => {
       const data = apiLifecycleData();
       const created = await createApiLifecycle(data);

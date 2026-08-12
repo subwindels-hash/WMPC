@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, NotificationChannel, NotificationType } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordDelivery, updateDeliveryStatus } from './notificationCenter.service.js';
@@ -36,6 +36,11 @@ export async function createCampaign(
     promotionId?: number;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('campaign.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!input.name.trim() || !input.subject.trim()) {
     throw createError(400, 'INVALID_INPUT', 'Name and subject are required');
   }
@@ -53,7 +58,7 @@ export async function createCampaign(
       status: input.scheduledAt ? 'QUEUED' : 'DRAFT',
     },
   });
-}
+  });}
 
 export async function listCampaigns() {
   return prisma.campaign.findMany({ orderBy: { created_at: 'desc' } });
@@ -73,6 +78,11 @@ async function userAllowsChannel(userId: number, channel: string): Promise<boole
 }
 
 export async function sendCampaign(campaignId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('campaign.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
   if (!campaign) throw createError(404, 'CAMPAIGN_NOT_FOUND', 'Campaign not found');
   if (campaign.status === 'SENDING' || campaign.status === 'SENT') {
@@ -116,7 +126,7 @@ export async function sendCampaign(campaignId: number) {
     await prisma.campaign.update({ where: { id: campaignId }, data: { status: 'QUEUED' } });
     throw err;
   }
-}
+  });}
 
 export async function activateScheduledCampaigns(now = new Date()) {
   const due = await prisma.campaign.findMany({

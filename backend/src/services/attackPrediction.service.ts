@@ -1,5 +1,5 @@
 import { PrismaClient, SecurityDomain, SecurityEventSeverity } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -23,6 +23,11 @@ export async function createAttackPrediction(input: {
   expectedTimeline?: string;
   status?: string;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('attackPrediction.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.attackPrediction.create({
     data: withTenantId({
       domain: input.domain,
@@ -38,7 +43,7 @@ export async function createAttackPrediction(input: {
       status: input.status || 'OPEN',
     }),
   });
-}
+  });}
 
 /**
  * List all Attack Predictions
@@ -91,6 +96,11 @@ export async function updateAttackPrediction(
     status?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('attackPrediction.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.domain !== undefined) data.domain = input.domain;
   if (input.targetEntityType !== undefined) data.target_entity_type = input.targetEntityType;
@@ -108,16 +118,21 @@ export async function updateAttackPrediction(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Attack Prediction
  */
 export async function deleteAttackPrediction(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('attackPrediction.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.attackPrediction.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get high risk predictions
@@ -150,22 +165,32 @@ export async function getPredictionsByTarget(targetEntityType: string, targetEnt
  * Mark prediction as mitigated
  */
 export async function mitigatePrediction(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('attackPrediction.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.attackPrediction.update({
     where: { id },
     data: {
       status: 'MITIGATED',
     },
   });
-}
+  });}
 
 /**
  * Dismiss a prediction
  */
 export async function dismissPrediction(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('attackPrediction.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.attackPrediction.update({
     where: { id },
     data: {
       status: 'DISMISSED',
     },
   });
-}
+  });}

@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
@@ -35,6 +35,11 @@ async function uniqueBrandSlug(name: string): Promise<string> {
 }
 
 export async function createBrand(input: { name: string; description?: string; logoUrl?: string; isActive?: boolean }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productBrand.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!input.name?.trim()) throw createError(400, 'VALIDATION_ERROR', 'Brand name required');
   const slug = await uniqueBrandSlug(input.name);
   return prisma.productBrand.create({
@@ -46,7 +51,7 @@ export async function createBrand(input: { name: string; description?: string; l
       is_active: input.isActive ?? true,
     },
   });
-}
+  });}
 
 export async function listBrands(query: { page?: number; limit?: number; search?: string; isActive?: boolean }) {
   const { page, limit, skip } = getPagination(query);
@@ -69,6 +74,11 @@ export async function getBrand(id: number) {
 }
 
 export async function updateBrand(id: number, data: { name?: string; description?: string; logoUrl?: string; isActive?: boolean }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productBrand.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.productBrand.findUnique({ where: { id } });
   if (!existing) throw createError(404, 'NOT_FOUND', 'Brand not found');
   return prisma.productBrand.update({
@@ -80,9 +90,14 @@ export async function updateBrand(id: number, data: { name?: string; description
       ...(data.isActive !== undefined ? { is_active: data.isActive } : {}),
     },
   });
-}
+  });}
 
 export async function deleteBrand(id: number) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('productBrand.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.productBrand.delete({ where: { id } });
   return { deleted: true };
-}
+  });}

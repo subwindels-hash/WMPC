@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -89,6 +89,11 @@ export async function createFeaturedPlacement(
   vendorId: number,
   input: { productId: number; slot?: string; startAt?: Date; endAt: Date }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('monetization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: input.productId } });
   if (!product || product.vendor_id !== vendorId) {
     throw createError(403, 'FORBIDDEN', 'You can only feature your own products');
@@ -111,7 +116,7 @@ export async function createFeaturedPlacement(
   const slot = input.slot ?? 'HOMEPAGE';
   const endAt = input.endAt;
   try {
-    const placement = await prisma.$transaction(async (tx) => {
+    const placement = await (async (tx) => {
       const wallet = await tx.wallet.upsert({
         where: { user_id: vendorId },
         update: {},
@@ -162,7 +167,7 @@ export async function createFeaturedPlacement(
           paid_amount: price,
         },
       });
-    });
+    })(dbtx);
 
     await prisma.auditLog.create({
     data: withTenantId({
@@ -171,7 +176,7 @@ export async function createFeaturedPlacement(
         entity_type: 'featured_placement',
         entity_id: placement.id,
         metadata: { product_id: input.productId, slot, days, price, reference },
-      },
+      }),
     });
 
     return { placement, charged: true, price, days, dailyRate, reference };
@@ -184,7 +189,7 @@ export async function createFeaturedPlacement(
     }
     throw err;
   }
-}
+  });}
 
 // ---- Banner ads ----
 
@@ -203,6 +208,11 @@ export async function createBanner(
   creatorId: number,
   input: { title: string; imageUrl: string; targetUrl: string; placement?: string; startAt?: Date; endAt: Date; vendorId?: number }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('monetization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const startAt = input.startAt ?? new Date();
   if (input.endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
   const banner = await prisma.bannerAd.create({
@@ -215,7 +225,7 @@ export async function createBanner(
       end_at: input.endAt,
       vendor_id: input.vendorId ?? null,
       created_by: creatorId,
-    },
+    }),
   });
   // Step 61 audit row — admin-created monetization inventory.
   await prisma.auditLog.create({
@@ -225,10 +235,10 @@ export async function createBanner(
       entity_type: 'banner_ad',
       entity_id: banner.id,
       metadata: { title: banner.title, placement: banner.placement, start_at: banner.start_at, end_at: banner.end_at },
-    },
+    }),
   });
   return banner;
-}
+  });}
 
 /**
  * Deactivate a banner (deep Batch 2, Session 6): DELETES are destructive and
@@ -237,6 +247,11 @@ export async function createBanner(
  * restore), the route keeps its DELETE verb for API compatibility.
  */
 export async function deactivateBanner(id: number, actorId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('monetization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     const banner = await prisma.bannerAd.update({ where: { id }, data: { is_active: false } });
     if (actorId) {
@@ -247,7 +262,7 @@ export async function deactivateBanner(id: number, actorId?: number) {
           entity_type: 'banner_ad',
           entity_id: banner.id,
           metadata: { title: banner.title, placement: banner.placement },
-        },
+        }),
       });
     }
     return banner;
@@ -255,16 +270,21 @@ export async function deactivateBanner(id: number, actorId?: number) {
     if ((err as { code?: string }).code === 'P2025') throw createError(404, 'BANNER_NOT_FOUND', 'Banner not found');
     throw err;
   }
-}
+  });}
 
 /** @deprecated Destructive — superseded by deactivateBanner (kept for potential admin tooling reuse). */
 export async function deleteBanner(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('monetization.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   try {
     return await prisma.bannerAd.delete({ where: { id } });
   } catch {
     throw createError(404, 'BANNER_NOT_FOUND', 'Banner not found');
   }
-}
+  });}
 
 // Re-export Prisma type for callers that build JSON inputs.
 export type { Prisma };

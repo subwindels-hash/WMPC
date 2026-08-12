@@ -132,7 +132,7 @@ describe('P1 affiliate/commission - operational scripts', () => {
 describe('P1 affiliate/commission - service withTenantId stamping', () => {
   it('affiliate service imports withTenantId and stamps all four create paths', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/affiliate.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     // create paths: getOrCreateProgram (program), generateLink (link),
     // attributeReferral (referral), requestPayout (payout)
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
@@ -141,7 +141,7 @@ describe('P1 affiliate/commission - service withTenantId stamping', () => {
 
   it('commission service imports withTenantId and stamps record + rule creates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/commission.service.ts'), 'utf8');
-    expect(src).toContain("import { withTenantId } from '../config/database.js';");
+    expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
   });

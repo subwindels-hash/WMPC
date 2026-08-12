@@ -6,7 +6,7 @@ import {
   updateAsset,
   deleteAsset,
 } from '../controllers/asset.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -19,5 +19,7 @@ router.use(authenticate);
 router.post('/', createAsset);
 router.patch('/:id', updateAsset);
 router.delete('/:id', deleteAsset);
+
+export const assetRoutes = router;
 
 export default router;

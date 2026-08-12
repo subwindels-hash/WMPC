@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -61,16 +61,26 @@ export function decisionCoverage(rules: Array<{ domain: string }>): { domains: s
 // ---- Prisma wrappers ----
 
 export async function createDecisionTable(name: string, domain: string, columns?: Array<Record<string, unknown>>, rows?: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('decisionManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.decisionTable.create({ data: { name, domain, columns: (columns ?? []) as Prisma.InputJsonValue, rows: (rows ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listDecisionTables(domain?: string) {
   return prisma.decisionTable.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
 }
 
 export async function createDecisionTree(name: string, domain: string, nodes?: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('decisionManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.decisionTree.create({ data: { name, domain, nodes: (nodes ?? []) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listDecisionTrees(domain?: string) {
   return prisma.decisionTree.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });

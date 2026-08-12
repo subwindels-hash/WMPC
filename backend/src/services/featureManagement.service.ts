@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -61,43 +61,88 @@ export function killSwitchActive(killSwitches: Array<{ is_active: boolean; flag_
 }
 
 export async function createRollout(flagId: number, strategy: string, config: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.featureRollout.create({ data: { flag_id: flagId, strategy, config: config as any, status: 'DRAFT' } });
-}
+  });}
 
 export async function startRollout(rolloutId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.featureRollout.update({ where: { id: rolloutId }, data: { status: 'RUNNING' } });
-}
+  });}
 
 export async function completeRollout(rolloutId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.featureRollout.update({ where: { id: rolloutId }, data: { status: 'COMPLETED' } });
-}
+  });}
 
 export async function triggerKillSwitch(flagId: number, reason: string, triggeredBy?: number) {
-  return prisma.killSwitch.create({ data: { flag_id: flagId, reason, triggered_by: triggeredBy, is_active: true } });
-}
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  return prisma.killSwitch.create({ data: withTenantId({ flag_id: flagId, reason, triggered_by: triggeredBy, is_active: true }) });
+  });}
 
 export async function listKillSwitches(flagId?: number) {
   return prisma.killSwitch.findMany({ where: flagId ? { flag_id: flagId } : {}, orderBy: { triggered_at: 'desc' } });
 }
 
 export async function createAccessibilityAudit(url: string, wcagVersion = '2.2', level = 'AA', issues: Array<{ rule: string; impact: string; description: string }> = []) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const evalResult = evaluateAccessibility(issues);
   return prisma.accessibilityAudit.create({ data: { url, wcag_version: wcagVersion, level, status: evalResult.status, issues: issues as any, score: evalResult.score } });
-}
+  });}
 
 export async function createSustainabilityMetric(metricType: string, value: number, unit: string, period: string, region?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.sustainabilityMetric.create({ data: { metric_type: metricType, value, unit, period, region } });
-}
+  });}
 
 export async function recordCarbonFootprint(scope: string, source: string, co2eKg: number, period: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.carbonFootprint.create({ data: { scope, source, co2e_kg: co2eKg, period } });
-}
+  });}
 
 export async function createEsgReport(period: string, environmental: number, social: number, governance: number, data?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const overall = esgScore(environmental, social, governance).overall;
   return prisma.esgReport.create({ data: { period, environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as any } });
-}
+  });}
 
 export async function recordSustainablePackaging(orderId: number, material: string, isRecyclable = true, carbonSavedKg = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.sustainablePackaging.create({ data: { order_id: orderId, material, is_recyclable: isRecyclable, carbon_saved_kg: carbonSavedKg } });
-}
+  });}

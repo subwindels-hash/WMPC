@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -65,18 +65,28 @@ export function docCoverage(volumes: Array<{ volume: number; pages: unknown[] }>
 // ---- Prisma wrappers ----
 
 export async function createVolume(volume: number, title: string, description?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('documentationArchitecture.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (volume < 1 || volume > 16) throw createError(400, 'INVALID_VOLUME', 'volume must be 1-16');
   return prisma.documentationVolume.create({ data: { volume, title, description } });
-}
+  });}
 
 export async function listVolumes() {
   return prisma.documentationVolume.findMany({ orderBy: { volume: 'asc' } });
 }
 
 export async function addDocPage(volumeId: number, title: string, slug: string, content: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('documentationArchitecture.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!/^[a-z0-9-]+$/.test(slug)) throw createError(400, 'INVALID_SLUG', 'slug must be kebab-case');
   return prisma.documentationPage.create({ data: { volume_id: volumeId, title, slug, content } });
-}
+  });}
 
 export async function listDocPages(volumeId: number) {
   return prisma.documentationPage.findMany({ where: { volume_id: volumeId }, orderBy: { title: 'asc' } });

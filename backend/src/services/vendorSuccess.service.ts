@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -87,6 +87,11 @@ export async function getVendorPerformance(vendorId: number, period?: string) {
 }
 
 export async function recordPerformance(vendorId: number, period: string, input: { revenue: number; orders: number; rating: number; fulfillmentRate: number; responseTimeHours: number }) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorSuccess.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const benchmarkData = await getAverageVendorRevenue(period);
   const bench = benchmarkVendor(input.revenue, benchmarkData.avgRevenue);
   const health = scoreVendorHealth({ onTimeRate: 95, fulfillmentRate: input.fulfillmentRate, responseTimeHours: input.responseTimeHours, rating: input.rating, revenueTrend: bench.vs_avg });
@@ -99,7 +104,7 @@ export async function recordPerformance(vendorId: number, period: string, input:
 
   await prisma.vendorHealthScore.upsert({ where: { vendor_id: vendorId }, create: { vendor_id: vendorId, overall_score: health.overall, factors: health.factors as any, level: health.level }, update: { overall_score: health.overall, factors: health.factors as any, level: health.level } });
   return perf;
-}
+  });}
 
 export async function getHealthScore(vendorId: number) { return prisma.vendorHealthScore.findUnique({ where: { vendor_id: vendorId } }); }
 

@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -24,6 +24,11 @@ export async function createAppStoreApp(input: {
   isVerified?: boolean;
   isActive?: boolean;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appStoreApp.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appStoreApp.create({
     data: withTenantId({
       name: input.name,
@@ -32,7 +37,7 @@ export async function createAppStoreApp(input: {
       developer: input.developer,
       version: input.version || '1.0.0',
       description: input.description,
-      config: input.config as unknown as Record<string, unknown>,
+      config: input.config as Prisma.InputJsonValue,
       permissions: input.permissions || [],
       rating: input.rating,
       install_count: input.installCount || 0,
@@ -40,7 +45,7 @@ export async function createAppStoreApp(input: {
       is_active: input.isActive !== undefined ? input.isActive : true,
     }),
   });
-}
+  });}
 
 /**
  * List all App Store Apps
@@ -101,6 +106,11 @@ export async function updateAppStoreApp(
     isActive?: boolean;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appStoreApp.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.slug !== undefined) data.slug = input.slug;
@@ -119,25 +129,35 @@ export async function updateAppStoreApp(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an App Store App
  */
 export async function deleteAppStoreApp(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appStoreApp.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appStoreApp.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Increment install count
  */
 export async function incrementInstallCount(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('appStoreApp.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.appStoreApp.update({
     where: { id },
     data: {
       install_count: { increment: 1 },
     },
   });
-}
+  });}

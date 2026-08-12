@@ -5,12 +5,11 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAiCommunityAssistant(req: Request, res: Response, next: NextFunction) {
   try {
+    // Q&A interaction log: matches the authoritative ai_community_assistants model
     const schema = z.object({
-      name: z.string(),
-      description: z.string().optional(),
-      communityId: z.number().optional(),
-      capabilities: z.array(z.string()),
-      isActive: z.boolean().optional(),
+      query: z.string(),
+      response: z.string(),
+      context: z.record(z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.createAiCommunityAssistant(data), 201);
@@ -19,9 +18,9 @@ export async function createAiCommunityAssistant(req: Request, res: Response, ne
 
 export async function listAiCommunityAssistants(req: Request, res: Response, next: NextFunction) {
   try {
-    const communityId = typeof req.query.communityId === 'string' ? Number(req.query.communityId) : undefined;
-    const isActive = typeof req.query.isActive === 'string' ? req.query.isActive === 'true' : undefined;
-    successResponse(res, await svc.listAiCommunityAssistants(communityId, isActive));
+    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+    successResponse(res, await svc.listAiCommunityAssistants(search, limit));
   } catch (e) { next(e); }
 }
 
@@ -36,11 +35,9 @@ export async function updateAiCommunityAssistant(req: Request, res: Response, ne
   try {
     const id = z.number().parse(Number(req.params.id));
     const schema = z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-      communityId: z.number().optional(),
-      capabilities: z.array(z.string()).optional(),
-      isActive: z.boolean().optional(),
+      query: z.string().optional(),
+      response: z.string().optional(),
+      context: z.record(z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.updateAiCommunityAssistant(id, data));

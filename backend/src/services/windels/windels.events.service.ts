@@ -12,11 +12,11 @@
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { getEventQueue } from '../../queue/queue.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
-import { recordAdminAudit } from './adminAudit.service.js';
+import { recordAdminAudit } from '../adminAudit.service.js';
 
 const prisma = new PrismaClient();
 
@@ -44,6 +44,11 @@ export async function publishWindelsEvent(
   userId?: number,
   occurredAt: Date = new Date()
 ): Promise<{ eventId: string; deliveryId: number; enqueued: boolean }> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('windels.windels.events.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!(WINDELS_EVENT_TYPES as readonly string[]).includes(eventType)) {
     throw createError(400, 'INVALID_REQUEST', `Unsupported WINDELS event type: ${eventType}`);
   }
@@ -80,7 +85,7 @@ export async function publishWindelsEvent(
     enqueued = false; // Redis may be absent in dev — row stays PENDING for replay.
   }
   return { eventId, deliveryId: row.id, enqueued };
-}
+  });}
 
 /**
  * Deliver a single WINDELS event to the configured endpoint. Throws on
@@ -88,6 +93,11 @@ export async function publishWindelsEvent(
  * config/validation failures.
  */
 export async function deliverWindelsEvent(deliveryId: number): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('windels.windels.events.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const row = await prisma.webhookInboundEvent.findUnique({ where: { id: deliveryId } });
   if (!row) throw createError(404, 'RESOURCE_NOT_FOUND', 'Event delivery not found');
   if (row.status === 'PROCESSED') return; // idempotent
@@ -120,7 +130,7 @@ export async function deliverWindelsEvent(deliveryId: number): Promise<void> {
     return;
   }
   throw createError(502, 'WMPC_INTERNAL_ERROR', `WINDELS endpoint returned ${res.status}`);
-}
+  });}
 
 /** Verify a WINDELS callback/webhook signature (used for any inbound from WINDELS). */
 export function verifyWindelsSignature(payload: string | Buffer, signature: string | undefined, secret: string): boolean {
@@ -140,13 +150,18 @@ export async function configureWindelsWebhook(input: {
   events: string[];
   actorId?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('windels.windels.events.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const allowed = input.events.filter((e) => (WINDELS_EVENT_TYPES as readonly string[]).includes(e));
   const gateway = await prisma.webhookGateway.upsert({
     where: { name: WINDELS_WEBHOOK_NAME },
     create: { name: WINDELS_WEBHOOK_NAME, url: input.url, events: allowed, secret: `wdel_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`, is_active: true },
     update: { url: input.url, events: allowed, is_active: true },
   });
-  await recordAdminAudit(input.actorId ?? undefined, 'WINDELS_WEBHOOK_CONFIGURE', 'integration_windels', gateway.id, { url: input.url);
+  await recordAdminAudit(input.actorId ?? undefined, 'WINDELS_WEBHOOK_CONFIGURE', 'integration_windels', gateway.id, { url: input.url});
   const events = await prisma.webhookInboundEvent.findMany({ where: { provider: WINDELS_EVENT_PROVIDER }, orderBy: { created_at: 'desc' }, take: 100 });
   return {
     configured: !!gateway && gateway.is_active,
@@ -157,7 +172,7 @@ export async function configureWindelsWebhook(input: {
     failed: events.filter((e) => e.status === 'FAILED' || e.status === 'DLQ').length,
     lastEventAt: events[0]?.created_at ?? null,
   };
-}
+  });}
 
 /** Replay undelivered WINDELS events (admin). */
 export async function replayPendingWindelsEvents(limit = 50) {
@@ -172,4 +187,21 @@ export async function replayPendingWindelsEvents(limit = 50) {
     }
   }
   return { replayed: out.length, results: out };
+}
+
+/** Health snapshot of the WINDELS event pipeline (gateway status endpoint). */
+export async function windelsEventHealth() {
+  const rows = await prisma.webhookInboundEvent.groupBy({
+    by: ['status'],
+    where: { provider: WINDELS_EVENT_PROVIDER },
+    _count: { _all: true },
+  });
+  const counts: Record<string, number> = {};
+  for (const row of rows) counts[row.status] = row._count._all;
+  return {
+    provider: WINDELS_EVENT_PROVIDER,
+    pending: counts['PENDING'] ?? 0,
+    processed: counts['PROCESSED'] ?? 0,
+    failed: counts['FAILED'] ?? 0,
+  };
 }

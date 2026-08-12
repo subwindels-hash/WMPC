@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { isProductVisible, resolveRegionPrice, type DisplayRule, type CustomerLocation, type RegionPrice } from './locationEngine.js';
@@ -36,35 +36,60 @@ export async function getProductDisplayRules(productId: number): Promise<Display
   return rows.map((r) => ({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, ruleType: r.rule_type, isWorldwide: r.is_worldwide }));
 }
 export async function setProductDisplayLocations(vendorId: number, productId: number, input: { worldwide?: boolean; rules?: Array<{ countryId: number; stateId?: number | null; cityId?: number | null; ruleType: 'INCLUDE' | 'EXCLUDE' }> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsProduct(vendorId, productId);
   await prisma.productDisplayLocation.deleteMany({ where: { product_id: productId } });
   if (input.worldwide) return prisma.productDisplayLocation.create({ data: { product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId } });
   const rules = input.rules ?? [];
   if (rules.length === 0) return { cleared: true };
   return prisma.productDisplayLocation.createMany({ data: rules.map((r) => ({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, created_by: vendorId })) });
-}
+  });}
 export async function setProductShippingLocations(vendorId: number, productId: number, input: { worldwide?: boolean; rules?: Array<{ countryId: number; stateId?: number | null; cityId?: number | null; ruleType: 'INCLUDE' | 'EXCLUDE'; shippingRate?: number; deliveryDaysMin?: number; deliveryDaysMax?: number }> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsProduct(vendorId, productId);
   await prisma.productShippingLocation.deleteMany({ where: { product_id: productId } });
   if (input.worldwide) return prisma.productShippingLocation.create({ data: { product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId } });
   const rules = input.rules ?? [];
   if (rules.length === 0) return { cleared: true };
   return prisma.productShippingLocation.createMany({ data: rules.map((r) => ({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, shipping_rate: r.shippingRate ?? null, delivery_days_min: r.deliveryDaysMin ?? null, delivery_days_max: r.deliveryDaysMax ?? null, created_by: vendorId })) as never });
-}
+  });}
 
 export async function getVendorDefaults(vendorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   let row = await prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } });
   if (!row) row = await prisma.vendorDefaultLocation.create({ data: { vendor_id: vendorId } });
   return row;
-}
+  });}
 export async function updateVendorDefaults(vendorId: number, data: Partial<Prisma.VendorDefaultLocationUpdateInput>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await prisma.vendorDefaultLocation.upsert({ where: { vendor_id: vendorId }, update: data, create: { vendor_id: vendorId, ...data } as never });
   return getVendorDefaults(vendorId);
-}
+  });}
 export async function setRegionPricing(vendorId: number, productId: number, input: { countryId: number; stateId?: number; cityId?: number; price: number; comparePrice?: number; currencyCode?: string; validUntil?: Date }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertOwnsProduct(vendorId, productId);
   return prisma.productRegionPricing.create({ data: { product_id: productId, country_id: input.countryId, state_id: input.stateId, city_id: input.cityId, price: input.price, compare_price: input.comparePrice, currency_code: input.currencyCode ?? 'NGN', valid_until: input.validUntil } });
-}
+  });}
 export async function getRegionPricing(productId: number) {
   return prisma.productRegionPricing.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });
 }
@@ -88,13 +113,23 @@ export async function enrichWithRegionPricing<T extends { id: number; price: unk
   return products.map((p) => { const pricings = byProduct.get(p.id) ?? []; if (pricings.length === 0) return { ...p, region_price: null }; return { ...p, region_price: resolveRegionPrice(pricings, customer) }; });
 }
 export async function adminUpsertCountry(input: { iso2: string; iso3: string; name: string; phoneCode?: string; currency?: string; region?: string; enabledForDisplay?: boolean; enabledForShipping?: boolean }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.country.upsert({ where: { iso2: input.iso2.toUpperCase() }, update: { iso3: input.iso3, name: input.name, phone_code: input.phoneCode, currency: input.currency, region: input.region, enabled_for_display: input.enabledForDisplay ?? true, enabled_for_shipping: input.enabledForShipping ?? true }, create: { iso2: input.iso2.toUpperCase(), iso3: input.iso3.toUpperCase(), name: input.name, phone_code: input.phoneCode, currency: input.currency, region: input.region, enabled_for_display: input.enabledForDisplay ?? true, enabled_for_shipping: input.enabledForShipping ?? true } });
-}
+  });}
 export async function adminToggleCountry(iso2: string, field: 'display' | 'shipping', enabled: boolean) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const country = await prisma.country.findUnique({ where: { iso2: iso2.toUpperCase() } });
   if (!country) throw createError(404, 'NOT_FOUND', 'Country not found');
   return prisma.country.update({ where: { id: country.id }, data: field === 'display' ? { enabled_for_display: enabled } : { enabled_for_shipping: enabled } });
-}
+  });}
 export async function locationAnalytics() {
   const [totalCountries, enabledDisplay, enabledShipping, productsWithDisplayRules, productsWithShippingRules, regionPricingCount, vendorDefaultsCount] = await Promise.all([
     prisma.country.count(), prisma.country.count({ where: { enabled_for_display: true } }), prisma.country.count({ where: { enabled_for_shipping: true } }),

@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -22,6 +22,11 @@ export async function createAsset(input: {
   assignedTo?: number;
   metadata?: Record<string, unknown>;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('asset.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.asset.create({
     data: withTenantId({
       name: input.name,
@@ -33,10 +38,10 @@ export async function createAsset(input: {
       depreciation_rate: input.depreciationRate,
       lifecycle_stage: input.lifecycleStage || 'ACTIVE',
       assigned_to: input.assignedTo,
-      metadata: input.metadata as unknown as Record<string, unknown>,
+      metadata: input.metadata as Prisma.InputJsonValue,
     }),
   });
-}
+  });}
 
 /**
  * List all Assets
@@ -86,6 +91,11 @@ export async function updateAsset(
     metadata?: Record<string, unknown>;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('asset.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.assetType !== undefined) data.asset_type = input.assetType;
@@ -102,13 +112,18 @@ export async function updateAsset(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Asset
  */
 export async function deleteAsset(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('asset.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.asset.delete({
     where: { id },
   });
-}
+  });}

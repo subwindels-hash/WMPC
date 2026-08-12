@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
@@ -191,6 +191,11 @@ export async function calculateFraudScore(input: FraudScoreInput) {
 // ---- Auto-create Fraud Alert if Score Exceeds Threshold ----
 
 export async function evaluateAndAlert(input: FraudScoreInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('fraud.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const { score, riskFactors } = await calculateFraudScore(input);
 
   const threshold = 50; // Default threshold
@@ -229,18 +234,23 @@ export async function evaluateAndAlert(input: FraudScoreInput) {
           amount: input.amount,
         },
         risk_factors: riskFactors,
-      },
+      }),
     });
 
     return { alert, score, riskFactors, deduplicated: false };
   }
 
   return { alert: null, score, riskFactors };
-}
+  });}
 
 // ---- Gift-card abuse scan (Step 10) — uses Session 25 redemption records ----
 
 export async function scanGiftCardAbuse(windowHours = 1) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('fraud.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const since = new Date(Date.now() - windowHours * 60 * 60 * 1000);
   const recent = await prisma.giftCardRedemption.findMany({
     where: { created_at: { gte: since }, user_id: { not: null } },
@@ -283,16 +293,21 @@ export async function scanGiftCardAbuse(windowHours = 1) {
         description: verdict.factors.join('; '),
         evidence: { windowHours, redemptions: [...agg.redemptions], failed: agg.failed, total: agg.total },
         risk_factors: verdict.factors,
-      },
+      }),
     });
     created.push({ userId, severity: verdict.severity });
   }
   return { scannedUsers: byUser.size, alertsCreated: created.length, alerts: created };
-}
+  });}
 
 // ---- Fake vendor scan (Step 10) ----
 
 export async function scanFakeVendors(windowDays = 7) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('fraud.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
   const vendors = await prisma.vendorProfile.findMany({
     include: { user: { select: { id: true, created_at: true } } },
@@ -338,13 +353,13 @@ export async function scanFakeVendors(windowDays = 7) {
         description: verdict.factors.join('; '),
         evidence: { accountAgeDays, gmvInWindow: gmv, orders: paidOrders.length, verified: v.is_verified },
         risk_factors: verdict.factors,
-      },
+      }),
     });
     flagged++;
     checked.push({ userId: v.user_id, severity: verdict.severity });
   }
   return { vendorsChecked: vendors.length, alertsCreated: flagged, flagged: checked };
-}
+  });}
 
 // ---- Record Device Fingerprint ----
 
@@ -354,6 +369,11 @@ export async function recordDeviceFingerprint(
   ipAddress?: string,
   userAgent?: string
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('fraud.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.deviceFingerprint.findFirst({
     where: { user_id: userId, fingerprint },
   });
@@ -374,7 +394,7 @@ export async function recordDeviceFingerprint(
       user_agent: userAgent,
     },
   });
-}
+  });}
 
 // ---- List Fraud Alerts (admin) ----
 
@@ -418,6 +438,11 @@ export async function resolveFraudAlert(
   status: 'APPROVED' | 'REJECTED' | 'ESCALATED' | 'RESOLVED',
   note?: string
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('fraud.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const alert = await prisma.fraudAlert.findUnique({ where: { id: alertId } });
   if (!alert) {
     throw createError(404, 'FRAUD_ALERT_NOT_FOUND', 'Fraud alert not found');
@@ -465,11 +490,11 @@ export async function resolveFraudAlert(
       entity_type: 'fraud_alert',
       entity_id: alertId,
       metadata: { status, targetUserId: alert.target_user_id, note },
-    },
+    }),
   });
 
   return updated;
-}
+  });}
 
 // ---- Get Fraud Stats ----
 
@@ -596,6 +621,11 @@ export async function getAtRiskUsers(limit = 10) {
 // ---- Rule management (enable/disable, thresholds) ----
 
 export async function updateFraudRule(ruleId: number, data: { isActive?: boolean; threshold?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('fraud.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const rule = await prisma.fraudRule.findUnique({ where: { id: ruleId } });
   if (!rule) throw createError(404, 'NOT_FOUND', 'Fraud rule not found');
   return prisma.fraudRule.update({
@@ -605,4 +635,4 @@ export async function updateFraudRule(ruleId: number, data: { isActive?: boolean
       ...(data.threshold !== undefined ? { threshold: data.threshold } : {}),
     },
   });
-}
+  });}

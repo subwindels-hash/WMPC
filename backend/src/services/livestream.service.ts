@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, LiveStreamStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
@@ -24,6 +24,11 @@ export interface CreateStreamInput {
 }
 
 export async function createStream(input: CreateStreamInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const vendor = await prisma.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } });
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create live streams');
 
@@ -40,12 +45,12 @@ export async function createStream(input: CreateStreamInput) {
       products: input.productIds?.length
         ? { create: input.productIds.map((productId, i) => ({ product_id: productId, position: i })) }
         : undefined,
-    },
+    }),
     include: { products: { include: { product: true } } },
   });
 
   return stream;
-}
+  });}
 
 export async function updateStream(streamId: number, vendorId: number, data: {
   title?: string;
@@ -57,6 +62,11 @@ export async function updateStream(streamId: number, vendorId: number, data: {
   streamUrl?: string;
   productIds?: number[];
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const stream = await prisma.liveStream.findUnique({ where: { id: streamId } });
   if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
   if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
@@ -83,9 +93,14 @@ export async function updateStream(streamId: number, vendorId: number, data: {
     include: { products: { include: { product: true } } },
   });
   return updated;
-}
+  });}
 
 export async function startStream(streamId: number, vendorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const stream = await prisma.liveStream.findUnique({ where: { id: streamId } });
   if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
   if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
@@ -114,9 +129,14 @@ export async function startStream(streamId: number, vendorId: number) {
   }
 
   return updated;
-}
+  });}
 
 export async function endStream(streamId: number, vendorId: number, recordingUrl?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const stream = await prisma.liveStream.findUnique({ where: { id: streamId } });
   if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
   if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
@@ -124,7 +144,7 @@ export async function endStream(streamId: number, vendorId: number, recordingUrl
     where: { id: streamId },
     data: { status: 'ENDED', ended_at: new Date(), recording_url: recordingUrl },
   });
-}
+  });}
 
 export async function listStreams(query: { page?: number; limit?: number; status?: LiveStreamStatus; featuredOnly?: boolean; vendorId?: number }) {
   const { page, limit, skip } = getPagination(query);
@@ -162,6 +182,11 @@ export async function getStream(streamId: number) {
 }
 
 export async function incrementViewerCount(streamId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   // Deep Batch 2 (Session 5) — count only LIVE-stream joins; missing streams
   // 404 cleanly (unconditional update previously 500'd via P2025).
   const updated = await prisma.liveStream.updateMany({
@@ -177,7 +202,7 @@ export async function incrementViewerCount(streamId: number) {
     return stream; // not LIVE — presence not counted
   }
   return prisma.liveStream.findUniqueOrThrow({ where: { id: streamId } });
-}
+  });}
 
 export async function vendorStreams(vendorId: number) {
   return prisma.liveStream.findMany({

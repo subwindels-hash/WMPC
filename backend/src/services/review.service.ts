@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, ReviewStatus } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -17,6 +17,11 @@ export interface CreateReviewInput {
 }
 
 export async function createReview(input: CreateReviewInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (![1, 2, 3, 4, 5].includes(input.rating)) {
     throw createError(400, 'INVALID_RATING', 'Rating must be between 1 and 5');
   }
@@ -48,7 +53,7 @@ export async function createReview(input: CreateReviewInput) {
       body: input.body,
       is_verified_purchase: Boolean(verifiedOrder),
       status: 'PUBLISHED',
-    },
+    }),
   });
 
   await recalculateProductRating(input.productId);
@@ -60,13 +65,18 @@ export async function createReview(input: CreateReviewInput) {
       entity_type: 'review',
       entity_id: review.id,
       metadata: { product_id: input.productId, rating: input.rating, verified: Boolean(verifiedOrder) },
-    },
+    }),
   });
 
   return review;
-}
+  });}
 
 async function recalculateProductRating(productId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const agg = await prisma.review.aggregate({
     where: { product_id: productId, status: 'PUBLISHED' },
     _avg: { rating: true },
@@ -79,7 +89,7 @@ async function recalculateProductRating(productId: number) {
       rating_count: agg._count.rating,
     },
   });
-}
+  });}
 
 export async function listProductReviews(productId: number, query: { page?: number; limit?: number }) {
   const { page, limit, skip } = getPagination(query);
@@ -106,6 +116,11 @@ export async function listMyReviews(userId: number) {
 }
 
 export async function updateReview(reviewId: number, userId: number, data: { rating?: number; title?: string; body?: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
   if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
   if (review.user_id !== userId) throw createError(403, 'FORBIDDEN', 'You can only edit your own reviews');
@@ -122,20 +137,30 @@ export async function updateReview(reviewId: number, userId: number, data: { rat
   });
   await recalculateProductRating(review.product_id);
   return updated;
-}
+  });}
 
 export async function deleteReview(reviewId: number, userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
   if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
   if (review.user_id !== userId) throw createError(403, 'FORBIDDEN', 'You can only delete your own reviews');
   await prisma.review.delete({ where: { id: reviewId } });
   await recalculateProductRating(review.product_id);
   return { deleted: true };
-}
+  });}
 
 // ---- Vendor reply ----
 
 export async function replyToReview(reviewId: number, vendorId: number, reply: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const review = await prisma.review.findUnique({
     where: { id: reviewId },
     include: { product: true },
@@ -148,11 +173,16 @@ export async function replyToReview(reviewId: number, vendorId: number, reply: s
     where: { id: reviewId },
     data: { vendor_reply: reply, vendor_replied_at: new Date() },
   });
-}
+  });}
 
 // ---- Helpful votes ----
 
 export async function toggleHelpful(reviewId: number, userId: number, isHelpful = true) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
   if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
 
@@ -170,14 +200,14 @@ export async function toggleHelpful(reviewId: number, userId: number, isHelpful 
   }
 
   await prisma.reviewHelpful.create({
-    data: withTenantId({ review_id: reviewId, user_id: userId, is_helpful: isHelpful },
+    data: withTenantId({ review_id: reviewId, user_id: userId, is_helpful: isHelpful }),
   });
   await prisma.review.update({
     where: { id: reviewId },
     data: { helpful_count: { increment: isHelpful ? 1 : 0 } },
   });
   return { helpful: isHelpful };
-}
+  });}
 
 // ---- Admin moderation ----
 
@@ -204,9 +234,14 @@ export async function adminListReviews(query: { page?: number; limit?: number; s
 }
 
 export async function adminSetReviewStatus(reviewId: number, status: ReviewStatus) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const review = await prisma.review.findUnique({ where: { id: reviewId } });
   if (!review) throw createError(404, 'NOT_FOUND', 'Review not found');
   const updated = await prisma.review.update({ where: { id: reviewId }, data: { status } });
   await recalculateProductRating(review.product_id);
   return updated;
-}
+  });}

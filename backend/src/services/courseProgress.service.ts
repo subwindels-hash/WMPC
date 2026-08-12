@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -14,6 +14,11 @@ export function clampProgress(pct: number): number {
 }
 
 export async function upsertProgress(userId: number, digitalProductId: number, pct: number, lastPosition?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('courseProgress.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const access = await prisma.digitalAccess.findUnique({
     where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } },
   });
@@ -24,7 +29,7 @@ export async function upsertProgress(userId: number, digitalProductId: number, p
     update: { progress_pct: progress, completed: progress >= 100, ...(lastPosition !== undefined ? { last_position: lastPosition } : {}) },
     create: { user_id: userId, digital_product_id: digitalProductId, progress_pct: progress, completed: progress >= 100, last_position: lastPosition },
   });
-}
+  });}
 
 export async function getProgress(userId: number, digitalProductId: number) {
   return prisma.digitalCourseProgress.findUnique({ where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } } });

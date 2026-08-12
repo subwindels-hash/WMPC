@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getSetting } from './platformSetting.service.js';
@@ -166,6 +166,11 @@ export async function resolveCheckoutTax(input: {
 }
 
 export async function createTaxRule(jurisdiction: string, taxType: string, rate: number, isInclusive = false) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('taxIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const validation = validateTaxJurisdiction(jurisdiction, taxType, rate);
   if (!validation.ok) throw createError(400, 'INVALID_TAX', validation.error!);
   return prisma.taxRule.upsert({
@@ -173,20 +178,30 @@ export async function createTaxRule(jurisdiction: string, taxType: string, rate:
     update: { rate, is_inclusive: isInclusive, is_active: true, min_amount: 0 },
     create: { jurisdiction, tax_type: taxType, rate, is_inclusive: isInclusive, min_amount: 0, is_active: true },
   });
-}
+  });}
 
 export async function listTaxRules(jurisdiction?: string) {
   return prisma.taxRule.findMany({ where: jurisdiction ? { jurisdiction, is_active: true } : { is_active: true }, orderBy: { jurisdiction: 'asc' } });
 }
 
 export async function createTaxInvoice(orderId: number, taxType: string, amount: number, rate: number, jurisdictionId?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('taxIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const invoiceNumber = `TAX-${orderId}-${Date.now().toString(36).toUpperCase()}`;
   return prisma.taxInvoice.create({ data: { order_id: orderId, invoice_number: invoiceNumber, tax_type: taxType, amount, rate, jurisdiction_id: jurisdictionId, status: 'ISSUED', issued_at: new Date() } });
-}
+  });}
 
 export async function createExemption(userId: number | undefined, vendorId: number | undefined, exemptionType: string, certificateNumber: string, validFrom: Date, validUntil?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('taxIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.taxExemption.create({ data: { user_id: userId, vendor_id: vendorId, exemption_type: exemptionType, certificate_number: certificateNumber, valid_from: validFrom, valid_until: validUntil, is_active: true } });
-}
+  });}
 
 export async function aiTaxRecommendation(jurisdiction: string, currentRate: number): Promise<{ suggested_rate: number; reason: string; confidence: number }> {
   // Stub AI: suggest rate based on jurisdiction average

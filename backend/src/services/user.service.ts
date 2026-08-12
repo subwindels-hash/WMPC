@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
@@ -56,6 +56,11 @@ interface UpdateProfileInput {
 }
 
 export async function updateUserProfile(userId: number, input: UpdateProfileInput) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('user.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw createError(404, 'USER_NOT_FOUND', 'User not found');
@@ -84,7 +89,7 @@ export async function updateUserProfile(userId: number, input: UpdateProfileInpu
     roleName: updated.role.name,
     accountStatus: updated.account_status,
   };
-}
+  });}
 
 // ---- Change Password ----
 
@@ -93,6 +98,11 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('user.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw createError(404, 'USER_NOT_FOUND', 'User not found');
@@ -118,7 +128,7 @@ export async function changePassword(
     where: { user_id: userId },
     data: { is_revoked: true },
   });
-}
+  });}
 
 // ---- List Users (Admin) ----
 
@@ -218,6 +228,11 @@ export async function updateUserStatus(
   status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED',
   reason?: string
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('user.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw createError(404, 'USER_NOT_FOUND', 'User not found');
@@ -244,11 +259,11 @@ export async function updateUserStatus(
       entity_type: 'user',
       entity_id: userId,
       metadata: { oldStatus: user.account_status, newStatus: status, reason },
-    },
+    }),
   });
 
   return updated;
-}
+  });}
 
 // ---- Update User Role (Admin) ----
 
@@ -257,6 +272,11 @@ export async function updateUserRole(
   userId: number,
   newRoleName: string
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('user.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const role = await prisma.role.findUnique({ where: { name: newRoleName as any } });
   if (!role) {
     throw createError(400, 'INVALID_ROLE', `Role ${newRoleName} does not exist`);
@@ -281,6 +301,6 @@ export async function updateUserRole(
       entity_type: 'user',
       entity_id: userId,
       metadata: { oldRoleId, newRoleId: role.id, newRoleName },
-    },
+    }),
   });
-}
+  });}

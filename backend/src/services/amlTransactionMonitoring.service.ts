@@ -1,26 +1,32 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
 // ============================================================
 // AML Transaction Monitoring Module
+// Realigned 2026-08-12 to the authoritative schema model
+// (user_id/transaction_id/amount/currency/risk_score/status/detected_at)
+// — no risk_level/monitoring_type/details/created_at columns exist in
+// the frozen baseline.
 // ============================================================
 
 /**
  * Create a new AML transaction monitoring record
  */
 export async function createAmlTransactionMonitoring(input: {
-  transactionId: string;
+  transactionId?: number;
   userId: number;
   amount: number;
   currency: string;
   riskScore: number;
-  riskLevel: string; // LOW | MEDIUM | HIGH | CRITICAL
-  monitoringType: string; // velocity | pattern | behavioral | compliance
-  details?: Record<string, unknown>;
   status?: string; // PENDING | REVIEW | APPROVED | REJECTED | FLAGGED
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('amlTransactionMonitoring.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.amlTransactionMonitoring.create({
     data: withTenantId({
       transaction_id: input.transactionId,
@@ -28,31 +34,24 @@ export async function createAmlTransactionMonitoring(input: {
       amount: input.amount,
       currency: input.currency,
       risk_score: input.riskScore,
-      risk_level: input.riskLevel,
-      monitoring_type: input.monitoringType,
-      details: input.details as unknown as Record<string, unknown>,
       status: input.status ?? 'PENDING',
     }),
   });
-}
+  });}
 
 /**
  * List AML transaction monitoring records
  */
 export async function listAmlTransactionMonitoring(
   userId?: number,
-  riskLevel?: string,
-  monitoringType?: string,
   status?: string
 ) {
   return prisma.amlTransactionMonitoring.findMany({
     where: {
       ...(userId ? { user_id: userId } : {}),
-      ...(riskLevel ? { risk_level: riskLevel } : {}),
-      ...(monitoringType ? { monitoring_type: monitoringType } : {}),
       ...(status ? { status } : {}),
     },
-    orderBy: { created_at: 'desc' },
+    orderBy: { detected_at: 'desc' },
     take: 50,
   });
 }
@@ -72,42 +71,46 @@ export async function getAmlTransactionMonitoring(id: number) {
 export async function updateAmlTransactionMonitoring(
   id: number,
   input: {
-    transactionId?: string;
+    transactionId?: number;
     userId?: number;
     amount?: number;
     currency?: string;
     riskScore?: number;
-    riskLevel?: string;
-    monitoringType?: string;
-    details?: Record<string, unknown>;
     status?: string;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('amlTransactionMonitoring.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.transactionId !== undefined) data.transaction_id = input.transactionId;
   if (input.userId !== undefined) data.user_id = input.userId;
   if (input.amount !== undefined) data.amount = input.amount;
   if (input.currency !== undefined) data.currency = input.currency;
   if (input.riskScore !== undefined) data.risk_score = input.riskScore;
-  if (input.riskLevel !== undefined) data.risk_level = input.riskLevel;
-  if (input.monitoringType !== undefined) data.monitoring_type = input.monitoringType;
-  if (input.details !== undefined) data.details = input.details;
   if (input.status !== undefined) data.status = input.status;
 
   return prisma.amlTransactionMonitoring.update({
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an AML transaction monitoring record
  */
 export async function deleteAmlTransactionMonitoring(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('amlTransactionMonitoring.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.amlTransactionMonitoring.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Get high-risk AML transactions
@@ -118,7 +121,7 @@ export async function getHighRiskAmlTransactions(threshold: number = 70) {
       risk_score: { gte: threshold },
       status: { in: ['PENDING', 'REVIEW', 'FLAGGED'] },
     },
-    orderBy: [{ risk_score: 'desc' }, { created_at: 'desc' }],
+    orderBy: [{ risk_score: 'desc' }, { detected_at: 'desc' }],
     take: 50,
   });
 }
@@ -127,26 +130,20 @@ export async function getHighRiskAmlTransactions(threshold: number = 70) {
  * Get AML statistics
  */
 export async function getAmlStatistics() {
-  const [total, byRiskLevel, byType, byStatus] = await Promise.all([
+  const [total, byStatus, riskAvg] = await Promise.all([
     prisma.amlTransactionMonitoring.count(),
-    prisma.amlTransactionMonitoring.groupBy({
-      by: ['risk_level'],
-      _count: true,
-    }),
-    prisma.amlTransactionMonitoring.groupBy({
-      by: ['monitoring_type'],
-      _count: true,
-    }),
     prisma.amlTransactionMonitoring.groupBy({
       by: ['status'],
       _count: true,
     }),
+    prisma.amlTransactionMonitoring.aggregate({
+      _avg: { risk_score: true },
+    }),
   ]);
 
   return {
-    totalTransactions: total,
-    byRiskLevel,
-    byType,
+    totalRecords: total,
     byStatus,
+    averageRiskScore: riskAvg._avg.risk_score ?? 0,
   };
 }

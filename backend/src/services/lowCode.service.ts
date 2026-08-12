@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -41,27 +41,47 @@ export function endpointMethodValid(method: string): boolean {
 // ---- Prisma wrappers ----
 
 export async function createApp(input: { name: string; slug: string; description?: string; appType?: string; ownerId?: number }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('lowCode.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const v = validateLowCodeApp(input);
   if (!v.ok) throw createError(400, 'INVALID_APP', v.error!);
   return prisma.lowCodeApp.create({ data: { name: input.name, slug: input.slug, description: input.description, app_type: input.appType ?? 'WEB', owner_id: input.ownerId } });
-}
+  });}
 
 export async function listApps(ownerId?: number) {
   return prisma.lowCodeApp.findMany({ where: ownerId ? { owner_id: ownerId } : {}, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function addObject(appId: number, name: string, fields: Array<Record<string, unknown>>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('lowCode.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const app = await prisma.lowCodeApp.findUnique({ where: { id: appId } });
   if (!app) throw createError(404, 'NOT_FOUND', 'App not found');
   return prisma.lowCodeObject.create({ data: { app_id: appId, name, fields: fields as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function addPage(appId: number, route: string, blocks: Array<Record<string, unknown>>, isHome = false) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('lowCode.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!route.startsWith('/')) throw createError(400, 'INVALID_ROUTE', 'route must start with /');
   return prisma.lowCodePage.create({ data: { app_id: appId, route, blocks: blocks as Prisma.InputJsonValue, is_home: isHome } });
-}
+  });}
 
 export async function addEndpoint(appId: number, method: string, path: string, logic?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('lowCode.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!endpointMethodValid(method)) throw createError(400, 'INVALID_METHOD', 'method must be GET/POST/PUT/PATCH/DELETE');
   return prisma.lowCodeEndpoint.create({ data: { app_id: appId, method: method.toUpperCase(), path, logic: (logic ?? {}) as Prisma.InputJsonValue } });
-}
+  });}

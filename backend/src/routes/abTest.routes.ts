@@ -6,7 +6,7 @@ import {
   updateAbTest,
   deleteAbTest,
 } from '../controllers/abTest.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -19,5 +19,7 @@ router.use(authenticate);
 router.post('/', createAbTest);
 router.patch('/:id', updateAbTest);
 router.delete('/:id', deleteAbTest);
+
+export const abTestRoutes = router;
 
 export default router;

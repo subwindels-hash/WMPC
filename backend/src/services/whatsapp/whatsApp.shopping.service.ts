@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId } from '../../config/database.js';
 /**
  * WMPC WhatsApp Commerce Channel — commerce actions.
  *

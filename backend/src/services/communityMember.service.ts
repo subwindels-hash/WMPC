@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -27,6 +27,11 @@ export function scoreCommunityHealth(memberCount: number, postCount: number, act
 }
 
 export async function joinCommunity(productId: number, userId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('communityMember.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const product = await prisma.product.findUnique({ where: { id: productId }, include: { community_extension: true } });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   if (product.product_type !== 'COMMUNITY') throw createError(400, 'TYPE_MISMATCH', 'Not a community product');
@@ -48,19 +53,24 @@ export async function joinCommunity(productId: number, userId: number) {
 
   const isOwner = product.vendor_id === userId;
   const member = await prisma.communityMember.create({
-    data: withTenantId({ product_id: productId, user_id: userId, role: isOwner ? 'OWNER' : 'MEMBER' },
+    data: withTenantId({ product_id: productId, user_id: userId, role: isOwner ? 'OWNER' : 'MEMBER' }),
   });
 
   // Increment member_count on community extension
   await prisma.communityProduct.update({ where: { product_id: productId }, data: { member_count: { increment: 1 } } }).catch(() => {});
   return member;
-}
+  });}
 
 export async function listMembers(productId: number) {
   return prisma.communityMember.findMany({ where: { product_id: productId, is_banned: false }, orderBy: { joined_at: 'asc' } });
 }
 
 export async function createPost(productId: number, authorId: number, input: { title?: string; body: string }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('communityMember.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const member = await prisma.communityMember.findUnique({ where: { product_id_user_id: { product_id: productId, user_id: authorId } } });
   if (!member) throw createError(403, 'NOT_MEMBER', 'Join community first');
   if (member.is_banned) throw createError(403, 'BANNED', 'Banned');
@@ -68,13 +78,18 @@ export async function createPost(productId: number, authorId: number, input: { t
   return prisma.communityPost.create({
     data: { product_id: productId, author_id: authorId, title: input.title, body: input.body },
   });
-}
+  });}
 
 export async function listPosts(productId: number, limit = 50) {
   return prisma.communityPost.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' }, take: limit });
 }
 
 export async function moderateMember(productId: number, actorId: number, targetUserId: number, action: 'ban' | 'unban' | 'promote' | 'demote', newRole?: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('communityMember.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const actor = await prisma.communityMember.findUnique({ where: { product_id_user_id: { product_id: productId, user_id: actorId } } });
   const target = await prisma.communityMember.findUnique({ where: { product_id_user_id: { product_id: productId, user_id: targetUserId } } });
   if (!actor || !target) throw createError(404, 'NOT_FOUND', 'Member not found');
@@ -93,4 +108,4 @@ export async function moderateMember(productId: number, actorId: number, targetU
     default:
       throw createError(400, 'INVALID_ACTION', 'Unknown action');
   }
-}
+  });}

@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
 import crypto from 'crypto';
@@ -202,18 +202,28 @@ export function paymentMethodEligible(methods: string[], method: string): boolea
 // ---- Prisma wrappers ----
 
 export async function createPaymentIntent(input: { intentKey: string; tenantId?: number; customerId?: number; merchantId?: number; orderId?: number; productType?: string; amount: number; currency?: string; paymentMethod?: string; customerCountry?: string; merchantCountry?: string; riskLevel?: string; metadata?: Record<string, unknown> }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.paymentIntent.findUnique({ where: { intent_key: input.intentKey } });
   if (existing) throw createError(409, 'DUPLICATE_INTENT', `intent ${input.intentKey} already exists (${existing.status})`);
   return prisma.paymentIntent.create({
     data: { intent_key: input.intentKey, tenant_id: input.tenantId, customer_id: input.customerId, merchant_id: input.merchantId, order_id: input.orderId, product_type: input.productType, amount: input.amount, currency: input.currency ?? 'NGN', payment_method: input.paymentMethod ?? 'card', customer_country: input.customerCountry, merchant_country: input.merchantCountry, risk_level: input.riskLevel ?? 'LOW', metadata: (input.metadata ?? {}) as Prisma.InputJsonValue },
   });
-}
+  });}
 
 export async function listIntents(tenantId?: number, status?: string) {
   return prisma.paymentIntent.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function updateIntentStatus(intentId: number, status: string, context?: { recentFailureCount?: number; recoveryCaseId?: number }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
   if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
   const t = intentState(intent.status, status);
@@ -245,53 +255,83 @@ export async function updateIntentStatus(intentId: number, status: string, conte
     }).catch((err: unknown) => console.error('[financial-events] intent event emit failed:', err instanceof Error ? err.message : err));
   }
   return updated;
-}
+  });}
 
 export async function selectProvider(intentId: number, provider: string, reasons: string[], score: number) {
-  await prisma.routingDecision.create({ data: { intent_id: intentId, selected_provider: provider, reasons: reasons as Prisma.InputJsonValue, score } });
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  await prisma.routingDecision.create({ data: withTenantId({ intent_id: intentId, selected_provider: provider, reasons: reasons as Prisma.InputJsonValue, score }) });
   return prisma.paymentIntent.update({ where: { id: intentId }, data: { selected_provider: provider, routing_reasons: reasons as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function recordAttempt(input: { intentId: number; attemptNumber: number; provider: string; idempotencyKey: string; status?: string; error?: string }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.paymentAttempt.findUnique({ where: { idempotency_key: input.idempotencyKey } });
   const guard = attemptIdempotency(existing, input.idempotencyKey);
   if (!guard.ok) throw createError(409, 'DUPLICATE_ATTEMPT', guard.reason);
   return prisma.paymentAttempt.create({ data: { intent_id: input.intentId, attempt_number: input.attemptNumber, provider: input.provider, idempotency_key: input.idempotencyKey, status: input.status ?? 'CREATED', error: input.error } });
-}
+  });}
 
 export async function listAttempts(intentId?: number, provider?: string) {
   return prisma.paymentAttempt.findMany({ where: { ...(intentId ? { intent_id: intentId } : {}), ...(provider ? { provider } : {}) }, orderBy: { created_at: 'asc' }, take: 100 });
 }
 
 export async function upsertProviderAccount(input: { tenantId?: number; provider: string; isActive?: boolean; countries?: string[]; currencies?: string[]; methods?: string[]; feePercent?: number; fixedFee?: number; settlementSupported?: boolean; config?: Record<string, unknown> }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.providerAccount.findFirst({ where: { tenant_id: input.tenantId ?? 0, provider: input.provider } });
   if (existing) return prisma.providerAccount.update({ where: { id: existing.id }, data: { is_active: input.isActive ?? existing.is_active, countries: input.countries ?? existing.countries, currencies: input.currencies ?? existing.currencies, methods: input.methods ?? existing.methods, fee_percent: input.feePercent ?? existing.fee_percent, fixed_fee: input.fixedFee ?? existing.fixed_fee, settlement_supported: input.settlementSupported ?? existing.settlement_supported, ...(input.config ? { config: input.config as Prisma.InputJsonValue } : {}) } });
   return prisma.providerAccount.create({ data: { tenant_id: input.tenantId ?? 0, provider: input.provider, is_active: input.isActive ?? true, countries: input.countries ?? ['*'], currencies: input.currencies ?? ['*'], methods: input.methods ?? ['*'], fee_percent: input.feePercent ?? 2, fixed_fee: input.fixedFee ?? 0, settlement_supported: input.settlementSupported ?? true, config: (input.config ?? {}) as Prisma.InputJsonValue } });
-}
+  });}
 
 export async function listProviderAccounts(tenantId?: number, provider?: string) {
   return prisma.providerAccount.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(provider ? { provider } : {}) }, orderBy: { provider: 'asc' } });
 }
 
 export async function recordHealth(input: { provider: string; period: string; successRate: number; failureRate: number; avgLatencyMs?: number; errorTypes?: string[]; availability?: number }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.providerHealthMetric.create({ data: { provider: input.provider, period: input.period, success_rate: input.successRate, failure_rate: input.failureRate, avg_latency_ms: input.avgLatencyMs, error_types: (input.errorTypes ?? []) as Prisma.InputJsonValue, availability: input.availability ?? 100 } });
-}
+  });}
 
 export async function listHealth(provider?: string) {
   return prisma.providerHealthMetric.findMany({ where: provider ? { provider } : {}, orderBy: { period: 'desc' }, take: 100 });
 }
 
 export async function createGeoRule(input: { tenantId?: number; country?: string; currency?: string; paymentMethod?: string; productType?: string; transactionType?: string; preferredProvider?: string; priority?: number }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.geoBillingRule.create({ data: { tenant_id: input.tenantId, country: input.country, currency: input.currency, payment_method: input.paymentMethod, product_type: input.productType, transaction_type: input.transactionType, preferred_provider: input.preferredProvider, priority: input.priority ?? 100 } });
-}
+  });}
 
 export async function listGeoRules(tenantId?: number) {
   return prisma.geoBillingRule.findMany({ where: tenantId ? { tenant_id: tenantId } : {}, orderBy: { priority: 'asc' }, take: 100 });
 }
 
 export async function createReconciliation(input: { intentId?: number; providerTransactionId?: string; wmpcAmount: number; providerAmount: number; notes?: string }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const cmp = reconciliationCompare(input.wmpcAmount, input.providerAmount);
-  const record = await prisma.reconciliationRecord.create({ data: { intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes } });
+  const record = await prisma.reconciliationRecord.create({ data: withTenantId({ intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes }) });
   // Session 32 — mismatches are revenue-risk signals for the Guardian (never silently fixed)
   if (!cmp.match) {
     // Session 32 DB2 — tenant_id rides EVERY financial event (tenant-isolated
@@ -308,27 +348,42 @@ export async function createReconciliation(input: { intentId?: number; providerT
     }).catch((err: unknown) => console.error('[financial-events] reconciliation mismatch emit failed:', err instanceof Error ? err.message : err));
   }
   return record;
-}
+  });}
 
 export async function listReconciliations(status?: string) {
   return prisma.reconciliationRecord.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function createReconciliationCase(input: { recordId?: number; tenantId?: number; caseType: string; detail?: string }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const c = await prisma.reconciliationCase.create({ data: { record_id: input.recordId, tenant_id: input.tenantId, case_type: input.caseType, detail: input.detail } });
   if (input.recordId) await prisma.reconciliationRecord.update({ where: { id: input.recordId }, data: { status: 'FAILED' } });
   return c;
-}
+  });}
 
 export async function listReconciliationCases(status?: string) {
   return prisma.reconciliationCase.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function resolveReconciliationCase(caseId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.reconciliationCase.update({ where: { id: caseId }, data: { status: 'RESOLVED', resolved_at: new Date() } });
-}
+  });}
 
 export async function createDispute(input: { tenantId?: number; intentId?: number; provider?: string; reason?: string; amount: number; deadlineDays?: number }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
+  const prisma = dbtx;
+
   const dispute = await prisma.paymentDispute.create({ data: { tenant_id: input.tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) } });
   // Session 32 — dispute = revenue at risk. Key matches the status-transition
   // emission (pi:<intent_key>:disputed) so API- and status-driven paths dedupe.
@@ -343,18 +398,28 @@ export async function createDispute(input: { tenantId?: number; intentId?: numbe
     emittedBy: 'PAYMENT_ENGINE',
   }).catch((err: unknown) => console.error('[financial-events] dispute emit failed:', err instanceof Error ? err.message : err));
   return dispute;
-}
+  });}
 
 export async function listDisputes(tenantId?: number, status?: string) {
   return prisma.paymentDispute.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
 }
 
 export async function resolveDispute(disputeId: number, status: string) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!['WON', 'LOST', 'CLOSED'].includes(status)) throw createError(400, 'INVALID_STATUS', 'status must be WON/LOST/CLOSED');
   return prisma.paymentDispute.update({ where: { id: disputeId }, data: { status, resolved_at: new Date() } });
-}
+  });}
 
 export async function ingestWebhook(input: { provider: string; eventId?: string; eventType?: string; signatureValid: boolean; payload: Record<string, unknown> }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = input.eventId ? await prisma.webhookInboundEvent.findFirst({ where: { event_id: input.eventId } }) : null;
   const guard = webhookIdempotency(existing, input.eventId ?? '');
   if (!guard.ok) {
@@ -362,21 +427,31 @@ export async function ingestWebhook(input: { provider: string; eventId?: string;
     throw createError(409, 'DUPLICATE_WEBHOOK', guard.reason);
   }
   return prisma.webhookInboundEvent.create({ data: withTenantId({ provider: input.provider, event_id: input.eventId, event_type: input.eventType, signature_valid: input.signatureValid, payload: input.payload as Prisma.InputJsonValue, status: input.signatureValid ? 'VERIFIED' : 'FAILED' }) });
-}
+  });}
 
 export async function listWebhookEvents(provider?: string, status?: string) {
   return prisma.webhookInboundEvent.findMany({ where: { ...(provider ? { provider } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
 }
 
 export async function markWebhookProcessed(eventId: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.webhookInboundEvent.update({ where: { id: eventId }, data: { status: 'PROCESSED' } });
-}
+  });}
 
 export async function upsertCurrencyRule(currency: string, minorUnits: number, decimals = 2) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const existing = await prisma.currencyRule.findUnique({ where: { currency } });
   if (existing) return prisma.currencyRule.update({ where: { id: existing.id }, data: { minor_units: minorUnits, decimals } });
   return prisma.currencyRule.create({ data: { currency, minor_units: minorUnits, decimals } });
-}
+  });}
 
 export async function listCurrencyRules() {
   return prisma.currencyRule.findMany({ orderBy: { currency: 'asc' } });

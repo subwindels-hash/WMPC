@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -96,11 +96,16 @@ async function assertVendor(userId: number): Promise<void> {
 
 /** Get (or lazily create with defaults) a vendor's store settings. */
 export async function getStoreSettings(vendorId: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorStore.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertVendor(vendorId);
   let row = await prisma.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } });
   if (!row) {
     row = await prisma.vendorStoreSetting.create({
-    data: withTenantId({ vendor_id: vendorId, settings: defaultStoreSettings() as unknown as Prisma.InputJsonValue },
+    data: withTenantId({ vendor_id: vendorId, settings: defaultStoreSettings() as unknown as Prisma.InputJsonValue }),
     });
   }
   return {
@@ -108,7 +113,7 @@ export async function getStoreSettings(vendorId: number) {
     categories: buildStoreSettings(row.settings as Record<string, unknown>),
     updatedAt: row.updated_at,
   };
-}
+  });}
 
 /**
  * Upsert store settings. Accepts either a full { categories } blob or a
@@ -120,6 +125,11 @@ export async function updateStoreSettings(
   changedBy: number,
   input: { categories?: Record<string, unknown>; category?: string; value?: Record<string, unknown> }
 ) {
+  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('vendorStore.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   await assertVendor(vendorId);
 
   let patch: Record<string, unknown> = {};
@@ -163,7 +173,7 @@ export async function updateStoreSettings(
       entity_type: 'vendor_store_setting',
       entity_id: vendorId,
       metadata: { categories: Object.keys(patch) },
-    },
+    }),
   });
 
   return {
@@ -171,4 +181,4 @@ export async function updateStoreSettings(
     categories: buildStoreSettings(row.settings as Record<string, unknown>),
     updatedAt: row.updated_at,
   };
-}
+  });}

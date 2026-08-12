@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -17,16 +17,21 @@ export async function createAssessment(input: {
   passingScore?: number;
   durationMin?: number;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assessment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assessment.create({
     data: withTenantId({
       program_id: input.programId,
       title: input.title,
-      questions: input.questions as unknown as Array<Record<string, unknown>>,
+      questions: input.questions as Prisma.InputJsonValue,
       passing_score: input.passingScore || 70,
       duration_min: input.durationMin || 60,
     }),
   });
-}
+  });}
 
 /**
  * List all Assessments
@@ -63,6 +68,11 @@ export async function updateAssessment(
     durationMin?: number;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assessment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.programId !== undefined) data.program_id = input.programId;
   if (input.title !== undefined) data.title = input.title;
@@ -74,13 +84,18 @@ export async function updateAssessment(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Assessment
  */
 export async function deleteAssessment(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assessment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assessment.delete({
     where: { id },
   });
-}
+  });}

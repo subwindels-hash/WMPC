@@ -1,6 +1,6 @@
 
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 const prisma = new PrismaClient();
 // Step 170 Integration Gateway & Operational Governance
 export function apiGatewayRouting(endpoint: string, targetService: string, config: { rate_limit?: number; auth?: string; cors?: string }): { route: string; target: string; protected: boolean } {
@@ -29,8 +29,18 @@ export function sdlChecklist(phase: string): { phase: string; checklist: string[
   return { phase, checklist: map[phase]??[] };
 }
 export async function createApiGateway(name: string, endpoint: string, targetService: string, config?: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('integrationGateway.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.apiGateway.create({ data: { name, endpoint, target_service: targetService, config: config as any ?? {}, is_active:true } });
-}
+  });}
 export async function createAdr(title: string, context: string, decision: string, consequences?: string, status='PROPOSED', tags: string[]=[], createdBy?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('integrationGateway.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.adr.create({ data: { title, context, decision, consequences, status, tags, created_by: createdBy } });
-}
+  });}

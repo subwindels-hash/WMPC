@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -44,6 +44,11 @@ export async function getSecurityConfig() {
 
 /** Update a security control — validates, persists, and writes the unified audit log. */
 export async function updateSecurityConfig(adminId: number, key: string, value: unknown) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('seoIntelligence.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!validateSecurityConfig(key, value)) {
     throw createError(400, 'INVALID_SECURITY_CONFIG', `Invalid or unknown security config key: ${key}`);
   }
@@ -62,10 +67,10 @@ export async function updateSecurityConfig(adminId: number, key: string, value: 
       entity_type: 'platform_setting',
       entity_id: saved.id,
       metadata: { key, previous: prev?.value ?? null, current: { value: JSON.parse(JSON.stringify(value)) } },
-    },
+    }),
   }).catch(() => undefined);
   return saved;
-}
+  });}
 
 /** Build the XML sitemap URL set from active products + static routes. Pure (unit-tested). */
 export function buildSitemapUrls(baseUrl: string, productSlugs: Array<{ id: number; slug: string }>, staticRoutes: string[] = []): string[] {

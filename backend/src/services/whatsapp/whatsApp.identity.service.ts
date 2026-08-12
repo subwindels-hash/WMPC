@@ -9,7 +9,7 @@
  * mechanism (email/phone OTP on a real account), never by knowing a number.
  */
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_IDENTITY_PROVIDER } from './whatsApp.constants.js';
 import { normalizeWaId } from './whatsApp.utils.js';
@@ -44,6 +44,11 @@ function isProvisional(email: string): boolean {
  * real account through existing verification.
  */
 export async function resolveOrCreateIdentity(waIdRaw: string): Promise<WhatsAppIdentity> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('whatsapp.whatsApp.identity.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const waId = normalizeWaId(waIdRaw);
   const existingUserId = await resolveUserForWaId(waId);
   if (existingUserId) {
@@ -66,16 +71,21 @@ export async function resolveOrCreateIdentity(waIdRaw: string): Promise<WhatsApp
       phone: waId,
       role_id: role.id,
       account_status: 'ACTIVE',
-    },
+    }),
   });
   await prisma.identityFederation.create({
-    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: user.id, external_id: waId },
+    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: user.id, external_id: waId }),
   });
   return { waId, userId: user.id, provisional: true, verified: false };
-}
+  });}
 
 /** Link a verified WMPC account (by existing user id) to a WhatsApp number. */
 export async function linkIdentity(waIdRaw: string, userId: number): Promise<void> {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('whatsapp.whatsApp.identity.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const waId = normalizeWaId(waIdRaw);
   const existing = await prisma.identityFederation.findUnique({
     where: { provider_external_id: { provider: WHATSAPP_IDENTITY_PROVIDER, external_id: waId } },
@@ -88,10 +98,10 @@ export async function linkIdentity(waIdRaw: string, userId: number): Promise<voi
   }
   if (!existing) {
     await prisma.identityFederation.create({
-    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: userId, external_id: waId },
+    data: withTenantId({ provider: WHATSAPP_IDENTITY_PROVIDER, user_id: userId, external_id: waId }),
     });
   }
-}
+  });}
 
 /**
  * Whether an identity is verified enough for sensitive ops (checkout/payment/

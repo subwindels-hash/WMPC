@@ -5,17 +5,12 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAnomalyDetection(req: Request, res: Response, next: NextFunction) {
   try {
+    // metric-centric: matches the authoritative anomaly_detections model
     const schema = z.object({
-      entityType: z.string(),
-      entityId: z.number(),
-      detectionType: z.string(),
-      anomalyScore: z.number().min(0).max(100),
-      featureValues: z.record(z.number()).optional(),
-      expectedValues: z.record(z.number()).optional(),
-      deviations: z.record(z.number()).optional(),
-      confidence: z.number().min(0).max(100),
+      metricName: z.string(),
+      expectedValue: z.number(),
+      actualValue: z.number(),
       severity: z.string(),
-      description: z.string().optional(),
       status: z.string().optional(),
     });
     const data = schema.parse(req.body);
@@ -25,11 +20,10 @@ export async function createAnomalyDetection(req: Request, res: Response, next: 
 
 export async function listAnomalyDetections(req: Request, res: Response, next: NextFunction) {
   try {
-    const entityType = typeof req.query.entityType === 'string' ? req.query.entityType : undefined;
-    const entityId = typeof req.query.entityId === 'string' ? Number(req.query.entityId) : undefined;
+    const metricName = typeof req.query.metricName === 'string' ? req.query.metricName : undefined;
     const severity = typeof req.query.severity === 'string' ? req.query.severity : undefined;
     const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-    successResponse(res, await svc.listAnomalyDetections(entityType, entityId, severity, status));
+    successResponse(res, await svc.listAnomalyDetections(metricName, severity, status));
   } catch (e) { next(e); }
 }
 
@@ -44,16 +38,10 @@ export async function updateAnomalyDetection(req: Request, res: Response, next: 
   try {
     const id = z.number().parse(Number(req.params.id));
     const schema = z.object({
-      entityType: z.string().optional(),
-      entityId: z.number().optional(),
-      detectionType: z.string().optional(),
-      anomalyScore: z.number().min(0).max(100).optional(),
-      featureValues: z.record(z.number()).optional(),
-      expectedValues: z.record(z.number()).optional(),
-      deviations: z.record(z.number()).optional(),
-      confidence: z.number().min(0).max(100).optional(),
+      metricName: z.string().optional(),
+      expectedValue: z.number().optional(),
+      actualValue: z.number().optional(),
       severity: z.string().optional(),
-      description: z.string().optional(),
       status: z.string().optional(),
     });
     const data = schema.parse(req.body);

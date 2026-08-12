@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -28,17 +28,27 @@ export function mergeInventory(centralQty: number, channelQtys: Array<{ channel_
 }
 
 export async function createChannel(input: { name: string; displayName: string; config?: Record<string, unknown> }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('omnichannel.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (!isValidChannelType(input.name)) throw createError(400, 'INVALID_CHANNEL', `Channel must be ${CHANNEL_TYPES.join(', ')}`);
   const existing = await prisma.omnichannelChannel.findUnique({ where: { name: input.name } });
   if (existing) throw createError(409, 'EXISTS', 'Channel already exists');
   return prisma.omnichannelChannel.create({ data: { name: input.name, display_name: input.displayName, config: (input.config ?? {}) as any } });
-}
+  });}
 
 export async function listChannels() {
   return prisma.omnichannelChannel.findMany({ orderBy: { name: 'asc' } });
 }
 
 export async function syncInventory(channelId: number, productId: number, quantity: number, price?: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('omnichannel.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const channel = await prisma.omnichannelChannel.findUnique({ where: { id: channelId } });
   if (!channel) throw createError(404, 'NOT_FOUND', 'Channel not found');
   return prisma.channelInventorySync.upsert({
@@ -46,15 +56,20 @@ export async function syncInventory(channelId: number, productId: number, quanti
     create: { channel_id: channelId, product_id: productId, quantity, price, last_sync_at: new Date(), status: 'SYNCED' },
     update: { quantity, price, last_sync_at: new Date(), status: 'SYNCED' },
   });
-}
+  });}
 
 export async function recordChannelOrder(channelId: number, externalOrderId: string, data: Record<string, unknown>) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('omnichannel.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.channelOrder.upsert({
     where: { channel_id_external_order_id: { channel_id: channelId, external_order_id: externalOrderId } },
     create: { channel_id: channelId, external_order_id: externalOrderId, data: data as any, status: 'PENDING' },
     update: { data: data as any, status: 'PENDING' },
   });
-}
+  });}
 
 export async function listChannelOrders(channelId?: number) {
   return prisma.channelOrder.findMany({ where: channelId ? { channel_id: channelId } : {}, orderBy: { created_at: 'desc' }, take: 100 });

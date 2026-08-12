@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAiLearningAssistant,
@@ -22,7 +23,7 @@ function assistantData(overrides: Partial<Parameters<typeof createAiLearningAssi
   };
 }
 
-describe('AI Learning Assistant Service', () => {
+describeDb('AI Learning Assistant Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.aiLearningAssistant.deleteMany({
@@ -37,7 +38,7 @@ describe('AI Learning Assistant Service', () => {
     });
   });
 
-  describe('createAiLearningAssistant', () => {
+  describeDb('createAiLearningAssistant', () => {
     it('creates an AI learning assistant with required fields', async () => {
       const data = assistantData({ description: undefined, specialty: undefined, modelId: undefined });
       const result = await createAiLearningAssistant(data);
@@ -66,7 +67,7 @@ describe('AI Learning Assistant Service', () => {
     });
   });
 
-  describe('listAiLearningAssistants', () => {
+  describeDb('listAiLearningAssistants', () => {
     it('returns an array of AI learning assistants', async () => {
       const results = await listAiLearningAssistants();
       expect(Array.isArray(results)).toBe(true);
@@ -89,7 +90,7 @@ describe('AI Learning Assistant Service', () => {
     });
   });
 
-  describe('getAiLearningAssistant', () => {
+  describeDb('getAiLearningAssistant', () => {
     it('retrieves a specific AI learning assistant by ID', async () => {
       const data = assistantData();
       const created = await createAiLearningAssistant(data);
@@ -107,7 +108,7 @@ describe('AI Learning Assistant Service', () => {
     });
   });
 
-  describe('updateAiLearningAssistant', () => {
+  describeDb('updateAiLearningAssistant', () => {
     it('updates an AI learning assistant', async () => {
       const data = assistantData();
       const created = await createAiLearningAssistant(data);
@@ -147,7 +148,7 @@ describe('AI Learning Assistant Service', () => {
     });
   });
 
-  describe('deleteAiLearningAssistant', () => {
+  describeDb('deleteAiLearningAssistant', () => {
     it('deletes an AI learning assistant', async () => {
       const data = assistantData();
       const created = await createAiLearningAssistant(data);

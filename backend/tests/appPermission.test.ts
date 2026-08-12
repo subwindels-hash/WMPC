@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
 import {
   createAppPermission,
@@ -21,7 +22,7 @@ function appPermissionData(overrides: Partial<Parameters<typeof createAppPermiss
   };
 }
 
-describe('AppPermission Service', () => {
+describeDb('AppPermission Service', () => {
   beforeAll(async () => {
     // Clean up any existing test data
     await prisma.appPermission.deleteMany({
@@ -36,7 +37,7 @@ describe('AppPermission Service', () => {
     });
   });
 
-  describe('createAppPermission', () => {
+  describeDb('createAppPermission', () => {
     it('creates an App Permission with required fields', async () => {
       const data = appPermissionData();
       const result = await createAppPermission(data);
@@ -71,7 +72,7 @@ describe('AppPermission Service', () => {
     });
   });
 
-  describe('listAppPermissions', () => {
+  describeDb('listAppPermissions', () => {
     it('returns an array of App Permissions', async () => {
       const results = await listAppPermissions();
       expect(Array.isArray(results)).toBe(true);
@@ -97,7 +98,7 @@ describe('AppPermission Service', () => {
     });
   });
 
-  describe('getAppPermission', () => {
+  describeDb('getAppPermission', () => {
     it('retrieves a specific App Permission by ID', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
@@ -115,7 +116,7 @@ describe('AppPermission Service', () => {
     });
   });
 
-  describe('getAppPermissionByKey', () => {
+  describeDb('getAppPermissionByKey', () => {
     it('retrieves an App Permission by app_id and permission', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
@@ -134,7 +135,7 @@ describe('AppPermission Service', () => {
     });
   });
 
-  describe('updateAppPermission', () => {
+  describeDb('updateAppPermission', () => {
     it('updates an App Permission', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
@@ -163,7 +164,7 @@ describe('AppPermission Service', () => {
     });
   });
 
-  describe('deleteAppPermission', () => {
+  describeDb('deleteAppPermission', () => {
     it('deletes an App Permission', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);

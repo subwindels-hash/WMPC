@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -33,6 +33,11 @@ export function calculateProrated(oldPrice: number, newPrice: number, daysRemain
 }
 
 export async function createBox(planId: number, input: { name: string; description?: string; items: Array<{ productId: number; quantity: number }>; price: number; billingCycle?: string }) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscriptionCommerce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const plan = await prisma.subscriptionPlan.findUnique({ where: { id: planId } });
   if (!plan) throw createError(404, 'NOT_FOUND', 'Plan not found');
   return prisma.subscriptionBox.create({
@@ -45,15 +50,20 @@ export async function createBox(planId: number, input: { name: string; descripti
       billing_cycle: input.billingCycle ?? 'MONTHLY',
     },
   });
-}
+  });}
 
 export async function listBoxes(planId?: number) {
   return prisma.subscriptionBox.findMany({ where: planId ? { plan_id: planId } : {}, orderBy: { created_at: 'desc' } });
 }
 
 export async function recordUsage(subscriptionId: number, metric: string, quantity: number) {
+  // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('subscriptionCommerce.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.subscriptionUsageRecord.create({ data: { subscription_id: subscriptionId, metric, quantity } });
-}
+  });}
 
 export async function usageSummary(subscriptionId: number) {
   const records = await prisma.subscriptionUsageRecord.findMany({ where: { subscription_id: subscriptionId } });

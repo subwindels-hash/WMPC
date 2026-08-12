@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const prisma = new PrismaClient();
 
@@ -16,6 +16,11 @@ export async function createAssetAssignment(input: {
   assignedBy?: number;
   assignedAt?: Date;
 }) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAssignment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetAssignment.create({
     data: withTenantId({
       asset_id: input.assetId,
@@ -24,7 +29,7 @@ export async function createAssetAssignment(input: {
       assigned_at: input.assignedAt || new Date(),
     }),
   });
-}
+  });}
 
 /**
  * List all Asset Assignments
@@ -80,6 +85,11 @@ export async function updateAssetAssignment(
     returnedAt?: Date;
   }
 ) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAssignment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const data: Record<string, unknown> = {};
   if (input.assetId !== undefined) data.asset_id = input.assetId;
   if (input.assigneeId !== undefined) data.assignee_id = input.assigneeId;
@@ -91,25 +101,35 @@ export async function updateAssetAssignment(
     where: { id },
     data,
   });
-}
+  });}
 
 /**
  * Delete an Asset Assignment
  */
 export async function deleteAssetAssignment(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAssignment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetAssignment.delete({
     where: { id },
   });
-}
+  });}
 
 /**
  * Mark an Asset Assignment as returned
  */
 export async function returnAssetAssignment(id: number) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('assetAssignment.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.assetAssignment.update({
     where: { id },
     data: {
       returned_at: new Date(),
     },
   });
-}
+  });}

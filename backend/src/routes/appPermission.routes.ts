@@ -7,7 +7,7 @@ import {
   updateAppPermission,
   deleteAppPermission,
 } from '../controllers/appPermission.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -21,5 +21,7 @@ router.use(authenticate);
 router.post('/', createAppPermission);
 router.patch('/:id', updateAppPermission);
 router.delete('/:id', deleteAppPermission);
+
+export const appPermissionRoutes = router;
 
 export default router;

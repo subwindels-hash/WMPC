@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient();
@@ -69,30 +69,50 @@ export function timezoneConvert(iso: string, fromTz: string, toTz: string): stri
 // ---- Prisma wrappers (CalendarEvent exists in intelligence.service.ts) ----
 
 export async function createResource(name: string, resourceType = 'ROOM', capacity = 1, timezone = 'Africa/Lagos') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('schedulingCalendar.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.calendarResource.create({ data: { name, resource_type: resourceType, capacity, timezone } });
-}
+  });}
 
 export async function listResources(resourceType?: string) {
   return prisma.calendarResource.findMany({ where: resourceType ? { resource_type: resourceType } : {}, orderBy: { name: 'asc' } });
 }
 
 export async function upsertAvailability(resourceId: number | undefined, ownerId: number | undefined, dayOfWeek: number, startTime: string, endTime: string, timezone = 'Africa/Lagos') {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('schedulingCalendar.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   if (dayOfWeek < 0 || dayOfWeek > 6) throw createError(400, 'INVALID_DAY', 'dayOfWeek 0-6');
   if (startTime >= endTime) throw createError(400, 'INVALID_WINDOW', 'start_time must be < end_time');
   return prisma.calendarAvailability.create({ data: { resource_id: resourceId, owner_id: ownerId, day_of_week: dayOfWeek, start_time: startTime, end_time: endTime, timezone } });
-}
+  });}
 
 export async function listAvailability(resourceId?: number) {
   return prisma.calendarAvailability.findMany({ where: resourceId ? { resource_id: resourceId } : {}, orderBy: { day_of_week: 'asc' } });
 }
 
 export async function addRecurringRule(eventId: number, frequency: string, interval = 1, count?: number, until?: Date) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('schedulingCalendar.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.recurringRule.create({ data: { event_id: eventId, frequency, interval, count, until } });
-}
+  });}
 
 export async function createCalendarSync(userId: number, provider: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('schedulingCalendar.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   return prisma.calendarSync.create({ data: { user_id: userId, provider } });
-}
+  });}
 
 export async function listCalendarSyncs(userId: number) {
   return prisma.calendarSync.findMany({ where: { user_id: userId } });

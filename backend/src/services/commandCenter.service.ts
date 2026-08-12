@@ -1,4 +1,4 @@
-import { withTenantId } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -101,16 +101,26 @@ export function executiveSummary(kpis: Array<{ label: string; value: number; tre
 // ---- Prisma wrappers (existing /commerce-os dashboards/alerts reused) ----
 
 export async function addWidget(dashboardId: number, widgetType: string, config?: Record<string, unknown>, position = 0) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('commandCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const valid = ['KPI','CHART','HEATMAP','FEED','ALERT_LIST','MAP'];
   if (!valid.includes(widgetType)) throw createError(400, 'INVALID_WIDGET_TYPE', `widget_type must be one of ${valid.join(', ')}`);
   return prisma.commandCenterWidget.create({ data: { dashboard_id: dashboardId, widget_type: widgetType, config: (config ?? {}) as Prisma.InputJsonValue, position } });
-}
+  });}
 
 export async function listWidgets(dashboardId: number) {
   return prisma.commandCenterWidget.findMany({ where: { dashboard_id: dashboardId, is_visible: true }, orderBy: { position: 'asc' } });
 }
 
 export async function executeCommand(userId: number, commandText: string) {
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
+  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  return withTenantContext(getServiceContext('commandCenter.service'), async (dbtx) => {
+  const prisma = dbtx;
+
   const parsed = parseCommand(commandText);
   const routed = routeIntent(parsed.intent);
   return prisma.commandExecution.create({
@@ -124,7 +134,7 @@ export async function executeCommand(userId: number, commandText: string) {
       result: { endpoint: routed.endpoint, confidence: parsed.confidence },
     },
   });
-}
+  });}
 
 export async function listExecutions(userId?: number, status?: string) {
   return prisma.commandExecution.findMany({ where: { ...(userId ? { user_id: userId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
