@@ -1,4 +1,6 @@
-import { withTenantId } from '../../config/database.js';
+import { withTenantId, withTenantContext } from '../../config/database.js';
+import type { RequestContext } from '../../config/database.js';
+import { authIdentityContext } from '../auth.service.js';
 /**
  * WMPC WINDELS Integration Gateway — commerce actions.
  *
@@ -15,6 +17,27 @@ import { createError } from '../../middleware/errorHandler.js';
 import { prisma } from '../../config/database.js';
 import { resolveProductImage } from '../whatsapp/whatsApp.utils.js';
 import { WINDELS_ERROR_CODES } from './windels.constants.js';
+
+// ---------------------------------------------------------------------------
+// Module 16 (2026-08-12) — Gateway read posture.
+// The gateway is service-to-service (WINDELS machine JWT): it has no
+// browser tenant header, and its reads span tenants (a user in tenant A
+// querying a product/gift card in tenant B). Post-FORCE, unscoped base
+// reads return zero rows. Cross-tenant/platform reads run under this
+// explicit SUPER_ADMIN context; identity reads use authIdentityContext();
+// user-owned rows are resolved under the user's OWN tenant (record-
+// derived in windelsTenantUserGuard — module 12 doctrine).
+// ---------------------------------------------------------------------------
+export function gatewayPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'windels.gateway',
+    requestId: undefined,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Catalog / Search (read-only)
@@ -328,18 +351,23 @@ export async function getPaymentStatus(userId: number, input: { orderId?: number
 // ---------------------------------------------------------------------------
 
 export async function validateGiftCard(code: string) {
-  const card = await prisma.giftCard.findFirst({ where: { code } });
-  if (!card || card.status !== 'ACTIVE') throw createError(400, WINDELS_ERROR_CODES.GIFT_CARD_INVALID, 'Invalid or inactive gift card');
-  const redemptions = (await prisma.giftCardRedemption.findMany({ where: { card_id: card.id } })).map((r) => ({ amount: Number(r.amount), status: r.status }));
-  const balance = (card.amount as any) ? Number(card.amount) : 0;
-  const redeemed = redemptions.filter((r) => r.status === 'COMPLETED').reduce((s, r) => s + r.amount, 0);
-  return {
-    valid: true,
-    giftCardId: card.id,
-    currency: (card as any).currency ?? 'NGN',
-    balance: Math.round((balance - redeemed) * 100) / 100,
-    expiresAt: card.expires_at,
-  };
+  // Module 16 — gift-card codes are platform-issued and redeemed across
+  // tenants: cross-tenant read under the platform context.
+  return withTenantContext(gatewayPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const card = await prisma.giftCard.findFirst({ where: { code } });
+    if (!card || card.status !== 'ACTIVE') throw createError(400, WINDELS_ERROR_CODES.GIFT_CARD_INVALID, 'Invalid or inactive gift card');
+    const redemptions = (await prisma.giftCardRedemption.findMany({ where: { card_id: card.id } })).map((r) => ({ amount: Number(r.amount), status: r.status }));
+    const balance = (card.amount as any) ? Number(card.amount) : 0;
+    const redeemed = redemptions.filter((r) => r.status === 'COMPLETED').reduce((s, r) => s + r.amount, 0);
+    return {
+      valid: true,
+      giftCardId: card.id,
+      currency: (card as any).currency ?? 'NGN',
+      balance: Math.round((balance - redeemed) * 100) / 100,
+      expiresAt: card.expires_at,
+    };
+  });
 }
 
 export async function applyGiftCard(userId: number, code: string, orderId: number, amount: number) {
@@ -359,10 +387,14 @@ export async function applyGiftCard(userId: number, code: string, orderId: numbe
 }
 
 export async function getGiftCardTransactionStatus(code: string, userId: number) {
-  const card = await prisma.giftCard.findFirst({ where: { code } });
+  // Module 16 — cross-tenant gift-card read (platform context).
+  return withTenantContext(gatewayPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const card = await prisma.giftCard.findFirst({ where: { code } });
   if (!card) throw createError(400, WINDELS_ERROR_CODES.GIFT_CARD_INVALID, 'Invalid gift card');
   const redemptions = await prisma.giftCardRedemption.findMany({ where: { card_id: card.id }, orderBy: { created_at: 'desc' }, take: 10 });
   return { giftCardId: card.id, redemptions: redemptions.map((r) => ({ id: r.id, amount: Number(r.amount), status: r.status })) };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -441,10 +473,13 @@ export async function getRefundStatus(userId: number, orderId: number) {
 // ---------------------------------------------------------------------------
 
 export async function getCustomerContext(userId: number) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, email: true, first_name: true, last_name: true },
-  });
+  // Module 16 — identity read (module 12 doctrine).
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, first_name: true, last_name: true },
+    }),
+  );
   if (!user) throw createError(404, WINDELS_ERROR_CODES.RESOURCE_NOT_FOUND, 'User not found');
   const cart = await getCart(userId);
   const { listOrders } = await import('../order.service.js');

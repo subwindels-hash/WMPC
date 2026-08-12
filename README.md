@@ -99,6 +99,8 @@ SHOP/
 
 - ✅ **Session 56** — Food/vendor-storefront read posture: the public vendor menu page now serves tenant-owned menus via `foodPlatformContext()` (SUPER_ADMIN GUC); vendor-authenticated reads (own menus, kitchen queue) tenant-ambient; vendor-guard identity lookups use `authIdentityContext()`. Probe 6/6 incl. FORCE simulation on the food tables. Suite 1,480 tests. See `COMPLETED_MODULES.md` #15.
 
+- ✅ **Session 57** — WINDELS M2M gateway read posture: cross-tenant gateway reads (product by id, gift card by code, payment-method catalog) now platform-scoped; `getCustomerContext` identity-scoped; the gateway guard derives the user's tenant from the user row when the header is absent (record-derived). Probe 7/7 incl. FORCE simulation on the gateway tables. Suite 1,485 tests. See `COMPLETED_MODULES.md` #16.
+
 ## Validation
 
 ```bash

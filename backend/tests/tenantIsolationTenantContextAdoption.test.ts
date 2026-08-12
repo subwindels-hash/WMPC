@@ -57,6 +57,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     file: 'src/services/paymentIntentEngine.service.ts',
     serviceId: 'paymentIntentEngine.service',
     wrappers: 15,
+    readerAliases: 1, // listProviderAccounts (module 16) — platform read wrapper
     writers: ['createPaymentIntent', 'updateIntentStatus', 'selectProvider', 'recordAttempt', 'upsertProviderAccount', 'recordHealth', 'createGeoRule', 'createReconciliation', 'createReconciliationCase', 'resolveReconciliationCase', 'createDispute', 'resolveDispute', 'ingestWebhook', 'markWebhookProcessed', 'upsertCurrencyRule'],
   },
   {
@@ -82,6 +83,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
   },
   // ---- Phase 3 (2026-08-12): catalog / vendor / logistics / payout ----
   { file: 'src/services/product.service.ts', serviceId: 'product.service', wrappers: 5,
+    readerAliases: 1, // getProduct (module 16) — platform read wrapper
     writers: ['createProduct', 'updateProduct', 'deleteProduct', 'createCategory', 'bulkCreateProducts'] },
   { file: 'src/services/productApproval.service.ts', serviceId: 'productApproval.service', wrappers: 2,
     writers: ['transitionProductStatus', 'adminApprove'] },
@@ -116,7 +118,7 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
 ];
 
 describe('module 8 withTenantContext adoption — money path', () => {
-  for (const { file, serviceId, wrappers, writers, aliasFree } of MONEY_PATH) {
+  for (const { file, serviceId, wrappers, writers, aliasFree, readerAliases } of MONEY_PATH) {
     it(`${file}: every writer runs inside withTenantContext`, () => {
       const src = read(file);
       const hits = src.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`, 'g')) ?? [];
@@ -139,7 +141,10 @@ describe('module 8 withTenantContext adoption — money path', () => {
       expect(src.match(/prisma\.\$transaction\(/g) ?? []).toEqual([]);
       // The shadow alias must exist per wrapper so body text is unchanged —
       // except documented alias-free delegators (pure in-tx hand-offs).
-      const expectedAliases = writers.length - (aliasFree?.length ?? 0);
+      // readerAliases: non-writer platform read-wrappers added by modules
+      // 13/16 (e.g. listProviderAccounts, getProduct) — each adds one
+      // `const prisma = dbtx;` alias beyond the writer list.
+      const expectedAliases = writers.length - (aliasFree?.length ?? 0) + (readerAliases ?? 0);
       for (const fn of aliasFree ?? []) expect(writers).toContain(fn);
       expect(src.match(/const prisma = dbtx;/g)?.length ?? 0).toBe(expectedAliases);
     });
@@ -871,5 +876,59 @@ describe('module 15 — food/vendor-storefront read posture', () => {
       expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
       expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
     }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 16 (2026-08-12) — WINDELS M2M gateway read posture.
+// The gateway is service-to-service (machine JWT): no browser tenant
+// header, and its reads span tenants (user in tenant A querying a
+// product/gift card in tenant B). Post-FORCE, unscoped base reads would
+// return zero rows. Cross-tenant/platform reads (product by id, gift
+// card by code, payment-method catalog) run under explicit platform
+// contexts; identity reads use authIdentityContext(); the gateway guard
+// now derives req.tenantId from the user's OWN tenant_id when WINDELS
+// omits the tenant header (record-derived, module-12 doctrine) so
+// user-owned rows resolve correctly post-FORCE.
+// Evidence: scripts/pg-evidence/gateway-read-probe.mjs +
+// docs/ops/embedded-pg-evidence-2026-08-12.md §12.
+// ------------------------------------------------------------------
+describe('module 16 — windels M2M gateway read posture', () => {
+  it('product.service.getProduct runs inside catalogPlatformContext (cross-tenant mall read)', () => {
+    const svc = read('src/services/product.service.ts');
+    const start = svc.indexOf('export async function getProduct');
+    const body = svc.slice(start, start + 1400);
+    expect(body).toContain('withTenantContext(catalogPlatformContext()');
+    expect(svc).toContain("catalogPlatformContext } from './storefront.service.js'");
+  });
+
+  it('paymentIntentEngine.listProviderAccounts runs platform-scoped', () => {
+    const svc = read('src/services/paymentIntentEngine.service.ts');
+    const start = svc.indexOf('export async function listProviderAccounts');
+    const body = svc.slice(start, start + 1200);
+    expect(body).toContain('withTenantContext(');
+    expect(body).toContain("platformRole: 'SUPER_ADMIN'");
+  });
+
+  it('gateway: gift-card reads (validate + status) run inside gatewayPlatformContext', () => {
+    const svc = read('src/services/windels/windels.gateway.service.ts');
+    expect((svc.match(/withTenantContext\(gatewayPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect(svc).toContain("serviceIdentity: 'windels.gateway'");
+    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).toContain('service-to-service (WINDELS machine JWT)');
+  });
+
+  it('gateway: getCustomerContext identity read uses authIdentityContext', () => {
+    const svc = read('src/services/windels/windels.gateway.service.ts');
+    const start = svc.indexOf('export async function getCustomerContext');
+    const body = svc.slice(start, start + 900);
+    expect(body).toContain('withTenantContext(authIdentityContext()');
+  });
+
+  it('windelsTenantUserGuard derives req.tenantId from the user row when the header is absent', () => {
+    const mid = read('src/middleware/windels.auth.middleware.ts');
+    expect(mid).toContain('tenant_id: true');
+    expect(mid).toContain('reqWithTenant.tenantId == null && u.tenant_id != null');
+    expect(mid).toContain('reqWithTenant.tenantId = u.tenant_id');
   });
 });

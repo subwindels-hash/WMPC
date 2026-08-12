@@ -105,11 +105,19 @@ export async function windelsTenantUserGuard(req: Request, _res: Response, next:
       if (!Number.isNaN(parsed) && parsed > 0) {
         // Module 12 — platform identity read (WINDELS supplies a WMPC user
         // id; the row must resolve regardless of any tenant header).
+        // Module 16 — record-derived tenant: when WINDELS omits the tenant
+        // header, derive req.tenantId from the user's OWN tenant_id so the
+        // ambient GUC scopes user-owned rows correctly post-FORCE (a NULL
+        // GUC would return zero rows for tenant-attributed users).
         const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
-          dbtx.user.findUnique({ where: { id: parsed }, select: { id: true, account_status: true } }),
+          dbtx.user.findUnique({ where: { id: parsed }, select: { id: true, account_status: true, tenant_id: true } }),
         );
         if (!u || u.account_status !== 'ACTIVE') throw createError(403, 'FORBIDDEN', 'WINDELS-supplied user is not an active WMPC user');
         req.windelsUserId = u.id;
+        const reqWithTenant = req as Request & { tenantId?: number | null };
+        if (reqWithTenant.tenantId == null && u.tenant_id != null) {
+          reqWithTenant.tenantId = u.tenant_id;
+        }
       }
     }
     next();

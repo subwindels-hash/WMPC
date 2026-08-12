@@ -117,6 +117,14 @@
    - **FORCE-readiness**: food tables now FORCE-flippable — evidence doc §11
    - Pins: 4 new tests (module-15 block; adoption census 865 — listMenus + listKitchenQueue added ambient wrappers; suite 1,480 tests)
 
+16. **WINDELS M2M gateway read posture** (P3 hardening — 2026-08-12, THIS SESSION)
+   - **The gateway is service-to-service** (WINDELS machine JWT): no browser tenant header, and its reads span tenants (a user in tenant A querying a product/gift card in tenant B). Post-FORCE, unscoped base reads would return zero rows
+   - **Fix**: `product.service.getProduct` (public product page + gateway) → `catalogPlatformContext()`; `paymentIntentEngine.listProviderAccounts` (payment-method catalog) → platform context; gateway `validateGiftCard` + `getGiftCardTransactionStatus` (codes are platform-issued, redeemed cross-tenant) → `gatewayPlatformContext()`; `getCustomerContext` identity read → `authIdentityContext()`
+   - **Guard hardening** (`windels.auth.middleware.ts`): `windelsTenantUserGuard` now derives `req.tenantId` from the user's OWN `tenant_id` when WINDELS omits the tenant header — record-derived (module-12 doctrine), so user-owned gateway rows resolve correctly post-FORCE
+   - **Evidence**: `scripts/pg-evidence/gateway-read-probe.mjs` — **7/7 PASS incl. FORCE simulation** on products/provider_accounts/gift_cards/gift_card_redemptions (platform context serves cross-tenant product/gift card; tenant context sees own rows; NULL-GUC zero rows; record-derived tenant resolves user rows)
+   - **FORCE-readiness**: `provider_accounts`/`gift_cards`/`gift_card_redemptions` (gateway paths) now FORCE-flippable — evidence doc §12
+   - Pins: 5 new tests + `readerAliases` support in the money-path alias census (2 read-wrappers beyond writer lists); gateway unit-test mock updated; suite 1,485 tests
+
 ## Remaining (as of 2026-08-11)
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`
 - Cross-cutting hardening: FORCE RLS + `withTenantContext` adoption — **phases 1–4 (ALL services) + phase 5a (jobs/queue/middleware/controllers) DONE 2026-08-12** (870 service wrappers / 212 files + 22 non-service wrappers / 8 files; phases 5b–6 `wmpc_runtime` runtime-role switch + per-domain FORCE flips in `docs/ops/force-rls-cutover-plan.md`); staging PostgreSQL two-tenant negative-test evidence; hosted CI activation (workflow ready at `docs/ops/ci-workflow.yml`; push to `.github/workflows/` needs the GitHub App reconnected with `workflows: write`).

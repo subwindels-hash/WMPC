@@ -295,7 +295,17 @@ export async function upsertProviderAccount(input: { tenantId?: number; provider
   });}
 
 export async function listProviderAccounts(tenantId?: number, provider?: string) {
-  return prisma.providerAccount.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(provider ? { provider } : {}) }, orderBy: { provider: 'asc' } });
+  // Module 16 — platform-catalog read (payment-method listing spans
+  // tenants; provider_accounts is a foundation FORCE table — an unscoped
+  // base read returns zero rows post-FORCE). The explicit tenantId filter
+  // still applies under the SUPER_ADMIN GUC.
+  return withTenantContext(
+    { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'paymentIntentEngine.providerAccounts', requestId: undefined },
+    async (dbtx) => {
+      const prisma = dbtx;
+      return prisma.providerAccount.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(provider ? { provider } : {}) }, orderBy: { provider: 'asc' } });
+    },
+  );
 }
 
 export async function recordHealth(input: { provider: string; period: string; successRate: number; failureRate: number; avgLatencyMs?: number; errorTypes?: string[]; availability?: number }) {

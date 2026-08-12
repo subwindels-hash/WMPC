@@ -16,7 +16,13 @@ const { fakePrisma } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../src/config/database.js', () => ({ prisma: fakePrisma, getBasePrisma: () => fakePrisma }));
+vi.mock('../src/config/database.js', () => ({
+  prisma: fakePrisma,
+  getBasePrisma: () => fakePrisma,
+  // Module 16 — gateway reads run inside withTenantContext; in unit tests
+  // the callback executes directly against the fake prisma (no real tx).
+  withTenantContext: async (_ctx: unknown, cb: (p: unknown) => unknown) => cb(fakePrisma),
+}));
 
 vi.mock('../src/services/search.service.js', () => ({
   searchProducts: vi.fn(async () => ({

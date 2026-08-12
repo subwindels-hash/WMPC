@@ -337,3 +337,36 @@ FOOD READ-POSTURE PROBE: 6/6 passed
 
 **FORCE-readiness consequence:** `food_menus`, `menu_categories`, `dishes`,
 `kitchen_orders` are now FORCE-flippable.
+
+## 12. Module 16 — WINDELS M2M gateway read posture (2026-08-12, same session)
+
+The gateway is service-to-service (WINDELS machine JWT): no browser tenant
+header, and its reads span tenants (a user in tenant A querying a product/gift
+card in tenant B). Post-FORCE, unscoped base reads would return zero rows.
+
+**Probe (7/7 — `scripts/pg-evidence/gateway-read-probe.mjs`):**
+```
+PASS  gateway platform context reads a tenant-2 product (cross-tenant, user in tenant 1) — rows=[9102]
+PASS  gateway platform context reads the gift card by code (cross-tenant) — rows=[9110]
+PASS  NULL-GUC read sees NO tenant product (guardrail — gateway must use the platform context) — rows=0
+PASS  FORCE: gateway platform context still serves cross-tenant product + gift card + provider catalog — product=1 giftcard=1
+PASS  FORCE: tenant context sees only its own rows (9102 invisible from tenant 1) — rows=0
+PASS  FORCE: tenant context reads its own product — rows=1
+PASS  record-derived tenant: user 9001 (tenant 1) resolves under its own tenant GUC — rows=1
+GATEWAY READ-POSTURE PROBE: 7/7 passed
+```
+
+**Changes (pinned by 5 tests, suite 1,485 tests):**
+- `product.service.getProduct` → `catalogPlatformContext()` (public product
+  page + gateway cross-tenant read).
+- `paymentIntentEngine.listProviderAccounts` → platform context (payment-
+  method catalog; provider_accounts is a foundation FORCE table).
+- `windels.gateway.validateGiftCard` / `getGiftCardTransactionStatus` →
+  `gatewayPlatformContext()` (codes platform-issued, redeemed cross-tenant).
+- `windels.gateway.getCustomerContext` → `authIdentityContext()`.
+- `windelsTenantUserGuard`: derives `req.tenantId` from the user's own
+  `tenant_id` when the tenant header is absent (record-derived, module-12
+  doctrine) — user-owned gateway rows resolve correctly post-FORCE.
+
+**FORCE-readiness consequence:** `provider_accounts`, `gift_cards`,
+`gift_card_redemptions` (gateway paths) are now FORCE-flippable.
