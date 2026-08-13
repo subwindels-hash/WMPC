@@ -43,6 +43,74 @@ export async function findStateByName(countryId: number, name: string) {
 export async function findCityByName(stateId: number, name: string) {
   return prisma.city.findFirst({ where: { state_id: stateId, is_active: true, name: { contains: name, mode: 'insensitive' as const } } });
 }
+/**
+ * Reverse geocoding (Christmas homepage §5 "Use current location").
+ *
+ * Resolves browser coordinates to the NEAREST city already in the WMPC
+ * location database using the haversine great-circle distance — no external
+ * geocoding provider, no new credentials, and it reuses the same
+ * country/state/city rows that drive delivery, vendors and region pricing.
+ *
+ * A provider adapter can later refine this (see `reverseGeocodeProvider`
+ * seam below); the DB path is the always-available default.
+ */
+export function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const R = 6371; // mean earth radius (km)
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const lat1 = toRad(aLat);
+  const lat2 = toRad(bLat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.sin(dLng / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export async function reverseGeocode(lat: number, lng: number, opts: { maxKm?: number } = {}) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    throw createError(400, 'INVALID_COORDINATES', 'Latitude/longitude are out of range');
+  }
+  const maxKm = opts.maxKm ?? 250;
+
+  // Bounding-box prefilter so we never scan the whole city table: 1 degree of
+  // latitude is ~111 km, longitude shrinks by cos(lat).
+  const latDelta = maxKm / 111;
+  const lngDelta = maxKm / Math.max(1, 111 * Math.cos((lat * Math.PI) / 180));
+
+  const candidates = await prisma.city.findMany({
+    where: {
+      is_active: true,
+      lat: { not: null, gte: lat - latDelta, lte: lat + latDelta },
+      lng: { not: null, gte: lng - lngDelta, lte: lng + lngDelta },
+    },
+    include: {
+      state: { select: { id: true, name: true, code: true } },
+      country: { select: { id: true, name: true, iso2: true, currency: true } },
+    },
+    take: 500,
+  });
+
+  type Candidate = (typeof candidates)[number];
+  let nearest: { city: Candidate; distanceKm: number } | null = null;
+  for (const city of candidates) {
+    if (city.lat == null || city.lng == null) continue;
+    const distanceKm = haversineKm(lat, lng, Number(city.lat), Number(city.lng));
+    if (!nearest || distanceKm < nearest.distanceKm) nearest = { city, distanceKm };
+  }
+
+  if (!nearest) {
+    // Outside every known city radius — a documented unknown, not an error.
+    return { matched: false as const, city: null, state: null, country: null, distanceKm: null };
+  }
+
+  return {
+    matched: true as const,
+    city: { id: nearest.city.id, name: nearest.city.name },
+    state: nearest.city.state,
+    country: nearest.city.country,
+    distanceKm: Math.round(nearest.distanceKm * 10) / 10,
+  };
+}
+
 export async function searchLocations(q: string, limit = 20) {
   const term = q.trim();
   if (!term) return { countries: [], states: [], cities: [] };

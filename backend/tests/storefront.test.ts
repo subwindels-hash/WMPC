@@ -3,6 +3,9 @@ import {
   computeWeight,
   weightedShuffle,
   validateHomepageConfig,
+  seasonalMultiplier,
+  SEASONAL_BOOST,
+  TEMPLATE_SEASON_KEYWORDS,
   type WeightableProduct,
 } from '../src/services/storefront.service.js';
 import { createError } from '../src/middleware/errorHandler.js';
@@ -131,5 +134,99 @@ describe('storefront: validateHomepageConfig', () => {
       expect((err as { statusCode?: number }).statusCode).toBe(400);
       expect((err as { code?: string }).code).toBe('INVALID_CONFIG');
     }
+  });
+});
+
+
+// ==================================================================
+// Seasonal feed weighting — GET /storefront/feed?template=CHRISTMAS
+// The template param previously reached only the cache key; it now
+// actually re-ranks the feed toward seasonal inventory.
+// ==================================================================
+
+describe('storefront: seasonalMultiplier', () => {
+  it('is neutral with no template', () => {
+    expect(seasonalMultiplier({ name: 'Christmas Tree' })).toBe(1);
+  });
+
+  it('is neutral for a template with no season keywords', () => {
+    expect(seasonalMultiplier({ name: 'Christmas Tree' }, 'MARKETPLACE')).toBe(1);
+  });
+
+  it('boosts products matching the season by name', () => {
+    expect(seasonalMultiplier({ name: 'Deluxe Christmas Tree 7ft' }, 'CHRISTMAS')).toBe(SEASONAL_BOOST);
+  });
+
+  it('matches case-insensitively and on tags and category', () => {
+    expect(seasonalMultiplier({ name: 'XMAS LIGHTS' }, 'CHRISTMAS')).toBe(SEASONAL_BOOST);
+    expect(seasonalMultiplier({ name: 'Plain Mug', tags: ['Festive', 'mug'] }, 'CHRISTMAS')).toBe(SEASONAL_BOOST);
+    expect(seasonalMultiplier({ name: 'Plain Basket', category: { name: 'Gift Hampers' } }, 'CHRISTMAS')).toBe(SEASONAL_BOOST);
+  });
+
+  it('accepts a lowercase template key', () => {
+    expect(seasonalMultiplier({ name: 'Santa Hat' }, 'christmas')).toBe(SEASONAL_BOOST);
+  });
+
+  it('does NOT boost unrelated products (nothing is hidden, just re-ranked)', () => {
+    expect(seasonalMultiplier({ name: 'Office Chair', tags: ['furniture'] }, 'CHRISTMAS')).toBe(1);
+  });
+
+  it('tolerates missing/null fields', () => {
+    expect(seasonalMultiplier({}, 'CHRISTMAS')).toBe(1);
+    expect(seasonalMultiplier({ name: 'Thing', tags: null, category: null }, 'CHRISTMAS')).toBe(1);
+  });
+
+  it('declares Christmas keywords', () => {
+    expect(TEMPLATE_SEASON_KEYWORDS.CHRISTMAS).toContain('christmas');
+    expect(TEMPLATE_SEASON_KEYWORDS.CHRISTMAS).toContain('gift');
+  });
+});
+
+describe('storefront: weightedShuffle with a seasonal multiplier', () => {
+  const seasonal = (id: number) => product(id, { average_rating: 4, sales_count: 100 });
+  const regular = (id: number) => product(id, { average_rating: 4, sales_count: 100 });
+
+  it('surfaces boosted products first far more often than chance', () => {
+    // 4 identical-quality products; ids 1-2 are "seasonal".
+    const items = [seasonal(1), seasonal(2), regular(3), regular(4)];
+    const boosted = new Set([1, 2]);
+    let seasonalFirst = 0;
+    const RUNS = 2000;
+    for (let i = 0; i < RUNS; i++) {
+      const out = weightedShuffle(items, Math.random, (p) => (boosted.has(p.id) ? SEASONAL_BOOST : 1));
+      if (boosted.has(out[0].id)) seasonalFirst++;
+    }
+    // Unweighted expectation is 50%; with a 2.5x boost it should be ~71%.
+    const rate = seasonalFirst / RUNS;
+    expect(rate).toBeGreaterThan(0.62);
+    expect(rate).toBeLessThan(0.8);
+  });
+
+  it('never drops or duplicates products', () => {
+    const items = [seasonal(1), regular(2), regular(3), seasonal(4), regular(5)];
+    const out = weightedShuffle(items, Math.random, (p) => (p.id % 2 ? SEASONAL_BOOST : 1));
+    expect(out).toHaveLength(items.length);
+    expect(new Set(out.map((p) => p.id))).toEqual(new Set([1, 2, 3, 4, 5]));
+  });
+
+  it('keeps non-seasonal products reachable (never a zero chance)', () => {
+    const items = [seasonal(1), regular(2)];
+    const seen = new Set<number>();
+    for (let i = 0; i < 500; i++) {
+      seen.add(weightedShuffle(items, Math.random, (p) => (p.id === 1 ? SEASONAL_BOOST : 1))[0].id);
+    }
+    expect(seen).toEqual(new Set([1, 2]));
+  });
+
+  it('defaults to the previous behaviour when no multiplier is passed', () => {
+    const items = [seasonal(1), regular(2), regular(3)];
+    const out = weightedShuffle(items, Math.random);
+    expect(out).toHaveLength(3);
+  });
+
+  it('ignores negative multipliers rather than inverting the ranking', () => {
+    const items = [seasonal(1), regular(2)];
+    const out = weightedShuffle(items, Math.random, (p) => (p.id === 1 ? -5 : 1));
+    expect(out).toHaveLength(2);
   });
 });

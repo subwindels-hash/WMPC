@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
+import ChristmasCampaignEditor from './ChristmasCampaignEditor';
 
 type MarketplaceSection = { key: string; enabled: boolean; order: number };
 
@@ -68,6 +69,17 @@ const B2B_SECTION_LABELS: Record<string, string> = {
   trust: 'Shop with confidence', appPromo: 'App download promo',
 };
 
+const CHRISTMAS_SECTION_LABELS: Record<string, string> = {
+  hero: 'Christmas hero carousel + Mega Sale', benefits: 'Christmas benefits bar', countdown: 'Christmas countdown',
+  quickCards: 'Christmas quick shopping cards', liveNow: 'Live Now — Christmas shopping', flashDeals: 'Christmas flash deals',
+  topCategories: 'Shop top categories', popular: 'Popular this Christmas', giftGuide: 'Christmas gift guide',
+  decor: 'Christmas home decor', fashion: 'Holiday fashion', food: 'Christmas food & grocery', toys: 'Toys & games',
+  giftCards: 'Christmas gift cards', aiGiftFinder: 'Windels AI gift finder', giftsByBudget: 'Gifts by budget',
+  featuredVendors: 'Featured Christmas vendors', shopNearYou: 'Christmas shopping near you',
+  creatorPicks: 'Creator Christmas picks', community: 'Christmas community', services: 'Christmas services',
+  delivery: 'Christmas delivery & logistics', trust: 'Trust & safety',
+};
+
 const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   CLASSIC: 'Hero banner + category rail + shuffled product grid.',
   MINIMAL: 'Clean single-column grid, typographic.',
@@ -79,6 +91,7 @@ const TEMPLATE_DESC: Record<HomepageTemplate, string> = {
   COMMERCE: 'Amazon-inspired commerce marketplace: search-first header, mega menu, deals, live shopping, local/services/food/agriculture, AI.',
   SOURCING: '1688-inspired sourcing marketplace: category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, live.',
   B2B: 'Alibaba-inspired B2B/B2C global marketplace: utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration.',
+  CHRISTMAS: 'Seasonal Merry Christmas marketplace: festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign with auto-deactivation.',
 };
 
 function sectionLabels(template: HomepageTemplate): Record<string, string> {
@@ -86,12 +99,13 @@ function sectionLabels(template: HomepageTemplate): Record<string, string> {
   if (template === 'COMMERCE') return COMMERCE_SECTION_LABELS;
   if (template === 'SOURCING') return SOURCING_SECTION_LABELS;
   if (template === 'B2B') return B2B_SECTION_LABELS;
+  if (template === 'CHRISTMAS') return CHRISTMAS_SECTION_LABELS;
   return MARKETPLACE_SECTION_LABELS;
 }
 
 function defaultSlides(template: HomepageTemplate): HeroSlide[] {
-  const image = template === 'ENTERPRISE' ? '/images/enterprise-hero-tech.jpg' : '/images/marketplace-hero-purple.jpg';
-  const heading = template === 'ENTERPRISE' ? 'Big Deals. Great Products. One Marketplace.' : 'Big Deals. Bigger Savings.';
+  const image = template === 'CHRISTMAS' ? '/images/christmas-hero-tree.jpg' : template === 'ENTERPRISE' ? '/images/enterprise-hero-tech.jpg' : '/images/marketplace-hero-purple.jpg';
+  const heading = template === 'CHRISTMAS' ? 'Merry Christmas' : template === 'ENTERPRISE' ? 'Big Deals. Great Products. One Marketplace.' : 'Big Deals. Bigger Savings.';
   return [{
     eyebrow: template === 'ENTERPRISE' ? 'WMPC ENTERPRISE MARKETPLACE' : 'MEGA DEALS', heading,
     description: 'Shop top products from trusted vendors and save more today.',
@@ -102,7 +116,7 @@ function defaultSlides(template: HomepageTemplate): HeroSlide[] {
 
 function normalizeSlides(config: Record<string, unknown> | null, template: HomepageTemplate): HeroSlide[] {
   const hero = ((config ?? {}).hero ?? {}) as Record<string, any>;
-  const defaultImage = template === 'ENTERPRISE' ? '/images/enterprise-hero-tech.jpg' : '/images/marketplace-hero-purple.jpg';
+  const defaultImage = template === 'CHRISTMAS' ? '/images/christmas-hero-tree.jpg' : template === 'ENTERPRISE' ? '/images/enterprise-hero-tech.jpg' : '/images/marketplace-hero-purple.jpg';
   if (Array.isArray(hero?.slides) && hero.slides.length) {
     return hero.slides.map((slide: any) => ({
       eyebrow: String(slide.eyebrow ?? ''), heading: String(slide.heading ?? ''),
@@ -272,7 +286,7 @@ export default function HomepageManager() {
               </div>
               <p className="mt-1 text-xs text-gray-500">{TEMPLATE_DESC[hp.template]}</p>
               <p className="mt-1 text-[10px] uppercase tracking-wide text-gray-400">{hp.template}</p>
-              {(hp.template === 'MARKETPLACE' || hp.template === 'ENTERPRISE' || hp.template === 'COMMERCE' || hp.template === 'SOURCING' || hp.template === 'B2B') && (() => {
+              {(hp.template === 'MARKETPLACE' || hp.template === 'ENTERPRISE' || hp.template === 'COMMERCE' || hp.template === 'SOURCING' || hp.template === 'B2B' || hp.template === 'CHRISTMAS') && (() => {
                 const labels = sectionLabels(hp.template);
                 const fallback: MarketplaceSection[] = Object.keys(labels).map((key, order) => ({ key, enabled: true, order: (order + 1) * 10 }));
                 const rawSections: unknown[] = Array.isArray((hp.config as any)?.sections) ? (hp.config as any).sections : fallback;
@@ -280,7 +294,7 @@ export default function HomepageManager() {
                   .map((section: any) => ({ key: String(section.key), enabled: section.enabled !== false, order: Number(section.order ?? 0) }))
                   .sort((a: MarketplaceSection, b: MarketplaceSection) => a.order - b.order);
                 const update = (next: MarketplaceSection[]) => saveMarketplaceSections(hp, next.map((section: MarketplaceSection, index: number) => ({ ...section, order: (index + 1) * 10 })));
-                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{labels[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/></div>;
+                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{labels[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>{hp.template === 'CHRISTMAS' && <ChristmasCampaignEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>}</div>;
               })()}
               <div className="mt-3">
                 <Button

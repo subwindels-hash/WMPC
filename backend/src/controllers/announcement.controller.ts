@@ -78,6 +78,26 @@ export async function impression(req: Request, res: Response, next: NextFunction
   } catch (error) { next(error); }
 }
 
+/**
+ * Campaign click for CONFIG-DRIVEN announcement bars (no announcement id).
+ * POST /announcements/click { campaign, destination? }
+ */
+export async function campaignClick(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { campaign, destination } = z.object({
+      campaign: z.string().min(1).max(60),
+      destination: z.string().max(500).optional(),
+    }).parse(req.body);
+    successResponse(res, await svc.recordCampaignClick(campaign, req.user?.userId, destination), 202);
+  } catch (error) { next(error); }
+}
+
+export async function campaignAnalytics(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await svc.campaignAnalytics(String(req.params.campaign)));
+  } catch (error) { next(error); }
+}
+
 export async function click(req: Request, res: Response, next: NextFunction) {
   try {
     const { destination } = z.object({ destination: z.string().optional() }).parse(req.body);

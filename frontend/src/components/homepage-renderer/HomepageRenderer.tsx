@@ -8,6 +8,9 @@ import EnterpriseHome from '@/components/enterprise-home/EnterpriseHome';
 import CommerceHome from '@/components/commerce-home/CommerceHome';
 import SourcingHome from '@/components/sourcing-home/SourcingHome';
 import B2BHome from '@/components/b2b-home/B2BHome';
+import ChristmasHome from '@/components/christmas-home/ChristmasHome';
+import { campaignIsLive, fallbackTemplate } from '@/components/christmas-home/campaign';
+import type { ChristmasHomepageConfig } from '@/components/christmas-home/types';
 import ClassicHomepage from './ClassicHomepage';
 
 /**
@@ -50,6 +53,25 @@ export default function HomepageRenderer() {
 
   useEffect(() => {
     let cancelled = false;
+    // Admin preview: `/?preview=CHRISTMAS` renders a template without
+    // activating it, so a seasonal homepage can be reviewed before launch.
+    const preview = typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('preview')?.toUpperCase()
+      : null;
+    if (preview) {
+      api
+        .get('/storefront/homepages')
+        .then((res) => {
+          if (cancelled) return;
+          const match = (res.data?.data as Homepage[] | undefined)?.find(item => item.template === preview);
+          setHomepage(match ?? ({ id: -1, name: `${preview} preview`, template: preview as HomepageTemplate, config: null, is_active: false, is_default: false }));
+        })
+        .catch(() => {
+          if (!cancelled) setHomepage({ id: -1, name: `${preview} preview`, template: preview as HomepageTemplate, config: null, is_active: false, is_default: false });
+        })
+        .finally(() => { if (!cancelled) setResolved(true); });
+      return () => { cancelled = true; };
+    }
     api
       .get('/storefront/homepage')
       .then((res) => {
@@ -70,7 +92,18 @@ export default function HomepageRenderer() {
 
   if (!resolved) return <ResolverSkeleton />;
 
-  const template: HomepageTemplate = homepage?.template ?? FALLBACK_TEMPLATE;
+  let template: HomepageTemplate = homepage?.template ?? FALLBACK_TEMPLATE;
+
+  // §49 — the seasonal Christmas homepage auto-deactivates once the
+  // admin-scheduled campaign window closes and falls back to the configured
+  // template (default MARKETPLACE), so the storefront never shows an expired
+  // season.
+  if (template === 'CHRISTMAS') {
+    const christmasConfig = (homepage?.config ?? {}) as ChristmasHomepageConfig;
+    if (campaignIsLive(christmasConfig.campaign)) return <ChristmasHome />;
+    template = fallbackTemplate(christmasConfig) as HomepageTemplate;
+  }
+
   if (template === 'MARKETPLACE') return <MarketplaceHome />;
   if (template === 'ENTERPRISE') return <EnterpriseHome />;
   if (template === 'COMMERCE') return <CommerceHome />;

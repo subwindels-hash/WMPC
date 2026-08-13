@@ -7,8 +7,14 @@ import { createError } from '../middleware/errorHandler.js';
 export async function addToWishlist(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const data = z.object({ productId: z.number().int() }).parse(req.body);
-    const item = await wishlistService.addToWishlist(req.user.userId, data.productId);
+    const data = z.object({
+      productId: z.number().int(),
+      // Seasonal wishlists (§47): optional occasion key (e.g. "christmas")
+      // or an explicit list id. Omitting both keeps the default wishlist.
+      list: z.string().max(40).optional(),
+      listId: z.number().int().positive().optional(),
+    }).parse(req.body);
+    const item = await wishlistService.addToWishlist(req.user.userId, data.productId, { list: data.list, listId: data.listId });
     successResponse(res, item, 201);
   } catch (error) {
     next(error);
@@ -43,4 +49,71 @@ export async function isInWishlist(req: Request, res: Response, next: NextFuncti
   } catch (error) {
     next(error);
   }
+}
+
+// ---- Seasonal / named wishlists (§47) ----
+
+export async function createList(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = z.object({
+      name: z.string().min(1).max(80),
+      occasion: z.string().max(40).optional(),
+      isPublic: z.boolean().optional(),
+    }).parse(req.body);
+    successResponse(res, await wishlistService.createList(req.user.userId, data), 201);
+  } catch (error) { next(error); }
+}
+
+export async function myLists(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const occasion = typeof req.query.occasion === 'string' ? req.query.occasion : undefined;
+    successResponse(res, await wishlistService.myLists(req.user.userId, occasion));
+  } catch (error) { next(error); }
+}
+
+export async function renameList(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = z.object({ name: z.string().min(1).max(80), occasion: z.string().max(40).optional() }).parse(req.body);
+    successResponse(res, await wishlistService.renameList(req.user.userId, Number(req.params.listId), data.name, data.occasion));
+  } catch (error) { next(error); }
+}
+
+export async function deleteList(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await wishlistService.deleteList(req.user.userId, Number(req.params.listId)));
+  } catch (error) { next(error); }
+}
+
+export async function shareList(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = z.object({ isPublic: z.boolean() }).parse(req.body);
+    successResponse(res, await wishlistService.setListSharing(req.user.userId, Number(req.params.listId), data.isPublic));
+  } catch (error) { next(error); }
+}
+
+/** Public: read a shared wishlist by its share token (token is the credential). */
+export async function getSharedList(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await wishlistService.getSharedList(String(req.params.token)));
+  } catch (error) { next(error); }
+}
+
+export async function moveItem(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = z.object({ productId: z.number().int(), listId: z.number().int().positive().nullable() }).parse(req.body);
+    successResponse(res, await wishlistService.moveItemToList(req.user.userId, data.productId, data.listId));
+  } catch (error) { next(error); }
+}
+
+export async function priceDrops(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await wishlistService.checkPriceDrops(req.user.userId));
+  } catch (error) { next(error); }
 }

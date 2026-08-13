@@ -110,7 +110,7 @@ CREATE TYPE "PaymentTransactionStatus" AS ENUM ('INITIATED', 'PENDING', 'SUCCESS
 CREATE TYPE "AnalyticsEventType" AS ENUM ('VIEW', 'CLICK', 'ADD_TO_CART', 'PURCHASE', 'SEARCH', 'WISHLIST_ADD', 'STREAM_VIEW');
 
 -- Enum: HomepageTemplate
-CREATE TYPE "HomepageTemplate" AS ENUM ('CLASSIC', 'MINIMAL', 'BOLD', 'EDITORIAL', 'DEALS', 'MARKETPLACE', 'ENTERPRISE', 'COMMERCE', 'SOURCING', 'B2B');
+CREATE TYPE "HomepageTemplate" AS ENUM ('CLASSIC', 'MINIMAL', 'BOLD', 'EDITORIAL', 'DEALS', 'MARKETPLACE', 'ENTERPRISE', 'COMMERCE', 'SOURCING', 'B2B', 'CHRISTMAS');
 
 -- Enum: StoreSettingCategory
 CREATE TYPE "StoreSettingCategory" AS ENUM ('CUSTOM_DOMAIN', 'GENERAL', 'CHARGES', 'PROFILE', 'EMAIL_PREFERENCES', 'CURRENCY', 'DELIVERY', 'STORE_DESIGN', 'SUPPORT_CHANNELS', 'LEGAL_PAGES', 'PAYOUT', 'PASSWORD');
@@ -660,7 +660,24 @@ CREATE TABLE "wishlist_items" (
   "user_id" INTEGER NOT NULL,
   "product_id" INTEGER NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "list_id" INTEGER,
+  "saved_price" DECIMAL(14, 2),
+  "notified_price" DECIMAL(14, 2),
   CONSTRAINT "wishlist_items_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: Wishlist
+CREATE TABLE "wishlists" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "occasion" TEXT,
+  "is_public" BOOLEAN NOT NULL DEFAULT false,
+  "share_token" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "wishlists_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: AffiliateProgram
@@ -1566,7 +1583,8 @@ CREATE TABLE "announcement_impressions" (
 CREATE TABLE "announcement_clicks" (
   "id" SERIAL NOT NULL,
   "tenant_id" INTEGER,
-  "announcement_id" INTEGER NOT NULL,
+  "announcement_id" INTEGER,
+  "campaign" TEXT,
   "user_id" INTEGER,
   "destination" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -10010,6 +10028,18 @@ CREATE INDEX "wishlist_items_product_id_idx" ON "wishlist_items" ("product_id");
 
 CREATE INDEX "wishlist_items_tenant_id_idx" ON "wishlist_items" ("tenant_id");
 
+CREATE INDEX "wishlist_items_list_id_idx" ON "wishlist_items" ("list_id");
+
+CREATE UNIQUE INDEX "wishlists_share_token_key" ON "wishlists" ("share_token");
+
+CREATE UNIQUE INDEX "wishlists_user_id_name_key" ON "wishlists" ("user_id", "name");
+
+CREATE INDEX "wishlists_user_id_idx" ON "wishlists" ("user_id");
+
+CREATE INDEX "wishlists_tenant_id_idx" ON "wishlists" ("tenant_id");
+
+CREATE INDEX "wishlists_occasion_idx" ON "wishlists" ("occasion");
+
 CREATE UNIQUE INDEX "affiliate_programs_vendor_id_key" ON "affiliate_programs" ("vendor_id");
 
 CREATE INDEX "affiliate_programs_tenant_id_idx" ON "affiliate_programs" ("tenant_id");
@@ -10375,6 +10405,8 @@ CREATE INDEX "announcement_impressions_announcement_id_created_at_idx" ON "annou
 CREATE INDEX "announcement_impressions_tenant_id_idx" ON "announcement_impressions" ("tenant_id");
 
 CREATE INDEX "announcement_clicks_announcement_id_created_at_idx" ON "announcement_clicks" ("announcement_id", "created_at");
+
+CREATE INDEX "announcement_clicks_campaign_created_at_idx" ON "announcement_clicks" ("campaign", "created_at");
 
 CREATE INDEX "announcement_clicks_tenant_id_idx" ON "announcement_clicks" ("tenant_id");
 
@@ -13119,6 +13151,10 @@ ALTER TABLE "review_helpful" ADD CONSTRAINT "review_helpful_user_id_fkey" FOREIG
 ALTER TABLE "wishlist_items" ADD CONSTRAINT "wishlist_items_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "wishlist_items" ADD CONSTRAINT "wishlist_items_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "wishlist_items" ADD CONSTRAINT "wishlist_items_list_id_fkey" FOREIGN KEY ("list_id") REFERENCES "wishlists" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "wishlists" ADD CONSTRAINT "wishlists_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "affiliate_programs" ADD CONSTRAINT "affiliate_programs_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

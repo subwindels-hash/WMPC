@@ -13,6 +13,7 @@ router.get('/search', locationController.search);
 router.get('/detect', locationController.detect);
 router.get('/geo/status', locationController.geoStatus);
 router.get('/resolve', locationController.resolve);
+router.get('/reverse', locationController.reverse);
 
 // Authenticated: vendor product locations + defaults + region pricing
 router.use(authenticate);

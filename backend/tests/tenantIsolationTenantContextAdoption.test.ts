@@ -316,7 +316,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 862 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 868 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -364,7 +364,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(862);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit)
+    expect(spans).toBe(871);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick) + 2 (stub hardening: backupRecovery.recordVerifiedRestore, i18nPlatform.translateFromStoredMemory)
     expect(files).toBe(213);   // every service file with writes is adopted (+1 windels.gateway audit)
   });
 
@@ -1678,7 +1678,9 @@ describe('module 28 — reviews/ratings read posture', () => {
 describe('module 29 — wishlist read posture', () => {
   it('wishlist.service: getMyWishlist + isInWishlist run under the record-derived tenant', () => {
     const svc = read('src/services/wishlist.service.ts');
-    expect((svc.match(/withTenantContext\(wishlistUserContext\(await resolveWishlistUserTenant\(/g) ?? []).length).toBe(2);
+    // 3 record-derived reads after the seasonal-wishlist module: getMyWishlist,
+    // isInWishlist and myLists (the named-list index is also the user's OWN data).
+    expect((svc.match(/withTenantContext\(wishlistUserContext\(await resolveWishlistUserTenant\(/g) ?? []).length).toBe(3);
     expect(svc).toContain("serviceIdentity: 'wishlist.user'");
     expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
     expect(svc).toContain('export async function resolveWishlistUserTenant(userId: number): Promise<number | null>');
@@ -3427,7 +3429,10 @@ describe('module 50 — tax/aml/financial-crime read posture', () => {
 describe('module 51 — announcements read posture', () => {
   it('announcement.service: list + bar + analytics platform-scoped; getActiveBar left ambient writers', () => {
     const svc = read('src/services/announcement.service.ts');
-    expect((svc.match(/withTenantContext\(announcementPlatformContext\(\)/g) ?? []).length).toBe(3);
+    // 4 = listAnnouncements + getActiveBar + analytics + campaignAnalytics
+    // (campaignAnalytics rolls up config-driven seasonal bar clicks, which have
+    // no announcement row, so it is a platform-scoped read like analytics.)
+    expect((svc.match(/withTenantContext\(announcementPlatformContext\(\)/g) ?? []).length).toBe(4);
     expect(svc).toContain("serviceIdentity: 'announcement.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listAnnouncements', 'getActiveBar', 'analytics']) {
@@ -3436,7 +3441,8 @@ describe('module 51 — announcements read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 2500);
       expect(body, `${fn} must enter announcementPlatformContext`).toContain('withTenantContext(announcementPlatformContext()');
     }
-    expect((svc.match(/withTenantContext\(getServiceContext\('announcement\.service'\)/g) ?? []).length).toBe(9);
+    // 10 = 9 original tenant-scoped writers + recordCampaignClick (config-driven bar clicks)
+    expect((svc.match(/withTenantContext\(getServiceContext\('announcement\.service'\)/g) ?? []).length).toBe(10);
   });
 
   it('announcement.service: resolveAudience stays unwrapped (dispatch helper)', () => {

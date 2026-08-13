@@ -76,8 +76,13 @@ export function detectAbuse(usages: Array<{ user_id: number; created_at: Date }>
   return { abused: recent.length >= threshold, count: recent.length };
 }
 
+/**
+ * Cold-start heuristic used when a promotion type has no usage history yet.
+ * Kept as the documented fallback for `predictPerformanceFromHistory`.
+ */
 export function predictPerformance(promo: { type: string; discount_value: number; scope: string }): { predicted_performance: number; suggested_discount: number } {
-  // Stub AI: BOGO and FREE_SHIPPING have high predicted performance, large discounts lower ROI but higher conversion
+  // Prior (no history): BOGO/FREE_SHIPPING convert well; large discounts lift
+  // short-term performance but hurt ROI.
   let base = 50;
   if (['BOGO', 'FREE_SHIPPING', 'FREE_GIFT'].includes(promo.type)) base += 20;
   if (['CATEGORY', 'BRAND'].includes(promo.scope)) base += 10;
@@ -85,6 +90,58 @@ export function predictPerformance(promo: { type: string; discount_value: number
   const predicted = Math.min(95, base);
   const suggested = Math.min(90, Math.max(5, Number(promo.discount_value) * 0.8));
   return { predicted_performance: predicted, suggested_discount: Math.round(suggested * 100) / 100 };
+}
+
+/**
+ * History-weighted performance prediction.
+ *
+ * `predictPerformance` is a fixed prior — it returns the same number for a
+ * promotion type forever, regardless of how that type has actually performed
+ * on this marketplace. This blends the prior with observed outcomes for
+ * comparable past promotions, so the estimate improves as evidence arrives.
+ *
+ * Pure and unit-tested: the caller supplies the observations, so this function
+ * has no database dependency and its behaviour is fully determined.
+ *
+ * Blending: confidence in the observed mean grows with sample size
+ * (`n / (n + K)`, K = 5). With no observations it returns the prior exactly,
+ * preserving existing behaviour for cold-start promotions.
+ */
+export const HISTORY_CONFIDENCE_K = 5;
+
+export function predictPerformanceFromHistory(
+  promo: { type: string; discount_value: number; scope: string },
+  history: Array<{ revenue: number; discountCost: number; marketingCost?: number; redemptions: number }> = [],
+): { predicted_performance: number; suggested_discount: number; basis: 'prior' | 'blended'; sampleSize: number } {
+  const prior = predictPerformance(promo);
+  const usable = history.filter((h) => h.redemptions > 0 && h.revenue >= 0);
+  if (usable.length === 0) {
+    return { ...prior, basis: 'prior', sampleSize: 0 };
+  }
+
+  // Score each past promotion 0..100 from its realised ROI.
+  const scores = usable.map((h) => {
+    const roi = calculateROI(h.revenue, h.discountCost, h.marketingCost ?? 0);
+    // ROI of 0% -> 50, +100% -> 75, -100% -> 25 (bounded, monotonic).
+    return Math.max(0, Math.min(100, 50 + roi / 4));
+  });
+  const observedMean = scores.reduce((a, b) => a + b, 0) / scores.length;
+
+  const weight = usable.length / (usable.length + HISTORY_CONFIDENCE_K);
+  const blended = prior.predicted_performance * (1 - weight) + observedMean * weight;
+
+  // Steer the suggested discount toward what actually produced returns.
+  const avgRoi = usable.reduce((sum, h) => sum + calculateROI(h.revenue, h.discountCost, h.marketingCost ?? 0), 0) / usable.length;
+  let suggested = prior.suggested_discount;
+  if (avgRoi < 0) suggested = Math.max(5, suggested * 0.75);       // losing money — discount less
+  else if (avgRoi > 100) suggested = Math.min(90, suggested * 1.1); // strong returns — room to push
+
+  return {
+    predicted_performance: Math.round(blended * 100) / 100,
+    suggested_discount: Math.round(suggested * 100) / 100,
+    basis: 'blended',
+    sampleSize: usable.length,
+  };
 }
 
 export function calculateROI(revenue: number, discountCost: number, marketingCost: number): number {

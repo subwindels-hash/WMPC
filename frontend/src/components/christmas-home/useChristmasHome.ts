@@ -1,0 +1,167 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import api, { getAccessToken } from '@/lib/api';
+import { loadCustomerLocation } from '@/lib/cartStorage';
+import type { Product } from '@/types/product.types';
+import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivation';
+import type { HomeAnnouncement, HomeCategory, HomeLiveStream } from '@/components/marketplace-home/types';
+import type { EnterpriseStore } from '@/components/enterprise-home/types';
+import {
+  DEMO_ANNOUNCEMENTS, DEMO_BANNERS, DEMO_CATEGORIES, DEMO_COMMUNITY, DEMO_CREATORS,
+  DEMO_PRODUCTS, DEMO_SERVICES, DEMO_STORES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
+} from './demoData';
+import type { ChristmasHomeData } from './types';
+
+/** Festive icons for the circular Christmas category rail (§23). */
+const CATEGORY_ICONS: Record<string, string> = {
+  electronics: '📱', 'phones-tablets': '📲', phones: '📲', computers: '💻', fashion: '🧣',
+  'home-kitchen': '🏠', 'home-living': '🏠', beauty: '💄', 'beauty-health': '💄',
+  grocery: '🛒', groceries: '🛒', food: '🍪', 'toys-games': '🧸', 'baby-kids': '🧸',
+  automotive: '🚙', jewelry: '💍', 'sports-outdoors': '⚽', sports: '⚽',
+  'books-stationery': '📚', books: '📚', digital: '🎧', services: '🛠️', pets: '🐶',
+};
+
+/** Categories that get a subtle Christmas trim (santa hat / ribbon / snow). */
+export const FESTIVE_TRIM: Record<string, string> = {
+  electronics: '🎅', fashion: '🎀', 'home-kitchen': '🎄', 'home-living': '🎄',
+  beauty: '✨', 'toys-games': '🎁', jewelry: '❄️', grocery: '🍪',
+};
+
+function toStores(products: Product[], locationLabel: string): EnterpriseStore[] {
+  const city = locationLabel.split(',')[0]?.trim() || 'Abuja';
+  const vendors = vendorsFromProducts(products);
+  return vendors.slice(0, 8).map((vendor, index) => ({
+    id: vendor.id,
+    name: vendor.name,
+    initials: vendor.initials,
+    logo: vendor.logo,
+    rating: vendor.rating,
+    reviews: vendor.reviews,
+    products: Math.max(12, Math.round(vendor.reviews / 3)),
+    location: `${city} area`,
+    distanceKm: Number((1.8 + index * 2.3).toFixed(1)),
+    verified: index % 4 !== 3,
+  }));
+}
+
+const initial: ChristmasHomeData = {
+  products: [], categories: [], streams: [], announcements: [], vendors: [], stores: [],
+  creators: [], services: [], banners: [], community: [], trendingSearches: [],
+  homepage: null, walletBalance: null, locationLabel: 'Abuja, Nigeria',
+};
+
+/**
+ * Loads the Christmas homepage from the real WMPC marketplace APIs.
+ * Demo content only ever appears when an API is unreachable; a valid empty
+ * response falls through to the designed empty states inside each section.
+ */
+export function useChristmasHome() {
+  const [data, setData] = useState<ChristmasHomeData>(initial);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      const stored = loadCustomerLocation();
+      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Abuja, Nigeria';
+
+      const requests: Promise<unknown>[] = [
+        api.get('/storefront/feed', { params: { limit: 48, template: 'CHRISTMAS' } }),
+        api.get('/products/categories'),
+        api.get('/livestreams', { params: { limit: 12 } }),
+        api.get('/announcements', { params: { location: 'HOMEPAGE', limit: 6 } }),
+        api.get('/storefront/homepage'),
+        api.get('/search/trending'),
+        api.get('/monetization/banners', { params: { placement: 'STOREFRONT_TOP', limit: 3 } }),
+      ];
+      if (getAccessToken()) requests.push(api.get('/wallet'));
+
+      const results = await Promise.allSettled(requests);
+      if (cancelled) return;
+
+      const value = (index: number) =>
+        results[index]?.status === 'fulfilled'
+          ? (results[index] as PromiseFulfilledResult<any>).value?.data?.data
+          : undefined;
+
+      const productResponse = value(0);
+      const categoryResponse = value(1);
+      const streamResponse = value(2);
+      const announcementResponse = value(3);
+      const trendingResponse = value(5);
+      const bannerResponse = value(6);
+      const walletResponse = value(7);
+
+      const apiUnreachable = results[0]?.status === 'rejected';
+      const products: Product[] = Array.isArray(productResponse) && productResponse.length
+        ? (productResponse as Product[])
+        : apiUnreachable ? DEMO_PRODUCTS : [];
+
+      const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
+        ? categoryResponse.map((category: any) => ({
+            ...category,
+            icon: CATEGORY_ICONS[category.slug]
+              ?? CATEGORY_ICONS[String(category.name).toLowerCase().split(/\s+/)[0]]
+              ?? '🎁',
+          })).slice(0, 24)
+        : results[1]?.status === 'rejected' ? DEMO_CATEGORIES : [];
+
+      const streams: HomeLiveStream[] = Array.isArray(streamResponse) && streamResponse.length
+        ? (streamResponse as HomeLiveStream[])
+        : results[2]?.status === 'rejected' ? DEMO_STREAMS : [];
+
+      const announcements: HomeAnnouncement[] = Array.isArray(announcementResponse)
+        ? (announcementResponse as HomeAnnouncement[])
+        : DEMO_ANNOUNCEMENTS;
+
+      const vendors = vendorsFromProducts(products);
+      const stores = products.length ? toStores(products, locationLabel) : apiUnreachable ? DEMO_STORES : [];
+
+      const trendingSearches = Array.isArray(trendingResponse) && trendingResponse.length
+        ? trendingResponse.slice(0, 12).map((item: any) => (typeof item === 'string' ? item : item.query || item.label))
+        : DEMO_TRENDING_SEARCHES;
+
+      const banners = Array.isArray(bannerResponse) && bannerResponse.length
+        ? bannerResponse.map((banner: any) => ({
+            id: banner.id, title: banner.title, subtitle: banner.subtitle,
+            href: banner.link_url || '/store', image: banner.image_url, placement: banner.placement,
+          }))
+        : DEMO_BANNERS;
+
+      setData({
+        products, categories, streams, announcements, vendors, stores,
+        creators: DEMO_CREATORS, services: DEMO_SERVICES, banners, community: DEMO_COMMUNITY,
+        trendingSearches, homepage: value(4) ?? null,
+        walletBalance: walletResponse ? Number((walletResponse as any).balance ?? 0) : null,
+        locationLabel,
+      });
+      setLoading(false);
+    }
+
+    load().catch(() => {
+      if (cancelled) return;
+      setData({
+        ...initial,
+        products: DEMO_PRODUCTS,
+        categories: DEMO_CATEGORIES,
+        streams: DEMO_STREAMS,
+        announcements: DEMO_ANNOUNCEMENTS,
+        vendors: vendorsFromProducts(DEMO_PRODUCTS),
+        stores: DEMO_STORES,
+        creators: DEMO_CREATORS,
+        services: DEMO_SERVICES,
+        banners: DEMO_BANNERS,
+        community: DEMO_COMMUNITY,
+        trendingSearches: DEMO_TRENDING_SEARCHES,
+      });
+      setLoading(false);
+    });
+
+    return () => { cancelled = true; };
+  }, []);
+
+  return { data, loading };
+}

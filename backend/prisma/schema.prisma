@@ -190,6 +190,7 @@ model User {
   subscriptions           UserSubscription[]
   reviews                 Review[]
   wishlist_items          WishlistItem[]
+  wishlists               Wishlist[]
   affiliate_programs      AffiliateProgram[]
   affiliate_links         AffiliateLink[]
   affiliate_payouts       AffiliatePayout[]
@@ -1143,15 +1144,51 @@ model WishlistItem {
   product_id Int      @map("product_id")
   created_at DateTime @default(now()) @map("created_at")
 
+  // Seasonal/named wishlists (Christmas homepage §47). `list_id` is null for
+  // the user's default wishlist so every existing row keeps working unchanged.
+  list_id    Int?     @map("list_id")
+  // Price at the moment the item was saved — drives price-drop tracking.
+  saved_price Decimal? @map("saved_price") @db.Decimal(14, 2)
+  notified_price Decimal? @map("notified_price") @db.Decimal(14, 2)
+
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  list       Wishlist? @relation(fields: [list_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, product_id])
   @@index([user_id])
   @@index([product_id])
   @@index([tenant_id])
+  @@index([list_id])
   @@map("wishlist_items")
 
+}
+
+/// Named, optionally shareable wishlist (Christmas homepage §47 — "My
+/// Christmas Wishlist"). Items keep living in `wishlist_items`; a list is a
+/// grouping + share surface over them, so nothing about the existing
+/// wishlist behaviour changes when no list is used.
+model Wishlist {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int      @map("user_id")
+  name        String
+  /// Free-form campaign/season marker, e.g. "christmas".
+  occasion    String?
+  is_public   Boolean  @default(false) @map("is_public")
+  /// Unguessable slug used for public sharing; only set when shared.
+  share_token String?  @unique @map("share_token")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  user  User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  items WishlistItem[]
+
+  @@unique([user_id, name])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([occasion])
+  @@map("wishlists")
 }
 // ---- Affiliate / Referral (Step 14) ----
 
@@ -1669,6 +1706,7 @@ enum HomepageTemplate {
   COMMERCE  // Amazon-inspired dense commerce homepage: search-first, deals, live, local, services, food, agriculture, AI
   SOURCING  // 1688-inspired wholesale/sourcing homepage: category sidebar + hero + account panel, wholesale/manufacturers/global sourcing, live, deals
   B2B      // Alibaba-inspired B2B/B2C global marketplace: utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration
+  CHRISTMAS // Seasonal Merry Christmas marketplace: festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign with auto-deactivation
 }
 
 enum StoreSettingCategory {
@@ -2696,13 +2734,20 @@ model AnnouncementImpression {
 model AnnouncementClick {
   id              Int      @id @default(autoincrement())
   tenant_id       Int?     @map("tenant_id")
-  announcement_id Int      @map("announcement_id")
+  /// Nullable so CONFIG-DRIVEN campaign bars (e.g. the seasonal Christmas
+  /// homepage announcement, which lives in homepage config rather than the
+  /// Announcement table) can still be attributed. DB-backed announcements
+  /// keep setting this exactly as before.
+  announcement_id Int?     @map("announcement_id")
+  /// Campaign attribution key, e.g. "CHRISTMAS". Set for config-driven bars.
+  campaign        String?
   user_id         Int?     @map("user_id")
   destination     String?
   created_at      DateTime @default(now()) @map("created_at")
 
-  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  announcement    Announcement? @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
   @@index([announcement_id, created_at])
+  @@index([campaign, created_at])
   @@index([tenant_id])
   @@map("announcement_clicks")
 }

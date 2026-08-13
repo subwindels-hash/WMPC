@@ -51,6 +51,63 @@ export async function resolveLivestreamUserTenant(userId: number): Promise<numbe
 // In dev the player consumes STREAM_PLACEHOLDER_URL; production wires a
 // real HLS/RTMP ingest URL here.
 
+/**
+ * Resolve the ingest/playback endpoints for a stream.
+ *
+ * Previously every stream was written with the same `STREAM_PLACEHOLDER_URL`,
+ * so two concurrent streams were indistinguishable and no stream key was ever
+ * issued. This mints per-stream URLs and a stream key when an ingest base is
+ * configured, and degrades to the dev placeholder otherwise — the provider is
+ * reported so callers/UI can tell a real stream from a placeholder.
+ *
+ * Pure and unit-tested: config is injected, so URL shape is fully determined.
+ */
+export interface StreamEndpoints {
+  provider: string;
+  streamKey: string | null;
+  ingestUrl: string | null;
+  playbackUrl: string | null;
+  isPlaceholder: boolean;
+}
+
+export function resolveStreamEndpoints(
+  streamRef: string,
+  config: { ingestBase?: string; playbackBase?: string; provider?: string; placeholder?: string } = {},
+): StreamEndpoints {
+  const trimEnd = (u: string) => u.replace(/\/+$/, '');
+  const ref = String(streamRef).trim();
+
+  if (config.ingestBase && ref) {
+    const streamKey = `wmpc_${ref}`;
+    const playbackBase = config.playbackBase ? trimEnd(config.playbackBase) : trimEnd(config.ingestBase);
+    return {
+      provider: config.provider ?? 'generic-rtmp',
+      streamKey,
+      ingestUrl: `${trimEnd(config.ingestBase)}/${streamKey}`,
+      playbackUrl: `${playbackBase}/${streamKey}/index.m3u8`,
+      isPlaceholder: false,
+    };
+  }
+
+  return {
+    provider: 'placeholder',
+    streamKey: null,
+    ingestUrl: null,
+    playbackUrl: config.placeholder ?? null,
+    isPlaceholder: true,
+  };
+}
+
+/** Endpoints for a stream id using the process environment. */
+export function streamEndpointsFor(streamId: number | string): StreamEndpoints {
+  return resolveStreamEndpoints(String(streamId), {
+    ingestBase: env.STREAM_INGEST_BASE_URL,
+    playbackBase: env.STREAM_PLAYBACK_BASE_URL,
+    provider: env.STREAM_PROVIDER,
+    placeholder: env.STREAM_PLACEHOLDER_URL,
+  });
+}
+
 export interface CreateStreamInput {
   vendorId: number;
   title: string;
@@ -78,6 +135,8 @@ export async function createStream(input: CreateStreamInput) {
       scheduled_at: input.scheduledAt,
       is_featured: input.isFeatured ?? false,
       is_recorded: input.isRecorded ?? false,
+      // Placeholder at insert time; replaced below with a per-stream URL once
+      // the id (and therefore the stream key) exists.
       stream_url: env.STREAM_PLACEHOLDER_URL,
       status: input.scheduledAt && input.scheduledAt > new Date() ? 'SCHEDULED' : 'LIVE',
       products: input.productIds?.length
@@ -87,7 +146,19 @@ export async function createStream(input: CreateStreamInput) {
     include: { products: { include: { product: true } } },
   });
 
-  return stream;
+  // Mint per-stream endpoints now that we have an id. Falls back to the dev
+  // placeholder when no ingest provider is configured.
+  const endpoints = streamEndpointsFor(stream.id);
+  if (!endpoints.isPlaceholder && endpoints.playbackUrl) {
+    const updated = await prisma.liveStream.update({
+      where: { id: stream.id },
+      data: { stream_url: endpoints.playbackUrl },
+      include: { products: { include: { product: true } } },
+    });
+    return { ...updated, endpoints };
+  }
+
+  return { ...stream, endpoints };
   });}
 
 export async function updateStream(streamId: number, vendorId: number, data: {

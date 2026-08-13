@@ -13,6 +13,7 @@
 - **COMMERCE** → the Amazon-inspired commerce marketplace homepage (search-first header, mega menu, deals, live tabs, stories, AI comparison, local/food/agriculture — see `COMMERCE_HOMEPAGE.md`).
 - **SOURCING** → the 1688-inspired sourcing marketplace homepage (category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, multi-currency/language — see `SOURCING_HOMEPAGE.md`).
 - **B2B** → the Alibaba-inspired B2B/B2C global marketplace homepage (utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration — see `B2B_HOMEPAGE.md`).
+- **CHRISTMAS** → the seasonal Merry Christmas marketplace homepage (festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign that auto-deactivates — see `CHRISTMAS_HOMEPAGE.md`).
 - **CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS** → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states).
 - API unreachable → falls back to the premium marketplace template with offline demo content.
 

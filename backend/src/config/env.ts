@@ -48,6 +48,12 @@ const envSchema = z.object({
 
   // Session 3 — Live streaming placeholder (dev); real HLS/RTMP URL in prod
   STREAM_PLACEHOLDER_URL: z.string().optional(),
+  // Live-streaming ingest. When STREAM_INGEST_BASE_URL is set the platform
+  // mints a per-stream playback URL + stream key; otherwise it falls back to
+  // STREAM_PLACEHOLDER_URL (dev) and marks the stream provider as 'placeholder'.
+  STREAM_INGEST_BASE_URL: z.string().optional(),
+  STREAM_PLAYBACK_BASE_URL: z.string().optional(),
+  STREAM_PROVIDER: z.string().optional(),
 
   // Session 3 — AI voice search (server-side STT provider, e.g. Whisper)
   AI_STT_API_URL: z.string().optional(),

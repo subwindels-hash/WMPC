@@ -35,11 +35,66 @@ export function rtlSupported(locale: string): boolean {
   return ['ar', 'he', 'fa', 'ur', 'ps'].includes(locale.toLowerCase().split('-')[0]);
 }
 
+/**
+ * Machine-translation fallback marker.
+ *
+ * NOT a real translation engine — it tags the string with its target locale so
+ * untranslated copy is visibly identifiable in the UI rather than silently
+ * shipping source-language text. A real engine (AiModel, Step 149) plugs in
+ * behind `translateWithMemory`, which should be preferred by all callers.
+ */
 export function aiTranslate(text: string, targetLocale: string): { translated: string; confidence: number } {
   const t = text.trim();
   if (!t) return { translated: '', confidence: 0 };
-  // Deterministic stub — real impl calls AiModel Step 149; suffix marker keeps output stable
   return { translated: `[${targetLocale}] ${t}`, confidence: 85 };
+}
+
+/**
+ * Translate using the real translation memory before falling back.
+ *
+ * The TranslationMemory table is populated by human translators and reviewed
+ * workflow output, so an exact hit is a *human* translation with 100%
+ * confidence — strictly better than any machine guess. This is the seam a real
+ * MT provider slots into: memory first, provider second, marker last.
+ *
+ * Pure (the caller supplies memory), so the precedence rules are unit-testable
+ * without a database.
+ */
+export function translateWithMemory(
+  text: string,
+  targetLocale: string,
+  memory: Array<{ source_text: string; translated_text: string }> = [],
+): { translated: string; confidence: number; source: 'memory' | 'fuzzy' | 'fallback' } {
+  const t = text.trim();
+  if (!t) return { translated: '', confidence: 0, source: 'fallback' };
+
+  const hit = translationMatch(t, memory);
+  if (hit.match && hit.pct === 100) {
+    return { translated: hit.match, confidence: 100, source: 'memory' };
+  }
+  if (hit.match) {
+    // Fuzzy match (>= 80% similar) — usable, but flagged with lower confidence
+    // so a reviewer can be routed to it.
+    return { translated: hit.match, confidence: hit.pct, source: 'fuzzy' };
+  }
+  return { ...aiTranslate(t, targetLocale), source: 'fallback' };
+}
+
+/** Memory-backed translation for a stored locale pair. */
+export async function translateFromStoredMemory(text: string, sourceLocale: string, targetLocale: string) {
+  return withTenantContext(getServiceContext('i18nPlatform.service'), async (dbtx) => {
+    const memory = await dbtx.translationMemory.findMany({
+      where: { source_locale: sourceLocale, target_locale: targetLocale },
+      orderBy: { hits: 'desc' },
+      take: 500,
+    });
+    const result = translateWithMemory(text, targetLocale, memory);
+    if (result.source === 'memory') {
+      const exact = memory.find((m) => m.source_text === text.trim());
+      if (exact) await dbtx.translationMemory.update({ where: { id: exact.id }, data: { hits: { increment: 1 } } });
+    }
+    return result;
+  });
 }
 
 export function localeCompleteness(locale: string, translatedKeys: number, totalKeys: number): { pct: number; missing: number } {
