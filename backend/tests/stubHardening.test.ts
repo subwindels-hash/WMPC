@@ -9,6 +9,12 @@ import {
 import { aiTranslate, translateWithMemory } from '../src/services/i18nPlatform.service.js';
 import { resolveStreamEndpoints } from '../src/services/livestream.service.js';
 import {
+  checkSandboxOtp,
+  getSandboxEsimUsage,
+  releaseSandboxNumber,
+  SANDBOX_OTP_CODE,
+} from '../src/services/nigeria-providers/sandbox.provider.js';
+import {
   generateCopilotReply,
   deterministicCopilotReply,
   setCopilotProvider,
@@ -427,5 +433,85 @@ describe('AI copilot reply generation', () => {
     setCopilotProvider(a);
     const prev = setCopilotProvider(null);
     expect(prev).toBe(a);
+  });
+});
+
+// ==================================================================
+// Nigerian services — SANDBOX advertises supportedServices: '*', so a
+// SANDBOX order is purchasable for EVERY service type. Three post-purchase
+// operations only handled the real providers and threw HTTP 501 for
+// SANDBOX, stranding an order the user had already paid for.
+// ==================================================================
+
+describe('SANDBOX provider covers post-purchase operations', () => {
+  const svc = read('src/services/nigerianService.service.ts');
+  const sandbox = read('src/services/nigeria-providers/sandbox.provider.ts');
+  const registry = read('src/services/nigeria-providers/index.ts');
+
+  it('SANDBOX really does advertise every service type', () => {
+    // This is what makes the stranding reachable.
+    expect(registry).toContain("SANDBOX: '*'");
+    expect(sandbox).toContain("supportedServices: '*'");
+  });
+
+  it('OTP verification handles SANDBOX', () => {
+    expect(svc).toContain("order.provider === 'SANDBOX'");
+    expect(svc).toContain('checkSandboxOtp');
+    expect(sandbox).toContain('export async function checkSandboxOtp');
+  });
+
+  it('eSIM usage handles SANDBOX', () => {
+    expect(svc).toContain('getSandboxEsimUsage');
+    expect(sandbox).toContain('export async function getSandboxEsimUsage');
+  });
+
+  it('virtual-number release handles SANDBOX', () => {
+    expect(svc).toContain('releaseSandboxNumber');
+    expect(sandbox).toContain('export async function releaseSandboxNumber');
+  });
+
+  it('keeps the 501 for genuinely unsupported providers', () => {
+    // The guard must remain for providers with no adapter at all.
+    expect(svc).toContain("501, 'OTP_PROVIDER_UNSUPPORTED'");
+    expect(svc).toContain("501, 'ESIM_USAGE_UNSUPPORTED'");
+    expect(svc).toContain("501, 'NUMBER_PROVIDER_UNSUPPORTED'");
+  });
+});
+
+describe('sandbox OTP / usage / release behaviour', () => {
+  it('approves only the documented sandbox code', async () => {
+    expect((await checkSandboxOtp('+2348000000000', SANDBOX_OTP_CODE)).approved).toBe(true);
+    expect((await checkSandboxOtp('+2348000000000', '123456')).approved).toBe(false);
+    expect((await checkSandboxOtp('+2348000000000', '')).approved).toBe(false);
+  });
+
+  it('tolerates surrounding whitespace in the code', async () => {
+    expect((await checkSandboxOtp('+234', ` ${SANDBOX_OTP_CODE} `)).approved).toBe(true);
+  });
+
+  it('reports the outcome in the provider response', async () => {
+    const r = await checkSandboxOtp('+234', SANDBOX_OTP_CODE);
+    expect(r.response).toMatchObject({ simulated: true, approved: true, provider: 'SANDBOX' });
+  });
+
+  it('returns deterministic, self-consistent eSIM usage', async () => {
+    const a = await getSandboxEsimUsage('ICCID-123');
+    const b = await getSandboxEsimUsage('ICCID-123');
+    expect(a).toEqual(b);
+    expect(a.usedMb + a.remainingMb).toBe(a.totalMb);
+    expect(a.usedMb).toBeGreaterThanOrEqual(0);
+    expect(a.remainingMb).toBeGreaterThanOrEqual(0);
+  });
+
+  it('differentiates usage between eSIMs', async () => {
+    const a = await getSandboxEsimUsage('ICCID-AAA');
+    const b = await getSandboxEsimUsage('ICCID-ZZZ');
+    expect(a.identifier).not.toBe(b.identifier);
+  });
+
+  it('releases a sandbox virtual number', async () => {
+    const r = await releaseSandboxNumber('SBX-42');
+    expect(r.released).toBe(true);
+    expect(r.externalRef).toBe('SBX-42');
   });
 });

@@ -1150,6 +1150,11 @@ export async function verifyServiceOtp(userId: number, orderId: number, code: st
     if (!order.external_ref) throw createError(409, 'OTP_REFERENCE_MISSING', 'Vonage verification reference is missing');
     const { checkVonageOtp } = await import('./nigeria-providers/vonage.provider.js');
     checked = await checkVonageOtp(order.external_ref, code);
+  } else if (order.provider === 'SANDBOX') {
+    // SANDBOX advertises every service, so a SANDBOX OTP order is reachable and
+    // payable. Without this branch it hit 501 and the paid order was stranded.
+    const { checkSandboxOtp } = await import('./nigeria-providers/sandbox.provider.js');
+    checked = await checkSandboxOtp(order.destination, code);
   } else {
     throw createError(501, 'OTP_PROVIDER_UNSUPPORTED', `${order.provider} OTP check is not implemented`);
   }
@@ -1216,6 +1221,13 @@ export async function getEsimUsage(userId: number, orderId: number) {
     const { getTruphoneUsage } = await import('./nigeria-providers/truphone.provider.js');
     return { provider: order.provider, subscriptionId, usage: await getTruphoneUsage(subscriptionId) };
   }
+  if (order.provider === 'SANDBOX') {
+    // SANDBOX supports every service type, so a SANDBOX eSIM order is
+    // reachable and previously 501'd on usage lookup.
+    const identifier = String(fulfillment.iccid ?? fulfillment.subscriptionId ?? order.external_ref ?? '');
+    const { getSandboxEsimUsage } = await import('./nigeria-providers/sandbox.provider.js');
+    return { provider: order.provider, identifier, usage: await getSandboxEsimUsage(identifier) };
+  }
   throw createError(501, 'ESIM_USAGE_UNSUPPORTED', `${order.provider} usage lookup is not implemented`);
 }
 
@@ -1250,6 +1262,10 @@ export async function releaseVirtualNumber(userId: number, orderId: number) {
   } else if (order.provider === 'VONAGE') {
     const { releaseVonageNumber } = await import('./nigeria-providers/vonage.provider.js');
     await releaseVonageNumber(order.external_ref);
+  } else if (order.provider === 'SANDBOX') {
+    // Without this a SANDBOX virtual number could never be released.
+    const { releaseSandboxNumber } = await import('./nigeria-providers/sandbox.provider.js');
+    await releaseSandboxNumber(order.external_ref);
   } else {
     throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${order.provider} number release is not implemented`);
   }

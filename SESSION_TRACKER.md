@@ -150,7 +150,7 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 | Object storage / scanner / payment credentials | Not provisioned |
 | Deployed observability (Prometheus/Grafana) | Not provisioned |
 | Full-catalog `pg_dump` DR drill | Needs staging PostgreSQL |
-| 4 × HTTP 501 provider adapters (`nigerianService`) | Needs vendor contracts |
+| 1 × HTTP 501 remains (`searchCommunicationNumbers`, pre-purchase lookup only) | Needs vendor contracts; no order can be stranded by it |
 | Live LLM for AI Copilot | Provider seam wired (`setCopilotProvider`); needs Step 149 credentials |
 | Live streaming ingest | Endpoint resolver wired; needs `STREAM_INGEST_BASE_URL` provider |
 
