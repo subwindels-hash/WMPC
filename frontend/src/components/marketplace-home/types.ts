@@ -15,7 +15,7 @@ export interface HomeLiveStream {
   status: string;
   viewer_count: number;
   thumbnail_url?: string | null;
-  vendor?: { id?: number; vendor_profile?: { business_name?: string; logo_url?: string | null } };
+  vendor?: { id?: number; vendor_profile?: { business_name?: string; logo_url?: string | null; is_verified?: boolean } };
 }
 
 export interface HomeAnnouncement {

@@ -1669,6 +1669,7 @@ enum HomepageTemplate {
   COMMERCE  // Amazon-inspired dense commerce homepage: search-first, deals, live, local, services, food, agriculture, AI
   SOURCING  // 1688-inspired wholesale/sourcing homepage: category sidebar + hero + account panel, wholesale/manufacturers/global sourcing, live, deals
   B2B      // Alibaba-inspired B2B/B2C global marketplace: utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration
+  CHRISTMAS // Seasonal Merry Christmas marketplace: festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign with auto-deactivation
 }
 
 enum StoreSettingCategory {
