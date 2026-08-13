@@ -152,6 +152,32 @@ export async function recordImpression(id: number, userId: number | undefined, l
   const prisma = dbtx;
  return prisma.announcementImpression.create({ data: withTenantId({ announcement_id: id, user_id: userId, location, anonymous_id: anonymousId }) });
   });}
+/**
+ * Campaign click (no announcement row). Seasonal homepage bars (Christmas §3)
+ * are config-driven — their copy lives in the homepage config JSON, so there
+ * is no announcement id. Attribute the click to the campaign key instead, so
+ * config-driven bars are measurable next to DB-backed announcements.
+ */
+export async function recordCampaignClick(campaign: string, userId: number | undefined, destination?: string) {
+  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+    return dbtx.announcementClick.create({
+      data: withTenantId({ announcement_id: null, campaign: campaign.toUpperCase().slice(0, 60), user_id: userId, destination }),
+    });
+  });
+}
+
+/** Click/CTR rollup for a config-driven campaign bar. */
+export async function campaignAnalytics(campaign: string) {
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
+    const key = campaign.toUpperCase().slice(0, 60);
+    const [clicks, byDestination] = await Promise.all([
+      dbtx.announcementClick.count({ where: { campaign: key } }),
+      dbtx.announcementClick.groupBy({ by: ['destination'], where: { campaign: key }, _count: true }),
+    ]);
+    return { campaign: key, clicks, byDestination };
+  });
+}
+
 export async function recordClick(id: number, userId: number | undefined, destination?: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.

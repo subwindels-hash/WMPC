@@ -2734,13 +2734,20 @@ model AnnouncementImpression {
 model AnnouncementClick {
   id              Int      @id @default(autoincrement())
   tenant_id       Int?     @map("tenant_id")
-  announcement_id Int      @map("announcement_id")
+  /// Nullable so CONFIG-DRIVEN campaign bars (e.g. the seasonal Christmas
+  /// homepage announcement, which lives in homepage config rather than the
+  /// Announcement table) can still be attributed. DB-backed announcements
+  /// keep setting this exactly as before.
+  announcement_id Int?     @map("announcement_id")
+  /// Campaign attribution key, e.g. "CHRISTMAS". Set for config-driven bars.
+  campaign        String?
   user_id         Int?     @map("user_id")
   destination     String?
   created_at      DateTime @default(now()) @map("created_at")
 
-  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  announcement    Announcement? @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
   @@index([announcement_id, created_at])
+  @@index([campaign, created_at])
   @@index([tenant_id])
   @@map("announcement_clicks")
 }

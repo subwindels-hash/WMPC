@@ -1583,7 +1583,8 @@ CREATE TABLE "announcement_impressions" (
 CREATE TABLE "announcement_clicks" (
   "id" SERIAL NOT NULL,
   "tenant_id" INTEGER,
-  "announcement_id" INTEGER NOT NULL,
+  "announcement_id" INTEGER,
+  "campaign" TEXT,
   "user_id" INTEGER,
   "destination" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -10404,6 +10405,8 @@ CREATE INDEX "announcement_impressions_announcement_id_created_at_idx" ON "annou
 CREATE INDEX "announcement_impressions_tenant_id_idx" ON "announcement_impressions" ("tenant_id");
 
 CREATE INDEX "announcement_clicks_announcement_id_created_at_idx" ON "announcement_clicks" ("announcement_id", "created_at");
+
+CREATE INDEX "announcement_clicks_campaign_created_at_idx" ON "announcement_clicks" ("campaign", "created_at");
 
 CREATE INDEX "announcement_clicks_tenant_id_idx" ON "announcement_clicks" ("tenant_id");
 

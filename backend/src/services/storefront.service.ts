@@ -115,6 +115,39 @@ export function computeWeight(product: WeightableProduct): number {
 }
 
 /**
+ * Seasonal templates (e.g. the Christmas homepage) pass `template` to the
+ * feed. Products that match the season's keywords get a bounded boost so
+ * festive inventory surfaces first, WITHOUT hiding anything else — the
+ * boost is a multiplier on the existing quality weight, so ranking still
+ * respects rating and sales and every product keeps a non-zero chance.
+ */
+export const TEMPLATE_SEASON_KEYWORDS: Record<string, string[]> = {
+  CHRISTMAS: [
+    'christmas', 'xmas', 'santa', 'festive', 'holiday', 'yuletide', 'noel',
+    'gift', 'hamper', 'ornament', 'tinsel', 'wreath', 'stocking', 'advent',
+    'fairy light', 'new year',
+  ],
+};
+
+/** Bounded multiplier applied to a product's weight for a seasonal template. */
+export const SEASONAL_BOOST = 2.5;
+
+export function seasonalMultiplier(
+  product: { name?: string; tags?: string[] | null; category?: { name?: string } | null },
+  template?: string,
+): number {
+  if (!template) return 1;
+  const keywords = TEMPLATE_SEASON_KEYWORDS[template.toUpperCase()];
+  if (!keywords) return 1;
+  const haystack = [
+    product.name ?? '',
+    (product.tags ?? []).join(' '),
+    product.category?.name ?? '',
+  ].join(' ').toLowerCase();
+  return keywords.some((keyword) => haystack.includes(keyword)) ? SEASONAL_BOOST : 1;
+}
+
+/**
  * Weighted shuffle (sample-without-replacement by weight). Produces a fresh
  * order each call while favouring high-weight items near the top. Pure,
  * deterministic given a PRNG — the default Math.random makes it fresh per
@@ -125,9 +158,10 @@ export function computeWeight(product: WeightableProduct): number {
  */
 export function weightedShuffle<T extends WeightableProduct>(
   products: T[],
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  multiplier: (product: T) => number = () => 1
 ): T[] {
-  const remaining = products.map((p) => ({ p, w: computeWeight(p) }));
+  const remaining = products.map((p) => ({ p, w: computeWeight(p) * Math.max(0, multiplier(p)) }));
   const out: T[] = [];
   while (remaining.length > 0) {
     const total = remaining.reduce((sum, item) => sum + item.w, 0);
@@ -231,7 +265,12 @@ export async function getStorefrontFeed(opts: {
     products = await enrichWithRegionPricing(products as unknown as Array<{ id: number; price: unknown }>, opts.customerLocation) as unknown as typeof products;
   }
 
-  const shuffled = weightedShuffle(products as unknown as WeightableProduct[]).slice(0, limit);
+  // Seasonal templates weight matching inventory to the top of the feed.
+  const shuffled = weightedShuffle(
+    products as unknown as WeightableProduct[],
+    Math.random,
+    (product) => seasonalMultiplier(product as never, opts.template),
+  ).slice(0, limit);
   const byId = new Map<number, WeightableProduct & Record<string, unknown>>();
   for (const p of shuffled) byId.set((p as { id: number }).id, p as WeightableProduct & Record<string, unknown>);
 

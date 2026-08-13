@@ -364,7 +364,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(868);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops)
+    expect(spans).toBe(869);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick)
     expect(files).toBe(213);   // every service file with writes is adopted (+1 windels.gateway audit)
   });
 
@@ -3429,7 +3429,10 @@ describe('module 50 — tax/aml/financial-crime read posture', () => {
 describe('module 51 — announcements read posture', () => {
   it('announcement.service: list + bar + analytics platform-scoped; getActiveBar left ambient writers', () => {
     const svc = read('src/services/announcement.service.ts');
-    expect((svc.match(/withTenantContext\(announcementPlatformContext\(\)/g) ?? []).length).toBe(3);
+    // 4 = listAnnouncements + getActiveBar + analytics + campaignAnalytics
+    // (campaignAnalytics rolls up config-driven seasonal bar clicks, which have
+    // no announcement row, so it is a platform-scoped read like analytics.)
+    expect((svc.match(/withTenantContext\(announcementPlatformContext\(\)/g) ?? []).length).toBe(4);
     expect(svc).toContain("serviceIdentity: 'announcement.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listAnnouncements', 'getActiveBar', 'analytics']) {
@@ -3438,7 +3441,8 @@ describe('module 51 — announcements read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 2500);
       expect(body, `${fn} must enter announcementPlatformContext`).toContain('withTenantContext(announcementPlatformContext()');
     }
-    expect((svc.match(/withTenantContext\(getServiceContext\('announcement\.service'\)/g) ?? []).length).toBe(9);
+    // 10 = 9 original tenant-scoped writers + recordCampaignClick (config-driven bar clicks)
+    expect((svc.match(/withTenantContext\(getServiceContext\('announcement\.service'\)/g) ?? []).length).toBe(10);
   });
 
   it('announcement.service: resolveAudience stays unwrapped (dispatch helper)', () => {

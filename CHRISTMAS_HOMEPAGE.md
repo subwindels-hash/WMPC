@@ -90,14 +90,21 @@ All writes go through the existing `PUT /storefront/homepages/:id/config` endpoi
 
 Demo content appears **only** when an API is unreachable; a valid empty response renders the designed empty state.
 
-### Documented backend seams
+### Backend seams — all four now closed
 
-These frontend integration points are wired and ready; the endpoints can be enriched server-side without UI changes:
+Each seam the Christmas frontend depended on has been implemented end-to-end:
 
-- `POST /wishlist { productId, list: 'christmas' }` — the `list` field marks a seasonal Christmas wishlist (§47). Until the server persists named lists, items land in the standard wishlist.
-- `POST /announcements/click { destination, campaign: 'CHRISTMAS' }` — campaign-attributed announcement analytics.
-- `GET /storefront/feed?template=CHRISTMAS` — lets the feed weight festive inventory for this template.
-- `GET /locations/reverse?lat&lng` — reverse geocoding for "Current location"; the UI degrades to the manual selection if unavailable.
+| Seam | Status | Implementation |
+| --- | --- | --- |
+| `POST /wishlist { productId, list: 'christmas' }` (§47) | **Shipped** | Seasonal/named wishlists with sharing and price tracking. `list: 'christmas'` resolve-or-creates “🎁 My Christmas Wishlist”, captures `saved_price`, and moves an already-saved item instead of erroring. Full list CRUD, `POST /wishlist/lists/:listId/share`, public `GET /wishlist/shared/:token`, and `GET /wishlist/price-drops`. |
+| `POST /announcements/click { destination, campaign: 'CHRISTMAS' }` | **Shipped** | Seasonal bars are config-driven (their copy lives in the homepage config JSON), so they have no `Announcement` row. `announcement_clicks.announcement_id` is now nullable and carries a `campaign` key, letting config-driven bars be measured next to DB-backed announcements. Rollup at `GET /announcements/campaigns/:campaign/analytics`. |
+| `GET /storefront/feed?template=CHRISTMAS` | **Shipped** | `template` previously reached only the cache key. It now applies a bounded seasonal multiplier (`SEASONAL_BOOST`) on top of the existing quality weight, so festive inventory surfaces first **without hiding anything** — every product keeps a non-zero chance and ranking still respects rating and sales. |
+| `GET /locations/reverse?lat&lng` | **Shipped** | Reverse geocoding for “Current location”, resolved against the WMPC city table by haversine great-circle distance with a bounding-box prefilter — **no external provider and no new credentials**. Returns the nearest city plus its state and country; outside `maxKm` it returns `matched: false` rather than an error, and the UI still degrades to manual selection. |
+
+**Endpoint contracts**
+
+- `POST /announcements/click` — body `{ campaign, destination? }`. Public (`optionalAuthenticate`), registered *before* `/:id/click` so the literal path is never shadowed. Existing DB-backed `/:id/click` is unchanged.
+- `GET /locations/reverse?lat&lng&maxKm` — public, coordinates validated to ±90/±180. Response: `{ matched, city: {id,name}|null, state, country: {id,name,iso2,currency}|null, distanceKm }`.
 
 ## Responsive behaviour (§44, §52)
 

@@ -94,6 +94,22 @@ export async function geoStatus(_req: Request, res: Response, next: NextFunction
   try { successResponse(res, await geoIp.geoIpStatus()); } catch (e) { next(e); }
 }
 
+/**
+ * GET /locations/reverse?lat=&lng=
+ * Reverse-geocode browser coordinates to the nearest known WMPC city.
+ * Public (same posture as /detect and /resolve) — no PII is stored.
+ */
+export async function reverse(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { lat, lng, maxKm } = z.object({
+      lat: z.coerce.number().min(-90).max(90),
+      lng: z.coerce.number().min(-180).max(180),
+      maxKm: z.coerce.number().positive().max(2000).optional(),
+    }).parse(req.query);
+    successResponse(res, await location.reverseGeocode(lat, lng, { maxKm }));
+  } catch (e) { next(e); }
+}
+
 export async function resolve(req: Request, res: Response, next: NextFunction) {
   try {
     const detected = await geoIp.detectCountry(req.ip, req.headers as never);

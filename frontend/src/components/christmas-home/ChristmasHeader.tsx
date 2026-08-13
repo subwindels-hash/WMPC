@@ -112,8 +112,9 @@ export function ChristmasLocation({ onChange, showLabel = false }: { onChange?: 
       position => {
         api.get('/locations/reverse', { params: { lat: position.coords.latitude, lng: position.coords.longitude } })
           .then(response => {
+            // GET /locations/reverse -> { matched, city: {id,name}|null, state, country: {id,name,iso2}|null }
             const place = response.data?.data;
-            apply(place?.city || city, place?.country || country);
+            apply(place?.city?.name || city, place?.country?.name || country);
           })
           .catch(() => apply(city, country));
       },
