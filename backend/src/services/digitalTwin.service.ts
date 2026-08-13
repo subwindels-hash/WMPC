@@ -140,7 +140,9 @@ export async function simulate(assetId: number, simulationType: string, input: R
   return withTenantContext(getServiceContext('digitalTwin.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  // Simple simulation stub
+  // Dispatches to the real (pure, unit-tested) simulation models:
+  // forecastCapacity / predictFailure / simulateMaintenance / simulateWhatIf.
+  // Unknown types echo their input rather than fabricating a result.
   let result: Record<string, unknown> = {};
   if (simulationType === 'capacity') {
     const current = Number(input.currentUtilization ?? 70);

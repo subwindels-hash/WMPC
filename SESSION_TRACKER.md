@@ -151,4 +151,20 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 | Deployed observability (Prometheus/Grafana) | Not provisioned |
 | Full-catalog `pg_dump` DR drill | Needs staging PostgreSQL |
 | 4 × HTTP 501 provider adapters (`nigerianService`) | Needs vendor contracts |
-| 7 deterministic service stubs | Needs Step 149 AI/model + streaming infrastructure |
+| Live LLM for AI Copilot | Provider seam wired (`setCopilotProvider`); needs Step 149 credentials |
+| Live streaming ingest | Endpoint resolver wired; needs `STREAM_INGEST_BASE_URL` provider |
+
+### Stub inventory — reassessed 2026-08-13
+
+The previously reported "7 deterministic stubs" was partly inaccurate. Verified
+against source:
+
+| Service | Prior label | Actual state |
+|---|---|---|
+| `backupRecovery.testRestore` | stub | **Fixed** — real integrity preflight; only an executed drill may set `verified` |
+| `promotion.predictPerformance` | stub | **Fixed** — history-weighted prediction added; prior kept for cold start |
+| `i18nPlatform.aiTranslate` | stub | **Fixed** — translation memory now takes precedence over the locale marker |
+| `livestream.createStream` | stub | **Fixed** — per-stream ingest/playback URLs + stream key |
+| `aiCopilot.sendMessage` | stub | **Seam wired** — provider interface + honest "not model-generated" labelling |
+| `biReporting.executiveSummary` | stub | **Mislabelled** — genuinely queries orders/health/vendors/promotions/fraud |
+| `digitalTwin.simulate` | stub | **Mislabelled** — dispatches to 4 real pure simulation models |
