@@ -571,6 +571,15 @@ export async function createOrder(input: CreateOrderInput) {
         }
       }
 
+      // Product analytics aggregation (purchases + revenue) — same tx, best-effort.
+      const { incrementProductAnalytics } = await import('./productAnalytics.service.js');
+      for (const line of priced.lines) {
+        await incrementProductAnalytics(tx as never, line.productId, {
+          purchases: line.quantity,
+          revenue: line.lineTotal,
+        });
+      }
+
       return created;
     })(dbtx);
   } catch (err) {

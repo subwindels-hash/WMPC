@@ -14,6 +14,11 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRY: z.string().default('7d'),
   // Session 34 — WINDELS service token lifetime (M2M integration gateway)
   WINDELS_SERVICE_TOKEN_EXPIRY: z.string().default('15m'),
+  // Session 7 follow-up — search relevance backend (postgres default).
+  SEARCH_BACKEND: z.string().default('postgres'),
+  MEILISEARCH_URL: z.string().default(''),
+  MEILISEARCH_API_KEY: z.string().default(''),
+  MEILISEARCH_INDEX: z.string().default('wmpc_products'),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().optional(),
   SMTP_USER: z.string().optional(),

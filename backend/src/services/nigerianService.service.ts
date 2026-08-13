@@ -907,7 +907,11 @@ export async function resumeMyGatewayService(userId: number, serviceOrderId: num
     if (!transaction) throw createError(409, 'PAYMENT_TRANSACTION_MISSING', 'Verified payment transaction has not arrived yet');
     return { order, transaction };
   });
-  return resumeGatewayServiceAfterWalletCredit(userId, serviceOrderId, transaction.id, order.payment_reference);
+  // Narrowing inside the GUC callback is lost at this scope — re-guard
+  // explicitly (defense in depth; the row was already validated above).
+  const paymentReference = order.payment_reference;
+  if (!paymentReference) throw createError(409, 'PAYMENT_REFERENCE_MISSING', 'Order has no gateway payment reference');
+  return resumeGatewayServiceAfterWalletCredit(userId, serviceOrderId, transaction.id, paymentReference);
 }
 
 export async function markGatewayServicePaymentFailed(paymentIntentId: number, reason: string) {

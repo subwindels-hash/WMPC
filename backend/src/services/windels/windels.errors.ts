@@ -39,6 +39,10 @@ export function toWindelsError(err: unknown): { statusCode: number; code: string
       return { statusCode: 400, code: WINDELS_ERROR_CODES.GIFT_CARD_INSUFFICIENT_BALANCE, message };
     case 'GIFT_CARD_INVALID':
       return { statusCode: 400, code: WINDELS_ERROR_CODES.GIFT_CARD_INVALID, message };
+    case 'INVALID_STATUS_TRANSITION':
+      return { statusCode: 409, code: WINDELS_ERROR_CODES.INVALID_REQUEST, message };
+    case 'REFUND_EXISTS':
+      return { statusCode: 409, code: WINDELS_ERROR_CODES.IDEMPOTENCY_CONFLICT, message };
     case 'PAYMENT_FAILED':
       return { statusCode: 402, code: WINDELS_ERROR_CODES.PAYMENT_FAILED, message };
     case 'PAYMENT_PENDING':

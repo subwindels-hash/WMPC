@@ -1,0 +1,136 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = path.resolve('..');
+const read = (relative: string) => fs.readFileSync(path.join(root, relative), 'utf8');
+
+describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
+  it('registers ENTERPRISE as an admin-switchable template in the multi-homepage system', () => {
+    const schema = read('backend/prisma/schema.prisma');
+    const migration = read('backend/prisma/migrations/20260812000000_enterprise_homepage_variant/migration.sql');
+    const registration = read('backend/prisma/migrations/20260812000100_seed_enterprise_homepage_variant/migration.sql');
+    const types = read('frontend/src/types/store.types.ts');
+    const renderer = read('frontend/src/components/homepage-renderer/HomepageRenderer.tsx');
+    expect(schema).toContain('ENTERPRISE // enterprise WMPC marketplace');
+    expect(migration).toContain("ADD VALUE IF NOT EXISTS 'ENTERPRISE'");
+    expect(registration).toContain("'WMPC Enterprise Marketplace'");
+    expect(registration).toContain('ON CONFLICT ("name") DO NOTHING');
+    expect(types).toContain("'ENTERPRISE'");
+    expect(renderer).toContain("template === 'ENTERPRISE'");
+    expect(renderer).toContain('EnterpriseHome');
+  });
+
+  it('is a real component homepage — never a screenshot background', () => {
+    const home = read('frontend/src/components/enterprise-home/EnterpriseHome.tsx');
+    expect(home).toContain('EnterpriseHeader');
+    expect(home).toContain('EnterpriseHero');
+    expect(home).toContain('LiveShopping');
+    expect(home).toContain('EnterpriseFooter');
+    expect(home).not.toMatch(/bestbuy\.com|screenshot|homepage-reference/i);
+  });
+
+  it('renders the full enterprise section hierarchy with admin-configurable order', () => {
+    const home = read('frontend/src/components/enterprise-home/EnterpriseHome.tsx');
+    for (const section of [
+      'hero', 'quickCategories', 'flashSale', 'trending', 'popularCategories', 'recommended',
+      'liveShopping', 'bestSellers', 'newArrivals', 'popularStores', 'nearby', 'services',
+      'creators', 'videoShopping', 'digital', 'featuredVendors', 'giftCards', 'trust', 'reviews', 'discover',
+    ]) expect(home).toContain(section);
+    expect(home).toContain('style={{ order: order(');
+    expect(home).toContain('AnnouncementBar');
+    expect(home).toContain('CartDrawer');
+    expect(home).toContain('AIShoppingAssistant');
+  });
+
+  it('wires the five flagship features to real WMPC services', () => {
+    const header = read('frontend/src/components/enterprise-home/EnterpriseHeader.tsx');
+    const hook = read('frontend/src/components/enterprise-home/useEnterpriseHome.ts');
+    const assistant = read('frontend/src/components/enterprise-home/AIShoppingAssistant.tsx');
+    // Announcement bar (existing system)
+    expect(home_contract('EnterpriseHome.tsx')).toContain('AnnouncementBar');
+    // Image search
+    expect(header).toContain('/search/image');
+    // Voice search
+    expect(header).toContain('/search/voice');
+    expect(header).toContain('webkitSpeechRecognition');
+    expect(header).toContain('parseNaturalLanguage');
+    // Livestreams
+    expect(hook).toContain('/livestreams');
+    // Notifications + account/cart via existing surfaces
+    expect(header).toContain('NotificationBell');
+    expect(header).toContain('setCartOpen');
+  });
+
+  it('loads existing WMPC systems instead of a disconnected homepage API', () => {
+    const hook = read('frontend/src/components/enterprise-home/useEnterpriseHome.ts');
+    for (const endpoint of [
+      '/storefront/feed', '/products/categories', '/livestreams', '/announcements',
+      '/storefront/homepage', '/search/trending', '/blog/posts', '/monetization/banners',
+      '/reviews/product/', '/wallet', '/creator/leaderboard',
+    ]) expect(hook).toContain(endpoint);
+  });
+
+  it('includes search autocomplete, mega menus, deals, stores, services and creator sections', () => {
+    const header = read('frontend/src/components/enterprise-home/EnterpriseHeader.tsx');
+    const nav = read('frontend/src/components/enterprise-home/EnterpriseNavigation.tsx');
+    const deals = read('frontend/src/components/enterprise-home/DealSections.tsx');
+    const discovery = read('frontend/src/components/enterprise-home/DiscoverySections.tsx');
+    const community = read('frontend/src/components/enterprise-home/CommunitySections.tsx');
+    expect(header).toContain('/search/autocomplete');
+    expect(header).toContain('Search products, services, stores, brands, vendors, creators');
+    expect(nav).toContain('Shop');
+    expect(nav).toContain('Sell on WMPC');
+    expect(nav).toContain('MegaPanel');
+    expect(nav).toContain('Agriculture');
+    for (const section of ['FlashSale', 'TodaysDeals', 'TrendingNow', 'CountdownDigits']) expect(deals).toContain(section);
+    for (const section of ['LiveShopping', 'PopularCategoryGrid', 'PopularStores', 'NearbyMarketplace', 'VideoShopping', 'Join Live']) expect(discovery).toContain(section);
+    for (const section of ['ServicesSection', 'CreatorSection', 'DigitalMarketplace', 'FeaturedVendors', 'GiftCardSection', 'Give Something They']) expect(community).toContain(section);
+  });
+
+  it('includes the AI shopping assistant connected to the copilot backend', () => {
+    const assistant = read('frontend/src/components/enterprise-home/AIShoppingAssistant.tsx');
+    expect(assistant).toContain('Ask Windels AI');
+    expect(assistant).toContain('/ai-copilot/sessions');
+    expect(assistant).toContain('/ai-copilot/sessions/${sessionId}/messages');
+    expect(assistant).toContain('aria-modal="true"');
+  });
+
+  it('ships a dedicated mobile experience: search-first, sticky bottom nav, category sheet', () => {
+    const mobile = read('frontend/src/components/enterprise-home/MobileEnterpriseNav.tsx');
+    for (const label of ['Home', 'Categories', 'Live', 'Search', 'Cart']) expect(mobile).toContain(`'${label}'`);
+    expect(mobile).toContain('safe-area-inset-bottom');
+    expect(mobile).toContain('fixed inset-x-0 bottom-0');
+    expect(mobile).toContain('role="dialog"');
+    expect(mobile).toContain('CategoriesSheet');
+    expect(mobile).toContain('MenuSheet');
+  });
+
+  it('keeps trust, safety, reviews, discover and enterprise footer sections', () => {
+    const trust = read('frontend/src/components/enterprise-home/TrustSections.tsx');
+    const footer = read('frontend/src/components/enterprise-home/EnterpriseFooter.tsx');
+    for (const contract of ['Shop with Confidence', 'Shop Safely on WMPC', 'Pay your way', 'What Customers Are Saying', 'Verified purchase', 'Discover']) expect(trust).toContain(contract);
+    for (const column of ['Shop', 'Sell', 'Creator', 'Support', 'Company', 'Legal']) expect(footer).toContain(column);
+  });
+
+  it('lets admins configure enterprise sections and hero campaigns', () => {
+    const manager = read('frontend/src/components/storefront/HomepageManager.tsx');
+    expect(manager).toContain('ENTERPRISE_SECTION_LABELS');
+    expect(manager).toContain('flashSale: \'Flash sale\'');
+    expect(manager).toContain('liveShopping');
+    expect(manager).toContain('ctaSecondaryText');
+    expect(manager).toContain('countdownTo');
+  });
+
+  it('includes the purpose-built enterprise hero artwork', () => {
+    for (const image of ['enterprise-hero-tech.jpg', 'enterprise-hero-lifestyle.jpg', 'enterprise-hero-services.jpg']) {
+      const file = path.join(root, 'frontend/public/images', image);
+      expect(fs.existsSync(file)).toBe(true);
+      expect(fs.statSync(file).size).toBeGreaterThan(10_000);
+    }
+  });
+});
+
+function home_contract(relative: string) {
+  return read(`frontend/src/components/enterprise-home/${relative}`);
+}

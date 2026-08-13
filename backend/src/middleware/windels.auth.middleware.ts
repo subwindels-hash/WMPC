@@ -25,6 +25,8 @@ declare global {
       correlationId?: string;
       /** WINDELS-supplied user id, validated against WMPC by the gateway. */
       windelsUserId?: number;
+      /** Idempotency-Key header for state-changing endpoints (spec §31). */
+      idempotencyKey?: string;
     }
   }
 }
@@ -76,6 +78,22 @@ export function windelsCorrelation(req: Request, res: Response, next: NextFuncti
   res.setHeader(WINDELS_HEADERS.requestId, rid);
   res.setHeader(WINDELS_HEADERS.correlationId, cid);
   (req as Request & { requestId?: string }).requestId = rid;
+  next();
+}
+
+/**
+ * Idempotency middleware for state-changing WINDELS endpoints. Reads the
+ * `Idempotency-Key` header (optional — endpoints enforce presence where the
+ * operation is financial) and attaches it to the request; the gateway service
+ * replays the cached result for duplicate keys within the TTL, and the
+ * underlying WMPC services add DB-level unique guards.
+ */
+export function windelsIdempotency(req: Request, _res: Response, next: NextFunction): void {
+  const raw = req.headers['idempotency-key'];
+  if (raw) {
+    const value = (Array.isArray(raw) ? raw[0] : raw).trim().slice(0, 200);
+    if (value) req.idempotencyKey = value;
+  }
   next();
 }
 

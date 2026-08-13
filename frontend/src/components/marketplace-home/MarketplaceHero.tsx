@@ -7,31 +7,95 @@ import MarketplaceIcon from './MarketplaceIcon';
 import type { HomeCategory, HomeLiveStream, HomeVendor, MarketplaceHomepageConfig } from './types';
 
 export function CategorySidebar({ categories }: { categories: HomeCategory[] }) {
-  return <aside className="hidden min-h-[322px] rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:block" aria-label="Shop by category"><h2 className="border-b border-slate-100 pb-3 text-xs font-extrabold text-slate-900">Shop by Category</h2><ul className="mt-2 space-y-0.5">{categories.slice(0, 10).map(category => <li key={category.id}><Link href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="flex items-center gap-2 rounded-lg px-1 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-violet-50 hover:text-violet-700"><span className="flex h-5 w-5 items-center justify-center text-sm">{category.icon || '◈'}</span><span className="min-w-0 flex-1 truncate">{category.name}</span><MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 text-slate-400"/></Link></li>)}</ul><Link href="/products" className="mt-2 flex items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-bold text-violet-700"><MarketplaceIcon name="grid" className="h-4 w-4"/>View All Categories</Link></aside>;
+  return <aside className="hidden min-h-[322px] rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:block" aria-label="Shop by category"><h2 className="border-b border-slate-100 pb-3 text-xs font-extrabold text-slate-900">Shop by Category</h2><ul className="mt-2 space-y-0.5">{categories.slice(0, 10).map(category => <li key={category.id}><Link href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="flex items-center gap-2 rounded-lg px-1 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-violet-50 hover:text-violet-700"><span className="flex h-5 w-5 items-center justify-center text-sm">{category.icon || '◈'}</span><span className="min-w-0 flex-1 truncate">{category.name}</span><MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-slate-400"/></Link></li>)}</ul><Link href="/products" className="mt-2 flex items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-bold text-violet-700"><MarketplaceIcon name="grid" className="h-4 w-4"/>View All Categories</Link></aside>;
 }
 
-interface Slide { eyebrow: string; heading: string; description: string; ctaText: string; ctaUrl: string; image: string }
-const DEFAULT_SLIDES: Slide[] = [
+export interface HeroSlide {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  ctaText: string;
+  ctaUrl: string;
+  image: string;
+  active?: boolean;
+  startAt?: string;
+  endAt?: string;
+}
+
+const DEFAULT_SLIDES: HeroSlide[] = [
   { eyebrow: 'MEGA DEALS', heading: 'Big Deals.\nBigger Savings.', description: 'Shop top products from trusted vendors and save more today.', ctaText: 'Shop Now', ctaUrl: '/products?deals=1', image: '/images/marketplace-hero-purple.jpg' },
-  { eyebrow: 'NEW SEASON', heading: 'Fresh Finds.\nEvery Day.', description: 'Discover new arrivals from verified sellers across the marketplace.', ctaText: 'New Arrivals', ctaUrl: '/products?sort=newest', image: '/images/marketplace-hero-purple.jpg' },
-  { eyebrow: 'TRUSTED VENDORS', heading: 'Shop Better.\nLive Smarter.', description: 'Secure checkout, wallet rewards and reliable delivery across Nigeria.', ctaText: 'Explore WMPC', ctaUrl: '/products', image: '/images/marketplace-hero-purple.jpg' },
+  { eyebrow: 'NEW SEASON', heading: 'Fresh Finds.\nEvery Day.', description: 'Discover new arrivals from verified sellers across the marketplace.', ctaText: 'New Arrivals', ctaUrl: '/products?sort=newest', image: '/images/marketplace-hero-new.jpg' },
+  { eyebrow: 'TRUSTED VENDORS', heading: 'Shop Better.\nLive Smarter.', description: 'Secure checkout, wallet rewards and reliable delivery across Nigeria.', ctaText: 'Explore WMPC', ctaUrl: '/products', image: '/images/marketplace-hero-live.jpg' },
 ];
 
-export function HeroCarousel({ config }: { config?: MarketplaceHomepageConfig['hero'] }) {
-  const slides = useMemo(() => {
-    if (Array.isArray(config?.slides) && config!.slides!.length) return config!.slides!.map((item: any) => ({ eyebrow: item.eyebrow || 'WMPC DEALS', heading: item.heading || 'Shop. Sell.\nSucceed.', description: item.description || '', ctaText: item.ctaText || 'Shop Now', ctaUrl: item.ctaUrl || '/products', image: item.image || '/images/marketplace-hero-purple.jpg' }));
-    if (config?.heading) return [{ eyebrow: config.eyebrow || 'MEGA DEALS', heading: config.heading.replace('. ', '.\n'), description: config.description || '', ctaText: config.ctaText || 'Shop Now', ctaUrl: config.ctaUrl || '/products', image: config.image || '/images/marketplace-hero-purple.jpg' }, ...DEFAULT_SLIDES.slice(1)];
-    return DEFAULT_SLIDES;
-  }, [config]);
+function slideIsLive(slide: HeroSlide): boolean {
+  if (slide.active === false) return false;
+  const now = Date.now();
+  if (slide.startAt && new Date(slide.startAt).getTime() > now) return false;
+  if (slide.endAt && new Date(slide.endAt).getTime() < now) return false;
+  return true;
+}
+
+function toSlides(config?: MarketplaceHomepageConfig['hero']): HeroSlide[] {
+  if (Array.isArray(config?.slides) && config.slides.length) {
+    const slides = config.slides
+      .map((item: any): HeroSlide => ({
+        eyebrow: item.eyebrow || 'WMPC DEALS',
+        heading: item.heading || 'Shop. Sell.\nSucceed.',
+        description: item.description || '',
+        ctaText: item.ctaText || 'Shop Now',
+        ctaUrl: item.ctaUrl || '/products',
+        image: item.image || '/images/marketplace-hero-purple.jpg',
+        active: item.active,
+        startAt: item.startAt,
+        endAt: item.endAt,
+      }))
+      .filter(slideIsLive);
+    if (slides.length) return slides;
+  }
+  if (config?.heading) {
+    return [
+      { eyebrow: config.eyebrow || 'MEGA DEALS', heading: config.heading.replace('. ', '.\n'), description: config.description || '', ctaText: config.ctaText || 'Shop Now', ctaUrl: config.ctaUrl || '/products', image: config.image || '/images/marketplace-hero-purple.jpg' },
+      ...DEFAULT_SLIDES.slice(1),
+    ];
+  }
+  return DEFAULT_SLIDES;
+}
+
+function HeroSkeleton() {
+  return <section aria-label="Loading marketplace promotions" className="relative min-h-[322px] overflow-hidden rounded-xl bg-[#09061f] shadow-lg"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#1b1440] via-[#09061f] to-[#241a4d]" /><div className="relative z-10 flex min-h-[322px] flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div></section>;
+}
+
+export function HeroCarousel({ config, loading = false }: { config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
+  const slides = useMemo(() => toSlides(config), [config]);
   const [index, setIndex] = useState(0);
-  useEffect(() => { const timer = setInterval(() => setIndex(value => (value + 1) % slides.length), 8000); return () => clearInterval(timer); }, [slides.length]);
+  useEffect(() => {
+    setIndex(0);
+    if (slides.length <= 1) return;
+    const timer = setInterval(() => setIndex(value => (value + 1) % slides.length), 8000);
+    return () => clearInterval(timer);
+  }, [slides.length]);
+
+  if (loading) return <HeroSkeleton />;
   const slide = slides[index];
-  return <section className="relative min-h-[322px] overflow-hidden rounded-xl bg-[#09061f] shadow-lg" aria-roledescription="carousel" aria-label="Marketplace promotions">
-    <Image src={slide.image} alt="Featured electronics on purple illuminated platforms" fill priority sizes="(max-width: 1024px) 100vw, 48vw" className="object-cover object-center"/>
-    <div className="absolute inset-0 bg-gradient-to-r from-[#09061f] via-[#09061f]/85 to-transparent"/>
-    <div className="relative z-10 flex min-h-[322px] max-w-[66%] flex-col justify-center px-6 py-8 sm:max-w-[55%] sm:px-10 lg:max-w-[58%] lg:px-9 xl:px-12"><p className="mb-3 text-xs font-extrabold tracking-widest text-amber-400">{slide.eyebrow}</p><h1 className="whitespace-pre-line text-[28px] font-black leading-[1.08] tracking-tight text-white sm:text-4xl xl:text-[42px]">{slide.heading}</h1><p className="mt-4 hidden max-w-md text-sm leading-6 text-violet-100 sm:block">{slide.description}</p><Link href={slide.ctaUrl} className="mt-6 w-fit rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-violet-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">{slide.ctaText}</Link></div>
-    <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="absolute left-3 top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button><button onClick={() => setIndex(value => (value + 1) % slides.length)} className="absolute right-3 top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
-    <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-violet-400' : 'w-1.5 bg-white/45'}`}/>)}</div>
+  const previous = () => setIndex(value => (value - 1 + slides.length) % slides.length);
+  const next = () => setIndex(value => (value + 1) % slides.length);
+
+  return <section className="relative overflow-hidden rounded-xl bg-[#09061f] shadow-lg" aria-roledescription="carousel" aria-label="Marketplace promotions">
+    <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
+    <div className="absolute inset-0 bg-gradient-to-r from-[#09061f] via-[#09061f]/85 to-[#09061f]/45 sm:to-transparent"/>
+    <div className="relative z-10 flex flex-col sm:min-h-[322px] sm:flex-row">
+      <div className="px-5 pb-5 pt-6 sm:flex sm:w-[58%] sm:flex-col sm:justify-center sm:px-10 sm:py-8">
+        <p className="mb-2 text-[10px] font-extrabold tracking-[0.2em] text-amber-400 sm:mb-3 sm:text-xs">{slide.eyebrow}</p>
+        <h1 className="whitespace-pre-line text-[26px] font-black leading-[1.08] tracking-tight text-white sm:text-4xl xl:text-[42px]">{slide.heading}</h1>
+        <p className="mt-3 max-w-md text-xs leading-5 text-violet-100/90 sm:text-sm sm:leading-6">{slide.description}</p>
+        <Link href={slide.ctaUrl} className="mt-5 w-fit rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-violet-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50 sm:mt-6">{slide.ctaText}</Link>
+      </div>
+      <div className="h-32 w-full sm:hidden" aria-hidden="true"/>
+    </div>
+    <button onClick={previous} className="absolute right-14 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 sm:left-3 sm:top-1/2 sm:right-auto sm:h-7 sm:w-7 sm:-translate-y-1/2" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
+    <button onClick={next} className="absolute right-2 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 sm:right-3 sm:top-1/2 sm:h-7 sm:w-7 sm:-translate-y-1/2" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
+    <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2 sm:bottom-4">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-violet-400' : 'w-1.5 bg-white/45'}`}/>)}</div>
   </section>;
 }
 
@@ -46,5 +110,5 @@ export function VendorSubscriptions({ vendors }: { vendors: HomeVendor[] }) {
 }
 
 export default function MarketplaceHero({ categories, streams, vendors, config, loading = false }: { categories: HomeCategory[]; streams: HomeLiveStream[]; vendors: HomeVendor[]; config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
-  return <div className="grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)_285px] xl:grid-cols-[200px_minmax(0,1fr)_285px_265px]"><CategorySidebar categories={categories}/><HeroCarousel config={config}/><LiveNow streams={streams} loading={loading}/><VendorSubscriptions vendors={vendors}/></div>;
+  return <div className="grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)_285px] xl:grid-cols-[200px_minmax(0,1fr)_285px_265px]"><CategorySidebar categories={categories}/><HeroCarousel config={config} loading={loading}/><LiveNow streams={streams} loading={loading}/><VendorSubscriptions vendors={vendors}/></div>;
 }

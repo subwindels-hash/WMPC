@@ -57,11 +57,11 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (31/31)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (32/32)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
-    expect(sites.length).toBe(31);
+    expect(sites.length).toBe(32);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

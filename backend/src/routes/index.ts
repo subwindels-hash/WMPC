@@ -98,7 +98,6 @@ import { erpIntegrationRoutes } from './erpIntegration.routes.js';
 import { customer360Routes } from './customer360.routes.js';
 import { dataGovernanceRoutes } from './dataGovernance.routes.js';
 import { backupRecoveryRoutes } from './backupRecovery.routes.js';
-import { observabilityRoutes } from './observability.routes.js';
 import { notificationCenterRoutes } from './notificationCenter.routes.js';
 import { featureManagementRoutes } from './featureManagement.routes.js';
 import { appStoreRoutes } from './appStore.routes.js';
@@ -182,6 +181,9 @@ import { financialEventsRoutes } from './financialEvents.routes.js';
 import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
 import { whatsAppRoutes } from './whatsApp.routes.js';
 import { windelsRoutes } from './windels.routes.js';
+import { marketplaceRfqRoutes } from './marketplaceRfq.routes.js';
+import { currencyRoutes } from './currency.routes.js';
+import { observabilityRoutes } from './observability.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
 import { announcementRoutes } from './announcement.routes.js';
 
@@ -312,7 +314,6 @@ router.use('/erp', erpIntegrationRoutes);
 router.use('/crm', customer360Routes);
 router.use('/data-governance', dataGovernanceRoutes);
 router.use('/backup', backupRecoveryRoutes);
-router.use('/observability', observabilityRoutes);
 router.use('/notification-center', notificationCenterRoutes);
 router.use('/feature-management', featureManagementRoutes);
 router.use('/enterprise', enterprisePlatformRoutes);
@@ -407,6 +408,9 @@ router.use('/financial-events', financialEventsRoutes);
 router.use('/whatsapp', whatsAppRoutes);
 // Session 34 — WMPC WINDELS AI OS Integration Gateway (M2M)
 router.use('/integrations/windels', windelsRoutes);
+router.use('/marketplace', marketplaceRfqRoutes);
+router.use('/currency', currencyRoutes);
+router.use('/observability', observabilityRoutes);
 router.use('/operations', operationsRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);

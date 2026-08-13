@@ -24,6 +24,7 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-data-platform-mesh-content-backfill-audit.sql',
   'tenant-rls-workflow-search-governance-backfill-audit.sql',
   'tenant-rls-webhooks-integrations-finish-backfill-audit.sql',
+  'tenant-rls-marketplace-rfq-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

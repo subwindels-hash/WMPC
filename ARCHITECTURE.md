@@ -26,7 +26,7 @@ Prisma Client (PostgreSQL)  ← withTenantContext() wraps tx with SET LOCAL GUCs
 External integrations (abstraction seams; most stubbed in sandbox):
   Payments: Paystack / Flutterwave / Stripe / PayPal / Blockonomics (gateway abstraction)
   Storage: S3 / R2 via objectStorage.service + mediaStorage.service
-  Search: in-memory + Elasticsearch/Meilisearch seam, AI image/voice search
+  Search: PostgreSQL keyword (authoritative filters) + Meilisearch relevance-backend seam (searchBackends/ router: SEARCH_BACKEND=postgres|meilisearch, graceful SQL fallback; post-commit product indexing + maintenance reindex), AI image/voice search
   Nigerian Services: airtime/data/bills/cable/internet/education/eSIM provider abstraction
 ```
 

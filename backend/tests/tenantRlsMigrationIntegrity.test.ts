@@ -97,8 +97,9 @@ describe('tenant RLS migration integrity', () => {
     }
     const uncovered = [...tenantBoundTables].filter((t) => !covered.has(t)).sort();
     expect(uncovered).toEqual([]);
-    // 664 tables total, 19 intentionally platform-global (no tenant_id),
-    // so exactly 645 tenant-bound tables must be covered.
-    expect(tenantBoundTables.size).toBe(645);
+    // 666 tables total, 19 intentionally platform-global (no tenant_id),
+    // so exactly 647 tenant-bound tables must be covered (645 + the 2
+    // marketplace RFQ tables from 20260812100000_marketplace_rfq).
+    expect(tenantBoundTables.size).toBe(647);
   });
 });

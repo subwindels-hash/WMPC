@@ -1,0 +1,225 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import api from '@/lib/api';
+import type { Homepage, HomepageTemplate } from '@/types/store.types';
+import type { Product } from '@/types/product.types';
+import AnnouncementBar from '@/components/notifications/AnnouncementBar';
+import StorefrontGrid from '@/components/storefront/StorefrontGrid';
+import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
+import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/components/marketplace-home/demoData';
+import type { HomeCategory } from '@/components/marketplace-home/types';
+
+interface ClassicConfig {
+  hero?: boolean;
+  categoryRail?: boolean;
+  promoTiles?: boolean;
+  singleColumn?: boolean;
+  magazine?: boolean;
+  flashDeals?: boolean;
+  countdown?: boolean;
+  heading?: string;
+  subheading?: string;
+}
+
+const NAV_LINKS: Array<[string, string]> = [
+  ['Home', '/'], ['Shop', '/products'], ['Vendors', '/store'], ['Deals', '/products?deals=1'],
+  ['Live', '/live'], ['Subscriptions', '/subscriptions'], ['Wallet', '/wallet'],
+];
+
+const CATEGORY_CHIP_HREFS: Record<string, string> = {
+  electronics: '/products?categoryId=electronics', fashion: '/products?categoryId=fashion',
+  'home-kitchen': '/products?categoryId=home-kitchen', beauty: '/products?categoryId=beauty',
+  sports: '/products?categoryId=sports', books: '/products?categoryId=books',
+  automotive: '/products?categoryId=automotive', 'baby-kids': '/products?categoryId=baby-kids',
+};
+
+function categoryHref(category: HomeCategory) {
+  return category.id > 0 ? `/products?categoryId=${category.id}` : CATEGORY_CHIP_HREFS[category.slug] ?? `/search?q=${encodeURIComponent(category.name)}`;
+}
+
+function TemplateHero({ template, config }: { template: HomepageTemplate; config: ClassicConfig }) {
+  const heading = config.heading || 'Windels Marketplace Community';
+  const sub = config.subheading || 'Shop trusted products from verified Nigerian vendors.';
+  if (template === 'MINIMAL') {
+    return (
+      <section className="px-4 py-14 text-center sm:py-20" aria-label="Welcome">
+        <h1 className="mx-auto max-w-3xl text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-5xl">{heading}</h1>
+        <p className="mx-auto mt-4 max-w-xl text-sm text-slate-500 sm:text-base">{sub}</p>
+        <Link href="/products" className="mt-8 inline-flex items-center gap-2 rounded-full border border-slate-900 px-7 py-3 text-xs font-bold uppercase tracking-widest text-slate-900 transition hover:bg-slate-900 hover:text-white">Shop the catalog <MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
+      </section>
+    );
+  }
+  if (template === 'BOLD') {
+    return (
+      <section className="bg-slate-950 px-4 py-10 sm:px-6" aria-label="Featured promotions">
+        <div className="mx-auto grid max-w-7xl gap-4 sm:grid-cols-2">
+          <Link href="/products?deals=1" className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-700 to-fuchsia-600 p-8 text-white transition hover:scale-[1.01]">
+            <span className="text-[10px] font-black uppercase tracking-widest text-violet-200">Mega deals</span>
+            <h2 className="mt-2 max-w-xs text-2xl font-black leading-tight sm:text-3xl">Up to 70% off on best deals</h2>
+            <span className="mt-5 inline-flex rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-violet-800">Shop Now <MarketplaceIcon name="arrowRight" className="ml-1 inline h-3.5 w-3.5" /></span>
+            <span className="absolute -bottom-8 -right-8 text-9xl text-white/10 transition group-hover:scale-110">%</span>
+          </Link>
+          <Link href="/live" className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 p-8 text-white transition hover:scale-[1.01]">
+            <span className="rounded bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white">● LIVE</span>
+            <h2 className="mt-2 max-w-xs text-2xl font-black leading-tight sm:text-3xl">Shop live with top vendors</h2>
+            <span className="mt-5 inline-flex rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-900">Watch Now</span>
+            <span className="absolute -bottom-8 -right-8 text-9xl text-white/10 transition group-hover:scale-110">▶</span>
+          </Link>
+        </div>
+      </section>
+    );
+  }
+  if (template === 'EDITORIAL') {
+    return (
+      <section className="px-4 py-12 sm:px-6" aria-label="Editorial welcome">
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-violet-700">WMPC · The Marketplace Issue</p>
+        <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-5xl">{heading}</h1>
+        <p className="mt-4 max-w-xl border-l-4 border-violet-700 pl-4 text-sm italic text-slate-500">{sub}</p>
+        <div className="mt-8 flex flex-wrap gap-2">
+          {['New Arrivals', 'Top Rated', 'Deals', 'Live Shopping', 'Digital Products'].map(label => (
+            <Link key={label} href="/products" className="rounded-full border border-slate-200 px-4 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-violet-300 hover:text-violet-700">{label}</Link>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  if (template === 'DEALS') {
+    return (
+      <section className="px-4 py-8 sm:px-6" aria-label="Flash deals">
+        <div className="mx-auto max-w-7xl overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-orange-500 p-8 text-white">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-[10px] font-black uppercase tracking-widest"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Flash deals · Ends soon</span>
+              <h2 className="mt-3 max-w-md text-2xl font-black leading-tight sm:text-3xl">Deals too good to wait for</h2>
+            </div>
+            <Link href="/products?deals=1" className="rounded-xl bg-white px-6 py-3 text-xs font-black uppercase tracking-wide text-rose-600 shadow-lg transition hover:-translate-y-0.5">Shop the sale</Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  // CLASSIC
+  return (
+    <section className="px-4 py-8 sm:px-6" aria-label="Welcome">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-gradient-to-r from-violet-800 via-indigo-700 to-violet-600 p-8 text-white shadow-lg sm:p-12">
+        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-violet-200">Shop. Sell. Succeed.</p>
+        <h1 className="mt-3 max-w-2xl text-3xl font-black leading-tight sm:text-4xl">{heading}</h1>
+        <p className="mt-3 max-w-lg text-sm text-violet-100">{sub}</p>
+        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-white px-6 py-3 text-xs font-bold text-violet-800 shadow transition hover:-translate-y-0.5">Shop Now</Link>
+        <span className="pointer-events-none absolute -bottom-16 -right-10 text-[11rem] text-white/10">W</span>
+      </div>
+    </section>
+  );
+}
+
+export default function ClassicHomepage({ homepage }: { homepage: Homepage | null }) {
+  const template: HomepageTemplate = homepage?.template ?? 'CLASSIC';
+  const config = (homepage?.config ?? {}) as ClassicConfig;
+  const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
+  const name = user?.firstName || 'Guest';
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<HomeCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      const results = await Promise.allSettled([
+        api.get('/storefront/feed', { params: { limit: 24, template } }),
+        api.get('/products/categories'),
+      ]);
+      if (cancelled) return;
+      const feed = results[0].status === 'fulfilled' ? results[0].value?.data?.data : undefined;
+      const cats = results[1].status === 'fulfilled' ? results[1].value?.data?.data : undefined;
+      setProducts(Array.isArray(feed) && feed.length ? feed : DEMO_PRODUCTS);
+      setCategories(Array.isArray(cats) && cats.length ? cats : DEMO_CATEGORIES);
+      setLoading(false);
+    }
+    load().catch(() => { if (!cancelled) { setProducts(DEMO_PRODUCTS); setCategories(DEMO_CATEGORIES); setLoading(false); } });
+    return () => { cancelled = true; };
+  }, [template]);
+
+  const showHero = config.hero !== false;
+  const showCategoryRail = config.categoryRail !== false;
+  const desktopColumns = template === 'BOLD' ? 5 : 4;
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
+      <AnnouncementBar />
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+          <Link href="/" className="flex items-center gap-2" aria-label="Windels Marketplace Community home">
+            <span className="flex h-9 w-12 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 text-lg font-black text-white"><span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span></span>
+            <span><strong className="block text-lg font-extrabold tracking-tight">Windels<span className="text-violet-700"> Marketplace</span></strong><span className="block text-[9px] font-medium tracking-wide text-slate-500">Shop. Sell. Succeed.</span></span>
+          </Link>
+          <Link href="/search" className="ml-auto flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-400 shadow-sm sm:min-w-64 sm:max-w-md">
+            <MarketplaceIcon name="search" className="h-4 w-4 shrink-0" />Search for products, brands and more...
+          </Link>
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <Link href="/wishlist" className="flex items-center gap-1.5" aria-label="Wishlist"><MarketplaceIcon name="heart" className="h-5 w-5" /><span className="hidden sm:inline">Wishlist</span></Link>
+            <Link href="/cart" className="flex items-center gap-1.5" aria-label="Cart"><MarketplaceIcon name="cart" className="h-5 w-5" /><span className="hidden sm:inline">Cart</span></Link>
+            <Link href={isAuthenticated ? '/profile' : '/login'} className="flex items-center gap-1.5" aria-label="Account">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold text-white">{name[0]}</span>
+              <span className="hidden sm:inline">Hi, {name}</span>
+            </Link>
+          </div>
+        </div>
+        <nav aria-label="Storefront navigation" className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 pb-3 text-xs font-bold">
+          {NAV_LINKS.map(([label, href], index) => (
+            <Link key={label} href={href} className={`shrink-0 ${index === 0 ? 'text-violet-700' : 'text-slate-700 hover:text-violet-700'}`}>{label}</Link>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-7xl">
+        {showHero && <TemplateHero template={template} config={config} />}
+        {showCategoryRail && categories.length > 0 && (
+          <section aria-label="Categories" className="px-4 pb-4 sm:px-6">
+            <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-3">
+              {categories.slice(0, 10).map(category => (
+                <Link key={category.id} href={categoryHref(category)} className="flex shrink-0 items-center gap-2 rounded-full bg-violet-50 px-3 py-1.5 text-[11px] font-semibold text-violet-800 transition hover:bg-violet-100">
+                  <span>{category.icon || '◈'}</span>{category.name}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        <section className="px-4 pb-16 pt-2 sm:px-6" aria-label="Products">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-extrabold">{template === 'DEALS' ? 'Deals for you' : template === 'EDITORIAL' ? 'Curated for you' : 'Products for you'}</h2>
+            <Link href="/products" className="text-[11px] font-bold text-violet-700">View All</Link>
+          </div>
+          {loading ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <div className="aspect-square animate-pulse bg-slate-100" />
+                  <div className="space-y-2 p-3">
+                    <div className="h-3 animate-pulse rounded bg-slate-100" />
+                    <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : products.length ? (
+            <StorefrontGrid products={products.slice(0, 24)} desktopColumns={desktopColumns} />
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white py-20 text-center">
+              <span className="text-4xl">🛍️</span>
+              <p className="mt-3 text-sm font-bold text-slate-700">No products available yet</p>
+              <p className="mt-1 text-xs text-slate-500">Published marketplace products will appear here.</p>
+              <Link href="/products" className="mt-4 inline-block rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white">Browse the marketplace</Link>
+            </div>
+          )}
+        </section>
+      </main>
+      <footer className="border-t border-slate-200 bg-white py-6 text-center text-[10px] text-slate-400">
+        Windels Marketplace Community · Shop. Sell. Succeed. · {template.toLowerCase()} storefront
+      </footer>
+    </div>
+  );
+}

@@ -152,6 +152,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Product'
+  /catalog/products/{id}/inventory:
+    get:
+      tags: [Catalog]
+      summary: Read inventory availability (read-only — WINDELS can never modify stock)
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Inventory availability
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  productId: { type: integer }
+                  status: { type: string }
+                  stock: { type: integer }
+                  available: { type: boolean }
+                  reserved: { type: integer }
+                  updatedAt: { type: string, nullable: true }
   /cart:
     get:
       tags: [Cart]
@@ -243,6 +265,18 @@ paths:
         - { name: orderId, in: path, required: true, schema: { type: integer } }
       responses:
         '200': { description: Checkout snapshot }
+  /checkout/{orderId}/refresh:
+    post:
+      tags: [Checkout]
+      summary: Refresh a checkout — returns the authoritative WMPC snapshot with renewed expiry
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Refreshed checkout snapshot (items, totals, expiry, required actions)
+      x-note: Totals remain WMPC-calculated; WINDELS can display but never alter them.
   /payment/methods:
     get:
       tags: [Payment]
@@ -382,6 +416,25 @@ paths:
         - { name: orderId, in: path, required: true, schema: { type: integer } }
       responses:
         '200': { description: Order status }
+  /orders/{orderId}/cancel:
+    post:
+      tags: [Orders]
+      summary: Request order cancellation (WMPC order state machine performs the transition)
+      security:
+        - windelsServiceToken: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: Cancellation requested with authoritative status }
+        '409': { $ref: '#/components/responses/IdempotencyConflict' }
   /orders/{orderId}/tracking:
     get:
       tags: [Orders]
@@ -452,6 +505,12 @@ paths:
                       cart: { type: object }
                       recentOrders: { type: array, items: { type: object } }
 components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: Client-supplied idempotency key for state-changing endpoints (30-minute replay window).
+      schema: { type: string, maxLength: 200 }
   securitySchemes:
     windelsServiceToken:
       type: http
@@ -505,6 +564,12 @@ components:
             $ref: '#/components/schemas/Error'
     Forbidden:
       description: Missing capability or resource ownership
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    IdempotencyConflict:
+      description: Duplicate idempotency key / conflicting state change
       content:
         application/json:
           schema:

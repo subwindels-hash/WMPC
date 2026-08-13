@@ -9,11 +9,24 @@ describe('WMPC premium marketplace homepage variant', () => {
   it('is a real component homepage, never a screenshot background', () => {
     const page = read('frontend/src/app/page.tsx');
     const home = read('frontend/src/components/marketplace-home/MarketplaceHome.tsx');
-    expect(page).toContain('MarketplaceHome');
+    expect(page).toContain('HomepageRenderer');
     expect(home).toContain('MarketplaceHeader');
     expect(home).toContain('MarketplaceHero');
     expect(home).toContain('FeaturedProducts');
-    expect(home).not.toMatch(/b2d364ca|homepage-reference|screenshot/i);
+    expect(page + home).not.toMatch(/b2d364ca|homepage-reference|screenshot/i);
+  });
+
+  it('resolves the admin-selected active homepage and renders every template', () => {
+    const renderer = read('frontend/src/components/homepage-renderer/HomepageRenderer.tsx');
+    expect(renderer).toContain('/storefront/homepage');
+    for (const template of ['MARKETPLACE', 'CLASSIC', 'MINIMAL', 'BOLD', 'EDITORIAL', 'DEALS']) {
+      expect(renderer).toContain(template);
+    }
+    expect(renderer).toContain('MarketplaceHome');
+    expect(renderer).toContain('ClassicHomepage');
+    const classic = read('frontend/src/components/homepage-renderer/ClassicHomepage.tsx');
+    expect(classic).toContain("'/storefront/feed'");
+    expect(classic).toContain('StorefrontGrid');
   });
 
   it('contains every required desktop/mobile marketplace section', () => {
@@ -39,14 +52,30 @@ describe('WMPC premium marketplace homepage variant', () => {
     expect(header).toContain("router.push(`/search?");
   });
 
-  it('ships responsive mobile navigation and safe-area support', () => {
+  it('ships a mobile bottom navigation with wallet balance, safe-area and a real Menu sheet', () => {
     const mobile = read('frontend/src/components/marketplace-home/MobileMarketplaceNav.tsx');
     for (const label of ['Home', 'Shop', 'Wallet', 'Orders', 'Menu']) expect(mobile).toContain(`'${label}'`);
     expect(mobile).toContain('safe-area-inset-bottom');
     expect(mobile).toContain('fixed inset-x-0 bottom-0');
+    expect(mobile).toContain('role="dialog"');
+    expect(mobile).toContain('Live Shopping');
+    expect(mobile).toContain('Wishlist');
   });
 
-  it('registers MARKETPLACE as an admin-switchable, configurable template', () => {
+  it('supports multiple scheduled hero campaigns with distinct artwork', () => {
+    const hero = read('frontend/src/components/marketplace-home/MarketplaceHero.tsx');
+    expect(hero).toContain('slideIsLive');
+    expect(hero).toContain('startAt');
+    expect(hero).toContain('endAt');
+    for (const image of ['marketplace-hero-purple.jpg', 'marketplace-hero-new.jpg', 'marketplace-hero-live.jpg']) {
+      expect(hero).toContain(image);
+    }
+    expect(fs.existsSync(path.join(root, 'frontend/public/images/marketplace-hero-purple.jpg'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'frontend/public/images/marketplace-hero-new.jpg'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'frontend/public/images/marketplace-hero-live.jpg'))).toBe(true);
+  });
+
+  it('registers MARKETPLACE as an admin-switchable, configurable template with hero campaign editing', () => {
     const schema = read('backend/prisma/schema.prisma');
     const migration = read('backend/prisma/migrations/20260811041500_marketplace_homepage_variant/migration.sql');
     const registration = read('backend/prisma/migrations/20260811041600_seed_marketplace_homepage_variant/migration.sql');
@@ -58,6 +87,9 @@ describe('WMPC premium marketplace homepage variant', () => {
     expect(registration).toContain('ON CONFLICT ("name") DO NOTHING');
     expect(routes).toContain("'/homepages/:id/config'");
     expect(manager).toContain('saveMarketplaceSections');
+    expect(manager).toContain('MarketplaceHeroEditor');
+    expect(manager).toContain('Add campaign');
+    expect(manager).toContain('datetime-local');
   });
 
   it('includes the optimized, purpose-built hero artwork', () => {

@@ -84,7 +84,12 @@ export async function createBiReport(name: string, type: string, data: Record<st
   return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.biReport.create({ data: withTenantId({ name, type, data: data as any, created_by: createdBy }) });
+  const report = await prisma.biReport.create({ data: withTenantId({ name, type, data: data as any, created_by: createdBy }) });
+  // Enterprise report registry (previously writer-less): every generated BI
+  // report is also recorded in enterprise_reports so the executive console
+  // has a real history. Same tenant scope, same tx.
+  await prisma.enterpriseReport.create({ data: withTenantId({ name, type, data: data as any, created_by: createdBy }) });
+  return report;
   });}
 
 export async function listBiReports(type?: string) {

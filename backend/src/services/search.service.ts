@@ -216,6 +216,43 @@ export async function searchProducts(query: SearchQuery) {
   }
 
   let geoFiltered = false;
+
+  // Relevance ranking backend seam (Meilisearch/Elasticsearch — see
+  // searchBackends/). PostgreSQL stays the authoritative filter layer; the
+  // backend only RE-RANKS the keyword query within the filtered candidate
+  // set. When the backend is absent/unavailable the SQL relevance path below
+  // serves results unchanged (graceful degradation).
+  if (!customerLocation && q && (query.sort === undefined || query.sort === 'relevance')) {
+    const { getSearchBackend } = await import('./searchBackends/router.js');
+    const backend = getSearchBackend();
+    if (backend) {
+      const ranked = await (async () => {
+        try {
+          const candidates = await prisma.product.findMany({ where, select: { id: true }, take: 1000 });
+          return await backend.rankIds(q, candidates.map((row) => row.id));
+        } catch {
+          return null;
+        }
+      })();
+      if (ranked && ranked.length) {
+        const rank = new Map(ranked.map((id, index) => [id, index]));
+        const pool = await prisma.product.findMany({
+          where: { ...where, id: { in: ranked } },
+          include: {
+            category: { select: { id: true, name: true, slug: true } },
+            vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+          },
+          take: 1000,
+        });
+        pool.sort((a, b) => (rank.get(a.id) ?? 9999) - (rank.get(b.id) ?? 9999));
+        const total = pool.length;
+        const { enrichWithFlashSales } = await import('./storefront.service.js');
+        const enriched = await enrichWithFlashSales(pool.slice(skip, skip + limit) as unknown as Record<string, unknown>[]);
+        return { items: enriched, meta: { ...paginationMeta(page, limit, total), geoFiltered: false, ranking: 'meilisearch' }, query: q };
+      }
+    }
+  }
+
   if (customerLocation) {
     // Candidate-pool strategy (same as the storefront feed): fetch a bounded
     // pool, filter by the location engine, then paginate the visible set so

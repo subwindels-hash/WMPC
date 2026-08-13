@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { snapshotApiUsage, rollupApiUsage } from '../utils/apiUsage.js';
 
 const prisma = new PrismaClient();
 
@@ -154,3 +155,41 @@ export async function detectAndRecordAnomaly(metricName: string, expected: numbe
   }
   return null;
   });}
+
+/**
+ * Prometheus scrape exposition (Session 7 seam — completed 2026-08-12).
+ * Emits Prometheus text format from the EXISTING in-memory API usage monitor
+ * plus process metrics. This is the endpoint the hosted Prometheus/Grafana
+ * stack scrapes — no second metrics pipeline.
+ */
+export function prometheusMetricsText(now = Date.now()): string {
+  const snapshot = snapshotApiUsage(now, 100);
+  const rollup = rollupApiUsage(snapshot);
+  const lines: string[] = [
+    '# HELP wmpc_requests_total Total API requests observed (in-memory window).',
+    '# TYPE wmpc_requests_total counter',
+    `wmpc_requests_total ${rollup.totalRequests}`,
+    '# HELP wmpc_error_rate Error rate observed in the window (0-1).',
+    '# TYPE wmpc_error_rate gauge',
+    `wmpc_error_rate ${rollup.errorRate}`,
+    '# HELP wmpc_avg_latency_ms Average request latency in the window.',
+    '# TYPE wmpc_avg_latency_ms gauge',
+    `wmpc_avg_latency_ms ${rollup.avgLatencyMs}`,
+    '# HELP wmpc_route_requests_total Requests per normalized route bucket.',
+    '# TYPE wmpc_route_requests_total counter',
+  ];
+  for (const bucket of snapshot.slice(0, 50)) {
+    const label = bucket.route.replace(/"/g, '\\"').replace(/\n/g, '');
+    lines.push(`wmpc_route_requests_total{route="${label}",method="${bucket.method}"} ${bucket.count}`);
+  }
+  const heap = process.memoryUsage();
+  lines.push(
+    '# HELP wmpc_process_uptime_seconds Process uptime.',
+    '# TYPE wmpc_process_uptime_seconds gauge',
+    `wmpc_process_uptime_seconds ${Math.round(process.uptime())}`,
+    '# HELP wmpc_process_heap_bytes Process heap usage.',
+    '# TYPE wmpc_process_heap_bytes gauge',
+    `wmpc_process_heap_bytes ${heap.heapUsed}`
+  );
+  return `${lines.join('\n')}\n`;
+}

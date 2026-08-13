@@ -12,6 +12,7 @@ import { actingUserId } from '../middleware/windels.auth.middleware.js';
 import {
   searchCatalog,
   getProductDto,
+  getInventory,
   getCart,
   addCartItem,
   updateCartItem,
@@ -19,6 +20,7 @@ import {
   clearCart,
   createCheckout,
   getCheckout,
+  refreshCheckout,
   getPaymentMethods,
   initiatePayment,
   getPaymentStatus,
@@ -32,7 +34,10 @@ import {
   getTracking,
   requestRefund,
   getRefundStatus,
+  cancelOrderRequest,
   getCustomerContext,
+  runIdempotent,
+  auditGatewayOperation,
 } from '../services/windels/windels.gateway.service.js';
 import {
   configureWindelsWebhook,
@@ -41,15 +46,46 @@ import {
 } from '../services/windels/windels.events.service.js';
 
 /** WINDELS response envelope: adds request_id + correlation_id to every payload. */
-function windelsResponse<T>(req: Request, res: Response, data: T, statusCode = 200): Response {
+function windelsResponse<T>(req: Request, res: Response, data: T, statusCode = 200, extraMeta: Record<string, unknown> = {}): Response {
   return res.status(statusCode).json({
     success: true,
     data,
     meta: {
       request_id: (req as Request & { requestId?: string }).requestId,
       correlation_id: req.correlationId,
+      ...extraMeta,
     },
   });
+}
+
+/**
+ * Audit a gateway operation (spec §34): actor service, user, action, resource,
+ * request/correlation ids, result. Best-effort — never breaks the commerce flow.
+ */
+async function gatewayAudit(
+  req: Request,
+  action: string,
+  entityType: string,
+  entityId?: string | number,
+  result: 'success' | 'failure' = 'success',
+  metadata?: Record<string, unknown>
+): Promise<void> {
+  try {
+    await auditGatewayOperation({
+      serviceName: req.serviceIdentity?.serviceName ?? 'WINDELS_AI_OS',
+      clientId: req.serviceIdentity?.clientId ?? 'unknown',
+      userId: req.windelsUserId,
+      action,
+      entityType,
+      entityId,
+      requestId: (req as Request & { requestId?: string }).requestId,
+      correlationId: req.correlationId,
+      result,
+      metadata,
+    });
+  } catch {
+    /* best-effort audit */
+  }
 }
 
 // ---- Service registration (Super Admin) ----
@@ -154,6 +190,16 @@ export async function productDetail(req: Request, res: Response, next: NextFunct
   }
 }
 
+export async function inventory(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = Number(req.params.id);
+    if (!id) throw createError(400, 'INVALID_REQUEST', 'Invalid product id');
+    windelsResponse(req, res, await getInventory(id));
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function cart(req: Request, res: Response, next: NextFunction) {
   try {
     const userId = actingUserId(req);
@@ -169,8 +215,11 @@ export async function cartAdd(req: Request, res: Response, next: NextFunction) {
   try {
     const body = cartAddSchema.parse(req.body);
     const userId = actingUserId(req);
-    windelsResponse(req, res, await addCartItem(userId, body.productId, body.quantity), 201);
+    const data = await addCartItem(userId, body.productId, body.quantity);
+    await gatewayAudit(req, 'WINDELS_CART_ADD', 'cart', data.cartId, 'success', { productId: body.productId, quantity: body.quantity });
+    windelsResponse(req, res, data, 201);
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_CART_ADD', 'cart', undefined, 'failure');
     next(error);
   }
 }
@@ -181,8 +230,11 @@ export async function cartUpdate(req: Request, res: Response, next: NextFunction
   try {
     const body = cartUpdateSchema.parse(req.body);
     const userId = actingUserId(req);
-    windelsResponse(req, res, await updateCartItem(userId, body.productId, body.quantity));
+    const data = await updateCartItem(userId, body.productId, body.quantity);
+    await gatewayAudit(req, 'WINDELS_CART_UPDATE', 'cart', undefined, 'success', { productId: body.productId, quantity: body.quantity });
+    windelsResponse(req, res, data);
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_CART_UPDATE', 'cart', undefined, 'failure');
     next(error);
   }
 }
@@ -191,8 +243,11 @@ export async function cartRemove(req: Request, res: Response, next: NextFunction
   try {
     const productId = Number(req.params.productId);
     const userId = actingUserId(req);
-    windelsResponse(req, res, await removeCartItem(userId, productId));
+    const data = await removeCartItem(userId, productId);
+    await gatewayAudit(req, 'WINDELS_CART_REMOVE', 'cart', undefined, 'success', { productId });
+    windelsResponse(req, res, data);
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_CART_REMOVE', 'cart', undefined, 'failure');
     next(error);
   }
 }
@@ -200,8 +255,11 @@ export async function cartRemove(req: Request, res: Response, next: NextFunction
 export async function cartClear(req: Request, res: Response, next: NextFunction) {
   try {
     const userId = actingUserId(req);
-    windelsResponse(req, res, await clearCart(userId));
+    const data = await clearCart(userId);
+    await gatewayAudit(req, 'WINDELS_CART_CLEAR', 'cart');
+    windelsResponse(req, res, data);
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_CART_CLEAR', 'cart', undefined, 'failure');
     next(error);
   }
 }
@@ -218,8 +276,12 @@ export async function checkoutCreate(req: Request, res: Response, next: NextFunc
   try {
     const body = checkoutSchema.parse(req.body ?? {});
     const userId = actingUserId(req);
-    windelsResponse(req, res, await createCheckout(userId, body), 201);
+    const key = req.idempotencyKey || body.idempotencyKey;
+    const { result, replayed } = await runIdempotent(key, () => createCheckout(userId, { ...body, idempotencyKey: key }));
+    await gatewayAudit(req, 'WINDELS_CHECKOUT_CREATE', 'checkout', (result as any)?.checkoutId, 'success', { replayed });
+    windelsResponse(req, res, result, 201, { replayed });
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_CHECKOUT_CREATE', 'checkout', undefined, 'failure');
     next(error);
   }
 }
@@ -229,6 +291,16 @@ export async function checkoutGet(req: Request, res: Response, next: NextFunctio
     const orderId = Number(req.params.orderId);
     const userId = actingUserId(req);
     windelsResponse(req, res, await getCheckout(userId, orderId));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function checkoutRefresh(req: Request, res: Response, next: NextFunction) {
+  try {
+    const orderId = Number(req.params.orderId);
+    const userId = actingUserId(req);
+    windelsResponse(req, res, await refreshCheckout(userId, orderId));
   } catch (error) {
     next(error);
   }
@@ -250,8 +322,12 @@ export async function paymentInitiate(req: Request, res: Response, next: NextFun
   try {
     const body = paymentInitSchema.parse(req.body);
     const userId = actingUserId(req);
-    windelsResponse(req, res, await initiatePayment(userId, body), 201);
+    const key = req.idempotencyKey || body.idempotencyKey;
+    const { result, replayed } = await runIdempotent(key, () => initiatePayment(userId, { ...body, idempotencyKey: key }));
+    await gatewayAudit(req, 'WINDELS_PAYMENT_INITIATE', 'payment_intent', (result as any)?.paymentIntent?.intentKey ?? (result as any)?.paymentIntent?.intent_key, 'success', { replayed });
+    windelsResponse(req, res, result, 201, { replayed });
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_PAYMENT_INITIATE', 'payment_intent', undefined, 'failure');
     next(error);
   }
 }
@@ -285,8 +361,11 @@ export async function giftApply(req: Request, res: Response, next: NextFunction)
   try {
     const body = giftApplySchema.parse(req.body);
     const userId = actingUserId(req);
-    windelsResponse(req, res, await applyGiftCard(userId, body.code, body.orderId, body.amount), 201);
+    const { result, replayed } = await runIdempotent(req.idempotencyKey, () => applyGiftCard(userId, body.code, body.orderId, body.amount));
+    await gatewayAudit(req, 'WINDELS_GIFTCARD_APPLY', 'gift_card_redemption', (result as any)?.redemptionId, 'success', { replayed });
+    windelsResponse(req, res, result, 201, { replayed });
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_GIFTCARD_APPLY', 'gift_card_redemption', undefined, 'failure');
     next(error);
   }
 }
@@ -356,8 +435,11 @@ export async function refundRequest(req: Request, res: Response, next: NextFunct
   try {
     const body = refundSchema.parse(req.body);
     const userId = actingUserId(req);
-    windelsResponse(req, res, await requestRefund(userId, body.orderId, body.reason), 201);
+    const { result, replayed } = await runIdempotent(req.idempotencyKey, () => requestRefund(userId, body.orderId, body.reason));
+    await gatewayAudit(req, 'WINDELS_REFUND_REQUEST', 'refund', (result as any)?.refundId, 'success', { orderId: body.orderId, replayed });
+    windelsResponse(req, res, result, 201, { replayed });
   } catch (error) {
+    await gatewayAudit(req, 'WINDELS_REFUND_REQUEST', 'refund', undefined, 'failure');
     next(error);
   }
 }
@@ -368,6 +450,22 @@ export async function refundStatus(req: Request, res: Response, next: NextFuncti
     const userId = actingUserId(req);
     windelsResponse(req, res, await getRefundStatus(userId, orderId));
   } catch (error) {
+    next(error);
+  }
+}
+
+const cancelSchema = z.object({ reason: z.string().optional() });
+
+export async function orderCancel(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = cancelSchema.parse(req.body ?? {});
+    const orderId = Number(req.params.orderId);
+    const userId = actingUserId(req);
+    const { result, replayed } = await runIdempotent(req.idempotencyKey, () => cancelOrderRequest(userId, orderId, body.reason ?? 'Cancellation requested via WINDELS'));
+    await gatewayAudit(req, 'WINDELS_ORDER_CANCEL', 'order', orderId, 'success', { replayed });
+    windelsResponse(req, res, result, 200, { replayed });
+  } catch (error) {
+    await gatewayAudit(req, 'WINDELS_ORDER_CANCEL', 'order', Number(req.params.orderId) || undefined, 'failure');
     next(error);
   }
 }

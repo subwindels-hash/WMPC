@@ -233,6 +233,10 @@ model User {
   data_requests         DataRequest[]
   disputes_opened       Dispute[]                        @relation("DisputeOpener")
   disputes_resolved     Dispute[]                        @relation("DisputeResolver")
+
+  // Marketplace RFQ (Request for Quotation) sourcing relations
+  marketplace_rfqs       MarketplaceRfq[]
+  marketplace_rfq_quotes MarketplaceRfqQuote[]
   blog_posts            BlogPost[]
 
   // Session 8 relations
@@ -762,6 +766,7 @@ enum NotificationType {
   AFFILIATE
   ANNOUNCEMENT
   SECURITY
+  MARKETPLACE // RFQ sourcing requests, quotes and match alerts
 }
 
 enum NotificationChannel {
@@ -1660,6 +1665,10 @@ enum HomepageTemplate {
   EDITORIAL // magazine-style sections + curated collections
   DEALS     // flash-deals-first layout
   MARKETPLACE // premium WMPC marketplace: hero/live/subscriptions/products/vendors/announcements
+  ENTERPRISE // enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI
+  COMMERCE  // Amazon-inspired dense commerce homepage: search-first, deals, live, local, services, food, agriculture, AI
+  SOURCING  // 1688-inspired wholesale/sourcing homepage: category sidebar + hero + account panel, wholesale/manufacturers/global sourcing, live, deals
+  B2B      // Alibaba-inspired B2B/B2C global marketplace: utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration
 }
 
 enum StoreSettingCategory {
@@ -9672,7 +9681,7 @@ model ApiAnalytics {
 
   gateway      ApiGateway @relation(fields: [api_id], references: [id], onDelete: Cascade)
 
-  @@index([api_id, period])
+  @@unique([api_id, period])
   @@index([tenant_id])
   @@map("api_analytics")
 }
@@ -13724,4 +13733,72 @@ model FinancialDomainEvent {
   @@index([status, created_at])
   @@index([tenant_id, occurred_at])
   @@map("financial_domain_events")
+}
+
+// ============================================================
+// Marketplace RFQ (Request for Quotation) — sourcing module
+// Buyers post sourcing requests; matched vendors submit quotes.
+// Reuses the existing Product/Search (vendor matching), Notification
+// (vendor + buyer alerts) and AuditLog systems — no parallel commerce.
+// ============================================================
+
+enum RfqStatus {
+  OPEN     // accepting quotes
+  MATCHED  // a quote was accepted
+  CLOSED   // buyer closed the request
+  EXPIRED  // past deadline with no acceptance
+}
+
+enum RfqQuoteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model MarketplaceRfq {
+  id              Int             @id @default(autoincrement())
+  tenant_id       Int?            @map("tenant_id")
+  user_id         Int             @map("user_id")
+  product_name    String          @map("product_name")
+  description     String?         @db.Text
+  quantity        String?
+  target_price    String?         @map("target_price")
+  location        String?
+  specs           String?
+  deadline        DateTime?
+  status          RfqStatus       @default(OPEN)
+  matched_vendors Int[]           @default([]) @map("matched_vendors")
+  created_at      DateTime        @default(now()) @map("created_at")
+  updated_at      DateTime        @updatedAt @map("updated_at")
+
+  user   User                    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  quotes MarketplaceRfqQuote[]
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([status])
+  @@map("marketplace_rfqs")
+}
+
+model MarketplaceRfqQuote {
+  id          Int             @id @default(autoincrement())
+  tenant_id   Int?            @map("tenant_id")
+  rfq_id      Int             @map("rfq_id")
+  vendor_id   Int             @map("vendor_id")
+  unit_price  Decimal?        @map("unit_price") @db.Decimal(14, 2)
+  total_price Decimal?        @map("total_price") @db.Decimal(14, 2)
+  moq         Int?
+  lead_time   String?         @map("lead_time")
+  notes       String?         @db.Text
+  status      RfqQuoteStatus  @default(PENDING)
+  created_at  DateTime        @default(now()) @map("created_at")
+  updated_at  DateTime        @updatedAt @map("updated_at")
+
+  rfq    MarketplaceRfq @relation(fields: [rfq_id], references: [id], onDelete: Cascade)
+  vendor User           @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@unique([rfq_id, vendor_id])
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("marketplace_rfq_quotes")
 }
