@@ -371,8 +371,9 @@ ALTER TABLE "abac_policies" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ab_tests" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 08-marketplace-social (64 tables) ----------
+-- ---------- Domain: 08-marketplace-social (65 tables) ----------
 BEGIN;
+ALTER TABLE "wishlists" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlist_items" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "vendor_store_settings" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "vendor_slas" NO FORCE ROW LEVEL SECURITY;

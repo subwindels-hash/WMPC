@@ -112,8 +112,9 @@ describe('P2 workflow/search/governance - operational scripts', () => {
     for (const t of TABLES) expect(v, `verify missing ${t}`).toContain(`'${t}'`);
     // total grew 125 -> 645 after the 2026-08-12 webhooks/integrations finish
     // module + batch_remaining repair (100% of tenant-bound tables); 647 after
-    // the marketplace RFQ module (2026-08-12).
-    expect(v).toMatch(/Expect\s+647\s+rows/);
+    // the marketplace RFQ module (2026-08-12); 648 after the seasonal
+    // wishlists module (2026-08-13).
+    expect(v).toMatch(/Expect\s+648\s+rows/);
   });
 
   it('rollback script disables RLS on all 17 tables', () => {

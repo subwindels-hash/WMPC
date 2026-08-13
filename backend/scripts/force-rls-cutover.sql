@@ -240,7 +240,7 @@ ALTER TABLE "semantic_embeddings" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "semantic_search_index" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 08-marketplace-social (64 tables) ----------
+-- ---------- Domain: 08-marketplace-social (65 tables) ----------
 BEGIN;
 ALTER TABLE "affiliate_links" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "affiliate_payouts" FORCE ROW LEVEL SECURITY;
@@ -306,6 +306,7 @@ ALTER TABLE "vendor_scorecards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "vendor_slas" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "vendor_store_settings" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlist_items" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "wishlists" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
 -- ---------- Domain: 09-long-tail-platform (363 tables) ----------

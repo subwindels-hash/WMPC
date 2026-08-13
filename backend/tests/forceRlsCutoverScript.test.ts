@@ -17,10 +17,10 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 647 tenant-bound tables, 29 already FORCE, 618 candidates', () => {
-    expect(enabled.size).toBe(647);
+  it('census matches reality: 648 tenant-bound tables, 29 already FORCE, 619 candidates', () => {
+    expect(enabled.size).toBe(648);
     expect(forced.size).toBe(29);
-    expect(candidates.length).toBe(618);
+    expect(candidates.length).toBe(619);
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

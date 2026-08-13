@@ -219,7 +219,7 @@ FROM pg_policies
 WHERE policyname = 'tenant_isolation'
 ORDER BY tablename;
 
--- Expect 647 rows — every tenant-bound table in the platform, landed via
+-- Expect 648 rows — every tenant-bound table in the platform, landed via
 -- additive migrations 20260811000000–20260811000008 (125 distinct tables),
 -- numbered batches 09–34 (520 distinct, ~9 overlapping earlier module
 -- tables such as escrow_events/media/nigerian-services), and the repaired
@@ -231,8 +231,8 @@ ORDER BY tablename;
 -- roles = {wmpc_runtime}, cmd = ALL.
 --
 -- Invariants (must both hold on staging):
---   647 = count(*) FROM pg_policies WHERE policyname = 'tenant_isolation'
---        (645 + marketplace_rfqs + marketplace_rfq_quotes)
+--   648 = count(*) FROM pg_policies WHERE policyname = 'tenant_isolation'
+--        (645 + marketplace_rfqs + marketplace_rfq_quotes + wishlists)
 --   0   = tenant-bound tables (pg_attribute tenant_id) lacking the policy
 
 -- 4) Helper function presence
