@@ -364,7 +364,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(869);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick)
+    expect(spans).toBe(871);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick) + 2 (stub hardening: backupRecovery.recordVerifiedRestore, i18nPlatform.translateFromStoredMemory)
     expect(files).toBe(213);   // every service file with writes is adopted (+1 windels.gateway audit)
   });
 

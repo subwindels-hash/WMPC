@@ -226,7 +226,9 @@ export async function executiveSummary(): Promise<{ totalRevenue: number; market
   return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
-  // Stub aggregation — in prod would query Order/Wallet/Fraud tables
+  // Live aggregation across orders, marketplace health, vendors, promotions
+  // and fraud alerts. Each read is independently .catch()-guarded so one
+  // unavailable source degrades that field rather than failing the summary.
   const [revenue, health, vendors, promos, fraud] = await Promise.all([
     prisma.order.aggregate({ _sum: { total_amount: true } }).then(r => Number(r._sum.total_amount ?? 0)).catch(() => 0),
     prisma.marketplaceHealth.findFirst({ orderBy: { date: 'desc' } }).then(r => r?.overall_score ?? 75).catch(() => 75),
