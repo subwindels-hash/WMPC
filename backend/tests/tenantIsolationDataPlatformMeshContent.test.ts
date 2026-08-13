@@ -175,13 +175,14 @@ describe('P2 data platform / mesh / content intelligence - service withTenantId 
     expect(wraps).toBeGreaterThanOrEqual(3);
   });
 
-  it('biReporting.service stamps tenant_id on revenueForecast upsert create-branch; enterpriseReport has no service writer yet', () => {
+  it('biReporting.service stamps tenant_id on revenueForecast upsert and writes the enterprise report registry (writer completed 2026-08-12)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/biReporting.service.ts'), 'utf8');
     expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     // revenueForecast.upsert uses withTenantId on the create payload
     expect(src).toMatch(/revenueForecast\.upsert\([\s\S]*?create:\s*withTenantId\(/);
-    // enterpriseReport (EnterpriseReport model) has no service-layer create path yet; future writers must adopt withTenantId
-    expect(src).not.toMatch(/prisma\.enterpriseReport\.create/);
+    // enterpriseReport writer completed: createBiReport records the report in
+    // the enterprise registry, tenant-stamped, in the same tx.
+    expect(src).toMatch(/prisma\.enterpriseReport\.create\(\{\s*data:\s*withTenantId\(/);
   });
 });
 
