@@ -52,7 +52,7 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   });
 
   it('includes phase-5b runtime-role grants with PG16 WITH SET syntax', () => {
-    expect(cutover).toContain('GRANT "wmpc_runtime" TO "wmpc_app" WITH INHERIT TRUE, SET TRUE;');
+    expect(cutover).toContain('GRANT "wmpc_runtime" TO "wmpc" WITH INHERIT TRUE, SET TRUE;'); // app role aligned to the embedded/staging bootstrap
     expect(cutover).toContain('PHASE 5b FIRST');
   });
 

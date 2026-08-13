@@ -1,10 +1,57 @@
 import { PrismaClient, ProductStatus } from '@prisma/client';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient();
+// ---- Search-backend indexing hooks (best-effort, post-commit) ----
+// When a relevance backend (Meilisearch/ES) is enabled, product mutations are
+// mirrored into the index AFTER the transaction commits — never inside the
+// tx (no HTTP during a PG transaction) and never blocking the commerce flow.
+function scheduleSearchIndex(fn: () => Promise<unknown>): void {
+  try {
+    onPostCommit(() => {
+      fn().catch(() => null);
+    });
+  } catch {
+    /* post-commit hook unavailable (e.g. no ambient tx) — best-effort */
+  }
+}
+
+function productIndexDoc(product: {
+  id: number; vendor_id: number; name: string; description: string | null;
+  price: unknown; category_id: number | null; stock: number;
+  tags: string[]; status: string; average_rating?: unknown; rating_count?: number; sales_count?: number;
+}): Record<string, unknown> {
+  return {
+    id: product.id,
+    vendorId: product.vendor_id,
+    name: product.name,
+    description: product.description ?? '',
+    price: Number(product.price ?? 0),
+    categoryId: product.category_id,
+    tags: product.tags ?? [],
+    status: product.status,
+    rating: Number(product.average_rating ?? 0),
+    salesCount: Number(product.sales_count ?? 0),
+  };
+}
+
+async function reindexProduct(product: Record<string, unknown>): Promise<void> {
+  const { getSearchBackend } = await import('./searchBackends/router.js');
+  const backend = getSearchBackend();
+  if (!backend) return;
+  await backend.indexProducts([product as never]);
+}
+
+async function unindexProduct(productId: number): Promise<void> {
+  const { getSearchBackend } = await import('./searchBackends/router.js');
+  const backend = getSearchBackend();
+  if (!backend) return;
+  await backend.deleteProduct(productId);
+}
+
 
 // ---- Core product foundation ----
 // Minimal but production-grade product CRUD. Session 14 (Step 129) extends this
@@ -59,7 +106,7 @@ export async function createProduct(input: CreateProductInput) {
     if (!category) throw createError(400, 'INVALID_CATEGORY', 'Category does not exist');
   }
 
-  return prisma.product.create({
+  const created = await prisma.product.create({
     data: withTenantId({
       vendor_id: input.vendorId,
       name: input.name,
@@ -74,6 +121,8 @@ export async function createProduct(input: CreateProductInput) {
       status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
   });
+  scheduleSearchIndex(() => reindexProduct(productIndexDoc(created as never)));
+  return created;
   });}
 
 export async function updateProduct(productId: number, vendorId: number, data: Partial<CreateProductInput>) {
@@ -87,7 +136,7 @@ export async function updateProduct(productId: number, vendorId: number, data: P
   if (product.vendor_id !== vendorId) {
     throw createError(403, 'FORBIDDEN', 'You can only manage your own products');
   }
-  return prisma.product.update({
+  const updated = await prisma.product.update({
     where: { id: productId },
     data: {
       ...(data.name ? { name: data.name, slug: await uniqueSlug(data.name) } : {}),
@@ -99,6 +148,8 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });
+  scheduleSearchIndex(() => reindexProduct(productIndexDoc(updated as never)));
+  return updated;
   });}
 
 export async function deleteProduct(productId: number, vendorId: number) {
@@ -113,6 +164,7 @@ export async function deleteProduct(productId: number, vendorId: number) {
     throw createError(403, 'FORBIDDEN', 'You can only manage your own products');
   }
   await prisma.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
+  scheduleSearchIndex(() => unindexProduct(productId));
   return { deleted: true };
   });}
 
