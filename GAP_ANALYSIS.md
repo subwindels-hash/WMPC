@@ -179,6 +179,41 @@ Each module requires: schema additive migration (nullable `tenant_id` + index), 
 - For service methods that use `.upsert` (revenueForecast, searchHistory), only the `create:` payload is wrapped with `withTenantId`; the `update:` branch intentionally leaves `tenant_id` alone (it's already scoped via the WHERE-clause key plus RLS).
 - For P2-8 AuditLog specifically, we wrapped the centralized `recordAdminAudit` helper (used from admin flows) rather than every ad-hoc `prisma.auditLog.create` call site; those ad-hoc callers continue to write NULL tenant_id (visible to super-admin / no-tenant contexts only) and can be migrated incrementally. This matches the pattern used for product_analytics/api_analytics in P1-3 where writers beyond the primary helper were left to future adoption.
 
+## 7a. Spec-Gap Registry — undefined step ranges
+
+`CLAUDE.md` §1 records two ranges that were **never supplied** in any spec
+material. Per the stated gap-handling rule they are reserved, flagged to the
+product owner, and **no content has been invented for them**. They are gaps in
+the specification, not skipped implementation work.
+
+| Steps | Part | Spec status | Build status | Action |
+|---|---|---|---|---|
+| **191–200** | Part XVI | ⬛ Never provided | ⬛ N/A — nothing to build | Confirm scope with product owner before scheduling |
+| **271–280** | Part XXI | ⬛ Never provided | ⬛ N/A — nothing to build | Same gap-handling rule as Part XVI |
+
+**Why these are recorded rather than closed.** A missing spec range cannot be
+marked complete — there is no acceptance criterion to satisfy. Inventing
+requirements to fill the numbering would produce unreviewable features nobody
+asked for. Both ranges therefore stay ⬛ N/A in `SESSION_TRACKER.md` until the
+product owner supplies the text or formally descopes them.
+
+**Adjacent ranges are unaffected and complete:** Part XV (181–190),
+Part XVII (201–220), Part XX (261–270) and Part XXII (281–290) all shipped.
+
+### 7b. Documentation-reference gaps
+
+Files referenced by `CLAUDE.md` that are **not present** in this repository.
+Recorded so the reference trail is honest rather than silently broken:
+
+| Referenced file | Referenced from | Status |
+|---|---|---|
+| `FEATURE_CONTROL_SYSTEM.md` | `CLAUDE.md` §20 (feature registry evidence + seam map) | ⬜ Absent — registry exists in code; the evidence doc was never committed |
+| `SESSION_<N>_AUDIT.md` (per-session audit records) | `CLAUDE.md` §20 certification entries | ⬜ Absent from this checkout — audits are summarised in `CLAUDE.md` itself |
+
+Neither blocks release: the underlying systems are verified present in code.
+They are documentation debt, tracked here so a future reader is not misled by a
+dangling reference.
+
 ## 8. Certification Stance
 
 **NOT PRODUCTION CERTIFIED** — the isolation gap is now closed at the policy layer: **647/666 tables (97.1%) under RLS — every table that carries `tenant_id` is covered**; the 19 uncovered tables are intentionally platform-global. All P3 modules (media/files, events/community/learning, escrow lifecycle, loyalty/referrals/credits, storefront/customization, webhooks/integrations, remaining unbound models) are code-complete with backfill audits, rollbacks, verify SQL, and contract tests. Remaining before production: FORCE RLS + per-service `withTenantContext` adoption (ENABLE-not-FORCE today), staging PostgreSQL two-tenant negative-test evidence, hosted CI activation (`docs/ops/ci-workflow.yml` ready; needs `workflows: write`). (Audit-log attribution completed 2026-08-12: 31/31 sites stamped.) No staging PG evidence yet — certification stays blocked until that lands.

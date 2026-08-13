@@ -1,0 +1,153 @@
+# WMPC — Architecture Decision Log
+
+Durable record of architecture decisions: the context, the decision, and the
+consequences we now have to live with. Required by `CLAUDE.md` §7.
+
+Newest entries first. A decision is only recorded here once it is **in the
+code** — this log documents what was built, not what was proposed.
+
+---
+
+## Session 32 — Release gate, seasonal homepage & the four Christmas seams (2026-08-13)
+
+### ADR-32.1 — Seasonal homepages are a template variant, never a replacement
+
+**Context.** HOMEPAGE 6 (Christmas) had to ship without disturbing the five
+existing homepage designs or any marketplace subsystem.
+
+**Decision.** Model every homepage as a `HomepageTemplate` enum member with its
+own component directory and its own config row. `HomepageRenderer` selects a
+branch; `MARKETPLACE` remains the default. The Christmas branch is additionally
+gated by `campaignIsLive` with a `fallbackTemplate`, so the seasonal design
+self-retires when the campaign window closes instead of needing a deploy.
+
+**Consequences.**
+- Adding a variant touches 10 defined places (enum → migration → seed → types →
+  renderer → components → admin labels → artwork → contract test → doc). The
+  pattern is written down in `CHRISTMAS_HOMEPAGE.md` so it stays mechanical.
+- `Record<HomepageTemplate, string>` maps in the admin/store pages force every
+  new member to be handled — a deliberate compile-time completeness check.
+- Cost: six parallel component trees. Accepted, because the alternative
+  (one configurable mega-homepage) couples unrelated seasonal redesigns.
+
+### ADR-32.2 — Config-driven announcement bars need campaign attribution, not fake rows
+
+**Context.** Seasonal announcement bars live in the homepage `config.announcement`
+JSON, so they have **no** `Announcement` table row. The frontend was already
+posting clicks, but there was no id to attribute them to and the route rejected
+them.
+
+**Options.** (a) Insert a synthetic `Announcement` row per campaign. (b) Make
+attribution independent of the table.
+
+**Decision.** (b). `announcement_clicks.announcement_id` became nullable and
+gained a `campaign` key plus a `(campaign, created_at)` index. Config-driven
+bars write a campaign-attributed row; DB-backed announcements are unchanged.
+
+**Consequences.**
+- Rejected (a) because synthetic rows would pollute the announcements admin
+  surface and every query that lists real announcements.
+- The nullable FK is the price of admission; the rollback script deletes
+  campaign-only rows before restoring `NOT NULL`, so it is genuinely reversible.
+- `POST /announcements/click` is registered **before** `/:id/click` — an Express
+  param route silently swallows a literal sibling registered after it. Pinned by
+  an ordering assertion in the contract test.
+
+### ADR-32.3 — Seasonal merchandising re-ranks, it never filters
+
+**Context.** `GET /storefront/feed?template=CHRISTMAS` accepted the parameter but
+it reached only the cache key, so it looked wired while changing nothing.
+
+**Decision.** `weightedShuffle` takes an optional per-product multiplier. The
+feed applies a bounded `SEASONAL_BOOST` to products matching the season by name,
+tags or category — **multiplying** the existing quality weight rather than
+filtering the candidate pool.
+
+**Consequences.**
+- Nothing is hidden. Ranking still respects rating and sales, and every product
+  keeps a non-zero selection probability, so non-seasonal vendors are never
+  excluded from the storefront during a campaign.
+- Verified statistically (2,000 shuffles) rather than by string-matching the
+  source, because "the parameter is passed" was exactly the bug being fixed.
+- A hard filter was rejected: it would have made a marketing campaign silently
+  de-list most of the catalogue.
+
+### ADR-32.4 — Reverse geocoding uses our own city table, not a third-party provider
+
+**Context.** The location selector's "Use current location" needed
+coordinates → city. Provider credentials are an open blocker
+(`PRODUCTION_READINESS.md` §4).
+
+**Decision.** Resolve to the nearest active city in the existing WMPC `cities`
+table by haversine great-circle distance, with a bounding-box prefilter
+(±`maxKm` converted to degrees) so the query never scans the whole table.
+Outside range returns `matched: false` rather than an error.
+
+**Consequences.**
+- No new credential, no new vendor dependency, no new failure mode — and it
+  reuses the same rows that already drive delivery, vendors and region pricing,
+  so a resolved location is guaranteed to be one the marketplace can serve.
+- Accuracy is bounded by city coverage, not by street-level precision. That is
+  the correct resolution for a *delivery destination*; a provider adapter can
+  refine it later behind the same endpoint.
+- Distance maths verified numerically against known real-world distances
+  (Abuja→Lagos 525.9 km, London→Paris 343.6 km), not asserted by string match.
+
+### ADR-32.5 — Census invariants are updated with an arithmetic trail, never re-baselined
+
+**Context.** Tenant-isolation tests pin exact global counts (e.g. 869
+`withTenantContext(getServiceContext)` wrappers). Adding any tenant-bound
+service function or table trips several at once.
+
+**Decision.** When a count legitimately changes, increment it **and** append the
+reason to the inline arithmetic comment. Never delete or loosen the assertion.
+
+**Consequences.**
+- Adding a tenant-bound table trips **five** invariants, including a *generated*
+  SQL artifact (`scripts/force-rls-cutover.mjs` must be re-run, not hand-edited).
+- The comment trail is the audit record of why the number is what it is, which
+  is what makes the assertion meaningful rather than a rubber stamp.
+
+### ADR-32.6 — The release gate reports red rather than lowering its own bar
+
+**Context.** `node scripts/release-gate.mjs` failed 5 of 12 criteria, all of
+them documentation attestations. The quickest "fix" was to weaken the checks.
+
+**Decision.** Write the missing documents truthfully and leave the checks alone.
+Where a criterion needs a **human** sign-off that has not occurred (WCAG audit,
+executive review, product-owner confirmation), record it explicitly as PENDING.
+
+**Consequences.**
+- The gate's own header promises it "never fabricates a human sign-off". Docs
+  written to satisfy it must honour that, or the gate becomes theatre.
+- Consequence accepted: the platform is *documented as not yet released*. The
+  gate can pass its file-presence checks while the readiness docs still say, in
+  plain text, which sign-offs are outstanding.
+
+---
+
+## Earlier decisions (carried forward)
+
+### Multi-tenancy: `withTenantId` on writes, `withTenantContext` on transactions
+All writers run inside GUC-scoped transactions; identity-resolution reads use an
+explicit `authIdentityContext()` and the public catalogue uses
+`catalogPlatformContext()` because the marketplace is deliberately a
+cross-tenant mall. Recorded in full in `GAP_ANALYSIS.md` §6 and
+`docs/ops/force-rls-cutover-plan.md`.
+
+### RLS rollout: ENABLE first, FORCE per-domain behind staging evidence
+`ENABLE ROW LEVEL SECURITY` + `tenant_isolation` policies are live across the
+tenant-bound tables; `FORCE` is being flipped per domain only with staging
+PostgreSQL evidence, because a premature FORCE flip locks out the very
+migration/backfill jobs needed to finish the rollout.
+
+### Money paths: server-side pricing, idempotency, escrow ledger
+Checkout never trusts client-quoted prices or discounts; settlement, escrow and
+wallet movements are ledgered and idempotent. Established during the Session 2
+and Session 4 audits after both were found concurrency-unsafe.
+
+### Platform Feature Control System
+132 capabilities across 33 modules behind a feature registry so subsystems can
+be toggled without deploys. *(Referenced by `CLAUDE.md` §20 as
+`FEATURE_CONTROL_SYSTEM.md`; that evidence file is not present in this
+repository — flagged in `GAP_ANALYSIS.md` §7.)*

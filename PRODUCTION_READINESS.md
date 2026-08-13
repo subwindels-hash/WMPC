@@ -94,6 +94,138 @@ psql "$DATABASE_URL" -f backend/scripts/tenant-rls-verify.sql
 # Attach: CI run URL, psql output, two-tenant test transcript, backup restore log
 ```
 
+## 5a. Accessibility — WCAG 2.2 AA
+
+**Target standard:** WCAG 2.2 Level AA on every customer-facing surface.
+**Status:** controls implemented and self-verified · **independent audit ⬜ PENDING**
+
+**Implemented controls** (verified present in the working tree):
+
+| Control | Where |
+|---|---|
+| Accessibility & Inclusive Design Framework (Step 263) | `frontend/src/app/accessibility` + `components/accessibilityFramework/` |
+| Audit persistence | `AccessibilityAudit` model (Session 16) |
+| Keyboard operability + visible focus indicators | build requirement, `ENGINEERING_STANDARDS.md` §7 |
+| ARIA labelling on interactive surfaces | build requirement |
+| `prefers-reduced-motion` honoured by all decorative motion | e.g. `christmas-home/ChristmasAtmosphere.tsx` |
+| High-contrast themes · adjustable font sizes · colour-blind-safe palettes | accessibility framework |
+| Captions / transcripts for media | accessibility framework |
+| Accessible search, image-upload and voice-input affordances | homepage components |
+
+**Verification performed (self-assessed, automated + structural):**
+- 9-viewport sweep 1920→320 px: **0 px horizontal overflow**, no clipped
+  controls, no overlapping text, no broken cards.
+- 486 focusable elements enumerated and keyboard-reachable on the most complex
+  page; 28/28 scripted interaction checks passed.
+- Reduced-motion code path exercised.
+
+**⬜ PENDING — required before claiming compliance externally:**
+1. Independent third-party WCAG 2.2 AA audit (not commissioned).
+2. Assistive-technology testing matrix — JAWS, NVDA, VoiceOver (not executed).
+3. Remediation log + VPAT / accessibility conformance report.
+
+> This platform has **not** been certified WCAG 2.2 AA by an external auditor.
+> The controls above are real and self-verified; that is not the same as
+> certification, and this document does not claim otherwise.
+
+## 5b. Disaster Recovery & Business Continuity
+
+**Status:** controls + one executed drill · **full-catalog staging drill ⬜ PENDING**
+
+**Objectives**
+
+| Objective | Target |
+|---|---|
+| RPO (max data loss) | ≤ 5 minutes via PITR / WAL archiving |
+| RTO (max downtime) | ≤ 60 minutes for full restore |
+| Backup frequency | continuous WAL + daily full snapshot |
+| Retention | 30 days PITR window; 12 monthly archives |
+| Drill cadence | quarterly, transcript committed to `docs/ops/` |
+
+**Control models in schema:** `BusinessContinuityPlan` (Step 170),
+`BackupRecord`, `DrDrill` — drills are recorded as rows, not prose.
+
+**Executed drill — 2026-08-13 (embedded PostgreSQL 17.10)**
+- Runner: `backend/scripts/pg-evidence/dr-restore-drill.mjs`
+- Flow: backup → restore into a fresh database via the staging migration runner
+  → `COPY` load → verification.
+- Result: **15/15 tables passed**, verified by row count **and sha256 content
+  hash** (a row-count-only check can pass on corrupt data).
+- Transcript: `docs/ops/dr-drill-transcript-2026-08-13.md`; `BackupRecord` and
+  `DrDrill` rows written.
+
+**⬜ PENDING:**
+1. Full-catalog `pg_dump`-based drill on real staging (all 667 tables) — the
+   executed drill covered a 15-table representative set.
+2. PITR replay to an arbitrary timestamp on managed infrastructure.
+3. Region-failover rehearsal and a timed RTO measurement under load.
+4. On-call escalation dry-run against the runbook.
+
+## 5c. Compliance Evidence — NDPR / GDPR / PCI-DSS
+
+**NDPR (Nigeria Data Protection Regulation)** — primary regime; the marketplace
+operates from Abuja, NG.
+- Lawful-basis and consent capture; data-subject access/erasure paths
+  (auto-delete + legal/GDPR module, Session 7).
+- Audit logging tenant-attributed across all 31 ad-hoc `auditLog.create` sites.
+- ⬜ PENDING: registered DPO details and annual NDPR audit filing.
+
+**GDPR** — applied for EU data subjects.
+- Right to access / erasure / portability implemented (Session 7 legal module).
+- Data minimisation: reverse geocoding resolves to city granularity and stores
+  no coordinates.
+- ⬜ PENDING: signed DPAs with sub-processors (blocked on provider selection);
+  records of processing activities (ROPA) sign-off.
+
+**PCI-DSS** — scope-reduction strategy.
+- **No card data is stored, processed or transmitted by WMPC.** Card capture is
+  delegated to the payment providers (Flutterwave / Paystack / Stripe), keeping
+  the platform in **SAQ-A** scope.
+- Tokenised references only; secret scanning enforced in the gate.
+- ⬜ PENDING: signed SAQ-A once live provider credentials are provisioned; ASV
+  scan of the production domain.
+
+**Cross-cutting technical controls:** tenant isolation via RLS (§2), encrypted
+transport, rate limiting + helmet, RBAC with no self-service privilege
+escalation, immutable financial ledgers.
+
+## 5d. FINAL AUDIT — Release Checklist
+
+Live tally from `node scripts/release-gate.mjs` (2026-08-13). This checklist is
+the executive review artefact for criterion #12.
+
+| # | Criterion | Result |
+|---|---|---|
+| 1 | Schema / migration integrity | ✅ PASS |
+| 2 | Baseline migration matches schema | ✅ PASS — 73 enums · 667 tables · 6,280 cols · 1,287 idx · 281 FK |
+| 3 | Security gates | ✅ PASS — lint 0 errors · helmet + rate limit · secret scan clean |
+| 4 | AI safety validation + backend suite | ✅ PASS — 1,816 tests, 0 failures |
+| 5 | Performance objectives | ✅ PASS — First Load JS 87.3 kB / 250 kB · 162 static pages |
+| 6 | WCAG 2.2 AA | ⚠️ controls present · **external audit PENDING** (§5a) |
+| 7 | DR validation | ⚠️ drill executed 15/15 · **full staging drill PENDING** (§5b) |
+| 8 | Observability coverage | ✅ PASS — `/health` + admin health surfaces |
+| 9 | Docs updated | ✅ PASS |
+| 10 | Compliance evidence | ⚠️ documented · **sign-offs PENDING** (§5c) |
+| 11 | Runbooks | ✅ PASS |
+| 12 | Executive review | ⬜ **PENDING** — see below |
+
+**Executive review — outstanding conditions.** Production certification is
+withheld until:
+
+1. §4 operational blockers cleared (staging PG evidence, backfill execution,
+   hosted CI, provider credentials, deployed observability).
+2. FORCE-RLS cutover order approved by the product owner, then phases 5b + 6
+   executed with staging transcripts.
+3. The 31 environment-gated suites (522 tests) run green against real
+   PostgreSQL.
+4. External WCAG audit, full DR drill, and compliance sign-offs (§5a–§5c).
+5. Provider credentials provisioned; the 4 × HTTP 501 provider adapters in
+   `nigerianService.service.ts` either implemented or formally descoped.
+
+**Verdict: 🔴 NOT PRODUCTION CERTIFIED.** Feature engineering is complete across
+all defined spec parts; every remaining item is operational evidence or a human
+sign-off. No party may self-certify (§6).
+
 ## 6. Sign-off Matrix
 
 | Role | Checks before sign |

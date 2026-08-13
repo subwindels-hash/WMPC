@@ -1,0 +1,154 @@
+# WMPC — Session Tracker
+
+Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
+**Today's Focus** at the start and end of every session.
+
+**Current Status:** 🟡 In Progress — feature build complete; release blocked on operational evidence (§4 of `PRODUCTION_READINESS.md`)
+**Last Updated:** 2026-08-13
+**Today's Focus:** Session 32 — close the release-gate documentation criteria (#6, #7, #9, #10, #12)
+**Last Completed Step:** HOMEPAGE 6 (Christmas seasonal marketplace homepage) + its four backend seams
+**Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
+
+> **Verification note.** Every metric in this file is machine-derived from the
+> working tree (`db:migrate:baseline:check`, `npm test`, `node scripts/release-gate.mjs`)
+> on the date shown. Where a criterion requires a *human* sign-off that has not
+> happened, it is recorded as **PENDING** — this tracker never records a
+> sign-off that was not performed.
+
+---
+
+## 1. Verified platform metrics (2026-08-13)
+
+| Metric | Value | How verified |
+|---|---|---|
+| Prisma models | **667** | `npm --prefix backend run db:migrate:baseline:check` |
+| Enums | **73** | same |
+| Tables · columns | **667 · 6,280** | same |
+| Unique indexes · indexes · FKs | **339 · 1,287 · 281** | same |
+| Migrations | **67** | `ls backend/prisma/migrations` |
+| Backend services | **214** | `ls backend/src/services/*.ts` |
+| Backend test files | **184** | `ls backend/tests/*.test.ts` |
+| Backend tests | **1,816 passing · 0 failing · 31 files gated-skipped** | `npm --prefix backend test` |
+| Frontend pages | **171** | `find frontend/src/app -name page.tsx` |
+| Frontend shared First Load JS | **87.3 kB** (budget 250 kB) | release gate #5 |
+| Static pages built | **162** (floor 150) | release gate #5 |
+
+**Gated-skipped suites.** 31 files (522 tests) require a real PostgreSQL engine.
+The sandbox cannot download Prisma native engines (`binaries.prisma.sh` blocked),
+so these are skipped offline by design — not failures. They must be run on
+staging before release.
+
+---
+
+## 2. Session progress table
+
+Status legend: ⬜ Not Started · 🟡 In Progress · ✅ Complete · 🔴 Blocked · ⬛ N/A
+
+| Step(s) | Feature | Status |
+|---|---|---|
+| 1–25 | Part I: Backend Foundation | ✅ |
+| 26–51 | Part II: Frontend Development | ✅ |
+| 52–70 | Part III: Advanced Features | ✅ |
+| 71–89 | Part IV: Enterprise Architecture | ✅ |
+| 90–100 | Part V: Extended Features | ✅ |
+| 101–110 | Part VI: Digital Creator Economy | ✅ |
+| 113–120 | Part VII: Vendor Location Control Module | ✅ |
+| 111 | Mega Prompt (Integration) | ✅ |
+| 112 | Ultimate Platform Completion | ✅ |
+| 125 | Vendor Location Control Completion | ✅ |
+| 126 | Enterprise Communication, Moderation & Customer Protection | ✅ |
+| 127 | Enterprise AI Security Operations Center (AI-SOC) | ✅ |
+| 128 | Enterprise SEO Intelligence & Security Configuration Center | ✅ |
+| 129 | Part IX: Enterprise Product Catalog & Merchandising Engine | ✅ |
+| 130–143 | Part X: Enterprise Commerce Intelligence & Ecosystem | ✅ |
+| 144–153 | Part XI: Enterprise Platform Services | ✅ |
+| 154–160 | Part XII: Enterprise Platform Ecosystem & Extensibility | ✅ |
+| 161–170 | Part XIII: Enterprise Operations, Governance & Global Commerce | ✅ |
+| 171–180 | Part XIV: Enterprise Platform Intelligence, Governance & Experience | ✅ |
+| 181–190 | Part XV: Commerce Operating System & Enterprise Intelligence | ✅ |
+| 191–200 | Part XVI: **UNDEFINED — spec gap** | ⬛ N/A |
+| 201–220 | Part XVII: Enterprise Engineering Blueprint & Delivery Standards | ✅ |
+| 221–240 | Part XVIII: Enterprise Delivery Framework & Reference Implementation | ✅ |
+| 241–260 | Part XIX: Enterprise Platform Innovation & Digital Ecosystem | ✅ |
+| 261–270 | Part XX: Enterprise Platform Governance & Global Readiness | ✅ |
+| 271–280 | Part XXI: **UNDEFINED — spec gap** | ⬛ N/A |
+| 281–290 | Part XXII: Enterprise Gift Card Generation & Management | ✅ |
+
+Per `CLAUDE.md` §1, Parts XVI and XXI were never supplied in any spec material.
+They are recorded as gaps, **not** silently skipped, and no content has been
+invented for them. See `GAP_ANALYSIS.md` §7.
+
+---
+
+## 3. Homepage variants (6 shipped)
+
+The marketplace supports multiple homepage templates selected by the
+`HomepageTemplate` enum; each is modular and none replaces another.
+
+| Template | Doc | Status |
+|---|---|---|
+| MARKETPLACE | `MARKETPLACE_HOMEPAGE.md` | ✅ |
+| ENTERPRISE | `ENTERPRISE_HOMEPAGE.md` | ✅ |
+| COMMERCE | `COMMERCE_HOMEPAGE.md` | ✅ |
+| SOURCING | `SOURCING_HOMEPAGE.md` | ✅ |
+| B2B | `B2B_HOMEPAGE.md` | ✅ |
+| **CHRISTMAS** | `CHRISTMAS_HOMEPAGE.md` | ✅ (HOMEPAGE 6, 2026-08-13) |
+
+---
+
+## 4. Session 32 — release gate & Christmas seasonal homepage
+
+**Scope.** Deliver HOMEPAGE 6 (Merry Christmas seasonal marketplace homepage)
+without removing or replacing any existing homepage or subsystem, close the
+backend seams it depended on, and stand up the release-gate documentation.
+
+### 4.1 Delivered
+
+- **HOMEPAGE 6** — 23 configurable sections, admin campaign system, dedicated
+  mobile experience, `prefers-reduced-motion` support. Verified at 9 viewports
+  (1920→320 px) with 0 px horizontal overflow; 28/28 interaction checks passed.
+- **Seam 1 — seasonal wishlists.** Named/occasion wishlists with sharing and
+  price tracking; public `GET /wishlist/shared/:token`.
+- **Seam 2 — campaign-attributed announcement clicks.** Config-driven seasonal
+  bars have no `Announcement` row, so `announcement_clicks.announcement_id`
+  became nullable with a `campaign` key + index.
+- **Seam 3 — seasonal feed weighting.** `?template=` previously reached only the
+  cache key; it now applies a bounded multiplier that re-ranks without hiding.
+- **Seam 4 — reverse geocoding.** `GET /locations/reverse` resolves coordinates
+  to the nearest known city by haversine distance against the existing city
+  table — no external provider and no new credentials.
+- **Release-gate documentation** — this tracker, `ARCH_DECISION_LOG.md`,
+  `DELIVERY_FRAMEWORK.md`, `ENGINEERING_STANDARDS.md`, plus the WCAG / DR /
+  compliance / final-checklist sections in `PRODUCTION_READINESS.md`.
+
+### 4.2 Definition-of-done status
+
+| Requirement | Status |
+|---|---|
+| Backend suite green | ✅ 1,816 passing / 0 failing |
+| Backend + frontend typecheck | ✅ clean |
+| Lint (backend + frontend) | ✅ 0 errors |
+| Baseline migration matches schema | ✅ `db:migrate:baseline:check` PASSED |
+| Frontend build + bundle budget | ✅ 87.3 kB / 250 kB |
+| Secret scan | ✅ clean |
+| Confirmed by product owner | ⬜ **PENDING** — required by `CLAUDE.md` §7 item 12 |
+
+A session is only "done" when the product owner confirms it. That confirmation
+has **not** been given for Session 32; the entry stays 🟡 until it is.
+
+---
+
+## 5. Known open work (not started / blocked)
+
+Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
+
+| Item | Blocker |
+|---|---|
+| FORCE RLS phases 5b + 6 | Needs staging PostgreSQL evidence |
+| Legacy `tenant_id` backfill execution | Needs owner sign-off on bucket classification |
+| Hosted CI activation | Arena GitHub App lacks `workflows: write` |
+| Object storage / scanner / payment credentials | Not provisioned |
+| Deployed observability (Prometheus/Grafana) | Not provisioned |
+| Full-catalog `pg_dump` DR drill | Needs staging PostgreSQL |
+| 4 × HTTP 501 provider adapters (`nigerianService`) | Needs vendor contracts |
+| 7 deterministic service stubs | Needs Step 149 AI/model + streaming infrastructure |
