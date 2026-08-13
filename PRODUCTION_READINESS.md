@@ -50,7 +50,7 @@ same checks before the first tenant onboard:
       via `scripts/pg-evidence/apply-migrations.mjs` (faithful `prisma migrate deploy`
       equivalent: `_prisma_migrations` bookkeeping, per-migration transactions, sha256
       checksums). Evidence: evidence doc §2.
-- [ ] `npx --prefix backend prisma migrate deploy` on the provisioned staging instance
+- [~] `npx --prefix backend prisma migrate deploy` on the provisioned staging instance — **in-sandbox equivalent re-run 2026-08-13: 62/62 migrations on real PG 17.10** (incl. RFQ module; drift fixed); provisioned instance still pending
       (real Prisma CLI; the sandbox cannot download the Prisma schema-engine binary —
       egress to binaries.prisma.sh is blocked — so the sandbox used the equivalent
       runner above).
@@ -61,7 +61,7 @@ same checks before the first tenant onboard:
       no-GUC zero rows, super-admin bypass, FORCE owner-bypass closed, foundation FORCE
       flow, EXPLAIN index scan, backfill dry-run, homepages platform-classification
       checks). Evidence: §4.
-- [ ] Legacy backfill dry-run **on a copy of production data** (fresh-DB dry-run:
+- [~] Legacy backfill dry-run **on a copy of production data** — fresh-DB dry-run re-run 2026-08-13 across 647 tables: only the 5 homepages platform seeds are NULL-tenant (see embedded-pg-evidence-2026-08-13.md); production-copy run pending (fresh-DB previous dry-run:
       NULL-tenant rows only in `homepages` — **classification RESOLVED 2026-08-12**
       (module 10): platform-global, storefront read/write paths platform-scoped;
       evidence doc §4 finding 2).

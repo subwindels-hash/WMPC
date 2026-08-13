@@ -18,7 +18,7 @@
 -- ============================================================
 
 -- ---------- Phase 5b: runtime-role membership (PG 16+ WITH SET) ----------
-GRANT "wmpc_runtime" TO "wmpc_app" WITH INHERIT TRUE, SET TRUE;
+GRANT "wmpc_runtime" TO "wmpc" WITH INHERIT TRUE, SET TRUE;
 
 
 -- ---------- Domain: 01-money-path (25 tables) ----------

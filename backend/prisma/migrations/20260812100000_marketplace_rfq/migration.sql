@@ -8,8 +8,18 @@
 
 ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'MARKETPLACE';
 
-CREATE TYPE "RfqStatus" AS ENUM ('OPEN', 'MATCHED', 'CLOSED', 'EXPIRED');
-CREATE TYPE "RfqQuoteStatus" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED');
+-- Idempotent enum creation: on fresh databases the regenerated baseline
+-- already contains these types (matching the animal_livestock_commerce
+-- drift fix — CREATE TYPE unconditionally fails on fresh DBs).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'RfqStatus') THEN
+    CREATE TYPE "RfqStatus" AS ENUM ('OPEN', 'MATCHED', 'CLOSED', 'EXPIRED');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'RfqQuoteStatus') THEN
+    CREATE TYPE "RfqQuoteStatus" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED');
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS "marketplace_rfqs" (
   "id" SERIAL NOT NULL,
@@ -23,7 +33,7 @@ CREATE TABLE IF NOT EXISTS "marketplace_rfqs" (
   "specs" TEXT,
   "deadline" TIMESTAMP(3),
   "status" "RfqStatus" NOT NULL DEFAULT 'OPEN',
-  "matched_vendors" INTEGER[] DEFAULT ARRAY[]::INTEGER[],
+  "matched_vendors" INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[],
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "marketplace_rfqs_pkey" PRIMARY KEY ("id")

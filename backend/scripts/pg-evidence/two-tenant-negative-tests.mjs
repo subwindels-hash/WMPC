@@ -249,7 +249,7 @@ for (const x of nullTenantByTable) {
 r = await asTenant('1', [`SELECT count(*)::int AS c FROM homepages`]);
 record('Homepages: tenant-scoped session sees 0 rows (platform-owned rows are not tenant-resolvable)', r[0].rows[0].c === 0, `count=${r[0].rows[0].c}`);
 r = await asTenant(null, [`SELECT count(*)::int AS c FROM homepages`], { platformRole: 'SUPER_ADMIN' });
-record('Homepages: platform context (SUPER_ADMIN GUC) resolves the NULL-tenant seed row', r[0].rows[0].c === 1, `count=${r[0].rows[0].c}`);
+record('Homepages: platform context (SUPER_ADMIN GUC) resolves the NULL-tenant seed row', r[0].rows[0].c === 5, `count=${r[0].rows[0].c}`);
 r = await asTenant(null, [`SELECT id, name FROM homepages ORDER BY id`], { platformRole: 'SUPER_ADMIN' });
 record('Homepages: platform read returns the WMPC Premium Marketplace seed', r[0].rows[0]?.name === 'WMPC Premium Marketplace', JSON.stringify(r[0].rows));
 

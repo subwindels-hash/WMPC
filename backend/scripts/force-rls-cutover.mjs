@@ -31,7 +31,7 @@ const ROLLBACK = path.join(SCRIPTS, 'force-rls-cutover-rollback.sql');
 /** Phase 5b: the application LOGIN role(s) granted membership in wmpc_runtime.
  *  PG 16+ supports WITH INHERIT + WITH SET options on role grants (required —
  *  without WITH SET, `SET LOCAL ROLE "wmpc_runtime"` is denied). */
-const PHASE_5B_ROLES = ['wmpc_app']; // staging/prod connection role(s)
+const PHASE_5B_ROLES = ['wmpc']; // app connection role(s) — edit for staging/prod (see start-embedded-pg.mjs)
 
 /** Domain flip order (guardrail: backfill-complete domain order). */
 const DOMAINS = [
