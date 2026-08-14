@@ -314,7 +314,10 @@ Release gate: `scripts/release-gate.mjs`, 12 criteria.
 | 7 | Live streaming ingest | ✅ DONE (`c4cfdad`) — fixed a guessable RTMP publish key; go-live needs a real ingest provider |
 | 8 | `FEATURE_CONTROL_SYSTEM.md` + census pins | ✅ DONE (`81ec6c9`) |
 | 9 | `SESSION_<N>_AUDIT.md` records | ✅ resolved by this file (§0–§1) |
-| 10–18 | Credential/infra-blocked | ⛔ BLOCKED — see §4.2 |
+| 10 | Full-catalog DR drill | ✅ **DONE (`61b1c64`)** — 667/667 tables verified on real PG; the `pg_dump` blocker was a tool choice, not the environment (server-side COPY needs no client binaries) |
+| 11 | 31 DB-gated suites (522 tests) | ⛔ BLOCKED — **reason corrected (`74a807c`)**: not "no database" (PG 17.10 runs here) but Prisma 5.20 packaging. Fix verified viable: Prisma 6.19.3 ships an embedded 2.6 MB PostgreSQL WASM query compiler; 5.20 ships none |
+| 12–18 | Credential/infra-blocked | ⛔ BLOCKED — see §4.2 |
+| — | Release gate | 🟢 **GREEN 12/12** (`c6b897e`) — was 8/12; 3 failures were a wiped Prisma client, 1 was a real lint defect of mine |
 | — | Part XVI 191–200, Part XXI 271–280 | ⬛ N/A — undefined spec, not invented |
 
 ---
