@@ -72,7 +72,27 @@ same checks before the first tenant onboard:
 **Certification remains blocked** until the provisioned-staging re-run is attached —
 the in-sandbox evidence de-risks the cutover but is not the sign-off.
 
-### 3.1 The 31 DB-gated suites (522 tests) — blocked on Prisma 5.20 packaging, NOT on a database
+### 3.1 The 31 DB-gated suites — engine blocker RESOLVED 2026-08-14 (Prisma 6); tenant-context gap remains
+
+> **RESOLVED 2026-08-14 (`05e62de`).** Upgraded to **Prisma 6.19.3** with
+> `engineType = "client"` + the `@prisma/adapter-pg` driver adapter. The client
+> now uses the embedded WASM query compiler, so no native `libquery_engine`
+> binary is downloaded and `binaries.prisma.sh` is off the path entirely. Full
+> CRUD was proven against real PostgreSQL 17.10. **All 31 suites now execute**
+> and the passing count rose **1,966 → 2,056** (90 previously-unrunnable tests
+> green). ~270 `new PrismaClient()` call sites were routed through a single new
+> wiring point, `src/config/prismaAdapter.ts`.
+>
+> **What remains is a different problem.** ~346 assertions still fail with
+> `new row violates row-level security policy`. Those suites predate the
+> tenant-isolation work and write rows without tenant context, so PostgreSQL
+> correctly rejects them. The fix is to give each suite a tenant context
+> (`app.tenant_id` / `app.platform_role` per transaction) — **not** to weaken
+> RLS, which would defeat the isolation the tests exist to protect. Tracked as
+> its own item.
+
+The history below is retained because it documents how the blocker was
+diagnosed, and because one earlier conclusion in it was wrong.
 
 **Re-verified against a live database 2026-08-14.** The earlier reason on
 record ("the sandbox has no PostgreSQL/Docker") was **stale and misleading**.
@@ -102,14 +122,15 @@ requirement on 5.x. That has now been proven end-to-end twice.
 Prisma 6 ships the PostgreSQL query compiler *inside the npm package*, which
 takes the binary download off the runtime path entirely.
 
-**Why it is not done in this pass.** It is a genuine migration, not a version
-bump: Prisma 6 restructured the generator internals that this repo's offline
-generator depends on — `getGenerators` no longer exists in
-`@prisma/internals`, and `prisma generate` still reaches for the *schema*
-engine (a separate CLI concern) even with `PRISMA_GENERATE_NO_ENGINE=true`. So
-`scripts/generate-client.mjs` must be rewritten against the new API and all 667
-models re-validated. Bundling that into an unrelated change would be
-irresponsible; it is tracked as its own work item.
+**Correction to an earlier claim in this section.** It previously said
+`getGenerators` "no longer exists in `@prisma/internals`" on Prisma 6. **That
+was wrong.** It does exist. The scratch test that produced that conclusion
+imported the package via ESM, where `@prisma/internals` exposes only
+`default`; requiring it via CJS gives the full 122-export surface. The
+migration was therefore materially smaller than predicted — the real API
+changes were `generatorPaths` → a `registry` map (needing `isNode: true`), an
+output path that now defaults to `prisma/.prisma/client`, and
+`engineType = "client"` to select the WASM compiler.
 
 Until then these 31 suites stay **skipped, never faked** (`tests/dbGate.ts`).
 
