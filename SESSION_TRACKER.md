@@ -144,13 +144,13 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 
 | Item | Blocker |
 |---|---|
-| FORCE RLS phases 5b + 6 | Needs staging PostgreSQL evidence |
+| ~~FORCE RLS phases 5b + 6~~ | ✅ **EXECUTED 2026-08-14** on real PG 17.10 — 648/648 tables FORCE; 20/20 negative, 43/43 probes, 15/15 DR, rollback rehearsed. Provisioned-staging re-run (real Prisma CLI) still needed for sign-off |
 | Legacy `tenant_id` backfill execution | Needs owner sign-off on bucket classification |
 | Hosted CI activation | Arena GitHub App lacks `workflows: write` |
 | Object storage / scanner / payment credentials | Not provisioned |
 | Deployed observability (Prometheus/Grafana) | Not provisioned |
-| Full-catalog `pg_dump` DR drill | Needs staging PostgreSQL |
-| 1 × HTTP 501 remains (`searchCommunicationNumbers`, pre-purchase lookup only) | Needs vendor contracts; no order can be stranded by it |
+| Full-catalog `pg_dump` DR drill | Needs staging PostgreSQL (15-table subset drill re-verified green 2026-08-14 after fixing two brittle assumptions in the runner) |
+| ~~1 × HTTP 501 (`searchCommunicationNumbers`)~~ | ✅ **CLOSED 2026-08-14** — SANDBOX branch added (deterministic catalogue) + controller enum widened; the catalog seeds a SANDBOX VIRTUAL_NUMBER product, so this path was genuinely reachable. 501 retained only for providers with no adapter |
 | Live LLM for AI Copilot | Provider seam wired (`setCopilotProvider`); needs Step 149 credentials |
 | Live streaming ingest | Endpoint resolver wired; needs `STREAM_INGEST_BASE_URL` provider |
 

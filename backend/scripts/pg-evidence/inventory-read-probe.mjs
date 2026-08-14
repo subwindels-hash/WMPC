@@ -125,6 +125,13 @@ const ownWh = `SELECT id FROM warehouses WHERE vendor_id = 9101 ORDER BY id`;
 const ownStock = `SELECT id FROM warehouse_items WHERE id IN (9821, 9822) ORDER BY id`;
 const ownPicks = `SELECT id FROM pick_lists WHERE id IN (9831, 9832) ORDER BY id`;
 const bins = `SELECT id FROM warehouse_bins WHERE id IN (9841, 9842) ORDER BY id`;
+// `ownWh` is deliberately vendor-scoped (vendor_id = 9101) because the owner
+// assertion is about ONE vendor's console. Reusing it for the platform-context
+// assertion was the bug: that check expects to see BOTH tenants' warehouses,
+// but a vendor_id filter caps it at 1 no matter how permissive RLS is, so the
+// assertion could never pass. The platform check needs its own cross-tenant
+// query over the two seeded warehouses.
+const allWh = `SELECT id FROM warehouses WHERE id IN (9811, 9812) ORDER BY id`;
 
 let r = await asRole([ownInv, ownTx, ownWh], { 'app.tenant_id': '1' });
 record('owner tenant context reads its OWN inventory + ledger + warehouses',
@@ -138,7 +145,7 @@ record('NULL-GUC read sees NO inventory/warehouse rows (guardrail — vendor con
   r.every((x) => x.rows.length === 0),
   `counts=${r.map((x) => x.rows.length).join(',')}`);
 
-r = await asRole([ownInv, bins, ownWh], { 'app.platform_role': 'SUPER_ADMIN' });
+r = await asRole([ownInv, bins, allWh], { 'app.platform_role': 'SUPER_ADMIN' });
 record('platform context sees BOTH tenants\' inventory + bins + warehouses',
   r[0].rows.length === 2 && r[1].rows.length === 2 && r[2].rows.length === 2,
   `inv=${r[0].rows.length} bins=${r[1].rows.length} wh=${r[2].rows.length}`);

@@ -108,9 +108,14 @@ r = await asRole([`SELECT id FROM users WHERE id = 9001`], { 'app.tenant_id': '1
 record('record-derived tenant: user 9001 (tenant 1) resolves under its own tenant GUC', r[0].rows.length === 1, `rows=${r[0].rows.length}`);
 
 // ---- restore ----
+// `provider_accounts` is deliberately NOT reverted: it ships FORCE from
+// 20260811000000_tenant_rls_foundation, so a blanket NO FORCE here left a
+// foundation money-path table WEAKER after running the probe than before it —
+// a probe must never downgrade the database it is inspecting. The other three
+// are ENABLE-only in the migrations, so reverting them restores the real
+// pre-probe state.
 await admin.query(`
   ALTER TABLE products NO FORCE ROW LEVEL SECURITY;
-  ALTER TABLE provider_accounts NO FORCE ROW LEVEL SECURITY;
   ALTER TABLE gift_cards NO FORCE ROW LEVEL SECURITY;
   ALTER TABLE gift_card_redemptions NO FORCE ROW LEVEL SECURITY;
 `);

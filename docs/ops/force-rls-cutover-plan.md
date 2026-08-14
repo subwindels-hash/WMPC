@@ -1,6 +1,14 @@
 # FORCE RLS Cutover Plan — `withTenantContext` Adoption Rollout
 
-**Status**: phases 1–4 (all services) + 5a (jobs/queue/middleware/controllers) adopted 2026-08-12. Phase 5b (runtime role switch) and 6 (per-domain FORCE flips) — **semantics evidenced in-sandbox on real PostgreSQL 17.10, 2026-08-12** (`docs/ops/embedded-pg-evidence-2026-08-12.md`); the flips themselves remain gated on the provisioned staging instance + the `homepages` classification decision.
+**Status**: phases 1–4 (all services) + 5a (jobs/queue/middleware/controllers) adopted 2026-08-12. **Phases 5b (runtime-role switch) and 6 (per-domain FORCE flips) EXECUTED 2026-08-14 on real PostgreSQL 17.10** — all **648/648** RLS tables flipped to FORCE (was 29), 20/20 two-tenant negative tests, 43/43 read-posture probes, 9/9 RFQ negative tests, 15/15 DR restore, plus a full rollback→re-apply rehearsal. Evidence: `docs/ops/force-rls-cutover-evidence-2026-08-14.md`.
+
+> The flips are no longer untested. Executing them surfaced **five real defects**
+> — two probes and the negative-test script were silently *downgrading* FORCE on
+> foundation money-path tables (`provider_accounts`, `financial_domain_events`,
+> `products`), one probe assertion could never pass, one probe broke on re-run,
+> and `wallet-read-probe.mjs` was syntactically invalid so had never run at all.
+> All fixed. **Provisioned-staging re-run with the real Prisma CLI remains the
+> sign-off** — see §6 of the evidence document.
 **Guardrail**: nothing in this document may be marked done without the repo's
 certification trio (baseline:check + tsc + eslint + full vitest) green AND —
 for any FORCE flip — staging PostgreSQL evidence attached.

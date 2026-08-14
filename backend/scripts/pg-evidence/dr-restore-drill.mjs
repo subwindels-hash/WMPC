@@ -84,7 +84,17 @@ await admin.query(`DROP DATABASE IF EXISTS ${targetName} WITH (FORCE)`);
 await admin.query(`CREATE DATABASE ${targetName} OWNER wmpc`);
 await admin.end();
 
-const targetUrl = sourceUrl.replace(/\/wmpc$/, `/${targetName}`);
+// Swap whatever database the URL points at for the drill target. The previous
+// `replace(/\/wmpc$/, …)` only matched a database literally named `wmpc`, so
+// running the drill against any other database (e.g. a clean `wmpc_clean`
+// verification DB) silently pointed the restore at the SOURCE database and the
+// COPY then collided with the migration-seeded rows.
+const swapDatabase = (url, name) => {
+  const parsed = new URL(url);
+  parsed.pathname = `/${name}`;
+  return parsed.toString();
+};
+const targetUrl = swapDatabase(sourceUrl, targetName);
 const applied = spawnSync(process.execPath, [path.join(__dirname, 'apply-migrations.mjs')], {
   env: { ...process.env, DATABASE_URL: targetUrl },
   encoding: 'utf8',
@@ -96,10 +106,18 @@ if (applied.status !== 0) {
 console.log(`RESTORE migrations applied to ${targetName}`);
 
 // 3. LOAD — session_replication_role = replica (FK triggers deferred).
-const targetAdminUrl = adminUrl.replace(/\/postgres$/, `/${targetName}`);
+const targetAdminUrl = swapDatabase(adminUrl, targetName);
 const target = new pg.Client({ connectionString: targetAdminUrl });
 await target.connect();
 await target.query(`SET session_replication_role = replica`);
+// The restore target is a MIGRATED database, and some migrations seed rows
+// (roles, homepages, …). Restoring a backup on top of that seed collided on the
+// primary key — a real restore must reinstate the backup's contents, not merge
+// with whatever the schema happened to plant. Clear each table (children first,
+// FK triggers already deferred) before loading its snapshot.
+for (const table of [...TABLES].reverse()) {
+  await target.query(`DELETE FROM "${table}"`);
+}
 for (const table of TABLES) {
   const file = path.join(backupDir, `${table}.csv`);
   await target.query(`COPY "${table}" FROM '${file}' WITH (FORMAT csv, HEADER true)`);
