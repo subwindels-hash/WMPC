@@ -11,11 +11,11 @@ This document is the single source of truth for release gating. **Do not deploy 
 | Baseline migration | `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS | `71 enums · 664 tables · 6,241 cols · 335 uniq · 1,278 idx · 276 FK` |
 | Backend lint | `npm --prefix backend run lint` | ✅ (see TEST_REPORT.md) | ESLint flat config |
 | Backend typecheck | `npm --prefix backend run typecheck` | ✅ | `tsc --noEmit` |
-| Backend tests | `npm --prefix backend test` | ✅ 139 files passing, 31 DB-gated skipped / 1,450 tests, 0 errors (2026-08-12 re-run) | 19 `tenantIsolation*`/`tenantRls*` files / 196+ tests included |
+| Backend tests | `npm --prefix backend test` | ✅ **159 files passing, 31 DB-gated skipped / 1,966 tests, 0 failing (2026-08-14 re-run)** | 19 `tenantIsolation*`/`tenantRls*` files / 196+ tests included |
 | Backend build | `npm --prefix backend run build` | ✅ | `tsc` |
 | Frontend lint | `npm --prefix frontend run lint` | ✅ | `next lint` |
 | Frontend typecheck | `npm --prefix frontend run typecheck` | ✅ | `tsc --noEmit` |
-| Frontend build | `npm --prefix frontend run build` | ✅ | `next build` (162 static pages) |
+| Frontend build | `npm --prefix frontend run build` | ✅ | `next build` (**165 static pages**, 87.3 kB shared First Load JS vs 250 kB budget, 2026-08-14) |
 | Backend audit | `npm --prefix backend audit --omit=dev` | ✅ 0 vulns |  |
 | Frontend audit | `npm --prefix frontend audit --omit=dev` | ✅ 0 vulns |  |
 
@@ -71,6 +71,49 @@ same checks before the first tenant onboard:
 
 **Certification remains blocked** until the provisioned-staging re-run is attached —
 the in-sandbox evidence de-risks the cutover but is not the sign-off.
+
+### 3.1 The 31 DB-gated suites (522 tests) — blocked on Prisma 5.20 packaging, NOT on a database
+
+**Re-verified against a live database 2026-08-14.** The earlier reason on
+record ("the sandbox has no PostgreSQL/Docker") was **stale and misleading**.
+Real PostgreSQL 17.10 runs here from the embedded-postgres binaries already in
+devDependencies; 66 migrations, the FORCE-RLS cutover, the negative tests, 43
+read probes and a **667-table full-catalog DR drill** have all been executed
+against it.
+
+The actual blocker is narrower and lives entirely in **Prisma 5.20**. Both
+failure modes were reproduced end-to-end against `wmpc_clean`:
+
+| Client generated with | Result |
+|---|---|
+| `noEngine: true` (current default) | `Error validating datasource 'db': the URL must start with the protocol 'prisma://'` |
+| `noEngine: false` | `libquery_engine-debian-openssl-3.0.x.so.node` not found — fetchable only from `binaries.prisma.sh`, which is blocked |
+
+The `driverAdapters` preview feature does **not** remove the native-engine
+requirement on 5.x. That has now been proven end-to-end twice.
+
+**The fix — Prisma 6 — is technically viable offline.** Verified by installing
+`prisma@6`/`@prisma/client@6` (6.19.3) in a scratch directory:
+
+| | Prisma 5.20 | Prisma 6.19.3 |
+|---|---|---|
+| `runtime/query_compiler_bg.postgresql.wasm-base64.js` | **absent** (0 query-compiler files) | **present, ~2.6 MB embedded base64 WASM** |
+
+Prisma 6 ships the PostgreSQL query compiler *inside the npm package*, which
+takes the binary download off the runtime path entirely.
+
+**Why it is not done in this pass.** It is a genuine migration, not a version
+bump: Prisma 6 restructured the generator internals that this repo's offline
+generator depends on — `getGenerators` no longer exists in
+`@prisma/internals`, and `prisma generate` still reaches for the *schema*
+engine (a separate CLI concern) even with `PRISMA_GENERATE_NO_ENGINE=true`. So
+`scripts/generate-client.mjs` must be rewritten against the new API and all 667
+models re-validated. Bundling that into an unrelated change would be
+irresponsible; it is tracked as its own work item.
+
+Until then these 31 suites stay **skipped, never faked** (`tests/dbGate.ts`).
+
+---
 
 ## 4. Operational & Compliance Blockers
 
