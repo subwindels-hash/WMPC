@@ -134,7 +134,9 @@ psql "$DATABASE_URL" -f backend/scripts/tenant-rls-verify.sql
 
 ## 5b. Disaster Recovery & Business Continuity
 
-**Status:** controls + one executed drill · **full-catalog staging drill ⬜ PENDING**
+**Status:** controls + **full-catalog drill EXECUTED 2026-08-14 — 667/667 tables verified** · cross-host / PITR staging drill ⬜ PENDING
+
+> **Blocker corrected.** The full-catalog drill was recorded as blocked on `pg_dump` availability. `pg_dump`/`pg_restore` are indeed absent here (the embedded-postgres package ships only `initdb`, `pg_ctl`, `postgres` — verified), **but the drill never needed them**: it uses server-side `COPY … TO`, executed by the database process itself, which requires no client tooling. `dr-restore-drill.mjs --all-tables` now discovers every base table from the catalog, orders them by FK dependency (Kahn; self-refs ignored, cycles appended not dropped), and verifies both row counts **and** sha256 content checksums. Proven with real seeded rows, not an empty catalog. A latent bug was fixed in the same pass: the admin connection hardcoded `/wmpc`, so any other source database was silently backed up from the wrong place. Evidence: `docs/ops/dr-full-catalog-drill-2026-08-14.md`. Still open: cross-host restore, PITR/WAL replay, retention and off-site durability — those need real infrastructure.
 
 **Objectives**
 

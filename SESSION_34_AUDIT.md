@@ -310,12 +310,40 @@ Release gate: `scripts/release-gate.mjs`, 12 criteria.
 | 3 | Legacy `tenant_id` backfill | ✅ tooling done + proven (`4733430`); execution on prod copy + sign-off pending |
 | 4 | Hosted CI | ⚠️ workflow complete (`819f005`); activation needs `workflows: write` |
 | 5 | Nigerian-services provider seams | ✅ DONE (`99650b5`); go-live needs vendor credentials |
-| 6 | AI Copilot live LLM | ⬜ open — seam `setCopilotProvider`, needs a live LLM key |
-| 7 | Live streaming ingest | ⬜ open — needs real `STREAM_INGEST_BASE_URL` |
+| 6 | AI Copilot live LLM | ✅ DONE (`c4cfdad`) — OpenAI-compatible provider wired at boot; go-live needs an LLM key |
+| 7 | Live streaming ingest | ✅ DONE (`c4cfdad`) — fixed a guessable RTMP publish key; go-live needs a real ingest provider |
 | 8 | `FEATURE_CONTROL_SYSTEM.md` + census pins | ✅ DONE (`81ec6c9`) |
 | 9 | `SESSION_<N>_AUDIT.md` records | ✅ resolved by this file (§0–§1) |
 | 10–18 | Credential/infra-blocked | ⛔ BLOCKED — see §4.2 |
 | — | Part XVI 191–200, Part XXI 271–280 | ⬛ N/A — undefined spec, not invented |
+
+---
+
+---
+
+## 7. Release gate — GREEN 12/12 (2026-08-14)
+
+`node scripts/release-gate.mjs` → **12/12 criteria passed in 258s**.
+
+It first read **8/12**. Three of the four failures were **environment, not
+code**, and the distinction matters because reporting them as defects would
+have sent someone hunting for bugs that do not exist:
+
+| Criterion | Cause | Resolution |
+|---|---|---|
+| #1 API contract, #5 Performance | `node_modules` is excluded from workspace snapshots, so the generated Prisma client had been replaced by a **4 KB stub**. That surfaced as dozens of misleading `TS7006 implicit-any` errors in application code that was in fact correct. | `npm run db:generate:offline` → 667 models / 73 enums. `tsc` then reports **0 errors**. |
+| #4 AI safety | Same missing-dependency cause. | Resolved by the reinstall; full backend suite green. |
+| #3 Security gates | **A real defect of mine.** `81ec6c9` used `require('node:fs')` + `__dirname` in an ES-module test — 2 `no-require-imports` lint errors. | Fixed in `c6b897e` with top-level ESM imports + `fileURLToPath(import.meta.url)`. |
+
+Frontend build: **87.3 kB** shared First Load JS against a 250 kB budget,
+165 static pages.
+
+**This does not make the platform production-certified.** The gate measures
+what is machine-checkable from this repository. Criteria #6, #7, #11 and #12
+are *attestations* — the gate confirms the documents and control surfaces
+exist, not that a human performed the WCAG audit, the DR exercise or the
+executive review. Those signatures, and the credential-blocked items in §4.2,
+are still outstanding. See §5.
 
 ---
 
