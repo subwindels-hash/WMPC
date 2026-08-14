@@ -52,6 +52,37 @@ export interface TelegramReply {
   escalateToHuman?: boolean;
 }
 
+/**
+ * Normalized inbound shape handed to the assistant by the webhook engine.
+ *
+ * Declared once here and reused by `handleInbound` and by the webhook's
+ * `WebhookDeps` + `buildAssistantInput`. The builder previously had no return
+ * annotation, so TypeScript inferred a *union* of the nine per-update-kind
+ * object literals it returns; reading a discriminating field such as
+ * `inlineQueryId` off that union failed to compile (TS2339) because the field
+ * is absent from the other members. A single optional-field type collapses the
+ * union and stops the three declaration sites from drifting apart.
+ */
+export interface TelegramAssistantInput {
+  telegramUserId: string;
+  chatId?: string;
+  text?: string;
+  mediaType?: 'photo' | 'voice' | 'audio';
+  mediaBuffer?: Buffer;
+  audioBase64?: string;
+  language?: string;
+  lastProductId?: number;
+  callbackData?: string;
+  callbackQueryId?: string;
+  inlineQuery?: string;
+  inlineQueryId?: string;
+  startParam?: string;
+  preCheckoutQueryId?: string;
+  firstName?: string;
+  username?: string;
+  webAppData?: string;
+}
+
 export interface CareContext {
   conversationId: number;
   history: Array<{ from: string; text: string }>;
@@ -634,25 +665,7 @@ export function createAssistant(deps: TelegramAssistantDeps) {
   }
 
   /** Main entry: process one inbound Telegram event into a reply. */
-  async function handleInbound(input: {
-    telegramUserId: string;
-    chatId?: string;
-    text?: string;
-    mediaType?: 'photo' | 'voice' | 'audio';
-    mediaBuffer?: Buffer;
-    audioBase64?: string;
-    language?: string;
-    lastProductId?: number;
-    callbackData?: string;
-    callbackQueryId?: string;
-    inlineQuery?: string;
-    inlineQueryId?: string;
-    startParam?: string;
-    preCheckoutQueryId?: string;
-    firstName?: string;
-    username?: string;
-    webAppData?: string;
-  }): Promise<TelegramReply> {
+  async function handleInbound(input: TelegramAssistantInput): Promise<TelegramReply> {
     const {
       telegramUserId,
       text = '',

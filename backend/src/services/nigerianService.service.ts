@@ -1180,6 +1180,14 @@ export async function searchCommunicationNumbers(input: { provider: string; coun
     const type = input.type && allowed.includes(input.type) ? input.type as 'landline' | 'mobile-lvn' | 'landline-toll-free' : undefined;
     return searchVonageNumbers({ country: input.country, type, features: input.features, pattern: input.contains, limit: input.limit });
   }
+  if (input.provider === 'SANDBOX') {
+    // SANDBOX advertises every service and the catalog seeds a SANDBOX
+    // VIRTUAL_NUMBER row, so a sandbox number is purchasable and releasable —
+    // but this lookup used to 501, leaving the middle of that journey
+    // unreachable without live Twilio/Vonage credentials.
+    const { searchSandboxNumbers } = await import('./nigeria-providers/sandbox.provider.js');
+    return searchSandboxNumbers({ country: input.country, type: input.type, contains: input.contains, limit: input.limit });
+  }
   throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${input.provider} number search is not implemented`);
 }
 
