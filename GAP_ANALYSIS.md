@@ -208,7 +208,7 @@ Recorded so the reference trail is honest rather than silently broken:
 | Referenced file | Referenced from | Status |
 |---|---|---|
 | `FEATURE_CONTROL_SYSTEM.md` | `CLAUDE.md` §20 (feature registry evidence + seam map) | ✅ **Committed 2026-08-14 (session 33)** — machine-derived from the catalog. Recorded a real correction: the published "132 capabilities" was stale, the verified count is **167** across 33 modules. Catalog shape now pinned by a census in `platformFeatureControl.test.ts` so it cannot drift silently again. |
-| `SESSION_<N>_AUDIT.md` (per-session audit records) | `CLAUDE.md` §20 certification entries | ⬜ Absent from this checkout — audits are summarised in `CLAUDE.md` itself |
+| `SESSION_<N>_AUDIT.md` (per-session audit records) | `CLAUDE.md` §20 certification entries | ✅ **RESOLVED 2026-08-14** — the 33 referenced files were never split out; their content is inline in `CLAUDE.md` §20 (`L1182`–`L1560`). `SESSION_34_AUDIT.md` §1 indexes every referenced filename to its exact line range (all 33 verified programmatically). Not reconstructed as separate files: retrospective audits for sessions nobody observed would be fabrication. §2 of that file is a genuine audit of the current session |
 
 Neither blocks release: the underlying systems are verified present in code.
 They are documentation debt, tracked here so a future reader is not misled by a

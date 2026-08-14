@@ -146,6 +146,7 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 |---|---|
 | ~~FORCE RLS phases 5b + 6~~ | ✅ **EXECUTED 2026-08-14** on real PG 17.10 — 648/648 tables FORCE; 20/20 negative, 43/43 probes, 15/15 DR, rollback rehearsed. Provisioned-staging re-run (real Prisma CLI) still needed for sign-off |
 | Legacy `tenant_id` backfill execution | Needs owner sign-off on bucket classification — **classifier corrected 2026-08-14** (was dumping FK-inheritable tables into MANUAL_QUEUE; now reports `INHERITABLE(fk)` with join paths) and proven end-to-end on real PG: seeded legacy rows resolved to the correct tenant with 0 disagreements. Fresh-catalog census is clean (only the 6 platform homepage seeds) |
+| `SESSION_<N>_AUDIT.md` records | ✅ **Resolved 2026-08-14** — content was inline in `CLAUDE.md` §20 all along; `SESSION_34_AUDIT.md` §1 indexes all 33 references to verified line ranges, §2 audits this session |
 | Hosted CI activation | Arena GitHub App lacks `workflows: write` — **re-verified 2026-08-14**; push of `.github/workflows/ci.yml` rejected (and it blocks the whole push). Workflow meanwhile extended with an `rls-evidence` job running real PG 17 + cutover + 43 probes + DR drill, all locally executed first |
 | Object storage / scanner / payment credentials | Not provisioned |
 | Deployed observability (Prometheus/Grafana) | Not provisioned |
