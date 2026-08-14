@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // ============================================================
 // Platform Feature Control System — pure-helper tests (no DB).
@@ -403,10 +406,11 @@ describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () 
   it('the evidence document exists and states the verified counts', () => {
     // The gap this closes: CLAUDE.md referenced a file that was never
     // committed, so the numbers could drift with nothing to contradict them.
-    const fs = require('node:fs') as typeof import('node:fs');
-    const path = require('node:path') as typeof import('node:path');
+    // ESM-safe dirname: this suite runs as an ES module, so __dirname is not
+    // defined and require() is banned by lint.
+    const here = path.dirname(fileURLToPath(import.meta.url));
     const doc = fs.readFileSync(
-      path.resolve(__dirname, '../..', 'FEATURE_CONTROL_SYSTEM.md'),
+      path.resolve(here, '../..', 'FEATURE_CONTROL_SYSTEM.md'),
       'utf8'
     );
     expect(doc).toContain(`**${FEATURE_CATALOG.length}**`);
