@@ -146,7 +146,7 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 |---|---|
 | ~~FORCE RLS phases 5b + 6~~ | ✅ **EXECUTED 2026-08-14** on real PG 17.10 — 648/648 tables FORCE; 20/20 negative, 43/43 probes, 15/15 DR, rollback rehearsed. Provisioned-staging re-run (real Prisma CLI) still needed for sign-off |
 | Legacy `tenant_id` backfill execution | Needs owner sign-off on bucket classification |
-| Hosted CI activation | Arena GitHub App lacks `workflows: write` |
+| Hosted CI activation | Arena GitHub App lacks `workflows: write` — **re-verified 2026-08-14**; push of `.github/workflows/ci.yml` rejected (and it blocks the whole push). Workflow meanwhile extended with an `rls-evidence` job running real PG 17 + cutover + 43 probes + DR drill, all locally executed first |
 | Object storage / scanner / payment credentials | Not provisioned |
 | Deployed observability (Prometheus/Grafana) | Not provisioned |
 | Full-catalog `pg_dump` DR drill | Needs staging PostgreSQL (15-table subset drill re-verified green 2026-08-14 after fixing two brittle assumptions in the runner) |
