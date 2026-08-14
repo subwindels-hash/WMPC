@@ -154,6 +154,25 @@ No second catalog/cart/checkout/payment/ledger/wallet/order/settlement/credentia
 See `WHATSAPP_COMMERCE.md`. Endpoints under `/api/v1/whatsapp` (public webhook + SUPER_ADMIN/ADMIN
 config/health/analytics/usage). Verified: build + lint + 1055 backend tests (33 WhatsApp tests).
 
+## 11c. Official Mobile Application (Session 36)
+
+The **WMPC iOS/Android app** (`mobile/`, Expo + React Native + TypeScript) is a first-class
+client of the same API Gateway as web, Telegram and WhatsApp. Bottom navigation:
+Home · Shop · Wallet · Orders · Menu. Homepage mirrors the approved marketplace design
+(announcement bar, delivery location, search/image/voice, categories, hero, Live Now,
+trust bar, featured products, announcements, promos, top vendors). Auth tokens in
+SecureStore; deep links `wmpc://` + HTTPS; feature flags from Platform Feature Control;
+cart/checkout/wallet/orders/AI care call existing endpoints only. Docs: `MOBILE_APP.md`.
+
+## 11b. Telegram Commerce Channel (Session 35)
+
+Telegram is a **channel** into the existing WMPC, not a second platform. The module
+(`backend/src/services/telegram/*`, `src/routes/telegram.routes.ts`) adapts inbound/outbound
+Telegram Bot API updates and formats results, but every commerce fact comes from the authoritative
+WMPC services: search, image/voice search, `CartSession` (one cart), `order.service.createOrder`,
+payment intent engine, vendor settlement, AI customer care, analytics. Super Admin control center
+at `/dashboard/admin/telegram`. Mini App at `/telegram-mini-app`. Docs: `TELEGRAM_COMMERCE.md`.
+
 ## 12. WINDELS AI OS Integration Gateway (Session 34)
 
 A secure machine-to-machine boundary so the **WINDELS AI OS** (intelligence/orchestration)

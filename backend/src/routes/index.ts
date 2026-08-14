@@ -180,6 +180,7 @@ import { paymentExecutionRoutes } from './paymentExecution.routes.js';
 import { financialEventsRoutes } from './financialEvents.routes.js';
 import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
 import { whatsAppRoutes } from './whatsApp.routes.js';
+import { telegramRoutes } from './telegram.routes.js';
 import { windelsRoutes } from './windels.routes.js';
 import { marketplaceRfqRoutes } from './marketplaceRfq.routes.js';
 import { currencyRoutes } from './currency.routes.js';
@@ -406,6 +407,10 @@ router.use('/vendor-settlements', vendorSettlementRoutes);
 router.use('/financial-events', financialEventsRoutes);
 // Session 33 — WMPC WhatsApp Commerce Channel (a channel into the SAME WMPC)
 router.use('/whatsapp', whatsAppRoutes);
+// Session 35 — WMPC Telegram Commerce Channel (a channel into the SAME WMPC)
+// Spec path: /api/v1/integrations/telegram/* plus /api/v1/telegram/* parity alias
+router.use('/integrations/telegram', telegramRoutes);
+router.use('/telegram', telegramRoutes);
 // Session 34 — WMPC WINDELS AI OS Integration Gateway (M2M)
 router.use('/integrations/windels', windelsRoutes);
 router.use('/marketplace', marketplaceRfqRoutes);

@@ -1,0 +1,83 @@
+{
+  "expo": {
+    "name": "WMPC",
+    "slug": "wmpc-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "wmpc",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#4f46e5"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.windels.wmpc",
+      "associatedDomains": ["applinks:wmpc.windels.com", "applinks:www.windels.com"],
+      "infoPlist": {
+        "NSCameraUsageDescription": "WMPC uses the camera for image search and 360° product capture.",
+        "NSPhotoLibraryUsageDescription": "WMPC uses your photos for image search and product media.",
+        "NSMicrophoneUsageDescription": "WMPC uses the microphone for voice search.",
+        "NSLocationWhenInUseUsageDescription": "WMPC uses your location to show delivery options near you."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#4f46e5"
+      },
+      "package": "com.windels.wmpc",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "wmpc.windels.com", "pathPrefix": "/" },
+            { "scheme": "wmpc" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "ACCESS_NETWORK_STATE",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow WMPC to access photos for image search.",
+          "cameraPermission": "Allow WMPC to use the camera for image search and product capture."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#4f46e5"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "wmpc-mobile"
+      },
+      "apiUrl": "http://localhost:5000/api/v1",
+      "webBaseUrl": "http://localhost:3000"
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
