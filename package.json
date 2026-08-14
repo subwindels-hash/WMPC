@@ -2,15 +2,17 @@
   "name": "wmpc-shop",
   "version": "1.0.0",
   "private": true,
-  "description": "WINDELS MarketPlace Community — monorepo orchestration (backend + frontend)",
+  "description": "WINDELS MarketPlace Community — monorepo orchestration (backend + frontend + mobile)",
   "scripts": {
     "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
     "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
     "test": "npm --prefix backend run test",
+    "test:mobile": "npm --prefix mobile run test",
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "lint:fix": "npm --prefix backend run lint:fix && npm --prefix frontend run lint:fix",
     "db:generate:offline": "npm --prefix backend run db:generate:offline",
     "db:migrate:baseline": "npm --prefix backend run db:migrate:baseline",
+    "mobile:start": "npm --prefix mobile start",
     "gate": "node scripts/release-gate.mjs"
   }
 }
