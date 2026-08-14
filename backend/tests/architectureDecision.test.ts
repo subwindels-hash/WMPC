@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createArchitectureDecision,
   listArchitectureDecisions,
@@ -9,7 +10,7 @@ import {
   deleteArchitectureDecision,
 } from '../src/services/architectureDecision.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function architectureDecisionData(overrides: Partial<Parameters<typeof createArchitectureDecision>[0]> = {}) {

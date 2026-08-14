@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -8,7 +9,7 @@ import { authIdentityContext } from './auth.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
 import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, PurchaseInput } from './nigeria-providers/types.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 30 (2026-08-12) — Nigerian Services read posture.

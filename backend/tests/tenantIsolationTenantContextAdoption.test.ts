@@ -1,3 +1,4 @@
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -458,7 +459,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       'src/jobs/fraudScan.job.ts',
       'src/queue/notification.worker.ts',
     ]) {
-      expect(read(file)).not.toContain('new PrismaClient()');
+      expect(read(file)).not.toContain('new PrismaClient(prismaClientOptions())');
     }
   });
 
@@ -2771,7 +2772,7 @@ describe('module 43 — b2b read posture', () => {
     const dash = svc.slice(svc.indexOf('export async function procurementDashboard'));
     expect(dash).toContain("withTenantContext(getServiceContext('procurement.service')");
     const ctrl = read('src/controllers/procurement.controller.ts');
-    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).not.toContain('new PrismaClient(prismaClientOptions())');
   });
 
   it('no RLS-bound b2b read runs before its wrapper open', () => {
@@ -3242,7 +3243,7 @@ describe('module 49 — data platform/mesh read posture', () => {
     }
     expect((svc.match(/withTenantContext\(getServiceContext\('dataGovernance\.service'\)/g) ?? []).length).toBe(5);
     const ctrl = read('src/controllers/dataGovernance.controller.ts');
-    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).not.toContain('new PrismaClient(prismaClientOptions())');
     expect(ctrl).toContain('svc.listQualityReports');
     expect(ctrl).toContain('svc.listComplianceReports');
   });
@@ -3371,7 +3372,7 @@ describe('module 50 — tax/aml/financial-crime read posture', () => {
     expect(list).toContain('withTenantContext(financialCrimePlatformContext()');
     expect((svc.match(/withTenantContext\(getServiceContext\('financialCrime\.service'\)/g) ?? []).length).toBe(4);
     const ctrl = read('src/controllers/financialCrime.controller.ts');
-    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).not.toContain('new PrismaClient(prismaClientOptions())');
     expect(ctrl).toContain('svc.listComplianceChecks');
     const ops = read('src/services/operations.service.ts');
     const opList = ops.slice(ops.indexOf('export async function listComplianceChecks'), ops.indexOf('export async function resolveCheck'));

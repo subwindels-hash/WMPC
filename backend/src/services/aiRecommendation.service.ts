@@ -1,7 +1,8 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId } from '../config/database.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 15 Step 131 — AI Recommendation Engine (deepened)

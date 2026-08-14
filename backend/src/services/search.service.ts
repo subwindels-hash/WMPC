@@ -1,9 +1,10 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 25 — Search system ----
 // Elasticsearch-ready abstraction with a PostgreSQL-backed implementation

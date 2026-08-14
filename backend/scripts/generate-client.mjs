@@ -5,22 +5,32 @@
 // generated in environments where binaries.prisma.sh is
 // unreachable (e.g. CI sandboxes with allowlisted egress).
 // Usage: node scripts/generate-client.mjs
+//
+// Prisma 6 notes (upgraded 2026-08-14 from 5.20):
+//   * `getGenerators` still exists, but `generatorPaths`/`providerAliases`
+//     were replaced by a `registry` map of { type: 'rpc', generatorPath }.
+//   * It now loads the schema itself via `loadSchemaContext(schemaPath)` and
+//     computes the DMMF internally, so passing `schema`/`dmmf` is pointless.
+//   * `noEngine: true` is what makes the generated client use the embedded
+//     WASM query compiler (runtime/query_compiler_bg.postgresql.*) instead of
+//     a downloaded native libquery_engine binary. On 5.20 that same flag
+//     forced a `prisma://` URL; on 6.x with driverAdapters it is the
+//     supported no-binary path.
 // ============================================================
 
 import fs from 'node:fs';
 import path from 'node:path';
 import Module from 'node:module';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 // ------------------------------------------------------------
 // Offline engine-download shim.
-// `@prisma/internals@5.20` bundles `@prisma/fetch-engine@5.20`,
-// whose `download()` has NO `skipDownload` support and will
-// unconditionally hit binaries.prisma.sh — unreachable in
-// sandboxes/CI with allowlisted egress. Generation never needs
-// the native engines (getDMMF/getConfig are WASM; the client
-// generator is pure JS), so we no-op the download and let the
-// callers treat "no binary paths" as "no native engine".
+// `@prisma/fetch-engine` will unconditionally hit binaries.prisma.sh, which
+// is unreachable in sandboxes/CI with allowlisted egress. Generation never
+// needs the native engines (getDMMF/getConfig are WASM; the client generator
+// is pure JS), so we no-op the download and let callers treat "no binary
+// paths" as "no native engine".
 // ------------------------------------------------------------
 const originalLoad = Module._load;
 Module._load = function (request, parent, isMain) {
@@ -53,34 +63,38 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const schemaPath = path.join(root, 'prisma', 'schema.prisma');
 
-const pkg = (await import('@prisma/internals')).default;
+// CommonJS require: on Prisma 6 the ESM namespace of @prisma/internals only
+// exposes `default`, so a named ESM import of getGenerators silently yields
+// undefined. Requiring gives the full 122-export surface.
+const require = createRequire(import.meta.url);
+const { getDMMF, getGenerators } = require('@prisma/internals');
 
-const { getDMMF, getGenerators, getConfig } = pkg;
-
+const clientVersion = require('@prisma/client/package.json').version;
 const schema = fs.readFileSync(schemaPath, 'utf8');
 
 console.log('📐 Parsing schema via WASM parser…');
 const dmmf = await getDMMF({ datamodel: schema });
 console.log(`   → ${dmmf.datamodel.models.length} models, ${dmmf.datamodel.enums.length} enums — schema valid ✅`);
 
-const config = await getConfig({ datamodel: schema, ignoreEnvVarErrors: true });
-
 const generators = await getGenerators({
   schemaPath,
-  schema,
-  dmmf,
-  generatorPaths: { prismaClient: path.join(root, 'node_modules', '@prisma', 'client', 'generator-build', 'index.js') },
-  cliVersion: '5.20.0',
-  version: '5.20.0',
-  dataProxy: false,
-  noEngine: true,
-  // Never download the native schema/query engines: generation is fully
-  // WASM-based (getDMMF/getConfig), and the client is used either with the
-  // driverAdapters preview feature (pure-JS pg adapter — no native engine
-  // required at runtime) or in offline unit-test mode where no query
-  // executes. CI/sandbox egress may block binaries.prisma.sh.
+  // Prisma 6 registry API (replaces generatorPaths/providerAliases).
+  registry: {
+    'prisma-client-js': {
+      type: 'rpc',
+      generatorPath: path.join(root, 'node_modules', '@prisma', 'client', 'generator-build', 'index.js'),
+      // Without this Prisma execs the file directly (/bin/sh -> "Permission
+      // denied", since it has no +x bit and no shebang). isNode runs it as
+      // `node <path>`, which is what a JS generator entry point needs.
+      isNode: true,
+    },
+  },
+  version: clientVersion,
+  cliVersion: clientVersion,
+  // Emit a client that uses the embedded WASM query compiler rather than a
+  // downloaded native engine binary.
+  noEngine: false,
   skipDownload: true,
-  // @ts-ignore — getGenerators accepts extra fields
   ignoreEnvVarErrors: true,
 });
 

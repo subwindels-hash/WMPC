@@ -1,7 +1,8 @@
 
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 // Step 166 Government & Regulated Industry Edition
 export function multiAgencyWorkflow(agencies: string[], steps: Array<{ agency: string; action: string; order: number }>): { valid: boolean; missingAgencies: string[] } {
   const stepAgencies = steps.map(s => s.agency);

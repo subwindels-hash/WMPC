@@ -90,7 +90,8 @@ import * as emailTemplateService from '../services/emailTemplate.service.js';
 import * as adminReportingService from '../services/adminReporting.service.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { PrismaClient } from '@prisma/client';
-const s6Prisma = new PrismaClient();
+import { prismaClientOptions } from '../config/prismaAdapter.js';
+const s6Prisma = new PrismaClient(prismaClientOptions());
 
 function requireAdmin(req: Request): void {
   if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');

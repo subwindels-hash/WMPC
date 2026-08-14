@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma, WalletTransactionCategory } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -6,7 +7,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 25 (2026-08-12) — Wallet/escrow/payments read posture.

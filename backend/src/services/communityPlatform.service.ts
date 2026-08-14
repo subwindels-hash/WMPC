@@ -1,7 +1,8 @@
 
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 // Step 168 Community & Collaboration Platform
 export function reputationScore(posts: number, likes: number, badges: number): { score: number; level: string } {
   const score = posts*5 + likes*2 + badges*20;

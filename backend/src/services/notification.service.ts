@@ -2,11 +2,12 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, NotificationType, NotificationChannel } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getNotificationQueue, NotificationJobPayload } from '../queue/queue.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Enqueue multi-channel notification (fire-and-forget via BullMQ) ----
 

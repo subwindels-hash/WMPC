@@ -1,4 +1,5 @@
 import { PrismaClient, AnalyticsEventType } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
@@ -6,7 +7,7 @@ import { catalogPlatformContext } from './storefront.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 17 (2026-08-12) — Analytics read posture.

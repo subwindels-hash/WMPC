@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 // Session 16 — Step 150: AI Model Management (MLOps).
 export async function createModel(creatorId: number, input: { name: string; modelType: string; provider?: string; version?: string; config?: Record<string, unknown>; guardrails?: Record<string, unknown> }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

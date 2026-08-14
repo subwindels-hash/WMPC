@@ -1,9 +1,10 @@
 import { withTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, OrderStatus } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { authIdentityContext } from './auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 35 (2026-08-12) — Creator analytics read posture.

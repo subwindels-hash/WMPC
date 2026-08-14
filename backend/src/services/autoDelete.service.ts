@@ -1,7 +1,8 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Session 8 — Auto-delete out-of-stock products (Step 91). Super-admin
 // controlled duration: read from platform_settings; sweep deactivates

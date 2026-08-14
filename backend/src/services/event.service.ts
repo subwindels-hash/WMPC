@@ -1,4 +1,5 @@
 import { PrismaClient, EventStatus, TicketStatus } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
@@ -11,7 +12,7 @@ import { getEventQueue } from '../queue/queue.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 15 — Event management & ticketing ----
 // Events → ticket types (price/capacity) → TicketPurchase (QR code per ticket)

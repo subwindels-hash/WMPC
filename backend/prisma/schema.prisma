@@ -6,6 +6,14 @@
 
 generator client {
   provider = "prisma-client-js"
+  // Prisma 6 resolves a relative default output to prisma/.prisma/client,
+  // whereas the runtime resolves `@prisma/client` to node_modules/.prisma/client.
+  // Pin it explicitly so generation and import agree.
+  output   = "../node_modules/.prisma/client"
+  // engineType="client" selects the embedded WASM query compiler
+  // (runtime/query_compiler_bg.postgresql.*) instead of a downloaded native
+  // libquery_engine binary. Requires a driver adapter at runtime.
+  engineType = "client"
 }
 
 datasource db {

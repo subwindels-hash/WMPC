@@ -1,6 +1,7 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, LiveStreamStatus } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createHmac } from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
@@ -8,7 +9,7 @@ import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { authIdentityContext } from './auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 42 (2026-08-12) — Livestream read posture.

@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -7,7 +8,7 @@ import { resolveFlashPrice, claimFlashStock, releaseFlashStock } from './flashSa
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 26 (2026-08-12) — Orders/checkout read posture.

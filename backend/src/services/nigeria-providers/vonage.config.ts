@@ -1,9 +1,10 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 import { withTenantContext, getServiceContext } from '../../config/database.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 export const VONAGE_SETTING_KEY = 'nigerian_provider_vonage';
 export const VONAGE_SECRET_KEYS = {

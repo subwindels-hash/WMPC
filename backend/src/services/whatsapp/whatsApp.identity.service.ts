@@ -9,13 +9,14 @@
  * mechanism (email/phone OTP on a real account), never by knowing a number.
  */
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { WHATSAPP_IDENTITY_PROVIDER } from './whatsApp.constants.js';
 import { normalizeWaId } from './whatsApp.utils.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 47 (2026-08-12) — WhatsApp identity read posture.

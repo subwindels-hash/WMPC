@@ -1,9 +1,10 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, PlatformFeatureStatus, PlatformFeatureLevel } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { FEATURE_CATALOG, FEATURE_KEYS, type CatalogEntry, type FeatureLevel, type FeatureStatus } from './platformFeatureControl.catalog.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Platform Feature Control System — central service

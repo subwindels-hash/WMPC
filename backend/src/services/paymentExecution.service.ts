@@ -1,4 +1,5 @@
 import { PrismaClient, GatewayName, PaymentIntent, PaymentAttempt } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -23,7 +24,7 @@ import { emitFinancialEvent } from './financialEvents.service.js';
 import { assertFeatureEnabled, FEATURE_KEYS } from './platformFeatureControl.service.js';
 import { providerFeatureKey, methodFeatureKey } from './platformFeatureControl.catalog.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 32.1 — Real Provider Execution for the Payment Intent

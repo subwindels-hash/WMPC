@@ -1,4 +1,5 @@
 import { PrismaClient, CommissionScope, CommissionStatus } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
@@ -6,7 +7,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 22 — Multi-vendor commission engine ----
 // Rules: GLOBAL (fallback) → CATEGORY → VENDOR (highest priority wins).

@@ -2,10 +2,11 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/token.js';
 import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantContext } from '../config/database.js';
 import { authIdentityContext } from '../services/auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 /**
  * Verify JWT access token from Authorization header

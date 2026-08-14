@@ -1,5 +1,6 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { hasConflict as canonicalHasConflict } from './schedulingCalendar.service.js';
 import {
@@ -8,7 +9,7 @@ import {
   storeSecret as canonicalStoreSecret,
   listSecrets as canonicalListSecrets,
 } from './secretsKeyManagement.service.js';
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Session 19 — Scheduling (173), Forms (174), Secrets (175), ADR Repository (180).
 

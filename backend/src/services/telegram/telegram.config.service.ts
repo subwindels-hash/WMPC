@@ -9,12 +9,13 @@
  * messages.
  */
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { TELEGRAM_CHANNEL_NAME, TELEGRAM_CONFIG_KEYS, TELEGRAM_SECRET_KEYS } from './telegram.constants.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Telegram channel config is a globally unique channel catalog
