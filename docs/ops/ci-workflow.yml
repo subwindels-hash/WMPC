@@ -61,6 +61,18 @@ jobs:
         run: npm run lint
         working-directory: backend
 
+      # STEP 201/222 -- the OpenAPI document is derived from the router tree.
+      # --check fails if a route was added without regenerating, which would
+      # otherwise ship a contract that silently no longer matches the server.
+      - name: OpenAPI spec drift check
+        run: npm run openapi:check
+        working-directory: backend
+
+      # STEP 202/224 -- same guarantee for the event catalog + AsyncAPI doc.
+      - name: Event catalog drift check
+        run: npm run events:check
+        working-directory: backend
+
       # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
       # stay skipped (tests/dbGate.ts) until a staging database service is
       # attached; everything else (1,397+ tests, incl. the tenant-isolation

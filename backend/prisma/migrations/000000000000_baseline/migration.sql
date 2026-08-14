@@ -9838,6 +9838,133 @@ CREATE TABLE "marketplace_rfq_quotes" (
   CONSTRAINT "marketplace_rfq_quotes_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: SearchQuery
+CREATE TABLE "search_queries" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "query" TEXT NOT NULL,
+  "normalized_query" TEXT,
+  "user_id" INTEGER,
+  "session_id" TEXT,
+  "locale" TEXT NOT NULL DEFAULT 'en',
+  "search_type" TEXT NOT NULL DEFAULT 'FULL_TEXT',
+  "results_count" INTEGER NOT NULL DEFAULT 0,
+  "clicked_position" INTEGER,
+  "clicked_entity_type" TEXT,
+  "clicked_entity_id" INTEGER,
+  "zero_results" BOOLEAN NOT NULL DEFAULT false,
+  "duration_ms" INTEGER,
+  "filters" JSONB NOT NULL DEFAULT '{}',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "search_queries_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SearchMerchandisingRule
+CREATE TABLE "search_merchandising_rules" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "name" TEXT NOT NULL,
+  "query_pattern" TEXT NOT NULL,
+  "match_type" TEXT NOT NULL DEFAULT 'EXACT',
+  "rule_type" TEXT NOT NULL DEFAULT 'PIN',
+  "entity_type" TEXT NOT NULL DEFAULT 'product',
+  "pinned_ids" JSONB NOT NULL DEFAULT '[]',
+  "buried_ids" JSONB NOT NULL DEFAULT '[]',
+  "boost_factor" DECIMAL(6, 3),
+  "locale" TEXT NOT NULL DEFAULT 'en',
+  "priority" INTEGER NOT NULL DEFAULT 0,
+  "starts_at" TIMESTAMP(3),
+  "ends_at" TIMESTAMP(3),
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "search_merchandising_rules_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: WorkflowForm
+CREATE TABLE "workflow_forms" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "form_id" INTEGER NOT NULL,
+  "workflow_key" TEXT NOT NULL,
+  "trigger_event" TEXT NOT NULL DEFAULT 'ON_SUBMIT',
+  "approval_steps" JSONB NOT NULL DEFAULT '[]',
+  "auto_approve_rule" JSONB,
+  "escalation_after_hours" INTEGER,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "workflow_forms_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: Meeting
+CREATE TABLE "meetings" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "workspace_id" INTEGER,
+  "session_id" INTEGER,
+  "title" TEXT NOT NULL,
+  "description" TEXT,
+  "host_id" INTEGER NOT NULL,
+  "meeting_type" TEXT NOT NULL DEFAULT 'VIDEO',
+  "status" TEXT NOT NULL DEFAULT 'SCHEDULED',
+  "scheduled_start" TIMESTAMP(3),
+  "scheduled_end" TIMESTAMP(3),
+  "started_at" TIMESTAMP(3),
+  "ended_at" TIMESTAMP(3),
+  "timezone" TEXT NOT NULL DEFAULT 'Africa/Lagos',
+  "join_code" TEXT,
+  "participants" JSONB NOT NULL DEFAULT '[]',
+  "is_recorded" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "meetings_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: MeetingRecording
+CREATE TABLE "meeting_recordings" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "meeting_id" INTEGER NOT NULL,
+  "storage_key" TEXT NOT NULL,
+  "playback_url" TEXT,
+  "format" TEXT NOT NULL DEFAULT 'mp4',
+  "duration_seconds" INTEGER,
+  "size_bytes" BIGINT,
+  "status" TEXT NOT NULL DEFAULT 'PROCESSING',
+  "transcript_status" TEXT NOT NULL DEFAULT 'PENDING',
+  "transcript_text" TEXT,
+  "ai_summary" TEXT,
+  "retention_expires_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "meeting_recordings_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SharedDocument
+CREATE TABLE "shared_documents" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "workspace_id" INTEGER,
+  "title" TEXT NOT NULL,
+  "doc_type" TEXT NOT NULL DEFAULT 'TEXT',
+  "content" TEXT,
+  "content_format" TEXT NOT NULL DEFAULT 'MARKDOWN',
+  "revision" INTEGER NOT NULL DEFAULT 1,
+  "owner_id" INTEGER NOT NULL,
+  "collaborators" JSONB NOT NULL DEFAULT '[]',
+  "access_level" TEXT NOT NULL DEFAULT 'WORKSPACE',
+  "share_token" TEXT,
+  "is_locked" BOOLEAN NOT NULL DEFAULT false,
+  "locked_by" INTEGER,
+  "last_edited_by" INTEGER,
+  "last_edited_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "shared_documents_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -13090,6 +13217,50 @@ CREATE INDEX "marketplace_rfq_quotes_vendor_id_idx" ON "marketplace_rfq_quotes" 
 
 CREATE INDEX "marketplace_rfq_quotes_tenant_id_idx" ON "marketplace_rfq_quotes" ("tenant_id");
 
+CREATE INDEX "search_queries_tenant_id_idx" ON "search_queries" ("tenant_id");
+
+CREATE INDEX "search_queries_normalized_query_idx" ON "search_queries" ("normalized_query");
+
+CREATE INDEX "search_queries_zero_results_created_at_idx" ON "search_queries" ("zero_results", "created_at");
+
+CREATE INDEX "search_queries_created_at_idx" ON "search_queries" ("created_at");
+
+CREATE INDEX "search_merchandising_rules_tenant_id_idx" ON "search_merchandising_rules" ("tenant_id");
+
+CREATE INDEX "search_merchandising_rules_query_pattern_idx" ON "search_merchandising_rules" ("query_pattern");
+
+CREATE INDEX "search_merchandising_rules_is_active_priority_idx" ON "search_merchandising_rules" ("is_active", "priority");
+
+CREATE UNIQUE INDEX "workflow_forms_form_id_workflow_key_key" ON "workflow_forms" ("form_id", "workflow_key");
+
+CREATE INDEX "workflow_forms_tenant_id_idx" ON "workflow_forms" ("tenant_id");
+
+CREATE INDEX "workflow_forms_is_active_idx" ON "workflow_forms" ("is_active");
+
+CREATE UNIQUE INDEX "meetings_join_code_key" ON "meetings" ("join_code");
+
+CREATE INDEX "meetings_tenant_id_idx" ON "meetings" ("tenant_id");
+
+CREATE INDEX "meetings_host_id_idx" ON "meetings" ("host_id");
+
+CREATE INDEX "meetings_status_scheduled_start_idx" ON "meetings" ("status", "scheduled_start");
+
+CREATE INDEX "meetings_workspace_id_idx" ON "meetings" ("workspace_id");
+
+CREATE INDEX "meeting_recordings_tenant_id_idx" ON "meeting_recordings" ("tenant_id");
+
+CREATE INDEX "meeting_recordings_meeting_id_idx" ON "meeting_recordings" ("meeting_id");
+
+CREATE INDEX "meeting_recordings_status_idx" ON "meeting_recordings" ("status");
+
+CREATE UNIQUE INDEX "shared_documents_share_token_key" ON "shared_documents" ("share_token");
+
+CREATE INDEX "shared_documents_tenant_id_idx" ON "shared_documents" ("tenant_id");
+
+CREATE INDEX "shared_documents_workspace_id_idx" ON "shared_documents" ("workspace_id");
+
+CREATE INDEX "shared_documents_owner_id_idx" ON "shared_documents" ("owner_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -13651,3 +13822,7 @@ ALTER TABLE "marketplace_rfqs" ADD CONSTRAINT "marketplace_rfqs_user_id_fkey" FO
 ALTER TABLE "marketplace_rfq_quotes" ADD CONSTRAINT "marketplace_rfq_quotes_rfq_id_fkey" FOREIGN KEY ("rfq_id") REFERENCES "marketplace_rfqs" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "marketplace_rfq_quotes" ADD CONSTRAINT "marketplace_rfq_quotes_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "workflow_forms" ADD CONSTRAINT "workflow_forms_form_id_fkey" FOREIGN KEY ("form_id") REFERENCES "dynamic_forms" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "meeting_recordings" ADD CONSTRAINT "meeting_recordings_meeting_id_fkey" FOREIGN KEY ("meeting_id") REFERENCES "meetings" ("id") ON DELETE CASCADE ON UPDATE CASCADE;

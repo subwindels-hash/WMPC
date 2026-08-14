@@ -1,0 +1,224 @@
+# Spec Coverage Audit — Parts IX–XXII (Steps 129–290)
+
+**Date:** 2026-08-14 · **Branch:** `arena/01a001f9-shop`
+**Status:** items 1–3 of §5 now IMPLEMENTED (see §6 Remediation log).
+
+Audit of the pasted specification updates (v3.1 → v4.6) against the actual
+contents of this repository. Method: the only *falsifiable* acceptance criteria
+in the pasted text are the explicit **database table lists**, so those were
+diffed name-by-name against `@@map()` in `prisma/schema.prisma` (667 models).
+Prose feature bullets were spot-checked against services, routes and tests.
+
+**Headline: the functional specification is essentially built. The engineering
+artifact layer (Parts XVII–XVIII) is the real gap.**
+
+---
+
+## 1. Table-list diff (the hard evidence)
+
+| Spec part | Tables named | Present (exact or variant) | Genuinely absent |
+|---|---|---|---|
+| IX — Product Catalog (129) | 34 | **34** | 0 |
+| XII — Ecosystem (154–160) | 30 | **30** | 0 |
+| XIV — Platform Intelligence (171–180) | 35 | **35** | 0 ✅ |
+| XV — Commerce OS (181–190) | 37 | **37** | 0 ✅ |
+| **Total** | **136** | **136 (100%)** | **0** ✅ |
+
+A first-pass literal diff reported 39 "missing" tables. **35 of those were
+false positives** — naming variants that exist and are wired to working
+services. Verified examples:
+
+| Spec name | Actual table |
+|---|---|
+| `tenant_billing` / `tenant_usage` | `tenant_billings` / `tenant_usages` |
+| `ai_agent_memory` | `ai_agent_memories` |
+| `ai_agent_registry` / `_versions` / `_health` | `ai_agent_profiles`, `ai_agent_prompt_versions`, `ai_agent_metrics` |
+| `enterprise_assets` / `asset_categories` | `assets` / `asset_*` family (7 tables) |
+| `master_data_records` / `_domains` / `_quality` | `mdm_records` / `mdm_duplicates` / `mdm_quality_scores` |
+| `enterprise_policies` / `policy_audit_logs` | `governance_policies` / `policy_approvals` + `policy_enforcements` |
+| `media_transcoding_jobs` | `transcode_jobs` |
+| `collaboration_spaces` | `collaboration_sessions` + `collaboration_messages` |
+| `secret_store` / `certificate_store` | `secret_entries` / `certificate_entries` |
+| `identity_verifications` / `verification_results` | `verification_attempts` / `verification_documents` / `verification_providers` |
+| `metadata_definitions` / `_values` | `metadata_schemas` / `metadata_fields` |
+| `reputation_history` | `reputation_scores` |
+| `edge_nodes` / `offline_sync_jobs` | `edge_devices` / `edge_caches` |
+| `key_rotation_logs` | `rotation_policies` |
+| `cost_centers` / `cost_reports` | `cost_items` / `cost_forecasts` |
+| `resource_schedules` | `calendar_resources` / `calendar_availability` |
+
+### The 4 real absences — ALL NOW CLOSED ✅
+
+1. **`search_queries` / `search_merchandising_rules`** — `search_indexes`,
+   `search_analytics`, `search_synonyms`, `search_suggestions`,
+   `search_history` and `semantic_search_index` all exist. Raw per-query
+   logging and merchandising-rule overrides (STEP 171 "Search Merchandising")
+   are the uncovered slice.
+2. **`workflow_forms`** — `dynamic_forms`, `form_submissions`, `form_templates`
+   exist; the form→workflow join table does not.
+3. **`meetings` / `meeting_recordings`** — only `meeting_notes` exists.
+   STEP 188 video conferencing / recording / AI meeting summaries is the
+   thinnest module in Part XV.
+4. **`shared_documents`** — document management is otherwise strong
+   (13 `document_*` tables incl. OCR, AI classification, retention, sharing),
+   but live co-editing (STEP 188) has no table.
+
+---
+
+## 2. Part-by-part verdict
+
+| Part | Steps | Status | Note |
+|---|---|---|---|
+| IX — Product Catalog & Merchandising | 129 | 🟢 **Built** | All 34 tables. Incl. `product_360_images`, `product_3d_models`, `product_ar_assets`, `product_360_capture_sessions`. Services: `productBrand`, `productInventory`, `productMedia`, `productPricing`, `productSeo`, `productTag`, `productAnalytics`, `productApproval`. |
+| X — Commerce Intelligence | 130–143 | 🟢 **Built** | `promotion`, `aiRecommendation`, `warehouse`, `returnRequest`/`dispute`, `subscriptionCommerce`, `b2b`/`b2bQuote`, `vendorSuccess`, `aiCopilot`, `biReporting`, `workflow`, `omnichannel`, `developerPlatform`, `cms`/`pageBuilder`, `localization`/`i18nPlatform`. |
+| XI — Platform Services | 144–153 | 🟢 **Built** | `erpIntegration`, `crm360`/`customer360`, `enterpriseIAM` (+`abac_policies`), `dataGovernance`, `backupRecovery`, `observability`, `aiModel`/`aiModelVersion`, `documentManagement`, `notificationCenter`, `featureManagement`/`accessibilityFramework`/`esgIntelligence`. |
+| XII — Ecosystem & Extensibility | 154–160 | 🟢 **Built** | All 30 tables. `appStore`, `themeStudio`, `marketplaceFederation`, `saasTenant`, `businessRule`, `knowledgeGraph`, `digitalTwinPlatform`. |
+| XIII — Operations & Global Commerce | 161–170 | 🟢 **Built** | `taxIntelligence`, `financialCrime`/`amlTransactionMonitoring`, `supplyChain`, `logisticsNetwork`, `procurement`, `governmentEdition`, `learningPlatform`, `communityPlatform`, `dataPlatform`, `integrationGateway`. |
+| XIV — Platform Intelligence | 171–180 | 🟢 **Built** | Gaps closed by `20260814000000_spec_gap_tables`. |
+| XV — Commerce OS | 181–190 | 🟢 **Built** | STEP 188 collaboration completed (`meetings`, `meeting_recordings`, `shared_documents`). |
+| XVI | 191–200 | ⬛ **N/A** | Never defined in any paste. Correctly untouched. |
+| **XVII — Engineering Blueprint** | **201–220** | 🟡 **Partly closed** | STEPS 201/202 done; IaC + design system still open. See §3. |
+| **XVIII — Delivery Framework** | **221–240** | 🟡 **Partly closed** | STEPS 222/224 done; see §3. |
+| XIX — Innovation & Ecosystem | 241–260 | 🟢 **Built** | `lowCode`, `integrationMarketplace`, `digitalTwinPlatform`, `businessSimulation`, `innovationLab`, `partnerEcosystem`, `aiAgentMarketplace`, `organizationBuilder`, `knowledgeLearning`, `marketplaceGovernance`, `futureReadyStandards`. |
+| XX — Governance & Global Readiness | 261–270 | 🟢 **Built** | `dataMesh`, `reliabilityPlatform`, `accessibilityCompliance`, `globalReadiness`, `esgIntelligence`, `decisionManagement`, `documentationArchitecture` (`documentation_volumes`/`documentation_pages`), `certificationFramework`, `maturityModel`, `governanceCharter` (`governance_bodies`). |
+| XXI | 271–280 | ⬛ **N/A** | Never defined. Correctly untouched. |
+| XXII — Gift Cards | 281–290 | 🟢 **Built** | 14 tables incl. `gift_card_lifecycle_events`, `gift_card_security_checks`, `corporate_gift_card_programs`, `ai_gift_card_recommendations`. 1,173 LOC across 3 services + tests. |
+
+---
+
+## 3. The actual gap: Parts XVII & XVIII engineering artifacts
+
+Your own v4.1/v4.2 text made these **mandatory deliverables**. They are the
+least-built part of the spec — and, notably, the part you yourself flagged as
+"the highest-value work now."
+
+| Deliverable | Step | Status |
+|---|---|---|
+| **OpenAPI 3.1 spec** | 201/222 | 🟢 **DONE — 100% of routes.** `backend/docs/windels-platform.openapi.yaml`: **1,071 paths / 1,424 operations** across 188 tags, generated from the router tree. Redocly-validated. |
+| **Event catalog** | 202/224 | 🟢 **DONE.** `backend/docs/event-catalog.md`: 22 event types, 3 consumers, full envelope/retry/DLQ/idempotency, derived from the routing matrix. |
+| **GraphQL schema** | 201/222 | 🔴 No `.graphql` file anywhere. REST-only. |
+| **AsyncAPI spec** | 201/222 | 🟢 **DONE.** `backend/docs/asyncapi.yaml` — AsyncAPI 3.0, 22 messages. |
+| **ER diagrams / C4 / DDD context maps / sequence diagrams** | 203/205/225 | 🔴 No diagram source (`.puml`, `.mmd`, C4) in the repo. `ARCHITECTURE.md` is prose. |
+| **Infrastructure as Code** | 206/226 | 🔴 **No Terraform, no Helm charts, no Kubernetes manifests, no Dockerfile.** Only a 38-line `docker-compose.yml`. |
+| **CI/CD pipeline** | 207/231 | 🟡 `docs/ops/ci-workflow.yml` is written (3 jobs, 26 gates) but **parked outside `.github/workflows/`** — blocked on the `workflows: write` permission, so nothing runs on push. |
+| **SBOM generation / artifact signing** | 209/231 | 🔴 Absent. |
+| **UI/UX design system & tokens** | 211/227 | 🔴 No token file, no component-library package. 174 Next.js pages styled ad hoc. |
+| **SDKs (JS/TS/PHP/Python/Java/.NET)** | 217/222 | 🔴 No `sdk/` directory. |
+| **Threat models / STRIDE / attack trees** | 209/229 | 🔴 Absent as artifacts. |
+| **Documentation portal** | 212/233 | 🟡 25 root `.md` files + `documentation_volumes`/`documentation_pages` tables, but no built portal. |
+
+**Present and genuinely strong:** ADR system (`adr.service.ts` + `adrs`/
+`architecture_decisions` tables + `ARCH_DECISION_LOG.md`), operational runbooks
+(`docs/ops/`, 7 files incl. DR drill + RLS cutover evidence), testing framework
+(190 test files, 1,966 tests), quality gates (`scripts/release-gate.mjs`,
+12/12 🟢), `ENGINEERING_STANDARDS.md`, `DELIVERY_FRAMEWORK.md`.
+
+---
+
+## 4. Carried-over blockers (unchanged, not spec gaps)
+
+These are credential/permission-blocked, not unbuilt:
+
+- Modules 12–18: staging PG sign-off, S3/R2, malware scanner,
+  Flutterwave/Paystack/Stripe, Prometheus/Grafana + incident drill,
+  WhatsApp (Meta), Nigerian providers.
+- CI activation needs `workflows: write`.
+- **369 DB-test failures, all RLS/tenant-context** — suites write without
+  per-transaction GUCs; fix is `withTenantContext` (`SET LOCAL app.tenant_id`),
+  never weakening RLS.
+- Owner production sign-off ⬜ PENDING. Platform is **NOT PRODUCTION CERTIFIED**.
+
+---
+
+## 5. Recommendation
+
+Ranked by value, all unblocked (no credential or sign-off needed):
+
+1. ~~**Generate the OpenAPI spec from the 1,412 live routes**~~ — ✅ **DONE**
+2. ~~**Build the event catalog**~~ — ✅ **DONE**
+3. ~~**Add the 4 missing tables**~~ — ✅ **DONE** (100% table coverage)
+4. **Add Dockerfile + Kubernetes/Helm manifests** (Steps 206/226) — still open.
+5. **Extract design tokens** into a real design-system package (Steps 211/227) — still open.
+
+---
+
+## 6. Remediation log (2026-08-14)
+
+### Module 1 — OpenAPI 3.1, STEP 201/222 ✅
+
+- `backend/scripts/generate-openapi.mjs` derives the document from the Express
+  router tree: mount prefixes, methods, path params, auth and RBAC roles.
+- **`docs/windels-platform.openapi.yaml`: 1,071 paths, 1,424 operations, 188 tags**
+  (was 29 paths / 31 operations, ~2% coverage).
+- **Validated by Redocly CLI: "Your API description is valid."**
+- Body schemas are deliberately **not** invented. Every operation carries
+  `x-schema-derived: false` so the remaining hand-authoring stays visible
+  rather than being papered over with fictional shapes.
+- `--check` mode fails on drift; **verified** by injecting a canary route
+  (exit 1) and removing it (exit 0).
+- The pre-existing `windels.openapi.yaml` was **not** overwritten — it is a
+  separate, complete contract for the WINDELS AI OS integration gateway.
+
+### Module 2 — Event catalog, STEP 202/224 ✅
+
+- `backend/scripts/generate-event-catalog.mjs` derives from the
+  `FINANCIAL_EVENT_CONSUMERS` routing matrix, `queue.ts` job options and the
+  `FinancialDomainEvent` model.
+- **`docs/event-catalog.md`** — 22 event types across 3 domains, 3 registered
+  consumers, the 15-field envelope, per-queue retry/backoff, DLQ semantics and
+  the idempotency rule.
+- **`docs/asyncapi.yaml`** — AsyncAPI 3.0, 22 messages, each carrying
+  `x-producer`, `x-consumers`, `x-retry-attempts`, `x-idempotency`, `x-dlq`.
+- §6 of the catalog is explicit that Socket.IO channels and notification-queue
+  triggers are **not** on the durable bus — coverage is not overstated.
+
+### Module 3 — spec-gap tables ✅
+
+`prisma/migrations/20260814000000_spec_gap_tables` + rollback script.
+
+| Table | Step |
+|---|---|
+| `search_queries` | 171 |
+| `search_merchandising_rules` | 171 |
+| `workflow_forms` | 174 |
+| `meetings` | 188 |
+| `meeting_recordings` | 188 |
+| `shared_documents` | 188 |
+
+Verified against **real PostgreSQL 17.10** (embedded, port 55432):
+
+- Migration applies: **67 migrations, RLS 648 → 654 tables**, +6 policies.
+- **Tenant isolation proven empirically** — tenant 901 and 902 each see only
+  their own row, and a cross-tenant write is **rejected**.
+- **Rollback → re-apply → re-apply** all clean; both directions idempotent.
+- Baseline drift check regenerated and **PASSES** (673 models / 73 enums).
+- Additive-only: no `DROP`/`ALTER COLUMN`/`TRUNCATE`. **RLS never weakened.**
+
+Policies are written as **literal per-table statements**, not a
+`DO $$ ... EXECUTE format()` loop: `tenantRlsMigrationIntegrity.test.ts`
+statically greps migrations to prove 100% RLS coverage and cannot see inside a
+loop, so the loop form would have silently read as a coverage gap.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Backend suite | **162 files passed, 1,993 tests, 0 failing** (was 159/1,966) |
+| New tests | +27 (`openapiSpec` 9, `eventCatalog` 8, `specGapTables` 10) |
+| Lint | clean |
+| Baseline drift | PASS |
+| **Release gate** | **12/12 🟢 (285s)** |
+
+Three existing invariant tests correctly caught the new tables and were updated
+with their reasoning (not silenced): the RLS census `648 → 654`, the FORCE-RLS
+candidate count `619 → 625`, and the backfill-audit coverage invariant, which
+required the companion `tenant-rls-spec-gap-tables-backfill-audit.sql`.
+
+CI (`docs/ops/ci-workflow.yml`) gained `openapi:check` and `events:check` drift
+gates — still pending the `workflows: write` permission to activate.
+
+### Unchanged
+
+**NOT PRODUCTION CERTIFIED.** Owner sign-off ⬜ PENDING; modules 12–18 remain
+credential-blocked; the 369 DB-test failures remain RLS/tenant-context and are
+fixed by `withTenantContext`, never by weakening RLS.

@@ -4,13 +4,14 @@
 -- Reverses force-rls-cutover.sql in reverse domain order (data untouched).
 -- ============================================================
 
--- ---------- Domain: 09-long-tail-platform (363 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (367 tables) ----------
 BEGIN;
 ALTER TABLE "workspaces" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workspace_members" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflows" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflow_versions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflow_runs" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "workflow_forms" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflow_audit_logs" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "whiteboards" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "webhook_inbound_events" NO FORCE ROW LEVEL SECURITY;
@@ -60,6 +61,7 @@ ALTER TABLE "simulation_scenarios" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "simulation_runs" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_zone_rates" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_labels" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "shared_documents" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "service_products" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "service_milestones" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "service_meshes" NO FORCE ROW LEVEL SECURITY;
@@ -138,6 +140,8 @@ ALTER TABLE "metric_entries" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "metadata_schemas" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "metadata_fields" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "membership_products" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "meetings" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "meeting_recordings" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "meeting_notes" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "maturity_dimensions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "maturity_assessments" NO FORCE ROW LEVEL SECURITY;
@@ -440,12 +444,14 @@ ALTER TABLE "affiliate_payouts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "affiliate_links" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 07-search-ai-content (39 tables) ----------
+-- ---------- Domain: 07-search-ai-content (41 tables) ----------
 BEGIN;
 ALTER TABLE "semantic_search_index" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "semantic_embeddings" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_synonyms" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_suggestions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "search_queries" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "search_merchandising_rules" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_indexes" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_history" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_analytics" NO FORCE ROW LEVEL SECURITY;

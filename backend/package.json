@@ -19,7 +19,12 @@
     "lint": "eslint src/ tests/",
     "lint:fix": "eslint src/ tests/ --fix",
     "typecheck": "node --max-old-space-size=3072 ./node_modules/typescript/bin/tsc --noEmit",
-    "db:generate:offline": "node scripts/generate-client.mjs"
+    "db:generate:offline": "node scripts/generate-client.mjs",
+    "openapi:generate": "node scripts/generate-openapi.mjs",
+    "openapi:check": "node scripts/generate-openapi.mjs --check",
+    "openapi:lint": "redocly lint docs/windels-platform.openapi.yaml",
+    "events:generate": "node scripts/generate-event-catalog.mjs",
+    "events:check": "node scripts/generate-event-catalog.mjs --check"
   },
   "dependencies": {
     "@embedded-postgres/linux-x64": "^17.10.0-beta.17",
