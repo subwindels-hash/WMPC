@@ -1274,7 +1274,7 @@ ORDER BY tbl;
 --    vendor_scorecards → "vendor_scorecards"."supplier_id" → "suppliers".tenant_id
 --    vendor_store_settings → "vendor_store_settings"."vendor_id" → "users".tenant_id
 --    warehouse_items → "warehouse_items"."warehouse_id" → "warehouses".tenant_id
---    wishlist_items → "wishlist_items"."product_id" → "products".tenant_id; "wishlist_items"."user_id" → "users".tenant_id
+--    wishlist_items → "wishlist_items"."list_id" → "wishlists".tenant_id; "wishlist_items"."product_id" → "products".tenant_id; "wishlist_items"."user_id" → "users".tenant_id
 --
 -- 3) Execute per-bucket backfill only after the product owner signs
 --    the classification report (PRODUCTION_READINESS.md §4).

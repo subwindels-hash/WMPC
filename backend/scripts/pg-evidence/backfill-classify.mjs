@@ -209,11 +209,28 @@ async function inheritanceProbes(t) {
   return out;
 }
 
-function classify(t) {
+/**
+ * Classify a table's NULL-tenant rows into a backfill bucket.
+ *
+ * `probeCount` is the number of FK paths from this table to a parent that
+ * carries `tenant_id` (from `inheritanceProbes`). It matters because the
+ * earlier version classified purely from static lists: any table not named in
+ * a module audit file fell to MANUAL_QUEUE *even when a perfectly good FK path
+ * existed*. That inflated the owner's decision queue with rows the tooling can
+ * resolve mechanically — and MANUAL_QUEUE is the bucket that blocks release,
+ * so over-reporting it is not a harmless default.
+ *
+ * A batch table with at least one FK to a tenant-bound parent is now
+ * INHERITABLE(fk): the backfill follows the join. Genuine MANUAL_QUEUE is
+ * reserved for tables with no documented decision AND no inheritance path,
+ * which is the only case that truly needs a human.
+ */
+function classify(t, probeCount = 0) {
   if (PLATFORM_GLOBAL_19.has(t)) return 'PLATFORM_GLOBAL';
   if (KNOWN_PLATFORM_SEEDS.has(t)) return 'PLATFORM_GLOBAL(seed)';
   if (namedModuleTables().has(t)) return 'INHERITABLE_OR_DECISION'; // per audit file probes
-  return 'MANUAL_QUEUE'; // batch tables without documented decision
+  if (probeCount > 0) return 'INHERITABLE(fk)'; // FK path to a tenant-bound parent
+  return 'MANUAL_QUEUE'; // no documented decision and no inheritance path
 }
 
 // Tables already audited by the named files / finish module.
@@ -278,9 +295,16 @@ if (nullRows.length === 0) {
 } else {
   const buckets = {};
   for (const { table, count } of nullRows) {
-    const bucket = classify(table);
+    // Probe FIRST so the classifier can use the FK evidence instead of
+    // defaulting an inheritable table into the owner's manual queue.
+    const probes = KNOWN_PLATFORM_SEEDS.has(table) || PLATFORM_GLOBAL_19.has(table)
+      ? []
+      : await inheritanceProbes(table);
+    const bucket = classify(table, probes.length);
     buckets[bucket] = (buckets[bucket] ?? 0) + count;
-    const probe = bucket === 'INHERITABLE_OR_DECISION' ? ` probes: ${(await inheritanceProbes(table)).join('; ') || 'none documented'}` : '';
+    const probe = bucket.startsWith('INHERITABLE')
+      ? ` probes: ${probes.join('; ') || 'none documented'}`
+      : '';
     const seedNote = KNOWN_PLATFORM_SEEDS.get(table) ? ` — ${KNOWN_PLATFORM_SEEDS.get(table)}` : '';
     console.log(`  ${count.toString().padStart(6)}  ${table.padEnd(40)} ${bucket}${seedNote}${probe}`);
   }
