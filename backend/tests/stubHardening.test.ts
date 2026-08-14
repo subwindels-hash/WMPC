@@ -7,7 +7,7 @@ import {
   verifyBackup,
 } from '../src/services/backupRecovery.service.js';
 import { aiTranslate, translateWithMemory } from '../src/services/i18nPlatform.service.js';
-import { resolveStreamEndpoints } from '../src/services/livestream.service.js';
+import { resolveStreamEndpoints, deriveStreamKey, publicStreamEndpoints } from '../src/services/livestream.service.js';
 import {
   checkSandboxOtp,
   getSandboxEsimUsage,
@@ -353,6 +353,57 @@ describe('resolveStreamEndpoints', () => {
   it('treats a blank stream ref as unconfigured rather than minting a bad key', () => {
     const e = resolveStreamEndpoints('   ', cfg);
     expect(e.isPlaceholder).toBe(true);
+  });
+
+  // ---- Publish-credential separation ----
+  // The ingest URL lets the holder broadcast AS the vendor. It must not be
+  // derivable from anything a viewer can see.
+  describe('publish credential is not guessable', () => {
+    const secret = 'ingest-secret-value';
+
+    it('tags the stream key with an HMAC when a secret is configured', () => {
+      const e = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      expect(e.streamKey).toMatch(/^wmpc_7_[0-9a-f]{32}$/);
+      // Crucially NOT the guessable id-only form.
+      expect(e.streamKey).not.toBe('wmpc_7');
+      expect(e.ingestUrl).toContain(e.streamKey!);
+    });
+
+    it('keeps playback keyed by stream ref so the player URL leaks no credential', () => {
+      const e = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      expect(e.playbackUrl).toBe('https://play.example.com/hls/wmpc_7/index.m3u8');
+      expect(e.playbackUrl).not.toContain(e.streamKey!);
+    });
+
+    it('is deterministic for a stream but different across streams', () => {
+      const a = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const again = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const b = resolveStreamEndpoints('8', { ...cfg, ingestSecret: secret });
+      expect(again.streamKey).toBe(a.streamKey);
+      expect(b.streamKey).not.toBe(a.streamKey);
+    });
+
+    it('changes the key when the secret rotates', () => {
+      const a = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const b = resolveStreamEndpoints('7', { ...cfg, ingestSecret: 'rotated' });
+      expect(b.streamKey).not.toBe(a.streamKey);
+    });
+
+    it('deriveStreamKey falls back to the legacy id form without a secret', () => {
+      expect(deriveStreamKey('7')).toBe('wmpc_7');
+      expect(deriveStreamKey('7', secret)).not.toBe('wmpc_7');
+    });
+
+    it('publicStreamEndpoints strips both the key and the ingest URL', () => {
+      const full = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const pub = publicStreamEndpoints(full);
+      expect(pub).not.toHaveProperty('streamKey');
+      expect(pub).not.toHaveProperty('ingestUrl');
+      expect(JSON.stringify(pub)).not.toContain(full.streamKey!);
+      // Viewers still get what they need.
+      expect(pub.playbackUrl).toBe(full.playbackUrl);
+      expect(pub.provider).toBe(full.provider);
+    });
   });
 });
 

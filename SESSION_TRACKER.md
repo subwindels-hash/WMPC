@@ -153,7 +153,8 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 | Full-catalog `pg_dump` DR drill | Needs staging PostgreSQL (15-table subset drill re-verified green 2026-08-14 after fixing two brittle assumptions in the runner) |
 | ~~1 × HTTP 501 (`searchCommunicationNumbers`)~~ | ✅ **CLOSED 2026-08-14** — SANDBOX branch added (deterministic catalogue) + controller enum widened; the catalog seeds a SANDBOX VIRTUAL_NUMBER product, so this path was genuinely reachable. 501 retained only for providers with no adapter |
 | Live LLM for AI Copilot | Provider seam wired (`setCopilotProvider`); needs Step 149 credentials |
-| Live streaming ingest | Endpoint resolver wired; needs `STREAM_INGEST_BASE_URL` provider |
+| Live streaming ingest | ✅ **Advanced 2026-08-14** — found + fixed a real defect: the RTMP publish key was `wmpc_<id>`, guessable from any public stream page, so a viewer could compute a vendor's publish URL and hijack the broadcast. Keys are now HMAC-tagged via `STREAM_INGEST_SECRET`, playback no longer embeds the key, and credentials moved to an owner-only `GET /:id/ingest`. Go-live still needs a real `STREAM_INGEST_BASE_URL` provider |
+| AI Copilot live LLM | ✅ **Wired 2026-08-14** — `setCopilotProvider` had no production caller, so the seam was dead. Added an OpenAI-compatible provider (`aiCopilotProvider.service.ts`) installed at boot via `COPILOT_LLM_API_KEY`; absent credentials keep the honestly-labelled deterministic reply. Go-live needs an LLM key |
 
 ### Stub inventory — reassessed 2026-08-13
 

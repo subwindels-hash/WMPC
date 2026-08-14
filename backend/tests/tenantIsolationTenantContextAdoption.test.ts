@@ -316,7 +316,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 868 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 869 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -373,7 +373,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    expect(spans).toBe(880);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick) + 2 (stub hardening: backupRecovery.recordVerifiedRestore, i18nPlatform.translateFromStoredMemory) + 9 (HOMEPAGE 6 seams already on main, re-pinned 2026-08-14)
+    expect(spans).toBe(881);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick) + 2 (stub hardening: backupRecovery.recordVerifiedRestore, i18nPlatform.translateFromStoredMemory) + 9 (HOMEPAGE 6 seams already on main, re-pinned 2026-08-14) + 1 (module 7: livestream.getStreamIngestCredentials — owner-only publish credentials)
     expect(files).toBe(217);   // every service file with writes is adopted (+1 windels.gateway audit, +4 HOMEPAGE 6 seam services)
   });
 
@@ -2661,12 +2661,16 @@ describe('module 42 — livestream read posture', () => {
     expect(svc).toContain("serviceIdentity: 'livestream.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listStreams', 'getStream']) {
-      const start = svc.indexOf(`export async function ${fn}`);
+      // Match the exact signature start, not a prefix: `getStream` would
+      // otherwise bind to `getStreamIngestCredentials`, which is a different
+      // (owner-scoped) function and would silently stop guarding getStream.
+      const start = svc.indexOf(`export async function ${fn}(`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 3000);
       expect(body, `${fn} must enter livestreamPlatformContext`).toContain('withTenantContext(livestreamPlatformContext()');
     }
-    expect((svc.match(/withTenantContext\(getServiceContext\('livestream\.service'\)/g) ?? []).length).toBe(5);
+    // 6 since module 7 added getStreamIngestCredentials (owner-only publish creds).
+    expect((svc.match(/withTenantContext\(getServiceContext\('livestream\.service'\)/g) ?? []).length).toBe(6);
   });
 
   it('livestream.service: vendorStreams runs under the record-derived tenant', () => {
