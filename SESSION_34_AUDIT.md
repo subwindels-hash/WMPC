@@ -270,10 +270,23 @@ above — only `binaries.prisma.sh` is blocked.
 
 ### 4.2 Remaining credential/infra blockers (unchanged, honestly labelled)
 
-Staging PostgreSQL sign-off · S3/R2 · malware scanner · Flutterwave/Paystack/Stripe ·
-Prometheus/Grafana + incident drill · **full-catalog** `pg_dump` DR drill (the
-15-table critical-commerce subset passes locally) · WhatsApp go-live (Meta
-credentials) · Nigerian provider activation.
+| # | Blocked module | What is missing |
+|---|---|---|
+| 12 | Staging PostgreSQL certification sign-off | A real staging cluster + a human to sign the evidence re-run |
+| 13 | Object storage (S3/R2) | Bucket + credentials; uploads use local disk |
+| 14 | Malware scanner | Scanner service credentials; scans are stubbed |
+| 15 | Payment providers — Flutterwave / Paystack / Stripe | Live API keys; sandbox only |
+| 16 | Deployed observability + incident drill | Hosted Prometheus/Grafana and a human-run drill |
+| 17 | WhatsApp Commerce go-live | Meta Business credentials |
+| 18 | Nigerian provider activation | VTPass, Twilio, Vonage, Airalo, 1GLOBAL credentials (SANDBOX seams shipped) |
+
+**Correction (2026-08-14):** this section previously listed the **full-catalog
+`pg_dump` DR drill** as blocked. That is no longer true — it was closed in
+`61b1c64` (667/667 tables). `pg_dump` really is unavailable here, but the drill
+never needed it: server-side `COPY` is executed by the database process and
+requires no client binaries. The blocker described the chosen tool, not the
+environment. Cross-host restore, PITR/WAL replay, retention and off-site
+durability remain genuinely infrastructure-blocked.
 
 ### 4.3 Undefined spec — deliberately not invented
 
