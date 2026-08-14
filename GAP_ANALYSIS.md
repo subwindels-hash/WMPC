@@ -207,7 +207,7 @@ Recorded so the reference trail is honest rather than silently broken:
 
 | Referenced file | Referenced from | Status |
 |---|---|---|
-| `FEATURE_CONTROL_SYSTEM.md` | `CLAUDE.md` §20 (feature registry evidence + seam map) | ⬜ Absent — registry exists in code; the evidence doc was never committed |
+| `FEATURE_CONTROL_SYSTEM.md` | `CLAUDE.md` §20 (feature registry evidence + seam map) | ✅ **Committed 2026-08-14 (session 33)** — machine-derived from the catalog. Recorded a real correction: the published "132 capabilities" was stale, the verified count is **167** across 33 modules. Catalog shape now pinned by a census in `platformFeatureControl.test.ts` so it cannot drift silently again. |
 | `SESSION_<N>_AUDIT.md` (per-session audit records) | `CLAUDE.md` §20 certification entries | ⬜ Absent from this checkout — audits are summarised in `CLAUDE.md` itself |
 
 Neither blocks release: the underlying systems are verified present in code.

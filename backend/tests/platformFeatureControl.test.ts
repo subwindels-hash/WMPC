@@ -340,3 +340,76 @@ describe('financial integrity invariants (toggle never corrupts)', () => {
     ]) expect(catalogKeys.has(k), `missing ${k}`).toBe(true);
   });
 });
+
+// ============================================================
+// Registry census (added 2026-08-14, session 33).
+//
+// FEATURE_CONTROL_SYSTEM.md is the §20 evidence document for this
+// subsystem. It went stale silently: CLAUDE.md §20 and
+// ARCH_DECISION_LOG.md both recorded "132 capabilities across 33
+// modules" while the catalog had already grown to 167. Nothing failed,
+// because nothing counted. These pins make the catalog's shape a
+// reviewed fact — growing it now requires updating the evidence doc in
+// the same commit, which is the whole point of an evidence doc.
+// ============================================================
+
+describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () => {
+  it('pins the controllable-capability count', () => {
+    expect(FEATURE_CATALOG.length).toBe(167);
+  });
+
+  it('pins the top-level module count', () => {
+    const modules = new Set(FEATURE_CATALOG.map((e) => e.key.split('.')[0]));
+    expect(modules.size).toBe(33);
+  });
+
+  it('pins the financial-safeguard tier', () => {
+    expect(FEATURE_CATALOG.filter((e) => e.financial).length).toBe(38);
+  });
+
+  it('every key is unique (no shadowed capability)', () => {
+    const keys = FEATURE_CATALOG.map((e) => e.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('every explicit dependency resolves to a real catalog key', () => {
+    const keys = new Set(FEATURE_CATALOG.map((e) => e.key));
+    const dangling: string[] = [];
+    for (const entry of FEATURE_CATALOG) {
+      for (const dep of entry.deps ?? []) {
+        if (!keys.has(dep)) dangling.push(`${entry.key} -> ${dep}`);
+      }
+    }
+    expect(dangling, 'dependencies pointing at nonexistent features').toEqual([]);
+  });
+
+  it('every non-root key has a real parent (no orphaned branch)', () => {
+    const keys = new Set(FEATURE_CATALOG.map((e) => e.key));
+    const orphans = FEATURE_CATALOG
+      .filter((e) => e.key.includes('.'))
+      .filter((e) => !keys.has(e.key.split('.').slice(0, -1).join('.')))
+      .map((e) => e.key);
+    expect(orphans, 'child features whose parent key is absent').toEqual([]);
+  });
+
+  it('every typed FEATURE_KEYS handle points at a real catalog entry', () => {
+    const keys = new Set(FEATURE_CATALOG.map((e) => e.key));
+    const broken = Object.entries(FEATURE_KEYS)
+      .filter(([, v]) => !keys.has(v))
+      .map(([k, v]) => `${k}=${v}`);
+    expect(broken, 'FEATURE_KEYS handles with no catalog entry').toEqual([]);
+  });
+
+  it('the evidence document exists and states the verified counts', () => {
+    // The gap this closes: CLAUDE.md referenced a file that was never
+    // committed, so the numbers could drift with nothing to contradict them.
+    const fs = require('node:fs') as typeof import('node:fs');
+    const path = require('node:path') as typeof import('node:path');
+    const doc = fs.readFileSync(
+      path.resolve(__dirname, '../..', 'FEATURE_CONTROL_SYSTEM.md'),
+      'utf8'
+    );
+    expect(doc).toContain(`**${FEATURE_CATALOG.length}**`);
+    expect(doc).toContain('Platform Feature Control System');
+  });
+});
