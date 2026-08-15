@@ -15,7 +15,7 @@ money-losing defects, now fixed.**
 
 ## 1. Defects found and fixed
 
-Both were found by auditing behaviour against the specification, and both were
+All were found by auditing behaviour against the specification, and all were
 **reproduced against real PostgreSQL 17.10** before being fixed.
 
 ### 1.1 Double-spend on concurrent redemption 🔴 → ✅ FIXED
@@ -70,13 +70,85 @@ card auto-transitions to `REDEEMED`.
 
 ---
 
+### 1.3 Distribution dead-ended at QUEUED 🔴 → ✅ FIXED
+
+**The single most consequential defect in the pipeline: a purchased gift card
+never reached its recipient.**
+
+`createDistribution()` inserted a row with `status = 'QUEUED'` and returned.
+There was no worker, no notification call, and **no code path anywhere in the
+repository that ever moved a distribution off `QUEUED` or set `sent_at`.**
+Repo-wide there were only four references to gift card distributions — the
+service function, the controller, the route, and the schema — forming a closed
+loop that wrote a record and forgot it.
+
+Reproduced end to end on a live database (verbatim):
+
+```
+[CREATE] batch READY, cards minted:
+   WMPC-E2E01  status=UNACTIVATED  amount=5000.00
+[DISTRIBUTE] row written:
+   channel=email recipient=buyer@example.com status=QUEUED sent_at=null
+   -> stays QUEUED forever: no worker, no notification, sent_at never set
+[REDEEM] card status is UNACTIVATED; redeemCard requires ACTIVE -> would fail
+```
+
+Two failures compounded here. Even if a code had been delivered, the card was
+still `UNACTIVATED`, and the **only** route to `ACTIVE` was a human calling
+`POST /cards/:id/activate`. Issuance was not automated at any point.
+
+**The fix** is `src/services/giftCardDelivery.service.ts`, which performs the
+delivery the old code only recorded an intention to perform:
+
+| Concern | Behaviour |
+|---|---|
+| Transports | Reuses the existing `sendEmail` and the notification worker's HTTP SMS path — no new mechanism invented |
+| Idempotency | A distribution already `SENT`/`DELIVERED` returns `alreadySent` and is never re-sent |
+| Transaction hygiene | SMTP/HTTP I/O happens **outside** the PG transaction, so a third-party timeout cannot pin a pooled connection |
+| Credential hygiene | The code *is* the bearer instrument (there is no PIN column), so only the last 4 characters are ever logged or stored in lifecycle metadata |
+| Honest channels | `link`/`print`/`pos` resolve to `READY`, not a faked `SENT` |
+| Failure states | A failed send writes `FAILED` + a `DELIVERY_FAILED` lifecycle event, never a silent stay at `QUEUED` |
+| Activation | `issueAndDeliver()` activates `UNACTIVATED` → `ACTIVE` and refuses to resurrect terminal cards (`400 INVALID_TRANSITION`) |
+
+Reachable over HTTP — a service with no callers would be the same dead-end
+failure mode:
+
+```
+POST /api/v1/gift-cards/cards/:id/issue          issue + activate + deliver
+POST /api/v1/gift-cards/distributions/:id/deliver  deliver one
+POST /api/v1/gift-cards/distributions/process      drain the QUEUED backlog
+```
+
+Full chain verified on live PostgreSQL 17.10 after the fix:
+
+```
+CREATE     : WMPC-FULL-MSTMETTN (UNACTIVATED)
+DISTRIBUTE : status=SENT delivered=true
+REDEEM #1  : amount=2000 status=PARTIAL
+REDEEM #2  : amount=3000 status=COMPLETED
+REDEEM #3  : correctly rejected -> NO_BALANCE
+FINAL      : card=REDEEMED  distribution=SENT sent_at=SET
+AUDIT TRAIL: ACTIVATED -> DELIVERED -> REDEEMED -> REDEEMED
+```
+
 ## 2. What is genuinely built ✅
+
+Per-leg status of the create → distribute → redeem chain, after this audit:
+
+| Leg | Before | After |
+|---|---|---|
+| CREATE (mint batch/cards) | 🟢 working | 🟢 working |
+| DISTRIBUTE (deliver the code) | 🔴 dead-end write, never sent | 🟢 sends, records outcome, idempotent |
+| ACTIVATE (make redeemable) | 🟡 manual admin call only | 🟢 automatic as part of issuance |
+| REDEEM (spend at checkout) | 🟢 working, but racy | 🟢 working, race-guarded |
+| PURCHASE (buy a listing → get a card) | 🔴 listing never issues a card | 🔴 **still a gap** — see §3 |
+
 
 | Step | Capability | Evidence |
 |---|---|---|
 | 281 | Generation engine | `generateCardCode` (crypto-random), `generateBatchNumber`, batches, templates, denominations, multi-currency |
 | 282 | Lifecycle | `cardLifecycle()` state machine with terminal states; `gift_card_lifecycle_events` audit trail |
-| 283 | Distribution | `gift_card_distributions` — email/sms/print/link/pos channels; listings/marketplace |
+| 283 | Distribution | `gift_card_distributions` + `giftCardDelivery.service.ts` — email/sms actually send, print/link/pos materialise; listings/marketplace. **Delivery was added by this audit (§1.3); before that only the table and the intent-write existed.** |
 | 284 | Wallet/checkout | `validateCheckoutGiftCard`, partial redemption, combine-at-checkout, release on failure |
 | 285 | Vendor & corporate | `corporate_gift_card_programs` with budget/spent tracking; vendor listings |
 | 286 | Security | `gift_card_security_checks`, `securityRiskScore()`, fraud/velocity/geofence/device-binding types |
@@ -105,6 +177,7 @@ Not present in code. Listed so the gap stays visible rather than assumed.
 | 284 | **Expiration reminders** | No scheduled reminder job. |
 | 286 | **AML/KYC on issuance** | Present in the *external payment* service, not on corporate bulk issuance. |
 | 285 | **Corporate approval workflow** | `corporate_gift_card_programs` tracks budget but has no multi-step approval; `spent` is not enforced against `budget`. |
+| 283 | **Purchase → issuance is not connected** | `createListing`/`listListings` expose gift cards for sale, but completing an order for a listing does **not** mint, activate or deliver a card. The buyer pays and receives nothing; an operator must issue manually via `POST /cards/:id/issue`. The delivery leg this audit added is the missing half of the fix — the order-completion hook that calls it is still absent. |
 
 ### Schema-level observation
 
@@ -118,14 +191,18 @@ denormalised `balance` column with a DB constraint if redemption volume grows.
 
 ## 4. Verdict
 
-**Not "fully built".** It is a strong, genuinely functional implementation of
-roughly **80% of Steps 281–290** — core generation, lifecycle, distribution,
-checkout redemption, corporate programs, security scoring, analytics and the
-external-provider payment rail are all real and working.
+**Not "fully built".** Core generation, lifecycle, checkout redemption,
+corporate programs, security scoring and analytics are real and working.
 
-But it shipped with a **double-spend race on the redemption endpoint** and
-**no expiry enforcement** on that same path. Both are now fixed and regression-
-tested. The remaining gaps in §3 are feature gaps, not correctness bugs.
+But it shipped with three correctness defects, not two: a **double-spend race
+on the redemption endpoint**, **no expiry enforcement** on that same path, and
+— found later, and the most consequential of the three — a **distribution leg
+that never delivered anything**. All are now fixed and regression-tested.
+
+The earlier version of this document called distribution "real and working"
+because the table, service, controller and route all existed. That was the
+mistake this audit is meant to catch: **existence is not function.** Four
+files of plausible code added up to a write that no consumer ever read.
 
 **Financial-integrity caveat:** the fix removes the race on the two paths that
 exist today. Any *new* redemption path must reuse the conditional-claim guard —

@@ -15594,6 +15594,32 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/issue:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_issueAndDeliver
+      summary: Issue and deliver
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.issueAndDeliver
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/corporate-programs:
     post:
       operationId: giftCardPlatform_createCorporateProgram
@@ -15647,6 +15673,52 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/distributions/process:
+    post:
+      operationId: giftCardPlatform_processQueuedDistributions
+      summary: Process queued distributions
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.processQueuedDistributions
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/distributions/{id}/deliver:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_deliverDistribution
+      summary: Deliver distribution
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.deliverDistribution
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/external-orders:
     post:
