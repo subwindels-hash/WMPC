@@ -9,6 +9,26 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Last Completed Step:** Module 5 — §31 E2E matrix (19 DB-gated) + 7 FORCE-RLS bug fixes
 **Next Step:** None — Session 36 complete. Release remains gated only on operational evidence (staging Postgres sign-off per §4 of PRODUCTION_READINESS.md).
 
+### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
+
+New second gift-card integration (independent of the WMPC Gift Card platform):
+- **10 new tenant-isolated tables** (providers, brands, products, denominations,
+  pricing rules, marketplace orders, transactions, deliveries, webhook events,
+  catalog syncs) — RLS census **681/681 FORCE** (was 671); additive migration
+  `20260815080000_external_gift_card_marketplace` + rollback + backfill-audit.
+- Provider-agnostic adapter layer (`externalGiftCardMarketplace.adapter.ts`):
+  sandbox provider (deterministic) + Reloadly adapter (credential-gated);
+  automated idempotent catalog sync; pricing engine (fixed/percent markup,
+  platform fee, discount, priority rules); order lifecycle with AES-encrypted
+  code delivery; HMAC-verified idempotent webhooks; admin console + monitoring.
+- API: `/api/v1/external-gift-cards/*` (17 endpoints; OpenAPI 1,184/1,548).
+- Frontend: `/gift-cards/external` (browse+filter+buy), `/account/external-gift-cards`,
+  `/admin/external-gift-cards`.
+- Tests: `tests/externalGiftCardMarketplace.test.ts` (8 pure + 10 DB-gated);
+  HTTP smoke verified sync → quote → order → webhook → monitoring.
+- Census re-pin 934→942 spans / 223→224 files.
+
+
 ### Part XVII/XVIII engineering artifacts (2026-08-15 follow-up)
 
 Closed four 🔴 coverage-audit rows with machine-derived, drift-guarded
@@ -42,11 +62,11 @@ Honest remaining: artifact **signing** (SBOM key not provisioned), **component-l
 | Unique indexes · indexes · FKs | **364 · 1,353 · 285** | same |
 | Migrations | **74** | `ls backend/prisma/migrations` |
 | Backend services | **222** | `ls backend/src/services/*.ts` |
-| Backend test files | **215** | `ls backend/tests/*.test.ts` (+ aiProductDiscovery, whatsAppCommerceBridge, telegramCommerceBridge, e2eCommerceMatrix) |
-| Backend tests (offline) | **2,067 passing · 0 failing · 166 gated-skipped** | `npm --prefix backend test` |
-| Backend tests (live PG, FORCE RLS) | **2,747 passing · 0 failing · 215 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
-| RLS state | **671/671 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
-| OpenAPI | **1,167 paths · 1,529 operations** | `npm --prefix backend run openapi:check` |
+| Backend test files | **216** | `ls backend/tests/*.test.ts` (+ aiProductDiscovery, whatsAppCommerceBridge, telegramCommerceBridge, e2eCommerceMatrix) |
+| Backend tests (offline) | **2,075 passing · 0 failing · 176 gated-skipped** | `npm --prefix backend test` |
+| Backend tests (live PG, FORCE RLS) | **2,765 passing · 0 failing · 216 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
+| RLS state | **681/681 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
+| OpenAPI | **1,184 paths · 1,548 operations** | `npm --prefix backend run openapi:check` |
 | Frontend pages | **178** | `find frontend/src/app -name page.tsx` |
 | Frontend shared First Load JS | **87.5 kB** (budget 250 kB) | release gate #5 |
 | Static pages built | **165** (floor 150) | release gate #5 |

@@ -569,6 +569,26 @@ erDiagram
     MEETINGRECORDING ||--|| MEETING : "meeting"
     FLIGHTAIRLINE ||--o{ FLIGHTROUTE : "routes"
     FLIGHTROUTE ||--|| FLIGHTAIRLINE : "airline"
+    EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDBRAND : "brands"
+    EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDPRODUCT : "products"
+    EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDMARKETPLACEORDER : "orders"
+    EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDWEBHOOKEVENT : "webhook_events"
+    EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDCATALOGSYNC : "syncs"
+    EXTERNALGIFTCARDBRAND ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
+    EXTERNALGIFTCARDBRAND ||--o{ EXTERNALGIFTCARDPRODUCT : "products"
+    EXTERNALGIFTCARDPRODUCT ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
+    EXTERNALGIFTCARDPRODUCT ||--|| EXTERNALGIFTCARDBRAND : "brand"
+    EXTERNALGIFTCARDPRODUCT ||--o{ EXTERNALGIFTCARDDENOMINATION : "denominations"
+    EXTERNALGIFTCARDPRODUCT ||--o{ EXTERNALGIFTCARDMARKETPLACEORDER : "orders"
+    EXTERNALGIFTCARDDENOMINATION ||--|| EXTERNALGIFTCARDPRODUCT : "product"
+    EXTERNALGIFTCARDMARKETPLACEORDER ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
+    EXTERNALGIFTCARDMARKETPLACEORDER ||--|| EXTERNALGIFTCARDPRODUCT : "product"
+    EXTERNALGIFTCARDMARKETPLACEORDER ||--o{ EXTERNALGIFTCARDTRANSACTION : "transactions"
+    EXTERNALGIFTCARDMARKETPLACEORDER ||--o| EXTERNALGIFTCARDDELIVERY : "delivery"
+    EXTERNALGIFTCARDTRANSACTION ||--|| EXTERNALGIFTCARDMARKETPLACEORDER : "order"
+    EXTERNALGIFTCARDDELIVERY ||--|| EXTERNALGIFTCARDMARKETPLACEORDER : "order"
+    EXTERNALGIFTCARDWEBHOOKEVENT ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
+    EXTERNALGIFTCARDCATALOGSYNC ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
     ROLE {
         Int id
         RoleName name
@@ -8581,4 +8601,164 @@ erDiagram
         Decimal redemption_rate_assumption
         Int card_count
         DateTime created_at
+    }
+    EXTERNALGIFTCARDPROVIDER {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String mode
+        String base_url
+        Boolean is_active
+        Json capabilities
+        Json config
+        String status
+        DateTime last_health_check_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    EXTERNALGIFTCARDBRAND {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String external_id
+        String name
+        String logo_url
+        String category
+        Boolean is_enabled
+        Json metadata
+        DateTime created_at
+        DateTime updated_at
+    }
+    EXTERNALGIFTCARDPRODUCT {
+        Int id
+        Int tenant_id
+        Int provider_id
+        Int brand_id
+        String external_id
+        String name
+        String country
+        String currency
+        Decimal min_denomination
+        Decimal max_denomination
+        Json fixed_denominations
+        Boolean variable_denominations
+        String description
+        String image_url
+        String terms
+        String redemption_instructions
+        Decimal provider_price
+        Decimal discount_pct
+        String availability
+        String status
+        String delivery_methods[]
+        Boolean is_enabled
+        Json metadata
+        DateTime created_at
+        DateTime updated_at
+    }
+    EXTERNALGIFTCARDDENOMINATION {
+        Int id
+        Int tenant_id
+        Int product_id
+        Decimal amount
+        String currency
+        Decimal provider_price
+        Decimal customer_price
+        Boolean is_enabled
+        DateTime created_at
+        DateTime updated_at
+    }
+    EXTERNALGIFTCARDPRICINGRULE {
+        Int id
+        Int tenant_id
+        Int provider_id
+        Int brand_id
+        String country
+        String currency
+        String markup_type
+        Decimal markup_value
+        Decimal platform_fee
+        Decimal discount_pct
+        Int priority
+        Boolean is_enabled
+        DateTime created_at
+        DateTime updated_at
+    }
+    EXTERNALGIFTCARDMARKETPLACEORDER {
+        Int id
+        Int tenant_id
+        String order_ref
+        Int wmpc_order_id
+        String idempotency_key
+        Int customer_id
+        Int provider_id
+        Int brand_id
+        Int product_id
+        Decimal denomination
+        String currency
+        Decimal amount
+        Decimal provider_cost
+        Decimal markup_amount
+        Decimal platform_fee
+        String status
+        String payment_status
+        String fulfillment_status
+        String delivery_status
+        String provider_order_id
+        String failure_reason
+        String refund_status
+        DateTime created_at
+        DateTime updated_at
+        DateTime paid_at
+        DateTime fulfilled_at
+        DateTime delivered_at
+    }
+    EXTERNALGIFTCARDTRANSACTION {
+        Int id
+        Int tenant_id
+        Int order_id
+        String type
+        Decimal amount
+        String currency
+        String reference
+        String status
+        Json metadata
+        DateTime created_at
+    }
+    EXTERNALGIFTCARDDELIVERY {
+        Int id
+        Int tenant_id
+        Int order_id
+        String method
+        String recipient
+        String provider_delivery_id
+        String code_encrypted
+        String pin_encrypted
+        String status
+        DateTime delivered_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    EXTERNALGIFTCARDWEBHOOKEVENT {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String event_id
+        String event_type
+        Json payload
+        String status
+        DateTime processed_at
+        DateTime created_at
+    }
+    EXTERNALGIFTCARDCATALOGSYNC {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String status
+        Json counts
+        Json errors
+        Int triggered_by
+        DateTime started_at
+        DateTime finished_at
     }

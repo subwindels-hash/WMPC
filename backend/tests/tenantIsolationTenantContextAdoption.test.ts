@@ -374,14 +374,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    // Re-pinned 2026-08-15 (session 36, module 5): 933 → 934 spans.
-    // Module 3 moved imageSearch.service.reindexAllProductImages to the
-    // platform context (934→933); Module 5 added a withTenantContext wrapper
-    // to digitalProduct.service.grantAccessForOrder (933→934) — its order
-    // read used the base client, which under FORCE RLS returned zero rows and
-    // silently never granted digital access after wallet checkout.
-    expect(spans).toBe(934);   // 921 after Nigerian services + 11 gift-card completion wrappers + 1 grantAccessForOrder FORCE fix + 1 imageSearch reindex platform move (net 0)
-    expect(files).toBe(223);   // +2 flightBooking.service, webrtcCall.service (Nigerian services completion)
+    // Re-pinned 2026-08-15 (session 36 addendum): 934 → 942 spans.
+    // External Gift Card Marketplace (SEPARATE system) added 8 wrappers in
+    // externalGiftCardMarketplace.service.ts (provider CRUD/config, catalog
+    // sync, pricing rules, order lifecycle) + 1 file. All new tenant tables
+    // are FORCE-RLS isolated (681/681); internal WMPC gift card untouched.
+    expect(spans).toBe(942);   // 934 + 8 external-gift-card-marketplace service wrappers
+    expect(files).toBe(224);   // 223 + externalGiftCardMarketplace.service.ts
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

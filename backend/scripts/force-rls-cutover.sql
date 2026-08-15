@@ -324,7 +324,7 @@ ALTER TABLE "wishlist_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlists" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 09-long-tail-platform (371 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (381 tables) ----------
 BEGIN;
 ALTER TABLE "ab_tests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "abac_policies" FORCE ROW LEVEL SECURITY;
@@ -501,7 +501,17 @@ ALTER TABLE "experiment_variants" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "experiments" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "explainability_reports" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "extension_marketplace_items" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_brands" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_catalog_syncs" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_deliveries" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_denominations" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_marketplace_orders" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_gift_card_orders" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_pricing_rules" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_products" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_providers" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_transactions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_webhook_events" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_payment_attempts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_payment_authorizations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_payment_sessions" FORCE ROW LEVEL SECURITY;

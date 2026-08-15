@@ -16,7 +16,7 @@ package "Catalog & Fulfillment (93 models)" {
     sample tables: product_categories, products, product_visual_index, reviews, review_helpful, …
   end note
 }
-package "Commerce & Payments (70 models)" {
+package "Commerce & Payments (80 models)" {
   component "Commerce & Payments" as C_CommercePayments
   note right of C_CommercePayments
     sample tables: orders, order_items, order_status_history, escrow_ledger, escrow_events, …

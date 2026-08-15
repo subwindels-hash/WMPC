@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (690 models).
+' Machine-derived from prisma/schema.prisma (700 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -8017,6 +8017,166 @@ entity "gift_card_breakage_forecasts" as GiftCardBreakageForecast {
   * card_count : Int
   * created_at : DateTime
 }
+entity "external_gift_card_providers" as ExternalGiftCardProvider {
+  * id : Int
+  * tenant_id : Int
+  * code : String
+  * name : String
+  * mode : String
+  * base_url : String
+  * is_active : Boolean
+  * capabilities : Json
+  * config : Json
+  * status : String
+  * last_health_check_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "external_gift_card_brands" as ExternalGiftCardBrand {
+  * id : Int
+  * tenant_id : Int
+  * provider_id : Int
+  * external_id : String
+  * name : String
+  * logo_url : String
+  * category : String
+  * is_enabled : Boolean
+  * metadata : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "external_gift_card_products" as ExternalGiftCardProduct {
+  * id : Int
+  * tenant_id : Int
+  * provider_id : Int
+  * brand_id : Int
+  * external_id : String
+  * name : String
+  * country : String
+  * currency : String
+  * min_denomination : Decimal
+  * max_denomination : Decimal
+  * fixed_denominations : Json
+  * variable_denominations : Boolean
+  * description : String
+  * image_url : String
+  * terms : String
+  * redemption_instructions : String
+  * provider_price : Decimal
+  * discount_pct : Decimal
+  * availability : String
+  * status : String
+  * delivery_methods : String[]
+  * is_enabled : Boolean
+  * metadata : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "external_gift_card_denominations" as ExternalGiftCardDenomination {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * amount : Decimal
+  * currency : String
+  * provider_price : Decimal
+  * customer_price : Decimal
+  * is_enabled : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "external_gift_card_pricing_rules" as ExternalGiftCardPricingRule {
+  * id : Int
+  * tenant_id : Int
+  * provider_id : Int
+  * brand_id : Int
+  * country : String
+  * currency : String
+  * markup_type : String
+  * markup_value : Decimal
+  * platform_fee : Decimal
+  * discount_pct : Decimal
+  * priority : Int
+  * is_enabled : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "external_gift_card_marketplace_orders" as ExternalGiftCardMarketplaceOrder {
+  * id : Int
+  * tenant_id : Int
+  * order_ref : String
+  * wmpc_order_id : Int
+  * idempotency_key : String
+  * customer_id : Int
+  * provider_id : Int
+  * brand_id : Int
+  * product_id : Int
+  * denomination : Decimal
+  * currency : String
+  * amount : Decimal
+  * provider_cost : Decimal
+  * markup_amount : Decimal
+  * platform_fee : Decimal
+  * status : String
+  * payment_status : String
+  * fulfillment_status : String
+  * delivery_status : String
+  * provider_order_id : String
+  * failure_reason : String
+  * refund_status : String
+  * created_at : DateTime
+  * updated_at : DateTime
+  * paid_at : DateTime
+  * fulfilled_at : DateTime
+  * delivered_at : DateTime
+}
+entity "external_gift_card_transactions" as ExternalGiftCardTransaction {
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * type : String
+  * amount : Decimal
+  * currency : String
+  * reference : String
+  * status : String
+  * metadata : Json
+  * created_at : DateTime
+}
+entity "external_gift_card_deliveries" as ExternalGiftCardDelivery {
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * method : String
+  * recipient : String
+  * provider_delivery_id : String
+  * code_encrypted : String
+  * pin_encrypted : String
+  * status : String
+  * delivered_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "external_gift_card_webhook_events" as ExternalGiftCardWebhookEvent {
+  * id : Int
+  * tenant_id : Int
+  * provider_id : Int
+  * event_id : String
+  * event_type : String
+  * payload : Json
+  * status : String
+  * processed_at : DateTime
+  * created_at : DateTime
+}
+entity "external_gift_card_catalog_syncs" as ExternalGiftCardCatalogSync {
+  * id : Int
+  * tenant_id : Int
+  * provider_id : Int
+  * status : String
+  * counts : Json
+  * errors : Json
+  * triggered_by : Int
+  * started_at : DateTime
+  * finished_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -8587,4 +8747,24 @@ Meeting ||--o{ MeetingRecording : "recordings"
 MeetingRecording ||--|| Meeting : "meeting"
 FlightAirline ||--o{ FlightRoute : "routes"
 FlightRoute ||--|| FlightAirline : "airline"
+ExternalGiftCardProvider ||--o{ ExternalGiftCardBrand : "brands"
+ExternalGiftCardProvider ||--o{ ExternalGiftCardProduct : "products"
+ExternalGiftCardProvider ||--o{ ExternalGiftCardMarketplaceOrder : "orders"
+ExternalGiftCardProvider ||--o{ ExternalGiftCardWebhookEvent : "webhook_events"
+ExternalGiftCardProvider ||--o{ ExternalGiftCardCatalogSync : "syncs"
+ExternalGiftCardBrand ||--|| ExternalGiftCardProvider : "provider"
+ExternalGiftCardBrand ||--o{ ExternalGiftCardProduct : "products"
+ExternalGiftCardProduct ||--|| ExternalGiftCardProvider : "provider"
+ExternalGiftCardProduct ||--|| ExternalGiftCardBrand : "brand"
+ExternalGiftCardProduct ||--o{ ExternalGiftCardDenomination : "denominations"
+ExternalGiftCardProduct ||--o{ ExternalGiftCardMarketplaceOrder : "orders"
+ExternalGiftCardDenomination ||--|| ExternalGiftCardProduct : "product"
+ExternalGiftCardMarketplaceOrder ||--|| ExternalGiftCardProvider : "provider"
+ExternalGiftCardMarketplaceOrder ||--|| ExternalGiftCardProduct : "product"
+ExternalGiftCardMarketplaceOrder ||--o{ ExternalGiftCardTransaction : "transactions"
+ExternalGiftCardMarketplaceOrder ||--o| ExternalGiftCardDelivery : "delivery"
+ExternalGiftCardTransaction ||--|| ExternalGiftCardMarketplaceOrder : "order"
+ExternalGiftCardDelivery ||--|| ExternalGiftCardMarketplaceOrder : "order"
+ExternalGiftCardWebhookEvent ||--|| ExternalGiftCardProvider : "provider"
+ExternalGiftCardCatalogSync ||--|| ExternalGiftCardProvider : "provider"
 @enduml

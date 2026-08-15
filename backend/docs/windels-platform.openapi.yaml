@@ -220,6 +220,8 @@ tags:
     description: Operations mounted at /api/v1/events
   - name: Experimentation
     description: Operations mounted at /api/v1/experiments
+  - name: External Gift Card Marketplace
+    description: Operations mounted at /api/v1/external-gift-cards
   - name: External Gift Card Payment
     description: Operations mounted at /api/v1/external-gift-card-payments
   - name: Feature Flag
@@ -14312,6 +14314,386 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/monitoring:
+    get:
+      operationId: externalGiftCardMarketplace_adminMonitoring
+      summary: Admin monitoring
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminMonitoring
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/orders:
+    get:
+      operationId: externalGiftCardMarketplace_adminOrders
+      summary: Admin orders
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminOrders
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/pricing:
+    get:
+      operationId: externalGiftCardMarketplace_adminPricing
+      summary: Admin pricing
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminPricing
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: externalGiftCardMarketplace_adminUpsertPricing
+      summary: Admin upsert pricing
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminUpsertPricing
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/providers:
+    get:
+      operationId: externalGiftCardMarketplace_adminProviders
+      summary: Admin providers
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminProviders
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: externalGiftCardMarketplace_adminUpsertProvider
+      summary: Admin upsert provider
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminUpsertProvider
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/providers/{id}/credentials:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: externalGiftCardMarketplace_adminProviderCredentials
+      summary: Admin provider credentials
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminProviderCredentials
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/providers/{id}/sync:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: externalGiftCardMarketplace_adminSyncCatalog
+      summary: Admin sync catalog
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminSyncCatalog
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/providers/{id}/test-connection:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: externalGiftCardMarketplace_adminTestConnection
+      summary: Admin test connection
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminTestConnection
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/syncs:
+    get:
+      operationId: externalGiftCardMarketplace_adminSyncs
+      summary: Admin syncs
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminSyncs
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/brands:
+    get:
+      operationId: externalGiftCardMarketplace_listBrands
+      summary: List brands
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.listBrands
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/catalog:
+    get:
+      operationId: externalGiftCardMarketplace_listCatalog
+      summary: List catalog
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.listCatalog
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/facets:
+    get:
+      operationId: externalGiftCardMarketplace_facets
+      summary: Facets
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.facets
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/my-gift-cards:
+    get:
+      operationId: externalGiftCardMarketplace_myGiftCards
+      summary: My gift cards
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.myGiftCards
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/orders:
+    post:
+      operationId: externalGiftCardMarketplace_createOrder
+      summary: Create order
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.createOrder
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/orders/{orderRef}:
+    parameters:
+      - name: orderRef
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: externalGiftCardMarketplace_getOrder
+      summary: Get order
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.getOrder
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: externalGiftCardMarketplace_getProduct
+      summary: Get product
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.getProduct
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/products/{id}/quote:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: externalGiftCardMarketplace_quote
+      summary: Quote
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.quote
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/webhooks/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: externalGiftCardMarketplace_webhook
+      summary: Webhook
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.webhook
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/feature-flags:
