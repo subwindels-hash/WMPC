@@ -218,8 +218,13 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
 
 /** Grant digital access for every digital item in a paid order. Best-effort. */
 export async function grantAccessForOrder(orderId: number) {
-  // Intentionally NOT wrapped in withTenantContext: fulfillment writer called
-  // from payment/order settlement; per-item grantAccess already ambient-wraps.
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped tenant
+  // transaction. Previously the ORDER read used the base client — under FORCE
+  // RLS a NULL-GUC read returns zero rows, so digital access was silently
+  // never granted after wallet checkout (spec §31 matrix regression test).
+  // Per-item grantAccess reuses the outer tx (ALS-scoped) — no nested tx.
+  return withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+  const prisma = dbtx;
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
   if (!order) return { granted: 0 };
   let granted = 0;
@@ -240,7 +245,7 @@ export async function grantAccessForOrder(orderId: number) {
     } catch { /* best-effort */ }
   }
   return { granted };
-}
+  });}
 
 /** List a user's digital library (access rows). */
 export async function myLibrary(userId: number) {

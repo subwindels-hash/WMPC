@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟡 In Progress — Session 36 Modules 1–4 (Product Commerce Type Engine) complete: selection engine + validation + typed-create + SuperAdmin availability, the unified checkout entitlement dispatcher on all payment rails, AI image/voice product discovery (§18), AND the WhatsApp/Telegram commerce bridge (§19); Module 5 (§31 E2E matrix) remains; release still blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
+**Current Status:** 🟢 ✅ **COMPLETE — Session 36 (Product Commerce Type Engine) all 5 modules shipped**: selection engine + validation + typed-create + SuperAdmin availability (M1), unified checkout entitlement dispatcher on all payment rails (M2), AI image/voice product discovery §18 (M3), WhatsApp/Telegram commerce bridge §19 (M4), and the §31 E2E test matrix (M5) — 19 DB-gated journeys across all 14 native types + affiliate/location/refund/failed-payment/admin-toggle; the matrix exposed & fixed 7 latent FORCE-RLS bugs; release still blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
 **Last Updated:** 2026-08-15
-**Today's Focus:** Session 36 — Product Commerce Type Engine update (spec: AUDIT → MAP → REUSE → EXTEND). Module 4 shipped: WhatsApp/Telegram commerce bridge (§19) — bots are CHANNELS into the ONE checkout engine (bot search/cart/checkout reuse `searchProducts` + `createOrder` + `payOrderWithWallet`); new `/checkout/wa` + `/checkout/tg` payment landing pages resume server-created PENDING bot orders via `POST /whatsapp/checkout/resume` + `POST /telegram/checkout/resume` (verified-identity + account-ownership enforced; Module 2 entitlement dispatch fires — TicketPurchase verified in DB + HTTP smoke, replay → 404 no double charge); §18 AI-assistant intent (`recommend …`) wired into both bots; fixed 3 latent bugs — bot `'CARD'` paymentMethod (invalid enum → `'PAYSTACK'`, also in windels gateway), unstamped `cart_sessions` create, unstamped `payment_intents` create (any CARD checkout was broken under FORCE RLS) — 212 files · 2,721 tests under FORCE RLS on 671 tenant tables
-**Last Completed Step:** Module 4 — WhatsApp/Telegram commerce bridge (§19): resume endpoints + landing pages + bot AI-assistant intent + 13 DB-gated bridge tests + 3 latent bug fixes
-**Next Step:** Module 5 — §31 end-to-end test matrix (one DB-gated scenario per product type through create→publish→pay→entitlement + affiliate/location/refund/failed-payment/admin-toggle)
+**Today's Focus:** Session 36 — Product Commerce Type Engine update (spec: AUDIT → MAP → REUSE → EXTEND). Module 5 shipped: §31 E2E matrix (`tests/e2eCommerceMatrix.test.ts`, 19 DB-gated) — full create→publish→order→pay→entitlement journey per native type (PHYSICAL stock+escrow, DIGITAL library, EVENT_TICKET QR, SUBSCRIPTION/MEMBERSHIP activation, SERVICE fulfilment, COURSE enrollment, BOOKING appointment, BUNDLE inner items, STREAM entitlement, INSTALLMENT deposit+plan, COMMUNITY member, ANIMAL fulfilment, GIFT_CARD minted) + affiliate commission, location filtering, escrow refund, failed-payment, admin-toggle. **7 latent FORCE-RLS bugs fixed**: unstamped product_inventory_transactions (decrement + restock — aborted every PHYSICAL wallet checkout/refund), unstamped animal_fulfillments upsert (silently rolled back every ANIMAL order), grantAccessForOrder base-client read (digital access never granted), filterByLocation base-client read (location rules ignored), unstamped refunds create, unstamped escrow wallet_ledger legs (release+refund), animal-policy NULL max_quantity → cap 0. — 213 files · 2,740 tests under FORCE RLS on 671 tenant tables
+**Last Completed Step:** Module 5 — §31 E2E matrix (19 DB-gated) + 7 FORCE-RLS bug fixes
+**Next Step:** None — Session 36 complete. Release remains gated only on operational evidence (staging Postgres sign-off per §4 of PRODUCTION_READINESS.md).
 
 > **Verification note.** Every metric in this file is machine-derived from the
 > working tree (`db:migrate:baseline:check`, `npm test`, `node scripts/release-gate.mjs`)
@@ -27,9 +27,9 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 | Unique indexes · indexes · FKs | **364 · 1,353 · 285** | same |
 | Migrations | **74** | `ls backend/prisma/migrations` |
 | Backend services | **222** | `ls backend/src/services/*.ts` |
-| Backend test files | **212** | `ls backend/tests/*.test.ts` (+ aiProductDiscovery, whatsAppCommerceBridge, telegramCommerceBridge) |
-| Backend tests (offline) | **2,060 passing · 0 failing · 147 gated-skipped** | `npm --prefix backend test` |
-| Backend tests (live PG, FORCE RLS) | **2,721 passing · 0 failing · 212 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
+| Backend test files | **213** | `ls backend/tests/*.test.ts` (+ aiProductDiscovery, whatsAppCommerceBridge, telegramCommerceBridge, e2eCommerceMatrix) |
+| Backend tests (offline) | **2,060 passing · 0 failing · 166 gated-skipped** | `npm --prefix backend test` |
+| Backend tests (live PG, FORCE RLS) | **2,740 passing · 0 failing · 213 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
 | RLS state | **671/671 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
 | OpenAPI | **1,167 paths · 1,529 operations** | `npm --prefix backend run openapi:check` |
 | Frontend pages | **178** | `find frontend/src/app -name page.tsx` |
@@ -39,14 +39,14 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 | Backend npm audit | **0 vulnerabilities** | `npm --prefix backend audit` (vitest 2→3.2.4, nanoid fixed) |
 | Mobile | typecheck ✅ · lint 0 errors · **12/12 tests** | `npm --prefix mobile run typecheck/test/lint` |
 
-**Gated-skipped suites.** The 44 DB-gated files (147 skipped tests offline,
-incl. the session-36 `aiProductDiscovery`, `whatsAppCommerceBridge` and
-`telegramCommerceBridge` suites) are **executed for real on embedded
-PostgreSQL 17.10** — the full suite (all 2,721 tests) passes under FORCE RLS
-(see the live-PG row above; `SESSION_35_AUDIT.md` covers the pre-Module-3
-baseline). Offline they remain skipped by design. The remaining staging task
-is re-running the same suite with the real Prisma CLI against provisioned
-staging PostgreSQL for sign-off; the code-level gap is closed.
+**Gated-skipped suites.** The 45 DB-gated files (166 skipped tests offline,
+incl. the session-36 `aiProductDiscovery`, `whatsAppCommerceBridge`,
+`telegramCommerceBridge` and `e2eCommerceMatrix` suites) are **executed for
+real on embedded PostgreSQL 17.10** — the full suite (all 2,740 tests) passes
+under FORCE RLS (see the live-PG row above; `SESSION_35_AUDIT.md` covers the
+pre-Module-3 baseline). Offline they remain skipped by design. The remaining
+staging task is re-running the same suite with the real Prisma CLI against
+provisioned staging PostgreSQL for sign-off; the code-level gap is closed.
 
 ---
 

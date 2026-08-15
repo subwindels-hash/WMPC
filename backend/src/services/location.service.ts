@@ -249,6 +249,15 @@ export async function locationAnalytics() {
 export async function filterByLocation(productIds: number[], customer: CustomerLocation | null): Promise<number[]> {
   if (!customer || customer.countryId == null) return productIds;
   if (productIds.length === 0) return [];
+  // Module 14 posture (see locationPlatformContext): display rules are
+  // PRODUCT-owned rows read from PUBLIC mall surfaces (feed/search/checkout)
+  // across every tenant. Post-FORCE, an unscoped base-client read returns
+  // ZERO rows — which silently turned every rule into the worldwide default
+  // (location filtering was a no-op). Run the read under the explicit
+  // platform context; when called inside an existing platform tx the outer
+  // tx is reused (ALS-scoped), so no nested transaction is opened.
+  return withTenantContext(locationPlatformContext(), async (dbtx) => {
+  const prisma = dbtx;
   const [displayRules, vendorDefaults] = await Promise.all([prisma.productDisplayLocation.findMany({ where: { product_id: { in: productIds } } }), prisma.vendorDefaultLocation.findMany()]);
   const rulesByProduct = new Map<number, DisplayRule[]>();
   for (const r of displayRules) { const arr = rulesByProduct.get(r.product_id) ?? []; arr.push({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, ruleType: r.rule_type, isWorldwide: r.is_worldwide }); rulesByProduct.set(r.product_id, arr); }
@@ -258,7 +267,7 @@ export async function filterByLocation(productIds: number[], customer: CustomerL
   const vendorByProduct = new Map<number, number>();
   for (const p of products) vendorByProduct.set(p.id, p.vendor_id);
   return productIds.filter((id) => { const rules = rulesByProduct.get(id) ?? []; const def = defaultByVendor.get(vendorByProduct.get(id) ?? -1) ?? null; return isProductVisible(rules, def ? toVendorDefault(def) : null, customer); });
-}
+  });}
 function toVendorDefault(d: any) { return { displayWorldwide: d.display_worldwide, displayCountries: d.display_countries as number[], displayStates: d.display_states as number[], displayCities: d.display_cities as number[], displayRuleType: d.display_rule_type as 'INCLUDE' | 'EXCLUDE' }; }
 async function assertOwnsProduct(vendorId: number, productId: number) {
   const product = await prisma.product.findFirst({ where: { id: productId, vendor_id: vendorId } });

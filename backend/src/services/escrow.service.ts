@@ -186,7 +186,11 @@ export async function releaseEscrow(
     const balanceAfter = Number(updatedVendorWallet.balance);
 
     await tx.walletLedger.create({
-      data: {
+      // Session 36 Module 5 (§31 matrix) — ledger creates were UNSTAMPED:
+      // under FORCE RLS the insert was rejected ("new row violates row-level
+      // security policy for wallet_ledger") so escrow release/refund failed
+      // even though the wallet balance moved. Stamped like every ledger leg.
+      data: withTenantId({
         wallet_id: vendorWallet.id,
         type: 'CREDIT',
         category: 'ESCROW_RELEASE',
@@ -199,7 +203,7 @@ export async function releaseEscrow(
         related_entity: 'order',
         related_entity_id: escrow.order_id,
         metadata: { escrow_id: escrowId, contra: 'escrow_payable_settled' },
-      },
+      }),
     });
 
     // Deduct from customer's pending_balance (if using wallet)
@@ -291,7 +295,7 @@ export async function refundEscrow(
       });
       const balanceAfter = Number(updatedCustomerWallet.balance);
       await tx.walletLedger.create({
-        data: {
+        data: withTenantId({
           wallet_id: customerWallet.id,
           type: 'CREDIT',
           category: 'REFUND',
@@ -304,7 +308,7 @@ export async function refundEscrow(
           related_entity: 'order',
           related_entity_id: escrow.order_id,
           metadata: { escrow_id: escrowId, contra: 'escrow_payable_voided' },
-        },
+        }),
       });
     }
 

@@ -374,12 +374,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    // Re-pinned 2026-08-15 (session 36, module 3): 934 → 933 spans.
-    // imageSearch.service.reindexAllProductImages moved from the ambient
-    // `getServiceContext('imageSearch.service')` wrapper to the platform
-    // `imageSearchPlatformContext()` (a global reindex under FORCE RLS with a
-    // NULL platform role read ZERO rows — latent §18 bug). Files unchanged.
-    expect(spans).toBe(933);   // 921 after Nigerian services + 11 gift-card completion wrappers (PIN gate/reload/reminders/corporate issuance/breakage) - 1 imageSearch reindex platform move
+    // Re-pinned 2026-08-15 (session 36, module 5): 933 → 934 spans.
+    // Module 3 moved imageSearch.service.reindexAllProductImages to the
+    // platform context (934→933); Module 5 added a withTenantContext wrapper
+    // to digitalProduct.service.grantAccessForOrder (933→934) — its order
+    // read used the base client, which under FORCE RLS returned zero rows and
+    // silently never granted digital access after wallet checkout.
+    expect(spans).toBe(934);   // 921 after Nigerian services + 11 gift-card completion wrappers + 1 grantAccessForOrder FORCE fix + 1 imageSearch reindex platform move (net 0)
     expect(files).toBe(223);   // +2 flightBooking.service, webrtcCall.service (Nigerian services completion)
   });
 
@@ -833,10 +834,10 @@ describe('module 14 — search/geo read posture', () => {
     expect(svc).toContain("serviceIdentity: 'searchIntelligence.index'");
   });
 
-  it('location.service: 4 product-location public reads run platform-scoped', () => {
+  it('location.service: 5 product-location public reads run platform-scoped', () => {
     const svc = read('src/services/location.service.ts');
-    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(4);
-    for (const fn of ['getProductDisplayRules', 'getRegionPricing', 'effectivePrice', 'enrichWithRegionPricing']) {
+    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(5);
+    for (const fn of ['getProductDisplayRules', 'getRegionPricing', 'effectivePrice', 'enrichWithRegionPricing', 'filterByLocation']) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 2500);
@@ -2147,7 +2148,9 @@ describe('module 34 — appointments/bookings/courses/learning read posture', ()
 // verifyLicense is by-key (key is the credential). listMyDigitalProducts
 // + myLibrary are the vendor/buyer's OWN data (record-derived).
 // creatorStats is vendor-owned; creatorLeaderboard is a public mall
-// ranking. grantAccessForOrder stays unwrapped (fulfillment writer).
+// ranking. grantAccessForOrder is tenant-wrapped since session 36 module 5
+// (§31 matrix): its base-client order read returned zero rows under FORCE
+// RLS, silently never granting digital access after wallet checkout.
 // Evidence: scripts/pg-evidence/creator-read-probe.mjs +
 // docs/ops/embedded-pg-evidence-2026-08-12.md §31.
 // ------------------------------------------------------------------
@@ -2166,7 +2169,7 @@ describe('module 35 — digital products/creator read posture', () => {
     }
   });
 
-  it('digitalProduct.service: verifyLicense platform-scoped; grantAccessForOrder stays unwrapped', () => {
+  it('digitalProduct.service: verifyLicense platform-scoped; grantAccessForOrder tenant-wrapped (session 36 §31 fix)', () => {
     const svc = read('src/services/digitalProduct.service.ts');
     expect((svc.match(/withTenantContext\(digitalProductPlatformContext\(\)/g) ?? []).length).toBe(1);
     expect(svc).toContain("serviceIdentity: 'digitalProduct.public'");
@@ -2175,8 +2178,11 @@ describe('module 35 — digital products/creator read posture', () => {
     const body = svc.slice(start, svc.indexOf('export async function createDigitalProduct'));
     expect(body).toContain('withTenantContext(digitalProductPlatformContext()');
     const grant = svc.slice(svc.indexOf('export async function grantAccessForOrder'), svc.indexOf('export async function myLibrary'));
-    expect(grant).toContain('Intentionally NOT wrapped in withTenantContext');
-    expect(grant).not.toContain('withTenantContext(');
+    // Module 5 (§31 matrix): grantAccessForOrder is now tenant-wrapped — its
+    // base-client order read returned ZERO rows under FORCE RLS, silently
+    // never granting digital access after wallet checkout.
+    expect(grant).toContain('withTenantContext(getServiceContext(');
+    expect(grant).toContain('grantAccessForOrder(orderId: number)');
   });
 
   it('creatorAnalytics.service: creatorStats record-derived; creatorLeaderboard platform-scoped', () => {

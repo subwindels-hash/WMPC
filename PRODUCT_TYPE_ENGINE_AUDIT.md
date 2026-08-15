@@ -28,6 +28,24 @@ product system, no duplicate modules.** Everything below classifies the EXISTING
 > `payment_intents` create (any CARD checkout was broken end-to-end). 13 DB-gated bridge tests
 > + HTTP smoke (paid order → ticket, no-double-charge, ownership + verified-identity 403/401).
 > Next: Module 5 (full §31 E2E matrix).
+> ✅ **Module 5 (spec §31 E2E matrix) shipped** — 19 DB-gated scenarios: one full
+> create→publish→order→pay→entitlement journey per native type (PHYSICAL stock
+> decrement + escrow HELD, DIGITAL library grant, EVENT_TICKET QR + capacity,
+> SUBSCRIPTION/MEMBERSHIP activation, SERVICE fulfilment order, COURSE
+> enrollment, BOOKING appointment, BUNDLE inner items, STREAM entitlement,
+> INSTALLMENT deposit-only + plan, COMMUNITY member, ANIMAL fulfilment,
+> GIFT_CARD minted to buyer) plus cross-cutting affiliate commission, location
+> display-rule filtering, escrow refund money-back, failed-payment (no
+> entitlement) and SuperAdmin toggle (disabled blocks create, existing sells,
+> re-enable restores). The matrix exposed and fixed **5 latent FORCE-RLS bugs**:
+> unstamped `product_inventory_transactions` creates (decrement + restock — these
+> aborted every PHYSICAL wallet checkout and every refund), unstamped
+> `animal_fulfillments` upsert (aborted every ANIMAL order silently),
+> `grantAccessForOrder` base-client read (digital access was never granted),
+> `filterByLocation` base-client read (location rules silently ignored), unstamped
+> `refunds` create, unstamped `escrow` wallet_ledger legs (release + refund), plus
+> animal-policy NULL max_quantity treated as cap 0.
+> **ALL 5 SPEC MODULES SHIPPED — Session 36 complete.**
 
 ---
 
@@ -92,7 +110,7 @@ Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPL
 | 27 | §27 Validation Rules | 🔴 | no backend per-type validation anywhere (`createProduct` accepts any type with any payload) |
 | 28 | §28 Security | 🟢 | RBAC/`requirePermission`/tenant RLS/vendor-ownership guards in product + extension writers |
 | 29 | §29 Analytics | 🟡 | `product_analytics`/views/search-index exist; type-aware rollups partial (`commerce_engine_insights`) |
-| 30 | §31 E2E test matrix | 🔴 | per-type end-to-end purchase tests missing; `unifiedProduct.test.ts` is pure-unit only |
+| 30 | §31 E2E test matrix | 🟢 ✅ | **Module 5 shipped**: `tests/e2eCommerceMatrix.test.ts` — 19 DB-gated scenarios running the REAL chain (createTypedProduct → createOrder → payOrderWithWallet → Module 2 dispatch) for all 14 types + affiliate/location/refund/failed-payment/admin-toggle; exposed & fixed 7 latent FORCE-RLS bugs (see progress note) |
 
 ---
 
@@ -114,8 +132,9 @@ Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPL
    `/checkout/wa` + `/checkout/tg` landing pages, §18 assistant intent in both bots, and three
    latent bugs fixed (`'CARD'` paymentMethod enum, unstamped cart_sessions, unstamped
    payment_intents).
-5. **Module 5 — E2E test matrix** (§31): one DB-gated scenario per product type through
-   create→publish→pay→entitlement, plus affiliate/location/refund/failed-payment/admin-toggle cases.
+5. ~~**Module 5 — E2E test matrix** (§31)~~ ✅ **SHIPPED** — `tests/e2eCommerceMatrix.test.ts`
+   (19 DB-gated): all 14 types through create→publish→pay→entitlement + affiliate/location/
+   refund/failed-payment/admin-toggle; exposed & fixed 7 latent FORCE-RLS bugs.
 
 ---
 
