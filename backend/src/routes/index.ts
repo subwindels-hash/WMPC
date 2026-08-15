@@ -84,12 +84,15 @@ import { b2bRoutes } from './b2b.routes.js';
 import { workflowRoutes } from './workflow.routes.js';
 import { commerceAutomationRoutes } from './commerceAutomation.routes.js';
 import { developerPlatformRoutes } from './developerPlatform.routes.js';
-import { enterprisePlatformRoutes } from './enterprisePlatform.routes.js';
+import { enterprisePlatformRoutes as session16Routes } from './enterprisePlatform.routes.js';
+import { webhookPlatformRoutes } from './webhookPlatform.routes.js';
 import { ecosystemRoutes } from './ecosystem.routes.js';
 import { operationsRoutes } from './operations.routes.js';
 import { intelligenceRoutes } from './intelligence.routes.js';
 import { commerceOSRoutes } from './commerceOS.routes.js';
 import { omnichannelExtendedRoutes } from './omnichannelExtended.routes.js';
+import { publicApiPlatformRoutes } from './publicApiPlatform.routes.js';
+import { developerPortalRoutes } from './developerPortal.routes.js';
 import { promotionRoutes } from './promotion.routes.js';
 import { aiRecommendationRoutes } from './aiRecommendation.routes.js';
 import { returnRequestRoutes } from './returnRequest.routes.js';
@@ -468,3 +471,12 @@ router.use('/intelligence', intelligenceRoutes);
 router.use('/commerce-os', commerceOSRoutes);
 // Step 200 — Omnichannel Commerce (cross-channel cart, unified profile, channel health, analytics)
 router.use('/omnichannel-ext', omnichannelExtendedRoutes);
+// Part XXI — Steps 271-280: Enterprise Commerce Platform & Developer Ecosystem
+// Step 271 — WMPC Public API Platform (external developer API with OAuth, scopes, rates, docs)
+router.use('/public-api', publicApiPlatformRoutes);
+// Step 272 — Developer Portal & App Marketplace
+router.use('/developer-portal', developerPortalRoutes);
+// Step 273 — Webhooks & Event Platform
+router.use('/webhook-platform', webhookPlatformRoutes);
+// Steps 274-280 — Enterprise Platform Extensions
+router.use('/enterprise-ext', enterprisePlatformRoutes);
