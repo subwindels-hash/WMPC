@@ -6,7 +6,7 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Current Status:** 🟡 In Progress — feature build complete; DB-gated suites + full-FORCE-RLS verification completed (session 35); release blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
 **Last Updated:** 2026-08-15
 **Today's Focus:** Session 35 — gift card scope correction + External Merchant Payment Network + Gift Card → WMPC Wallet full-balance settlement (atomic, ledger-based, double-spend-proof, owner-only, admin reversal + reconciliation) — 200 files · 2,591 tests under FORCE on 664 tenant tables
-**Last Completed Step:** Nigerian Services completion — flight search & multi-airline booking, virtual-number lifecycle (assign/renew/suspend/resume), browser WebRTC dialer + Reloadly international top-up adapter (205 files · 2,628 tests under FORCE on 667 tenant tables)
+**Last Completed Step:** Specification expansion — STEP 8 rewritten as the complete WMPC Gift Card System (three-route central architecture, role-permission hierarchy incl. External Merchant/API Partner, immutable-ledger permission correction, fraud-threat catalog) + Nigerian Services completion (205 files · 2,628 tests under FORCE on 667 tenant tables)
 **Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
 
 > **Verification note.** Every metric in this file is machine-derived from the
