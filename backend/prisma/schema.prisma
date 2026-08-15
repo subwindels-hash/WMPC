@@ -1274,6 +1274,7 @@ model AffiliateReferral {
   tenant_id         Int?           @map("tenant_id")
 
   link              AffiliateLink  @relation(fields: [link_id], references: [id], onDelete: Cascade)
+  conversion_stages AffiliateConversionStage[]
 
   @@index([link_id])
   @@index([order_id])
@@ -1299,6 +1300,118 @@ model AffiliatePayout {
   @@index([status])
   @@index([tenant_id])
   @@map("affiliate_payouts")
+}
+
+// ---- Step 195 — Affiliate & Referral Commerce (Part XVI) ----
+// Dedicated affiliate profiles, marketplace-wide programs,
+// referral lifecycle tracking, commission rules, fraud flags,
+// and dashboard analytics. Additive to the existing Step 14 system.
+
+model AffiliateProfile {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @unique @map("user_id")
+  status          String   @default("PENDING") // PENDING|ACTIVE|SUSPENDED|REJECTED
+  referral_code   String?  @unique @map("referral_code") // short personal code e.g. "WIND-ABC123"
+  payout_preference String? @map("payout_preference") // WALLET|BANK|PAYPAL|PAYSTACK
+  bank_details    Json?    @map("bank_details")
+  approved_by     Int?     @map("approved_by")
+  approved_at     DateTime? @map("approved_at")
+  rejection_reason String? @map("rejection_reason")
+  total_earnings  Decimal  @default("0.00") @db.Decimal(14,2) @map("total_earnings")
+  pending_earnings Decimal @default("0.00") @db.Decimal(14,2) @map("pending_earnings")
+  lifetime_clicks Int      @default(0) @map("lifetime_clicks")
+  lifetime_conversions Int @default(0) @map("lifetime_conversions")
+  fraud_flags     Int      @default(0) @map("fraud_flags")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([status])
+  @@index([referral_code])
+  @@map("affiliate_profiles")
+}
+
+// Marketplace-wide affiliate program (no vendor scoping)
+model MarketplaceAffiliateProgram {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  name              String
+  description       String?
+  commission_rate   Decimal  @db.Decimal(5,2) @map("commission_rate") // percent
+  commission_type   String   @default("PERCENT") @map("commission_type") // PERCENT|FIXED|TIERED
+  min_payout        Decimal  @default("1000.00") @db.Decimal(12,2) @map("min_payout")
+  validation_days   Int      @default(7) @map("validation_days") // hold period before commission releases
+  is_active         Boolean  @default(true) @map("is_active")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("marketplace_affiliate_programs")
+}
+
+// Referral lifecycle stages: view → cart → purchase → verified
+model AffiliateConversionStage {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  referral_id Int      @map("referral_id")
+  stage       String   // PRODUCT_VIEW|ADD_TO_CART|PURCHASE|VERIFIED_CONVERSION
+  product_id  Int?     @map("product_id")
+  order_id    Int?     @map("order_id")
+  amount      Decimal? @db.Decimal(12,2)
+  metadata    Json?    @default("{}")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  referral AffiliateReferral @relation(fields: [referral_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([referral_id, stage])
+  @@map("affiliate_conversion_stages")
+}
+
+// Flexible commission rules (tiered, fixed, per-product)
+model AffiliateCommissionRule {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  name            String
+  commission_type String   @default("PERCENT") @map("commission_type") // PERCENT|FIXED|TIERED
+  rate            Decimal  @db.Decimal(5,2) // percent or fixed amount
+  min_order_amount Decimal? @db.Decimal(12,2) @map("min_order_amount")
+  max_order_amount Decimal? @db.Decimal(12,2) @map("max_order_amount")
+  tier_min_sales  Int?     @map("tier_min_sales") // affiliate must have this many sales to qualify
+  product_id      Int?     @map("product_id") // null = all products
+  category_id     Int?     @map("category_id") // null = all categories
+  vendor_id       Int?     @map("vendor_id") // null = all vendors
+  priority        Int      @default(100) // lowest wins
+  is_active       Boolean  @default(true) @map("is_active")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("affiliate_commission_rules")
+}
+
+// Fraud flags on referrals/affiliates
+model AffiliateFraudFlag {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  referral_id  Int?     @map("referral_id")
+  affiliate_id Int?     @map("affiliate_id")
+  flag_type    String   // SELF_REFERRAL|SAME_IP|SAME_DEVICE|VELOCITY|UNUSUAL_PATTERN|FRAUDULENT_CONVERSION
+  detail       String?
+  risk_score   Int      @default(50) // 0-100
+  status       String   @default("OPEN") // OPEN|INVESTIGATING|CONFIRMED|DISMISSED
+  resolved_by  Int?     @map("resolved_by")
+  resolved_at  DateTime? @map("resolved_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([referral_id])
+  @@index([affiliate_id, status])
+  @@map("affiliate_fraud_flags")
 }
 
 // ---- Events & Ticketing (Step 15) ----
