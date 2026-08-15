@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createArchitectureDecision,
   listArchitectureDecisions,
@@ -13,7 +14,7 @@ const prisma = tenantPrisma();
 // Helper to create test data
 function architectureDecisionData(overrides: Partial<Parameters<typeof createArchitectureDecision>[0]> = {}) {
   return {
-    title: `ADR ${Date.now()}: Test Decision`,
+    title: `ADR ${uniq()}: Test Decision`,
     status: 'PROPOSED',
     context: 'This is the context for the decision.',
     decision: 'This is the decision we made.',
@@ -77,7 +78,7 @@ describeDb('ArchitectureDecision Service', () => {
       for (const status of statuses) {
         const data = architectureDecisionData({ 
           status,
-          title: `ADR ${status} ${Date.now()}`,
+          title: `ADR ${status} ${uniq()}`,
         });
         const result = await createArchitectureDecision(data);
         expect(result.status).toBe(status);

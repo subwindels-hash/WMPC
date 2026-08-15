@@ -12594,12 +12594,17 @@ model GiftCardRedemption {
   amount      Decimal  @db.Decimal(12,2) @map("amount")
   balance_after Decimal @db.Decimal(12,2) @map("balance_after")
   status      String   @default("PENDING") // PENDING|COMPLETED|FAILED|PARTIAL
+  // Session 35 — merchant-network traceability: capture redemptions are
+  // positive and link to their merchant payment; merchant refund restores are
+  // negative amounts linked to the same payment (policy-controlled).
+  merchant_payment_id Int? @map("merchant_payment_id")
   created_at  DateTime @default(now()) @map("created_at")
 
 
   tenant_id    Int?     @map("tenant_id")
   @@index([tenant_id])
   @@index([card_id, status])
+  @@index([merchant_payment_id])
   @@map("gift_card_redemptions")
 }
 
@@ -12856,6 +12861,16 @@ model GiftCardMerchantOnboarding {
   sandbox_key     String?  @map("sandbox_key")
   production_key  String?  @map("production_key")
   webhook_secret  String?  @map("webhook_secret")
+  // Session 35 — WMPC Gift Card Merchant Network (external merchants accept
+  // WMPC Gift Cards). Client credentials + webhook target + limits/risk.
+  client_id       String?  @unique @map("client_id") // wmpc_mct_…
+  client_secret    String?  @map("client_secret") // shown once at issue; used for auth + HMAC request signing
+  webhook_url     String?  @map("webhook_url")
+  allowed_currencies String[] @default(["NGN"]) @map("allowed_currencies")
+  capabilities    Json     @default("{}") @map("capabilities") // { authorize: true, capture: true, refund: true, void: true }
+  per_transaction_limit Decimal? @db.Decimal(14,2) @map("per_transaction_limit")
+  daily_limit     Decimal?  @db.Decimal(14,2) @map("daily_limit")
+  risk_config     Json     @default("{}") @map("risk_config") // { require_signature: false, max_velocity: n, blocklist: [] }
   approved_by     Int?     @map("approved_by")
   approved_at     DateTime? @map("approved_at")
   created_at      DateTime @default(now()) @map("created_at")
@@ -14069,4 +14084,181 @@ model SharedDocument {
   @@index([workspace_id])
   @@index([owner_id])
   @@map("shared_documents")
+}
+
+// ============================================================
+// WMPC Gift Card Merchant Network (session 35)
+// External websites/apps/marketplaces accept WMPC Gift Cards as a
+// payment method through the WMPC API. WMPC remains the source of
+// truth for the card, balance, authorization, redemption, payment
+// transaction and audit trail. No Apple/Google gift card function
+// exists anywhere in this module.
+// ============================================================
+
+// Payment intent — the merchant-created order the authorization hangs off.
+model GiftCardPaymentIntent {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  merchant_onboarding_id Int @map("merchant_onboarding_id")
+  environment    String   @default("SANDBOX") // SANDBOX|PRODUCTION
+  merchant_reference String @map("merchant_reference")
+  order_id       String?  @map("order_id") // merchant-side order identifier
+  amount         Decimal  @db.Decimal(14,2) @map("amount")
+  currency       String   @default("NGN") @db.Char(3)
+  customer_reference String? @map("customer_reference")
+  description    String?
+  metadata       Json     @default("{}")
+  status         String   @default("CREATED") // CREATED|AUTHORIZED|CAPTURED|SETTLED|DECLINED|EXPIRED|VOIDED|REFUNDED|PARTIALLY_REFUNDED|REVERSED|FAILED
+  idempotency_key String? @unique @map("idempotency_key")
+  expires_at     DateTime @map("expires_at")
+  authorized_at  DateTime? @map("authorized_at")
+  captured_at    DateTime? @map("captured_at")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([merchant_onboarding_id, status])
+  @@index([merchant_reference])
+  @@map("gift_card_payment_intents")
+}
+
+// Authorization hold — a temporary reservation against the gift-card balance.
+model GiftCardAuthorization {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  intent_id      Int      @unique @map("intent_id")
+  gift_card_id   Int?     @map("gift_card_id") // NULL in sandbox (simulated)
+  merchant_onboarding_id Int @map("merchant_onboarding_id")
+  amount         Decimal  @db.Decimal(14,2) @map("amount")
+  currency       String   @default("NGN") @db.Char(3)
+  status         String   @default("AUTHORIZED") // AUTHORIZED|CAPTURED|VOIDED|EXPIRED|RELEASED
+  idempotency_key String? @unique @map("idempotency_key")
+  decline_reason String?  @map("decline_reason")
+  customer_reference String? @map("customer_reference")
+  ip_address     String?  @map("ip_address")
+  authorized_at  DateTime @default(now()) @map("authorized_at")
+  captured_at    DateTime? @map("captured_at")
+  voided_at      DateTime? @map("voided_at")
+  expires_at     DateTime @map("expires_at")
+
+  @@index([tenant_id])
+  @@index([gift_card_id, status])
+  @@index([merchant_onboarding_id, status])
+  @@map("gift_card_authorizations")
+}
+
+// Captured payment — the authoritative payment record + settlement basis.
+model GiftCardMerchantPayment {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  intent_id      Int      @unique @map("intent_id")
+  authorization_id Int    @unique @map("authorization_id")
+  merchant_onboarding_id Int @map("merchant_onboarding_id")
+  gift_card_id   Int?     @map("gift_card_id")
+  amount         Decimal  @db.Decimal(14,2) @map("amount")
+  currency       String   @default("NGN") @db.Char(3)
+  status         String   @default("CAPTURED") // CAPTURED|PARTIALLY_REFUNDED|REFUNDED|REVERSED
+  gross_amount   Decimal  @db.Decimal(14,2) @map("gross_amount")
+  wmpc_fee       Decimal  @db.Decimal(14,2) @default(0) @map("wmpc_fee")
+  net_amount     Decimal  @db.Decimal(14,2) @map("net_amount")
+  idempotency_key String? @unique @map("idempotency_key")
+  merchant_reference String @map("merchant_reference")
+  wmpc_reference String   @map("wmpc_reference") // e.g. WMPCGCP-…
+  captured_at    DateTime @default(now()) @map("captured_at")
+
+  @@index([tenant_id])
+  @@index([merchant_onboarding_id, status])
+  @@index([gift_card_id])
+  @@map("gift_card_merchant_payments")
+}
+
+// Refunds — policy-controlled value restoration through the ledger.
+model GiftCardPaymentRefund {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  payment_id     Int      @map("payment_id")
+  merchant_onboarding_id Int @map("merchant_onboarding_id")
+  amount         Decimal  @db.Decimal(14,2) @map("amount")
+  status         String   @default("COMPLETED") // PENDING|COMPLETED|FAILED|REJECTED
+  reason         String?
+  idempotency_key String? @unique @map("idempotency_key")
+  refunded_at    DateTime @default(now()) @map("refunded_at")
+
+  @@index([tenant_id])
+  @@index([payment_id])
+  @@index([merchant_onboarding_id, status])
+  @@map("gift_card_payment_refunds")
+}
+
+// Immutable transaction ledger — the authoritative financial record.
+// AUTHORIZE (hold placed) / CAPTURE (hold converted) / VOID|EXPIRED
+// (hold released) / REFUND (value restored per policy).
+model GiftCardPaymentLedger {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  gift_card_id   Int?     @map("gift_card_id")
+  merchant_onboarding_id Int? @map("merchant_onboarding_id")
+  intent_id      Int?     @map("intent_id")
+  payment_id     Int?     @map("payment_id")
+  amount         Decimal  @db.Decimal(14,2) @map("amount")
+  currency       String   @default("NGN") @db.Char(3)
+  transaction_type String @map("transaction_type") // AUTHORIZE|CAPTURE|VOID|EXPIRED|REFUND
+  previous_balance Decimal @db.Decimal(14,2) @map("previous_balance")
+  new_balance    Decimal  @db.Decimal(14,2) @map("new_balance")
+  status         String   @default("COMPLETED") @map("status")
+  idempotency_key String? @unique @map("idempotency_key")
+  merchant_reference String? @map("merchant_reference")
+  wmpc_reference String?  @map("wmpc_reference")
+  metadata       Json     @default("{}")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([gift_card_id, created_at])
+  @@index([payment_id])
+  @@map("gift_card_payment_ledger")
+}
+
+// Webhook events — signed, retried with backoff, exactly-once event ids.
+model GiftCardWebhookEvent {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  merchant_onboarding_id Int @map("merchant_onboarding_id")
+  event_id       String   @unique @map("event_id")
+  event_type     String   @map("event_type")
+  payload        Json
+  status         String   @default("PENDING") // PENDING|DELIVERED|FAILED|DEAD
+  attempts       Int      @default(0)
+  last_error     String?  @map("last_error")
+  next_retry_at  DateTime? @map("next_retry_at")
+  delivered_at   DateTime? @map("delivered_at")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([merchant_onboarding_id, status])
+  @@index([next_retry_at])
+  @@map("gift_card_webhook_events")
+}
+
+// Merchant settlements — redemption and settlement are separate concerns.
+model GiftCardMerchantSettlement {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  payment_id     Int      @unique @map("payment_id")
+  merchant_onboarding_id Int @map("merchant_onboarding_id")
+  gross_amount   Decimal  @db.Decimal(14,2) @map("gross_amount")
+  wmpc_fee       Decimal  @db.Decimal(14,2) @default(0) @map("wmpc_fee")
+  net_amount     Decimal  @db.Decimal(14,2) @map("net_amount")
+  currency       String   @default("NGN") @db.Char(3)
+  status         String   @default("PENDING") // PENDING|SCHEDULED|SETTLED|FAILED|HELD
+  batch_number   String?  @map("batch_number")
+  destination    Json     @default("{}")
+  settlement_date DateTime? @map("settlement_date")
+  reconciliation_reference String? @unique @map("reconciliation_reference")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([merchant_onboarding_id, status])
+  @@map("gift_card_merchant_settlements")
 }

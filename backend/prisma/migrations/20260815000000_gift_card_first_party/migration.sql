@@ -82,3 +82,11 @@ BEGIN
     ALTER TYPE "ProductType" ADD VALUE 'GIFT_CARD';
   END IF;
 END $$;
+
+-- Existing-database upgrade path: the additive nullable columns below land in
+-- the regenerated baseline for fresh installs; existing databases get them
+-- here (idempotent — no-op on fresh installs where they already exist).
+ALTER TABLE "gift_cards" ADD COLUMN IF NOT EXISTS "code_hash" TEXT;
+ALTER TABLE "gift_cards" ADD COLUMN IF NOT EXISTS "owner_id" INTEGER;
+CREATE INDEX IF NOT EXISTS "gift_cards_owner_id_idx" ON "gift_cards"("owner_id");
+ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "issued_card_id" INTEGER;

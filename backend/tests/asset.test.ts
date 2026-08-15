@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAsset,
   listAssets,
@@ -13,9 +14,9 @@ const prisma = tenantPrisma();
 // Helper to create test data
 function assetData(overrides: Partial<Parameters<typeof createAsset>[0]> = {}) {
   return {
-    name: `Test Asset ${Date.now()}`,
+    name: `Test Asset ${uniq()}`,
     assetType: 'EQUIPMENT',
-    serialNumber: `SN-${Date.now()}`,
+    serialNumber: `SN-${uniq()}`,
     location: 'Warehouse A',
     status: 'AVAILABLE',
     value: 5000.00,
@@ -89,7 +90,7 @@ describeDb('Asset Service', () => {
       const types = ['PHYSICAL', 'IT', 'SOFTWARE', 'VEHICLE', 'WAREHOUSE', 'BUILDING', 'EQUIPMENT', 'LICENSE'];
       
       for (const type of types) {
-        const data = assetData({ assetType: type, name: `Asset ${type} ${Date.now()}` });
+        const data = assetData({ assetType: type, name: `Asset ${type} ${uniq()}` });
         const result = await createAsset(data);
         expect(result.asset_type).toBe(type);
       }
@@ -99,7 +100,7 @@ describeDb('Asset Service', () => {
       const statuses = ['AVAILABLE', 'ASSIGNED', 'MAINTENANCE', 'RETIRED'];
       
       for (const status of statuses) {
-        const data = assetData({ status, name: `Asset ${status} ${Date.now()}` });
+        const data = assetData({ status, name: `Asset ${status} ${uniq()}` });
         const result = await createAsset(data);
         expect(result.status).toBe(status);
       }
@@ -113,7 +114,7 @@ describeDb('Asset Service', () => {
     });
 
     itDb('filters by assetType', async () => {
-      const data = assetData({ assetType: 'IT', name: `IT Asset ${Date.now()}` });
+      const data = assetData({ assetType: 'IT', name: `IT Asset ${uniq()}` });
       await createAsset(data);
 
       const results = await listAssets('IT');
@@ -121,7 +122,7 @@ describeDb('Asset Service', () => {
     });
 
     itDb('filters by status', async () => {
-      const data = assetData({ status: 'ASSIGNED', name: `Assigned Asset ${Date.now()}` });
+      const data = assetData({ status: 'ASSIGNED', name: `Assigned Asset ${uniq()}` });
       await createAsset(data);
 
       const results = await listAssets(undefined, 'ASSIGNED');
@@ -129,7 +130,7 @@ describeDb('Asset Service', () => {
     });
 
     itDb('filters by location', async () => {
-      const data = assetData({ location: 'Office B', name: `Office B Asset ${Date.now()}` });
+      const data = assetData({ location: 'Office B', name: `Office B Asset ${uniq()}` });
       await createAsset(data);
 
       const results = await listAssets(undefined, undefined, 'Office B');
@@ -137,7 +138,7 @@ describeDb('Asset Service', () => {
     });
 
     itDb('filters by assignedTo', async () => {
-      const data = assetData({ assignedTo: 42, name: `Assigned to 42 Asset ${Date.now()}` });
+      const data = assetData({ assignedTo: 42, name: `Assigned to 42 Asset ${uniq()}` });
       await createAsset(data);
 
       const results = await listAssets(undefined, undefined, undefined, 42);

@@ -28,6 +28,7 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-seasonal-wishlists-backfill-audit.sql',
   'tenant-rls-spec-gap-tables-backfill-audit.sql',
   'tenant-rls-gift-card-first-party-backfill-audit.sql',
+  'tenant-rls-gift-card-merchant-network-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

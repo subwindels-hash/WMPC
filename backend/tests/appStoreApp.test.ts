@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAppStoreApp,
   listAppStoreApps,
@@ -15,8 +16,8 @@ const prisma = tenantPrisma();
 // Helper to create test data
 function appStoreAppData(overrides: Partial<Parameters<typeof createAppStoreApp>[0]> = {}) {
   return {
-    name: `Test App ${Date.now()}`,
-    slug: `test-app-${Date.now()}`,
+    name: `Test App ${uniq()}`,
+    slug: `test-app-${uniq()}`,
     appType: 'marketplace',
     developer: 'Test Developer',
     version: '1.0.0',
@@ -93,7 +94,7 @@ describeDb('AppStoreApp Service', () => {
       const types = ['payment', 'shipping', 'erp', 'crm', 'marketing', 'ai', 'analytics', 'security', 'tax'];
       
       for (const type of types) {
-        const data = appStoreAppData({ appType: type, slug: `app-${type}-${Date.now()}` });
+        const data = appStoreAppData({ appType: type, slug: `app-${type}-${uniq()}` });
         const result = await createAppStoreApp(data);
         expect(result.app_type).toBe(type);
       }
@@ -107,7 +108,7 @@ describeDb('AppStoreApp Service', () => {
     });
 
     itDb('filters by appType', async () => {
-      const data = appStoreAppData({ appType: 'payment', slug: `payment-app-${Date.now()}` });
+      const data = appStoreAppData({ appType: 'payment', slug: `payment-app-${uniq()}` });
       await createAppStoreApp(data);
 
       const results = await listAppStoreApps('payment');
@@ -115,7 +116,7 @@ describeDb('AppStoreApp Service', () => {
     });
 
     itDb('filters by developer', async () => {
-      const data = appStoreAppData({ developer: 'Acme Corp', slug: `acme-app-${Date.now()}` });
+      const data = appStoreAppData({ developer: 'Acme Corp', slug: `acme-app-${uniq()}` });
       await createAppStoreApp(data);
 
       const results = await listAppStoreApps(undefined, 'Acme Corp');
@@ -123,8 +124,8 @@ describeDb('AppStoreApp Service', () => {
     });
 
     itDb('filters by isActive status', async () => {
-      const activeData = appStoreAppData({ isActive: true, slug: `active-app-${Date.now()}` });
-      const inactiveData = appStoreAppData({ isActive: false, slug: `inactive-app-${Date.now()}` });
+      const activeData = appStoreAppData({ isActive: true, slug: `active-app-${uniq()}` });
+      const inactiveData = appStoreAppData({ isActive: false, slug: `inactive-app-${uniq()}` });
       await createAppStoreApp(activeData);
       await createAppStoreApp(inactiveData);
 
@@ -133,8 +134,8 @@ describeDb('AppStoreApp Service', () => {
     });
 
     itDb('filters by isVerified status', async () => {
-      const verifiedData = appStoreAppData({ isVerified: true, slug: `verified-app-${Date.now()}` });
-      const unverifiedData = appStoreAppData({ isVerified: false, slug: `unverified-app-${Date.now()}` });
+      const verifiedData = appStoreAppData({ isVerified: true, slug: `verified-app-${uniq()}` });
+      const unverifiedData = appStoreAppData({ isVerified: false, slug: `unverified-app-${uniq()}` });
       await createAppStoreApp(verifiedData);
       await createAppStoreApp(unverifiedData);
 
@@ -192,7 +193,7 @@ describeDb('AppStoreApp Service', () => {
     });
 
     itDb('increments from zero', async () => {
-      const data = appStoreAppData({ installCount: 0, slug: `zero-app-${Date.now()}` });
+      const data = appStoreAppData({ installCount: 0, slug: `zero-app-${uniq()}` });
       const created = await createAppStoreApp(data);
 
       const result = await incrementInstallCount(created.id);

@@ -295,3 +295,50 @@ Full backend suite under FORCE RLS: **197 files · 2,551 tests · 0 failures**.
 RLS census 654 → **656** tenant-bound tables (all FORCE); backfill-audit
 coverage extended (`tenant-rls-gift-card-first-party-backfill-audit.sql`);
 OpenAPI regenerated.
+
+---
+
+## 7. Update 2026-08-15 (session 35) — External Merchant Payment Network shipped
+
+The **External Merchant Payment API** (v4.8 spec direction that was previously
+built in reverse — external issuers' cards accepted on WMPC) is now delivered
+in the correct direction: **external websites, apps, marketplaces and
+merchants accept WMPC Gift Cards as a payment method through the WMPC API.**
+WMPC remains the central authority and source of truth for every card,
+balance, authorization, redemption, payment transaction and audit trail. No
+Apple/Google gift card functionality exists anywhere in the module.
+
+| Requirement | Delivery |
+|---|---|
+| Merchant registration & credentials | `gift_card_merchant_onboardings` extended: client_id + client_secret (issued once via admin), webhook_url, allowed currencies, capabilities, per-transaction + daily limits, risk config. Auth middleware verifies credentials (timing-safe), environment gating, optional HMAC request signing (5-min skew), per-merchant sliding-window rate limit |
+| Sandbox / production separation | `environment` on every intent; sandbox authorizations/captures carry `gift_card_id = NULL` and simulated balances — a sandbox transaction can **never** touch a real card (verified by test) |
+| Payment intents | `gift_card_payment_intents` — CREATED with expiry, merchant reference, order id, idempotency key (unique → replay) |
+| Authorization with holds | `gift_card_authorizations` + per-card `SELECT … FOR UPDATE` serialization; available = balance − active holds; specific declines (INVALID_CARD / EXPIRED / CARD_LOCKED / CARD_CANCELLED / INSUFFICIENT_BALANCE / RISK_REVIEW / MERCHANT_NOT_ALLOWED / CURRENCY_NOT_SUPPORTED / limits). Unknown codes and hash mismatches share one generic decline (anti-enumeration) |
+| Capture | Conditional-claim UPDATE (never overspends), redemption row (merchant_payment_id link), payment record, settlement record, ledger CAPTURE row; capture > authorized rejected; double capture rejected |
+| Void / expiry | Merchant void + 60-second expiry sweep release holds with ledger rows and webhooks |
+| Refunds | Policy-controlled value restoration via negative redemption rows; never above face value; partial + full; over-refund rejected |
+| Immutable ledger | `gift_card_payment_ledger` — AUTHORIZE / CAPTURE / VOID / EXPIRED / REFUND rows with previous/new available balance, idempotency key, merchant + WMPC references |
+| Idempotency | Unique keys on intents, authorizations, payments, refunds — retries return the original result; reuse for a different request → 409 |
+| Webhooks | `gift_card_webhook_events` — HMAC-SHA256 signed, unique event ids, 8 attempts with exponential backoff (1m → 24h), dead-letter after max attempts, merchant event log + admin queue processor; 30-second delivery sweep |
+| Settlement | `gift_card_merchant_settlements` — gross / WMPC fee / net / batch / destination / reconciliation reference, separate from redemption; admin settle action (audit-logged) |
+| Reconciliation | `reconcileMerchantNetwork` — ledger ↔ redemptions ↔ payments ↔ settlements, mismatch report |
+| State machine | `intentTransition` / `authorizationTransition` / `paymentTransition` — DECLINED → CAPTURED and REFUNDED → CAPTURED are impossible (pinned by tests) |
+| API surface | `/api/v1/gift-cards/payments/*` (merchant credentials): intents, authorize, capture, void, status, refund, lists, webhook-events; `/api/v1/gift-cards/admin/merchant-network/*` (JWT + ADMIN/SUPER_ADMIN): credentials issue, all lists, reconcile, settle, webhook queue |
+| Documentation | `docs/external-gift-card-payment-api.md` — environments, auth + signing, idempotency, lifecycle, all endpoints, webhook verification, error codes, security notes |
+| Admin UI | `/dashboard/admin/gift-card-network` — intents, payments, refunds, settlements + settle action, webhook events, reconciliation report; sidebar entry |
+| Tests | `tests/giftCardMerchantApi.test.ts` (14) — the §24 matrix incl. concurrent-hold overspend prevention, sandbox isolation, idempotent replays, expiry release; `tests/giftCardMerchantAuth.test.ts` (9) — auth, tampered/stale signatures, environment gating, rate limiting |
+
+**FORCE-RLS defects found & fixed while exercising this module:** the merchant
+auth middleware originally read the onboarding on the bare base client (zero
+rows under FORCE) — now platform-context; authorize idempotent replays now
+precede the state guard. Also fixed the last same-millisecond `Date.now()`
+fixture collisions in the app-store/ADR/assessment/asset suites that flaked
+only under parallel load.
+
+**Schema:** +7 tenant-bound tables (RLS + FORCE cutover regenerated: 663
+tenant tables, 634 candidates), onboarding/redemption baseline columns with
+idempotent ALTERs in the migration for existing databases, backfill audit,
+rollback script. **Verification:** full backend suite under FORCE RLS on
+PostgreSQL 17.10 — **199 files · 2,574 tests · 0 failures** (3 consecutive
+clean runs; offline 2,027 pass / 33 gated-skipped); baseline:check, lint,
+openapi:check (1,109 paths), events:check green; frontend build green.

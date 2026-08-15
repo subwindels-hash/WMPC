@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAssessment,
   listAssessments,
@@ -14,7 +15,7 @@ const prisma = tenantPrisma();
 function assessmentData(overrides: Partial<Parameters<typeof createAssessment>[0]> = {}) {
   return {
     programId: 1,
-    title: `Test Assessment ${Date.now()}`,
+    title: `Test Assessment ${uniq()}`,
     questions: [
       { id: 1, text: 'Question 1', type: 'multiple_choice', options: ['A', 'B', 'C'] },
       { id: 2, text: 'Question 2', type: 'true_false' },

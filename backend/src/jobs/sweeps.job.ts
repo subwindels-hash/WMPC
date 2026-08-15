@@ -90,3 +90,18 @@ export function startSweepSchedulers(): void {
       .then(({ activateScheduledPromotions }) => activateScheduledPromotions())
       .catch((err: Error) => console.error('[sweep] promotion lifecycle failed:', err.message));
   }, 5 * 60 * 1000).unref();
+
+  // Session 35 — WMPC Gift Card Merchant Network sweeps: authorization
+  // expiry (60s) + webhook delivery with backoff (30s). Idempotent re-runs.
+  import('../services/giftCardMerchantApi.service.js').then(({ expireAuthorizationsSweep, processWebhookQueue }) => {
+    setInterval(() => {
+      expireAuthorizationsSweep()
+        .then((n) => { if (n > 0) console.log(`[sweep] gift-card merchant: ${n} authorization hold(s) expired`); })
+        .catch((err: Error) => console.error('[sweep] gift-card authorization expiry failed:', err.message));
+    }, 60 * 1000).unref();
+    setInterval(() => {
+      processWebhookQueue()
+        .then((n) => { if (n > 0) console.log(`[sweep] gift-card merchant: ${n} webhook delivery attempt(s)`); })
+        .catch((err: Error) => console.error('[sweep] gift-card webhook delivery failed:', err.message));
+    }, 30 * 1000).unref();
+  }).catch(() => undefined);

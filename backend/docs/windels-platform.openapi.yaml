@@ -246,6 +246,10 @@ tags:
     description: Operations mounted at /api/v1/reserved-standards
   - name: Gift Card Admin
     description: Operations mounted at /api/v1/gift-cards/admin
+  - name: Gift Card Merchant Network Admin
+    description: Operations mounted at /api/v1/gift-cards/admin/merchant-network
+  - name: Gift Card Merchant Payments
+    description: Operations mounted at /api/v1/gift-cards/payments
   - name: Gift Card Platform
     description: Operations mounted at /api/v1/gift-cards
   - name: Global Readiness
@@ -15618,6 +15622,183 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId}:
+    parameters:
+      - name: onboardingId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantNetworkAdmin_issueCredentials
+      summary: Issue credentials
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.issueCredentials
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/intents:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListIntents
+      summary: Admin list intents
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListIntents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/ledger:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListLedger
+      summary: Admin list ledger
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListLedger
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/payments:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListPayments
+      summary: Admin list payments
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListPayments
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/reconcile:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_reconcile
+      summary: Reconcile
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.reconcile
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/refunds:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListRefunds
+      summary: Admin list refunds
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListRefunds
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/settlements:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListSettlements
+      summary: Admin list settlements
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListSettlements
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle:
+    parameters:
+      - name: settlementId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantNetworkAdmin_settleMerchantSettlement
+      summary: Settle merchant settlement
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.settleMerchantSettlement
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/webhook-events:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListWebhookEvents
+      summary: Admin list webhook events
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListWebhookEvents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/webhooks/process:
+    post:
+      operationId: giftCardMerchantNetworkAdmin_processWebhookQueue
+      summary: Process webhook queue
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.processWebhookQueue
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/redemptions:
     get:
       operationId: giftCardAdmin_listRedemptions
@@ -16171,6 +16352,189 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/authorize:
+    post:
+      operationId: giftCardMerchantPayments_authorizePayment
+      summary: Authorize payment
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.authorizePayment
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/intents:
+    post:
+      operationId: giftCardMerchantPayments_createIntent
+      summary: Create intent
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.createIntent
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: giftCardMerchantPayments_listMyIntents
+      summary: List my intents
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.listMyIntents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/payments:
+    get:
+      operationId: giftCardMerchantPayments_listMyPayments
+      summary: List my payments
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.listMyPayments
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/payments/{paymentId}/refund:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantPayments_refundPayment
+      summary: Refund payment
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.refundPayment
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/webhook-events:
+    get:
+      operationId: giftCardMerchantPayments_listMyWebhookEvents
+      summary: List my webhook events
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.listMyWebhookEvents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/{intentId}:
+    parameters:
+      - name: intentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardMerchantPayments_getPaymentStatus
+      summary: Get payment status
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.getPaymentStatus
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/{intentId}/capture:
+    parameters:
+      - name: intentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantPayments_capturePayment
+      summary: Capture payment
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.capturePayment
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/{intentId}/void:
+    parameters:
+      - name: intentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantPayments_voidAuthorization
+      summary: Void authorization
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.voidAuthorization
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/providers:

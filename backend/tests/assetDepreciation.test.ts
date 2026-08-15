@@ -61,7 +61,7 @@ describeDb('AssetDepreciation Service', () => {
     itDb('creates an Asset Depreciation with DECLINING method', async () => {
       const data = assetDepreciationData({
         method: 'DECLINING',
-        period: `2024-DECLINING-${Date.now()}`,
+        period: `2024-DECLINING-${uniq()}`,
       });
       const result = await createAssetDepreciation(data);
 
@@ -109,7 +109,7 @@ describeDb('AssetDepreciation Service', () => {
     });
 
     itDb('filters by assetId', async () => {
-      const data = assetDepreciationData({ assetId: 42, period: `42-${Date.now()}` });
+      const data = assetDepreciationData({ assetId: 42, period: `42-${uniq()}` });
       await createAssetDepreciation(data);
 
       const results = await listAssetDepreciations(42);
@@ -117,7 +117,7 @@ describeDb('AssetDepreciation Service', () => {
     });
 
     itDb('filters by method', async () => {
-      const data = assetDepreciationData({ method: 'DECLINING', period: `DECLINING-${Date.now()}` });
+      const data = assetDepreciationData({ method: 'DECLINING', period: `DECLINING-${uniq()}` });
       await createAssetDepreciation(data);
 
       const results = await listAssetDepreciations(undefined, 'DECLINING');

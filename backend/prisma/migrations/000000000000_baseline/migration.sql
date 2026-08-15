@@ -8851,6 +8851,7 @@ CREATE TABLE "gift_card_redemptions" (
   "amount" DECIMAL(12,2) NOT NULL,
   "balance_after" DECIMAL(12,2) NOT NULL,
   "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "merchant_payment_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "gift_card_redemptions_pkey" PRIMARY KEY ("id")
@@ -9043,6 +9044,14 @@ CREATE TABLE "gift_card_merchant_onboardings" (
   "sandbox_key" TEXT,
   "production_key" TEXT,
   "webhook_secret" TEXT,
+  "client_id" TEXT,
+  "client_secret" TEXT,
+  "webhook_url" TEXT,
+  "allowed_currencies" TEXT[] NOT NULL DEFAULT ARRAY['NGN']::TEXT[],
+  "capabilities" JSONB NOT NULL DEFAULT '{}',
+  "per_transaction_limit" DECIMAL(14,2),
+  "daily_limit" DECIMAL(14,2),
+  "risk_config" JSONB NOT NULL DEFAULT '{}',
   "approved_by" INTEGER,
   "approved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -9993,6 +10002,145 @@ CREATE TABLE "shared_documents" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "shared_documents_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardPaymentIntent
+CREATE TABLE "gift_card_payment_intents" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "merchant_onboarding_id" INTEGER NOT NULL,
+  "environment" TEXT NOT NULL DEFAULT 'SANDBOX',
+  "merchant_reference" TEXT NOT NULL,
+  "order_id" TEXT,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "customer_reference" TEXT,
+  "description" TEXT,
+  "metadata" JSONB NOT NULL DEFAULT '{}',
+  "status" TEXT NOT NULL DEFAULT 'CREATED',
+  "idempotency_key" TEXT,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "authorized_at" TIMESTAMP(3),
+  "captured_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_payment_intents_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardAuthorization
+CREATE TABLE "gift_card_authorizations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "intent_id" INTEGER NOT NULL,
+  "gift_card_id" INTEGER,
+  "merchant_onboarding_id" INTEGER NOT NULL,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "status" TEXT NOT NULL DEFAULT 'AUTHORIZED',
+  "idempotency_key" TEXT,
+  "decline_reason" TEXT,
+  "customer_reference" TEXT,
+  "ip_address" TEXT,
+  "authorized_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "captured_at" TIMESTAMP(3),
+  "voided_at" TIMESTAMP(3),
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_authorizations_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardMerchantPayment
+CREATE TABLE "gift_card_merchant_payments" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "intent_id" INTEGER NOT NULL,
+  "authorization_id" INTEGER NOT NULL,
+  "merchant_onboarding_id" INTEGER NOT NULL,
+  "gift_card_id" INTEGER,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "status" TEXT NOT NULL DEFAULT 'CAPTURED',
+  "gross_amount" DECIMAL(14,2) NOT NULL,
+  "wmpc_fee" DECIMAL(14,2) NOT NULL DEFAULT 0,
+  "net_amount" DECIMAL(14,2) NOT NULL,
+  "idempotency_key" TEXT,
+  "merchant_reference" TEXT NOT NULL,
+  "wmpc_reference" TEXT NOT NULL,
+  "captured_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_merchant_payments_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardPaymentRefund
+CREATE TABLE "gift_card_payment_refunds" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "payment_id" INTEGER NOT NULL,
+  "merchant_onboarding_id" INTEGER NOT NULL,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'COMPLETED',
+  "reason" TEXT,
+  "idempotency_key" TEXT,
+  "refunded_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_payment_refunds_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardPaymentLedger
+CREATE TABLE "gift_card_payment_ledger" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "gift_card_id" INTEGER,
+  "merchant_onboarding_id" INTEGER,
+  "intent_id" INTEGER,
+  "payment_id" INTEGER,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "transaction_type" TEXT NOT NULL,
+  "previous_balance" DECIMAL(14,2) NOT NULL,
+  "new_balance" DECIMAL(14,2) NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'COMPLETED',
+  "idempotency_key" TEXT,
+  "merchant_reference" TEXT,
+  "wmpc_reference" TEXT,
+  "metadata" JSONB NOT NULL DEFAULT '{}',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_payment_ledger_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardWebhookEvent
+CREATE TABLE "gift_card_webhook_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "merchant_onboarding_id" INTEGER NOT NULL,
+  "event_id" TEXT NOT NULL,
+  "event_type" TEXT NOT NULL,
+  "payload" JSONB NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "attempts" INTEGER NOT NULL DEFAULT 0,
+  "last_error" TEXT,
+  "next_retry_at" TIMESTAMP(3),
+  "delivered_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_webhook_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardMerchantSettlement
+CREATE TABLE "gift_card_merchant_settlements" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "payment_id" INTEGER NOT NULL,
+  "merchant_onboarding_id" INTEGER NOT NULL,
+  "gross_amount" DECIMAL(14,2) NOT NULL,
+  "wmpc_fee" DECIMAL(14,2) NOT NULL DEFAULT 0,
+  "net_amount" DECIMAL(14,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "batch_number" TEXT,
+  "destination" JSONB NOT NULL DEFAULT '{}',
+  "settlement_date" TIMESTAMP(3),
+  "reconciliation_reference" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_merchant_settlements_pkey" PRIMARY KEY ("id")
 );
 
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
@@ -12967,6 +13115,8 @@ CREATE INDEX "gift_card_redemptions_tenant_id_idx" ON "gift_card_redemptions" ("
 
 CREATE INDEX "gift_card_redemptions_card_id_status_idx" ON "gift_card_redemptions" ("card_id", "status");
 
+CREATE INDEX "gift_card_redemptions_merchant_payment_id_idx" ON "gift_card_redemptions" ("merchant_payment_id");
+
 CREATE INDEX "corporate_gift_card_programs_tenant_id_idx" ON "corporate_gift_card_programs" ("tenant_id");
 
 CREATE INDEX "corporate_gift_card_programs_org_id_status_idx" ON "corporate_gift_card_programs" ("org_id", "status");
@@ -13022,6 +13172,8 @@ CREATE UNIQUE INDEX "global_readiness_scores_period_key" ON "global_readiness_sc
 CREATE INDEX "global_readiness_scores_tenant_id_idx" ON "global_readiness_scores" ("tenant_id");
 
 CREATE UNIQUE INDEX "gift_card_merchant_onboardings_merchant_id_key" ON "gift_card_merchant_onboardings" ("merchant_id");
+
+CREATE UNIQUE INDEX "gift_card_merchant_onboardings_client_id_key" ON "gift_card_merchant_onboardings" ("client_id");
 
 CREATE INDEX "gift_card_merchant_onboardings_status_idx" ON "gift_card_merchant_onboardings" ("status");
 
@@ -13302,6 +13454,68 @@ CREATE INDEX "shared_documents_tenant_id_idx" ON "shared_documents" ("tenant_id"
 CREATE INDEX "shared_documents_workspace_id_idx" ON "shared_documents" ("workspace_id");
 
 CREATE INDEX "shared_documents_owner_id_idx" ON "shared_documents" ("owner_id");
+
+CREATE UNIQUE INDEX "gift_card_payment_intents_idempotency_key_key" ON "gift_card_payment_intents" ("idempotency_key");
+
+CREATE INDEX "gift_card_payment_intents_tenant_id_idx" ON "gift_card_payment_intents" ("tenant_id");
+
+CREATE INDEX "gift_card_payment_intents_merchant_onboarding_id_status_idx" ON "gift_card_payment_intents" ("merchant_onboarding_id", "status");
+
+CREATE INDEX "gift_card_payment_intents_merchant_reference_idx" ON "gift_card_payment_intents" ("merchant_reference");
+
+CREATE UNIQUE INDEX "gift_card_authorizations_intent_id_key" ON "gift_card_authorizations" ("intent_id");
+
+CREATE UNIQUE INDEX "gift_card_authorizations_idempotency_key_key" ON "gift_card_authorizations" ("idempotency_key");
+
+CREATE INDEX "gift_card_authorizations_tenant_id_idx" ON "gift_card_authorizations" ("tenant_id");
+
+CREATE INDEX "gift_card_authorizations_gift_card_id_status_idx" ON "gift_card_authorizations" ("gift_card_id", "status");
+
+CREATE INDEX "gift_card_authorizations_merchant_onboarding_id_status_idx" ON "gift_card_authorizations" ("merchant_onboarding_id", "status");
+
+CREATE UNIQUE INDEX "gift_card_merchant_payments_intent_id_key" ON "gift_card_merchant_payments" ("intent_id");
+
+CREATE UNIQUE INDEX "gift_card_merchant_payments_authorization_id_key" ON "gift_card_merchant_payments" ("authorization_id");
+
+CREATE UNIQUE INDEX "gift_card_merchant_payments_idempotency_key_key" ON "gift_card_merchant_payments" ("idempotency_key");
+
+CREATE INDEX "gift_card_merchant_payments_tenant_id_idx" ON "gift_card_merchant_payments" ("tenant_id");
+
+CREATE INDEX "gift_card_merchant_payments_merchant_onboarding_id_status_idx" ON "gift_card_merchant_payments" ("merchant_onboarding_id", "status");
+
+CREATE INDEX "gift_card_merchant_payments_gift_card_id_idx" ON "gift_card_merchant_payments" ("gift_card_id");
+
+CREATE UNIQUE INDEX "gift_card_payment_refunds_idempotency_key_key" ON "gift_card_payment_refunds" ("idempotency_key");
+
+CREATE INDEX "gift_card_payment_refunds_tenant_id_idx" ON "gift_card_payment_refunds" ("tenant_id");
+
+CREATE INDEX "gift_card_payment_refunds_payment_id_idx" ON "gift_card_payment_refunds" ("payment_id");
+
+CREATE INDEX "gift_card_payment_refunds_merchant_onboarding_id_status_idx" ON "gift_card_payment_refunds" ("merchant_onboarding_id", "status");
+
+CREATE UNIQUE INDEX "gift_card_payment_ledger_idempotency_key_key" ON "gift_card_payment_ledger" ("idempotency_key");
+
+CREATE INDEX "gift_card_payment_ledger_tenant_id_idx" ON "gift_card_payment_ledger" ("tenant_id");
+
+CREATE INDEX "gift_card_payment_ledger_gift_card_id_created_at_idx" ON "gift_card_payment_ledger" ("gift_card_id", "created_at");
+
+CREATE INDEX "gift_card_payment_ledger_payment_id_idx" ON "gift_card_payment_ledger" ("payment_id");
+
+CREATE UNIQUE INDEX "gift_card_webhook_events_event_id_key" ON "gift_card_webhook_events" ("event_id");
+
+CREATE INDEX "gift_card_webhook_events_tenant_id_idx" ON "gift_card_webhook_events" ("tenant_id");
+
+CREATE INDEX "gift_card_webhook_events_merchant_onboarding_id_status_idx" ON "gift_card_webhook_events" ("merchant_onboarding_id", "status");
+
+CREATE INDEX "gift_card_webhook_events_next_retry_at_idx" ON "gift_card_webhook_events" ("next_retry_at");
+
+CREATE UNIQUE INDEX "gift_card_merchant_settlements_payment_id_key" ON "gift_card_merchant_settlements" ("payment_id");
+
+CREATE UNIQUE INDEX "gift_card_merchant_settlements_reconciliation_reference_key" ON "gift_card_merchant_settlements" ("reconciliation_reference");
+
+CREATE INDEX "gift_card_merchant_settlements_tenant_id_idx" ON "gift_card_merchant_settlements" ("tenant_id");
+
+CREATE INDEX "gift_card_merchant_settlements_merchant_onboarding_id_status_idx" ON "gift_card_merchant_settlements" ("merchant_onboarding_id", "status");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
