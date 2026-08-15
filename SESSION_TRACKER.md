@@ -5,8 +5,8 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 
 **Current Status:** 🟡 In Progress — feature build complete; DB-gated suites + full-FORCE-RLS verification completed (session 35); release blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
 **Last Updated:** 2026-08-15
-**Today's Focus:** Session 35 — complete the roadmap: 31 DB-gated suites green on real PostgreSQL, full 2,537-test suite verified under FORCE RLS on all 654 tenant tables, Next.js security upgrade
-**Last Completed Step:** Full-platform verification pass (FORCE RLS + all 195 test files)
+**Today's Focus:** Session 35 — gift card scope correction: WMPC-native first-party store value (ownership/transfer/lock/cancel+refund/hashed tokens/attempt velocity/rate limiting/purchase→issuance), Apple-Google scope text removed; 3 FORCE-RLS money-path bugs fixed
+**Last Completed Step:** WMPC Gift Card scope correction + first-party completion (197 files · 2,551 tests under FORCE on 656 tables)
 **Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
 
 > **Verification note.** Every metric in this file is machine-derived from the

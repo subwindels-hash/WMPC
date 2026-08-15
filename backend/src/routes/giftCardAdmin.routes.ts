@@ -39,4 +39,13 @@ router.get('/batches', c.listBatches);
 router.post('/batches', c.createBatch);
 router.get('/cards', c.listCards);
 
+// First-party controls: lock / unlock / cancel (with refund), ownership
+// transfer console and redemption-attempt monitoring. Every mutation is
+// audit-logged by the service.
+router.post('/cards/:id/lock', c.lockCard);
+router.post('/cards/:id/unlock', c.unlockCard);
+router.post('/cards/:id/cancel', c.cancelCard);
+router.get('/transfers', c.listTransfersAdmin);
+router.get('/attempts', c.listAttemptsAdmin);
+
 export { router as giftCardAdminRoutes };

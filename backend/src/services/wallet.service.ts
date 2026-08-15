@@ -463,7 +463,7 @@ export async function creditWalletInTx(
   });
   const balanceAfter = Number(updated.balance);
   await tx.walletLedger.create({
-    data: {
+    data: withTenantId({
       wallet_id: walletId,
       type: 'CREDIT',
       category: opts.category ?? 'REFUND',
@@ -477,7 +477,7 @@ export async function creditWalletInTx(
       related_entity_id: opts.relatedEntityId,
       status: 'COMPLETED',
       metadata: (opts.metadata ?? {}) as never,
-    },
+    }),
   });
   return { balanceAfter };
 }

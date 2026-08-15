@@ -41,7 +41,7 @@ CREATE TYPE "FraudAlertStatus" AS ENUM ('PENDING_REVIEW', 'APPROVED', 'REJECTED'
 CREATE TYPE "FraudAlertType" AS ENUM ('MULTI_ACCOUNT', 'SUSPICIOUS_TRANSACTION', 'FAKE_VENDOR', 'GIFT_CARD_ABUSE', 'VELOCITY_ATTACK', 'UNUSUAL_PATTERN', 'HIGH_RISK_IP', 'CHARGEBACK_FRAUD');
 
 -- Enum: ProductType
-CREATE TYPE "ProductType" AS ENUM ('PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL');
+CREATE TYPE "ProductType" AS ENUM ('PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD');
 
 -- Enum: ProductStatus
 CREATE TYPE "ProductStatus" AS ENUM ('DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'PENDING_REVIEW', 'REJECTED', 'SUSPENDED', 'SOLD', 'EXPIRED', 'PUBLISHED', 'FEATURED', 'ARCHIVED');
@@ -377,6 +377,7 @@ CREATE TABLE "order_items" (
   "unit_price" DECIMAL(12, 2) NOT NULL,
   "total_price" DECIMAL(12, 2) NOT NULL,
   "flash_claimed" BOOLEAN NOT NULL DEFAULT false,
+  "issued_card_id" INTEGER,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "order_items_pkey" PRIMARY KEY ("id")
@@ -8759,11 +8760,13 @@ CREATE TABLE "gift_card_batches" (
 CREATE TABLE "gift_cards" (
   "id" SERIAL NOT NULL,
   "code" TEXT NOT NULL,
+  "code_hash" TEXT,
   "batch_id" INTEGER,
   "template_id" INTEGER,
   "amount" DECIMAL(12,2) NOT NULL,
   "currency" TEXT NOT NULL DEFAULT 'NGN',
   "status" TEXT NOT NULL DEFAULT 'UNACTIVATED',
+  "owner_id" INTEGER,
   "expires_at" TIMESTAMP(3),
   "recipient_email" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -8771,6 +8774,33 @@ CREATE TABLE "gift_cards" (
   "redeemed_at" TIMESTAMP(3),
   "tenant_id" INTEGER,
   CONSTRAINT "gift_cards_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTransfer
+CREATE TABLE "gift_card_transfers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "card_id" INTEGER NOT NULL,
+  "from_user_id" INTEGER NOT NULL,
+  "to_user_id" INTEGER NOT NULL,
+  "message" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "responded_at" TIMESTAMP(3),
+  CONSTRAINT "gift_card_transfers_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardRedemptionAttempt
+CREATE TABLE "gift_card_redemption_attempts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "card_id" INTEGER NOT NULL,
+  "user_id" INTEGER,
+  "ip_address" TEXT,
+  "success" BOOLEAN NOT NULL DEFAULT false,
+  "failure_reason" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_redemption_attempts_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: GiftCardLifecycleEvent
@@ -12908,6 +12938,18 @@ CREATE INDEX "gift_cards_tenant_id_idx" ON "gift_cards" ("tenant_id");
 CREATE INDEX "gift_cards_status_idx" ON "gift_cards" ("status");
 
 CREATE INDEX "gift_cards_batch_id_idx" ON "gift_cards" ("batch_id");
+
+CREATE INDEX "gift_cards_owner_id_idx" ON "gift_cards" ("owner_id");
+
+CREATE INDEX "gift_card_transfers_tenant_id_idx" ON "gift_card_transfers" ("tenant_id");
+
+CREATE INDEX "gift_card_transfers_card_id_idx" ON "gift_card_transfers" ("card_id");
+
+CREATE INDEX "gift_card_transfers_to_user_id_status_idx" ON "gift_card_transfers" ("to_user_id", "status");
+
+CREATE INDEX "gift_card_redemption_attempts_tenant_id_idx" ON "gift_card_redemption_attempts" ("tenant_id");
+
+CREATE INDEX "gift_card_redemption_attempts_card_id_created_at_idx" ON "gift_card_redemption_attempts" ("card_id", "created_at");
 
 CREATE INDEX "gift_card_lifecycle_events_card_id_created_at_idx" ON "gift_card_lifecycle_events" ("card_id", "created_at");
 

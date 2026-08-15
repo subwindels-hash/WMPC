@@ -172,7 +172,6 @@ Not present in code. Listed so the gap stays visible rather than assumed.
 | 281 | **PIN / activation codes** | Spec mandates "Secure PIN Generation". No `pin` column and no verification. The code alone is the credential — weaker than the spec requires for physical cards. |
 | 281 | **QR / barcode / NFC generation** | Spec names QR, barcode and NFC card types. No generation or scan-redemption path. |
 | 282 | **Reload / top-up** | `gift_cards.amount` is fixed; no reload path, though the lifecycle text names "Reloaded". |
-| 284 | **Apple / Google Wallet passes** | No `.pkpass` or Google Wallet integration. |
 | 288 | **Breakage forecasting** | Spec calls for unused-balance prediction; not implemented. |
 | 284 | **Expiration reminders** | No scheduled reminder job. |
 | 286 | **AML/KYC on issuance** | Present in the *external payment* service, not on corporate bulk issuance. |
@@ -241,3 +240,58 @@ The STEP 8 gap ("Super Admin management UI") is now **closed**:
 Still open (unchanged): purchase → issuance hook (§3), PIN/QR/barcode,
 reload/top-up, expiration reminders, wallet passes, corporate approval +
 budget enforcement, breakage forecasting, AML/KYC on bulk issuance.
+
+---
+
+## 6. Update 2026-08-15 (session 35) — scope correction: WMPC-native first-party gift card
+
+**Product decision:** the WMPC Gift Card is a native WINDELS Marketplace
+Community store-value product. It is NOT an Apple Gift Card, Google Gift Card,
+Apple Wallet pass or Google Wallet pass. Audit result: **no Apple/Google gift
+card code exists anywhere in the repository** (services, controllers, routes,
+schema, seeds, tests — zero hits). The only contamination was presentational
+scope text, now removed:
+
+- `frontend/src/components/giftCardPlatform/GiftCardPlatformManager.tsx` —
+  dropped "Apple/Google Wallet (where supported)" from the WMPC feature list.
+- `CLAUDE (1).md` Step 284 row — wallet-pass clause struck; authoritative
+  scope-correction note added to the gift card section.
+- This file — the "Apple/Google Wallet passes" gap row was removed from §3
+  (out of scope, not a gap of the WMPC module). The `gift_card_providers`
+  provider registry (`issuance|fulfillment|payment|wallet|distribution`) is
+  generic third-party settlement infrastructure (v4.8 external gift card
+  payment platform) — it contains no Apple/Google references and is a
+  separate capability, kept per §11.
+
+**First-party capabilities shipped under this correction** (all verified
+against real PostgreSQL 17.10 under full FORCE RLS):
+
+| Capability | Mechanism |
+|---|---|
+| WMPC sells gift cards | `ProductType.GIFT_CARD` + `issueGiftCardsForPaidOrder()` minted from `payOrderWithWallet` — buyer gets an ACTIVE card in their WMPC account; idempotent via `order_items.issued_card_id` |
+| Ownership | `gift_cards.owner_id`; redemption + checkout validation enforce owner-only use (`GIFT_CARD_OWNERSHIP`) |
+| Transfer / accept / decline | `gift_card_transfers` + lifecycle events; only the owner can transfer; only the recipient can accept/decline |
+| Lock / unlock | `lockGiftCard` / `unlockGiftCard` (ACTIVE↔SUSPENDED) with lifecycle events + `recordAdminAudit` |
+| Cancel + refund | `cancelGiftCard` — outstanding balance refunded to the owner wallet via the double-entry ledger (`REFUND` category) inside the same transaction |
+| Hashed tokens | `gift_cards.code_hash` (sha256) set at mint and on purchase; checkout verifies code ↔ hash |
+| Attempt monitoring | `gift_card_redemption_attempts` — every attempt (success/failure + reason) recorded in a **committed** transaction so failure evidence survives the redemption error |
+| Suspicious-pattern detection | ≥5 failed attempts / 10 min → auto BLOCK security check + card suspension (admin review to unlock) |
+| Rate limiting | `giftCardRedemptionLimiter` (30/min/IP) on redemption + transfer endpoints |
+| Admin console | `/api/v1/gift-cards/admin/*` extended: lock/unlock/cancel, transfers, attempts, card search; Super Admin UI updated |
+
+**Defects this audit surfaced and fixed (money-path, previously unexercised
+under FORCE):** `payOrderWithWallet` wrote `order_status_history`, its wallet
+ledger row and the escrow hold + event without tenant attribution — the first
+real checkout under FORCE failed RLS; all stamped. `creditWalletInTx` ledger
+write was likewise unstamped; fixed. `redeemCard` previously recorded failure
+evidence inside the failing transaction (rolled back with the error); the
+attempt/velocity evidence now commits independently.
+
+**Verification:** `tests/giftCardFirstParty.test.ts` (10 tests) — mint+hash,
+hash-mismatch rejection, 50k→15k→35k partial redemption, transfer/accept
+ownership enforcement, decline, lock/unlock, cancel+ledger refund, velocity
+auto-suspension, and the full purchase→issuance e2e through `payOrderWithWallet`.
+Full backend suite under FORCE RLS: **197 files · 2,551 tests · 0 failures**.
+RLS census 654 → **656** tenant-bound tables (all FORCE); backfill-audit
+coverage extended (`tenant-rls-gift-card-first-party-backfill-audit.sql`);
+OpenAPI regenerated.

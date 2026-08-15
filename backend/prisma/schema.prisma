@@ -456,6 +456,9 @@ model OrderItem {
   // transaction. Cancel/return paths release the claim exactly once (flag +
   // conditional status claim). Never set for base-priced lines.
   flash_claimed Boolean @default(false) @map("flash_claimed")
+  // Session 35 — idempotent WMPC gift card issuance marker: set once when a
+  // paid order line for a gift card product has its card minted.
+  issued_card_id Int?   @map("issued_card_id")
   notes         String?
   created_at    DateTime @default(now()) @map("created_at")
 
@@ -682,6 +685,7 @@ enum ProductType {
   INSTALLMENT
   COMMUNITY
   ANIMAL
+  GIFT_CARD // Session 35 — first-party WMPC gift card sold as a catalog product
 }
 
 enum ProductStatus {
@@ -12476,11 +12480,13 @@ model GiftCardBatch {
 model GiftCard {
   id           Int      @id @default(autoincrement())
   code         String   @unique
+  code_hash    String?  @map("code_hash") // sha256 — verification without exposing the stored code
   batch_id     Int?     @map("batch_id")
   template_id  Int?     @map("template_id")
   amount       Decimal  @db.Decimal(12,2) @map("amount")
   currency     String   @default("NGN")
   status       String   @default("UNACTIVATED") // UNACTIVATED|ACTIVE|REDEEMED|EXPIRED|REVOKED|SUSPENDED
+  owner_id     Int?     @map("owner_id") // WMPC account that holds/owns the card
   expires_at   DateTime? @map("expires_at")
   recipient_email String? @map("recipient_email")
   created_at   DateTime @default(now()) @map("created_at")
@@ -12492,7 +12498,44 @@ model GiftCard {
   @@index([tenant_id])
   @@index([status])
   @@index([batch_id])
+  @@index([owner_id])
   @@map("gift_cards")
+}
+
+// WMPC-first-party card ownership transfer: owner → recipient, recipient
+// accepts/declines. The card stays a WMPC store-value instrument throughout.
+model GiftCardTransfer {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  card_id      Int      @map("card_id")
+  from_user_id Int      @map("from_user_id")
+  to_user_id   Int      @map("to_user_id")
+  message      String?
+  status       String   @default("PENDING") // PENDING|ACCEPTED|DECLINED|CANCELLED
+  created_at   DateTime @default(now()) @map("created_at")
+  responded_at DateTime? @map("responded_at")
+
+  @@index([tenant_id])
+  @@index([card_id])
+  @@index([to_user_id, status])
+  @@map("gift_card_transfers")
+}
+
+// Redemption attempt log — replay/abuse monitoring and suspicious-pattern
+// detection feed. Every redeem attempt (success or failure) lands here.
+model GiftCardRedemptionAttempt {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  card_id        Int      @map("card_id")
+  user_id        Int?     @map("user_id")
+  ip_address     String?  @map("ip_address")
+  success        Boolean  @default(false)
+  failure_reason String?  @map("failure_reason")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([card_id, created_at])
+  @@map("gift_card_redemption_attempts")
 }
 
 model GiftCardLifecycleEvent {

@@ -734,7 +734,7 @@ export async function payOrderWithWallet(input: {
       throw createError(409, 'ORDER_STATE_CHANGED', 'Order is not pending payment — no funds were moved');
     }
     await tx.orderStatusHistory.create({
-      data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' },
+      data: withTenantId({ order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' }),
     });
 
     // Redeem the validated gift card inside the same payment transaction.
@@ -756,11 +756,18 @@ export async function payOrderWithWallet(input: {
     const { decrementOrderStock } = await import('./productInventory.service.js');
     await decrementOrderStock(tx as never, input.orderId);
 
+    // Session 35 — first-party gift card purchase fulfilment: paid order lines
+    // for gift card products mint their WMPC gift card exactly once
+    // (idempotent via order_items.issued_card_id). The buyer's card is
+    // delivered to their WMPC account, owned by them, active immediately.
+    const { issueGiftCardsForPaidOrder } = await import('./giftCardPlatform.service.js');
+    await issueGiftCardsForPaidOrder(input.orderId);
+
     // 3. Immutable ledger DEBIT row (contra: platform escrow payable)
     const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     const balanceAfter = Number(refreshed.balance);
     await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: wallet.id,
         type: 'DEBIT',
         category: 'PURCHASE',
@@ -774,7 +781,7 @@ export async function payOrderWithWallet(input: {
         related_entity_id: input.orderId,
         status: 'COMPLETED',
         metadata: { contra: 'escrow_payable', escrow_order_id: input.orderId },
-      },
+      }),
     });
 
     // 4. Escrow hold (unique order_id → duplicate holds roll everything back)
@@ -782,22 +789,22 @@ export async function payOrderWithWallet(input: {
     const autoReleaseAt = new Date(paidAt);
     autoReleaseAt.setDate(autoReleaseAt.getDate() + autoReleaseDays + 7);
     return tx.escrowLedger.create({
-      data: {
+      data: withTenantId({
         order_id: input.orderId,
         amount_held: amount,
         status: 'HELD',
         hold_reason: 'Wallet payment received, funds held until delivery confirmation',
         auto_release_at: autoReleaseAt,
         events: {
-          create: {
+          create: withTenantId({
             event_type: 'hold',
             amount,
             performed_by: input.customerId,
             note: `₦${amount} held in escrow for order ${input.orderId}`,
             metadata: { autoReleaseAfterDays: autoReleaseDays },
-          },
+          }),
         },
-      },
+      }),
       include: { events: true },
     });
   })(dbtx);
@@ -953,12 +960,12 @@ export async function updateOrderStatus(
       throw createError(409, 'ORDER_STATE_CHANGED', 'Order status changed concurrently — refresh and retry');
     }
     await tx.orderStatusHistory.create({
-      data: {
+      data: withTenantId({
         order_id: orderId,
         status: newStatus as never,
         changed_by: changedBy,
         note: historyNote,
-      },
+      }),
     });
 
     // Flash-stock release (Session 6): cancelling releases the claimed sale

@@ -34,6 +34,8 @@ interface GiftCardRow { id: number; code: string; amount: number; status: string
 interface Redemption { id: number; card_id: number; order_id: number | null; amount: number; balance_after: number; status: string; created_at: string; }
 interface Distribution { id: number; card_id: number; channel: string; recipient: string | null; status: string; sent_at: string | null; created_at: string; }
 interface SecurityCheck { id: number; card_id: number; check_type: string; risk_score: number; action: string; created_at: string; }
+interface Transfer { id: number; card_id: number; from_user_id: number; to_user_id: number; message: string | null; status: string; created_at: string; }
+interface Attempt { id: number; card_id: number; user_id: number | null; success: boolean; failure_reason: string | null; created_at: string; }
 
 const STATUS_STYLE: Record<string, string> = {
   ACTIVE: 'bg-green-100 text-green-800',
@@ -77,8 +79,11 @@ function GiftCardConsole() {
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [distributions, setDistributions] = useState<Distribution[]>([]);
   const [checks, setChecks] = useState<SecurityCheck[]>([]);
+  const [transfers, setTransfers] = useState<Transfer[]>([]);
+  const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [loading, setLoading] = useState(true);
   const [cardsFilter, setCardsFilter] = useState('');
+  const [cardSearch, setCardSearch] = useState('');
 
   // generation form
   const [tpl, setTpl] = useState({ name: '', slug: '', denominations: '', currency: 'NGN' });
@@ -87,7 +92,7 @@ function GiftCardConsole() {
   async function load() {
     setLoading(true);
     try {
-      const [s, t, b, c, r, d, sc] = await Promise.all([
+      const [s, t, b, c, r, d, sc, tr, at] = await Promise.all([
         api.get('/gift-cards/admin/summary'),
         api.get('/gift-cards/admin/templates'),
         api.get('/gift-cards/admin/batches'),
@@ -95,6 +100,8 @@ function GiftCardConsole() {
         api.get('/gift-cards/admin/redemptions'),
         api.get('/gift-cards/admin/distributions'),
         api.get('/gift-cards/admin/security-checks'),
+        api.get('/gift-cards/admin/transfers'),
+        api.get('/gift-cards/admin/attempts'),
       ]);
       setSummary(s.data?.data ?? null);
       setTemplates(t.data?.data ?? []);
@@ -103,6 +110,8 @@ function GiftCardConsole() {
       setRedemptions(r.data?.data ?? []);
       setDistributions(d.data?.data ?? []);
       setChecks(sc.data?.data ?? []);
+      setTransfers(tr.data?.data ?? []);
+      setAttempts(at.data?.data ?? []);
     } catch {
       toast.error('Failed to load gift card console');
     } finally {
@@ -155,6 +164,30 @@ function GiftCardConsole() {
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || err?.response?.data?.message || 'Queue processing failed');
+    }
+  }
+
+  async function cardAction(cardId: number, action: 'lock' | 'unlock' | 'cancel') {
+    const labels = { lock: 'Lock card?', unlock: 'Unlock card?', cancel: 'Cancel card? Outstanding balance is refunded to the owner wallet.' } as const;
+    if (!window.confirm(labels[action])) return;
+    try {
+      await api.post(`/gift-cards/admin/cards/${cardId}/${action}`, { reason: `Admin ${action} from gift card console` });
+      toast.success(`Card ${action === 'cancel' ? 'cancelled' : action + 'ed'}`);
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || err?.response?.data?.message || `Failed to ${action} card`);
+    }
+  }
+
+  async function searchCards() {
+    setLoading(true);
+    try {
+      const res = await api.get('/gift-cards/admin/cards', { params: { search: cardSearch || undefined } });
+      setCards(res.data?.data ?? []);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Search failed');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -266,17 +299,28 @@ function GiftCardConsole() {
           {/* ---- Cards + distributions + security ---- */}
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="p-4">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <h2 className="font-semibold">Cards</h2>
-                <select value={cardsFilter} onChange={(e) => setCardsFilter(e.target.value)} className="rounded border border-gray-200 px-2 py-1 text-xs">
-                  <option value="">All statuses</option>
-                  {['UNACTIVATED', 'ACTIVE', 'REDEEMED', 'EXPIRED', 'REVOKED', 'SUSPENDED'].map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                <div className="flex items-center gap-2">
+                  <select value={cardsFilter} onChange={(e) => setCardsFilter(e.target.value)} className="rounded border border-gray-200 px-2 py-1 text-xs">
+                    <option value="">All statuses</option>
+                    {['UNACTIVATED', 'ACTIVE', 'REDEEMED', 'EXPIRED', 'REVOKED', 'SUSPENDED'].map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <div className="flex gap-1">
+                    <input
+                      value={cardSearch}
+                      onChange={(e) => setCardSearch(e.target.value)}
+                      placeholder="Search code / recipient…"
+                      className="w-40 rounded border border-gray-200 px-2 py-1 text-xs"
+                    />
+                    <button onClick={searchCards} className="rounded border border-gray-200 bg-gray-100 px-2 py-1 text-xs">Search</button>
+                  </div>
+                </div>
               </div>
-              <div className="max-h-64 overflow-auto">
+              <div className="max-h-72 overflow-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase text-gray-400">
-                    <tr><th className="py-1">Code</th><th>Amount</th><th>Status</th><th>Recipient</th></tr>
+                    <tr><th className="py-1">Code</th><th>Amount</th><th>Status</th><th>Recipient</th><th>Actions</th></tr>
                   </thead>
                   <tbody>
                     {filteredCards.slice(0, 40).map((c) => (
@@ -285,23 +329,37 @@ function GiftCardConsole() {
                         <td>{fmtMoney(c.amount)}</td>
                         <td><StatusBadge status={c.status} /></td>
                         <td className="text-xs text-gray-500">{c.recipient_email ?? '—'}</td>
+                        <td className="whitespace-nowrap">
+                          {c.status === 'ACTIVE' && (
+                            <button onClick={() => cardAction(c.id, 'lock')} className="mr-1 rounded border border-amber-300 px-1.5 py-0.5 text-[10px] text-amber-700">Lock</button>
+                          )}
+                          {c.status === 'SUSPENDED' && (
+                            <>
+                              <button onClick={() => cardAction(c.id, 'unlock')} className="mr-1 rounded border border-green-300 px-1.5 py-0.5 text-[10px] text-green-700">Unlock</button>
+                              <button onClick={() => cardAction(c.id, 'cancel')} className="rounded border border-red-300 px-1.5 py-0.5 text-[10px] text-red-700">Cancel</button>
+                            </>
+                          )}
+                          {(c.status === 'ACTIVE' || c.status === 'UNACTIVATED') && (
+                            <button onClick={() => cardAction(c.id, 'cancel')} className="rounded border border-red-300 px-1.5 py-0.5 text-[10px] text-red-700">Cancel</button>
+                          )}
+                        </td>
                       </tr>
                     ))}
-                    {filteredCards.length === 0 && <tr><td colSpan={4} className="py-3 text-center text-gray-400">No cards</td></tr>}
+                    {filteredCards.length === 0 && <tr><td colSpan={5} className="py-3 text-center text-gray-400">No cards</td></tr>}
                   </tbody>
                 </table>
               </div>
             </Card>
 
             <Card className="p-4">
-              <h2 className="mb-2 font-semibold">Deliveries & security</h2>
-              <div className="max-h-64 overflow-auto">
+              <h2 className="mb-2 font-semibold">Deliveries, transfers & security</h2>
+              <div className="max-h-72 overflow-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase text-gray-400">
                     <tr><th className="py-1">Type</th><th>Ref</th><th>Detail</th><th>Status</th></tr>
                   </thead>
                   <tbody>
-                    {distributions.slice(0, 15).map((d) => (
+                    {distributions.slice(0, 10).map((d) => (
                       <tr key={`d-${d.id}`} className="border-t border-gray-100">
                         <td>Delivery</td>
                         <td className="font-mono text-xs">card #{d.card_id}</td>
@@ -309,7 +367,15 @@ function GiftCardConsole() {
                         <td><StatusBadge status={d.status} /></td>
                       </tr>
                     ))}
-                    {checks.slice(0, 15).map((sc) => (
+                    {transfers.slice(0, 10).map((tr) => (
+                      <tr key={`t-${tr.id}`} className="border-t border-gray-100">
+                        <td>Transfer</td>
+                        <td className="font-mono text-xs">card #{tr.card_id}</td>
+                        <td className="text-xs text-gray-500">user {tr.from_user_id} → {tr.to_user_id}{tr.message ? ` — "${tr.message.slice(0, 24)}"` : ''}</td>
+                        <td><StatusBadge status={tr.status} /></td>
+                      </tr>
+                    ))}
+                    {checks.slice(0, 10).map((sc) => (
                       <tr key={`s-${sc.id}`} className="border-t border-gray-100">
                         <td>Security</td>
                         <td className="font-mono text-xs">card #{sc.card_id}</td>
@@ -317,8 +383,16 @@ function GiftCardConsole() {
                         <td><StatusBadge status={sc.action} /></td>
                       </tr>
                     ))}
-                    {distributions.length === 0 && checks.length === 0 && (
-                      <tr><td colSpan={4} className="py-3 text-center text-gray-400">No deliveries or security checks</td></tr>
+                    {attempts.slice(0, 10).map((at) => (
+                      <tr key={`a-${at.id}`} className="border-t border-gray-100">
+                        <td>Attempt</td>
+                        <td className="font-mono text-xs">card #{at.card_id}</td>
+                        <td className="text-xs text-gray-500">{at.success ? 'success' : `failed — ${at.failure_reason ?? 'unknown'}`}</td>
+                        <td><StatusBadge status={at.success ? 'COMPLETED' : 'FAILED'} /></td>
+                      </tr>
+                    ))}
+                    {distributions.length === 0 && transfers.length === 0 && checks.length === 0 && attempts.length === 0 && (
+                      <tr><td colSpan={4} className="py-3 text-center text-gray-400">No activity yet</td></tr>
                     )}
                   </tbody>
                 </table>

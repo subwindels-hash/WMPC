@@ -317,7 +317,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 869 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 890 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -374,7 +374,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    expect(spans).toBe(881);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick) + 2 (stub hardening: backupRecovery.recordVerifiedRestore, i18nPlatform.translateFromStoredMemory) + 9 (HOMEPAGE 6 seams already on main, re-pinned 2026-08-14) + 1 (module 7: livestream.getStreamIngestCredentials — owner-only publish credentials)
+    expect(spans).toBe(890);   // 881 re-pinned 2026-08-14 + 9 session-35 first-party gift card wrappers (transfer/accept/decline/lock/unlock/cancel/issue + redeemCard 1→3 for committed failure-evidence transactions)
     expect(files).toBe(217);   // every service file with writes is adopted (+1 windels.gateway audit, +4 HOMEPAGE 6 seam services)
   });
 
@@ -1520,11 +1520,12 @@ describe('module 26 — orders/checkout read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §23.
 // ------------------------------------------------------------------
 describe('module 27 — gift cards read posture', () => {
-  it('giftCardPlatform.service: 13 catalog/admin lists run under giftCardPlatformContext', () => {
+  it('giftCardPlatform.service: 15 catalog/admin lists run under giftCardPlatformContext', () => {
     const svc = read('src/services/giftCardPlatform.service.ts');
     // 9 original lists + 4 Super Admin console reads added in session 35
-    // (listRedemptions, listDistributions, listSecurityChecks, adminSummary).
-    expect((svc.match(/withTenantContext\(giftCardPlatformContext\(\)/g) ?? []).length).toBe(13);
+    // (listRedemptions, listDistributions, listSecurityChecks, adminSummary)
+    // + 2 first-party consoles (listTransfers, listRedemptionAttempts).
+    expect((svc.match(/withTenantContext\(giftCardPlatformContext\(\)/g) ?? []).length).toBe(15);
     expect(svc).toContain("serviceIdentity: 'giftCardPlatform.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of [

@@ -1,8 +1,15 @@
 import { Router } from 'express';
 import * as c from '../controllers/giftCardPlatform.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { giftCardRedemptionLimiter } from '../middleware/rateLimit.middleware.js';
 const router = Router();
 router.use(authenticate);
+// First-party ownership: transfer a WMPC gift card to another WMPC user;
+// the recipient accepts or declines. Rate-limited like redemptions.
+router.post('/cards/:id/transfer', giftCardRedemptionLimiter, c.transferGiftCard);
+router.post('/transfers/:id/accept', giftCardRedemptionLimiter, c.acceptTransfer);
+router.post('/transfers/:id/decline', giftCardRedemptionLimiter, c.declineTransfer);
+router.get('/transfers/mine', c.listMyTransfers);
 router.post('/templates', c.createTemplate);
 router.get('/templates', c.listTemplates);
 router.post('/batches', c.createBatch);
@@ -16,7 +23,7 @@ router.post('/distributions', c.createDistribution);
 router.post('/distributions/:id/deliver', c.deliverDistribution);
 router.post('/distributions/process', c.processQueuedDistributions);
 router.post('/cards/:id/issue', c.issueAndDeliver);
-router.post('/redemptions', c.redeem);
+router.post('/redemptions', giftCardRedemptionLimiter, c.redeem);
 router.post('/corporate-programs', c.createCorporateProgram);
 router.get('/corporate-programs', c.listCorporatePrograms);
 router.post('/security-checks', c.runSecurityCheck);

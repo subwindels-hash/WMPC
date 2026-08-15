@@ -127,7 +127,8 @@ export async function createBatch(templateId: number | undefined, quantity: numb
 
   const batch = await prisma.giftCardBatch.create({ data: withTenantId({ batch_number: generateBatchNumber(), template_id: templateId, quantity, denominations: denominations ?? [], status: 'GENERATING', created_by: createdBy }) });
   for (let i = 0; i < quantity; i++) {
-    await prisma.giftCard.create({ data: withTenantId({ code: generateCardCode(), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] }) });
+    const code = generateCardCode();
+    await prisma.giftCard.create({ data: withTenantId({ code, code_hash: hashGiftCardCode(code), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] }) });
   }
   return prisma.giftCardBatch.update({ where: { id: batch.id }, data: { status: 'READY' } });
   });}
@@ -140,11 +141,20 @@ export async function listBatches(status?: string) {
   });
 }
 
-export async function listCards(status?: string, batchId?: number) {
+export async function listCards(status?: string, batchId?: number, ownerId?: number, search?: string) {
   // Module 27 — admin card console is platform-wide.
   return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
-    return prisma.giftCard.findMany({ where: { ...(status ? { status } : {}), ...(batchId ? { batch_id: batchId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+    return prisma.giftCard.findMany({
+      where: {
+        ...(status ? { status } : {}),
+        ...(batchId ? { batch_id: batchId } : {}),
+        ...(ownerId ? { owner_id: ownerId } : {}),
+        ...(search ? { OR: [{ code: { contains: search, mode: 'insensitive' as const } }, { recipient_email: { contains: search, mode: 'insensitive' as const } }] } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
   });
 }
 
@@ -198,38 +208,52 @@ export async function createDistribution(cardId: number, channel: string, recipi
   });}
 
 export async function redeemCard(cardId: number, orderId: number | undefined, userId: number | undefined, amount: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
-  const prisma = dbtx;
-
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Redemption amount must be positive');
   }
 
-  const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
-  if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
+  type Failure = { reason: string; code: string; message: string };
+  type Outcome =
+    | { kind: 'failure'; failure: Failure }
+    | { kind: 'success'; redemption: { id: number; status: string } };
 
-  // Expiry is enforced here, not just derived for display. `cardStatusByTime`
-  // already knows an expired card is unusable, but redeemCard previously never
-  // consulted it -- so a card past `expires_at` stayed redeemable for as long
-  // as its stored status said ACTIVE.
+  // The mutation transaction: validate + conditional claim + redemption. A
+  // thrown error here rolls the transaction back, so failure EVIDENCE
+  // (attempt rows, velocity suspension) is recorded AFTER this tx commits —
+  // see the failure branch below. Success attempts live inside the tx.
+  const outcome: Outcome = await withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+  const prisma = dbtx;
+
+  const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
+  if (!card) {
+    return { kind: 'failure', failure: { reason: 'NOT_FOUND', code: 'NOT_FOUND', message: 'Card not found' } } as Outcome;
+  }
+
+  // Ownership/authorization (first-party enforcement): an owned card can only
+  // be redeemed by its owner. The code alone is NOT the authorization for an
+  // assigned card.
+  if (card.owner_id != null && (userId == null || card.owner_id !== userId)) {
+    return { kind: 'failure', failure: { reason: 'OWNERSHIP', code: 'GIFT_CARD_OWNERSHIP', message: 'This gift card belongs to another account' } } as Outcome;
+  }
+
+  // Expiry is enforced here, not just derived for display.
   if (cardStatusByTime(card.expires_at, card.status) === 'EXPIRED') {
-    throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card has expired');
+    return { kind: 'failure', failure: { reason: 'EXPIRED', code: 'GIFT_CARD_EXPIRED', message: 'Gift card has expired' } } as Outcome;
   }
 
   const redemptions = (await prisma.giftCardRedemption.findMany({ where: { card_id: cardId } })).map(r => ({ amount: Number(r.amount), status: r.status }));
   const bal = redemptionBalance({ amount: Number(card.amount), status: card.status, redemptions });
-  if (!bal.canRedeem) throw createError(400, 'NO_BALANCE', 'Card has no available balance');
-  if (amount > bal.balance) throw createError(400, 'INSUFFICIENT_BALANCE', `amount exceeds balance ${bal.balance}`);
+  if (!bal.canRedeem) {
+    return { kind: 'failure', failure: { reason: card.status === 'SUSPENDED' ? 'SUSPENDED' : 'NO_BALANCE', code: 'NO_BALANCE', message: 'Card has no available balance' } } as Outcome;
+  }
+  if (amount > bal.balance) {
+    return { kind: 'failure', failure: { reason: 'INSUFFICIENT_BALANCE', code: 'INSUFFICIENT_BALANCE', message: `amount exceeds balance ${bal.balance}` } } as Outcome;
+  }
 
   // Conditional claim -- the read-then-write above is not atomic on its own.
-  // Two concurrent redemptions of the same card both read the same balance and
-  // both pass the check, letting a card be spent twice (proven against real
-  // PostgreSQL: a 10,000 card redeemed 20,000). This single statement
-  // re-evaluates the remaining balance inside the UPDATE, so exactly one
-  // writer can win; the loser sees rowCount 0 and is rejected. Same guard used
-  // by redeemCheckoutGiftCardInTx.
+  // This single statement re-evaluates the remaining balance inside the
+  // UPDATE, so exactly one concurrent writer can win; the loser sees
+  // rowCount 0. Same guard used by redeemCheckoutGiftCardInTx.
   const claimed = await prisma.$executeRawUnsafe(
     `UPDATE gift_cards
      SET status = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN 'REDEEMED' ELSE status END,
@@ -239,14 +263,29 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
     amount, cardId
   );
   if (claimed === 0) {
-    throw createError(409, 'GIFT_CARD_BALANCE_RACE', 'Gift card balance changed concurrently or is insufficient');
+    return { kind: 'failure', failure: { reason: 'BALANCE_RACE', code: 'GIFT_CARD_BALANCE_RACE', message: 'Gift card balance changed concurrently or is insufficient' } } as Outcome;
   }
 
   const remaining = Math.round((bal.balance - amount) * 100) / 100;
   const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: remaining, status: remaining <= 0 ? 'COMPLETED' : 'PARTIAL' }) });
   await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'REDEEMED', actor: userId != null ? String(userId) : 'order' }) });
-  return redemption;
-  });}
+  await recordRedemptionAttempt(prisma, cardId, userId, true);
+  return { kind: 'success', redemption: { id: redemption.id, status: redemption.status } } as Outcome;
+  });
+
+  if (outcome.kind === 'success') return outcome.redemption;
+
+  // Failure evidence must survive the caller's error: record the attempt and
+  // run the velocity guard in committed transactions, then throw.
+  await withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    await recordRedemptionAttempt(dbtx, cardId, userId, false, outcome.failure.reason);
+  });
+  await withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const card = await dbtx.giftCard.findUnique({ where: { id: cardId } });
+    if (card) await enforceAttemptVelocity(dbtx, cardId, card.status);
+  });
+  throw createError(outcome.failure.code === 'NOT_FOUND' ? 404 : outcome.failure.code === 'GIFT_CARD_OWNERSHIP' ? 403 : outcome.failure.code === 'GIFT_CARD_BALANCE_RACE' ? 409 : 400, outcome.failure.code, outcome.failure.message);
+}
 
 export async function createCorporateProgram(name: string, budget: number, purpose?: string, orgId?: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -505,5 +544,306 @@ export async function adminSummary() {
       queuedDistributions,
       batchCount,
     };
+  });
+}
+
+// ============================================================
+// First-party ownership, transfer, lock/unlock, cancellation and
+// security hardening (session 35 — WMPC Gift Card scope correction).
+// The WMPC Gift Card is a native store-value product: WMPC owns
+// generation, issuance, ownership, transfer, locking, cancellation
+// and redemption. No Apple/Google gift card or wallet-pass engine is
+// (or ever was) part of this module.
+// ============================================================
+
+/** sha256 of the plaintext code — stored alongside for verification. */
+export function hashGiftCardCode(code: string): string {
+  return crypto.createHash('sha256').update(code).digest('hex');
+}
+
+const FAILED_ATTEMPT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const FAILED_ATTEMPT_SUSPEND_THRESHOLD = 5;
+
+/** Record one redemption attempt (success or failure) inside the open tx. */
+async function recordRedemptionAttempt(
+  tx: Prisma.TransactionClient,
+  cardId: number,
+  userId: number | undefined,
+  success: boolean,
+  failureReason?: string,
+  ipAddress?: string,
+): Promise<void> {
+  await tx.giftCardRedemptionAttempt.create({
+    data: withTenantId({ card_id: cardId, user_id: userId, ip_address: ipAddress, success, failure_reason: failureReason }),
+  });
+}
+
+/**
+ * Suspicious-pattern guard: if a card accumulates ≥5 failed redemption
+ * attempts within 10 minutes, flag it (BLOCK security check) and suspend
+ * the card until an admin reviews and unlocks it.
+ */
+async function enforceAttemptVelocity(
+  tx: Prisma.TransactionClient,
+  cardId: number,
+  cardStatus: string,
+): Promise<void> {
+  if (cardStatus !== 'ACTIVE') return;
+  const cutoff = new Date(Date.now() - FAILED_ATTEMPT_WINDOW_MS);
+  const failed = await tx.giftCardRedemptionAttempt.count({
+    where: { card_id: cardId, success: false, created_at: { gte: cutoff } },
+  });
+  if (failed < FAILED_ATTEMPT_SUSPEND_THRESHOLD) return;
+  const already = await tx.giftCardSecurityCheck.count({
+    where: { card_id: cardId, check_type: 'attempt_velocity', action: 'BLOCK' },
+  });
+  if (already > 0) return;
+  await tx.giftCardSecurityCheck.create({
+    data: withTenantId({ card_id: cardId, check_type: 'attempt_velocity', risk_score: 85, action: 'BLOCK', result: { failed_attempts_window_ms: FAILED_ATTEMPT_WINDOW_MS, failed_attempts: failed } as Prisma.InputJsonValue }),
+  });
+  await tx.giftCard.update({ where: { id: cardId }, data: { status: 'SUSPENDED' } });
+  await tx.giftCardLifecycleEvent.create({
+    data: withTenantId({ card_id: cardId, event: 'SUSPENDED', actor: 'security', metadata: { reason: 'attempt_velocity' } as Prisma.InputJsonValue }),
+  });
+}
+
+/** Lock a card (ACTIVE/SUSPENDED → SUSPENDED) — admin action, fully audited. */
+export async function lockGiftCard(cardId: number, actorId: number, reason?: string) {
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
+    if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
+    const t = cardLifecycle(card.status, 'SUSPENDED');
+    if (!t.allowed) throw createError(400, 'INVALID_TRANSITION', t.reason);
+    await prisma.giftCardLifecycleEvent.create({
+      data: withTenantId({ card_id: cardId, event: 'LOCKED', actor: String(actorId), metadata: reason ? ({ reason } as Prisma.InputJsonValue) : Prisma.JsonNull }),
+    });
+    const updated = await prisma.giftCard.update({ where: { id: cardId }, data: { status: 'SUSPENDED' } });
+    const { recordAdminAudit } = await import('./adminAudit.service.js');
+    await recordAdminAudit(actorId, 'gift_card.locked', 'gift_card', cardId, { reason: reason ?? null, previous_status: card.status });
+    return updated;
+  });
+}
+
+/** Unlock a card (SUSPENDED → ACTIVE) — admin action, fully audited. */
+export async function unlockGiftCard(cardId: number, actorId: number) {
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
+    if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
+    const t = cardLifecycle(card.status, 'ACTIVE');
+    if (!t.allowed) throw createError(400, 'INVALID_TRANSITION', t.reason);
+    await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'UNLOCKED', actor: String(actorId) }) });
+    const updated = await prisma.giftCard.update({ where: { id: cardId }, data: { status: 'ACTIVE' } });
+    const { recordAdminAudit } = await import('./adminAudit.service.js');
+    await recordAdminAudit(actorId, 'gift_card.unlocked', 'gift_card', cardId, { previous_status: card.status });
+    return updated;
+  });
+}
+
+/**
+ * Cancel a card (any non-terminal state → REVOKED). If the card has an owner
+ * with a wallet and an outstanding balance, the balance is refunded to that
+ * wallet via the double-entry ledger (category REFUND) inside the same
+ * transaction. Admin action, fully audited.
+ */
+export async function cancelGiftCard(cardId: number, actorId: number, reason?: string) {
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
+    if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
+    if (['REDEEMED', 'EXPIRED', 'REVOKED'].includes(card.status)) {
+      throw createError(400, 'INVALID_TRANSITION', `cannot cancel a ${card.status} card`);
+    }
+
+    const redemptions = (await prisma.giftCardRedemption.findMany({ where: { card_id: cardId } })).map((r) => ({ amount: Number(r.amount), status: r.status }));
+    const bal = redemptionBalance({ amount: Number(card.amount), status: card.status, redemptions });
+    const outstanding = bal.balance > 0 ? bal.balance : 0;
+
+    let refundCredited = 0;
+    if (outstanding > 0 && card.owner_id) {
+      const wallet = await prisma.wallet.findUnique({ where: { user_id: card.owner_id } });
+      if (wallet) {
+        const { creditWalletInTx } = await import('./wallet.service.js');
+        await creditWalletInTx(prisma, wallet.id, outstanding, `GFTCANCEL-${cardId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`, {
+          category: 'REFUND',
+          description: `Gift card #${card.code} cancelled — outstanding balance refund`,
+          relatedUserId: card.owner_id,
+          relatedEntity: 'gift_card',
+          relatedEntityId: cardId,
+          metadata: { reason: reason ?? 'cancelled_by_admin', actor_id: actorId },
+        });
+        refundCredited = outstanding;
+      }
+    }
+
+    await prisma.giftCardLifecycleEvent.create({
+      data: withTenantId({
+        card_id: cardId,
+        event: 'CANCELLED',
+        actor: String(actorId),
+        metadata: { reason: reason ?? null, refunded_amount: refundCredited } as Prisma.InputJsonValue,
+      }),
+    });
+    const updated = await prisma.giftCard.update({ where: { id: cardId }, data: { status: 'REVOKED' } });
+    const { recordAdminAudit } = await import('./adminAudit.service.js');
+    await recordAdminAudit(actorId, 'gift_card.cancelled', 'gift_card', cardId, {
+      reason: reason ?? null,
+      previous_status: card.status,
+      outstanding_refunded: refundCredited,
+    });
+    return { ...updated, outstanding_refunded: refundCredited };
+  });
+}
+
+/** Owner → recipient transfer request. Ownership is enforced by the service. */
+export async function transferGiftCard(input: {
+  cardId: number;
+  fromUserId: number;
+  toUserId: number;
+  message?: string;
+}) {
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const card = await prisma.giftCard.findUnique({ where: { id: input.cardId } });
+    if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
+    if (input.toUserId === input.fromUserId) throw createError(400, 'INVALID_TRANSFER', 'Cannot transfer a gift card to yourself');
+    // Only the card owner may transfer it; an unowned card cannot be transferred.
+    if (card.owner_id == null || card.owner_id !== input.fromUserId) {
+      throw createError(403, 'GIFT_CARD_OWNERSHIP', 'Only the current owner may transfer this gift card');
+    }
+    if (card.status === 'REDEEMED' || card.status === 'REVOKED' || card.status === 'EXPIRED') {
+      throw createError(400, 'INVALID_TRANSITION', `Cannot transfer a ${card.status} card`);
+    }
+    // A pending transfer already exists — replace it rather than stack duplicates.
+    await prisma.giftCardTransfer.updateMany({
+      where: { card_id: input.cardId, status: 'PENDING' },
+      data: { status: 'CANCELLED', responded_at: new Date() },
+    });
+    const transfer = await prisma.giftCardTransfer.create({
+      data: withTenantId({ card_id: input.cardId, from_user_id: input.fromUserId, to_user_id: input.toUserId, message: input.message }),
+    });
+    await prisma.giftCardLifecycleEvent.create({
+      data: withTenantId({ card_id: input.cardId, event: 'TRANSFER_INITIATED', actor: String(input.fromUserId), metadata: { transfer_id: transfer.id, to_user_id: input.toUserId } as Prisma.InputJsonValue }),
+    });
+    return transfer;
+  });
+}
+
+/** Recipient accepts a pending transfer — ownership moves, audited. */
+export async function acceptGiftCardTransfer(transferId: number, userId: number) {
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const transfer = await prisma.giftCardTransfer.findUnique({ where: { id: transferId } });
+    if (!transfer) throw createError(404, 'NOT_FOUND', 'Transfer not found');
+    if (transfer.status !== 'PENDING') throw createError(400, 'INVALID_TRANSITION', `Transfer is already ${transfer.status}`);
+    if (transfer.to_user_id !== userId) throw createError(403, 'GIFT_CARD_OWNERSHIP', 'Only the recipient may accept this transfer');
+    const card = await prisma.giftCard.findUnique({ where: { id: transfer.card_id } });
+    if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
+    if (card.owner_id !== transfer.from_user_id) throw createError(409, 'GIFT_CARD_OWNERSHIP', 'Card ownership changed since the transfer was created');
+
+    const updatedTransfer = await prisma.giftCardTransfer.update({
+      where: { id: transferId },
+      data: { status: 'ACCEPTED', responded_at: new Date() },
+    });
+    await prisma.giftCard.update({ where: { id: transfer.card_id }, data: { owner_id: transfer.to_user_id } });
+    await prisma.giftCardLifecycleEvent.create({
+      data: withTenantId({ card_id: transfer.card_id, event: 'TRANSFER_ACCEPTED', actor: String(userId), metadata: { transfer_id: transferId, from_user_id: transfer.from_user_id } as Prisma.InputJsonValue }),
+    });
+    return updatedTransfer;
+  });
+}
+
+/** Recipient declines a pending transfer — ownership unchanged. */
+export async function declineGiftCardTransfer(transferId: number, userId: number) {
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const transfer = await prisma.giftCardTransfer.findUnique({ where: { id: transferId } });
+    if (!transfer) throw createError(404, 'NOT_FOUND', 'Transfer not found');
+    if (transfer.status !== 'PENDING') throw createError(400, 'INVALID_TRANSITION', `Transfer is already ${transfer.status}`);
+    if (transfer.to_user_id !== userId) throw createError(403, 'GIFT_CARD_OWNERSHIP', 'Only the recipient may decline this transfer');
+    const updated = await prisma.giftCardTransfer.update({ where: { id: transferId }, data: { status: 'DECLINED', responded_at: new Date() } });
+    await prisma.giftCardLifecycleEvent.create({
+      data: withTenantId({ card_id: transfer.card_id, event: 'TRANSFER_DECLINED', actor: String(userId), metadata: { transfer_id: transferId } as Prisma.InputJsonValue }),
+    });
+    return updated;
+  });
+}
+
+/** Admin transfer console (platform read). */
+export async function listTransfers(cardId?: number, userId?: number, status?: string) {
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardTransfer.findMany({
+      where: {
+        ...(cardId ? { card_id: cardId } : {}),
+        ...(userId ? { OR: [{ from_user_id: userId }, { to_user_id: userId }] } : {}),
+        ...(status ? { status } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  });
+}
+
+/** Admin attempt-monitoring console (platform read). */
+export async function listRedemptionAttempts(cardId?: number, success?: boolean) {
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardRedemptionAttempt.findMany({
+      where: {
+        ...(cardId ? { card_id: cardId } : {}),
+        ...(success !== undefined ? { success } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+  });
+}
+
+/**
+ * Purchase → issuance: mint, activate and deliver one WMPC gift card per
+ * paid order line whose product is a gift card product. Idempotent — the
+ * `order_items.issued_card_id` marker means a re-run issues nothing twice.
+ * The card is delivered to the buyer's WMPC account (channel 'account'),
+ * owned by the buyer, active and immediately redeemable.
+ */
+export async function issueGiftCardsForPaidOrder(orderId: number): Promise<number> {
+  return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: { include: { product: true } } },
+    });
+    if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
+    if (order.status !== 'PAID') throw createError(400, 'INVALID_TRANSITION', `Order is ${order.status} — gift cards issue only on paid orders`);
+
+    let issued = 0;
+    for (const item of order.items) {
+      if (item.issued_card_id) continue; // idempotency marker — already issued
+      if ((item.product as { product_type?: string } | null)?.product_type !== 'GIFT_CARD') continue;
+
+      const code = generateCardCode();
+      const card = await prisma.giftCard.create({
+        data: withTenantId({
+          code,
+          code_hash: hashGiftCardCode(code),
+          amount: Number(item.total_price),
+          currency: order.currency,
+          status: 'ACTIVE', // directly issued on purchase — no manual activation step
+          owner_id: order.customer_id,
+          activated_at: new Date(),
+        }),
+      });
+      await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: card.id, event: 'GENERATED', actor: 'system', metadata: { order_id: orderId } as Prisma.InputJsonValue }) });
+      await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: card.id, event: 'ACTIVATED', actor: 'system', metadata: { order_id: orderId } as Prisma.InputJsonValue }) });
+      await prisma.giftCardDistribution.create({
+        data: withTenantId({ card_id: card.id, channel: 'account', recipient: String(order.customer_id), status: 'DELIVERED', sent_at: new Date() }),
+      });
+      await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: card.id, event: 'DELIVERED', actor: 'system', metadata: { channel: 'account', order_id: orderId } as Prisma.InputJsonValue }) });
+      await prisma.orderItem.update({ where: { id: item.id }, data: { issued_card_id: card.id } });
+      issued += 1;
+    }
+    return issued;
   });
 }

@@ -3,6 +3,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { hashGiftCardCode } from './giftCardPlatform.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -42,6 +43,18 @@ export async function validateCheckoutGiftCard(input: { code: string; amount: nu
 
   const card = await prisma.giftCard.findFirst({ where: { code: input.code.trim() } });
   if (!card) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
+
+  // Session 35 — token integrity: cards minted by WMPC carry a sha256 hash of
+  // the code. If the stored hash and the presented code disagree, reject.
+  // Legacy cards (code_hash NULL, pre-migration) are grandfathered.
+  if (card.code_hash && card.code_hash !== hashGiftCardCode(input.code.trim())) {
+    throw createError(400, 'GIFT_CARD_INVALID_CODE', 'Gift card code verification failed');
+  }
+
+  // Session 35 — ownership: an owned card may only be redeemed by its owner.
+  if (card.owner_id != null && (input.userId == null || card.owner_id !== input.userId)) {
+    throw createError(403, 'GIFT_CARD_OWNERSHIP', 'This gift card belongs to another account');
+  }
 
   const now = new Date();
   if (card.expires_at && card.expires_at < now) throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card has expired');

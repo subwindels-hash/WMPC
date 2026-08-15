@@ -23,7 +23,16 @@ export async function listBatches(req: Request, res: Response, next: NextFunctio
   try { successResponse(res, await svc.listBatches(typeof req.query.status === 'string' ? req.query.status : undefined)); } catch (e) { next(e); }
 }
 export async function listCards(req: Request, res: Response, next: NextFunction) {
-  try { successResponse(res, await svc.listCards(typeof req.query.status === 'string' ? req.query.status : undefined, req.query.batchId ? Number(req.query.batchId) : undefined)); } catch (e) { next(e); }
+  try {
+    const batchId = typeof req.query.batchId === 'string' ? Number(req.query.batchId) : undefined;
+    const ownerId = typeof req.query.ownerId === 'string' ? Number(req.query.ownerId) : undefined;
+    successResponse(res, await svc.listCards(
+      typeof req.query.status === 'string' ? req.query.status : undefined,
+      Number.isFinite(batchId as number) ? batchId : undefined,
+      Number.isFinite(ownerId as number) ? ownerId : undefined,
+      typeof req.query.search === 'string' ? req.query.search : undefined,
+    ));
+  } catch (e) { next(e); }
 }
 export async function activateCard(req: Request, res: Response, next: NextFunction) {
   try {
@@ -185,5 +194,68 @@ export async function listSecurityChecks(req: Request, res: Response, next: Next
 export async function adminSummary(_req: Request, res: Response, next: NextFunction) {
   try {
     successResponse(res, await svc.adminSummary());
+  } catch (e) { next(e); }
+}
+
+// ---- First-party ownership, transfer & admin controls (session 35) ----
+export async function transferGiftCard(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ toUserId: z.number().int().positive(), message: z.string().max(280).optional() }).parse(req.body);
+    const fromUserId = (req as any).user?.userId;
+    if (!fromUserId) throw Object.assign(new Error('Authentication required'), { status: 401 });
+    successResponse(res, await svc.transferGiftCard({ cardId: Number(req.params.id), fromUserId, toUserId: d.toUserId, message: d.message }), 201);
+  } catch (e) { next(e); }
+}
+export async function acceptTransfer(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) throw Object.assign(new Error('Authentication required'), { status: 401 });
+    successResponse(res, await svc.acceptGiftCardTransfer(Number(req.params.id), userId));
+  } catch (e) { next(e); }
+}
+export async function declineTransfer(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) throw Object.assign(new Error('Authentication required'), { status: 401 });
+    successResponse(res, await svc.declineGiftCardTransfer(Number(req.params.id), userId));
+  } catch (e) { next(e); }
+}
+export async function listMyTransfers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) throw Object.assign(new Error('Authentication required'), { status: 401 });
+    successResponse(res, await svc.listTransfers(undefined, userId));
+  } catch (e) { next(e); }
+}
+export async function lockCard(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ reason: z.string().max(280).optional() }).parse(req.body ?? {});
+    successResponse(res, await svc.lockGiftCard(Number(req.params.id), (req as any).user?.userId, d.reason));
+  } catch (e) { next(e); }
+}
+export async function unlockCard(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await svc.unlockGiftCard(Number(req.params.id), (req as any).user?.userId));
+  } catch (e) { next(e); }
+}
+export async function cancelCard(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ reason: z.string().max(280).optional() }).parse(req.body ?? {});
+    successResponse(res, await svc.cancelGiftCard(Number(req.params.id), (req as any).user?.userId, d.reason));
+  } catch (e) { next(e); }
+}
+export async function listTransfersAdmin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const cardId = typeof req.query.cardId === 'string' ? Number(req.query.cardId) : undefined;
+    const userId = typeof req.query.userId === 'string' ? Number(req.query.userId) : undefined;
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    successResponse(res, await svc.listTransfers(Number.isFinite(cardId as number) ? cardId : undefined, Number.isFinite(userId as number) ? userId : undefined, status));
+  } catch (e) { next(e); }
+}
+export async function listAttemptsAdmin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const cardId = typeof req.query.cardId === 'string' ? Number(req.query.cardId) : undefined;
+    const success = req.query.success === 'true' ? true : req.query.success === 'false' ? false : undefined;
+    successResponse(res, await svc.listRedemptionAttempts(Number.isFinite(cardId as number) ? cardId : undefined, success));
   } catch (e) { next(e); }
 }
