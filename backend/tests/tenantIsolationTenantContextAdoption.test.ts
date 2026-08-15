@@ -1520,9 +1520,11 @@ describe('module 26 — orders/checkout read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §23.
 // ------------------------------------------------------------------
 describe('module 27 — gift cards read posture', () => {
-  it('giftCardPlatform.service: 9 catalog/admin lists run under giftCardPlatformContext', () => {
+  it('giftCardPlatform.service: 13 catalog/admin lists run under giftCardPlatformContext', () => {
     const svc = read('src/services/giftCardPlatform.service.ts');
-    expect((svc.match(/withTenantContext\(giftCardPlatformContext\(\)/g) ?? []).length).toBe(9);
+    // 9 original lists + 4 Super Admin console reads added in session 35
+    // (listRedemptions, listDistributions, listSecurityChecks, adminSummary).
+    expect((svc.match(/withTenantContext\(giftCardPlatformContext\(\)/g) ?? []).length).toBe(13);
     expect(svc).toContain("serviceIdentity: 'giftCardPlatform.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of [

@@ -17,6 +17,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Admins', href: '/dashboard/super-admin#admins', icon: '👤' },
     { label: 'Users', href: '/dashboard/super-admin#users', icon: '👥' },
     { label: 'Telegram', href: '/dashboard/admin/telegram', icon: '✈️' },
+    { label: 'Gift Cards', href: '/dashboard/super-admin/gift-cards', icon: '🎁' },
     { label: 'Products', href: '/products', icon: '🏷️' },
     { label: 'Events', href: '/events', icon: '🎪' },
     { label: 'Live', href: '/live', icon: '📺' },

@@ -1,0 +1,42 @@
+import { Router } from 'express';
+import * as c from '../controllers/giftCardPlatform.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
+
+// ============================================================
+// WMPC — Gift Card Super Admin Console (STEP 8 / Part XXII)
+//
+// Role-gated management surface for gift card generation, bulk
+// creation and redemption monitoring. Per the v3.0 spec, gift card
+// issuance is Super Admin controlled; ADMIN is included for the
+// platform-admin workflows.
+//
+// Mounted at /api/v1/gift-cards/admin (see routes/index.ts) so the
+// existing public/purchase surface under /api/v1/gift-cards is
+// untouched.
+// ============================================================
+
+const router = Router();
+router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'));
+
+// Dashboard summary (counts, outstanding balance, redemption rate)
+router.get('/summary', c.adminSummary);
+
+// Redemption monitoring
+router.get('/redemptions', c.listRedemptions);
+
+// Delivery monitoring + queue drain
+router.get('/distributions', c.listDistributions);
+router.post('/distributions/process', c.processQueuedDistributions);
+
+// Fraud monitoring
+router.get('/security-checks', c.listSecurityChecks);
+
+// Generation & bulk creation (reuse the existing handlers)
+router.get('/templates', c.listTemplates);
+router.post('/templates', c.createTemplate);
+router.get('/batches', c.listBatches);
+router.post('/batches', c.createBatch);
+router.get('/cards', c.listCards);
+
+export { router as giftCardAdminRoutes };

@@ -207,3 +207,37 @@ files of plausible code added up to a write that no consumer ever read.
 **Financial-integrity caveat:** the fix removes the race on the two paths that
 exist today. Any *new* redemption path must reuse the conditional-claim guard —
 a plain read-then-write will reintroduce the double-spend.
+
+---
+
+## 5. Update 2026-08-15 (session 35) — Super Admin console shipped
+
+The STEP 8 gap ("Super Admin management UI") is now **closed**:
+
+- **Backend** — new role-gated surface at `/api/v1/gift-cards/admin/*`
+  (`src/routes/giftCardAdmin.routes.ts`, `authenticate` +
+  `requireRoles('ADMIN','SUPER_ADMIN')`), mounted ahead of the existing public
+  router so nothing customer-facing changed:
+  - `GET /summary` — cards by status, issued/redeemed value, outstanding
+    balance (ledger-derived), redemption rate, queued deliveries, batch count
+  - `GET /redemptions` (cardId/status filters) — redemption monitoring
+  - `GET /distributions` + `POST /distributions/process` — delivery queue
+  - `GET /security-checks` — fraud monitoring
+  - `GET/POST /templates`, `GET/POST /batches`, `GET /cards` — generation &
+    bulk creation (reusing the existing handlers)
+  - Service reads live in `giftCardPlatform.service.ts`
+    (`listRedemptions`, `listDistributions`, `listSecurityChecks`,
+    `adminSummary`), all under `giftCardPlatformContext()` — FORCE-RLS safe.
+- **Frontend** — `frontend/src/app/dashboard/super-admin/gift-cards`
+  (summary cards, template creation, bulk generation form, batches, card
+  ledger with status filter, redemption monitoring table, deliveries +
+  security checks, queue-drain button); Super Admin sidebar entry 🎁 added.
+- **Verification** — `tests/giftCardAdminConsole.test.ts` (4 tests, run
+  against real PostgreSQL under FORCE RLS); adoption census updated 9 → 13
+  platform-context reads; full backend suite **196 files · 2,541 tests ·
+  0 failures** under FORCE; OpenAPI regenerated (1,082 paths) and check
+  green; frontend build green.
+
+Still open (unchanged): purchase → issuance hook (§3), PIN/QR/barcode,
+reload/top-up, expiration reminders, wallet passes, corporate approval +
+budget enforcement, breakage forecasting, AML/KYC on bulk issuance.

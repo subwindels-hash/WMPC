@@ -415,3 +415,95 @@ export async function listOnboardings(status?: string) {
     return prisma.giftCardMerchantOnboarding.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
   });
 }
+
+// ---------------------------------------------------------------------------
+// Super Admin dashboard reads (Session 35 — gift card management console)
+// All run under the platform read context (FORCE-RLS safe, id-is-credential).
+// ---------------------------------------------------------------------------
+
+/** Redemption monitoring console — all redemptions, newest first. */
+export async function listRedemptions(cardId?: number, status?: string, limit = 100) {
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardRedemption.findMany({
+      where: {
+        ...(cardId ? { card_id: cardId } : {}),
+        ...(status ? { status } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: Math.min(Math.max(limit, 1), 500),
+    });
+  });
+}
+
+/** Delivery monitoring console — distribution queue, newest first. */
+export async function listDistributions(status?: string) {
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardDistribution.findMany({
+      where: status ? { status } : {},
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  });
+}
+
+/** Fraud monitoring console — security checks, newest first. */
+export async function listSecurityChecks(cardId?: number) {
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.giftCardSecurityCheck.findMany({
+      where: cardId ? { card_id: cardId } : {},
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  });
+}
+
+/**
+ * Aggregated dashboard summary for the Super Admin gift card console:
+ * card counts by status, issued/redeemed value, outstanding balance
+ * (ledger-derived — issued minus redeemed, matching redemptionBalance()),
+ * redemption rate, queued deliveries and batch count.
+ */
+export async function adminSummary() {
+  return withTenantContext(giftCardPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const [byStatus, redemptionAgg, queuedDistributions, batchCount] = await Promise.all([
+      prisma.giftCard.groupBy({
+        by: ['status'],
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
+      prisma.giftCardRedemption.aggregate({
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
+      prisma.giftCardDistribution.count({ where: { status: 'QUEUED' } }),
+      prisma.giftCardBatch.count(),
+    ]);
+
+    const cardsByStatus: Record<string, number> = {};
+    let issuedValue = 0;
+    for (const g of byStatus) {
+      cardsByStatus[g.status] = g._count._all;
+      issuedValue += Number(g._sum.amount ?? 0);
+    }
+    const redeemedValue = Number(redemptionAgg._sum.amount ?? 0);
+    const totalCards = byStatus.reduce((sum, g) => sum + g._count._all, 0);
+    const outstandingBalance = Math.max(0, Math.round((issuedValue - redeemedValue) * 100) / 100);
+    const redemptionRatePct = issuedValue > 0 ? Math.round((redeemedValue / issuedValue) * 10000) / 100 : 0;
+
+    return {
+      cardsByStatus,
+      totalCards,
+      issuedValue: Math.round(issuedValue * 100) / 100,
+      redeemedValue: Math.round(redeemedValue * 100) / 100,
+      outstandingBalance,
+      redemptionCount: redemptionAgg._count._all,
+      redemptionRatePct,
+      queuedDistributions,
+      batchCount,
+    };
+  });
+}

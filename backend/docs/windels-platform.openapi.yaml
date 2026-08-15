@@ -244,6 +244,8 @@ tags:
     description: Operations mounted at /api/v1/fraud
   - name: Future Ready Standards
     description: Operations mounted at /api/v1/reserved-standards
+  - name: Gift Card Admin
+    description: Operations mounted at /api/v1/gift-cards/admin
   - name: Gift Card Platform
     description: Operations mounted at /api/v1/gift-cards
   - name: Global Readiness
@@ -15434,6 +15436,169 @@ paths:
       security: []
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/batches:
+    get:
+      operationId: giftCardAdmin_listBatches
+      summary: List batches
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listBatches
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardAdmin_createBatch
+      summary: Create batch
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.createBatch
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/cards:
+    get:
+      operationId: giftCardAdmin_listCards
+      summary: List cards
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listCards
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/distributions:
+    get:
+      operationId: giftCardAdmin_listDistributions
+      summary: List distributions
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listDistributions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/distributions/process:
+    post:
+      operationId: giftCardAdmin_processQueuedDistributions
+      summary: Process queued distributions
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.processQueuedDistributions
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/redemptions:
+    get:
+      operationId: giftCardAdmin_listRedemptions
+      summary: List redemptions
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listRedemptions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/security-checks:
+    get:
+      operationId: giftCardAdmin_listSecurityChecks
+      summary: List security checks
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listSecurityChecks
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/summary:
+    get:
+      operationId: giftCardAdmin_adminSummary
+      summary: Admin summary
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.adminSummary
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/templates:
+    get:
+      operationId: giftCardAdmin_listTemplates
+      summary: List templates
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listTemplates
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardAdmin_createTemplate
+      summary: Create template
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.createTemplate
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:

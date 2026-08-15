@@ -162,3 +162,28 @@ export async function updateOnboarding(req: Request, res: Response, next: NextFu
 export async function listOnboardings(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await svc.listOnboardings(typeof req.query.status === 'string' ? req.query.status : undefined)); } catch (e) { next(e); }
 }
+
+// ---- Super Admin console reads (Session 35) ----
+export async function listRedemptions(req: Request, res: Response, next: NextFunction) {
+  try {
+    const cardId = typeof req.query.cardId === 'string' ? Number(req.query.cardId) : undefined;
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    successResponse(res, await svc.listRedemptions(Number.isFinite(cardId as number) ? cardId : undefined, status));
+  } catch (e) { next(e); }
+}
+export async function listDistributions(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await svc.listDistributions(typeof req.query.status === 'string' ? req.query.status : undefined));
+  } catch (e) { next(e); }
+}
+export async function listSecurityChecks(req: Request, res: Response, next: NextFunction) {
+  try {
+    const cardId = typeof req.query.cardId === 'string' ? Number(req.query.cardId) : undefined;
+    successResponse(res, await svc.listSecurityChecks(Number.isFinite(cardId as number) ? cardId : undefined));
+  } catch (e) { next(e); }
+}
+export async function adminSummary(_req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await svc.adminSummary());
+  } catch (e) { next(e); }
+}

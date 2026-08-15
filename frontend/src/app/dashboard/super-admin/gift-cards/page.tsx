@@ -1,0 +1,342 @@
+'use client';
+
+import { useEffect, useState, FormEvent } from 'react';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import Loading from '@/components/ui/Loading';
+import api from '@/lib/api';
+import toast from 'react-hot-toast';
+
+// ============================================================
+// WMPC — Super Admin Gift Card Console (STEP 8 / Part XXII)
+// Generation, bulk creation, redemption monitoring, delivery
+// queue and fraud checks — backed by /api/v1/gift-cards/admin/*.
+// ============================================================
+
+interface Summary {
+  cardsByStatus: Record<string, number>;
+  totalCards: number;
+  issuedValue: number;
+  redeemedValue: number;
+  outstandingBalance: number;
+  redemptionCount: number;
+  redemptionRatePct: number;
+  queuedDistributions: number;
+  batchCount: number;
+}
+
+interface Template { id: number; name: string; slug: string; currency: string; denominations: number[] | null; }
+interface Batch { id: number; batch_number: string; quantity: number; status: string; created_at: string; }
+interface GiftCardRow { id: number; code: string; amount: number; status: string; recipient_email: string | null; created_at: string; }
+interface Redemption { id: number; card_id: number; order_id: number | null; amount: number; balance_after: number; status: string; created_at: string; }
+interface Distribution { id: number; card_id: number; channel: string; recipient: string | null; status: string; sent_at: string | null; created_at: string; }
+interface SecurityCheck { id: number; card_id: number; check_type: string; risk_score: number; action: string; created_at: string; }
+
+const STATUS_STYLE: Record<string, string> = {
+  ACTIVE: 'bg-green-100 text-green-800',
+  UNACTIVATED: 'bg-gray-100 text-gray-700',
+  REDEEMED: 'bg-blue-100 text-blue-800',
+  EXPIRED: 'bg-amber-100 text-amber-800',
+  REVOKED: 'bg-red-100 text-red-800',
+  SUSPENDED: 'bg-red-100 text-red-800',
+  READY: 'bg-green-100 text-green-800',
+  GENERATING: 'bg-amber-100 text-amber-800',
+  QUEUED: 'bg-amber-100 text-amber-800',
+  SENT: 'bg-blue-100 text-blue-800',
+  DELIVERED: 'bg-green-100 text-green-800',
+  FAILED: 'bg-red-100 text-red-800',
+  COMPLETED: 'bg-green-100 text-green-800',
+  PARTIAL: 'bg-blue-100 text-blue-800',
+  PENDING: 'bg-amber-100 text-amber-800',
+  ALLOW: 'bg-green-100 text-green-800',
+  FLAG: 'bg-amber-100 text-amber-800',
+  BLOCK: 'bg-red-100 text-red-800',
+};
+
+function StatusBadge({ status }: { status: string }) {
+  return (
+    <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[status] ?? 'bg-gray-100 text-gray-700'}`}>
+      {status}
+    </span>
+  );
+}
+
+function fmtMoney(n: number | string | null | undefined) {
+  const v = Number(n ?? 0);
+  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(v);
+}
+
+function GiftCardConsole() {
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [cards, setCards] = useState<GiftCardRow[]>([]);
+  const [redemptions, setRedemptions] = useState<Redemption[]>([]);
+  const [distributions, setDistributions] = useState<Distribution[]>([]);
+  const [checks, setChecks] = useState<SecurityCheck[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [cardsFilter, setCardsFilter] = useState('');
+
+  // generation form
+  const [tpl, setTpl] = useState({ name: '', slug: '', denominations: '', currency: 'NGN' });
+  const [bulk, setBulk] = useState({ templateId: '', quantity: '10', denominations: '1000' });
+
+  async function load() {
+    setLoading(true);
+    try {
+      const [s, t, b, c, r, d, sc] = await Promise.all([
+        api.get('/gift-cards/admin/summary'),
+        api.get('/gift-cards/admin/templates'),
+        api.get('/gift-cards/admin/batches'),
+        api.get('/gift-cards/admin/cards'),
+        api.get('/gift-cards/admin/redemptions'),
+        api.get('/gift-cards/admin/distributions'),
+        api.get('/gift-cards/admin/security-checks'),
+      ]);
+      setSummary(s.data?.data ?? null);
+      setTemplates(t.data?.data ?? []);
+      setBatches(b.data?.data ?? []);
+      setCards(c.data?.data ?? []);
+      setRedemptions(r.data?.data ?? []);
+      setDistributions(d.data?.data ?? []);
+      setChecks(sc.data?.data ?? []);
+    } catch {
+      toast.error('Failed to load gift card console');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+
+  async function createTemplate(e: FormEvent) {
+    e.preventDefault();
+    if (!tpl.name.trim() || !tpl.slug.trim()) { toast.error('Name and slug are required'); return; }
+    try {
+      await api.post('/gift-cards/admin/templates', {
+        name: tpl.name.trim(),
+        slug: tpl.slug.trim(),
+        currency: tpl.currency.trim() || 'NGN',
+        denominations: tpl.denominations.split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v) && v > 0),
+      });
+      toast.success('Template created');
+      setTpl({ name: '', slug: '', denominations: '', currency: 'NGN' });
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to create template');
+    }
+  }
+
+  async function createBatch(e: FormEvent) {
+    e.preventDefault();
+    const quantity = Number(bulk.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) { toast.error('Quantity must be 1–5000'); return; }
+    try {
+      await api.post('/gift-cards/admin/batches', {
+        templateId: bulk.templateId ? Number(bulk.templateId) : undefined,
+        quantity,
+        denominations: bulk.denominations.split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v) && v > 0),
+      });
+      toast.success(`Batch of ${quantity} cards generated`);
+      setBulk({ templateId: '', quantity: '10', denominations: '1000' });
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to generate batch');
+    }
+  }
+
+  async function processQueue() {
+    try {
+      const res = await api.post('/gift-cards/admin/distributions/process');
+      toast.success(res.data?.message || 'Distribution queue processed');
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || err?.response?.data?.message || 'Queue processing failed');
+    }
+  }
+
+  const filteredCards = cardsFilter ? cards.filter((c) => c.status === cardsFilter) : cards;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Gift Card Console</h1>
+          <p className="text-sm text-gray-500">Generation · bulk creation · redemption monitoring · delivery queue (Super Admin controlled)</p>
+        </div>
+        <Button onClick={() => load()} variant="secondary">Refresh</Button>
+      </div>
+
+      {loading && !summary ? <Loading /> : (
+        <>
+          {/* ---- Summary ---- */}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Card className="p-4">
+              <p className="text-xs text-gray-500">Total cards</p>
+              <p className="text-2xl font-bold">{summary?.totalCards ?? 0}</p>
+              <p className="text-[11px] text-gray-400">{summary ? Object.entries(summary.cardsByStatus).map(([k, v]) => `${k} ${v}`).join(' · ') : ''}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-gray-500">Outstanding balance</p>
+              <p className="text-2xl font-bold">{fmtMoney(summary?.outstandingBalance)}</p>
+              <p className="text-[11px] text-gray-400">issued {fmtMoney(summary?.issuedValue)} · redeemed {fmtMoney(summary?.redeemedValue)}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-gray-500">Redemption rate</p>
+              <p className="text-2xl font-bold">{summary?.redemptionRatePct ?? 0}%</p>
+              <p className="text-[11px] text-gray-400">{summary?.redemptionCount ?? 0} redemptions · {summary?.batchCount ?? 0} batches</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-gray-500">Queued deliveries</p>
+              <p className="text-2xl font-bold">{summary?.queuedDistributions ?? 0}</p>
+              <Button onClick={processQueue} size="sm" className="mt-1">Process queue</Button>
+            </Card>
+          </div>
+
+          {/* ---- Generation ---- */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="p-4">
+              <h2 className="mb-3 font-semibold">Create template</h2>
+              <form onSubmit={createTemplate} className="space-y-2">
+                <Input placeholder="Template name (e.g. Birthday Classic)" value={tpl.name} onChange={(e) => setTpl({ ...tpl, name: e.target.value })} />
+                <Input placeholder="Slug (e.g. birthday-classic)" value={tpl.slug} onChange={(e) => setTpl({ ...tpl, slug: e.target.value })} />
+                <Input placeholder="Denominations CSV (e.g. 1000,5000,10000)" value={tpl.denominations} onChange={(e) => setTpl({ ...tpl, denominations: e.target.value })} />
+                <Input placeholder="Currency (NGN)" value={tpl.currency} onChange={(e) => setTpl({ ...tpl, currency: e.target.value })} />
+                <Button type="submit">Save template</Button>
+              </form>
+              <div className="mt-4 space-y-1">
+                {templates.slice(0, 6).map((t) => (
+                  <div key={t.id} className="flex items-center justify-between rounded border border-gray-100 px-2 py-1 text-sm">
+                    <span>{t.name} <span className="text-gray-400">· {t.currency}</span></span>
+                    <span className="text-xs text-gray-400">{(t.denominations ?? []).map(String).join(', ')}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              <h2 className="mb-3 font-semibold">Bulk generation</h2>
+              <form onSubmit={createBatch} className="space-y-2">
+                <Input placeholder="Template ID (optional)" value={bulk.templateId} onChange={(e) => setBulk({ ...bulk, templateId: e.target.value })} />
+                <Input placeholder="Quantity (1–5000)" value={bulk.quantity} onChange={(e) => setBulk({ ...bulk, quantity: e.target.value })} />
+                <Input placeholder="Denominations CSV (e.g. 1000,5000)" value={bulk.denominations} onChange={(e) => setBulk({ ...bulk, denominations: e.target.value })} />
+                <Button type="submit">Generate batch</Button>
+              </form>
+              <div className="mt-4 max-h-40 space-y-1 overflow-auto">
+                {batches.map((b) => (
+                  <div key={b.id} className="flex items-center justify-between rounded border border-gray-100 px-2 py-1 text-sm">
+                    <span className="font-mono text-xs">{b.batch_number}</span>
+                    <span>{b.quantity} cards</span>
+                    <StatusBadge status={b.status} />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
+          {/* ---- Redemption monitoring ---- */}
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">Redemption monitoring</h2>
+            <div className="max-h-80 overflow-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase text-gray-400">
+                  <tr><th className="py-1">ID</th><th>Card</th><th>Order</th><th>Amount</th><th>Balance after</th><th>Status</th><th>When</th></tr>
+                </thead>
+                <tbody>
+                  {redemptions.slice(0, 50).map((r) => (
+                    <tr key={r.id} className="border-t border-gray-100">
+                      <td className="py-1">{r.id}</td>
+                      <td className="font-mono text-xs">#{r.card_id}</td>
+                      <td>{r.order_id ?? '—'}</td>
+                      <td>{fmtMoney(r.amount)}</td>
+                      <td>{fmtMoney(r.balance_after)}</td>
+                      <td><StatusBadge status={r.status} /></td>
+                      <td className="text-xs text-gray-400">{new Date(r.created_at).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                  {redemptions.length === 0 && <tr><td colSpan={7} className="py-3 text-center text-gray-400">No redemptions yet</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          {/* ---- Cards + distributions + security ---- */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="font-semibold">Cards</h2>
+                <select value={cardsFilter} onChange={(e) => setCardsFilter(e.target.value)} className="rounded border border-gray-200 px-2 py-1 text-xs">
+                  <option value="">All statuses</option>
+                  {['UNACTIVATED', 'ACTIVE', 'REDEEMED', 'EXPIRED', 'REVOKED', 'SUSPENDED'].map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div className="max-h-64 overflow-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs uppercase text-gray-400">
+                    <tr><th className="py-1">Code</th><th>Amount</th><th>Status</th><th>Recipient</th></tr>
+                  </thead>
+                  <tbody>
+                    {filteredCards.slice(0, 40).map((c) => (
+                      <tr key={c.id} className="border-t border-gray-100">
+                        <td className="py-1 font-mono text-xs">{c.code}</td>
+                        <td>{fmtMoney(c.amount)}</td>
+                        <td><StatusBadge status={c.status} /></td>
+                        <td className="text-xs text-gray-500">{c.recipient_email ?? '—'}</td>
+                      </tr>
+                    ))}
+                    {filteredCards.length === 0 && <tr><td colSpan={4} className="py-3 text-center text-gray-400">No cards</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              <h2 className="mb-2 font-semibold">Deliveries & security</h2>
+              <div className="max-h-64 overflow-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs uppercase text-gray-400">
+                    <tr><th className="py-1">Type</th><th>Ref</th><th>Detail</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {distributions.slice(0, 15).map((d) => (
+                      <tr key={`d-${d.id}`} className="border-t border-gray-100">
+                        <td>Delivery</td>
+                        <td className="font-mono text-xs">card #{d.card_id}</td>
+                        <td className="text-xs text-gray-500">{d.channel}{d.recipient ? ` → ${d.recipient}` : ''}</td>
+                        <td><StatusBadge status={d.status} /></td>
+                      </tr>
+                    ))}
+                    {checks.slice(0, 15).map((sc) => (
+                      <tr key={`s-${sc.id}`} className="border-t border-gray-100">
+                        <td>Security</td>
+                        <td className="font-mono text-xs">card #{sc.card_id}</td>
+                        <td className="text-xs text-gray-500">{sc.check_type} · risk {sc.risk_score}</td>
+                        <td><StatusBadge status={sc.action} /></td>
+                      </tr>
+                    ))}
+                    {distributions.length === 0 && checks.length === 0 && (
+                      <tr><td colSpan={4} className="py-3 text-center text-gray-400">No deliveries or security checks</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function GiftCardAdminPage() {
+  return (
+    <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+      <DashboardLayout>
+        <GiftCardConsole />
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}
