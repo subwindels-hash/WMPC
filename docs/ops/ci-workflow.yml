@@ -73,6 +73,13 @@ jobs:
         run: npm run events:check
         working-directory: backend
 
+      # STEP 201/222 -- the GraphQL schema is derived from the Prisma schema
+      # + the OpenAPI document; --check fails if either drifted without
+      # regenerating the committed SDL.
+      - name: GraphQL schema drift check
+        run: npm run graphql:check
+        working-directory: backend
+
       # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
       # stay skipped (tests/dbGate.ts) until a staging database service is
       # attached; everything else (1,397+ tests, incl. the tenant-isolation

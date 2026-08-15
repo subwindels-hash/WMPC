@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:7b125eff3332",
+  "serialNumber": "urn:uuid:1d61cf13a4f2",
   "metadata": {
     "component": {
       "type": "application",
@@ -3808,6 +3808,18 @@
     },
     {
       "type": "library",
+      "name": "graphql",
+      "version": "16.14.2",
+      "purl": "pkg:npm/graphql@16.14.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "has-flag",
       "version": "4.0.0",
       "purl": "pkg:npm/has-flag@4.0.0",
@@ -6230,6 +6242,18 @@
       "name": "y18n",
       "version": "4.0.3",
       "purl": "pkg:npm/y18n@4.0.3",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "yaml",
+      "version": "2.9.0",
+      "purl": "pkg:npm/yaml@2.9.0",
       "licenses": [
         {
           "license": "ISC"

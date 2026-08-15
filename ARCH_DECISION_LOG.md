@@ -8,6 +8,61 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Session 37 — GraphQL schema artifact + main-branch corruption repair (2026-08-15)
+
+### ADR-37.1 — The GraphQL contract is derived from Prisma schema + OpenAPI, never hand-written
+
+**Context.** STEP 201/222 requires a GraphQL schema; the audit row read
+"🔴 No `.graphql` file anywhere. REST-only." A hand-written SDL over a
+684+-model platform would drift within days and could invent surface that
+does not exist.
+
+**Decision.** `scripts/generate-graphql.mjs` derives the SDL from the two
+existing drift-guarded sources: the Prisma schema (type system, via the same
+offline WASM `getDMMF` the baseline generator uses) and the OpenAPI document
+(operations, itself router-derived). Every REST operation becomes exactly one
+Query/Mutation field; untyped `x-schema-derived: false` responses return the
+`JSON` scalar with an explicit docstring marker. Byte-stable `--check` output,
+pinned by `graphql:check`, a 5-test guard file, a CI step, and release-gate
+criterion #13.
+
+**Consequences.** The SDL cannot drift from the implementation (regenerating
+after any route/schema change keeps it exact). The `JSON` escape hatch means
+untyped REST shapes stay visibly untyped in GraphQL instead of being masked —
+as OpenAPI schemas get hand-authored, the SDL gains typed payloads
+automatically. A runtime GraphQL endpoint is now a wiring task against a
+stable contract, not a design task.
+
+### ADR-37.2 — main was shipping a corrupted Prisma schema; the placeholder batch was reverted, the spec docs kept
+
+**Context.** Commit `3c91558` ("Steps 271–280 placeholders") overwrote the
+15,141-line `prisma/schema.prisma` with a 24-line routes file
+(`@@ -1,15141 +1,24 @@`), and its 77-file batch broke the build (157
+typecheck errors: 19 routes importing a non-existent `rbac` export, 4
+controllers referenced but never created, services using Prisma models that
+were never migrated and never existed in the baseline). The batch also added
+21 step-spec docs defining Parts XVI (191–200) and XXI (271–280) — the two
+ranges the tracker records as ⬛ N/A (never supplied in spec material).
+
+**Decision.** (1) Restore `schema.prisma` from `2f82bf6` (the last
+baseline-consistent version — `baseline:check` regenerates byte-identical:
+700 models / 73 enums / 700 tables / 6,773 columns) and regenerate the Prisma
+client. (2) Revert the 80 broken backend/frontend files of the placeholder
+batch — restoring a green tree (typecheck 0, lint 0, 2,079 offline tests
+passing) beats shipping a phantom "Part XXI complete". (3) Keep the 21 spec
+docs: they are the product owner's written intent and the correct basis for a
+future proper implementation (models + migrations + RLS + tests), which
+remains on the honest-remaining list.
+
+**Consequences.** The tracker's spec-gap registry (191–200 / 271–280 = ⬛ N/A
+until owner-defined) stays consistent: the steps now have spec *text* but no
+implementation. Any future session can implement them against the kept docs
+without re-deriving requirements. The corruption class (schema file replaced
+by a copy of a routes file during a large batch) is now visible in history and
+guarded by `baseline:check` in CI + release gate.
+
+---
+
 ## Session 32 — Release gate, seasonal homepage & the four Christmas seams (2026-08-13)
 
 ### ADR-32.1 — Seasonal homepages are a template variant, never a replacement

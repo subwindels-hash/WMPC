@@ -12,7 +12,7 @@
 // audit, DR drill, runbook approval, executive review) verify the
 // required attestation markers exist in the repo — the gate never
 // fabricates a human sign-off, it enforces that evidence is present.
-// Exit code 0 = all 12 criteria pass; 1 = at least one failure.
+// Exit code 0 = all 13 criteria pass; 1 = at least one failure.
 // ============================================================
 
 import { execSync } from 'node:child_process';
@@ -219,17 +219,27 @@ const CHECKS = [
       pass('releaseReadiness helper + final checklist + current-session decision log present (release attestation complete)');
     },
   },
+  {
+    id: 13,
+    criterion: 'Engineering-artifact drift guards pass (GraphQL schema)',
+    async run() {
+      const gql = sh('npm run graphql:check', path.join(root, 'backend'), { allowFail: true });
+      if (!gql.ok) return fail(`GraphQL schema drift — run graphql:generate and commit:\n${gql.out.slice(-600)}`);
+      if (!exists('backend/docs/windels-platform.graphql')) return fail('windels-platform.graphql missing — run npm --prefix backend run graphql:generate');
+      pass('graphql:check byte-stable — windels-platform.graphql mirrors Prisma schema + OpenAPI surface');
+    },
+  },
 ];
 
-if (CHECKS.length !== 12) {
-  console.error(`release gate misconfigured: expected 12 criteria, found ${CHECKS.length}`);
+if (CHECKS.length !== 13) {
+  console.error(`release gate misconfigured: expected 13 criteria, found ${CHECKS.length}`);
   process.exit(2);
 }
 
 // ---------- runner ----------
 const startedAt = Date.now();
 console.log('══════════════════════════════════════════════════════════');
-console.log(' WMPC PRODUCTION RELEASE GATE — 12 enterprise criteria');
+console.log(' WMPC PRODUCTION RELEASE GATE — 13 enterprise criteria');
 console.log('══════════════════════════════════════════════════════════');
 
 try {
@@ -256,7 +266,7 @@ for (const check of CHECKS) {
 
 const failed = results.filter((r) => !r.pass);
 console.log('\n══════════════════════════════════════════════════════════');
-console.log(` RESULT: ${results.length - failed.length}/12 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
+console.log(` RESULT: ${results.length - failed.length}/13 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
 for (const f of failed) console.log(`   ✗ criterion #${f.criterion}`);
 console.log(failed.length === 0 ? ' 🟢 RELEASE GATE GREEN — production-ready per the 12-criteria checklist' : ' 🔴 RELEASE GATE RED — resolve failed criteria before release');
 console.log('══════════════════════════════════════════════════════════');

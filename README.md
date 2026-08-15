@@ -169,6 +169,7 @@ SHOP/
 - ✅ **Session 93** — Legal / Compliance pages read posture: public ToS/privacy pages + admin request console platform-scoped; my GDPR/consent inbox record-derived. See `COMPLETED_MODULES.md` #52.
 - ✅ **Session 94** — Monetization read posture: public featured placements + banner ads + API-pricing catalog platform-scoped. See `COMPLETED_MODULES.md` #53.
 - ✅ **Session 95** — User profile read posture: own profile record-derived; admin user console + digital-identity / verification catalogs + leftover commerceOS identities platform-scoped. Last unfinished FORCE-RLS read-posture module. See `COMPLETED_MODULES.md` #54.
+- ✅ **Session 96** — GraphQL schema (STEP 201/222): `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields) derived from Prisma schema + OpenAPI by `backend/scripts/generate-graphql.mjs`; drift-guarded by `graphql:check`, `tests/graphqlSchema.test.ts` + release-gate #13. Also repaired a catastrophic `schema.prisma` corruption on main (restored from `2f82bf6`, client regenerated, baseline green) and reverted the 74-file broken placeholder batch (Steps 191–200/271–280; spec docs kept). See `COMPLETED_MODULES.md` #55.
 
 ## Validation
 
