@@ -54,3 +54,23 @@ export const passwordResetRateLimiter = rateLimit({
     },
   },
 });
+
+// WMPC gift card redemption limiter — attempt monitoring is a first-party
+// security control: hard cap on redemption/transfer attempts per IP/minute so
+// the velocity guard (5 failed attempts / 10 min) cannot be brute-forced.
+export const giftCardRedemptionLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 30, // 30 redemption-related requests per minute
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'GIFT_CARD_RATE_LIMIT',
+      message: 'Too many gift card attempts, please try again later',
+    },
+  },
+  keyGenerator: (req) => {
+    return req.ip || 'unknown';
+  },
+});

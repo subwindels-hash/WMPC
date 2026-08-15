@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAppPermission,
   listAppPermissions,
@@ -11,27 +10,28 @@ import {
   deleteAppPermission,
 } from '../src/services/appPermission.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function appPermissionData(overrides: Partial<Parameters<typeof createAppPermission>[0]> = {}) {
   return {
     appId: 1,
-    permission: `permission-${Date.now()}`,
+    permission: `permission-${uniq()}`,
     description: 'Test permission description',
     ...overrides,
   };
 }
 
 describeDb('AppPermission Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.appPermission.deleteMany({});
     // Clean up any existing test data
     await prisma.appPermission.deleteMany({
       where: { permission: { contains: 'permission-' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.appPermission.deleteMany({
       where: { permission: { contains: 'permission-' } },
@@ -39,7 +39,7 @@ describeDb('AppPermission Service', () => {
   });
 
   describeDb('createAppPermission', () => {
-    it('creates an App Permission with required fields', async () => {
+    itDb('creates an App Permission with required fields', async () => {
       const data = appPermissionData();
       const result = await createAppPermission(data);
 
@@ -50,7 +50,7 @@ describeDb('AppPermission Service', () => {
       expect(result.description).toBe(data.description);
     });
 
-    it('creates an App Permission without description', async () => {
+    itDb('creates an App Permission without description', async () => {
       const data = appPermissionData({ description: undefined });
       const result = await createAppPermission(data);
 
@@ -58,28 +58,28 @@ describeDb('AppPermission Service', () => {
       expect(result.description).toBeNull();
     });
 
-    it('creates permissions with different resource:action formats', async () => {
-      const data1 = appPermissionData({ permission: 'products:read' });
-      const data2 = appPermissionData({ permission: 'orders:write:all' });
-      const data3 = appPermissionData({ permission: 'admin:*' });
+    itDb('creates permissions with different resource:action formats', async () => {
+      const data1 = appPermissionData({ permission: `products:read:${uniq()}` });
+      const data2 = appPermissionData({ permission: `orders:write:all:${uniq()}` });
+      const data3 = appPermissionData({ permission: `admin:*:${uniq()}` });
       
       const result1 = await createAppPermission(data1);
       const result2 = await createAppPermission(data2);
       const result3 = await createAppPermission(data3);
 
-      expect(result1.permission).toBe('products:read');
-      expect(result2.permission).toBe('orders:write:all');
-      expect(result3.permission).toBe('admin:*');
+      expect(result1.permission).toBe(data1.permission);
+      expect(result2.permission).toBe(data2.permission);
+      expect(result3.permission).toBe(data3.permission);
     });
   });
 
   describeDb('listAppPermissions', () => {
-    it('returns an array of App Permissions', async () => {
+    itDb('returns an array of App Permissions', async () => {
       const results = await listAppPermissions();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by appId', async () => {
+    itDb('filters by appId', async () => {
       const data = appPermissionData({ appId: 42 });
       await createAppPermission(data);
 
@@ -87,9 +87,9 @@ describeDb('AppPermission Service', () => {
       expect(results.every(p => p.app_id === 42)).toBe(true);
     });
 
-    it('returns permissions ordered by permission name', async () => {
-      const data1 = appPermissionData({ permission: 'zebra:read' });
-      const data2 = appPermissionData({ permission: 'alpha:write' });
+    itDb('returns permissions ordered by permission name', async () => {
+      const data1 = appPermissionData({ permission: `zebra:read:${uniq()}` });
+      const data2 = appPermissionData({ permission: `alpha:write:${uniq()}` });
       await createAppPermission(data1);
       await createAppPermission(data2);
 
@@ -100,7 +100,7 @@ describeDb('AppPermission Service', () => {
   });
 
   describeDb('getAppPermission', () => {
-    it('retrieves a specific App Permission by ID', async () => {
+    itDb('retrieves a specific App Permission by ID', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
 
@@ -111,14 +111,14 @@ describeDb('AppPermission Service', () => {
       expect(result?.permission).toBe(data.permission);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAppPermission(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getAppPermissionByKey', () => {
-    it('retrieves an App Permission by app_id and permission', async () => {
+    itDb('retrieves an App Permission by app_id and permission', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
 
@@ -130,28 +130,28 @@ describeDb('AppPermission Service', () => {
       expect(result?.permission).toBe(data.permission);
     });
 
-    it('returns null for non-existent combination', async () => {
+    itDb('returns null for non-existent combination', async () => {
       const result = await getAppPermissionByKey(999, 'nonexistent');
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAppPermission', () => {
-    it('updates an App Permission', async () => {
+    itDb('updates an App Permission', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
 
       const result = await updateAppPermission(created.id, {
-        permission: 'updated-permission',
+        permission: `updated-permission:${uniq()}`,
         description: 'Updated description',
       });
 
       expect(result).toBeDefined();
-      expect(result.permission).toBe('updated-permission');
+      expect(result.permission).toContain('updated-permission');
       expect(result.description).toBe('Updated description');
     });
 
-    it('partially updates an App Permission', async () => {
+    itDb('partially updates an App Permission', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
 
@@ -166,7 +166,7 @@ describeDb('AppPermission Service', () => {
   });
 
   describeDb('deleteAppPermission', () => {
-    it('deletes an App Permission', async () => {
+    itDb('deletes an App Permission', async () => {
       const data = appPermissionData();
       const created = await createAppPermission(data);
 

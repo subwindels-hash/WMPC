@@ -97,11 +97,16 @@ describe('tenant RLS migration integrity', () => {
     }
     const uncovered = [...tenantBoundTables].filter((t) => !covered.has(t)).sort();
     expect(uncovered).toEqual([]);
-    // 673 tables total, 19 intentionally platform-global (no tenant_id),
-    // so exactly 654 tenant-bound tables must be covered (645 + the 2
+    // 689 tables total, 19 intentionally platform-global (no tenant_id),
+    // so exactly 656 tenant-bound tables must be covered (645 + the 2
     // marketplace RFQ tables from 20260812100000_marketplace_rfq + the
     // seasonal `wishlists` table from 20260813010000_seasonal_wishlists
-    // + the 6 spec-gap tables from 20260814000000_spec_gap_tables).
-    expect(tenantBoundTables.size).toBe(654);
+    // + the 6 spec-gap tables from 20260814000000_spec_gap_tables
+    // + the 2 first-party gift card tables from 20260815000000_gift_card_first_party
+    // + the 7 merchant-network tables from 20260815010000_gift_card_merchant_network
+    // + the wallet-redemption table from 20260815020000_gift_card_wallet_redemption
+    // + the 3 Nigerian-services tables from 20260815040000_ng_services_completion
+    // + the 3 gift-card-completion tables from 20260815050000_gift_card_completion).
+    expect(tenantBoundTables.size).toBe(671);
   });
 });

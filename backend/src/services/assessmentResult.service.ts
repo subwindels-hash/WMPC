@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -44,7 +45,9 @@ export async function listAssessmentResults(
   userId?: number,
   passed?: boolean
 ) {
-  return prisma.assessmentResult.findMany({
+  return withTenantContext(assessmentResultPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assessmentResult.findMany({
     where: {
       assessment_id: assessmentId,
       user_id: userId,
@@ -53,14 +56,20 @@ export async function listAssessmentResults(
     orderBy: { submitted_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific Assessment Result
  */
 export async function getAssessmentResult(id: number) {
-  return prisma.assessmentResult.findUnique({
+  return withTenantContext(assessmentResultPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assessmentResult.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -68,13 +77,17 @@ export async function getAssessmentResult(id: number) {
  * Get Assessment Result by assessment_id and user_id
  */
 export async function getAssessmentResultByUser(assessmentId: number, userId: number) {
-  return prisma.assessmentResult.findUnique({
+  return withTenantContext(assessmentResultPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assessmentResult.findUnique({
     where: {
       assessment_id_user_id: {
         assessment_id: assessmentId,
         user_id: userId,
       },
     },
+  });
+
   });
 }
 
@@ -120,3 +133,18 @@ export async function deleteAssessmentResult(id: number) {
     where: { id },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function assessmentResultPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'assessmentResult.public',
+    requestId: undefined,
+  };
+}

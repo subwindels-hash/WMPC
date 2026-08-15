@@ -6,10 +6,10 @@ import { useAppDispatch, useAppSelector } from '../../store';
 import { logout } from '../../store/authSlice';
 import { colors, radius, spacing, typography } from '../../theme/tokens';
 
-const SECTIONS: Array<{
+const SECTIONS: {
   title: string;
-  items: Array<{ label: string; icon: string; route?: string; action?: string }>;
-}> = [
+  items: { label: string; icon: string; route?: string; action?: string }[];
+}[] = [
   {
     title: 'Account',
     items: [

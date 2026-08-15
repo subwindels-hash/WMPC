@@ -32,7 +32,6 @@ export function assetAssignmentPlatformContext(): RequestContext {
 export async function createAssetAssignment(input: {
   assetId: number;
   assigneeId: number;
-  assignedBy?: number;
   assignedAt?: Date;
 }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -44,7 +43,6 @@ export async function createAssetAssignment(input: {
     data: withTenantId({
       asset_id: input.assetId,
       assignee_id: input.assigneeId,
-      assigned_by: input.assignedBy,
       assigned_at: input.assignedAt || new Date(),
     }),
   });
@@ -111,7 +109,6 @@ export async function updateAssetAssignment(
   input: {
     assetId?: number;
     assigneeId?: number;
-    assignedBy?: number;
     assignedAt?: Date;
     returnedAt?: Date;
   }
@@ -124,7 +121,6 @@ export async function updateAssetAssignment(
   const data: Record<string, unknown> = {};
   if (input.assetId !== undefined) data.asset_id = input.assetId;
   if (input.assigneeId !== undefined) data.assignee_id = input.assigneeId;
-  if (input.assignedBy !== undefined) data.assigned_by = input.assignedBy;
   if (input.assignedAt !== undefined) data.assigned_at = input.assignedAt;
   if (input.returnedAt !== undefined) data.returned_at = input.returnedAt;
 

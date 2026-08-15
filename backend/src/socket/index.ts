@@ -102,6 +102,84 @@ export function initSocketServer(httpServer: HttpServer): Server {
       }
     });
 
+    // ---- WebRTC voice-call signaling (session 35) ----
+    // WMPC relays SDP offers/answers and ICE candidates between the two
+    // participants; the media itself flows peer-to-peer in the browser.
+    socket.on('call:initiate', async (calleeUserId: number, ack?: (res: { ok: boolean; callId?: number; conversationId?: number; error?: string }) => void) => {
+      try {
+        const { initiateCall } = await import('../services/webrtcCall.service.js');
+        const { call, conversationId } = await initiateCall(userId, Number(calleeUserId));
+        emitToUser(Number(calleeUserId), 'call:incoming', { callId: call.id, callerId: userId, conversationId });
+        ack?.({ ok: true, callId: call.id, conversationId });
+      } catch (error: any) {
+        ack?.({ ok: false, error: error.message });
+      }
+    });
+
+    socket.on('call:accept', async (callId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      try {
+        const { acceptCall } = await import('../services/webrtcCall.service.js');
+        const call = await acceptCall(userId, Number(callId));
+        emitToUser(call.caller_id, 'call:accepted', { callId: call.id, calleeId: userId });
+        ack?.({ ok: true });
+      } catch (error: any) {
+        ack?.({ ok: false, error: error.message });
+      }
+    });
+
+    socket.on('call:reject', async (callId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      try {
+        const { rejectCall } = await import('../services/webrtcCall.service.js');
+        const call = await rejectCall(userId, Number(callId));
+        emitToUser(call.caller_id, 'call:rejected', { callId: call.id, calleeId: userId });
+        ack?.({ ok: true });
+      } catch (error: any) {
+        ack?.({ ok: false, error: error.message });
+      }
+    });
+
+    socket.on('call:end', async (callId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      try {
+        const { endCall } = await import('../services/webrtcCall.service.js');
+        const call = await endCall(userId, Number(callId));
+        emitToUser(call.caller_id, 'call:ended', { callId: call.id });
+        emitToUser(call.callee_id, 'call:ended', { callId: call.id });
+        ack?.({ ok: true });
+      } catch (error: any) {
+        ack?.({ ok: false, error: error.message });
+      }
+    });
+
+    // SDP + ICE relay: tagged with the call id; the recipient socket
+    // validates participation before forwarding to its peer connection.
+    socket.on('call:offer', (payload: { callId: number; description: unknown }) => {
+      if (!payload?.callId) return;
+      import('../services/webrtcCall.service.js').then(({ getCall }) =>
+        getCall(Number(payload.callId), userId).then((call) => {
+          const target = call.caller_id === userId ? call.callee_id : call.caller_id;
+          emitToUser(target, 'call:offer', { callId: payload.callId, description: payload.description, from: userId });
+        }).catch(() => undefined)
+      );
+    });
+    socket.on('call:answer', (payload: { callId: number; description: unknown }) => {
+      if (!payload?.callId) return;
+      import('../services/webrtcCall.service.js').then(({ getCall }) =>
+        getCall(Number(payload.callId), userId).then((call) => {
+          const target = call.caller_id === userId ? call.callee_id : call.caller_id;
+          emitToUser(target, 'call:answer', { callId: payload.callId, description: payload.description, from: userId });
+        }).catch(() => undefined)
+      );
+    });
+    socket.on('call:ice', (payload: { callId: number; candidate: unknown }) => {
+      if (!payload?.callId) return;
+      import('../services/webrtcCall.service.js').then(({ getCall }) =>
+        getCall(Number(payload.callId), userId).then((call) => {
+          const target = call.caller_id === userId ? call.callee_id : call.caller_id;
+          emitToUser(target, 'call:ice', { callId: payload.callId, candidate: payload.candidate, from: userId });
+        }).catch(() => undefined)
+      );
+    });
+
     socket.on('disconnect', () => {
       const sockets = userSockets.get(userId);
       if (sockets) {

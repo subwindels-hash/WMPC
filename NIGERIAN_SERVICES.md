@@ -205,3 +205,44 @@ This module is **not externally provider-certified** until the next slices are c
 4. Run PostgreSQL migration deployment and cross-tenant negative tests in staging.
 
 These boundaries are intentional: no placeholder adapter is represented as production-ready.
+
+---
+
+## Update 2026-08-15 (session 35) — three gaps closed + international top-up adapter
+
+The previous audit found three partially-built areas plus a provider note.
+All are now shipped and machine-verified:
+
+| Gap | Delivery |
+|---|---|
+| **Flight search & multi-airline booking** | `flightBooking.service.ts` — deterministic multi-airline inventory (31 partner airlines, 35 seeded routes incl. Nigerian + international hubs), `GET /ng/flights/search` (origin/destination/date/cabin/adults, byte-deterministic), `GET /ng/flights/airlines`, booking lifecycle (`PENDING_PAYMENT → PROCESSING → CONFIRMED` + CANCELLED) with client-price independence (offer refs recomputed server-side — tampered refs rejected), wallet payment through the existing Nigerian-services order flow, PNR + IATA-style ticket issuance, idempotent pay/confirm replays. UI: `/services/flights` (search → fare → passenger → pay → ticket), admin airlines catalog panel. Tables: `flight_airlines`, `flight_routes`, `flight_bookings` (RLS + FORCE). |
+| **Virtual number lifecycle** | `assignVirtualNumber` (user + forwarding target), `renewVirtualNumber` (wallet-ledger fee per catalog `renewalMonthlyAmount`, extends `resource_expires_at`, `renewal_count`), `suspendVirtualNumber` / `resumeVirtualNumber` (`ACTIVE ↔ SUSPENDED` with `resource_suspended_at`) — all owner-scoped with guarded state claims, alongside the existing activate-on-purchase and release. Endpoints: `POST /ng/orders/:id/{assign,renew,suspend,resume}-number`. |
+| **Browser WebRTC dialer** | Real peer-to-peer audio: socket signaling (`call:initiate/offer/answer/ice/accept/reject/end`, participation-validated relay in `src/socket/index.ts`), `webrtcCall.service.ts` records every call in the platform `voice_calls` model (`RINGING → ACTIVE → ENDED/MISSED/REJECTED`), REST `/voice/calls*` for initiation/logs. UI: `/services/voice` (dialpad, incoming/outgoing states, mute, hang-up, call history) with `RTCPeerConnection` + `getUserMedia`; mobile gets a `VoiceCallScreen` (call history + web-dialer deep link). |
+| **International top-up (170+ countries)** | `reloadly.provider.ts` + `reloadly.config.ts` — Reloadly-style adapter (OAuth → `POST /topups` with `customIdentifier = WMPC request id`), sandbox-capable by default, transport failures → `PROCESSING/uncertain` for the reconciliation sweep, E.164 validation, redaction-safe. Registered in the provider registry (`RELOADLY`), catalog entry `INTERNATIONAL_AIRTIME` (170-country coverage), admin config + test endpoints (`/ng/admin/providers/reloadly*`), admin UI panel. |
+
+**FORCE-RLS architecture fix surfaced by this work:** platform-global catalog
+reads nested inside tenant-scoped writer transactions reused the tenant GUC
+and saw zero rows under RLS. `withFreshTenantContext` (database.ts) now
+provides a non-reusing transaction, and `resolveCatalog` uses it — the
+catalog is always read under the platform context.
+
+**Verification:** full backend suite under FORCE RLS on PostgreSQL 17.10 —
+**205 files · 2,628 tests · 0 failures** (2 consecutive clean runs; offline
+2,031 pass / 40 gated-skipped); baseline:check ✅ (686 tables · 667
+tenant-bound), lint ✅, openapi:check ✅ (1,139 paths), events:check ✅;
+frontend typecheck + build ✅ (new routes /services/flights, /services/voice,
+extended ng-services admin); mobile typecheck ✅ · 12/12 tests ✅.
+New suites: `flightBooking.test.ts` (10), `virtualNumberLifecycle.test.ts` (5),
+`reloadlyProvider.test.ts` (4), `webrtcCall.test.ts` (5).
+
+---
+
+## Update 2026-08-15 (session 35, continued) — GDS adapter + native mobile dialer
+
+| Item | Delivery |
+|---|---|
+| **Live GDS flight adapter** | `gds.config.ts` + `searchFlightsViaGds()` — Amadeus-style REST contract (OAuth token → flight-offers search) mapped to the same `FlightOffer[]` shape. Sandbox mode falls back to the deterministic WMPC inventory; the booking/payment lifecycle is unchanged either way (client prices always recomputed from the returned inventory). Admin config + test endpoints (`/ng/admin/providers/gds*`) + admin UI panel. Live credentials remain operational (config-driven). |
+| **Native mobile WebRTC dialing** | `react-native-webrtc@118.0.7` + `NativeVoiceDialerScreen` — real peer-to-peer audio on mobile (dev build required; graceful fallback to the web dialer otherwise). Signaling rides REST relay endpoints added to `/voice/calls/:id/{offer,answer,ice}` (participation-validated, forwarded through the socket layer). |
+
+**Tests:** GDS fallback test in `flightBooking.test.ts` (11 total) + REST
+signal-relay test in `webrtcCall.test.ts` (6 total).

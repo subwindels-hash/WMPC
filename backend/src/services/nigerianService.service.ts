@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
@@ -54,7 +54,7 @@ export const NIGERIAN_SERVICE_TYPES = [
   'AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
   'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS',
   'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP',
-  'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING',
+  'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING', 'INTERNATIONAL_AIRTIME',
 ] as const;
 
 export type NigerianServiceTypeName = typeof NIGERIAN_SERVICE_TYPES[number];
@@ -340,7 +340,7 @@ export function defaultCatalog() {
     { service_type: 'BULK_SMS', provider: 'SANDBOX', label: 'Bulk SMS', category: 'communications', config: configBase('Sender ID', { productCodeLabel: 'SMS package', productCodeRequired: true, strictProductCodes: false }) },
     { service_type: 'SMM', provider: 'SANDBOX', label: 'Social Media Services', category: 'marketing', config: configBase('Profile / content URL', { productCodeLabel: 'Service action', productCodeRequired: true, products: ['VERIFY', 'BOOST', 'LIKE', 'FOLLOW', 'COMMENT'].map(code => ({ code })) }) },
     { service_type: 'BANK_WITHDRAWAL', provider: 'SANDBOX', label: 'Withdraw to Bank', category: 'financial', config: configBase('Bank account', { productCodeLabel: 'Bank code', productCodeRequired: true, strictProductCodes: false, minAmount: 100 }) },
-    { service_type: 'VIRTUAL_NUMBER', provider: 'SANDBOX', label: 'Virtual Phone Number', category: 'communications', config: configBase('Customer account', { productCodeLabel: 'Country / number plan', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'VIRTUAL_NUMBER', provider: 'SANDBOX', label: 'Virtual Phone Number', category: 'communications', config: configBase('Customer account', { productCodeLabel: 'Country / number plan', productCodeRequired: true, strictProductCodes: false, renewalMonthlyAmount: 500 }) },
     { service_type: 'VOIP', provider: 'SANDBOX', label: 'VoIP Calling', category: 'communications', config: configBase('Phone number', { productCodeLabel: 'Calling plan', productCodeRequired: true, strictProductCodes: false }) },
     { service_type: 'SMS', provider: 'SANDBOX', label: 'SMS Messaging', category: 'communications', config: configBase('Recipient number', { productCodeLabel: 'Message package', productCodeRequired: true, strictProductCodes: false }) },
     { service_type: 'OTP', provider: 'SANDBOX', label: 'OTP / 2FA Delivery', category: 'communications', config: configBase('Recipient number', { productCodeLabel: 'OTP channel', productCodeRequired: true, strictProductCodes: false }) },
@@ -348,6 +348,7 @@ export function defaultCatalog() {
     { service_type: 'EMAIL', provider: 'SANDBOX', label: 'Transactional Email', category: 'communications', config: configBase('Recipient email', { productCodeLabel: 'Email package', productCodeRequired: true, strictProductCodes: false }) },
     { service_type: 'ESIM', provider: 'SANDBOX', label: 'eSIM & Global Data', category: 'telecom', config: configBase('Recipient email / device EID', { productCodeLabel: 'Country / data plan', productCodeRequired: true, strictProductCodes: false, coverage: { countries: 170 } }) },
     { service_type: 'USAGE_MONITORING', provider: 'SANDBOX', label: 'Usage Monitoring', category: 'communications', config: configBase('Subscription / device identifier', { productCodeLabel: 'Monitoring plan', productCodeRequired: true, strictProductCodes: false }) },
+    { service_type: 'INTERNATIONAL_AIRTIME', provider: 'SANDBOX', label: 'International Airtime (170+ countries)', category: 'telecom', config: configBase('Recipient number (+country code)', { productCodeLabel: 'Country / operator', productCodeRequired: false, strictProductCodes: false, minAmount: 1, maxAmount: 500, coverage: { countries: 170 }, currencyHint: 'USD', providers: ['RELOADLY'] }) },
   ];
 }
 
@@ -366,9 +367,11 @@ export async function listCatalog(opts: { enabledOnly?: boolean } = {}) {
 }
 
 export async function ensureDefaultCatalog() {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+  // Platform catalog: rows are platform-global (tenant_id NULL), so seeding
+  // runs under the platform context — a tenant-scoped GUC would make the
+  // NULL-tenant insert violate the RLS WITH CHECK (found in the flight
+  // booking tests, where purchaseService requires the seeded catalog).
+  return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   await prisma.nigerianServiceCatalog.createMany({
@@ -428,9 +431,11 @@ export async function upsertCatalogEntry(adminId: number, input: {
 
 async function resolveCatalog(input: { catalogId?: number; serviceType: string }) {
   const serviceType = validateServiceType(input.serviceType);
-  // Module 30 — catalog lookup is a public/checkout seam. Nested calls
-  // from purchase writers reuse the outer tenant tx (no new GUC).
-  return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
+  // Module 30 — catalog lookup is a public/checkout seam. It MUST NOT
+  // inherit an enclosing tenant-scoped writer transaction: the catalog is
+  // platform-global (tenant_id NULL) and a tenant GUC would hide every row
+  // under RLS (found in the flight-booking flow). Fresh transaction, always.
+  return withFreshTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
     const prisma = dbtx;
     const entry = await prisma.nigerianServiceCatalog.findFirst({
       where: {
@@ -1320,3 +1325,122 @@ async function log(orderId: number, level: string, message: string, tenantId?: n
     data: withTenantId({ order_id: orderId, level, message, ...(tenantId != null ? { tenant_id: tenantId } : {}) }),
   }).catch(() => undefined);
   });}
+
+// ============================================================
+// Virtual number lifecycle — assign / renew / suspend / resume
+// (session 35). WMPC-side state is the authority for every
+// operation; provider adapters stay best-effort bookkeeping where
+// the carrier offers no equivalent call (documented per action).
+// ============================================================
+
+function assertOwnVirtualNumber(order: NigerianServiceOrder | null, userId: number): NigerianServiceOrder {
+  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type !== 'VIRTUAL_NUMBER') throw createError(400, 'NOT_A_VIRTUAL_NUMBER', 'This order is not a virtual phone number');
+  return order;
+}
+
+/** Assign a virtual number to a WMPC user and/or a forwarding target. */
+export async function assignVirtualNumber(
+  userId: number,
+  orderId: number,
+  input: { assignedUserId?: number; forwardTo?: string; note?: string },
+) {
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+    const prisma = dbtx;
+    let order = assertOwnVirtualNumber(await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } }), userId);
+    if (order.resource_status === 'RELEASED') throw createError(409, 'NUMBER_RELEASED', 'A released number cannot be assigned');
+    if (input.assignedUserId !== undefined) {
+      const target = await prisma.user.findUnique({ where: { id: input.assignedUserId } });
+      if (!target) throw createError(404, 'USER_NOT_FOUND', 'Assigned user not found');
+    }
+    const payload = {
+      assignedUserId: input.assignedUserId ?? null,
+      forwardTo: input.forwardTo ?? null,
+      note: input.note ?? null,
+      assignedAt: new Date().toISOString(),
+    };
+    order = await prisma.nigerianServiceOrder.update({
+      where: { id: orderId },
+      data: { resource_assigned_to: payload as Prisma.InputJsonValue },
+    });
+    await log(order.id, 'info', `Virtual number assigned (${input.assignedUserId ? `user ${input.assignedUserId}` : 'forwarding target'})`, order.tenant_id);
+    return customerOrderView(order);
+  });
+}
+
+/**
+ * Renew a virtual number for N months. The renewal fee (catalog
+ * `renewalMonthlyAmount`, default 500 NGN/month) is debited from the WMPC
+ * wallet through the double-entry ledger and the resource expiry extends.
+ */
+export async function renewVirtualNumber(userId: number, orderId: number, months: number) {
+  if (!Number.isInteger(months) || months < 1 || months > 24) {
+    throw createError(400, 'INVALID_MONTHS', 'months must be an integer between 1 and 24');
+  }
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+    const prisma = dbtx;
+    let order = assertOwnVirtualNumber(await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } }), userId);
+    if (order.resource_status !== 'ACTIVE') throw createError(409, 'NUMBER_NOT_ACTIVE', `Cannot renew a ${order.resource_status ?? 'non-active'} number`);
+
+    const catalog = await prisma.nigerianServiceCatalog.findUnique({ where: { id: order.catalog_id ?? -1 } });
+    const config = (catalog?.config ?? {}) as { renewalMonthlyAmount?: number };
+    const monthlyFee = Number(config.renewalMonthlyAmount ?? 500);
+    const fee = Math.round(monthlyFee * months * 100) / 100;
+
+    const { ensureWallet, debitWalletInTx } = await import('./wallet.service.js');
+    const wallet = await ensureWallet(userId);
+    const reference = `NGRENEW-${orderId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    await debitWalletInTx(prisma, wallet.id, fee, reference, {
+      category: 'ADJUSTMENT',
+      description: `Virtual number renewal (${months} month${months === 1 ? '' : 's'})`,
+      relatedEntity: 'nigerian_service_order',
+      relatedEntityId: orderId,
+      metadata: { renewal: { months, monthlyFee } },
+    });
+
+    const base = order.resource_expires_at && order.resource_expires_at > new Date() ? order.resource_expires_at : new Date();
+    const expiresAt = new Date(base);
+    expiresAt.setMonth(expiresAt.getMonth() + months);
+    order = await prisma.nigerianServiceOrder.update({
+      where: { id: orderId },
+      data: { resource_expires_at: expiresAt, renewal_count: { increment: months } },
+    });
+    await log(order.id, 'info', `Virtual number renewed for ${months} month(s) (${reference})`, order.tenant_id);
+    return customerOrderView(order);
+  });
+}
+
+/** Suspend a virtual number (WMPC-side authority; carrier notes vary). */
+export async function suspendVirtualNumber(userId: number, orderId: number, reason?: string) {
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+    const prisma = dbtx;
+    let order = assertOwnVirtualNumber(await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } }), userId);
+    if (order.resource_status !== 'ACTIVE') throw createError(409, 'NUMBER_NOT_ACTIVE', `Cannot suspend a ${order.resource_status ?? 'non-active'} number`);
+    const claimed = await prisma.nigerianServiceOrder.updateMany({
+      where: { id: orderId, resource_status: 'ACTIVE' },
+      data: { resource_status: 'SUSPENDED', resource_suspended_at: new Date() },
+    });
+    if (claimed.count === 0) throw createError(409, 'NUMBER_STATE_CHANGED', 'Number state changed concurrently');
+    order = await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: orderId } });
+    await log(order.id, 'info', `Virtual number suspended${reason ? ` (${reason})` : ''}`, order.tenant_id);
+    return customerOrderView(order);
+  });
+}
+
+/** Resume a suspended virtual number. */
+export async function resumeVirtualNumber(userId: number, orderId: number) {
+  return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+    const prisma = dbtx;
+    let order = assertOwnVirtualNumber(await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } }), userId);
+    if (order.resource_status !== 'SUSPENDED') throw createError(409, 'NUMBER_NOT_SUSPENDED', `Cannot resume a ${order.resource_status ?? 'non-suspended'} number`);
+    const claimed = await prisma.nigerianServiceOrder.updateMany({
+      where: { id: orderId, resource_status: 'SUSPENDED' },
+      data: { resource_status: 'ACTIVE', resource_suspended_at: null },
+    });
+    if (claimed.count === 0) throw createError(409, 'NUMBER_STATE_CHANGED', 'Number state changed concurrently');
+    order = await prisma.nigerianServiceOrder.findUniqueOrThrow({ where: { id: orderId } });
+    await log(order.id, 'info', 'Virtual number resumed', order.tenant_id);
+    return customerOrderView(order);
+  });
+}

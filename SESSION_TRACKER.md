@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟡 In Progress — feature build complete; release blocked on operational evidence (§4 of `PRODUCTION_READINESS.md`)
-**Last Updated:** 2026-08-13
-**Today's Focus:** Session 32 — close the release-gate documentation criteria (#6, #7, #9, #10, #12)
-**Last Completed Step:** HOMEPAGE 6 (Christmas seasonal marketplace homepage) + its four backend seams
-**Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
+**Current Status:** 🟡 In Progress — Session 36 Modules 1+2 (Product Commerce Type Engine) complete: selection engine + validation + typed-create + SuperAdmin availability AND the unified checkout entitlement dispatcher on all payment rails; Modules 3–5 (AI image/voice discovery, WhatsApp/Telegram commerce bridge, §31 E2E matrix) remain; release still blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
+**Last Updated:** 2026-08-15
+**Today's Focus:** Session 36 — Product Commerce Type Engine update (spec: AUDIT → MAP → REUSE → EXTEND). Module 2 shipped: `checkoutEntitlement.service.ts` — §20 post-payment dispatch for EVENT_TICKET (QR tickets + capacity claim), SUBSCRIPTION/MEMBERSHIP (activation, no double-charge), COURSE (enrollment), BOOKING (appointment confirm), BUNDLE (inner entitlements), STREAM, COMMUNITY, SERVICE, INSTALLMENT (deposit-only checkout + plan) — wired via onPostCommit into wallet + gateway + gift-card rails, idempotent + PARTIAL-audited. Fixed latent FORCE-RLS bugs: unstamped order/shipment/enrollment/timeline creates, Bull queue names (`wmpc:notifications` etc. contain `:` → notify() threw everywhere), queue outage-proofing — 209 files · 2,690 tests under FORCE RLS on 671 tenant tables (2 consecutive clean runs)
+**Last Completed Step:** Module 2 — Unified Checkout Entitlement Dispatcher (§20) + 17-test suite (5 pure + 12 DB-gated incl. wallet E2E ticket purchase) + queue/RLS bug fixes
+**Next Step:** Module 3 — AI image & voice product discovery (§18) over the existing aiRecommendation infrastructure
 
 > **Verification note.** Every metric in this file is machine-derived from the
 > working tree (`db:migrate:baseline:check`, `npm test`, `node scripts/release-gate.mjs`)
@@ -17,26 +17,34 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 
 ---
 
-## 1. Verified platform metrics (2026-08-13)
+## 1. Verified platform metrics (2026-08-15)
 
 | Metric | Value | How verified |
 |---|---|---|
-| Prisma models | **667** | `npm --prefix backend run db:migrate:baseline:check` |
+| Prisma models | **684** | `npm --prefix backend run db:migrate:baseline:check` |
 | Enums | **73** | same |
-| Tables · columns | **667 · 6,280** | same |
-| Unique indexes · indexes · FKs | **339 · 1,287 · 281** | same |
-| Migrations | **67** | `ls backend/prisma/migrations` |
-| Backend services | **214** | `ls backend/src/services/*.ts` |
-| Backend test files | **184** | `ls backend/tests/*.test.ts` |
-| Backend tests | **1,816 passing · 0 failing · 31 files gated-skipped** | `npm --prefix backend test` |
-| Frontend pages | **171** | `find frontend/src/app -name page.tsx` |
-| Frontend shared First Load JS | **87.3 kB** (budget 250 kB) | release gate #5 |
-| Static pages built | **162** (floor 150) | release gate #5 |
+| Tables · columns | **690 · 6,628** | same |
+| Unique indexes · indexes · FKs | **364 · 1,353 · 285** | same |
+| Migrations | **74** | `ls backend/prisma/migrations` |
+| Backend services | **222** | `ls backend/src/services/*.ts` |
+| Backend test files | **209** | `ls backend/tests/*.test.ts` |
+| Backend tests (offline) | **2,053 passing · 0 failing · 123 gated-skipped** | `npm --prefix backend test` |
+| Backend tests (live PG, FORCE RLS) | **2,690 passing · 0 failing · 209 files** (×2 consecutive clean runs) | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
+| RLS state | **671/671 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
+| OpenAPI | **1,163 paths · 1,525 operations** | `npm --prefix backend run openapi:check` |
+| Frontend pages | **178** | `find frontend/src/app -name page.tsx` |
+| Frontend shared First Load JS | **87.5 kB** (budget 250 kB) | release gate #5 |
+| Static pages built | **165** (floor 150) | release gate #5 |
+| Next.js | **14.2.35** (security-patched) | `frontend/package.json` |
+| Backend npm audit | **0 vulnerabilities** | `npm --prefix backend audit` (vitest 2→3.2.4, nanoid fixed) |
+| Mobile | typecheck ✅ · lint 0 errors · **12/12 tests** | `npm --prefix mobile run typecheck/test/lint` |
 
-**Gated-skipped suites.** 31 files (522 tests) require a real PostgreSQL engine.
-The sandbox cannot download Prisma native engines (`binaries.prisma.sh` blocked),
-so these are skipped offline by design — not failures. They must be run on
-staging before release.
+**Gated-skipped suites.** The 31 DB-gated suites (now 522→~523 tests) were
+**executed for real on embedded PostgreSQL 17.10** in session 35 — they pass
+under full FORCE RLS (see the live-PG row above and `SESSION_35_AUDIT.md`).
+Offline they remain skipped by design. The remaining staging task is re-running
+the same suite with the real Prisma CLI against provisioned staging PostgreSQL
+for sign-off; the code-level gap is closed.
 
 ---
 

@@ -1,8 +1,9 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { hashGiftCardCode } from './giftCardPlatform.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -30,7 +31,7 @@ export function giftCardCheckoutPlatformContext(): RequestContext {
  * Validate a gift card for checkout without redeeming it yet.
  * The redemption happens inside wallet/checkout so no balance is double-spent.
  */
-export async function validateCheckoutGiftCard(input: { code: string; amount: number; userId?: number }) {
+export async function validateCheckoutGiftCard(input: { code: string; amount: number; userId?: number; pin?: string }) {
   if (!input.code?.trim()) throw createError(400, 'GIFT_CARD_CODE_REQUIRED', 'Gift card code is required');
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw createError(400, 'INVALID_AMOUNT', 'Gift card amount must be positive');
 
@@ -42,6 +43,22 @@ export async function validateCheckoutGiftCard(input: { code: string; amount: nu
 
   const card = await prisma.giftCard.findFirst({ where: { code: input.code.trim() } });
   if (!card) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
+
+  // Session 35 — token integrity: cards minted by WMPC carry a sha256 hash of
+  // the code. If the stored hash and the presented code disagree, reject.
+  // Legacy cards (code_hash NULL, pre-migration) are grandfathered.
+  if (card.code_hash && card.code_hash !== hashGiftCardCode(input.code.trim())) {
+    throw createError(400, 'GIFT_CARD_INVALID_CODE', 'Gift card code verification failed');
+  }
+
+  // Session 35 — ownership: an owned card may only be redeemed by its owner.
+  if (card.owner_id != null && (input.userId == null || card.owner_id !== input.userId)) {
+    throw createError(403, 'GIFT_CARD_OWNERSHIP', 'This gift card belongs to another account');
+  }
+
+  // PIN gate — PIN-protected cards require the activation PIN at checkout.
+  const { checkCardPin } = await import('./giftCardCardData.service.js');
+  await checkCardPin(card.id, input.pin);
 
   const now = new Date();
   if (card.expires_at && card.expires_at < now) throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card has expired');
@@ -155,8 +172,18 @@ export async function payOrderWithGiftCard(input: { customerId: number; vendorId
 
     const paidAt = new Date();
     await tx.order.updateMany({ where: { id: input.orderId, status: 'PENDING' }, data: { status: 'PAID', paid_at: paidAt } });
-    await tx.orderStatusHistory.create({ data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Gift card payment confirmed' } });
+    await tx.orderStatusHistory.create({ data: withTenantId({ order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Gift card payment confirmed' }) });
     await redeemCheckoutGiftCardInTx(tx, { giftCardId: order.gift_card_id, orderId: input.orderId, userId: input.customerId, amount: Number(order.total_amount) });
+
+    // Session 36 Module 2 (spec §20) — unified entitlement dispatch after commit.
+    onPostCommit(async () => {
+      try {
+        const { dispatchOrderEntitlements } = await import('./checkoutEntitlement.service.js');
+        await dispatchOrderEntitlements(input.orderId, { tenantId: order.tenant_id ?? null, customerId: input.customerId });
+      } catch (e) {
+        console.error('[entitlements] dispatch failed for order', input.orderId, (e as Error).message);
+      }
+    });
 
     // Stock decrement and escrow/ledger can follow standard order paid hooks.
     return tx.order.findUniqueOrThrow({ where: { id: input.orderId } });

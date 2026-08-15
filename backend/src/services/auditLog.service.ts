@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -52,7 +53,9 @@ export async function listAuditLogs(
   startDate?: Date,
   endDate?: Date
 ) {
-  return prisma.auditLog.findMany({
+  return withTenantContext(auditLogPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.auditLog.findMany({
     where: {
       user_id: userId,
       action_type: actionType,
@@ -66,14 +69,20 @@ export async function listAuditLogs(
     orderBy: { created_at: 'desc' },
     take: 100,
   });
+
+  });
 }
 
 /**
  * Get a specific Audit Log entry
  */
 export async function getAuditLog(id: number) {
-  return prisma.auditLog.findUnique({
+  return withTenantContext(auditLogPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.auditLog.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -81,12 +90,16 @@ export async function getAuditLog(id: number) {
  * Get Audit Logs by entity
  */
 export async function getAuditLogsByEntity(entityType: string, entityId: number) {
-  return prisma.auditLog.findMany({
+  return withTenantContext(auditLogPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.auditLog.findMany({
     where: {
       entity_type: entityType,
       entity_id: entityId,
     },
     orderBy: { created_at: 'desc' },
+  });
+
   });
 }
 
@@ -94,10 +107,14 @@ export async function getAuditLogsByEntity(entityType: string, entityId: number)
  * Get Audit Logs by user
  */
 export async function getAuditLogsByUser(userId: number) {
-  return prisma.auditLog.findMany({
+  return withTenantContext(auditLogPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.auditLog.findMany({
     where: { user_id: userId },
     orderBy: { created_at: 'desc' },
     take: 50,
+  });
+
   });
 }
 
@@ -119,16 +136,22 @@ export async function deleteAuditLog(id: number) {
  * Get recent audit logs
  */
 export async function getRecentAuditLogs(limit: number = 20) {
-  return prisma.auditLog.findMany({
+  return withTenantContext(auditLogPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.auditLog.findMany({
     orderBy: { created_at: 'desc' },
     take: limit,
+  });
+
   });
 }
 
 /**
  * Get audit logs summary by action type
  */
-export async function getAuditSummaryByAction(startDate?: Date, endDate?: Date) {
+export async function getAuditSummaryByAction(startDate?: Date, endDate?: Date) {return withTenantContext(auditLogPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+
   const result = await prisma.auditLog.groupBy({
     by: ['action_type'],
     where: {
@@ -140,12 +163,16 @@ export async function getAuditSummaryByAction(startDate?: Date, endDate?: Date) 
     _count: { _all: true },
   });
   return result;
+
+  });
 }
 
 /**
  * Get audit logs summary by entity type
  */
-export async function getAuditSummaryByEntity(startDate?: Date, endDate?: Date) {
+export async function getAuditSummaryByEntity(startDate?: Date, endDate?: Date) {return withTenantContext(auditLogPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+
   const result = await prisma.auditLog.groupBy({
     by: ['entity_type'],
     where: {
@@ -157,4 +184,21 @@ export async function getAuditSummaryByEntity(startDate?: Date, endDate?: Date) 
     _count: { _all: true },
   });
   return result;
+
+  });
+}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function auditLogPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'auditLog.public',
+    requestId: undefined,
+  };
 }

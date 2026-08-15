@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -39,12 +40,16 @@ export async function createAiModelVersion(input: {
  * List AI model versions
  */
 export async function listAiModelVersions(modelId?: number, isActive?: boolean) {
-  return prisma.aiModelVersion.findMany({
+  return withTenantContext(aiModelVersionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiModelVersion.findMany({
     where: {
       ...(modelId ? { model_id: modelId } : {}),
     },
     orderBy: [{ model_id: 'asc' }, { version: 'desc' }],
     take: 50,
+  });
+
   });
 }
 
@@ -52,8 +57,12 @@ export async function listAiModelVersions(modelId?: number, isActive?: boolean) 
  * Get a specific AI model version by ID
  */
 export async function getAiModelVersion(id: number) {
-  return prisma.aiModelVersion.findUnique({
+  return withTenantContext(aiModelVersionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiModelVersion.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -107,8 +116,27 @@ export async function deleteAiModelVersion(id: number) {
  * Get latest version for a model
  */
 export async function getLatestModelVersion(modelId: number) {
-  return prisma.aiModelVersion.findFirst({
+  return withTenantContext(aiModelVersionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiModelVersion.findFirst({
     where: { model_id: modelId },
     orderBy: { version: 'desc' },
   });
+
+  });
+}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function aiModelVersionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'aiModelVersion.public',
+    requestId: undefined,
+  };
 }

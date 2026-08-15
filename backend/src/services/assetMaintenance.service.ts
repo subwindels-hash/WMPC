@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -49,7 +50,9 @@ export async function listAssetMaintenances(
   status?: string,
   vendor?: string
 ) {
-  return prisma.assetMaintenance.findMany({
+  return withTenantContext(assetMaintenancePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetMaintenance.findMany({
     where: {
       asset_id: assetId,
       maintenance_type: maintenanceType,
@@ -59,14 +62,20 @@ export async function listAssetMaintenances(
     orderBy: { scheduled_at: 'asc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific Asset Maintenance record
  */
 export async function getAssetMaintenance(id: number) {
-  return prisma.assetMaintenance.findUnique({
+  return withTenantContext(assetMaintenancePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetMaintenance.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -74,7 +83,9 @@ export async function getAssetMaintenance(id: number) {
  * Get upcoming maintenance for an asset
  */
 export async function getUpcomingMaintenance(assetId: number) {
-  return prisma.assetMaintenance.findMany({
+  return withTenantContext(assetMaintenancePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetMaintenance.findMany({
     where: {
       asset_id: assetId,
       status: { in: ['SCHEDULED', 'IN_PROGRESS'] },
@@ -82,19 +93,25 @@ export async function getUpcomingMaintenance(assetId: number) {
     },
     orderBy: { scheduled_at: 'asc' },
   });
+
+  });
 }
 
 /**
  * Get overdue maintenance records
  */
 export async function getOverdueMaintenance(assetId?: number) {
-  return prisma.assetMaintenance.findMany({
+  return withTenantContext(assetMaintenancePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetMaintenance.findMany({
     where: {
       asset_id: assetId,
       status: 'SCHEDULED',
       scheduled_at: { lt: new Date() },
     },
     orderBy: { scheduled_at: 'asc' },
+  });
+
   });
 }
 
@@ -186,3 +203,18 @@ export async function startMaintenance(id: number) {
     },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function assetMaintenancePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'assetMaintenance.public',
+    requestId: undefined,
+  };
+}

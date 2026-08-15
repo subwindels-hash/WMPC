@@ -46,6 +46,8 @@ export default function UnifiedCommerceEngine() {
   const [caps, setCaps] = useState<any[]>([]);
   const [vendorConfigs, setVendorConfigs] = useState<any[]>([]);
   const [insights, setInsights] = useState<any[]>([]);
+  const [typeCards, setTypeCards] = useState<any[]>([]);
+  const [scopeInput, setScopeInput] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState('COURSE');
   const [msg, setMsg] = useState('');
 
@@ -60,7 +62,29 @@ export default function UnifiedCommerceEngine() {
     fetch(`${API}/api/v1/commerce-engine/capabilities`, { headers: h }).then(r => r.json()).then(d => setCaps(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/commerce-engine/vendor-configs`, { headers: h }).then(r => r.json()).then(d => setVendorConfigs(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/commerce-engine/insights`, { headers: h }).then(r => r.json()).then(d => setInsights(d.data ?? [])).catch(() => {});
+    fetch(`${API}/api/v1/product-types?includeInactive=true`, { headers: h }).then(r => r.json()).then(d => setTypeCards(d.data ?? [])).catch(() => {});
   }, []);
+
+  // Session 36 — SuperAdmin product-type availability (spec §22): enable/disable
+  // per type + country scope. Never deletes data.
+  const patchAvailability = async (type: string, patch: { isActive?: boolean; availabilityScope?: Record<string, unknown> }) => {
+    const res = await fetch(`${API}/api/v1/product-types/${type}/availability`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+      body: JSON.stringify(patch),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { setMsg(d.error?.message ?? 'Availability update failed'); return; }
+    setMsg(`✅ ${type} availability updated`);
+    setTypeCards((cards) => cards.map((c) => (c.type === type ? { ...c, ...patch, isActive: patch.isActive ?? c.isActive } : c)));
+  };
+  const applyScope = async (type: string) => {
+    const raw = (scopeInput[type] ?? '').trim();
+    const ids = raw ? raw.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0) : [];
+    const prevScope = typeCards.find((c) => c.type === type)?.availabilityScope ?? {};
+    await patchAvailability(type, { availabilityScope: { ...prevScope, disabledCountries: ids } });
+  };
+
 
   const seed = async () => {
     const d = await post('capabilities/seed', {});
@@ -130,6 +154,35 @@ export default function UnifiedCommerceEngine() {
           </div>
         </div>
         <div className="text-xs text-gray-500 mt-3">Financial integration: every type reuses Payments • Wallet • Double-Entry Ledger • Escrow • Settlement Engine • Refund • Chargeback — no Product Type implements its own financial logic. Extension tables already live (DigitalProduct/EventTicket/ServiceProduct/SubscriptionPlan/CourseProduct/BookingProduct/BundleItem/MembershipProduct/StreamProduct/InstallmentPlan/CommunityProduct) from Session 14.</div>
+      </div>
+      <div className="border rounded p-4">
+        <h3 className="font-semibold">Super Admin — Product Type Enable/Disable + Country Scope (spec §22)</h3>
+        <p className="text-xs text-gray-500 mt-1">Disabled types disappear from vendor creation and discovery. Disabling never deletes data; re-enabling restores everything. Country scope: comma-separated country IDs excluded from the type.</p>
+        <div className="mt-3 grid md:grid-cols-3 gap-2 max-h-72 overflow-auto">
+          {typeCards.map((c) => (
+            <div key={c.type} className={`border rounded-lg p-3 ${c.isActive ? 'border-green-300 bg-green-50/40 dark:bg-green-900/10' : 'border-red-300 bg-red-50/40 dark:bg-red-900/10'}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold">{c.icon} {c.name}</span>
+                <button
+                  onClick={() => patchAvailability(c.type, { isActive: !c.isActive })}
+                  className={`text-[10px] px-2 py-1 rounded ${c.isActive ? 'bg-red-600 text-white' : 'bg-green-600 text-white'}`}
+                >
+                  {c.isActive ? 'Disable' : 'Enable'}
+                </button>
+              </div>
+              <div className="text-[10px] text-gray-500 mt-1 font-mono">{c.type}</div>
+              <div className="mt-2 flex gap-1">
+                <input
+                  value={scopeInput[c.type] ?? ''}
+                  onChange={(e) => setScopeInput((s) => ({ ...s, [c.type]: e.target.value }))}
+                  placeholder="Disabled countries (e.g. 1,2)"
+                  className="flex-1 text-[10px] border rounded px-1.5 py-1"
+                />
+                <button onClick={() => applyScope(c.type)} className="text-[10px] bg-black text-white px-2 rounded">Apply</button>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>

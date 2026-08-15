@@ -1,99 +1,73 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from 'vitest';
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, uniq } from './dbGate.js';
 import {
   createAiCommunityAssistant,
   listAiCommunityAssistants,
   getAiCommunityAssistant,
   updateAiCommunityAssistant,
   deleteAiCommunityAssistant,
-  toggleAiCommunityAssistant,
 } from '../src/services/aiCommunityAssistant.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
-// Helper to create test data
+// Schema is a Q&A INTERACTION LOG (query/response/context) — not an assistant
+// profile registry (no name/description/community_id/capabilities/is_active).
 function assistantData(overrides: Partial<Parameters<typeof createAiCommunityAssistant>[0]> = {}) {
   return {
-    name: `Test Assistant ${Date.now()}`,
-    description: 'Test AI community assistant',
-    communityId: 1,
-    capabilities: ['moderation', 'answering', 'summarization'],
-    isActive: true,
+    query: `How do I reset my password? ${uniq()}`,
+    response: 'Use the forgot-password flow.',
+    context: { community: 'support', tone: 'helpful' },
     ...overrides,
   };
 }
 
 describeDb('AI Community Assistant Service', () => {
-  beforeAll(async () => {
-    // Clean up any existing test data
-    await prisma.aiCommunityAssistant.deleteMany({
-      where: { name: { contains: 'Test Assistant' } },
-    });
+  beforeAllDb(async () => {
+    await prisma.aiCommunityAssistant.deleteMany({});
   });
 
-  afterAll(async () => {
-    // Clean up test data
-    await prisma.aiCommunityAssistant.deleteMany({
-      where: { name: { contains: 'Test Assistant' } },
-    });
+  afterAllDb(async () => {
+    await prisma.aiCommunityAssistant.deleteMany({});
   });
 
   describeDb('createAiCommunityAssistant', () => {
-    it('creates an AI community assistant with required fields', async () => {
-      const data = assistantData({ description: undefined, communityId: undefined });
+    itDb('creates an interaction with required fields', async () => {
+      const data = assistantData({ context: undefined });
       const result = await createAiCommunityAssistant(data);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
-      expect(result.name).toBe(data.name);
-      expect(result.capabilities).toEqual(data.capabilities);
+      expect(result.query).toBe(data.query);
+      expect(result.response).toBe(data.response);
     });
 
-    it('creates an AI community assistant with all fields', async () => {
+    itDb('creates an interaction with context', async () => {
       const data = assistantData();
       const result = await createAiCommunityAssistant(data);
 
       expect(result).toBeDefined();
-      expect(result.description).toBe(data.description);
-      expect(result.community_id).toBe(data.communityId);
-      expect(result.is_active).toBe(true);
-    });
-
-    it('creates an inactive assistant', async () => {
-      const data = assistantData({ isActive: false });
-      const result = await createAiCommunityAssistant(data);
-
-      expect(result.is_active).toBe(false);
+      expect(result.context).toEqual(data.context);
     });
   });
 
   describeDb('listAiCommunityAssistants', () => {
-    it('returns an array of AI community assistants', async () => {
+    itDb('returns an array of interactions', async () => {
       const results = await listAiCommunityAssistants();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by community ID', async () => {
-      const data = assistantData({ communityId: 999 });
+    itDb('filters by query search', async () => {
+      const marker = `needle-${uniq()}`;
+      const data = assistantData({ query: `${marker} and more` });
       await createAiCommunityAssistant(data);
 
-      const assistants = await listAiCommunityAssistants(999);
-      expect(assistants.every(a => a.community_id === 999)).toBe(true);
-    });
-
-    it('filters by active status', async () => {
-      const activeData = assistantData({ isActive: true });
-      await createAiCommunityAssistant(activeData);
-
-      const activeAssistants = await listAiCommunityAssistants(undefined, true);
-      expect(activeAssistants.every(a => a.is_active === true)).toBe(true);
+      const results = await listAiCommunityAssistants(marker);
+      expect(results.every((r) => r.query.includes(marker))).toBe(true);
     });
   });
 
   describeDb('getAiCommunityAssistant', () => {
-    it('retrieves a specific AI community assistant by ID', async () => {
+    itDb('retrieves a specific interaction by ID', async () => {
       const data = assistantData();
       const created = await createAiCommunityAssistant(data);
 
@@ -101,88 +75,53 @@ describeDb('AI Community Assistant Service', () => {
 
       expect(result).toBeDefined();
       expect(result?.id).toBe(created.id);
-      expect(result?.name).toBe(data.name);
+      expect(result?.response).toBe(data.response);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAiCommunityAssistant(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAiCommunityAssistant', () => {
-    it('updates an AI community assistant', async () => {
+    itDb('updates an interaction response and context', async () => {
       const data = assistantData();
       const created = await createAiCommunityAssistant(data);
 
       const result = await updateAiCommunityAssistant(created.id, {
-        name: 'Updated Assistant Name',
-        description: 'Updated description',
+        response: 'Corrected answer',
+        context: { community: 'billing' },
       });
 
       expect(result).toBeDefined();
-      expect(result.name).toBe('Updated Assistant Name');
-      expect(result.description).toBe('Updated description');
+      expect(result.response).toBe('Corrected answer');
+      expect(result.context).toEqual({ community: 'billing' });
     });
 
-    it('partially updates an AI community assistant', async () => {
+    itDb('partially updates an interaction', async () => {
       const data = assistantData();
       const created = await createAiCommunityAssistant(data);
 
       const result = await updateAiCommunityAssistant(created.id, {
-        name: 'Partially Updated',
+        response: 'Updated only the response',
       });
 
       expect(result).toBeDefined();
-      expect(result.name).toBe('Partially Updated');
-      expect(result.description).toBe(data.description); // Unchanged
-    });
-
-    it('updates capabilities', async () => {
-      const data = assistantData();
-      const created = await createAiCommunityAssistant(data);
-
-      const result = await updateAiCommunityAssistant(created.id, {
-        capabilities: ['new_capability'],
-      });
-
-      expect(result.capabilities).toEqual(['new_capability']);
+      expect(result.response).toBe('Updated only the response');
+      expect(result.query).toBe(data.query); // Unchanged
     });
   });
 
   describeDb('deleteAiCommunityAssistant', () => {
-    it('deletes an AI community assistant', async () => {
+    itDb('deletes an interaction', async () => {
       const data = assistantData();
       const created = await createAiCommunityAssistant(data);
 
-      const result = await deleteAiCommunityAssistant(created.id);
+      await deleteAiCommunityAssistant(created.id);
 
-      expect(result).toBeDefined();
-      expect(result.id).toBe(created.id);
-
-      // Verify it's deleted
-      const deleted = await getAiCommunityAssistant(created.id);
-      expect(deleted).toBeNull();
-    });
-  });
-
-  describeDb('toggleAiCommunityAssistant', () => {
-    it('activates an inactive assistant', async () => {
-      const data = assistantData({ isActive: false });
-      const created = await createAiCommunityAssistant(data);
-
-      const result = await toggleAiCommunityAssistant(created.id, true);
-
-      expect(result.is_active).toBe(true);
-    });
-
-    it('deactivates an active assistant', async () => {
-      const data = assistantData({ isActive: true });
-      const created = await createAiCommunityAssistant(data);
-
-      const result = await toggleAiCommunityAssistant(created.id, false);
-
-      expect(result.is_active).toBe(false);
+      const result = await getAiCommunityAssistant(created.id);
+      expect(result).toBeNull();
     });
   });
 });

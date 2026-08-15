@@ -38,16 +38,24 @@ export async function createApiMonetization(input: {
 }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  // Schema enforces UNIQUE(api_id) — one pricing config per API — so
+  // create is an idempotent upsert (set-the-pricing semantics).
   return withTenantContext(getServiceContext('apiMonetization.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.apiMonetization.create({
-    data: withTenantId({
+  return prisma.apiMonetization.upsert({
+    where: { api_id: input.apiId },
+    create: withTenantId({
       api_id: input.apiId,
       pricing_model: input.pricingModel || 'free',
       price: input.price,
       currency: input.currency || 'NGN',
     }),
+    update: {
+      pricing_model: input.pricingModel || 'free',
+      price: input.price ?? null,
+      currency: input.currency || 'NGN',
+    },
   });
   });}
 

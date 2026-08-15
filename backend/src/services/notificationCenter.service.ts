@@ -143,7 +143,9 @@ export async function appendTimeline(entityType: string, entityId: number, entry
   if (existing) {
     return prisma.communicationTimeline.update({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } }, data: { timeline: timeline.slice(-100) as any } });
   } else {
-    return prisma.communicationTimeline.create({ data: { entity_type: entityType, entity_id: entityId, timeline: timeline as any } });
+    // Session 36 — stamped create (FORCE RLS: an unstamped timeline write
+    // aborted its caller's transaction, silently rolling back the order).
+    return prisma.communicationTimeline.create({ data: withTenantId({ entity_type: entityType, entity_id: entityId, timeline: timeline as any }) });
   }
   });}
 
@@ -153,5 +155,5 @@ export async function aiOptimize(notificationId: number, predictedChannel?: stri
   return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.notificationAiOptimization.create({ data: { notification_id: notificationId, channel: predictedChannel, optimal_time: optimalTime, open_rate_predicted: openRate } });
+  return prisma.notificationAiOptimization.create({ data: withTenantId({ notification_id: notificationId, channel: predictedChannel, optimal_time: optimalTime, open_rate_predicted: openRate }) });
   });}

@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -45,7 +46,9 @@ export async function listAssetAudits(
   status?: string,
   auditor?: string
 ) {
-  return prisma.assetAudit.findMany({
+  return withTenantContext(assetAuditPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetAudit.findMany({
     where: {
       asset_id: assetId,
       audit_type: auditType,
@@ -55,14 +58,20 @@ export async function listAssetAudits(
     orderBy: { conducted_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific Asset Audit
  */
 export async function getAssetAudit(id: number) {
-  return prisma.assetAudit.findUnique({
+  return withTenantContext(assetAuditPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetAudit.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -117,9 +126,13 @@ export async function deleteAssetAudit(id: number) {
  * Get latest audit for an asset
  */
 export async function getLatestAudit(assetId: number) {
-  return prisma.assetAudit.findFirst({
+  return withTenantContext(assetAuditPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetAudit.findFirst({
     where: { asset_id: assetId },
     orderBy: { conducted_at: 'desc' },
+  });
+
   });
 }
 
@@ -139,3 +152,18 @@ export async function closeAssetAudit(id: number) {
     },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function assetAuditPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'assetAudit.public',
+    requestId: undefined,
+  };
+}

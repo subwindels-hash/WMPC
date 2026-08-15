@@ -28,6 +28,10 @@ router.post('/orders/:id/payment/confirm', ngController.confirmGatewayPayment);
 router.post('/orders/:id/payment/resume', ngController.resumeGatewayService);
 router.post('/orders/:id/verify-otp', ngController.verifyOtp);
 router.post('/orders/:id/release-number', ngController.releaseNumber);
+router.post('/orders/:id/assign-number', ngController.assignNumber);
+router.post('/orders/:id/renew-number', ngController.renewNumber);
+router.post('/orders/:id/suspend-number', ngController.suspendNumber);
+router.post('/orders/:id/resume-number', ngController.resumeNumber);
 router.get('/orders/:id/esim/usage', ngController.esimUsage);
 router.get('/orders/:id/esim/instructions', ngController.esimInstructions);
 router.get('/orders/:id/logs', ngController.orderLogs);
@@ -52,6 +56,12 @@ router.post('/admin/providers/airalo/test', requireRoles('ADMIN', 'SUPER_ADMIN')
 router.get('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetTruphoneConfig);
 router.put('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveTruphoneConfig);
 router.post('/admin/providers/truphone/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestTruphone);
+router.get('/admin/providers/gds', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetGdsConfig);
+router.put('/admin/providers/gds', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveGdsConfig);
+router.post('/admin/providers/gds/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestGds);
+router.get('/admin/providers/reloadly', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetReloadlyConfig);
+router.put('/admin/providers/reloadly', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveReloadlyConfig);
+router.post('/admin/providers/reloadly/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestReloadly);
 router.get('/admin/reconciliation', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminReconciliationDashboard);
 router.post('/admin/reconciliation/run', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminRunReconciliation);
 

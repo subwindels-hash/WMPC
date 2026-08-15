@@ -249,7 +249,11 @@ export async function emitFinancialEvent(input: EmitFinancialEventInput): Promis
   }
 
   if (env.FINANCIAL_EVENTS_ASYNC === 'true') {
-    await getFinancialEventQueue().add('deliver', { eventId: event.id } satisfies FinancialEventJobPayload);
+    try {
+      void getFinancialEventQueue().add('deliver', { eventId: event.id } satisfies FinancialEventJobPayload).catch(() => undefined);
+    } catch {
+      /* Redis absent — event stays PENDING; the durable dispatcher sweep picks it up */
+    }
     return { event, deduped: false }; // worker dispatches + updates status
   }
 

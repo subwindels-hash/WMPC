@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAbTest,
   listAbTests,
@@ -10,12 +9,12 @@ import {
   deleteAbTest,
 } from '../src/services/abTest.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function abTestData(overrides: Partial<Parameters<typeof createAbTest>[0]> = {}) {
   return {
-    name: `Test AB Test ${Date.now()}`,
+    name: `Test AB Test ${uniq()}`,
     pageId: 1,
     variants: [
       { name: 'Control', blocks: {}, weight: 50 },
@@ -26,14 +25,15 @@ function abTestData(overrides: Partial<Parameters<typeof createAbTest>[0]> = {})
 }
 
 describeDb('AbTest Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.abTest.deleteMany({});
     // Clean up any existing test data
     await prisma.abTest.deleteMany({
       where: { name: { contains: 'Test AB Test' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.abTest.deleteMany({
       where: { name: { contains: 'Test AB Test' } },
@@ -41,7 +41,7 @@ describeDb('AbTest Service', () => {
   });
 
   describeDb('createAbTest', () => {
-    it('creates an AB test with required fields', async () => {
+    itDb('creates an AB test with required fields', async () => {
       const data = abTestData();
       const result = await createAbTest(data);
 
@@ -52,7 +52,7 @@ describeDb('AbTest Service', () => {
       expect(result.status).toBe('DRAFT');
     });
 
-    it('creates an AB test with optional fields', async () => {
+    itDb('creates an AB test with optional fields', async () => {
       const data = abTestData({
         trafficSplit: { control: 60, variant: 40 },
         status: 'RUNNING',
@@ -66,12 +66,12 @@ describeDb('AbTest Service', () => {
   });
 
   describeDb('listAbTests', () => {
-    it('returns an array of AB tests', async () => {
+    itDb('returns an array of AB tests', async () => {
       const results = await listAbTests();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by status', async () => {
+    itDb('filters by status', async () => {
       // Create a test with specific status
       const data = abTestData({ status: 'RUNNING' });
       await createAbTest(data);
@@ -82,7 +82,7 @@ describeDb('AbTest Service', () => {
   });
 
   describeDb('getAbTest', () => {
-    it('retrieves a specific AB test by ID', async () => {
+    itDb('retrieves a specific AB test by ID', async () => {
       const data = abTestData();
       const created = await createAbTest(data);
 
@@ -93,30 +93,30 @@ describeDb('AbTest Service', () => {
       expect(result?.name).toBe(data.name);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAbTest(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAbTest', () => {
-    it('updates an AB test', async () => {
+    itDb('updates an AB test', async () => {
       const data = abTestData();
       const created = await createAbTest(data);
 
       const result = await updateAbTest(created.id, {
-        name: 'Updated AB Test',
+        name: `Updated AB Test ${uniq()}`,
         status: 'COMPLETED',
         winnerVariant: 'Variant A',
       });
 
       expect(result).toBeDefined();
-      expect(result.name).toBe('Updated AB Test');
+      expect(result.name).toContain('Updated AB Test');
       expect(result.status).toBe('COMPLETED');
       expect(result.winner_variant).toBe('Variant A');
     });
 
-    it('partially updates an AB test', async () => {
+    itDb('partially updates an AB test', async () => {
       const data = abTestData();
       const created = await createAbTest(data);
 
@@ -131,7 +131,7 @@ describeDb('AbTest Service', () => {
   });
 
   describeDb('deleteAbTest', () => {
-    it('deletes an AB test', async () => {
+    itDb('deletes an AB test', async () => {
       const data = abTestData();
       const created = await createAbTest(data);
 

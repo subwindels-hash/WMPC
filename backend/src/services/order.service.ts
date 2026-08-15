@@ -1,12 +1,15 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { resolveFlashPrice, claimFlashStock, releaseFlashStock } from './flashSale.service.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
+// Session 36 Module 2 — pure initial-payment helper (no cycle: checkoutEntitlement
+// does not import order.service).
+import { installmentInitialPayment } from './checkoutEntitlement.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -188,6 +191,8 @@ export interface OrderPricingProduct {
   status: string;
   product_type: string;
   animal_extension?: unknown;
+  /** Session 36 Module 2 — vendor installment config; present for INSTALLMENT products. */
+  installment_config?: { deposit_amount?: unknown; installment_count?: number | null; interval_days?: number | null } | null;
 }
 
 export interface PricedOrderLine {
@@ -270,6 +275,19 @@ export function resolveOrderPricing(
     let unitPrice = basePrice;
     let flashApplied = false;
     let flashClaimRequired = false;
+
+    // Session 36 Module 2 (spec §11) — INSTALLMENT products charge the initial
+    // payment at checkout, never the full price: the configured deposit, or the
+    // first installment slice (total / count) when no deposit is set. The
+    // dispatcher then creates the plan for the full price with this charged
+    // amount recorded as the deposit. Non-installment products are untouched.
+    if (product.product_type === 'INSTALLMENT') {
+      unitPrice = installmentInitialPayment(basePrice, product.installment_config);
+      if (unitPrice <= 0) {
+        throw createError(400, 'INVALID_INSTALLMENT_CONFIG', `“${product.name}” has no valid initial payment configuration`);
+      }
+    }
+
     if (flashSales) {
       const sale = flashSales.get(product.id) ?? null;
       if (sale) {
@@ -382,7 +400,11 @@ export async function createOrder(input: CreateOrderInput) {
   // Deep Batch 2 (Session 4) — calculate totals from the DATABASE, never
   // from client-quoted names/prices/discounts (price/discount tampering fix).
   const productIds = input.items.map((i) => i.productId);
-  const products = await prisma.product.findMany({ where: { id: { in: productIds } } });
+  const products = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    // Session 36 Module 2 — installment config drives the initial-payment price.
+    include: { installment_config: true },
+  });
   // Deep Batch 2 (Session 6) — flash sales reprice lines server-side. An
   // in-window, active-but-exhausted sale hard-fails checkout (never charge an
   // un-advertised base price); live sales with caps are claimed atomically
@@ -537,11 +559,11 @@ export async function createOrder(input: CreateOrderInput) {
             ),
           },
           status_history: {
-            create: {
-              status: 'PENDING',
+            create: withTenantId({
+              status: 'PENDING' as never,
               changed_by: input.customerId,
               note: 'Order created',
-            },
+            }),
           },
         }),
         include: {
@@ -734,7 +756,7 @@ export async function payOrderWithWallet(input: {
       throw createError(409, 'ORDER_STATE_CHANGED', 'Order is not pending payment — no funds were moved');
     }
     await tx.orderStatusHistory.create({
-      data: { order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' },
+      data: withTenantId({ order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' }),
     });
 
     // Redeem the validated gift card inside the same payment transaction.
@@ -756,11 +778,18 @@ export async function payOrderWithWallet(input: {
     const { decrementOrderStock } = await import('./productInventory.service.js');
     await decrementOrderStock(tx as never, input.orderId);
 
+    // Session 35 — first-party gift card purchase fulfilment: paid order lines
+    // for gift card products mint their WMPC gift card exactly once
+    // (idempotent via order_items.issued_card_id). The buyer's card is
+    // delivered to their WMPC account, owned by them, active immediately.
+    const { issueGiftCardsForPaidOrder } = await import('./giftCardPlatform.service.js');
+    await issueGiftCardsForPaidOrder(input.orderId);
+
     // 3. Immutable ledger DEBIT row (contra: platform escrow payable)
     const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     const balanceAfter = Number(refreshed.balance);
     await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: wallet.id,
         type: 'DEBIT',
         category: 'PURCHASE',
@@ -774,7 +803,7 @@ export async function payOrderWithWallet(input: {
         related_entity_id: input.orderId,
         status: 'COMPLETED',
         metadata: { contra: 'escrow_payable', escrow_order_id: input.orderId },
-      },
+      }),
     });
 
     // 4. Escrow hold (unique order_id → duplicate holds roll everything back)
@@ -782,22 +811,22 @@ export async function payOrderWithWallet(input: {
     const autoReleaseAt = new Date(paidAt);
     autoReleaseAt.setDate(autoReleaseAt.getDate() + autoReleaseDays + 7);
     return tx.escrowLedger.create({
-      data: {
+      data: withTenantId({
         order_id: input.orderId,
         amount_held: amount,
         status: 'HELD',
         hold_reason: 'Wallet payment received, funds held until delivery confirmation',
         auto_release_at: autoReleaseAt,
         events: {
-          create: {
+          create: withTenantId({
             event_type: 'hold',
             amount,
             performed_by: input.customerId,
             note: `₦${amount} held in escrow for order ${input.orderId}`,
             metadata: { autoReleaseAfterDays: autoReleaseDays },
-          },
+          }),
         },
-      },
+      }),
       include: { events: true },
     });
   })(dbtx);
@@ -811,6 +840,20 @@ export async function payOrderWithWallet(input: {
   } catch (e) {
     console.error('[kitchen] post-payment hook failed:', e);
   }
+
+  // Session 36 Module 2 (spec §20) — unified per-type entitlement dispatch runs
+  // AFTER the payment transaction commits (onPostCommit). Tickets, enrollment,
+  // subscription activation, booking confirmation, bundle/community/stream/
+  // service/installment entitlements are all granted here — idempotently.
+  const orderTenant = await prisma.order.findUnique({ where: { id: input.orderId }, select: { tenant_id: true } });
+  onPostCommit(async () => {
+    try {
+      const { dispatchOrderEntitlements } = await import('./checkoutEntitlement.service.js');
+      await dispatchOrderEntitlements(input.orderId, { tenantId: orderTenant?.tenant_id ?? null, customerId: input.customerId });
+    } catch (e) {
+      console.error('[entitlements] dispatch failed for order', input.orderId, (e as Error).message);
+    }
+  });
 
   return completed;
   });}
@@ -953,12 +996,12 @@ export async function updateOrderStatus(
       throw createError(409, 'ORDER_STATE_CHANGED', 'Order status changed concurrently — refresh and retry');
     }
     await tx.orderStatusHistory.create({
-      data: {
+      data: withTenantId({
         order_id: orderId,
         status: newStatus as never,
         changed_by: changedBy,
         note: historyNote,
-      },
+      }),
     });
 
     // Flash-stock release (Session 6): cancelling releases the claimed sale

@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -42,7 +43,9 @@ export async function createAdr(input: {
  * List all Architecture Decision Records
  */
 export async function listAdrs(status?: string, tag?: string) {
-  return prisma.adr.findMany({
+  return withTenantContext(adrPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.adr.findMany({
     where: {
       ...(status ? { status } : {}),
       ...(tag ? { tags: { has: tag } } : {}),
@@ -50,14 +53,20 @@ export async function listAdrs(status?: string, tag?: string) {
     orderBy: { created_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific Architecture Decision Record by ID
  */
 export async function getAdr(id: number) {
-  return prisma.adr.findUnique({
+  return withTenantContext(adrPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.adr.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -112,11 +121,30 @@ export async function deleteAdr(id: number) {
  * Search ADRs by title
  */
 export async function searchAdrs(query: string) {
-  return prisma.adr.findMany({
+  return withTenantContext(adrPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.adr.findMany({
     where: {
       title: { contains: query, mode: 'insensitive' },
     },
     orderBy: { created_at: 'desc' },
     take: 20,
   });
+
+  });
+}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function adrPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'adr.public',
+    requestId: undefined,
+  };
 }

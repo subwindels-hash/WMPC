@@ -63,6 +63,8 @@ import { bundleRoutes } from './bundle.routes.js';
 import { refundRoutes } from './refund.routes.js';
 import { pageBuilderRoutes } from './pageBuilder.routes.js';
 import { nigerianServiceRoutes } from './nigerianService.routes.js';
+import { flightBookingRoutes } from './flightBooking.routes.js';
+import { voiceCallRoutes } from './voiceCall.routes.js';
 import { creatorRoutes } from './creator.routes.js';
 import { locationRoutes } from './location.routes.js';
 import { securityCommRoutes } from './securityComm.routes.js';
@@ -168,12 +170,16 @@ import { certificationFrameworkRoutes } from './certificationFramework.routes.js
 import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
 import { giftCardPlatformRoutes } from './giftCardPlatform.routes.js';
+import { giftCardAdminRoutes } from './giftCardAdmin.routes.js';
+import { giftCardMerchantPaymentsRoutes } from './giftCardMerchantPayments.routes.js';
+import { giftCardMerchantNetworkAdminRoutes } from './giftCardMerchantNetworkAdmin.routes.js';
 import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
 import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
 import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
+import { productTypeEngineRoutes } from './productTypeEngine.routes.js';
 import { revenueGuardianRoutes } from './revenueGuardian.routes.js';
 import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
 import { paymentExecutionRoutes } from './paymentExecution.routes.js';
@@ -279,6 +285,8 @@ router.use('/refunds', refundRoutes);
 router.use('/pages', pageBuilderRoutes);
 // Session 8 batch 2 — Nigerian Service Module
 router.use('/ng', nigerianServiceRoutes);
+router.use('/ng/flights', flightBookingRoutes);
+router.use('/voice', voiceCallRoutes);
 // Session 9 — Creator economy
 router.use('/creator', creatorRoutes);
 // Session 10 — Vendor Location Control Module
@@ -383,6 +391,9 @@ router.use('/documentation', documentationArchitectureRoutes);
 router.use('/certifications', certificationFrameworkRoutes);
 router.use('/maturity', maturityModelRoutes);
 router.use('/governance-charter', governanceCharterRoutes);
+router.use('/gift-cards/admin', giftCardAdminRoutes);
+router.use('/gift-cards/admin/merchant-network', giftCardMerchantNetworkAdminRoutes);
+router.use('/gift-cards/payments', giftCardMerchantPaymentsRoutes);
 router.use('/gift-cards', giftCardPlatformRoutes);
 // Session 22 — Part XVIII: Enterprise Delivery Framework & Reference Implementation (Steps 221–240)
 router.use('/delivery-framework', deliveryFrameworkRoutes);
@@ -394,6 +405,9 @@ router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
 router.use('/customer-care', customerCareWorkforceRoutes);
 // Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
 router.use('/commerce-engine', unifiedCommerceEngineRoutes);
+// Session 36 — Product Commerce Type Engine (Module 1): type discovery,
+// schema, validation, typed-create + SuperAdmin availability control
+router.use('/product-types', productTypeEngineRoutes);
 // Session 29 — AI Revenue Guardian Module
 router.use('/revenue-guardian', revenueGuardianRoutes);
 // Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine (+ S32 execution wiring)

@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAppReview,
   listAppReviews,
@@ -12,7 +10,7 @@ import {
   deleteAppReview,
 } from '../src/services/appReview.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function appReviewData(overrides: Partial<Parameters<typeof createAppReview>[0]> = {}) {
@@ -26,14 +24,15 @@ function appReviewData(overrides: Partial<Parameters<typeof createAppReview>[0]>
 }
 
 describeDb('AppReview Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.appReview.deleteMany({});
     // Clean up any existing test data
     await prisma.appReview.deleteMany({
       where: { review: { contains: 'Excellent' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.appReview.deleteMany({
       where: { review: { contains: 'Excellent' } },
@@ -41,7 +40,7 @@ describeDb('AppReview Service', () => {
   });
 
   describeDb('createAppReview', () => {
-    it('creates an App Review with required fields', async () => {
+    itDb('creates an App Review with required fields', async () => {
       const data = appReviewData();
       const result = await createAppReview(data);
 
@@ -53,7 +52,7 @@ describeDb('AppReview Service', () => {
       expect(result.review).toBe(data.review);
     });
 
-    it('creates an App Review without review text', async () => {
+    itDb('creates an App Review without review text', async () => {
       const data = appReviewData({ review: undefined });
       const result = await createAppReview(data);
 
@@ -61,7 +60,7 @@ describeDb('AppReview Service', () => {
       expect(result.review).toBeNull();
     });
 
-    it('creates reviews with different ratings', async () => {
+    itDb('creates reviews with different ratings', async () => {
       const data1 = appReviewData({ rating: 1 });
       const data2 = appReviewData({ rating: 3 });
       const data3 = appReviewData({ rating: 5 });
@@ -75,7 +74,7 @@ describeDb('AppReview Service', () => {
       expect(result3.rating).toBe(5);
     });
 
-    it('rejects ratings outside 1-5 range', async () => {
+    itDb('rejects ratings outside 1-5 range', async () => {
       // This will be handled by Zod validation in the controller
       // Service level doesn't validate, but we can test the boundary
       const data = appReviewData({ rating: 5 });
@@ -85,12 +84,12 @@ describeDb('AppReview Service', () => {
   });
 
   describeDb('listAppReviews', () => {
-    it('returns an array of App Reviews', async () => {
+    itDb('returns an array of App Reviews', async () => {
       const results = await listAppReviews();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by appId', async () => {
+    itDb('filters by appId', async () => {
       const data = appReviewData({ appId: 42 });
       await createAppReview(data);
 
@@ -98,7 +97,7 @@ describeDb('AppReview Service', () => {
       expect(results.every(r => r.app_id === 42)).toBe(true);
     });
 
-    it('filters by userId', async () => {
+    itDb('filters by userId', async () => {
       const data = appReviewData({ userId: 99 });
       await createAppReview(data);
 
@@ -106,7 +105,7 @@ describeDb('AppReview Service', () => {
       expect(results.every(r => r.user_id === 99)).toBe(true);
     });
 
-    it('filters by rating', async () => {
+    itDb('filters by rating', async () => {
       const data = appReviewData({ rating: 4 });
       await createAppReview(data);
 
@@ -116,7 +115,7 @@ describeDb('AppReview Service', () => {
   });
 
   describeDb('getAppReview', () => {
-    it('retrieves a specific App Review by ID', async () => {
+    itDb('retrieves a specific App Review by ID', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);
 
@@ -128,15 +127,16 @@ describeDb('AppReview Service', () => {
       expect(result?.review).toBe(data.review);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAppReview(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getAppReviewByUser', () => {
-    it('retrieves an App Review by app_id and user_id', async () => {
-      const data = appReviewData();
+    itDb('retrieves an App Review by app_id and user_id', async () => {
+      // unique (app_id, user_id) combo so findFirst is deterministic
+      const data = appReviewData({ appId: 100, userId: 100 });
       const created = await createAppReview(data);
 
       const result = await getAppReviewByUser(data.appId, data.userId);
@@ -147,16 +147,17 @@ describeDb('AppReview Service', () => {
       expect(result?.user_id).toBe(data.userId);
     });
 
-    it('returns null for non-existent combination', async () => {
+    itDb('returns null for non-existent combination', async () => {
       const result = await getAppReviewByUser(999, 999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getAverageRating', () => {
-    it('returns average rating and count for an app', async () => {
-      // Create multiple reviews for the same app
-      const appId = 100;
+    itDb('returns average rating and count for an app', async () => {
+      // Create multiple reviews for the same app (appId 200 — dedicated fixture,
+      // no sibling test writes reviews for it)
+      const appId = 200;
       await createAppReview({ appId, userId: 1, rating: 5 });
       await createAppReview({ appId, userId: 2, rating: 4 });
       await createAppReview({ appId, userId: 3, rating: 3 });
@@ -168,7 +169,7 @@ describeDb('AppReview Service', () => {
       expect(result.count).toBe(3);
     });
 
-    it('returns 0 for app with no reviews', async () => {
+    itDb('returns 0 for app with no reviews', async () => {
       const result = await getAverageRating(999999);
 
       expect(result).toBeDefined();
@@ -178,7 +179,7 @@ describeDb('AppReview Service', () => {
   });
 
   describeDb('updateAppReview', () => {
-    it('updates an App Review', async () => {
+    itDb('updates an App Review', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);
 
@@ -192,7 +193,7 @@ describeDb('AppReview Service', () => {
       expect(result.review).toBe('Updated review - it is good');
     });
 
-    it('partially updates an App Review', async () => {
+    itDb('partially updates an App Review', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);
 
@@ -207,7 +208,7 @@ describeDb('AppReview Service', () => {
   });
 
   describeDb('deleteAppReview', () => {
-    it('deletes an App Review', async () => {
+    itDb('deletes an App Review', async () => {
       const data = appReviewData();
       const created = await createAppReview(data);
 

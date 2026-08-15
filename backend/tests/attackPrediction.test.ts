@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import { PrismaClient, SecurityDomain, SecurityEventSeverity } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAttackPrediction,
   listAttackPredictions,
@@ -14,12 +13,12 @@ import {
   deleteAttackPrediction,
 } from '../src/services/attackPrediction.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function attackPredictionData(overrides: Partial<Parameters<typeof createAttackPrediction>[0]> = {}) {
   return {
-    domain: 'AUTH' as SecurityDomain,
+    domain: 'AUTHENTICATION' as SecurityDomain,
     targetEntityType: 'user',
     targetEntityId: 1,
     attackProbability: 75,
@@ -35,14 +34,15 @@ function attackPredictionData(overrides: Partial<Parameters<typeof createAttackP
 }
 
 describeDb('AttackPrediction Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.attackPrediction.deleteMany({});
     // Clean up any existing test data
     await prisma.attackPrediction.deleteMany({
       where: { business_impact: { contains: 'Account' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.attackPrediction.deleteMany({
       where: { business_impact: { contains: 'Account' } },
@@ -50,13 +50,13 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('createAttackPrediction', () => {
-    it('creates an Attack Prediction with required fields', async () => {
+    itDb('creates an Attack Prediction with required fields', async () => {
       const data = attackPredictionData();
       const result = await createAttackPrediction(data);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
-      expect(result.domain).toBe('AUTH');
+      expect(result.domain).toBe('AUTHENTICATION');
       expect(result.target_entity_type).toBe('user');
       expect(result.target_entity_id).toBe(1);
       expect(result.attack_probability).toBe(75);
@@ -69,7 +69,7 @@ describeDb('AttackPrediction Service', () => {
       expect(result.status).toBe('OPEN');
     });
 
-    it('creates an Attack Prediction with minimal fields', async () => {
+    itDb('creates an Attack Prediction with minimal fields', async () => {
       const data = attackPredictionData({
         targetEntityId: undefined,
         severity: undefined,
@@ -88,8 +88,8 @@ describeDb('AttackPrediction Service', () => {
       expect(result.expected_timeline).toBeNull();
     });
 
-    it('creates predictions for different domains', async () => {
-      const domains: SecurityDomain[] = ['AUTH', 'PAYMENT', 'DATA', 'API', 'INFRASTRUCTURE', 'NETWORK', 'APPLICATION', 'STORAGE'];
+    itDb('creates predictions for different domains', async () => {
+      const domains: SecurityDomain[] = ['AUTHENTICATION', 'PAYMENT', 'DATABASE', 'API', 'CLOUD', 'NETWORK', 'APPLICATION', 'COMPLIANCE'];
       
       for (const domain of domains) {
         const data = attackPredictionData({
@@ -101,7 +101,7 @@ describeDb('AttackPrediction Service', () => {
       }
     });
 
-    it('creates predictions with different severities', async () => {
+    itDb('creates predictions with different severities', async () => {
       const severities: SecurityEventSeverity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
       
       for (const severity of severities) {
@@ -114,7 +114,7 @@ describeDb('AttackPrediction Service', () => {
       }
     });
 
-    it('creates predictions for different target entity types', async () => {
+    itDb('creates predictions for different target entity types', async () => {
       const types = ['user', 'vendor', 'order', 'wallet', 'api_key'];
       
       for (const type of types) {
@@ -129,12 +129,12 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('listAttackPredictions', () => {
-    it('returns an array of Attack Predictions', async () => {
+    itDb('returns an array of Attack Predictions', async () => {
       const results = await listAttackPredictions();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by domain', async () => {
+    itDb('filters by domain', async () => {
       const data = attackPredictionData({ domain: 'PAYMENT', businessImpact: 'Payment Impact' });
       await createAttackPrediction(data);
 
@@ -142,7 +142,7 @@ describeDb('AttackPrediction Service', () => {
       expect(results.every(p => p.domain === 'PAYMENT')).toBe(true);
     });
 
-    it('filters by targetEntityType', async () => {
+    itDb('filters by targetEntityType', async () => {
       const data = attackPredictionData({ targetEntityType: 'vendor', businessImpact: 'Vendor Impact' });
       await createAttackPrediction(data);
 
@@ -150,7 +150,7 @@ describeDb('AttackPrediction Service', () => {
       expect(results.every(p => p.target_entity_type === 'vendor')).toBe(true);
     });
 
-    it('filters by targetEntityId', async () => {
+    itDb('filters by targetEntityId', async () => {
       const data = attackPredictionData({ targetEntityId: 42, businessImpact: 'Entity 42 Impact' });
       await createAttackPrediction(data);
 
@@ -158,7 +158,7 @@ describeDb('AttackPrediction Service', () => {
       expect(results.every(p => p.target_entity_id === 42)).toBe(true);
     });
 
-    it('filters by status', async () => {
+    itDb('filters by status', async () => {
       const data = attackPredictionData({ status: 'MITIGATED', businessImpact: 'Mitigated Impact' });
       await createAttackPrediction(data);
 
@@ -166,7 +166,7 @@ describeDb('AttackPrediction Service', () => {
       expect(results.every(p => p.status === 'MITIGATED')).toBe(true);
     });
 
-    it('filters by minimum risk score', async () => {
+    itDb('filters by minimum risk score', async () => {
       const data1 = attackPredictionData({ riskScore: 60, businessImpact: 'Low Risk Impact' });
       const data2 = attackPredictionData({ riskScore: 90, businessImpact: 'High Risk Impact' });
       await createAttackPrediction(data1);
@@ -176,7 +176,7 @@ describeDb('AttackPrediction Service', () => {
       expect(results.every(p => p.risk_score >= 75)).toBe(true);
     });
 
-    it('orders by risk_score descending then created_at descending', async () => {
+    itDb('orders by risk_score descending then created_at descending', async () => {
       const data1 = attackPredictionData({ riskScore: 50, businessImpact: 'Low Risk' });
       const data2 = attackPredictionData({ riskScore: 90, businessImpact: 'High Risk' });
       const data3 = attackPredictionData({ riskScore: 75, businessImpact: 'Medium Risk' });
@@ -193,7 +193,7 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('getAttackPrediction', () => {
-    it('retrieves a specific Attack Prediction by ID', async () => {
+    itDb('retrieves a specific Attack Prediction by ID', async () => {
       const data = attackPredictionData();
       const created = await createAttackPrediction(data);
 
@@ -205,14 +205,14 @@ describeDb('AttackPrediction Service', () => {
       expect(result?.risk_score).toBe(data.riskScore);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAttackPrediction(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getHighRiskPredictions', () => {
-    it('returns high risk predictions', async () => {
+    itDb('returns high risk predictions', async () => {
       const data1 = attackPredictionData({ riskScore: 80, businessImpact: 'High Risk 1' });
       const data2 = attackPredictionData({ riskScore: 90, businessImpact: 'High Risk 2' });
       const data3 = attackPredictionData({ riskScore: 60, businessImpact: 'Low Risk' });
@@ -228,12 +228,12 @@ describeDb('AttackPrediction Service', () => {
       expect(results.every(p => p.risk_score >= results[0].risk_score || true)).toBe(true);
     });
 
-    it('returns empty array for no high risk predictions', async () => {
+    itDb('returns empty array for no high risk predictions', async () => {
       const results = await getHighRiskPredictions(999);
       expect(results).toEqual([]);
     });
 
-    it('uses default threshold of 75', async () => {
+    itDb('uses default threshold of 75', async () => {
       const data = attackPredictionData({ riskScore: 80, businessImpact: 'Default Threshold Test' });
       await createAttackPrediction(data);
 
@@ -245,7 +245,7 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('getPredictionsByTarget', () => {
-    it('retrieves predictions by target entity', async () => {
+    itDb('retrieves predictions by target entity', async () => {
       const data1 = attackPredictionData({ targetEntityType: 'user', targetEntityId: 100, businessImpact: 'User 100 Impact 1' });
       const data2 = attackPredictionData({ targetEntityType: 'user', targetEntityId: 100, businessImpact: 'User 100 Impact 2' });
       const data3 = attackPredictionData({ targetEntityType: 'user', targetEntityId: 101, businessImpact: 'User 101 Impact' });
@@ -261,12 +261,12 @@ describeDb('AttackPrediction Service', () => {
       expect(results.every(p => p.target_entity_type === 'user' && p.target_entity_id === 100)).toBe(true);
     });
 
-    it('returns empty array for no predictions on target', async () => {
+    itDb('returns empty array for no predictions on target', async () => {
       const results = await getPredictionsByTarget('user', 999999);
       expect(results).toEqual([]);
     });
 
-    it('orders by created_at descending', async () => {
+    itDb('orders by created_at descending', async () => {
       const data1 = attackPredictionData({ targetEntityType: 'user', targetEntityId: 200, businessImpact: 'First' });
       const data2 = attackPredictionData({ targetEntityType: 'user', targetEntityId: 200, businessImpact: 'Second' });
       
@@ -282,7 +282,7 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('mitigatePrediction', () => {
-    it('marks prediction as mitigated', async () => {
+    itDb('marks prediction as mitigated', async () => {
       const data = attackPredictionData({ status: 'OPEN' });
       const created = await createAttackPrediction(data);
 
@@ -292,7 +292,7 @@ describeDb('AttackPrediction Service', () => {
       expect(result.status).toBe('MITIGATED');
     });
 
-    it('can mitigate an already mitigated prediction', async () => {
+    itDb('can mitigate an already mitigated prediction', async () => {
       const data = attackPredictionData({ status: 'MITIGATED' });
       const created = await createAttackPrediction(data);
 
@@ -304,7 +304,7 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('dismissPrediction', () => {
-    it('marks prediction as dismissed', async () => {
+    itDb('marks prediction as dismissed', async () => {
       const data = attackPredictionData({ status: 'OPEN' });
       const created = await createAttackPrediction(data);
 
@@ -314,7 +314,7 @@ describeDb('AttackPrediction Service', () => {
       expect(result.status).toBe('DISMISSED');
     });
 
-    it('can dismiss an already dismissed prediction', async () => {
+    itDb('can dismiss an already dismissed prediction', async () => {
       const data = attackPredictionData({ status: 'DISMISSED' });
       const created = await createAttackPrediction(data);
 
@@ -326,7 +326,7 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('updateAttackPrediction', () => {
-    it('updates an Attack Prediction', async () => {
+    itDb('updates an Attack Prediction', async () => {
       const data = attackPredictionData();
       const created = await createAttackPrediction(data);
 
@@ -358,7 +358,7 @@ describeDb('AttackPrediction Service', () => {
       expect(result.status).toBe('MITIGATED');
     });
 
-    it('partially updates an Attack Prediction', async () => {
+    itDb('partially updates an Attack Prediction', async () => {
       const data = attackPredictionData();
       const created = await createAttackPrediction(data);
 
@@ -372,7 +372,7 @@ describeDb('AttackPrediction Service', () => {
       expect(result.attack_probability).toBe(data.attackProbability); // Unchanged
     });
 
-    it('updates confidence level', async () => {
+    itDb('updates confidence level', async () => {
       const data = attackPredictionData({ confidence: 50 });
       const created = await createAttackPrediction(data);
 
@@ -386,7 +386,7 @@ describeDb('AttackPrediction Service', () => {
   });
 
   describeDb('deleteAttackPrediction', () => {
-    it('deletes an Attack Prediction', async () => {
+    itDb('deletes an Attack Prediction', async () => {
       const data = attackPredictionData();
       const created = await createAttackPrediction(data);
 

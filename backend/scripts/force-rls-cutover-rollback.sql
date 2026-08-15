@@ -4,7 +4,7 @@
 -- Reverses force-rls-cutover.sql in reverse domain order (data untouched).
 -- ============================================================
 
--- ---------- Domain: 09-long-tail-platform (367 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (371 tables) ----------
 BEGIN;
 ALTER TABLE "workspaces" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workspace_members" NO FORCE ROW LEVEL SECURITY;
@@ -168,6 +168,7 @@ ALTER TABLE "integration_designers" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "integration_connectors" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "installment_schedules" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "installment_plans" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "installment_configs" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "innovation_projects" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "incident_response_playbooks" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "incident_correlations" NO FORCE ROW LEVEL SECURITY;
@@ -188,6 +189,9 @@ ALTER TABLE "fraud_ring_detections" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_alerts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "form_templates" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "form_submissions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_routes" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_bookings" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_airlines" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fleets" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "finops_dashboards" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "financial_crime_cases" NO FORCE ROW LEVEL SECURITY;
@@ -489,7 +493,7 @@ ALTER TABLE "ai_agent_memories" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_departments" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 06-giftcards-loyalty (20 tables) ----------
+-- ---------- Domain: 06-giftcards-loyalty (33 tables) ----------
 BEGIN;
 ALTER TABLE "promotions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "promotion_usages" NO FORCE ROW LEVEL SECURITY;
@@ -497,15 +501,28 @@ ALTER TABLE "promotion_rules" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "loyalty_transactions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "loyalty_accounts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_cards" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_webhook_events" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_wallet_redemptions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_transfers" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_templates" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_security_checks" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_reloads" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_redemptions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_redemption_attempts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_providers" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_program_issuances" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_payment_refunds" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_payment_ledger" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_payment_intents" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_merchant_settlements" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_merchant_payments" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_merchant_onboardings" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_listings" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_lifecycle_events" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_distributions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_breakage_forecasts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_batches" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_authorizations" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_analytics" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "flash_sales" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "coupons" NO FORCE ROW LEVEL SECURITY;
