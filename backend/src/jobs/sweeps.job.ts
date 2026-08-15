@@ -90,3 +90,44 @@ export function startSweepSchedulers(): void {
       .then(({ activateScheduledPromotions }) => activateScheduledPromotions())
       .catch((err: Error) => console.error('[sweep] promotion lifecycle failed:', err.message));
   }, 5 * 60 * 1000).unref();
+
+  // Session 35 — WMPC Gift Card expiry reminders: one notification per card
+  // per configured window (guarded claim in the service).
+  setInterval(() => {
+    import('../services/giftCardCardData.service.js')
+      .then(({ sendExpiryReminders }) =>
+        sendExpiryReminders()
+          .then((n) => { if (n > 0) console.log(`[sweep] gift-card expiry reminders: ${n} sent`); })
+          .catch((err: Error) => console.error('[sweep] gift-card expiry reminders failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 6 * 60 * 60 * 1000).unref();
+
+  // Session 35 — WMPC Gift Card Merchant Network sweeps: authorization
+  // expiry (60s) + webhook delivery with backoff (30s). Idempotent re-runs.
+  import('../services/giftCardMerchantApi.service.js').then(({ expireAuthorizationsSweep, processWebhookQueue }) => {
+    setInterval(() => {
+      expireAuthorizationsSweep()
+        .then((n) => { if (n > 0) console.log(`[sweep] gift-card merchant: ${n} authorization hold(s) expired`); })
+        .catch((err: Error) => console.error('[sweep] gift-card authorization expiry failed:', err.message));
+    }, 60 * 1000).unref();
+    setInterval(() => {
+      processWebhookQueue()
+        .then((n) => { if (n > 0) console.log(`[sweep] gift-card merchant: ${n} webhook delivery attempt(s)`); })
+        .catch((err: Error) => console.error('[sweep] gift-card webhook delivery failed:', err.message));
+    }, 30 * 1000).unref();
+  }).catch(() => undefined);
+
+  // Session 35 — WMPC Gift Card expiration sweep: ACTIVE cards past their
+  // expires_at become EXPIRED and their merchant holds are released. Every
+  // payment path ALSO checks expiration per-request, so no card is usable
+  // between sweeps (§22).
+  setInterval(() => {
+    import('../services/giftCardCardData.service.js')
+      .then(({ expireGiftCardsSweep }) =>
+        expireGiftCardsSweep()
+          .then((n) => { if (n > 0) console.log(`[sweep] gift-card expiry: ${n} card(s) expired`); })
+          .catch((err: Error) => console.error('[sweep] gift-card expiry failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 5 * 60 * 1000).unref();

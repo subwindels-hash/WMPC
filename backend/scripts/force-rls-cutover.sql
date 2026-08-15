@@ -173,22 +173,35 @@ ALTER TABLE "notification_templates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "notifications" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 06-giftcards-loyalty (20 tables) ----------
+-- ---------- Domain: 06-giftcards-loyalty (33 tables) ----------
 BEGIN;
 ALTER TABLE "bundle_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "coupon_usages" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "coupons" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "flash_sales" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_analytics" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_authorizations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_batches" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_breakage_forecasts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_distributions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_lifecycle_events" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_listings" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_merchant_onboardings" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_merchant_payments" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_merchant_settlements" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_payment_intents" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_payment_ledger" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_payment_refunds" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_program_issuances" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_providers" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_redemption_attempts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_redemptions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_reloads" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_security_checks" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_templates" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_transfers" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_wallet_redemptions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_webhook_events" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_cards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "loyalty_accounts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "loyalty_transactions" FORCE ROW LEVEL SECURITY;
@@ -311,7 +324,7 @@ ALTER TABLE "wishlist_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlists" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 09-long-tail-platform (367 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (371 tables) ----------
 BEGIN;
 ALTER TABLE "ab_tests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "abac_policies" FORCE ROW LEVEL SECURITY;
@@ -498,6 +511,9 @@ ALTER TABLE "featured_placements" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "financial_crime_cases" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "finops_dashboards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fleets" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_airlines" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_bookings" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_routes" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "form_submissions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "form_templates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_alerts" FORCE ROW LEVEL SECURITY;
@@ -518,6 +534,7 @@ ALTER TABLE "identity_federations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "incident_correlations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "incident_response_playbooks" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "innovation_projects" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "installment_configs" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "installment_plans" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "installment_schedules" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "integration_connectors" FORCE ROW LEVEL SECURITY;

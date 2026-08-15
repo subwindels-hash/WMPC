@@ -29,9 +29,9 @@ export function getRedisConnection(): IORedis {
 }
 
 export const QUEUES = {
-  notifications: 'wmpc:notifications',
-  subscriptions: 'wmpc:subscriptions',
-  events: 'wmpc:events',
+  notifications: 'wmpc-notifications',
+  subscriptions: 'wmpc-subscriptions',
+  events: 'wmpc-events',
   financialEvents: 'wmpc:financial-events',
 } as const;
 

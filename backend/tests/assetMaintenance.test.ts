@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAssetMaintenance,
   listAssetMaintenances,
@@ -14,7 +12,7 @@ import {
   deleteAssetMaintenance,
 } from '../src/services/assetMaintenance.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function assetMaintenanceData(overrides: Partial<Parameters<typeof createAssetMaintenance>[0]> = {}) {
@@ -34,14 +32,15 @@ function assetMaintenanceData(overrides: Partial<Parameters<typeof createAssetMa
 }
 
 describeDb('AssetMaintenance Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.assetMaintenance.deleteMany({});
     // Clean up any existing test data
     await prisma.assetMaintenance.deleteMany({
       where: { vendor: { contains: 'Maintenance' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.assetMaintenance.deleteMany({
       where: { vendor: { contains: 'Maintenance' } },
@@ -49,7 +48,7 @@ describeDb('AssetMaintenance Service', () => {
   });
 
   describeDb('createAssetMaintenance', () => {
-    it('creates an Asset Maintenance record with required fields', async () => {
+    itDb('creates an Asset Maintenance record with required fields', async () => {
       const data = assetMaintenanceData();
       const result = await createAssetMaintenance(data);
 
@@ -58,12 +57,12 @@ describeDb('AssetMaintenance Service', () => {
       expect(result.asset_id).toBe(data.assetId);
       expect(result.maintenance_type).toBe('PREVENTIVE');
       expect(result.status).toBe('SCHEDULED');
-      expect(result.cost).toBe(100.00);
+      expect(Number(result.cost)).toBe(100.00);
       expect(result.vendor).toBe(data.vendor);
       expect(result.notes).toBe(data.notes);
     });
 
-    it('creates a CORRECTIVE maintenance record', async () => {
+    itDb('creates a CORRECTIVE maintenance record', async () => {
       const data = assetMaintenanceData({ maintenanceType: 'CORRECTIVE', notes: 'Repair broken part' });
       const result = await createAssetMaintenance(data);
 
@@ -71,7 +70,7 @@ describeDb('AssetMaintenance Service', () => {
       expect(result.maintenance_type).toBe('CORRECTIVE');
     });
 
-    it('creates an Asset Maintenance with default values', async () => {
+    itDb('creates an Asset Maintenance with default values', async () => {
       const scheduledAt = new Date();
       scheduledAt.setDate(scheduledAt.getDate() + 7);
       const data = assetMaintenanceData({
@@ -92,24 +91,24 @@ describeDb('AssetMaintenance Service', () => {
       expect(result.notes).toBeNull();
     });
 
-    it('creates an Asset Maintenance with past scheduled date', async () => {
+    itDb('creates an Asset Maintenance with past scheduled date', async () => {
       const scheduledAt = new Date();
       scheduledAt.setDate(scheduledAt.getDate() - 7); // Schedule for last week
       const data = assetMaintenanceData({ scheduledAt });
       const result = await createAssetMaintenance(data);
 
       expect(result).toBeDefined();
-      expect(result.scheduled_at).toBe(scheduledAt);
+      expect(new Date(result.scheduled_at).getTime()).toBe(scheduledAt.getTime());
     });
   });
 
   describeDb('listAssetMaintenances', () => {
-    it('returns an array of Asset Maintenance records', async () => {
+    itDb('returns an array of Asset Maintenance records', async () => {
       const results = await listAssetMaintenances();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by assetId', async () => {
+    itDb('filters by assetId', async () => {
       const data = assetMaintenanceData({ assetId: 42, vendor: 'Asset 42 Vendor' });
       await createAssetMaintenance(data);
 
@@ -117,7 +116,7 @@ describeDb('AssetMaintenance Service', () => {
       expect(results.every(m => m.asset_id === 42)).toBe(true);
     });
 
-    it('filters by maintenanceType', async () => {
+    itDb('filters by maintenanceType', async () => {
       const data = assetMaintenanceData({ maintenanceType: 'CORRECTIVE', vendor: 'Corrective Vendor' });
       await createAssetMaintenance(data);
 
@@ -125,7 +124,7 @@ describeDb('AssetMaintenance Service', () => {
       expect(results.every(m => m.maintenance_type === 'CORRECTIVE')).toBe(true);
     });
 
-    it('filters by status', async () => {
+    itDb('filters by status', async () => {
       const data = assetMaintenanceData({ status: 'COMPLETED', vendor: 'Completed Vendor' });
       await createAssetMaintenance(data);
 
@@ -133,7 +132,7 @@ describeDb('AssetMaintenance Service', () => {
       expect(results.every(m => m.status === 'COMPLETED')).toBe(true);
     });
 
-    it('filters by vendor', async () => {
+    itDb('filters by vendor', async () => {
       const data = assetMaintenanceData({ vendor: 'Special Vendor' });
       await createAssetMaintenance(data);
 
@@ -141,7 +140,7 @@ describeDb('AssetMaintenance Service', () => {
       expect(results.every(m => m.vendor === 'Special Vendor')).toBe(true);
     });
 
-    it('orders by scheduled_at ascending', async () => {
+    itDb('orders by scheduled_at ascending', async () => {
       const data1 = assetMaintenanceData({ assetId: 1 });
       const data2 = assetMaintenanceData({ assetId: 2 });
       data1.scheduledAt = new Date('2024-02-01');
@@ -164,7 +163,7 @@ describeDb('AssetMaintenance Service', () => {
   });
 
   describeDb('getAssetMaintenance', () => {
-    it('retrieves a specific Asset Maintenance record by ID', async () => {
+    itDb('retrieves a specific Asset Maintenance record by ID', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);
 
@@ -176,14 +175,14 @@ describeDb('AssetMaintenance Service', () => {
       expect(result?.maintenance_type).toBe(data.maintenanceType);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAssetMaintenance(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getUpcomingMaintenance', () => {
-    it('retrieves upcoming maintenance for an asset', async () => {
+    itDb('retrieves upcoming maintenance for an asset', async () => {
       const assetId = 100;
       const futureDate = new Date();
       futureDate.setDate(futureDate.getDate() + 30);
@@ -206,14 +205,14 @@ describeDb('AssetMaintenance Service', () => {
       expect(results.every(m => m.status !== 'COMPLETED' && m.scheduled_at >= new Date()));
     });
 
-    it('returns empty array for asset with no upcoming maintenance', async () => {
+    itDb('returns empty array for asset with no upcoming maintenance', async () => {
       const results = await getUpcomingMaintenance(999999);
       expect(results).toEqual([]);
     });
   });
 
   describeDb('getOverdueMaintenance', () => {
-    it('retrieves overdue maintenance records', async () => {
+    itDb('retrieves overdue maintenance records', async () => {
       const pastDate = new Date();
       pastDate.setDate(pastDate.getDate() - 7);
       
@@ -231,14 +230,14 @@ describeDb('AssetMaintenance Service', () => {
       expect(results.every(m => m.status === 'SCHEDULED' && m.scheduled_at < new Date()));
     });
 
-    it('returns empty array for no overdue maintenance', async () => {
+    itDb('returns empty array for no overdue maintenance', async () => {
       const results = await getOverdueMaintenance(999999);
       expect(results).toEqual([]);
     });
   });
 
   describeDb('startMaintenance', () => {
-    it('marks maintenance as in progress', async () => {
+    itDb('marks maintenance as in progress', async () => {
       const data = assetMaintenanceData({ status: 'SCHEDULED' });
       const created = await createAssetMaintenance(data);
 
@@ -248,7 +247,7 @@ describeDb('AssetMaintenance Service', () => {
       expect(result.status).toBe('IN_PROGRESS');
     });
 
-    it('can start already in progress maintenance', async () => {
+    itDb('can start already in progress maintenance', async () => {
       const data = assetMaintenanceData({ status: 'IN_PROGRESS' });
       const created = await createAssetMaintenance(data);
 
@@ -260,7 +259,7 @@ describeDb('AssetMaintenance Service', () => {
   });
 
   describeDb('completeMaintenance', () => {
-    it('marks maintenance as completed with details', async () => {
+    itDb('marks maintenance as completed with details', async () => {
       const data = assetMaintenanceData({ status: 'IN_PROGRESS' });
       const created = await createAssetMaintenance(data);
 
@@ -269,12 +268,12 @@ describeDb('AssetMaintenance Service', () => {
       expect(result).toBeDefined();
       expect(result.status).toBe('COMPLETED');
       expect(result.completed_at).toBeDefined();
-      expect(result.cost).toBe(150.00);
+      expect(Number(result.cost)).toBe(150.00);
       expect(result.vendor).toBe('Completion Vendor');
       expect(result.notes).toBe('Maintenance completed');
     });
 
-    it('marks maintenance as completed with minimal details', async () => {
+    itDb('marks maintenance as completed with minimal details', async () => {
       const data = assetMaintenanceData({ status: 'IN_PROGRESS' });
       const created = await createAssetMaintenance(data);
 
@@ -287,7 +286,7 @@ describeDb('AssetMaintenance Service', () => {
   });
 
   describeDb('updateAssetMaintenance', () => {
-    it('updates an Asset Maintenance record', async () => {
+    itDb('updates an Asset Maintenance record', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);
 
@@ -307,12 +306,12 @@ describeDb('AssetMaintenance Service', () => {
       expect(result.maintenance_type).toBe('CORRECTIVE');
       expect(result.scheduled_at).toEqual(newScheduledAt);
       expect(result.status).toBe('IN_PROGRESS');
-      expect(result.cost).toBe(200.00);
+      expect(Number(result.cost)).toBe(200.00);
       expect(result.vendor).toBe('Updated Vendor');
       expect(result.notes).toBe('Updated notes');
     });
 
-    it('partially updates an Asset Maintenance record', async () => {
+    itDb('partially updates an Asset Maintenance record', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);
 
@@ -326,7 +325,7 @@ describeDb('AssetMaintenance Service', () => {
       expect(result.vendor).toBe(data.vendor); // Unchanged
     });
 
-    it('updates completed_at timestamp', async () => {
+    itDb('updates completed_at timestamp', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);
 
@@ -342,7 +341,7 @@ describeDb('AssetMaintenance Service', () => {
   });
 
   describeDb('deleteAssetMaintenance', () => {
-    it('deletes an Asset Maintenance record', async () => {
+    itDb('deletes an Asset Maintenance record', async () => {
       const data = assetMaintenanceData();
       const created = await createAssetMaintenance(data);
 

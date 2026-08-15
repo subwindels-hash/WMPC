@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -40,7 +41,9 @@ export async function createApiKey(input: {
  * List all API Keys
  */
 export async function listApiKeys(userId?: number, isActive?: boolean) {
-  return prisma.apiKey.findMany({
+  return withTenantContext(apiKeyPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiKey.findMany({
     where: {
       user_id: userId,
       is_active: isActive,
@@ -48,14 +51,20 @@ export async function listApiKeys(userId?: number, isActive?: boolean) {
     orderBy: { created_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific API Key
  */
 export async function getApiKey(id: number) {
-  return prisma.apiKey.findUnique({
+  return withTenantContext(apiKeyPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiKey.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -64,8 +73,12 @@ export async function getApiKey(id: number) {
  */
 export async function getApiKeyByPrefix(keyPrefix: string) {
   // key_prefix is non-unique (first 8 chars only) — first match wins
-  return prisma.apiKey.findFirst({
+  return withTenantContext(apiKeyPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiKey.findFirst({
     where: { key_prefix: keyPrefix },
+  });
+
   });
 }
 
@@ -111,3 +124,18 @@ export async function deleteApiKey(id: number) {
     where: { id },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function apiKeyPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'apiKey.public',
+    requestId: undefined,
+  };
+}

@@ -200,7 +200,7 @@ export async function fundWallet(
     });
     const balanceAfter = Number(updatedWallet.balance);
     const transaction = await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: wallet.id,
         type: 'CREDIT',
         category: 'DEPOSIT',
@@ -211,7 +211,7 @@ export async function fundWallet(
         description: description || 'Wallet funding',
         status: 'COMPLETED',
         metadata: { contra: 'external_funding_source' },
-      },
+      }),
     });
     return { transaction, updatedWallet };
   })(dbtx);
@@ -273,7 +273,7 @@ export async function withdrawFromWallet(
     const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     const balanceAfter = Number(refreshed.balance);
     const transaction = await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: wallet.id,
         type: 'DEBIT',
         category: 'WITHDRAWAL',
@@ -284,7 +284,7 @@ export async function withdrawFromWallet(
         description: `Withdrawal to ${destination}`,
         status: 'COMPLETED',
         metadata: { destination, contra: 'external_withdrawal_destination' },
-      },
+      }),
     });
     return { transaction, updatedWallet: refreshed };
   })(dbtx);
@@ -358,7 +358,7 @@ export async function payFromWallet(
     const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     const balanceAfter = Number(refreshed.balance);
     await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: wallet.id,
         type: 'DEBIT',
         category: 'PURCHASE',
@@ -372,7 +372,7 @@ export async function payFromWallet(
         related_entity_id: orderId,
         status: 'COMPLETED',
         metadata: { contra: 'escrow_payable', escrow_order_id: orderId },
-      },
+      }),
     });
     return { newBalance: balanceAfter };
   })(dbtx);
@@ -425,7 +425,7 @@ export async function debitWalletInTx(
   const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: walletId } });
   const balanceAfter = Number(refreshed.balance);
   await tx.walletLedger.create({
-    data: {
+    data: withTenantId({
       wallet_id: walletId,
       type: 'DEBIT',
       category: opts.category ?? 'PURCHASE',
@@ -439,7 +439,7 @@ export async function debitWalletInTx(
       related_entity_id: opts.relatedEntityId,
       status: 'COMPLETED',
       metadata: (opts.metadata ?? {}) as never,
-    },
+    }),
   });
   return { balanceAfter };
 }
@@ -463,7 +463,7 @@ export async function creditWalletInTx(
   });
   const balanceAfter = Number(updated.balance);
   await tx.walletLedger.create({
-    data: {
+    data: withTenantId({
       wallet_id: walletId,
       type: 'CREDIT',
       category: opts.category ?? 'REFUND',
@@ -477,7 +477,7 @@ export async function creditWalletInTx(
       related_entity_id: opts.relatedEntityId,
       status: 'COMPLETED',
       metadata: (opts.metadata ?? {}) as never,
-    },
+    }),
   });
   return { balanceAfter };
 }

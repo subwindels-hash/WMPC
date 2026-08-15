@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -46,7 +47,9 @@ export async function listArchitectureDecisions(
   tag?: string,
   createdBy?: number
 ) {
-  return prisma.architectureDecision.findMany({
+  return withTenantContext(architectureDecisionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.architectureDecision.findMany({
     where: {
       status: status,
       tags: tag ? { has: tag } : undefined,
@@ -55,14 +58,20 @@ export async function listArchitectureDecisions(
     orderBy: { created_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific Architecture Decision
  */
 export async function getArchitectureDecision(id: number) {
-  return prisma.architectureDecision.findUnique({
+  return withTenantContext(architectureDecisionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.architectureDecision.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -114,3 +123,18 @@ export async function deleteArchitectureDecision(id: number) {
     where: { id },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function architectureDecisionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'architectureDecision.public',
+    requestId: undefined,
+  };
+}

@@ -8,7 +8,6 @@ export async function createAssetAssignment(req: Request, res: Response, next: N
     const schema = z.object({
       assetId: z.number(),
       assigneeId: z.number(),
-      assignedBy: z.number().int().optional(),
       assignedAt: z.date().optional(),
     });
     const data = schema.parse(req.body);
@@ -52,7 +51,6 @@ export async function updateAssetAssignment(req: Request, res: Response, next: N
     const schema = z.object({
       assetId: z.number().optional(),
       assigneeId: z.number().optional(),
-      assignedBy: z.number().int().optional(),
       assignedAt: z.date().optional(),
       returnedAt: z.date().optional(),
     });

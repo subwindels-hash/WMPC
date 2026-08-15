@@ -264,6 +264,10 @@ function Services() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Nigerian services</h1>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs">
+        <a href="/services/flights" className="rounded bg-black px-3 py-1 text-white">✈️ Flight Booking</a>
+        <a href="/services/voice" className="rounded bg-black px-3 py-1 text-white">📞 WMPC Voice (WebRTC)</a>
+      </div>
         <p className="text-sm text-gray-500">Telecoms, utilities, education, identity, travel and communication services through one WMPC transaction flow.</p>
       </div>
 

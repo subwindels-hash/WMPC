@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -44,7 +45,9 @@ export async function listAssetDepreciations(
   method?: string,
   period?: string
 ) {
-  return prisma.assetDepreciation.findMany({
+  return withTenantContext(assetDepreciationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetDepreciation.findMany({
     where: {
       asset_id: assetId,
       method: method,
@@ -53,14 +56,20 @@ export async function listAssetDepreciations(
     orderBy: { created_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific Asset Depreciation record
  */
 export async function getAssetDepreciation(id: number) {
-  return prisma.assetDepreciation.findUnique({
+  return withTenantContext(assetDepreciationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetDepreciation.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -69,11 +78,15 @@ export async function getAssetDepreciation(id: number) {
  */
 export async function getAssetDepreciationByPeriod(assetId: number, period: string) {
   // no unique constraint on (asset_id, period) in the schema — findFirst
-  return prisma.assetDepreciation.findFirst({
+  return withTenantContext(assetDepreciationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetDepreciation.findFirst({
     where: {
       asset_id: assetId,
       period: period,
     },
+  });
+
   });
 }
 
@@ -127,20 +140,46 @@ export async function deleteAssetDepreciation(id: number) {
 /**
  * Get total accumulated depreciation for an asset
  */
-export async function getTotalAccumulatedDepreciation(assetId: number) {
+export async function getTotalAccumulatedDepreciation(assetId: number) {return withTenantContext(assetDepreciationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+
   const result = await prisma.assetDepreciation.aggregate({
     where: { asset_id: assetId },
     _sum: { accumulated: true },
   });
   return result._sum.accumulated || 0;
+
+  });
 }
 
 /**
  * Get depreciation history for an asset
  */
 export async function getDepreciationHistory(assetId: number) {
-  return prisma.assetDepreciation.findMany({
+  // Period-ascending is the deterministic financial-history order; rows created
+  // in the same millisecond have identical created_at values, so period is the
+  // primary key of the ordering with created_at as tiebreaker.
+  return withTenantContext(assetDepreciationPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.assetDepreciation.findMany({
     where: { asset_id: assetId },
-    orderBy: { created_at: 'asc' },
+    orderBy: [{ period: 'asc' }, { created_at: 'asc' }],
   });
+
+  });
+}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function assetDepreciationPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'assetDepreciation.public',
+    requestId: undefined,
+  };
 }

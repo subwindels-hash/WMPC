@@ -57,9 +57,9 @@ Dispatch is **inline by default**; the BullMQ queue below is the opt-in async pa
 
 | Queue | Redis key | Attempts | Backoff | Keep completed | Keep failed |
 |---|---|---|---|---|---|
-| `notifications` | `wmpc:notifications` | 5 | exponential, 2000ms | 500 | 200 |
-| `subscriptions` | `wmpc:subscriptions` | 3 | exponential, 5000ms | 500 | — |
-| `events` | `wmpc:events` | 3 | exponential, 5000ms | 500 | — |
+| `notifications` | `wmpc-notifications` | 5 | exponential, 2000ms | 500 | 200 |
+| `subscriptions` | `wmpc-subscriptions` | 3 | exponential, 5000ms | 500 | — |
+| `events` | `wmpc-events` | 3 | exponential, 5000ms | 500 | — |
 | `financialEvents` | `wmpc:financial-events` | 3 | exponential, 3000ms | 1000 | 500 |
 
 **Dead-letter behaviour.** A financial event whose consumers do not all succeed

@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAssessmentResult,
   listAssessmentResults,
@@ -11,13 +10,21 @@ import {
   deleteAssessmentResult,
 } from '../src/services/assessmentResult.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
+
+// UNIQUE(assessment_id, user_id) — default each result to a fresh user id so
+// sibling tests never collide on the composite key.
+let userSeq = 0;
+function nextUserId(): number {
+  userSeq += 1;
+  return 2_000_000_000 - userSeq;
+}
 
 // Helper to create test data
 function assessmentResultData(overrides: Partial<Parameters<typeof createAssessmentResult>[0]> = {}) {
   return {
     assessmentId: 1,
-    userId: 1,
+    userId: nextUserId(),
     score: 85,
     answers: {
       q1: 'A',
@@ -31,14 +38,15 @@ function assessmentResultData(overrides: Partial<Parameters<typeof createAssessm
 }
 
 describeDb('AssessmentResult Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.assessmentResult.deleteMany({});
     // Clean up any existing test data
     await prisma.assessmentResult.deleteMany({
       where: { score: { gt: 80 } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.assessmentResult.deleteMany({
       where: { score: { gt: 80 } },
@@ -46,7 +54,7 @@ describeDb('AssessmentResult Service', () => {
   });
 
   describeDb('createAssessmentResult', () => {
-    it('creates an Assessment Result with required fields', async () => {
+    itDb('creates an Assessment Result with required fields', async () => {
       const data = assessmentResultData();
       const result = await createAssessmentResult(data);
 
@@ -59,7 +67,7 @@ describeDb('AssessmentResult Service', () => {
       expect(result.passed).toBe(true);
     });
 
-    it('creates a failing Assessment Result', async () => {
+    itDb('creates a failing Assessment Result', async () => {
       const data = assessmentResultData({ score: 45, passed: false });
       const result = await createAssessmentResult(data);
 
@@ -68,7 +76,7 @@ describeDb('AssessmentResult Service', () => {
       expect(result.passed).toBe(false);
     });
 
-    it('creates an Assessment Result with minimal fields', async () => {
+    itDb('creates an Assessment Result with minimal fields', async () => {
       const data = assessmentResultData({
         answers: undefined,
         passed: undefined,
@@ -78,10 +86,10 @@ describeDb('AssessmentResult Service', () => {
 
       expect(result).toBeDefined();
       expect(result.answers).toEqual({});
-      expect(result.passed).toBeNull();
+      expect(result.passed).toBe(false); // NOT NULL column defaults via service
     });
 
-    it('creates a perfect score Assessment Result', async () => {
+    itDb('creates a perfect score Assessment Result', async () => {
       const data = assessmentResultData({ score: 100 });
       const result = await createAssessmentResult(data);
 
@@ -91,12 +99,12 @@ describeDb('AssessmentResult Service', () => {
   });
 
   describeDb('listAssessmentResults', () => {
-    it('returns an array of Assessment Results', async () => {
+    itDb('returns an array of Assessment Results', async () => {
       const results = await listAssessmentResults();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by assessmentId', async () => {
+    itDb('filters by assessmentId', async () => {
       const data = assessmentResultData({ assessmentId: 42 });
       await createAssessmentResult(data);
 
@@ -104,7 +112,7 @@ describeDb('AssessmentResult Service', () => {
       expect(results.every(r => r.assessment_id === 42)).toBe(true);
     });
 
-    it('filters by userId', async () => {
+    itDb('filters by userId', async () => {
       const data = assessmentResultData({ userId: 99 });
       await createAssessmentResult(data);
 
@@ -112,7 +120,7 @@ describeDb('AssessmentResult Service', () => {
       expect(results.every(r => r.user_id === 99)).toBe(true);
     });
 
-    it('filters by passed status', async () => {
+    itDb('filters by passed status', async () => {
       const passedData = assessmentResultData({ passed: true, score: 90 });
       const failedData = assessmentResultData({ passed: false, score: 50, userId: 2 });
       await createAssessmentResult(passedData);
@@ -127,7 +135,7 @@ describeDb('AssessmentResult Service', () => {
   });
 
   describeDb('getAssessmentResult', () => {
-    it('retrieves a specific Assessment Result by ID', async () => {
+    itDb('retrieves a specific Assessment Result by ID', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
 
@@ -138,14 +146,14 @@ describeDb('AssessmentResult Service', () => {
       expect(result?.score).toBe(data.score);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAssessmentResult(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getAssessmentResultByUser', () => {
-    it('retrieves an Assessment Result by assessment_id and user_id', async () => {
+    itDb('retrieves an Assessment Result by assessment_id and user_id', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
 
@@ -157,14 +165,14 @@ describeDb('AssessmentResult Service', () => {
       expect(result?.user_id).toBe(data.userId);
     });
 
-    it('returns null for non-existent combination', async () => {
+    itDb('returns null for non-existent combination', async () => {
       const result = await getAssessmentResultByUser(999, 999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAssessmentResult', () => {
-    it('updates an Assessment Result', async () => {
+    itDb('updates an Assessment Result', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
 
@@ -180,7 +188,7 @@ describeDb('AssessmentResult Service', () => {
       expect(result.answers).toEqual({ q1: 'B', q2: false, q3: 'Updated answer' });
     });
 
-    it('partially updates an Assessment Result', async () => {
+    itDb('partially updates an Assessment Result', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
 
@@ -193,7 +201,7 @@ describeDb('AssessmentResult Service', () => {
       expect(result.passed).toBe(data.passed); // Unchanged
     });
 
-    it('updates passed status based on score', async () => {
+    itDb('updates passed status based on score', async () => {
       const data = assessmentResultData({ score: 85, passed: true });
       const created = await createAssessmentResult(data);
 
@@ -209,7 +217,7 @@ describeDb('AssessmentResult Service', () => {
   });
 
   describeDb('deleteAssessmentResult', () => {
-    it('deletes an Assessment Result', async () => {
+    itDb('deletes an Assessment Result', async () => {
       const data = assessmentResultData();
       const created = await createAssessmentResult(data);
 

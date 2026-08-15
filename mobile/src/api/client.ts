@@ -39,7 +39,7 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
 });
 
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (v: unknown) => void; reject: (r?: unknown) => void }> = [];
+let failedQueue: { resolve: (v: unknown) => void; reject: (r?: unknown) => void }[] = [];
 
 function processQueue(error: unknown, token: string | null = null) {
   failedQueue.forEach((p) => (error ? p.reject(error) : p.resolve(token)));

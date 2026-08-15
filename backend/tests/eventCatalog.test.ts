@@ -76,7 +76,7 @@ describe('event catalog', () => {
     const queueSrc = fs.readFileSync(path.join(root, 'src', 'queue', 'queue.ts'), 'utf8');
     // The notification queue really is 5 attempts / 2000ms in source.
     expect(queueSrc).toMatch(/attempts:\s*5/);
-    expect(catalog).toContain('wmpc:notifications');
+    expect(catalog).toContain('wmpc-notifications');
     expect(catalog).toContain('exponential, 2000ms');
   });
 

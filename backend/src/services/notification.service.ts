@@ -56,7 +56,18 @@ export async function notify(
     data: input.data,
     channels: input.channels,
   };
-  await getNotificationQueue().add(`notify-${userId}-${Date.now()}`, payload);
+  // Session 36 — notifications are best-effort by doctrine: a queue outage (or
+  // an absent Redis) must never roll back the business action that produced the
+  // notification (order payment, subscription activation, entitlement grant).
+  // Guarded around BOTH construction (Bull connects eagerly and throws when
+  // Redis is absent) and the async enqueue.
+  try {
+    getNotificationQueue()
+      .add(`notify-${userId}-${Date.now()}`, payload)
+      .catch((e) => console.error('[notify] queue enqueue failed (non-fatal):', (e as Error).message));
+  } catch (e) {
+    console.error('[notify] queue unavailable (non-fatal):', (e as Error).message);
+  }
 
   // Session 16 Deep Batch 2 (Step 152 v4.7): every notification is attached to
   // its owning entity's unified communication timeline (Customer/Vendor/Order/

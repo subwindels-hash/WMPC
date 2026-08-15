@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createApiGateway,
   listApiGateways,
@@ -10,13 +9,13 @@ import {
   deleteApiGateway,
 } from '../src/services/apiGateway.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function apiGatewayData(overrides: Partial<Parameters<typeof createApiGateway>[0]> = {}) {
   return {
-    name: `Test API Gateway ${Date.now()}`,
-    endpoint: `https://api-gateway-${Date.now()}.example.com`,
+    name: `Test API Gateway ${uniq()}`,
+    endpoint: `https://api-gateway-${uniq()}.example.com`,
     targetService: 'user-service',
     config: { timeout: 30000, retries: 3 },
     isActive: true,
@@ -25,14 +24,14 @@ function apiGatewayData(overrides: Partial<Parameters<typeof createApiGateway>[0
 }
 
 describeDb('ApiGateway Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
     // Clean up any existing test data
     await prisma.apiGateway.deleteMany({
       where: { name: { contains: 'Test API Gateway' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.apiGateway.deleteMany({
       where: { name: { contains: 'Test API Gateway' } },
@@ -40,7 +39,7 @@ describeDb('ApiGateway Service', () => {
   });
 
   describeDb('createApiGateway', () => {
-    it('creates an API Gateway with required fields', async () => {
+    itDb('creates an API Gateway with required fields', async () => {
       const data = apiGatewayData();
       const result = await createApiGateway(data);
 
@@ -53,7 +52,7 @@ describeDb('ApiGateway Service', () => {
       expect(result.is_active).toBe(true);
     });
 
-    it('creates an API Gateway with minimal fields', async () => {
+    itDb('creates an API Gateway with minimal fields', async () => {
       const data = apiGatewayData({ config: undefined, isActive: undefined });
       const result = await createApiGateway(data);
 
@@ -64,12 +63,12 @@ describeDb('ApiGateway Service', () => {
   });
 
   describeDb('listApiGateways', () => {
-    it('returns an array of API Gateways', async () => {
+    itDb('returns an array of API Gateways', async () => {
       const results = await listApiGateways();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by isActive status', async () => {
+    itDb('filters by isActive status', async () => {
       // Create active and inactive gateways
       const activeData = apiGatewayData({ isActive: true });
       const inactiveData = apiGatewayData({ isActive: false });
@@ -85,7 +84,7 @@ describeDb('ApiGateway Service', () => {
   });
 
   describeDb('getApiGateway', () => {
-    it('retrieves a specific API Gateway by ID', async () => {
+    itDb('retrieves a specific API Gateway by ID', async () => {
       const data = apiGatewayData();
       const created = await createApiGateway(data);
 
@@ -97,32 +96,32 @@ describeDb('ApiGateway Service', () => {
       expect(result?.endpoint).toBe(data.endpoint);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getApiGateway(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateApiGateway', () => {
-    it('updates an API Gateway', async () => {
+    itDb('updates an API Gateway', async () => {
       const data = apiGatewayData();
       const created = await createApiGateway(data);
 
       const result = await updateApiGateway(created.id, {
-        name: 'Updated API Gateway',
+        name: `Updated API Gateway ${uniq()}`,
         endpoint: 'https://updated.example.com',
         targetService: 'order-service',
         isActive: false,
       });
 
       expect(result).toBeDefined();
-      expect(result.name).toBe('Updated API Gateway');
+      expect(result.name).toContain('Updated API Gateway');
       expect(result.endpoint).toBe('https://updated.example.com');
       expect(result.target_service).toBe('order-service');
       expect(result.is_active).toBe(false);
     });
 
-    it('partially updates an API Gateway', async () => {
+    itDb('partially updates an API Gateway', async () => {
       const data = apiGatewayData();
       const created = await createApiGateway(data);
 
@@ -138,7 +137,7 @@ describeDb('ApiGateway Service', () => {
   });
 
   describeDb('deleteApiGateway', () => {
-    it('deletes an API Gateway', async () => {
+    itDb('deletes an API Gateway', async () => {
       const data = apiGatewayData();
       const created = await createApiGateway(data);
 

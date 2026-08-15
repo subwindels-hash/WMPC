@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAdr,
   listAdrs,
@@ -11,12 +10,12 @@ import {
   searchAdrs,
 } from '../src/services/adr.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function adrData(overrides: Partial<Parameters<typeof createAdr>[0]> = {}) {
   return {
-    title: `Test ADR ${Date.now()}`,
+    title: `Test ADR ${uniq()}`,
     context: 'Test context for ADR',
     decision: 'Test decision for ADR',
     consequences: 'Test consequences',
@@ -27,14 +26,15 @@ function adrData(overrides: Partial<Parameters<typeof createAdr>[0]> = {}) {
 }
 
 describeDb('ADR Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.adr.deleteMany({});
     // Clean up any existing test data
     await prisma.adr.deleteMany({
       where: { title: { contains: 'Test ADR' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.adr.deleteMany({
       where: { title: { contains: 'Test ADR' } },
@@ -42,7 +42,7 @@ describeDb('ADR Service', () => {
   });
 
   describeDb('createAdr', () => {
-    it('creates an ADR with required fields', async () => {
+    itDb('creates an ADR with required fields', async () => {
       const data = adrData({ consequences: undefined, tags: undefined });
       const result = await createAdr(data);
 
@@ -54,7 +54,7 @@ describeDb('ADR Service', () => {
       expect(result.status).toBe('PROPOSED');
     });
 
-    it('creates an ADR with all optional fields', async () => {
+    itDb('creates an ADR with all optional fields', async () => {
       const data = adrData({
         status: 'ACCEPTED',
         tags: ['architecture', 'decision'],
@@ -68,12 +68,12 @@ describeDb('ADR Service', () => {
   });
 
   describeDb('listAdrs', () => {
-    it('returns an array of ADRs', async () => {
+    itDb('returns an array of ADRs', async () => {
       const results = await listAdrs();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by status', async () => {
+    itDb('filters by status', async () => {
       const data = adrData({ status: 'ACCEPTED' });
       await createAdr(data);
 
@@ -81,7 +81,7 @@ describeDb('ADR Service', () => {
       expect(acceptedAdrs.every(a => a.status === 'ACCEPTED')).toBe(true);
     });
 
-    it('filters by tag', async () => {
+    itDb('filters by tag', async () => {
       const data = adrData({ tags: ['special-tag'] });
       await createAdr(data);
 
@@ -91,7 +91,7 @@ describeDb('ADR Service', () => {
   });
 
   describeDb('getAdr', () => {
-    it('retrieves a specific ADR by ID', async () => {
+    itDb('retrieves a specific ADR by ID', async () => {
       const data = adrData();
       const created = await createAdr(data);
 
@@ -102,28 +102,28 @@ describeDb('ADR Service', () => {
       expect(result?.title).toBe(data.title);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAdr(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAdr', () => {
-    it('updates an ADR', async () => {
+    itDb('updates an ADR', async () => {
       const data = adrData();
       const created = await createAdr(data);
 
       const result = await updateAdr(created.id, {
-        title: 'Updated ADR Title',
+        title: `Updated ADR Title ${uniq()}`,
         status: 'DEPRECATED',
       });
 
       expect(result).toBeDefined();
-      expect(result.title).toBe('Updated ADR Title');
+      expect(result.title).toContain('Updated ADR Title');
       expect(result.status).toBe('DEPRECATED');
     });
 
-    it('partially updates an ADR', async () => {
+    itDb('partially updates an ADR', async () => {
       const data = adrData();
       const created = await createAdr(data);
 
@@ -138,7 +138,7 @@ describeDb('ADR Service', () => {
   });
 
   describeDb('deleteAdr', () => {
-    it('deletes an ADR', async () => {
+    itDb('deletes an ADR', async () => {
       const data = adrData();
       const created = await createAdr(data);
 
@@ -154,8 +154,8 @@ describeDb('ADR Service', () => {
   });
 
   describeDb('searchAdrs', () => {
-    it('searches ADRs by title', async () => {
-      const data = adrData({ title: 'Unique Searchable ADR Title' });
+    itDb('searches ADRs by title', async () => {
+      const data = adrData({ title: `Unique Searchable ADR Title ${uniq()}` });
       await createAdr(data);
 
       const results = await searchAdrs('Searchable');
@@ -164,7 +164,7 @@ describeDb('ADR Service', () => {
       expect(results.some(r => r.title.includes('Searchable'))).toBe(true);
     });
 
-    it('returns empty array when no matches found', async () => {
+    itDb('returns empty array when no matches found', async () => {
       const results = await searchAdrs('NonExistentTitle12345');
       expect(results).toEqual([]);
     });

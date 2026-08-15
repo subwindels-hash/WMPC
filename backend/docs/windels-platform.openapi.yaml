@@ -234,6 +234,8 @@ tags:
     description: Operations mounted at /api/v1/financial-events
   - name: Flash Sale
     description: Operations mounted at /api/v1/flash-sales
+  - name: Flight Booking
+    description: Operations mounted at /api/v1/ng/flights
   - name: Food
     description: Operations mounted at /api/v1/food
   - name: Forms Builder
@@ -244,6 +246,12 @@ tags:
     description: Operations mounted at /api/v1/fraud
   - name: Future Ready Standards
     description: Operations mounted at /api/v1/reserved-standards
+  - name: Gift Card Admin
+    description: Operations mounted at /api/v1/gift-cards/admin
+  - name: Gift Card Merchant Network Admin
+    description: Operations mounted at /api/v1/gift-cards/admin/merchant-network
+  - name: Gift Card Merchant Payments
+    description: Operations mounted at /api/v1/gift-cards/payments
   - name: Gift Card Platform
     description: Operations mounted at /api/v1/gift-cards
   - name: Global Readiness
@@ -334,6 +342,8 @@ tags:
     description: Operations mounted at /api/v1/procurement
   - name: Product
     description: Operations mounted at /api/v1/products
+  - name: Product Type Engine
+    description: Operations mounted at /api/v1/product-types
   - name: Promotion
     description: Operations mounted at /api/v1/promotions
   - name: Refund
@@ -398,6 +408,8 @@ tags:
     description: Operations mounted at /api/v1/vendor-sla
   - name: Vendor Success
     description: Operations mounted at /api/v1/vendor-success
+  - name: Voice Call
+    description: Operations mounted at /api/v1/voice
   - name: Wallet
     description: Operations mounted at /api/v1/wallet
   - name: Warehouse
@@ -15439,6 +15451,743 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/attempts:
+    get:
+      operationId: giftCardAdmin_listAttemptsAdmin
+      summary: List attempts admin
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listAttemptsAdmin
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/batches:
+    get:
+      operationId: giftCardAdmin_listBatches
+      summary: List batches
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listBatches
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardAdmin_createBatch
+      summary: Create batch
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.createBatch
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/breakage/forecast:
+    post:
+      operationId: giftCardAdmin_forecastBreakage
+      summary: Forecast breakage
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.forecastBreakage
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/breakage/forecasts:
+    get:
+      operationId: giftCardAdmin_listBreakageForecasts
+      summary: List breakage forecasts
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listBreakageForecasts
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/cards:
+    get:
+      operationId: giftCardAdmin_listCards
+      summary: List cards
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listCards
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/cards/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_cancelCard
+      summary: Cancel card
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.cancelCard
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/cards/{id}/lock:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_lockCard
+      summary: Lock card
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.lockCard
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/cards/{id}/pin/reset:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_resetCardPinAdmin
+      summary: Reset card pin admin
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.resetCardPinAdmin
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/cards/{id}/pin/unlock:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_unlockCardPinAdmin
+      summary: Unlock card pin admin
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.unlockCardPinAdmin
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/cards/{id}/unlock:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_unlockCard
+      summary: Unlock card
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.unlockCard
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/corporate-issuances:
+    post:
+      operationId: giftCardAdmin_requestCorporateIssuance
+      summary: Request corporate issuance
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.requestCorporateIssuance
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: giftCardAdmin_listCorporateIssuances
+      summary: List corporate issuances
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listCorporateIssuances
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/corporate-issuances/{id}/approve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_approveCorporateIssuance
+      summary: Approve corporate issuance
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.approveCorporateIssuance
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/corporate-issuances/{id}/reject:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_rejectCorporateIssuance
+      summary: Reject corporate issuance
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.rejectCorporateIssuance
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/corporate-programs/{id}/kyc:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_setProgramKyc
+      summary: Set program kyc
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.setProgramKyc
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/distributions:
+    get:
+      operationId: giftCardAdmin_listDistributions
+      summary: List distributions
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listDistributions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/distributions/process:
+    post:
+      operationId: giftCardAdmin_processQueuedDistributions
+      summary: Process queued distributions
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.processQueuedDistributions
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId}:
+    parameters:
+      - name: onboardingId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantNetworkAdmin_issueCredentials
+      summary: Issue credentials
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.issueCredentials
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/intents:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListIntents
+      summary: Admin list intents
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListIntents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/ledger:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListLedger
+      summary: Admin list ledger
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListLedger
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/payments:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListPayments
+      summary: Admin list payments
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListPayments
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/reconcile:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_reconcile
+      summary: Reconcile
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.reconcile
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/refunds:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListRefunds
+      summary: Admin list refunds
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListRefunds
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/settlements:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListSettlements
+      summary: Admin list settlements
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListSettlements
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle:
+    parameters:
+      - name: settlementId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantNetworkAdmin_settleMerchantSettlement
+      summary: Settle merchant settlement
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.settleMerchantSettlement
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/webhook-events:
+    get:
+      operationId: giftCardMerchantNetworkAdmin_adminListWebhookEvents
+      summary: Admin list webhook events
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.adminListWebhookEvents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/merchant-network/webhooks/process:
+    post:
+      operationId: giftCardMerchantNetworkAdmin_processWebhookQueue
+      summary: Process webhook queue
+      tags: [Gift Card Merchant Network Admin]
+      description: Handled by giftCardMerchantNetworkAdmin.controller.processWebhookQueue
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/policy:
+    get:
+      operationId: giftCardAdmin_getGiftCardPolicy
+      summary: Get gift card policy
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.getGiftCardPolicy
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardAdmin_updateGiftCardPolicy
+      summary: Update gift card policy
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.updateGiftCardPolicy
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/redemptions:
+    get:
+      operationId: giftCardAdmin_listRedemptions
+      summary: List redemptions
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listRedemptions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/security-checks:
+    get:
+      operationId: giftCardAdmin_listSecurityChecks
+      summary: List security checks
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listSecurityChecks
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/summary:
+    get:
+      operationId: giftCardAdmin_adminSummary
+      summary: Admin summary
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.adminSummary
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/templates:
+    get:
+      operationId: giftCardAdmin_listTemplates
+      summary: List templates
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listTemplates
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardAdmin_createTemplate
+      summary: Create template
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.createTemplate
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/transfers:
+    get:
+      operationId: giftCardAdmin_listTransfersAdmin
+      summary: List transfers admin
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listTransfersAdmin
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/wallet-redemptions:
+    get:
+      operationId: giftCardAdmin_listWalletRedemptionsAdmin
+      summary: List wallet redemptions admin
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.listWalletRedemptionsAdmin
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/wallet-redemptions/reconcile:
+    get:
+      operationId: giftCardAdmin_reconcileWalletRedemptionsAdmin
+      summary: Reconcile wallet redemptions admin
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.reconcileWalletRedemptionsAdmin
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/admin/wallet-redemptions/{id}/reverse:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardAdmin_reverseWalletRedemptionAdmin
+      summary: Reverse wallet redemption admin
+      tags: [Gift Card Admin]
+      description: Handled by giftCardAdmin.controller.reverseWalletRedemptionAdmin
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/ai-recommendations:
     post:
       operationId: giftCardPlatform_createAiRecommendation
@@ -15542,6 +16291,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/scan:
+    post:
+      operationId: giftCardPlatform_resolveScannedCard
+      summary: Resolve scanned card
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.resolveScannedCard
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/cards/{id}/activate:
     parameters:
       - name: id
@@ -15561,6 +16330,48 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/balance:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardPlatform_getCardBalance
+      summary: Get card balance
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.getCardBalance
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/barcode.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardPlatform_getCardBarcodePng
+      summary: Get card barcode png
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.getCardBarcodePng
+      x-schema-derived: false
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:
@@ -15594,6 +16405,27 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/info:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardPlatform_getCardInfo
+      summary: Get card info
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.getCardInfo
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/cards/{id}/issue:
     parameters:
       - name: id
@@ -15605,6 +16437,199 @@ paths:
       summary: Issue and deliver
       tags: [Gift Card Platform]
       description: Handled by giftCardPlatform.controller.issueAndDeliver
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/pin:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_setCardPin
+      summary: Set card pin
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.setCardPin
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/pin/change:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_changeCardPin
+      summary: Change card pin
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.changeCardPin
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/qr.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardPlatform_getCardQrPng
+      summary: Get card qr png
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.getCardQrPng
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/redeem-to-wallet:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_redeemToWallet
+      summary: Redeem to wallet
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.redeemToWallet
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/reload:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_reloadCard
+      summary: Reload card
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.reloadCard
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/reloads:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardPlatform_listReloads
+      summary: List reloads
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.listReloads
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/transactions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardPlatform_getCardTransactions
+      summary: Get card transactions
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.getCardTransactions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/cards/{id}/transfer:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_transferGiftCard
+      summary: Transfer gift card
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.transferGiftCard
       x-schema-derived: false
       requestBody:
         required: true
@@ -15814,6 +16839,21 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/mine:
+    get:
+      operationId: giftCardPlatform_listMyCards
+      summary: List my cards
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.listMyCards
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/onboardings:
     post:
       operationId: giftCardPlatform_createOnboarding
@@ -15873,6 +16913,204 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/authorize:
+    post:
+      operationId: giftCardMerchantPayments_authorizePayment
+      summary: Authorize payment
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.authorizePayment
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/intents:
+    post:
+      operationId: giftCardMerchantPayments_createIntent
+      summary: Create intent
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.createIntent
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: giftCardMerchantPayments_listMyIntents
+      summary: List my intents
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.listMyIntents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/payments:
+    get:
+      operationId: giftCardMerchantPayments_listMyPayments
+      summary: List my payments
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.listMyPayments
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/payments/{paymentId}/refund:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantPayments_refundPayment
+      summary: Refund payment
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.refundPayment
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/webhook-events:
+    get:
+      operationId: giftCardMerchantPayments_listMyWebhookEvents
+      summary: List my webhook events
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.listMyWebhookEvents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/{intentId}:
+    parameters:
+      - name: intentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardMerchantPayments_getPaymentStatus
+      summary: Get payment status
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.getPaymentStatus
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/{intentId}/capture:
+    parameters:
+      - name: intentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantPayments_capturePayment
+      summary: Capture payment
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.capturePayment
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/payments/{intentId}/void:
+    parameters:
+      - name: intentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardMerchantPayments_voidAuthorization
+      summary: Void authorization
+      tags: [Gift Card Merchant Payments]
+      description: Handled by giftCardMerchantPayments.controller.voidAuthorization
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/policy:
+    get:
+      operationId: giftCardPlatform_getGiftCardPolicy
+      summary: Get gift card policy
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.getGiftCardPolicy
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/providers:
     post:
@@ -15981,6 +17219,73 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/transfers/mine:
+    get:
+      operationId: giftCardPlatform_listMyTransfers
+      summary: List my transfers
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.listMyTransfers
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/transfers/{id}/accept:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_acceptTransfer
+      summary: Accept transfer
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.acceptTransfer
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/transfers/{id}/decline:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPlatform_declineTransfer
+      summary: Decline transfer
+      tags: [Gift Card Platform]
+      description: Handled by giftCardPlatform.controller.declineTransfer
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/global-readiness/scores:
     post:
@@ -19857,6 +21162,126 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/gds:
+    get:
+      operationId: nigerianService_adminGetGdsConfig
+      summary: Admin get gds config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminGetGdsConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: nigerianService_adminSaveGdsConfig
+      summary: Admin save gds config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminSaveGdsConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/gds/test:
+    post:
+      operationId: nigerianService_adminTestGds
+      summary: Admin test gds
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminTestGds
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/reloadly:
+    get:
+      operationId: nigerianService_adminGetReloadlyConfig
+      summary: Admin get reloadly config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminGetReloadlyConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: nigerianService_adminSaveReloadlyConfig
+      summary: Admin save reloadly config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminSaveReloadlyConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/reloadly/test:
+    post:
+      operationId: nigerianService_adminTestReloadly
+      summary: Admin test reloadly
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminTestReloadly
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ng/admin/providers/truphone:
     get:
       operationId: nigerianService_adminGetTruphoneConfig
@@ -20208,6 +21633,186 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/admin/bookings:
+    get:
+      operationId: flightBooking_adminListBookings
+      summary: Admin list bookings
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.adminListBookings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/airlines:
+    get:
+      operationId: flightBooking_listAirlines
+      summary: List airlines
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.listAirlines
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/bookings:
+    post:
+      operationId: flightBooking_createBooking
+      summary: Create booking
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.createBooking
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: flightBooking_listMyBookings
+      summary: List my bookings
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.listMyBookings
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/bookings/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: flightBooking_getBooking
+      summary: Get booking
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.getBooking
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/bookings/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: flightBooking_cancelBooking
+      summary: Cancel booking
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.cancelBooking
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/bookings/{id}/confirm:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: flightBooking_confirmBooking
+      summary: Confirm booking
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.confirmBooking
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/bookings/{id}/pay:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: flightBooking_payBooking
+      summary: Pay booking
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.payBooking
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/flights/search:
+    get:
+      operationId: flightBooking_searchFlights
+      summary: Search flights
+      tags: [Flight Booking]
+      description: Handled by flightBooking.controller.searchFlights
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ng/orders:
     get:
       operationId: nigerianService_listMyOrders
@@ -20222,6 +21827,32 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/orders/{id}/assign-number:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: nigerianService_assignNumber
+      summary: Assign number
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.assignNumber
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ng/orders/{id}/esim/instructions:
     parameters:
@@ -20375,6 +22006,84 @@ paths:
       summary: Release number
       tags: [Nigerian Service]
       description: Handled by nigerianService.controller.releaseNumber
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/orders/{id}/renew-number:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: nigerianService_renewNumber
+      summary: Renew number
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.renewNumber
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/orders/{id}/resume-number:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: nigerianService_resumeNumber
+      summary: Resume number
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.resumeNumber
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/orders/{id}/suspend-number:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: nigerianService_suspendNumber
+      summary: Suspend number
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.suspendNumber
       x-schema-derived: false
       requestBody:
         required: true
@@ -22762,6 +24471,122 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types:
+    get:
+      operationId: productTypeEngine_listTypes
+      summary: List types
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.listTypes
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: productTypeEngine_typeSchema
+      summary: Type schema
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.typeSchema
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}/availability:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: productTypeEngine_setAvailability
+      summary: Set availability
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.setAvailability
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}/products:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: productTypeEngine_createTypedProduct
+      summary: Create typed product
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.createTypedProduct
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}/validate:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: productTypeEngine_validateType
+      summary: Validate type
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.validateType
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/products:
     get:
@@ -27718,6 +29543,217 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls:
+    post:
+      operationId: voiceCall_initiateCall
+      summary: Initiate call
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.initiateCall
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: voiceCall_listMyCalls
+      summary: List my calls
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.listMyCalls
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: voiceCall_getCall
+      summary: Get call
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.getCall
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/accept:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_acceptCall
+      summary: Accept call
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.acceptCall
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/answer:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_relaySignal_2
+      summary: Relay signal
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.relaySignal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/end:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_endCall
+      summary: End call
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.endCall
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/ice:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_relaySignal_3
+      summary: Relay signal
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.relaySignal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/offer:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_relaySignal
+      summary: Relay signal
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.relaySignal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/reject:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_rejectCall
+      summary: Reject call
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.rejectCall
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/wallet:
     get:

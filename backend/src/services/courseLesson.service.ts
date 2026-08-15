@@ -196,7 +196,7 @@ export async function enrollCourse(productId: number, userId: number) {
   }
   return prisma.courseEnrollment.upsert({
     where: { product_id_user_id: { product_id: productId, user_id: userId } },
-    create: { product_id: productId, user_id: userId },
+    create: withTenantId({ product_id: productId, user_id: userId }),
     update: {},
   });
   });}

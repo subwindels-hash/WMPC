@@ -7,8 +7,9 @@ import { twilioProvider } from './twilio.provider.js';
 import { vonageProvider } from './vonage.provider.js';
 import { airaloProvider } from './airalo.provider.js';
 import { truphoneProvider } from './truphone.provider.js';
+import { reloadlyProvider } from './reloadly.provider.js';
 
-export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'] as const;
+export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'RELOADLY'] as const;
 
 const CAPABILITIES: Record<ServiceProvider, readonly string[] | '*'> = {
   SANDBOX: '*',
@@ -17,6 +18,7 @@ const CAPABILITIES: Record<ServiceProvider, readonly string[] | '*'> = {
   VONAGE: ['VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP'],
   AIRALO: ['ESIM', 'DATA'],
   TRUPHONE: ['ESIM'],
+  RELOADLY: ['INTERNATIONAL_AIRTIME'],
 };
 
 export const PROVIDER_REGISTRY: Record<ServiceProvider, Provider> = {
@@ -26,6 +28,7 @@ export const PROVIDER_REGISTRY: Record<ServiceProvider, Provider> = {
   VONAGE: vonageProvider,
   AIRALO: airaloProvider,
   TRUPHONE: truphoneProvider,
+  RELOADLY: reloadlyProvider,
 };
 
 export function getProvider(name: ServiceProvider, serviceType?: string): Provider {

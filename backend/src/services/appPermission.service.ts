@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -34,12 +35,16 @@ export async function createAppPermission(input: {
  * List all App Permissions
  */
 export async function listAppPermissions(appId?: number) {
-  return prisma.appPermission.findMany({
+  return withTenantContext(appPermissionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appPermission.findMany({
     where: {
       app_id: appId,
     },
     orderBy: { permission: 'asc' },
     take: 50,
+  });
+
   });
 }
 
@@ -47,8 +52,12 @@ export async function listAppPermissions(appId?: number) {
  * Get a specific App Permission
  */
 export async function getAppPermission(id: number) {
-  return prisma.appPermission.findUnique({
+  return withTenantContext(appPermissionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appPermission.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -56,13 +65,17 @@ export async function getAppPermission(id: number) {
  * Get App Permission by app_id and permission
  */
 export async function getAppPermissionByKey(appId: number, permission: string) {
-  return prisma.appPermission.findUnique({
+  return withTenantContext(appPermissionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.appPermission.findUnique({
     where: {
       app_id_permission: {
         app_id: appId,
         permission: permission,
       },
     },
+  });
+
   });
 }
 
@@ -104,3 +117,18 @@ export async function deleteAppPermission(id: number) {
     where: { id },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function appPermissionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'appPermission.public',
+    requestId: undefined,
+  };
+}

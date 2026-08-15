@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from 'vitest';
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, uniq } from './dbGate.js';
 import {
   createAiLearningAssistant,
   listAiLearningAssistants,
@@ -10,89 +8,77 @@ import {
   deleteAiLearningAssistant,
 } from '../src/services/aiLearningAssistant.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
-// Helper to create test data
+// Schema is a per-user Q&A INTERACTION LOG (user_id/query/response/context) —
+// not an assistant profile registry (no name/description/specialty/is_active).
 function assistantData(overrides: Partial<Parameters<typeof createAiLearningAssistant>[0]> = {}) {
   return {
-    name: `Test Learning Assistant ${Date.now()}`,
-    description: 'Test AI learning assistant',
-    specialty: 'mathematics',
-    modelId: 'math-model-v1',
-    isActive: true,
+    userId: 1,
+    query: `Explain closures ${uniq()}`,
+    response: 'A closure captures its lexical scope.',
+    context: { topic: 'javascript', level: 'intermediate' },
     ...overrides,
   };
 }
 
 describeDb('AI Learning Assistant Service', () => {
-  beforeAll(async () => {
-    // Clean up any existing test data
-    await prisma.aiLearningAssistant.deleteMany({
-      where: { name: { contains: 'Test Learning Assistant' } },
-    });
+  beforeAllDb(async () => {
+    await prisma.aiLearningAssistant.deleteMany({});
   });
 
-  afterAll(async () => {
-    // Clean up test data
-    await prisma.aiLearningAssistant.deleteMany({
-      where: { name: { contains: 'Test Learning Assistant' } },
-    });
+  afterAllDb(async () => {
+    await prisma.aiLearningAssistant.deleteMany({});
   });
 
   describeDb('createAiLearningAssistant', () => {
-    it('creates an AI learning assistant with required fields', async () => {
-      const data = assistantData({ description: undefined, specialty: undefined, modelId: undefined });
+    itDb('creates an interaction with required fields', async () => {
+      const data = assistantData({ context: undefined });
       const result = await createAiLearningAssistant(data);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
-      expect(result.name).toBe(data.name);
+      expect(result.user_id).toBe(data.userId);
+      expect(result.query).toBe(data.query);
+      expect(result.response).toBe(data.response);
     });
 
-    it('creates an AI learning assistant with all fields', async () => {
+    itDb('creates an interaction with context', async () => {
       const data = assistantData();
       const result = await createAiLearningAssistant(data);
 
       expect(result).toBeDefined();
-      expect(result.description).toBe(data.description);
-      expect(result.specialty).toBe(data.specialty);
-      expect(result.model_id).toBe(data.modelId);
-      expect(result.is_active).toBe(true);
-    });
-
-    it('creates an inactive assistant', async () => {
-      const data = assistantData({ isActive: false });
-      const result = await createAiLearningAssistant(data);
-
-      expect(result.is_active).toBe(false);
+      expect(result.context).toEqual(data.context);
     });
   });
 
   describeDb('listAiLearningAssistants', () => {
-    it('returns an array of AI learning assistants', async () => {
+    itDb('returns an array of interactions', async () => {
       const results = await listAiLearningAssistants();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by specialty', async () => {
-      const data = assistantData({ specialty: 'physics' });
+    itDb('filters by userId', async () => {
+      const userId = 555;
+      const data = assistantData({ userId });
       await createAiLearningAssistant(data);
 
-      const physicsAssistants = await listAiLearningAssistants('physics');
-      expect(physicsAssistants.every(a => a.specialty === 'physics')).toBe(true);
+      const results = await listAiLearningAssistants(userId);
+      expect(results.every((r) => r.user_id === userId)).toBe(true);
     });
 
-    it('filters by active status', async () => {
-      const activeData = assistantData({ isActive: true });
-      await createAiLearningAssistant(activeData);
+    itDb('filters by query search', async () => {
+      const marker = `marker-${uniq()}`;
+      const data = assistantData({ query: `${marker} explanation` });
+      await createAiLearningAssistant(data);
 
-      const activeAssistants = await listAiLearningAssistants(undefined, true);
-      expect(activeAssistants.every(a => a.is_active === true)).toBe(true);
+      const results = await listAiLearningAssistants(undefined, marker);
+      expect(results.every((r) => r.query.includes(marker))).toBe(true);
     });
   });
 
   describeDb('getAiLearningAssistant', () => {
-    it('retrieves a specific AI learning assistant by ID', async () => {
+    itDb('retrieves a specific interaction by ID', async () => {
       const data = assistantData();
       const created = await createAiLearningAssistant(data);
 
@@ -100,68 +86,53 @@ describeDb('AI Learning Assistant Service', () => {
 
       expect(result).toBeDefined();
       expect(result?.id).toBe(created.id);
-      expect(result?.name).toBe(data.name);
+      expect(result?.response).toBe(data.response);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAiLearningAssistant(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAiLearningAssistant', () => {
-    it('updates an AI learning assistant', async () => {
+    itDb('updates an interaction response', async () => {
       const data = assistantData();
       const created = await createAiLearningAssistant(data);
 
       const result = await updateAiLearningAssistant(created.id, {
-        name: 'Updated Learning Assistant',
-        description: 'Updated description',
+        response: 'Corrected explanation',
+        context: { topic: 'typescript' },
       });
 
       expect(result).toBeDefined();
-      expect(result.name).toBe('Updated Learning Assistant');
-      expect(result.description).toBe('Updated description');
+      expect(result.response).toBe('Corrected explanation');
+      expect(result.context).toEqual({ topic: 'typescript' });
     });
 
-    it('partially updates an AI learning assistant', async () => {
+    itDb('partially updates an interaction', async () => {
       const data = assistantData();
       const created = await createAiLearningAssistant(data);
 
       const result = await updateAiLearningAssistant(created.id, {
-        name: 'Partially Updated',
+        query: 'Updated question',
       });
 
       expect(result).toBeDefined();
-      expect(result.name).toBe('Partially Updated');
-      expect(result.description).toBe(data.description); // Unchanged
-    });
-
-    it('updates specialty', async () => {
-      const data = assistantData();
-      const created = await createAiLearningAssistant(data);
-
-      const result = await updateAiLearningAssistant(created.id, {
-        specialty: 'computer_science',
-      });
-
-      expect(result.specialty).toBe('computer_science');
+      expect(result.query).toBe('Updated question');
+      expect(result.response).toBe(data.response); // Unchanged
     });
   });
 
   describeDb('deleteAiLearningAssistant', () => {
-    it('deletes an AI learning assistant', async () => {
+    itDb('deletes an interaction', async () => {
       const data = assistantData();
       const created = await createAiLearningAssistant(data);
 
-      const result = await deleteAiLearningAssistant(created.id);
+      await deleteAiLearningAssistant(created.id);
 
-      expect(result).toBeDefined();
-      expect(result.id).toBe(created.id);
-
-      // Verify it's deleted
-      const deleted = await getAiLearningAssistant(created.id);
-      expect(deleted).toBeNull();
+      const result = await getAiLearningAssistant(created.id);
+      expect(result).toBeNull();
     });
   });
 });

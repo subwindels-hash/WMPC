@@ -1,7 +1,7 @@
 import { PrismaClient, GatewayName } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { paystackGateway } from './gateways/paystack.gateway.js';
@@ -262,7 +262,7 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       });
       if (transitioned.count > 0) {
         await prisma.orderStatusHistory.create({
-          data: { order_id: order.id, status: 'PAID', changed_by: tx.user_id },
+          data: withTenantId({ order_id: order.id, status: 'PAID', changed_by: tx.user_id }),
         });
         await notify(tx.user_id, {
           type: 'ORDER',
@@ -334,6 +334,18 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       } catch (err) {
         console.error(`[loyalty] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
       }
+
+      // Session 36 Module 2 (spec §20) — unified per-type entitlement dispatch
+      // after commit. Registered only by the PENDING→PAID transition winner,
+      // so verify+webhook races dispatch exactly once.
+      onPostCommit(async () => {
+        try {
+          const { dispatchOrderEntitlements } = await import('./checkoutEntitlement.service.js');
+          await dispatchOrderEntitlements(order.id, { tenantId: order.tenant_id ?? null, customerId: tx.user_id });
+        } catch (e) {
+          console.error('[entitlements] dispatch failed for order', order.id, (e as Error).message);
+        }
+      });
     } else if (tx?.user_id) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;
     // verify+webhook races replay idempotently on the gateway reference.

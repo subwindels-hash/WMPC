@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -16,6 +17,7 @@ export async function createAbTest(input: {
   pageId?: number;
   variants: Array<{ name: string; blocks: unknown; weight: number }>;
   trafficSplit?: Record<string, number>;
+  status?: string;
 }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -28,6 +30,7 @@ export async function createAbTest(input: {
       page_id: input.pageId,
       variants: input.variants as Prisma.InputJsonValue,
       traffic_split: input.trafficSplit as Prisma.InputJsonValue,
+      status: input.status || 'DRAFT',
     }),
   });
   });}
@@ -36,10 +39,14 @@ export async function createAbTest(input: {
  * List all A/B tests
  */
 export async function listAbTests(status?: string) {
-  return prisma.abTest.findMany({
+  return withTenantContext(abTestPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.abTest.findMany({
     where: status ? { status } : {},
     orderBy: { created_at: 'desc' },
     take: 50,
+  });
+
   });
 }
 
@@ -47,8 +54,12 @@ export async function listAbTests(status?: string) {
  * Get a specific A/B test
  */
 export async function getAbTest(id: number) {
-  return prisma.abTest.findUnique({
+  return withTenantContext(abTestPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.abTest.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -98,3 +109,18 @@ export async function deleteAbTest(id: number) {
     where: { id },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function abTestPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'abTest.public',
+    requestId: undefined,
+  };
+}

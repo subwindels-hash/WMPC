@@ -75,15 +75,22 @@ export async function publishWindelsEvent(
   let enqueued = true;
   try {
     const job: WindelsEventJob = { deliveryId: row.id, eventId };
-    await getEventQueue().add(`windels:event:${row.id}`, job as never, {
-      attempts: 5,
-      backoff: { type: 'exponential', delay: 2000 },
-      jobId: `windels-${row.id}`,
-      removeOnComplete: { count: 500 },
-      removeOnFail: { count: 200 },
-    });
+    // Session 36 — fire-and-forget: Bull buffers the job offline (unbounded
+    // command retries), so not awaiting preserves delivery during outages
+    // without blocking the event enqueue path.
+    void getEventQueue()
+      .add(`windels:event:${row.id}`, job as never, {
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 2000 },
+        jobId: `windels-${row.id}`,
+        removeOnComplete: { count: 500 },
+        removeOnFail: { count: 200 },
+      })
+      .catch(() => {
+        enqueued = false; // Redis may be absent in dev — row stays PENDING for replay.
+      });
   } catch {
-    enqueued = false; // Redis may be absent in dev — row stays PENDING for replay.
+    enqueued = false; // queue construction failure (Redis absent) — row stays PENDING for replay.
   }
   return { eventId, deliveryId: row.id, enqueued };
   });}

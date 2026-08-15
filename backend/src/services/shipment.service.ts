@@ -93,7 +93,7 @@ export async function createShipment(input: {
   if (existing) throw createError(409, 'SHIPMENT_EXISTS', 'A shipment already exists for this order');
 
   return prisma.shipment.create({
-    data: {
+    data: withTenantId({
       order_id: input.orderId,
       tracking_number: trackingNumber(),
       pickup_address: input.pickupAddress,
@@ -102,9 +102,9 @@ export async function createShipment(input: {
       notes: input.notes,
       status: 'PENDING',
       status_history: {
-        create: { status: 'PENDING', changed_by: order.vendor_id, note: 'Shipment created' },
+        create: withTenantId({ status: 'PENDING' as never, changed_by: order.vendor_id, note: 'Shipment created' }),
       },
-    },
+    }),
   });
   });}
 
@@ -157,7 +157,7 @@ export async function updateShipmentStatus(
     }
     const result = await tx.shipment.findUniqueOrThrow({ where: { id: shipmentId } });
     await tx.shipmentStatusHistory.create({
-      data: { shipment_id: shipmentId, status, changed_by: actorId, note },
+      data: withTenantId({ shipment_id: shipmentId, status: status as never, changed_by: actorId, note }),
     });
 
     // On delivery: mark order DELIVERED and credit the delivery wallet
@@ -167,7 +167,7 @@ export async function updateShipmentStatus(
         data: { status: 'DELIVERED', delivered_at: new Date() },
       });
       await tx.orderStatusHistory.create({
-        data: { order_id: shipment.order_id, status: 'DELIVERED', changed_by: actorId, note: 'Delivered via shipment' },
+        data: withTenantId({ order_id: shipment.order_id, status: 'DELIVERED', changed_by: actorId, note: 'Delivered via shipment' }),
       });
 
       if (shipment.delivery_user_id) {
@@ -197,11 +197,11 @@ async function creditDeliveryEarning(tx: any, driverId: number, orderId: number,
   const wallet = await tx.wallet.upsert({
     where: { user_id: driverId },
     update: {},
-    create: { user_id: driverId },
+    create: withTenantId({ user_id: driverId }),
   });
   const updated = await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: amount } } });
   await tx.walletLedger.create({
-    data: {
+    data: withTenantId({
       wallet_id: wallet.id,
       type: 'CREDIT',
       category: 'DELIVERY_EARNING',
@@ -213,7 +213,7 @@ async function creditDeliveryEarning(tx: any, driverId: number, orderId: number,
       related_entity: 'shipment',
       related_entity_id: orderId,
       status: 'COMPLETED',
-    },
+    }),
   });
 }
 

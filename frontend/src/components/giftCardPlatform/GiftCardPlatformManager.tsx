@@ -175,7 +175,7 @@ export default function GiftCardPlatformManager() {
           <h4 className="font-semibold text-sm">Batch 2 — Distribution (283) • Wallet (284) • Redemption (287) • Analytics (289)</h4>
           <div className="text-xs mt-2 space-y-1">
             <div>Channels: marketplace • vendor store • corporate portal • mobile/web • POS • API • WhatsApp • email • SMS • push • PDF • QR • wallet — scheduled delivery + personalized messages + group gifting</div>
-            <div>Wallet: balance inquiry • auto-apply at checkout • partial redemption • combine multiple cards • Apple/Google Wallet (where supported) • offline verification tokens</div>
+            <div>Wallet: balance inquiry • auto-apply at checkout • partial redemption • combine multiple cards • offline verification tokens (WMPC-native store value — no Apple/Google gift card or wallet engine)</div>
             <div>Analytics: redemption rate, outstanding liability, breakage, vendor/corporate performance, geo distribution — {analyticsSummary('2026-08', 100, 60).redemptionRate}% demo (analyticsSummary)</div>
           </div>
         </div>

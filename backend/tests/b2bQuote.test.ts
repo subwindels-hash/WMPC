@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createB2BQuote,
   listB2BQuotes,
@@ -18,12 +17,12 @@ import {
   deleteB2BQuote,
 } from '../src/services/b2bQuote.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function b2bQuoteData(overrides: Partial<Parameters<typeof createB2BQuote>[0]> = {}) {
   return {
-    quoteNumber: `QUOTE-${Date.now()}`,
+    quoteNumber: `QUOTE-${uniq()}`,
     accountId: 1,
     vendorId: 1,
     items: [
@@ -39,14 +38,15 @@ function b2bQuoteData(overrides: Partial<Parameters<typeof createB2BQuote>[0]> =
 }
 
 describeDb('B2BQuote Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.b2BQuote.deleteMany({});
     // Clean up any existing test data
     await prisma.b2BQuote.deleteMany({
       where: { quote_number: { contains: 'QUOTE-' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.b2BQuote.deleteMany({
       where: { quote_number: { contains: 'QUOTE-' } },
@@ -54,7 +54,7 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('createB2BQuote', () => {
-    it('creates a B2B Quote with required fields', async () => {
+    itDb('creates a B2B Quote with required fields', async () => {
       const data = b2bQuoteData();
       const result = await createB2BQuote(data);
 
@@ -65,11 +65,11 @@ describeDb('B2BQuote Service', () => {
       expect(result.vendor_id).toBe(data.vendorId);
       expect(result.items).toEqual(data.items);
       expect(result.status).toBe('DRAFT');
-      expect(result.quoted_price).toBe(1500.00);
+      expect(Number(result.quoted_price)).toBe(1500.00);
       expect(result.notes).toBe('Initial quote');
     });
 
-    it('creates a B2B Quote with minimal fields', async () => {
+    itDb('creates a B2B Quote with minimal fields', async () => {
       const data = b2bQuoteData({
         items: undefined,
         status: undefined,
@@ -86,17 +86,17 @@ describeDb('B2BQuote Service', () => {
       expect(result.notes).toBeNull();
     });
 
-    it('creates B2B Quotes with different statuses', async () => {
+    itDb('creates B2B Quotes with different statuses', async () => {
       const statuses = ['DRAFT', 'SENT', 'NEGOTIATING', 'ACCEPTED', 'REJECTED'];
       
       for (const status of statuses) {
-        const data = b2bQuoteData({ status, quoteNumber: `QUOTE-${status}-${Date.now()}` });
+        const data = b2bQuoteData({ status, quoteNumber: `QUOTE-${status}-${uniq()}` });
         const result = await createB2BQuote(data);
         expect(result.status).toBe(status);
       }
     });
 
-    it('creates B2B Quotes with complex items', async () => {
+    itDb('creates B2B Quotes with complex items', async () => {
       const data = b2bQuoteData({
         items: [
           { productId: 1, quantity: 100, specs: { color: 'blue', material: 'steel' }, unitPrice: 10.00 },
@@ -109,7 +109,7 @@ describeDb('B2BQuote Service', () => {
       expect(result.items).toEqual(data.items);
     });
 
-    it('creates B2B Quotes with future validity', async () => {
+    itDb('creates B2B Quotes with future validity', async () => {
       const futureDate = new Date();
       futureDate.setDate(futureDate.getDate() + 30);
       
@@ -122,38 +122,38 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('listB2BQuotes', () => {
-    it('returns an array of B2B Quotes', async () => {
+    itDb('returns an array of B2B Quotes', async () => {
       const results = await listB2BQuotes();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by accountId', async () => {
-      const data = b2bQuoteData({ accountId: 42, quoteNumber: `QUOTE-ACCOUNT42-${Date.now()}` });
+    itDb('filters by accountId', async () => {
+      const data = b2bQuoteData({ accountId: 42, quoteNumber: `QUOTE-ACCOUNT42-${uniq()}` });
       await createB2BQuote(data);
 
       const results = await listB2BQuotes(42);
       expect(results.every(q => q.account_id === 42)).toBe(true);
     });
 
-    it('filters by vendorId', async () => {
-      const data = b2bQuoteData({ vendorId: 99, quoteNumber: `QUOTE-VENDOR99-${Date.now()}` });
+    itDb('filters by vendorId', async () => {
+      const data = b2bQuoteData({ vendorId: 99, quoteNumber: `QUOTE-VENDOR99-${uniq()}` });
       await createB2BQuote(data);
 
       const results = await listB2BQuotes(undefined, 99);
       expect(results.every(q => q.vendor_id === 99)).toBe(true);
     });
 
-    it('filters by status', async () => {
-      const data = b2bQuoteData({ status: 'SENT', quoteNumber: `QUOTE-SENT-${Date.now()}` });
+    itDb('filters by status', async () => {
+      const data = b2bQuoteData({ status: 'SENT', quoteNumber: `QUOTE-SENT-${uniq()}` });
       await createB2BQuote(data);
 
       const results = await listB2BQuotes(undefined, undefined, 'SENT');
       expect(results.every(q => q.status === 'SENT')).toBe(true);
     });
 
-    it('orders by created_at descending', async () => {
-      const data1 = b2bQuoteData({ quoteNumber: `QUOTE-ORDER1-${Date.now()}` });
-      const data2 = b2bQuoteData({ quoteNumber: `QUOTE-ORDER2-${Date.now()}` });
+    itDb('orders by created_at descending', async () => {
+      const data1 = b2bQuoteData({ quoteNumber: `QUOTE-ORDER1-${uniq()}` });
+      const data2 = b2bQuoteData({ quoteNumber: `QUOTE-ORDER2-${uniq()}` });
       await createB2BQuote(data1);
       const created2 = await createB2BQuote(data2);
 
@@ -162,10 +162,10 @@ describeDb('B2BQuote Service', () => {
       expect(results[0].id).toBe(created2.id); // Most recent first
     });
 
-    it('limits to 50 results by default', async () => {
+    itDb('limits to 50 results by default', async () => {
       // Create more than 50 entries
       for (let i = 0; i < 55; i++) {
-        const data = b2bQuoteData({ quoteNumber: `QUOTE-BULK-${i}-${Date.now()}` });
+        const data = b2bQuoteData({ quoteNumber: `QUOTE-BULK-${i}-${uniq()}` });
         await createB2BQuote(data);
       }
 
@@ -175,7 +175,7 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('getB2BQuote', () => {
-    it('retrieves a specific B2B Quote by ID', async () => {
+    itDb('retrieves a specific B2B Quote by ID', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);
 
@@ -187,15 +187,15 @@ describeDb('B2BQuote Service', () => {
       expect(result?.account_id).toBe(data.accountId);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getB2BQuote(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getB2BQuoteByNumber', () => {
-    it('retrieves a B2B Quote by quote number', async () => {
-      const quoteNumber = `UNIQUE-QUOTE-${Date.now()}`;
+    itDb('retrieves a B2B Quote by quote number', async () => {
+      const quoteNumber = `UNIQUE-QUOTE-${uniq()}`;
       const data = b2bQuoteData({ quoteNumber });
       const created = await createB2BQuote(data);
 
@@ -206,18 +206,18 @@ describeDb('B2BQuote Service', () => {
       expect(result?.quote_number).toBe(quoteNumber);
     });
 
-    it('returns null for non-existent quote number', async () => {
+    itDb('returns null for non-existent quote number', async () => {
       const result = await getB2BQuoteByNumber('NONEXISTENT');
       expect(result).toBeNull();
     });
   });
 
   describeDb('getB2BQuotesByAccount', () => {
-    it('retrieves B2B Quotes by account ID', async () => {
+    itDb('retrieves B2B Quotes by account ID', async () => {
       const accountId = 100;
-      const data1 = b2bQuoteData({ accountId, quoteNumber: `QUOTE-ACC100-1-${Date.now()}` });
-      const data2 = b2bQuoteData({ accountId, quoteNumber: `QUOTE-ACC100-2-${Date.now()}` });
-      const data3 = b2bQuoteData({ accountId: 101, quoteNumber: `QUOTE-ACC101-${Date.now()}` });
+      const data1 = b2bQuoteData({ accountId, quoteNumber: `QUOTE-ACC100-1-${uniq()}` });
+      const data2 = b2bQuoteData({ accountId, quoteNumber: `QUOTE-ACC100-2-${uniq()}` });
+      const data3 = b2bQuoteData({ accountId: 101, quoteNumber: `QUOTE-ACC101-${uniq()}` });
       await createB2BQuote(data1);
       await createB2BQuote(data2);
       await createB2BQuote(data3);
@@ -229,17 +229,17 @@ describeDb('B2BQuote Service', () => {
       expect(results.every(q => q.account_id === accountId)).toBe(true);
     });
 
-    it('returns empty array for account with no quotes', async () => {
+    itDb('returns empty array for account with no quotes', async () => {
       const results = await getB2BQuotesByAccount(999999);
       expect(results).toEqual([]);
     });
   });
 
   describeDb('getB2BQuotesByVendor', () => {
-    it('retrieves B2B Quotes by vendor ID', async () => {
+    itDb('retrieves B2B Quotes by vendor ID', async () => {
       const vendorId = 200;
-      const data1 = b2bQuoteData({ vendorId, quoteNumber: `QUOTE-VEN200-1-${Date.now()}` });
-      const data2 = b2bQuoteData({ vendorId, quoteNumber: `QUOTE-VEN200-2-${Date.now()}` });
+      const data1 = b2bQuoteData({ vendorId, quoteNumber: `QUOTE-VEN200-1-${uniq()}` });
+      const data2 = b2bQuoteData({ vendorId, quoteNumber: `QUOTE-VEN200-2-${uniq()}` });
       await createB2BQuote(data1);
       await createB2BQuote(data2);
 
@@ -250,14 +250,14 @@ describeDb('B2BQuote Service', () => {
       expect(results.every(q => q.vendor_id === vendorId)).toBe(true);
     });
 
-    it('returns empty array for vendor with no quotes', async () => {
+    itDb('returns empty array for vendor with no quotes', async () => {
       const results = await getB2BQuotesByVendor(999999);
       expect(results).toEqual([]);
     });
   });
 
   describeDb('sendB2BQuote', () => {
-    it('sends a B2B Quote', async () => {
+    itDb('sends a B2B Quote', async () => {
       const data = b2bQuoteData({ status: 'DRAFT' });
       const created = await createB2BQuote(data);
 
@@ -267,7 +267,7 @@ describeDb('B2BQuote Service', () => {
       expect(result.status).toBe('SENT');
     });
 
-    it('can send an already sent quote', async () => {
+    itDb('can send an already sent quote', async () => {
       const data = b2bQuoteData({ status: 'SENT' });
       const created = await createB2BQuote(data);
 
@@ -279,7 +279,7 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('acceptB2BQuote', () => {
-    it('accepts a B2B Quote', async () => {
+    itDb('accepts a B2B Quote', async () => {
       const data = b2bQuoteData({ status: 'SENT' });
       const created = await createB2BQuote(data);
 
@@ -289,7 +289,7 @@ describeDb('B2BQuote Service', () => {
       expect(result.status).toBe('ACCEPTED');
     });
 
-    it('can accept an already accepted quote', async () => {
+    itDb('can accept an already accepted quote', async () => {
       const data = b2bQuoteData({ status: 'ACCEPTED' });
       const created = await createB2BQuote(data);
 
@@ -301,7 +301,7 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('rejectB2BQuote', () => {
-    it('rejects a B2B Quote', async () => {
+    itDb('rejects a B2B Quote', async () => {
       const data = b2bQuoteData({ status: 'SENT' });
       const created = await createB2BQuote(data);
 
@@ -311,7 +311,7 @@ describeDb('B2BQuote Service', () => {
       expect(result.status).toBe('REJECTED');
     });
 
-    it('can reject an already rejected quote', async () => {
+    itDb('can reject an already rejected quote', async () => {
       const data = b2bQuoteData({ status: 'REJECTED' });
       const created = await createB2BQuote(data);
 
@@ -323,10 +323,10 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('getQuotesNeedingFollowUp', () => {
-    it('returns quotes that need follow-up', async () => {
-      const data1 = b2bQuoteData({ status: 'DRAFT', quoteNumber: `QUOTE-DRAFT-${Date.now()}` });
-      const data2 = b2bQuoteData({ status: 'NEGOTIATING', quoteNumber: `QUOTE-NEG-${Date.now()}` });
-      const data3 = b2bQuoteData({ status: 'SENT', quoteNumber: `QUOTE-SENT-${Date.now()}` });
+    itDb('returns quotes that need follow-up', async () => {
+      const data1 = b2bQuoteData({ status: 'DRAFT', quoteNumber: `QUOTE-DRAFT-${uniq()}` });
+      const data2 = b2bQuoteData({ status: 'NEGOTIATING', quoteNumber: `QUOTE-NEG-${uniq()}` });
+      const data3 = b2bQuoteData({ status: 'SENT', quoteNumber: `QUOTE-SENT-${uniq()}` });
       await createB2BQuote(data1);
       await createB2BQuote(data2);
       await createB2BQuote(data3);
@@ -337,11 +337,11 @@ describeDb('B2BQuote Service', () => {
       expect(results.every(q => q.status === 'DRAFT' || q.status === 'NEGOTIATING')).toBe(true);
     });
 
-    it('filters by accountId', async () => {
+    itDb('filters by accountId', async () => {
       const accountId = 300;
-      const data1 = b2bQuoteData({ accountId, status: 'DRAFT', quoteNumber: `QUOTE-FU-ACC300-1-${Date.now()}` });
-      const data2 = b2bQuoteData({ accountId, status: 'NEGOTIATING', quoteNumber: `QUOTE-FU-ACC300-2-${Date.now()}` });
-      const data3 = b2bQuoteData({ accountId: 301, status: 'DRAFT', quoteNumber: `QUOTE-FU-ACC301-${Date.now()}` });
+      const data1 = b2bQuoteData({ accountId, status: 'DRAFT', quoteNumber: `QUOTE-FU-ACC300-1-${uniq()}` });
+      const data2 = b2bQuoteData({ accountId, status: 'NEGOTIATING', quoteNumber: `QUOTE-FU-ACC300-2-${uniq()}` });
+      const data3 = b2bQuoteData({ accountId: 301, status: 'DRAFT', quoteNumber: `QUOTE-FU-ACC301-${uniq()}` });
       await createB2BQuote(data1);
       await createB2BQuote(data2);
       await createB2BQuote(data3);
@@ -353,9 +353,9 @@ describeDb('B2BQuote Service', () => {
       expect(results.every(q => q.account_id === accountId && (q.status === 'DRAFT' || q.status === 'NEGOTIATING'))).toBe(true);
     });
 
-    it('orders by created_at ascending', async () => {
-      const data1 = b2bQuoteData({ status: 'DRAFT', quoteNumber: `QUOTE-FU-ORDER1-${Date.now()}` });
-      const data2 = b2bQuoteData({ status: 'DRAFT', quoteNumber: `QUOTE-FU-ORDER2-${Date.now()}` });
+    itDb('orders by created_at ascending', async () => {
+      const data1 = b2bQuoteData({ status: 'DRAFT', quoteNumber: `QUOTE-FU-ORDER1-${uniq()}` });
+      const data2 = b2bQuoteData({ status: 'DRAFT', quoteNumber: `QUOTE-FU-ORDER2-${uniq()}` });
       await createB2BQuote(data1);
       const created2 = await createB2BQuote(data2);
 
@@ -369,12 +369,12 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('getExpiredQuotes', () => {
-    it('returns expired quotes', async () => {
+    itDb('returns expired quotes', async () => {
       const pastDate = new Date();
       pastDate.setDate(pastDate.getDate() - 7); // 7 days ago
       
-      const data1 = b2bQuoteData({ validUntil: pastDate, status: 'SENT', quoteNumber: `QUOTE-EXP1-${Date.now()}` });
-      const data2 = b2bQuoteData({ validUntil: pastDate, status: 'NEGOTIATING', quoteNumber: `QUOTE-EXP2-${Date.now()}` });
+      const data1 = b2bQuoteData({ validUntil: pastDate, status: 'SENT', quoteNumber: `QUOTE-EXP1-${uniq()}` });
+      const data2 = b2bQuoteData({ validUntil: pastDate, status: 'NEGOTIATING', quoteNumber: `QUOTE-EXP2-${uniq()}` });
       await createB2BQuote(data1);
       await createB2BQuote(data2);
 
@@ -384,7 +384,7 @@ describeDb('B2BQuote Service', () => {
       expect(results.every(q => q.valid_until && q.valid_until < new Date() && (q.status === 'SENT' || q.status === 'NEGOTIATING'))).toBe(true);
     });
 
-    it('returns empty array for no expired quotes', async () => {
+    itDb('returns empty array for no expired quotes', async () => {
       const results = await getExpiredQuotes();
       // Filter out any that might have been created in previous tests
       const filtered = results.filter(q => q.valid_until && q.valid_until < new Date());
@@ -392,14 +392,14 @@ describeDb('B2BQuote Service', () => {
       expect(Array.isArray(filtered)).toBe(true);
     });
 
-    it('orders by valid_until ascending', async () => {
+    itDb('orders by valid_until ascending', async () => {
       const pastDate1 = new Date();
       pastDate1.setDate(pastDate1.getDate() - 10);
       const pastDate2 = new Date();
       pastDate2.setDate(pastDate2.getDate() - 5);
       
-      const data1 = b2bQuoteData({ validUntil: pastDate1, status: 'SENT', quoteNumber: `QUOTE-EXP-ORDER1-${Date.now()}` });
-      const data2 = b2bQuoteData({ validUntil: pastDate2, status: 'SENT', quoteNumber: `QUOTE-EXP-ORDER2-${Date.now()}` });
+      const data1 = b2bQuoteData({ validUntil: pastDate1, status: 'SENT', quoteNumber: `QUOTE-EXP-ORDER1-${uniq()}` });
+      const data2 = b2bQuoteData({ validUntil: pastDate2, status: 'SENT', quoteNumber: `QUOTE-EXP-ORDER2-${uniq()}` });
       await createB2BQuote(data1);
       await createB2BQuote(data2);
 
@@ -408,17 +408,17 @@ describeDb('B2BQuote Service', () => {
       expect(results).toBeDefined();
       expect(results.length).toBeGreaterThanOrEqual(2);
       // Earliest expiration first
-      expect(results[0].valid_until).toBeLessThanOrEqual(results[1].valid_until as any);
+      expect(new Date(results[0].valid_until).getTime()).toBeLessThanOrEqual(new Date(results[1].valid_until).getTime());
     });
   });
 
   describeDb('updateB2BQuote', () => {
-    it('updates a B2B Quote', async () => {
+    itDb('updates a B2B Quote', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);
 
       const result = await updateB2BQuote(created.id, {
-        quoteNumber: 'UPDATED-QUOTE',
+        quoteNumber: `UPDATED-QUOTE-${uniq()}`,
         accountId: 2,
         vendorId: 2,
         items: [{ productId: 3, quantity: 20 }],
@@ -429,16 +429,16 @@ describeDb('B2BQuote Service', () => {
       });
 
       expect(result).toBeDefined();
-      expect(result.quote_number).toBe('UPDATED-QUOTE');
+      expect(result.quote_number).toContain('UPDATED-QUOTE');
       expect(result.account_id).toBe(2);
       expect(result.vendor_id).toBe(2);
       expect(result.items).toEqual([{ productId: 3, quantity: 20 }]);
       expect(result.status).toBe('SENT');
-      expect(result.quoted_price).toBe(2000.00);
+      expect(Number(result.quoted_price)).toBe(2000.00);
       expect(result.notes).toBe('Updated quote');
     });
 
-    it('partially updates a B2B Quote', async () => {
+    itDb('partially updates a B2B Quote', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);
 
@@ -452,7 +452,7 @@ describeDb('B2BQuote Service', () => {
       expect(result.account_id).toBe(data.accountId); // Unchanged
     });
 
-    it('updates quoted price', async () => {
+    itDb('updates quoted price', async () => {
       const data = b2bQuoteData({ quotedPrice: 1000 });
       const created = await createB2BQuote(data);
 
@@ -461,10 +461,10 @@ describeDb('B2BQuote Service', () => {
       });
 
       expect(result).toBeDefined();
-      expect(result.quoted_price).toBe(2500.00);
+      expect(Number(result.quoted_price)).toBe(2500.00);
     });
 
-    it('updates items array', async () => {
+    itDb('updates items array', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);
 
@@ -478,7 +478,7 @@ describeDb('B2BQuote Service', () => {
   });
 
   describeDb('deleteB2BQuote', () => {
-    it('deletes a B2B Quote', async () => {
+    itDb('deletes a B2B Quote', async () => {
       const data = b2bQuoteData();
       const created = await createB2BQuote(data);
 

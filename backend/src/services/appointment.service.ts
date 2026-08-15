@@ -89,7 +89,7 @@ export async function listVendorAppointments(vendorId: number, productId?: numbe
   });
 }
 
-export async function bookAppointment(input: { productId: number; vendorId: number; customerId: number; slotStart: Date; slotEnd: Date; timezone?: string; notes?: string; meetingUrl?: string }) {
+export async function bookAppointment(input: { productId: number; vendorId: number; customerId: number; slotStart: Date; slotEnd: Date; timezone?: string; notes?: string; meetingUrl?: string; orderId?: number }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('appointment.service'), async (dbtx) => {
@@ -122,6 +122,7 @@ export async function bookAppointment(input: { productId: number; vendorId: numb
       product_id: input.productId,
       vendor_id: input.vendorId,
       customer_id: input.customerId,
+      order_id: input.orderId ?? null,
       slot_start: input.slotStart,
       slot_end: input.slotEnd,
       timezone: input.timezone ?? 'Africa/Lagos',

@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -38,10 +39,14 @@ export async function createApiGateway(input: {
  * List all API Gateways
  */
 export async function listApiGateways(isActive?: boolean) {
-  return prisma.apiGateway.findMany({
+  return withTenantContext(apiGatewayPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiGateway.findMany({
     where: isActive !== undefined ? { is_active: isActive } : {},
     orderBy: { created_at: 'desc' },
     take: 50,
+  });
+
   });
 }
 
@@ -49,8 +54,12 @@ export async function listApiGateways(isActive?: boolean) {
  * Get a specific API Gateway
  */
 export async function getApiGateway(id: number) {
-  return prisma.apiGateway.findUnique({
+  return withTenantContext(apiGatewayPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiGateway.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -139,4 +148,19 @@ export async function recordApiAnalytics(
       });
     }
   );
+}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function apiGatewayPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'apiGateway.public',
+    requestId: undefined,
+  };
 }

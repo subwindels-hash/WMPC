@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAiAuditLog,
   listAiAuditLogs,
@@ -11,12 +9,12 @@ import {
   getHighRiskAiAuditLogs,
 } from '../src/services/aiAuditLog.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function auditLogData(overrides: Partial<Parameters<typeof createAiAuditLog>[0]> = {}) {
   return {
-    agentId: 1,
+    modelId: 1,
     action: 'model_decision',
     details: { model: 'test-model', decision: 'approved' },
     riskScore: 10,
@@ -26,14 +24,15 @@ function auditLogData(overrides: Partial<Parameters<typeof createAiAuditLog>[0]>
 }
 
 describeDb('AI Audit Log Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.aiAuditLog.deleteMany({});
     // Clean up any existing test data
     await prisma.aiAuditLog.deleteMany({
       where: { action: { contains: 'model_decision' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.aiAuditLog.deleteMany({
       where: { action: { contains: 'model_decision' } },
@@ -41,8 +40,8 @@ describeDb('AI Audit Log Service', () => {
   });
 
   describeDb('createAiAuditLog', () => {
-    it('creates an AI audit log with required fields', async () => {
-      const data = auditLogData({ agentId: undefined, riskScore: undefined, confidence: undefined });
+    itDb('creates an AI audit log with required fields', async () => {
+      const data = auditLogData({ riskScore: undefined, confidence: undefined });
       const result = await createAiAuditLog(data);
 
       expect(result).toBeDefined();
@@ -50,32 +49,33 @@ describeDb('AI Audit Log Service', () => {
       expect(result.action).toBe(data.action);
     });
 
-    it('creates an AI audit log with all fields', async () => {
+    itDb('creates an AI audit log with all fields', async () => {
       const data = auditLogData();
       const result = await createAiAuditLog(data);
 
       expect(result).toBeDefined();
-      expect(result.agent_id).toBe(data.agentId);
-      expect(result.risk_score).toBe(data.riskScore);
-      expect(result.confidence).toBe(data.confidence);
+      // riskScore/confidence are packed into the metadata JSON column (schema has no scalar columns for them)
+      expect(result.model_id).toBe(data.modelId);
+      expect((result.metadata as Record<string, unknown>).risk_score).toBe(data.riskScore);
+      expect((result.metadata as Record<string, unknown>).confidence).toBe(data.confidence);
     });
   });
 
   describeDb('listAiAuditLogs', () => {
-    it('returns an array of AI audit logs', async () => {
+    itDb('returns an array of AI audit logs', async () => {
       const results = await listAiAuditLogs();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by agent ID', async () => {
-      const data = auditLogData({ agentId: 999 });
+    itDb('filters by model ID', async () => {
+      const data = auditLogData({ modelId: 999 });
       await createAiAuditLog(data);
 
       const logs = await listAiAuditLogs(999);
-      expect(logs.every(l => l.agent_id === 999)).toBe(true);
+      expect(logs.every(l => l.model_id === 999)).toBe(true);
     });
 
-    it('filters by action', async () => {
+    itDb('filters by action', async () => {
       const data = auditLogData({ action: 'custom_action' });
       await createAiAuditLog(data);
 
@@ -83,14 +83,14 @@ describeDb('AI Audit Log Service', () => {
       expect(logs.every(l => l.action === 'custom_action')).toBe(true);
     });
 
-    it('respects limit', async () => {
+    itDb('respects limit', async () => {
       const logs = await listAiAuditLogs(undefined, undefined, 5);
       expect(logs.length).toBeLessThanOrEqual(5);
     });
   });
 
   describeDb('getAiAuditLog', () => {
-    it('retrieves a specific AI audit log by ID', async () => {
+    itDb('retrieves a specific AI audit log by ID', async () => {
       const data = auditLogData();
       const created = await createAiAuditLog(data);
 
@@ -101,14 +101,14 @@ describeDb('AI Audit Log Service', () => {
       expect(result?.action).toBe(data.action);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAiAuditLog(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('deleteAiAuditLog', () => {
-    it('deletes an AI audit log', async () => {
+    itDb('deletes an AI audit log', async () => {
       const data = auditLogData();
       const created = await createAiAuditLog(data);
 
@@ -124,7 +124,7 @@ describeDb('AI Audit Log Service', () => {
   });
 
   describeDb('getAiAuditLogsByDate', () => {
-    it('returns logs within date range', async () => {
+    itDb('returns logs within date range', async () => {
       const data = auditLogData();
       await createAiAuditLog(data);
 
@@ -139,7 +139,7 @@ describeDb('AI Audit Log Service', () => {
       expect(results.length).toBeGreaterThan(0);
     });
 
-    it('returns empty array for future dates', async () => {
+    itDb('returns empty array for future dates', async () => {
       const futureStart = new Date();
       futureStart.setFullYear(futureStart.getFullYear() + 1);
       const futureEnd = new Date(futureStart);
@@ -151,26 +151,26 @@ describeDb('AI Audit Log Service', () => {
   });
 
   describeDb('getHighRiskAiAuditLogs', () => {
-    it('returns logs with risk score above threshold', async () => {
+    itDb('returns logs with risk score above threshold', async () => {
       const data = auditLogData({ riskScore: 85 });
       await createAiAuditLog(data);
 
       const results = await getHighRiskAiAuditLogs(80);
 
       expect(Array.isArray(results)).toBe(true);
-      expect(results.every(r => r.risk_score >= 80)).toBe(true);
+      expect(results.every(r => ((r.metadata as Record<string, unknown>).risk_score as number) >= 80)).toBe(true);
     });
 
-    it('uses default threshold of 70', async () => {
+    itDb('uses default threshold of 70', async () => {
       const data = auditLogData({ riskScore: 75 });
       await createAiAuditLog(data);
 
       const results = await getHighRiskAiAuditLogs();
 
-      expect(results.every(r => r.risk_score >= 70)).toBe(true);
+      expect(results.every(r => ((r.metadata as Record<string, unknown>).risk_score as number) >= 70)).toBe(true);
     });
 
-    it('returns empty array when no high-risk logs', async () => {
+    itDb('returns empty array when no high-risk logs', async () => {
       const results = await getHighRiskAiAuditLogs(100);
       expect(results).toEqual([]);
     });

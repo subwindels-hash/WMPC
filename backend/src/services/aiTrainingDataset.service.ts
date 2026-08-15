@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -21,7 +22,7 @@ export async function createAiTrainingDataset(input: {
   description?: string;
   format?: string; // text | image | audio | video | structured
   sizeBytes?: number;
-  source: string;
+  source?: string; // defaults to 'internal' — column is NOT NULL without a DB default
   recordCount?: number; // kept in description metadata? no — dropped: no column
   qualityScore?: number; // dropped: no column
   isActive?: boolean;
@@ -37,7 +38,7 @@ export async function createAiTrainingDataset(input: {
       description: input.description,
       format: input.format,
       size_bytes: input.sizeBytes,
-      source: input.source,
+      source: input.source ?? 'internal',
       is_active: input.isActive ?? true,
     }),
   });
@@ -47,7 +48,9 @@ export async function createAiTrainingDataset(input: {
  * List AI training datasets
  */
 export async function listAiTrainingDatasets(format?: string, isActive?: boolean) {
-  return prisma.aiTrainingDataset.findMany({
+  return withTenantContext(aiTrainingDatasetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiTrainingDataset.findMany({
     where: {
       ...(format ? { format } : {}),
       ...(isActive !== undefined ? { is_active: isActive } : {}),
@@ -55,14 +58,20 @@ export async function listAiTrainingDatasets(format?: string, isActive?: boolean
     orderBy: { created_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific AI training dataset by ID
  */
 export async function getAiTrainingDataset(id: number) {
-  return prisma.aiTrainingDataset.findUnique({
+  return withTenantContext(aiTrainingDatasetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiTrainingDataset.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -117,7 +126,9 @@ export async function deleteAiTrainingDataset(id: number) {
  * Get datasets by size range (bytes)
  */
 export async function getDatasetsBySize(minBytes?: number, maxBytes?: number) {
-  return prisma.aiTrainingDataset.findMany({
+  return withTenantContext(aiTrainingDatasetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.aiTrainingDataset.findMany({
     where: {
       size_bytes: {
         ...(minBytes !== undefined ? { gte: minBytes } : {}),
@@ -127,12 +138,16 @@ export async function getDatasetsBySize(minBytes?: number, maxBytes?: number) {
     orderBy: { size_bytes: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get total statistics
  */
-export async function getDatasetStatistics() {
+export async function getDatasetStatistics() {return withTenantContext(aiTrainingDatasetPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+
   const [total, active, byFormat] = await Promise.all([
     prisma.aiTrainingDataset.count(),
     prisma.aiTrainingDataset.count({ where: { is_active: true } }),
@@ -147,5 +162,22 @@ export async function getDatasetStatistics() {
     totalDatasets: total,
     activeDatasets: active,
     byFormat,
+  };
+
+  });
+}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function aiTrainingDatasetPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'aiTrainingDataset.public',
+    requestId: undefined,
   };
 }

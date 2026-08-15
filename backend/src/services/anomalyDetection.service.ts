@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -53,7 +54,9 @@ export async function listAnomalyDetections(
   severity?: string,
   status?: string
 ) {
-  return prisma.anomalyDetection.findMany({
+  return withTenantContext(anomalyDetectionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.anomalyDetection.findMany({
     where: {
       ...(metricName ? { metric_name: metricName } : {}),
       ...(severity ? { severity } : {}),
@@ -62,14 +65,20 @@ export async function listAnomalyDetections(
     orderBy: { deviation_pct: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific anomaly detection record by ID
  */
 export async function getAnomalyDetection(id: number) {
-  return prisma.anomalyDetection.findUnique({
+  return withTenantContext(anomalyDetectionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.anomalyDetection.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -127,13 +136,17 @@ export async function deleteAnomalyDetection(id: number) {
  * Get high-severity anomalies
  */
 export async function getHighSeverityAnomalies() {
-  return prisma.anomalyDetection.findMany({
+  return withTenantContext(anomalyDetectionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.anomalyDetection.findMany({
     where: {
       severity: { in: ['HIGH', 'CRITICAL'] },
       status: { in: ['OPEN', 'ACKNOWLEDGED'] },
     },
     orderBy: [{ severity: 'desc' }, { deviation_pct: 'desc' }],
     take: 50,
+  });
+
   });
 }
 
@@ -171,7 +184,9 @@ export async function markAsFalsePositive(id: number, _reason?: string) {
 /**
  * Get anomaly statistics
  */
-export async function getAnomalyStatistics() {
+export async function getAnomalyStatistics() {return withTenantContext(anomalyDetectionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+
   const [total, bySeverity, byMetric, byStatus] = await Promise.all([
     prisma.anomalyDetection.count(),
     prisma.anomalyDetection.groupBy({
@@ -193,5 +208,22 @@ export async function getAnomalyStatistics() {
     bySeverity,
     byMetric,
     byStatus,
+  };
+
+  });
+}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function anomalyDetectionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'anomalyDetection.public',
+    requestId: undefined,
   };
 }

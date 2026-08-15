@@ -159,8 +159,14 @@ export async function publishEvent(eventId: number, vendorId: number) {
   // Schedule reminders 24h and 2h before start
   const delay24h = event.start_time.getTime() - Date.now() - 24 * 60 * 60 * 1000;
   const delay2h = event.start_time.getTime() - Date.now() - 2 * 60 * 60 * 1000;
-  if (delay24h > 0) await getEventQueue().add(`remind-${event.id}-24h`, { eventId: event.id, hoursBefore: 24 }, { delay: delay24h });
-  if (delay2h > 0) await getEventQueue().add(`remind-${event.id}-2h`, { eventId: event.id, hoursBefore: 2 }, { delay: delay2h });
+  // Session 36 — reminder scheduling is best-effort (queue outage must never
+  // roll back event publishing); guarded around construction + async enqueue.
+  try {
+    if (delay24h > 0) void getEventQueue().add(`remind-${event.id}-24h`, { eventId: event.id, hoursBefore: 24 }, { delay: delay24h }).catch(() => undefined);
+    if (delay2h > 0) void getEventQueue().add(`remind-${event.id}-2h`, { eventId: event.id, hoursBefore: 2 }, { delay: delay2h }).catch(() => undefined);
+  } catch {
+    /* Redis absent — reminders retried via the event reminder sweep */
+  }
   return event;
 }
 
@@ -308,7 +314,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
     }
     const buyerAfter = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: wallet.id,
         type: 'DEBIT',
         category: 'PURCHASE',
@@ -322,7 +328,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
         related_entity_id: eventId,
         status: 'COMPLETED',
         metadata: { contra: 'vendor_ticket_sale' },
-      },
+      }),
     });
 
     const vendorAfter = await tx.wallet.update({
@@ -330,7 +336,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
       data: { balance: { increment: total } },
     });
     await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: vendorWallet.id,
         type: 'CREDIT',
         category: 'SALE',
@@ -344,7 +350,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
         related_entity_id: eventId,
         status: 'COMPLETED',
         metadata: { contra: 'customer_ticket_purchase' },
-      },
+      }),
     });
 
     // One TicketPurchase row per attendee (each carries its own QR)
@@ -354,7 +360,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
       const qr = await generateQrDataUrl(buildTicketPayload(code, eventId));
       purchases.push(
         await tx.ticketPurchase.create({
-          data: {
+          data: withTenantId({
             event_id: eventId,
             ticket_id: ticketId,
             user_id: userId,
@@ -364,7 +370,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
             status: 'PAID',
             ticket_code: code,
             qr_code: qr,
-          },
+          }),
         })
       );
     }

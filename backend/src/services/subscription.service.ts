@@ -136,7 +136,7 @@ export async function updatePlan(planId: number, data: {
 
 // ---- Subscribe ----
 
-export async function subscribe(userId: number, planId: number, opts: { paymentMethod?: string } = {}) {
+export async function subscribe(userId: number, planId: number, opts: { paymentMethod?: string; skipCharge?: boolean; reference?: string } = {}) {
   // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
@@ -172,21 +172,25 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
         current_period_end: periodEnd,
         next_billing_date: periodEnd,
         payment_method: (opts.paymentMethod as never) ?? 'WALLET',
+        payment_reference: opts.reference ?? null,
       }),
     });
 
+    // Session 36 Module 2 — skipCharge is the unified-checkout activation path:
+    // the order payment already covered the first period, so the invoice is
+    // recorded PAID instead of re-charging the wallet.
     await tx.subscriptionInvoice.create({
       data: withTenantId({
         user_subscription_id: sub.id,
         amount: plan.price,
-        status: 'PENDING',
+        status: opts.skipCharge ? 'PAID' : 'PENDING',
         period_start: now,
         period_end: periodEnd,
       }),
     });
 
     // Trial periods don't charge
-    if (plan.trial_days === 0) {
+    if (plan.trial_days === 0 && !opts.skipCharge) {
       await chargeFromWallet(tx as never, userId, sub.id, Number(plan.price), `Subscription: ${plan.name}`);
     }
 
@@ -572,9 +576,17 @@ export async function renewSubscription(userSubscriptionId: number): Promise<{ r
   });}
 
 export async function scheduleRenewal(userSubscriptionId: number, delayMs: number) {
-  await getSubscriptionQueue().add(
-    `renew-${userSubscriptionId}-${Date.now()}`,
-    { userSubscriptionId },
-    { delay: delayMs }
-  );
+  // Session 36 — best-effort scheduling (queue outage must never fail renewal
+  // registration); guarded around construction + async enqueue.
+  try {
+    void getSubscriptionQueue()
+      .add(
+        `renew-${userSubscriptionId}-${Date.now()}`,
+        { userSubscriptionId },
+        { delay: delayMs }
+      )
+      .catch(() => undefined);
+  } catch {
+    /* Redis absent — the renewal sweep job remains the durable fallback */
+  }
 }
