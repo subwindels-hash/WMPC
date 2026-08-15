@@ -203,15 +203,47 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
 
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw createError(400, 'INVALID_AMOUNT', 'Redemption amount must be positive');
+  }
+
   const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
   if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
+
+  // Expiry is enforced here, not just derived for display. `cardStatusByTime`
+  // already knows an expired card is unusable, but redeemCard previously never
+  // consulted it -- so a card past `expires_at` stayed redeemable for as long
+  // as its stored status said ACTIVE.
+  if (cardStatusByTime(card.expires_at, card.status) === 'EXPIRED') {
+    throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card has expired');
+  }
+
   const redemptions = (await prisma.giftCardRedemption.findMany({ where: { card_id: cardId } })).map(r => ({ amount: Number(r.amount), status: r.status }));
   const bal = redemptionBalance({ amount: Number(card.amount), status: card.status, redemptions });
   if (!bal.canRedeem) throw createError(400, 'NO_BALANCE', 'Card has no available balance');
   if (amount > bal.balance) throw createError(400, 'INSUFFICIENT_BALANCE', `amount exceeds balance ${bal.balance}`);
-  const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: Math.round((bal.balance - amount) * 100) / 100, status: 'COMPLETED' }) });
-  const remaining = bal.balance - amount;
-  if (remaining <= 0) await prisma.giftCard.update({ where: { id: cardId }, data: { status: 'REDEEMED', redeemed_at: new Date() } });
+
+  // Conditional claim -- the read-then-write above is not atomic on its own.
+  // Two concurrent redemptions of the same card both read the same balance and
+  // both pass the check, letting a card be spent twice (proven against real
+  // PostgreSQL: a 10,000 card redeemed 20,000). This single statement
+  // re-evaluates the remaining balance inside the UPDATE, so exactly one
+  // writer can win; the loser sees rowCount 0 and is rejected. Same guard used
+  // by redeemCheckoutGiftCardInTx.
+  const claimed = await prisma.$executeRawUnsafe(
+    `UPDATE gift_cards
+     SET status = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN 'REDEEMED' ELSE status END,
+         redeemed_at = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN NOW() ELSE redeemed_at END
+     WHERE id = $2 AND status = 'ACTIVE'
+       AND amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) >= $1`,
+    amount, cardId
+  );
+  if (claimed === 0) {
+    throw createError(409, 'GIFT_CARD_BALANCE_RACE', 'Gift card balance changed concurrently or is insufficient');
+  }
+
+  const remaining = Math.round((bal.balance - amount) * 100) / 100;
+  const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: remaining, status: remaining <= 0 ? 'COMPLETED' : 'PARTIAL' }) });
   await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'REDEEMED', actor: userId != null ? String(userId) : 'order' }) });
   return redemption;
   });}
