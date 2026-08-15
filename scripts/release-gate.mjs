@@ -221,12 +221,14 @@ const CHECKS = [
   },
   {
     id: 13,
-    criterion: 'Engineering-artifact drift guards pass (GraphQL schema)',
+    criterion: 'Engineering-artifact drift guards pass (GraphQL schema + IaC)',
     async run() {
       const gql = sh('npm run graphql:check', path.join(root, 'backend'), { allowFail: true });
       if (!gql.ok) return fail(`GraphQL schema drift — run graphql:generate and commit:\n${gql.out.slice(-600)}`);
       if (!exists('backend/docs/windels-platform.graphql')) return fail('windels-platform.graphql missing — run npm --prefix backend run graphql:generate');
-      pass('graphql:check byte-stable — windels-platform.graphql mirrors Prisma schema + OpenAPI surface');
+      const infra = sh('npm run infra:check', path.join(root, 'backend'), { allowFail: true });
+      if (!infra.ok) return fail(`IaC structure drift — fix infra/ and re-run:\n${infra.out.slice(-600)}`);
+      pass('graphql:check byte-stable (Prisma + OpenAPI surface) · infra:check structural guard (Docker/Terraform/Helm)');
     },
   },
 ];

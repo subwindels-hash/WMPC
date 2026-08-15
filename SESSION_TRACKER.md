@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Session 37 shipped the GraphQL schema artifact (STEP 201/222, one of the last in-sandbox-completable "honest remaining" items) + repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query fields · 872 Mutation fields) derived from Prisma schema + OpenAPI, drift-guarded by `graphql:check` / tests / release-gate #13. Repo-health repair: `backend/prisma/schema.prisma` had been overwritten with a 24-line routes file by commit `3c91558` (Steps 271–280 placeholder batch) — restored from `2f82bf6`, client regenerated, baseline:check green again, and the broken placeholder batch (57 backend files + 17 frontend files, 157 typecheck errors, missing controllers, models without migrations) reverted; the 21 step-spec docs from that batch were kept. Backend: 0 typecheck errors · lint 0 · offline suite 2,080 passing / 176 gated-skipped.
+**Current Status:** 🟢 ✅ **COMPLETE — Session 37 (GraphQL schema artifact + schema-corruption repair) and Session 38 (IaC) shipped**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields) drift-guarded by `graphql:check`/tests/release-gate #13; `infra/` Dockerfiles + Terraform (AWS: VPC/RDS/Redis/ECS/ALB) + Helm chart, guarded by `infra:check` + `tests/infrastructureAsCode.test.ts`. Both were 🔴 in the coverage audit; the only remaining 🔴 artifact is **SDKs**. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,085 passing / 176 gated-skipped / 0 failing; baseline/openapi/events/graphql/diagrams/sbom/infra checks green.
 **Last Updated:** 2026-08-15
-**Today's Focus:** Session 37 — continue completing the unfinished modules one by one. First module: **GraphQL schema (STEP 201/222)** — new `backend/scripts/generate-graphql.mjs` derives `docs/windels-platform.graphql` from `prisma/schema.prisma` (type system via offline WASM DMMF) + `docs/windels-platform.openapi.yaml` (operations; every REST op = one Query/Mutation field, typed args, `input: JSON` bodies, honest `JSON` returns where the OpenAPI shape is untyped). Guards: `graphql:check` (byte-stable), `tests/graphqlSchema.test.ts` (5 tests: buildSchema validity, model/enum coverage, operation-surface parity, drift lock), CI workflow step, release-gate criterion #13. **Prerequisite repair**: main was broken — schema.prisma corrupted, client stale (690 typecheck errors), placeholder batch reverted (157 more errors) → 0. SBOM regenerated (+2 components for `yaml`/`graphql`).
-**Last Completed Step:** GraphQL schema artifact + schema-corruption repair + placeholder-batch re-baseline
-**Next Step:** IaC (Terraform/Helm/K8s manifests + Dockerfile, STEP 206/226 🔴) — next item in the honest-remaining list.
+**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 37 — GraphQL schema (STEP 201/222)**: `backend/scripts/generate-graphql.mjs` derives the SDL from `prisma/schema.prisma` (offline WASM DMMF) + `docs/windels-platform.openapi.yaml`; honest `JSON` returns for untyped shapes; guards: `graphql:check`, `tests/graphqlSchema.test.ts` (5), CI step, release-gate #13. Prerequisite repair: schema.prisma corrupted (restored from `2f82bf6`; baseline:check byte-identical 700 models/73 enums/700 tables/6,773 cols), client regenerated (690 stale errors → 0), broken placeholder batch reverted, SBOM regenerated (+2 components). **Session 38 — IaC (STEP 206/226)**: `infra/docker/*.Dockerfile` (backend multi-stage non-root + offline client gen; frontend Next.js standalone — `output: 'standalone'` added), `infra/terraform/aws/` (9 files: VPC/NAT, RDS PG16, ElastiCache Redis 7, ECS Fargate + ALB + HTTPS listener + autoscaling, SSM secrets, IAM), `infra/helm/wmpc/` (deployments, migrate hook Job, services, ingress, HPA, non-root), `backend/scripts/validate-infra.mjs` structural guard (`infra:check`) + `tests/infrastructureAsCode.test.ts` (5) + CI step + release-gate #13 extension. Honest: no terraform/helm/docker binaries in sandbox — structure validated, real validate/template/build is operational evidence.
+**Last Completed Step:** IaC module (Dockerfiles + Terraform + Helm + structural guards) — Session 38
+**Next Step:** SDKs (JS/TS/PHP/Python/Java/.NET, STEP 217/222 🔴) — next item in the honest-remaining list.
 
 ### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
 
@@ -41,7 +41,69 @@ deliverables (same generator convention as openapi/event-catalog):
 | Threat model / STRIDE / attack trees (209/229) | `docs/security/threat-model.md` — STRIDE per component + attack trees (tenant-data theft, double-spend, bot takeover), residual risks marked PENDING | committed doc |
 | Design tokens (211/227) | `frontend/tokens/design-tokens.json` (W3C) + `design-tokens.css` (`--wmpc-*`), derived from tailwind.config.ts + globals.css | `frontend/scripts/generate-tokens.mjs --check` |
 
-Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package**, **documentation portal** (212/233 🟡), **IaC** (Terraform/Helm, 206/226 🔴), **SDKs** (217/222 🔴), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37).
+Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package**, **documentation portal** (212/233 🟡), **SDKs** (217/222 🔴), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence).
+
+### Session 37 — GraphQL schema artifact + main-branch corruption repair (2026-08-15)
+
+Closed the coverage-audit row "🔴 No `.graphql` file anywhere" with the same
+generator convention as the other artifacts:
+
+- `backend/scripts/generate-graphql.mjs` → `backend/docs/windels-platform.graphql`
+  (621 KB SDL): **700 model types · 73 enums · 676 Query fields · 872 Mutation
+  fields** — the type system comes from `prisma/schema.prisma` (offline WASM
+  `getDMMF`, same parser as the baseline generator), the operation surface
+  from `docs/windels-platform.openapi.yaml` (itself router-derived): every GET
+  → Query, every POST/PUT/PATCH/DELETE → Mutation, named from `operationId`;
+  path/query params become typed args; JSON bodies become `input: JSON`;
+  untyped `x-schema-derived: false` responses return `JSON` with an explicit
+  docstring marker. Custom scalars `DateTime`/`JSON`/`Decimal`/`BigInt`/`Bytes`.
+- Guards: `graphql:check` (byte-stable), `tests/graphqlSchema.test.ts` (5
+  tests incl. `buildSchema` validity + operation-surface parity), CI workflow
+  step, release-gate criterion **#13** (gate 12 → 13 criteria).
+- **Prerequisite repair — main was broken**: commit `3c91558` ("Steps 271–280
+  placeholders") had replaced the 15,141-line `prisma/schema.prisma` with a
+  24-line routes file (`@@ -1,15141 +1,24 @@`), and its 77-file batch added
+  routes/controllers/services referencing missing controllers (`rbac` import
+  that doesn't exist, 4 controllers never created, models never migrated) →
+  157 typecheck errors on top of 690 stale-client errors. Restored the schema
+  from `2f82bf6` (baseline:check byte-identical: 700 models / 73 enums /
+  700 tables / 6,773 columns), regenerated the client offline, reverted the
+  74-file broken batch (57 backend + 17 frontend), **kept the 21 step-spec
+  docs** (`docs/part-xvi/`, `docs/part-xxi/`) as the basis for a future proper
+  implementation. Added `yaml` + `graphql` deps; SBOM regenerated
+  (2,513 → 2,515 components). Full offline suite green (2,080).
+
+### Session 38 — Infrastructure as Code (2026-08-15)
+
+Closed "🔴 No Terraform, no Helm charts, no Kubernetes manifests, no
+Dockerfile. Only a 38-line docker-compose.yml":
+
+- `infra/docker/` — `backend.Dockerfile` (multi-stage Node 22 alpine; Prisma
+  client generated **offline** via the WASM generator so the image builds in
+  egress-restricted CI; non-root `USER wmpc`; HEALTHCHECK on `/health`;
+  `npm prune --omit=dev`), `frontend.Dockerfile` (Next.js `standalone` output —
+  `output: 'standalone'` added to `next.config.mjs`, no dev impact), two
+  `.dockerignore` files.
+- `infra/terraform/aws/` — 9 files, Terraform ≥1.6 / AWS provider 5.x:
+  VPC + NAT + public/private subnets + SGs; RDS PostgreSQL 16 (encrypted,
+  backups, deletion-protection in prod); ElastiCache Redis 7 (TLS + auth
+  token); ECS Fargate backend + frontend with awsvpc networking behind an ALB
+  (HTTP→HTTPS redirect, path rules `/api|/health|/socket.io` → backend);
+  CPU target-tracking autoscaling; SSM SecureString secrets (DATABASE_URL,
+  REDIS_URL, JWT secrets) + the ECS task IAM policy to read them; outputs.
+- `infra/helm/wmpc/` — backend + frontend Deployments (non-root
+  securityContext, probes, resource limits), `prisma migrate deploy` Job as a
+  `pre-install,pre-upgrade` hook, ClusterIP Services, Ingress (path routing),
+  HPAs, ConfigMap + placeholder Secret (external-secrets note).
+- Guard: `backend/scripts/validate-infra.mjs` (`infra:check`) — required-file
+  presence, pure-YAML parse, Helm template strip-and-parse (whole-line
+  expressions wiped, inline ones tokenised, multi-doc aware), Dockerfile
+  hygiene, Terraform brace/block checks; pinned by
+  `tests/infrastructureAsCode.test.ts` (5 tests) + CI step + release-gate #13.
+- **Honest note**: no terraform/helm/docker binaries and no HashiCorp/Helm
+  egress in the sandbox — files are structurally verified, not executed;
+  `terraform validate` / `helm template` / `docker build` on a provisioned
+  runner stays on the operational-evidence blockers list.
 
 
 > **Verification note.** Every metric in this file is machine-derived from the

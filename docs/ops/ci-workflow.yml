@@ -80,6 +80,14 @@ jobs:
         run: npm run graphql:check
         working-directory: backend
 
+      # STEP 206/226 -- IaC structural guard (Dockerfiles, Terraform, Helm).
+      # No terraform/helm binaries needed: structure is validated, drift is
+      # caught on push; real `terraform validate`/`helm template` run on a
+      # provisioned runner at deploy time.
+      - name: IaC structure check
+        run: npm run infra:check
+        working-directory: backend
+
       # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
       # stay skipped (tests/dbGate.ts) until a staging database service is
       # attached; everything else (1,397+ tests, incl. the tenant-isolation

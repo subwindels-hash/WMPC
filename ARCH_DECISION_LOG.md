@@ -8,6 +8,33 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Session 38 — Infrastructure as Code (2026-08-15)
+
+### ADR-38.1 — IaC ships as three layers (Dockerfiles / Terraform / Helm) with a structural guard, because the sandbox cannot execute them
+
+**Context.** STEP 206/226 requires Dockerfiles, Terraform, Kubernetes
+manifests. The sandbox has no `terraform`/`helm`/`docker` binaries and no
+egress to HashiCorp/Helm registries, so "verify it like the other artifacts"
+(execute the tool) is impossible here.
+
+**Decision.** Author the full three-layer IaC (Dockerfiles with offline WASM
+Prisma client generation so images build in egress-restricted CI; a single
+AWS Terraform root — VPC, RDS PostgreSQL 16, ElastiCache Redis 7, ECS Fargate
+behind an ALB, SSM secrets, autoscaling; a Helm chart with a
+`prisma migrate deploy` pre-install/pre-upgrade hook) and enforce a
+**structural** drift guard (`infra:check` + tests + CI + release-gate #13):
+file presence, YAML parse, Helm template strip-and-parse, Dockerfile hygiene,
+Terraform brace/block checks. Execution (`terraform validate`, `helm
+template`, `docker build`) is recorded as operational evidence, never claimed
+as done.
+
+**Consequences.** The IaC cannot silently rot: any edit that breaks YAML
+structure, removes the non-root user, unbalances a template or drops a core
+resource fails CI. The remaining gap is honest and visible: real-tool
+validation on a provisioned runner before first deploy. The frontend image
+now requires `output: 'standalone'` (added to `next.config.mjs`), which has
+no dev-mode impact and is the Next.js-blessed production path.
+
 ## Session 37 — GraphQL schema artifact + main-branch corruption repair (2026-08-15)
 
 ### ADR-37.1 — The GraphQL contract is derived from Prisma schema + OpenAPI, never hand-written

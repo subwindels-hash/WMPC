@@ -13,6 +13,7 @@
     "db:generate:offline": "npm --prefix backend run db:generate:offline",
     "db:migrate:baseline": "npm --prefix backend run db:migrate:baseline",
     "mobile:start": "npm --prefix mobile start",
+    "infra:check": "npm --prefix backend run infra:check",
     "gate": "node scripts/release-gate.mjs"
   }
 }

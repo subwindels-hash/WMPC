@@ -1,0 +1,12 @@
+apiVersion: v2
+name: wmpc
+description: WINDELS MarketPlace Community — backend API + frontend deployment chart (STEP 206/226 IaC artifact)
+type: application
+version: 0.1.0
+appVersion: "4.6.0"
+keywords:
+  - commerce
+  - marketplace
+  - wmpc
+maintainers:
+  - name: WMPC Platform Team
