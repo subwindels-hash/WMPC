@@ -1,0 +1,103 @@
+# WMPC — PRODUCT COMMERCE TYPE ENGINE UPDATE: AUDIT → MAP → CLASSIFY
+
+**Session 36 · date: 2026-08-15 · branch: `arena/01a002d0-shop`**
+Scope: the Product Commerce Type Engine update spec (12 native product types + cross-capabilities).
+Instruction honoured: **this is an UPDATE to the existing WMPC platform — no rebuild, no second
+product system, no duplicate modules.** Everything below classifies the EXISTING implementation.
+
+---
+
+## 1. What already exists (Session 14 "Unified Commerce Product Engine")
+
+| Layer | Existing asset | Verdict |
+|---|---|---|
+| DB | `products.product_type` enum — 14 values (`PHYSICAL, DIGITAL, EVENT_TICKET, SUBSCRIPTION, SERVICE, COURSE, BOOKING, BUNDLE, MEMBERSHIP, STREAM, INSTALLMENT, COMMUNITY, ANIMAL, GIFT_CARD`) | ✅ matches spec §25 (one common product entity + type discriminator) |
+| DB | Thin 1:1 extension tables: `digital_products, service_products, course_products, booking_products, membership_products, stream_products, community_products, animal_products` | ✅ |
+| DB | Enterprise catalog: brands, tags, collections, `product_inventories`, FIFO/batch/serial, `product_media`, `product_360_images`, `product_3d_models`, `product_ar_assets`, `product_ai_assets`, `product_360_capture_sessions`, shipping profiles/rules, SEO, pricing rules, discount rules, price/status history, favorites/compare/Q&A, `product_analytics`, `product_search_index` | ✅ |
+| DB | `product_type_capabilities` (shared/specialized/ai features, `affiliate_eligible`, `is_active`) + `vendor_commerce_configs` (per-vendor type toggles + affiliate config) + `commerce_engine_insights` | ✅ |
+| Backend | `unifiedProduct.service` (type validation, variations, attributes, 7 extension writers), `unifiedCommerceEngine.service` (capability matrix, seeding, vendor configs, insights) | ✅ |
+| Backend | `product.service` (CRUD + CSV bulk), `productInventory`, `productPricing`, `productMedia`, `productSeo`, `productAnalytics`, `productApproval` | ✅ |
+| Backend | `digitalProduct.service` — license keys, download limits, protected `resolveDownload`, `grantAccessForOrder` (hooks BOTH wallet + gateway paths) | ✅ |
+| Backend | `event.service` — events, ticket types, `purchaseTickets`, QR check-in (`TicketPurchase.ticket_code/qr_code/checked_in_at`), waitlist | ✅ |
+| Backend | `subscription.service` + `subscriptionCommerce` — plans, billing cycles, proration, invoices, usage | ✅ |
+| Backend | `installment.service` — schedule generation, pay, early payoff, overdue | ✅ |
+| Backend | `bundle.service`, `courseLesson.service` (enrollment + progress), `appointment.service`, `communityMember.service`, `streamSession.service`, `livestream.service`, `animalMarketplace.service` (moderation/docs/regulatory), `affiliate.service`, `vendorSettlement.service`, `wallet.service`, `order.service`, `paymentGateway.service` | ✅ |
+| Backend | Routes mounted in `routes/index.ts` (193 files): `/api/v1/products`, `/unified-products`, `/commerce-engine`, `/events`, `/subscriptions`, `/installments`, `/bundles`, `/courses`, `/appointments`, `/communities`, `/affiliates`, `/whatsapp`, `/telegram`, `/animal-marketplace`, `/location*`, `/ai/recommendations` | ✅ |
+| Frontend | `components/products/ProductTypeSelector.tsx` (card grid), `UnifiedProductForm.tsx` (generic form), `MediaManager` (360°/3D/AR uploads), `UnifiedCommerceEngine.tsx`; pages `/vendor/products` (list), `/vendor/products/new`, `/vendor/products/[id]/edit`, `/commerce-engine`, product cards/grids | ✅ |
+| Tests | `unifiedProduct.test.ts` (pure-unit type/extension matrix), per-module suites (bundle, animal, events, location, affiliate, subscriptions, installments…) | ✅ |
+
+**Bottom line:** the polymorphic data architecture the spec asks for (§25) and most type-specific
+systems already exist. The gaps are **selection/discovery UX, backend per-type validation,
+SuperAdmin availability control, and — most critically — the unified-checkout post-payment
+entitlement dispatch** (§20), which today only grants DIGITAL access.
+
+---
+
+## 2. Classification matrix (spec §30 STEP 3)
+
+Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPLICATED · 🟣 MISSING
+
+| # | Spec section | Status | Finding (evidence) |
+|---|---|---|---|
+| 1 | §1 Type Selection Engine | 🟡 | Cards UI exists but shows only icon/label/1-line desc; **no use cases, no key features, no per-card Continue**, no backend discovery/schema endpoint; new-product page starts at the generic form, not a selection step |
+| 2 | §2/§3 Digital Product | 🟢 | Full lifecycle: creation, license keys, download limits, expiry, protected delivery, access granted on BOTH payment paths |
+| 3 | §3 Tickets & Masterclass | 🟢 🔵 | Complete as the Event module (ticket types, QR, check-in, waitlist, Zoom/Meet) — but **duplicated** next to the `EVENT_TICKET` product type: a typed product bought via checkout generates no ticket (`TicketPurchase.order_id` exists but nothing writes it from checkout) |
+| 4 | §4 Service | 🟡 | `service_products` intake form + milestones exist; typed builder/validation + order→service fulfilment wiring missing |
+| 5 | §5 Subscription | 🟡 | Plans/invoices/renewal complete; **no product↔plan link** (`products.subscription_plan_id` absent) so a SUBSCRIPTION product bought at checkout activates nothing |
+| 6 | §6 Course | 🟡 | Chapters/lessons/enrollment(`product_id`)/progress/certificates complete; checkout does not auto-enroll buyers |
+| 7 | §7 Bookings | 🟡 | `booking_products` + `appointment.service` complete; checkout does not confirm an appointment for bought BOOKING products |
+| 8 | §8 Bundle | 🟡 | `product_bundles`/`bundle_items` complete (standalone table); **no link from a BUNDLE-typed product row** → checkout grants no item entitlements; no cycle/eligibility validation |
+| 9 | §9 Membership Course | 🟡 | `membership_products` (tier/benefits/billing_plan_id) exists; no checkout activation, no access-removal-on-cancel wiring to subscriptions |
+| 10 | §10 Online Streaming | 🟡 | `stream_products` (stream_id/DRM/replay) + playback events exist; no purchase→entitlement link; download-restriction rule not enforced at checkout |
+| 11 | §11 Installments | 🟡 | Schedule/pay/early-payoff complete; **no per-product installment config table** (vendor's deposit/count/interval), no checkout→plan creation |
+| 12 | §12 Community | 🟡 | `community_products` + member roles/moderation exist; checkout does not grant membership |
+| 13 | §13 Physical | 🟢 | Product + variants + inventory + shipping profiles/rules + fulfillment + stock decrement at checkout |
+| 14 | §14.1 Animal/Livestock | 🟢 | `animal_products` full compliance fields + `animalMarketplace.service` moderation/regulatory flow + order stock/pickup handling |
+| 15 | §15 360°/3D | 🟢 | `product_360_images`, `product_3d_models`, `product_ar_assets`, AI capture sessions + `MediaManager` upload UI |
+| 16 | §16 Affiliate Commerce | 🟢 | affiliate program/link/referral/payout + commission recording + tenant-isolation test |
+| 17 | §17 Location Control | 🟢 | display/shipping locations, region pricing, `getProduct(customerLocation)` resolution + dedicated test suites |
+| 18 | §18 AI Product Assistance | 🔴 | `aiRecommendation.service` is **text/tag-based only** — no image search, no voice search endpoints/UI |
+| 19 | §19 WhatsApp/Telegram Commerce | 🟡 | `whatsapp.service` + `telegram.service` + routes exist (messaging/OTP); product-search/checkout via bot **not wired** |
+| 20 | §20 Unified Checkout | 🔴 | Post-payment dispatch covers DIGITAL only (+ stock/escrow/kitchen/loyalty/gift-cards). **10 product types produce no entitlement on payment** — the core integration gap |
+| 21 | §21 Wallet & Settlement | 🟢 | wallet ledger + escrow + `vendorSettlement` rules/batches/audit — authoritative |
+| 22 | §22 SuperAdmin Control | 🔴 | `is_active` column + seed exist, but **no admin toggle endpoint, no scope (country/vendor-category), no UI** |
+| 23 | §23 Vendor Dashboard | 🟡 | list + edit exist; needs the selection-step creation flow + per-type builders + drafts/analytics panels |
+| 24 | §24 Customer Experience | 🟢 | product pages/cards/grids + type field rendered; 360/3D viewer + type-aware delivery info to verify in UI pass |
+| 25 | §25 DB Architecture | 🟢 | exactly the spec's preferred shape — extend, don't duplicate |
+| 26 | §26 API Architecture | 🟡 | endpoints scattered across 193 route files; no `/product-types` discovery/schema surface |
+| 27 | §27 Validation Rules | 🔴 | no backend per-type validation anywhere (`createProduct` accepts any type with any payload) |
+| 28 | §28 Security | 🟢 | RBAC/`requirePermission`/tenant RLS/vendor-ownership guards in product + extension writers |
+| 29 | §29 Analytics | 🟡 | `product_analytics`/views/search-index exist; type-aware rollups partial (`commerce_engine_insights`) |
+| 30 | §31 E2E test matrix | 🔴 | per-type end-to-end purchase tests missing; `unifiedProduct.test.ts` is pure-unit only |
+
+---
+
+## 3. Gaps → implementation plan (STEP 4–8), executed ONE BY ONE
+
+1. **Module 1 — Product Type Selection Engine** (this session): backend type registry
+   (cards with icon/description/use-cases/key-features + per-type creation-workflow field
+   schemas), discovery + schema API, backend per-type validation (§27), unified
+   `POST /product-types/:type/products` typed-create (validates + writes type config),
+   SuperAdmin per-type enable/disable + country scope (§22), frontend two-step flow
+   (selection cards with Continue → type-specific builder).
+2. **Module 2 — Unified Checkout Entitlement Dispatcher** (§20): one idempotent
+   `dispatchOrderEntitlements(orderId)` invoked from BOTH payment paths, wiring
+   EVENT_TICKET→ticket generation, SUBSCRIPTION→activation, COURSE→enrollment,
+   BOOKING→appointment confirm, BUNDLE→multi-entitlement, MEMBERSHIP/COMMUNITY→membership,
+   STREAM→entitlement, SERVICE→fulfilment, INSTALLMENT→plan creation; plus
+   `products.event_id/ticket_type_id/subscription_plan_id` links.
+3. **Module 3 — AI image & voice product discovery** (§18): upload→visual-similarity +
+   speech→text→product search over the existing `aiRecommendation` infra.
+4. **Module 4 — WhatsApp/Telegram commerce bridge** (§19): bot flows reusing the same
+   product search + checkout engine (no separate logic).
+5. **Module 5 — E2E test matrix** (§31): one DB-gated scenario per product type through
+   create→publish→pay→entitlement, plus affiliate/location/refund/failed-payment/admin-toggle cases.
+
+---
+
+## 4. Backward compatibility guardrails
+
+- Legacy `POST /api/v1/products` + `PUT /unified-products/:id/type` + extension endpoints stay untouched.
+- New typed-create endpoint is additive; existing products without `product_type` config remain PHYSICAL.
+- Disabled types hide from creation/discovery but **no data is deleted** (§22).
+- All new tables/columns are additive + idempotent, tenant-isolated (FORCE RLS), with rollback scripts.

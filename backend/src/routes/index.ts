@@ -179,6 +179,7 @@ import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
 import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
+import { productTypeEngineRoutes } from './productTypeEngine.routes.js';
 import { revenueGuardianRoutes } from './revenueGuardian.routes.js';
 import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
 import { paymentExecutionRoutes } from './paymentExecution.routes.js';
@@ -404,6 +405,9 @@ router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
 router.use('/customer-care', customerCareWorkforceRoutes);
 // Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
 router.use('/commerce-engine', unifiedCommerceEngineRoutes);
+// Session 36 — Product Commerce Type Engine (Module 1): type discovery,
+// schema, validation, typed-create + SuperAdmin availability control
+router.use('/product-types', productTypeEngineRoutes);
 // Session 29 — AI Revenue Guardian Module
 router.use('/revenue-guardian', revenueGuardianRoutes);
 // Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine (+ S32 execution wiring)

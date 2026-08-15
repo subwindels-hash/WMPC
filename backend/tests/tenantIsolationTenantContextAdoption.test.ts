@@ -317,7 +317,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 932 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 934 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -374,8 +374,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    expect(spans).toBe(932);   // 921 after Nigerian services + 11 gift-card completion wrappers (PIN gate/reload/reminders/corporate issuance/breakage)
-    expect(files).toBe(222);   // +2 flightBooking.service, webrtcCall.service (Nigerian services completion)
+    expect(spans).toBe(934);   // 921 after Nigerian services + 11 gift-card completion wrappers (PIN gate/reload/reminders/corporate issuance/breakage)
+    expect(files).toBe(223);   // +2 flightBooking.service, webrtcCall.service (Nigerian services completion)
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟡 In Progress — feature build complete; DB-gated suites + full-FORCE-RLS verification completed (session 35); release blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
+**Current Status:** 🟡 In Progress — Session 36 Module 1 (Product Commerce Type Engine) complete: type registry + selection engine, per-type validation, typed-create, SuperAdmin availability control; unified-checkout entitlement dispatch (Module 2) is the next code gap; release still blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
 **Last Updated:** 2026-08-15
-**Today's Focus:** Session 35 — gift card scope correction + External Merchant Payment Network + Gift Card → WMPC Wallet full-balance settlement (atomic, ledger-based, double-spend-proof, owner-only, admin reversal + reconciliation) — 200 files · 2,591 tests under FORCE on 664 tenant tables
-**Last Completed Step:** All remaining gift-card modules closed (PIN, barcode/NFC/scan, reload, reminders, corporate approval + AML/KYC, breakage) + GDS flight adapter + native mobile WebRTC dialer — every code-level gap from the unfinished-modules list is now closed (207 files · 2,645 tests under FORCE on 670 tenant tables)
-**Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
+**Today's Focus:** Session 36 — Product Commerce Type Engine update (spec: AUDIT → MAP → REUSE → EXTEND). Audit delivered (`PRODUCT_TYPE_ENGINE_AUDIT.md`), Module 1 shipped: `/api/v1/product-types` discovery + workflow schemas + backend per-type validation + unified typed-create + SuperAdmin enable/disable with country scope; vendor frontend "Select a Product Type" cards → type-specific builders — 208 files · 2,673 tests under FORCE RLS on 671 tenant tables
+**Last Completed Step:** Module 1 — Product Type Selection Engine (backend + frontend + 28 new tests, 14 pure + 14 DB-gated)
+**Next Step:** Module 2 — Unified Checkout Entitlement Dispatcher (§20): per-type post-payment dispatch (tickets, enrollment, subscription activation, booking confirm, bundle/membership/stream/service/installment entitlements) wired into BOTH payment paths
 
 > **Verification note.** Every metric in this file is machine-derived from the
 > working tree (`db:migrate:baseline:check`, `npm test`, `node scripts/release-gate.mjs`)
@@ -21,17 +21,18 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 
 | Metric | Value | How verified |
 |---|---|---|
-| Prisma models | **673** | `npm --prefix backend run db:migrate:baseline:check` |
+| Prisma models | **684** | `npm --prefix backend run db:migrate:baseline:check` |
 | Enums | **73** | same |
-| Tables · columns | **673 · 6,377** | same |
-| Unique indexes · indexes · FKs | **342 · 1,306 · 283** | same |
-| Migrations | **67** | `ls backend/prisma/migrations` |
-| Backend services | **214** | `ls backend/src/services/*.ts` |
-| Backend test files | **195** | `ls backend/tests/*.test.ts` |
-| Backend tests (offline) | **2,027 passing · 0 failing · 31 files gated-skipped** | `npm --prefix backend test` |
-| Backend tests (live PG, FORCE RLS) | **2,537 passing · 0 failing · 195 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
-| RLS state | **654/654 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
-| Frontend pages | **177** | `find frontend/src/app -name page.tsx` |
+| Tables · columns | **690 · 6,628** | same |
+| Unique indexes · indexes · FKs | **364 · 1,353 · 285** | same |
+| Migrations | **74** | `ls backend/prisma/migrations` |
+| Backend services | **222** | `ls backend/src/services/*.ts` |
+| Backend test files | **208** | `ls backend/tests/*.test.ts` |
+| Backend tests (offline) | **2,048 passing · 0 failing · 111 gated-skipped** | `npm --prefix backend test` |
+| Backend tests (live PG, FORCE RLS) | **2,673 passing · 0 failing · 208 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
+| RLS state | **671/671 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
+| OpenAPI | **1,163 paths · 1,525 operations** | `npm --prefix backend run openapi:check` |
+| Frontend pages | **178** | `find frontend/src/app -name page.tsx` |
 | Frontend shared First Load JS | **87.5 kB** (budget 250 kB) | release gate #5 |
 | Static pages built | **165** (floor 150) | release gate #5 |
 | Next.js | **14.2.35** (security-patched) | `frontend/package.json` |

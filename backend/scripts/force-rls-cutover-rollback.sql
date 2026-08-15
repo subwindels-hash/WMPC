@@ -4,7 +4,7 @@
 -- Reverses force-rls-cutover.sql in reverse domain order (data untouched).
 -- ============================================================
 
--- ---------- Domain: 09-long-tail-platform (370 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (371 tables) ----------
 BEGIN;
 ALTER TABLE "workspaces" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workspace_members" NO FORCE ROW LEVEL SECURITY;
@@ -168,6 +168,7 @@ ALTER TABLE "integration_designers" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "integration_connectors" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "installment_schedules" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "installment_plans" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "installment_configs" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "innovation_projects" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "incident_response_playbooks" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "incident_correlations" NO FORCE ROW LEVEL SECURITY;

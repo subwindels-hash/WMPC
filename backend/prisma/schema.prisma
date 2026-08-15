@@ -996,6 +996,16 @@ model Product {
   community_posts      CommunityPost[]
   installment_plans    InstallmentPlan[]
 
+  // Session 36 — Product Commerce Type Engine links (Module 1)
+  event_id             Int?                 @map("event_id")
+  ticket_type_id       Int?                 @map("ticket_type_id")
+  subscription_plan_id Int?                 @map("subscription_plan_id")
+  installment_config   InstallmentConfig?
+
+  @@index([event_id])
+  @@index([ticket_type_id])
+  @@index([subscription_plan_id])
+
   @@index([vendor_id])
   @@index([category_id])
   @@index([status])
@@ -5125,6 +5135,26 @@ model InstallmentPlan {
   @@index([tenant_id])
   @@map("installment_plans")
 
+}
+
+// Session 36 — Product Commerce Type Engine: the VENDOR's per-product
+// installment configuration (deposit / count / interval). The per-customer
+// InstallmentPlan rows above are derived from this config at checkout.
+model InstallmentConfig {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  product_id       Int      @unique @map("product_id")
+  deposit_amount   Decimal  @default("0.00") @db.Decimal(12,2) @map("deposit_amount")
+  installment_count Int     @default(1) @map("installment_count")
+  interval_days    Int      @default(30) @map("interval_days")
+  is_active        Boolean  @default(true) @map("is_active")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  product          Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@map("installment_configs")
 }
 model InstallmentSchedule {
 
@@ -13192,6 +13222,10 @@ model ProductTypeCapability {
   ai_features        Json     @default("[]")
   affiliate_eligible Boolean  @default(true) @map("affiliate_eligible")
   is_active          Boolean  @default(true) @map("is_active")
+  // Session 36 — SuperAdmin availability scope:
+  // { enabledCountries?: number[] | 'ALL', disabledCountries?: number[],
+  //   enabledVendorCategories?: number[], note?: string }
+  availability_scope Json     @default("{}") @map("availability_scope")
   created_at         DateTime @default(now()) @map("created_at")
   updated_at         DateTime @updatedAt @map("updated_at")
 

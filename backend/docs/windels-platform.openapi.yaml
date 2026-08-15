@@ -342,6 +342,8 @@ tags:
     description: Operations mounted at /api/v1/procurement
   - name: Product
     description: Operations mounted at /api/v1/products
+  - name: Product Type Engine
+    description: Operations mounted at /api/v1/product-types
   - name: Promotion
     description: Operations mounted at /api/v1/promotions
   - name: Refund
@@ -24469,6 +24471,122 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types:
+    get:
+      operationId: productTypeEngine_listTypes
+      summary: List types
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.listTypes
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: productTypeEngine_typeSchema
+      summary: Type schema
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.typeSchema
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}/availability:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: productTypeEngine_setAvailability
+      summary: Set availability
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.setAvailability
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}/products:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: productTypeEngine_createTypedProduct
+      summary: Create typed product
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.createTypedProduct
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/product-types/{type}/validate:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: productTypeEngine_validateType
+      summary: Validate type
+      tags: [Product Type Engine]
+      description: Handled by productTypeEngine.controller.validateType
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/products:
     get:

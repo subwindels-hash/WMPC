@@ -555,6 +555,9 @@ CREATE TABLE "products" (
   "updated_at" TIMESTAMP(3) NOT NULL,
   "product_type" "ProductType" NOT NULL DEFAULT 'PHYSICAL',
   "brand_id" INTEGER,
+  "event_id" INTEGER,
+  "ticket_type_id" INTEGER,
+  "subscription_plan_id" INTEGER,
   CONSTRAINT "products_pkey" PRIMARY KEY ("id")
 );
 
@@ -3102,6 +3105,20 @@ CREATE TABLE "installment_plans" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "installment_plans_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: InstallmentConfig
+CREATE TABLE "installment_configs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "deposit_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "installment_count" INTEGER NOT NULL DEFAULT 1,
+  "interval_days" INTEGER NOT NULL DEFAULT 30,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "installment_configs_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: InstallmentSchedule
@@ -9300,6 +9317,7 @@ CREATE TABLE "product_type_capabilities" (
   "ai_features" JSONB NOT NULL DEFAULT '[]',
   "affiliate_eligible" BOOLEAN NOT NULL DEFAULT true,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "availability_scope" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "product_type_capabilities_pkey" PRIMARY KEY ("id")
@@ -10413,6 +10431,12 @@ CREATE INDEX "product_categories_tenant_id_idx" ON "product_categories" ("tenant
 
 CREATE UNIQUE INDEX "products_slug_key" ON "products" ("slug");
 
+CREATE INDEX "products_event_id_idx" ON "products" ("event_id");
+
+CREATE INDEX "products_ticket_type_id_idx" ON "products" ("ticket_type_id");
+
+CREATE INDEX "products_subscription_plan_id_idx" ON "products" ("subscription_plan_id");
+
 CREATE INDEX "products_vendor_id_idx" ON "products" ("vendor_id");
 
 CREATE INDEX "products_category_id_idx" ON "products" ("category_id");
@@ -11370,6 +11394,10 @@ CREATE INDEX "installment_plans_customer_id_status_idx" ON "installment_plans" (
 CREATE INDEX "installment_plans_order_id_idx" ON "installment_plans" ("order_id");
 
 CREATE INDEX "installment_plans_tenant_id_idx" ON "installment_plans" ("tenant_id");
+
+CREATE UNIQUE INDEX "installment_configs_product_id_key" ON "installment_configs" ("product_id");
+
+CREATE INDEX "installment_configs_tenant_id_idx" ON "installment_configs" ("tenant_id");
 
 CREATE UNIQUE INDEX "installment_schedules_wallet_ref_key" ON "installment_schedules" ("wallet_ref");
 
@@ -14098,6 +14126,8 @@ ALTER TABLE "community_members" ADD CONSTRAINT "community_members_product_id_fke
 ALTER TABLE "community_posts" ADD CONSTRAINT "community_posts_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "installment_plans" ADD CONSTRAINT "installment_plans_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "installment_configs" ADD CONSTRAINT "installment_configs_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "installment_schedules" ADD CONSTRAINT "installment_schedules_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "installment_plans" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
