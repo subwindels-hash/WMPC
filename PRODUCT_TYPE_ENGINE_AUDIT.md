@@ -17,8 +17,17 @@ product system, no duplicate modules.** Everything below classifies the EXISTING
 > ACTIVE-only), voice search (Web Speech + server STT) feeding the shared search pipeline,
 > AI product assistant (`POST /recommendations/assistant`) returning REAL products only with
 > match reasons, auto cover-image indexing on create/typed-create/addMedia, FORCE-RLS fixes to
-> the recommendation surfaces. Next: Module 4 (WhatsApp/Telegram commerce bridge), Module 5
-> (full §31 E2E matrix).
+> the recommendation surfaces.
+> ✅ **Module 4 (WhatsApp/Telegram commerce bridge, spec §19) shipped** — the bots are proven
+> CHANNELS into the ONE checkout engine: bot search/cart/checkout reuse `searchProducts` +
+> `createOrder` (the bot payment method bug `'CARD'` → invalid enum was fixed to `'PAYSTACK'`),
+> new `/checkout/wa` + `/checkout/tg` payment landing pages resume server-created PENDING orders
+> through `payOrderWithWallet` (Module 2 dispatch fires — verified TicketPurchase issuance),
+> bots gained the §18 AI-assistant intent (`recommend …`) with real-product reasons, and two
+> latent FORCE-RLS bugs were fixed: unstamped `cart_sessions` create and unstamped
+> `payment_intents` create (any CARD checkout was broken end-to-end). 13 DB-gated bridge tests
+> + HTTP smoke (paid order → ticket, no-double-charge, ownership + verified-identity 403/401).
+> Next: Module 5 (full §31 E2E matrix).
 
 ---
 
@@ -72,7 +81,7 @@ Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPL
 | 16 | §16 Affiliate Commerce | 🟢 | affiliate program/link/referral/payout + commission recording + tenant-isolation test |
 | 17 | §17 Location Control | 🟢 | display/shipping locations, region pricing, `getProduct(customerLocation)` resolution + dedicated test suites |
 | 18 | §18 AI Product Assistance | 🟢 ✅ | **Module 3 shipped**: image upload → visual-similarity search over `product_visual_index` (perceptual-hash, tenant-stamped rows, cross-tenant mall read, ACTIVE-only); voice search (Web Speech API + optional server STT) → shared `searchProducts` pipeline; new `POST /api/v1/recommendations/assistant` (natural-language → REAL products + reasons, no fabrication); `getForYou`/`getSimilar`/`getFrequentlyBoughtTogether` fixed for FORCE RLS; auto cover-image indexing on create / typed-create / `addMedia`; frontend AI assistant panel on `/search`; 14-test suite (3 pure + 11 DB-gated) proving real-product-only guarantees under FORCE RLS |
-| 19 | §19 WhatsApp/Telegram Commerce | 🟡 | `whatsapp.service` + `telegram.service` + routes exist (messaging/OTP); product-search/checkout via bot **not wired** |
+| 19 | §19 WhatsApp/Telegram Commerce | 🟢 ✅ | **Module 4 shipped**: bots are CHANNELS into the ONE checkout engine — bot search/cart/checkout reuse `searchProducts` + `createOrder`; payment landing pages `/checkout/wa` + `/checkout/tg` resume server-created PENDING orders via `payOrderWithWallet` (Module 2 dispatch fires — TicketPurchase verified in DB + HTTP smoke); §18 AI-assistant intent wired into both bots; fixed latent bugs: bot `'CARD'` paymentMethod (invalid enum → `'PAYSTACK'`), unstamped `cart_sessions` create, unstamped `payment_intents` create (CARD checkout was broken under FORCE RLS); verified-identity + account-ownership enforced (401/403); 13 DB-gated bridge tests |
 | 20 | §20 Unified Checkout | 🟢 ✅ | **Module 2 shipped**: `checkoutEntitlement.service.ts` dispatches all 10 entitlement types after payment on EVERY rail (wallet/gateway/gift-card) via `onPostCommit`; per-item idempotency anchors + replay guards; PARTIAL failures audited |
 | 21 | §21 Wallet & Settlement | 🟢 | wallet ledger + escrow + `vendorSettlement` rules/batches/audit — authoritative |
 | 22 | §22 SuperAdmin Control | 🔴 | `is_active` column + seed exist, but **no admin toggle endpoint, no scope (country/vendor-category), no UI** |
@@ -100,8 +109,11 @@ Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPL
    above; image upload → visual-similarity over the real visual index, voice search through the
    shared search pipeline, AI assistant with real-product guarantees, auto cover-image indexing,
    FORCE-RLS fixes to `aiRecommendation` reads + `reindexAllProductImages`.
-4. **Module 4 — WhatsApp/Telegram commerce bridge** (§19): bot flows reusing the same
-   product search + checkout engine (no separate logic).
+4. ~~**Module 4 — WhatsApp/Telegram commerce bridge** (§19)~~ ✅ **SHIPPED** — see §19 row above;
+   bots reuse `searchProducts` + `createOrder` + `payOrderWithWallet` (ONE checkout engine),
+   `/checkout/wa` + `/checkout/tg` landing pages, §18 assistant intent in both bots, and three
+   latent bugs fixed (`'CARD'` paymentMethod enum, unstamped cart_sessions, unstamped
+   payment_intents).
 5. **Module 5 — E2E test matrix** (§31): one DB-gated scenario per product type through
    create→publish→pay→entitlement, plus affiliate/location/refund/failed-payment/admin-toggle cases.
 

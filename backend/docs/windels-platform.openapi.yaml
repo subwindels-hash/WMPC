@@ -18296,6 +18296,26 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/integrations/telegram/checkout/resume:
+    post:
+      operationId: telegram_resumeCheckout
+      summary: Resume checkout
+      tags: [Telegram]
+      description: Handled by telegram.controller.resumeCheckout
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/integrations/telegram/mini-app/session:
     post:
       operationId: telegram_miniAppSession
@@ -28198,6 +28218,26 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/telegram/checkout/resume:
+    post:
+      operationId: telegram_resumeCheckout_2
+      summary: Resume checkout
+      tags: [Telegram]
+      description: Handled by telegram.controller.resumeCheckout
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/telegram/mini-app/session:
     post:
       operationId: telegram_miniAppSession_2
@@ -30052,6 +30092,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/whatsapp/checkout/resume:
+    post:
+      operationId: whatsApp_resumeCheckout
+      summary: Resume checkout
+      tags: [Whats App]
+      description: Handled by whatsApp.controller.resumeCheckout
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/whatsapp/webhook:
     get:

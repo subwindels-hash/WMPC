@@ -67,6 +67,27 @@ function makeDeps() {
       events.push('voice_search');
       return { transcript: 'laptop under one million naira', query: 'laptop' };
     }),
+    assistantSearch: vi.fn(async (query: string) => {
+      events.push(`assistant:${query}`);
+      return {
+        query,
+        total: 1,
+        matches: [
+          {
+            product_id: product.id,
+            name: product.name,
+            price: String(product.price),
+            currency: 'NGN',
+            average_rating: 4.8,
+            rating_count: 30,
+            sales_count: 120,
+            image: (product.images ?? [])[0] ?? null,
+            score: 60,
+            reason: 'Name matches "galaxy phone"',
+          },
+        ],
+      };
+    }),
     getProduct: vi.fn(async (id: number) => (id === product.id ? product : null)),
     addToCart: vi.fn(async (_tg: string, productId: number) => {
       events.push(`add_to_cart:${productId}`);
@@ -319,5 +340,19 @@ describe('telegram assistant — end-to-end commerce flow', () => {
     expect(analyticsTags).toContain(`analytics:${TELEGRAM_ANALYTICS.productSearch}`);
     expect(analyticsTags).toContain(`analytics:${TELEGRAM_ANALYTICS.checkoutStart}`);
     expect(analyticsTags).toContain(`analytics:${TELEGRAM_ANALYTICS.conversation}`);
+  });
+
+  it('session 36 module 4 — natural-language "recommend" routes to the AI assistant with reasons', async () => {
+    const { deps, events } = makeDeps();
+    const assistant = createAssistant(deps);
+    const reply = await assistant.handleInbound({ telegramUserId: TG, text: 'recommend a galaxy phone' });
+
+    expect(events).toContain('assistant:a galaxy phone');
+    expect(events).toContain(`analytics:${TELEGRAM_ANALYTICS.assistantSearch}`);
+    const joined = replyTexts(reply).join('\n');
+    expect(joined).toContain('real product(s) matched');
+    expect(joined).toContain('Samsung Galaxy S24 Ultra');
+    expect(joined).toContain('Name matches "galaxy phone"');
+    expect(reply.intent).toBe('AI_ASSISTANT');
   });
 });

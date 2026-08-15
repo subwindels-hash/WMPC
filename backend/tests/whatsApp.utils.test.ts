@@ -64,6 +64,15 @@ describe('whatsApp utils — intent classification', () => {
     expect(classifyIntent('Hi, good morning')).toBe('HELLO');
     expect(classifyIntent('hello')).toBe('HELLO');
   });
+
+  it('session 36 module 4 — natural-language requests route to AI_ASSISTANT', () => {
+    expect(classifyIntent('recommend a laptop')).toBe('AI_ASSISTANT');
+    expect(classifyIntent('suggest good headphones')).toBe('AI_ASSISTANT');
+    expect(classifyIntent('what do you recommend for gaming')).toBe('AI_ASSISTANT');
+    expect(classifyIntent('looking for a phone under 200k')).toBe('AI_ASSISTANT');
+    // Plain searches still fall back to SEARCH.
+    expect(classifyIntent('show me red sneakers under 50000')).toBe('SEARCH');
+  });
 });
 
 describe('whatsApp utils — search text parsing', () => {

@@ -131,3 +131,11 @@ Set `SECRETS_MASTER_KEY` in the backend env (falls back to `JWT_ACCESS_SECRET`);
 ## 9. Status
 
 **Backend integration complete and verified**: full `tsc` build, ESLint clean, 1055 backend tests passing (97 files, +3 WhatsApp test files / 33 tests). Requires the standard WMPC Postgres + Redis runtime and Meta credentials to go live (not present in this sandbox).
+
+## 10. Session 36 Module 4 (spec §19) — payment landing page + AI assistant
+
+- **`POST /api/v1/whatsapp/checkout/resume`** — completes bot-created PENDING orders from the web landing page `/checkout/wa` through the SAME wallet rail as web checkout (`payOrderWithWallet`), so the Module 2 unified entitlement dispatcher fires (verified: EVENT_TICKET → QR `TicketPurchase`). Enforces verified identity (401) + account ownership (403); replay finds nothing left to pay (404 — no double charge).
+- **`/checkout/wa`** — new frontend payment landing page (amount + expiry from the bot's short-lived link; wallet payment; card follows the standard provider flow).
+- **AI assistant intent** — `recommend …` / `suggest …` in chat now routes to the §18 `assistantSearch` engine (REAL products + match reasons), reusing the same engine as web `/search`.
+- **Latent bugs fixed** — bot checkout used `paymentMethod: 'CARD'` which is not a `PaymentMethod` enum value (broken end-to-end; now `'PAYSTACK'`); `cart_sessions` creates were unstamped (FORCE-RLS reject); `payment_intents` creates were unstamped (any CARD checkout was broken under FORCE RLS).
+- **13 DB-gated bridge tests** (`tests/whatsAppCommerceBridge.test.ts`) + HTTP smoke (paid order → ticket issued, replay 404, wrong-account 403, provisional 401).

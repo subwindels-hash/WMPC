@@ -12,7 +12,8 @@ import { searchQueryFromMessage } from './telegram.utils.js';
 import { resolveOrCreateIdentity } from './telegram.identity.service.js';
 import type { CartSessionItem } from './telegram.cart.js';
 import { orderUserContext, resolveOrderUserTenant } from '../order.service.js';
-import { idempotencyKey } from './telegram.utils.js';
+import { idempotencyKey, normalizeTelegramUserId } from './telegram.utils.js';
+import { TELEGRAM_IDEMPOTENCY_PREFIX } from './telegram.constants.js';
 
 /** Search the authoritative WMPC catalog and return enriched items. */
 export async function searchWmpcProducts(message: string, opts: { limit?: number } = {}) {
@@ -80,6 +81,13 @@ export async function voiceSearchWmpc(audioBase64: string, language?: string) {
   const transcript = await transcribeAudio({ audioBase64, language });
   const { q } = searchQueryFromMessage(transcript.text);
   return { transcript: transcript.text, query: q || transcript.text };
+}
+
+/** Session 36 Module 4 (§19) — natural-language discovery through the SAME
+ *  §18 AI assistant engine (scored REAL products + reasons, never fabricated). */
+export async function assistantSearchWmpc(query: string, opts: { limit?: number } = {}) {
+  const { assistantSearch } = await import('../aiRecommendation.service.js');
+  return assistantSearch(query, { limit: opts.limit ?? 8 });
 }
 
 /** Fetch authoritative WMPC product details. */
@@ -198,7 +206,7 @@ export async function checkoutWmpc(
         quantity: it.quantity,
         unitPrice: it.unitPrice,
       })),
-      paymentMethod: 'CARD',
+      paymentMethod: 'PAYSTACK', // card rail — same gateway the web checkout uses
       shippingAddress: input.shippingAddress,
       notes: input.notes ? `[Telegram] ${input.notes}` : '[Telegram channel]',
       currency: input.currency ?? 'NGN',
@@ -254,6 +262,56 @@ export async function findOrderByNumber(userId: number, orderNumber: string) {
     const prisma = dbtx;
     return prisma.order.findFirst({ where: { order_number: orderNumber, customer_id: userId } });
   });
+}
+
+/**
+ * Session 36 Module 4 (§19) — resume/pay a bot-created checkout from the web
+ * payment landing page (/checkout/tg). The bot created the orders server-side
+ * with the Telegram idempotency prefix; this completes them through the SAME
+ * payment rail the web checkout uses (payOrderWithWallet), so Module 2's
+ * unified entitlement dispatcher fires exactly like any other wallet payment.
+ * Only VERIFIED identities can pay (provisional bot accounts must be linked
+ * first) and only the linked WMPC account may pay the order.
+ */
+export async function resumeTelegramCheckout(input: {
+  telegramUserId: string;
+  authUserId: number;
+}): Promise<{ paidOrders: Array<{ order: any; order_number: string; total_amount: string }>; total: number }> {
+  const { resolveUserForTelegramId, requireVerifiedIdentity } = await import('./telegram.identity.service.js');
+  const linkedUserId = await requireVerifiedIdentity(input.telegramUserId);
+  if (linkedUserId !== input.authUserId) {
+    throw createError(403, 'FORBIDDEN', 'This payment link belongs to a different WMPC account. Sign in with the account linked to this Telegram user.');
+  }
+
+  const { payOrderWithWallet } = await import('../order.service.js');
+  const prefix = `${TELEGRAM_IDEMPOTENCY_PREFIX}:${normalizeTelegramUserId(input.telegramUserId)}:checkout:`;
+  const orders = await withTenantContext(orderUserContext(await resolveOrderUserTenant(linkedUserId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.order.findMany({
+      where: {
+        customer_id: linkedUserId,
+        status: 'PENDING',
+        idempotency_key: { startsWith: prefix },
+      },
+      orderBy: { created_at: 'asc' },
+    });
+  });
+  if (!orders.length) throw createError(404, 'NO_PENDING_ORDER', 'No pending checkout found for this Telegram link. Start a new checkout in the chat.');
+
+  const paidOrders: Array<{ order: any; order_number: string; total_amount: string }> = [];
+  let total = 0;
+  for (const order of orders) {
+    const amount = Number(order.total_amount);
+    await payOrderWithWallet({
+      customerId: linkedUserId,
+      vendorId: order.vendor_id,
+      orderId: order.id,
+      amount,
+    });
+    total += amount;
+    paidOrders.push({ order, order_number: order.order_number, total_amount: String(order.total_amount) });
+  }
+  return { paidOrders, total };
 }
 
 /** Inline-mode product search results shaped for Telegram answerInlineQuery. */

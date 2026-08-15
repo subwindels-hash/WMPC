@@ -50,7 +50,12 @@ export async function upsertActiveCart(userId: number, items: CartSessionItem[])
       data: { items: items as never, total, updated_at: new Date() },
     });
   }
-  return prisma.cartSession.create({ data: { user_id: userId, items: items as never, total } });
+  // Session 36 Module 4 (§19) — the bot cart adapter (WhatsApp/Telegram
+  // addToCart) hits this create; under FORCE RLS an unstamped insert was
+  // rejected ("new row violates row-level security policy for cart_sessions")
+  // and rolled back the whole checkout. Stamp the ambient tenant like every
+  // other create path.
+  return prisma.cartSession.create({ data: withTenantId({ user_id: userId, items: items as never, total }) });
   });}
 
 export async function markConverted(userId: number, orderId?: number) {

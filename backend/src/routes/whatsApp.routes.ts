@@ -13,6 +13,11 @@ router.post('/webhook', express.raw({ type: '*/*', limit: '4mb' }), captureRawBo
 
 // Admin / Super Admin configuration (authenticated + RBAC).
 router.use(authenticate);
+
+// Session 36 Module 4 (§19) — resume/pay a bot-created checkout from the web
+// payment landing page (/checkout/wa). Authenticated customer endpoint.
+router.post('/checkout/resume', c.resumeCheckout);
+
 router.get('/admin/config', requireRoles('SUPER_ADMIN', 'ADMIN'), c.getConfig);
 router.post('/admin/config', requireRoles('SUPER_ADMIN', 'ADMIN'), c.updateConfig);
 router.get('/admin/health', requireRoles('SUPER_ADMIN', 'ADMIN'), c.health);

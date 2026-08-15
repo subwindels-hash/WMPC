@@ -44,6 +44,27 @@ function makeDeps() {
       events.push('voice_search');
       return { transcript: 'black handbag below 50000', query: 'black handbag' };
     }),
+    assistantSearch: vi.fn(async (query: string) => {
+      events.push(`assistant:${query}`);
+      return {
+        query,
+        total: 1,
+        matches: [
+          {
+            product_id: product.id,
+            name: product.name,
+            price: String(product.price),
+            currency: 'NGN',
+            average_rating: 4.5,
+            rating_count: 12,
+            sales_count: 40,
+            image: (product.images ?? [])[0] ?? null,
+            score: 60,
+            reason: 'Name matches "black sneaker"',
+          },
+        ],
+      };
+    }),
     getProduct: vi.fn(async (id: number) => (id === product.id ? product : null)),
     addToCart: vi.fn(async (wa: string, productId: number) => {
       events.push(`add_to_cart:${productId}`);
@@ -196,5 +217,19 @@ describe('whatsApp assistant — end-to-end commerce flow', () => {
     expect(analyticsTags).toContain(`analytics:${WHATSAPP_ANALYTICS.productSearch}`);
     expect(analyticsTags).toContain(`analytics:${WHATSAPP_ANALYTICS.checkoutStart}`);
     expect(analyticsTags).toContain(`analytics:${WHATSAPP_ANALYTICS.conversation}`);
+  });
+
+  it('session 36 module 4 — natural-language "recommend" routes to the AI assistant with reasons', async () => {
+    const { deps, events } = makeDeps();
+    const assistant = createAssistant(deps);
+    const reply = await assistant.handleInbound({ waId: WA, text: 'recommend a black sneaker' });
+
+    expect(events).toContain('assistant:a black sneaker');
+    expect(events).toContain(`analytics:${WHATSAPP_ANALYTICS.assistantSearch}`);
+    const joined = replyTexts(reply).join('\n');
+    expect(joined).toContain('real product(s) matched');
+    expect(joined).toContain('Black Sneaker');
+    expect(joined).toContain('Name matches "black sneaker"');
+    expect(reply.intent).toBe('AI_ASSISTANT');
   });
 });

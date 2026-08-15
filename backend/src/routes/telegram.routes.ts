@@ -24,6 +24,10 @@ router.post('/account/link', authenticate, c.completeAccountLink);
 // Vendor tools (authenticated vendor)
 router.get('/vendor/config', authenticate, requireRoles('VENDOR', 'ADMIN', 'SUPER_ADMIN'), c.vendorTelegramConfig);
 
+// Session 36 Module 4 (§19) — resume/pay a bot-created checkout from the web
+// payment landing page (/checkout/tg). Authenticated customer endpoint.
+router.post('/checkout/resume', authenticate, c.resumeCheckout);
+
 // Admin / Super Admin configuration (authenticated + RBAC)
 router.use(authenticate);
 router.get('/admin/config', requireRoles('SUPER_ADMIN', 'ADMIN'), c.getConfig);

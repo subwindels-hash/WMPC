@@ -215,7 +215,7 @@ export async function createCheckout(
       customerId: userId,
       vendorId,
       items: items.map((it) => ({ productId: it.productId, productName: it.name, quantity: it.quantity, unitPrice: it.unitPrice })),
-      paymentMethod: 'CARD',
+      paymentMethod: 'PAYSTACK', // card rail — 'CARD' is not a PaymentMethod enum value (session 36 module 4)
       shippingAddress: input.shippingAddress,
       notes: input.notes,
       currency: input.currency ?? 'NGN',
