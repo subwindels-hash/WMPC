@@ -15,6 +15,8 @@ router.put('/:id', authenticate, requirePermission('products', 'update'), livest
 router.post('/:id/start', authenticate, requirePermission('products', 'update'), livestreamController.startStream);
 router.post('/:id/end', authenticate, requirePermission('products', 'update'), livestreamController.endStream);
 router.get('/vendor/my', authenticate, requirePermission('products', 'read'), livestreamController.vendorStreams);
+// Owner-only: RTMP publish credentials (never exposed on the public detail route)
+router.get('/:id/ingest', authenticate, requirePermission('products', 'update'), livestreamController.getStreamIngest);
 
 // Public viewer presence (Session 5 Deep Batch 2 — dynamic viewer count)
 router.post('/:id/view', livestreamController.recordStreamView);

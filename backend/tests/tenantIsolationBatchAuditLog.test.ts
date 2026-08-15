@@ -57,11 +57,15 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (32/32)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (33/33)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
-    expect(sites.length).toBe(32);
+    // Re-pinned 2026-08-14 (session 33): 32 → 33. The extra site
+    // (telegram.config.service.ts) was already on `main` at 7f7e10c and is
+    // correctly stamped — the census below reports 0 unattributed sites, so
+    // only the count pin was stale, never the guarantee.
+    expect(sites.length).toBe(33);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

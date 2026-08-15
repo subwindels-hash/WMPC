@@ -6,6 +6,14 @@
 
 generator client {
   provider = "prisma-client-js"
+  // Prisma 6 resolves a relative default output to prisma/.prisma/client,
+  // whereas the runtime resolves `@prisma/client` to node_modules/.prisma/client.
+  // Pin it explicitly so generation and import agree.
+  output   = "../node_modules/.prisma/client"
+  // engineType="client" selects the embedded WASM query compiler
+  // (runtime/query_compiler_bg.postgresql.*) instead of a downloaded native
+  // libquery_engine binary. Requires a driver adapter at runtime.
+  engineType = "client"
 }
 
 datasource db {
@@ -10062,6 +10070,7 @@ model DynamicForm {
   updated_at  DateTime @updatedAt @map("updated_at")
 
   submissions FormSubmission[]
+  workflows   WorkflowForm[]
 
   @@index([tenant_id])
   @@map("dynamic_forms")
@@ -13846,4 +13855,175 @@ model MarketplaceRfqQuote {
   @@index([vendor_id])
   @@index([tenant_id])
   @@map("marketplace_rfq_quotes")
+}
+
+// ============================================================
+// Spec-gap closure (migration 20260814000000_spec_gap_tables).
+//
+// The six tables named in the Enterprise Specification (Parts XIV & XV) that
+// had no counterpart in the schema. See SPEC_V31_V46_COVERAGE_AUDIT.md for the
+// full 136-table diff that identified them. All tenant-bound, all covered by
+// the standard `tenant_isolation` RLS policy.
+// ============================================================
+
+/// STEP 171 — raw per-query search log. `search_analytics` stores aggregates;
+/// this stores the individual query event that feeds them.
+model SearchQuery {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  query               String
+  normalized_query    String?  @map("normalized_query")
+  user_id             Int?     @map("user_id")
+  session_id          String?  @map("session_id")
+  locale              String   @default("en")
+  search_type         String   @default("FULL_TEXT") @map("search_type") // FULL_TEXT|SEMANTIC|VECTOR|HYBRID|VOICE|IMAGE|BARCODE
+  results_count       Int      @default(0) @map("results_count")
+  clicked_position    Int?     @map("clicked_position")
+  clicked_entity_type String?  @map("clicked_entity_type")
+  clicked_entity_id   Int?     @map("clicked_entity_id")
+  zero_results        Boolean  @default(false) @map("zero_results")
+  duration_ms         Int?     @map("duration_ms")
+  filters             Json     @default("{}")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([normalized_query])
+  @@index([zero_results, created_at])
+  @@index([created_at])
+  @@map("search_queries")
+}
+
+/// STEP 171 — curated search merchandising: pin, bury or boost results for a
+/// query pattern over an optional schedule window.
+model SearchMerchandisingRule {
+  id            Int       @id @default(autoincrement())
+  tenant_id     Int?      @map("tenant_id")
+  name          String
+  query_pattern String    @map("query_pattern")
+  match_type    String    @default("EXACT") @map("match_type") // EXACT|PREFIX|CONTAINS|REGEX
+  rule_type     String    @default("PIN") @map("rule_type") // PIN|BURY|BOOST
+  entity_type   String    @default("product") @map("entity_type")
+  pinned_ids    Json      @default("[]") @map("pinned_ids")
+  buried_ids    Json      @default("[]") @map("buried_ids")
+  boost_factor  Decimal?  @db.Decimal(6, 3) @map("boost_factor")
+  locale        String    @default("en")
+  priority      Int       @default(0)
+  starts_at     DateTime? @map("starts_at")
+  ends_at       DateTime? @map("ends_at")
+  is_active     Boolean   @default(true) @map("is_active")
+  created_by    Int?      @map("created_by")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([query_pattern])
+  @@index([is_active, priority])
+  @@map("search_merchandising_rules")
+}
+
+/// STEP 174 — binds a dynamic form to an approval workflow.
+model WorkflowForm {
+  id                     Int      @id @default(autoincrement())
+  tenant_id              Int?     @map("tenant_id")
+  form_id                Int      @map("form_id")
+  workflow_key           String   @map("workflow_key")
+  trigger_event          String   @default("ON_SUBMIT") @map("trigger_event") // ON_SUBMIT|ON_APPROVE|ON_REJECT
+  approval_steps         Json     @default("[]") @map("approval_steps") // [{ step, approverRole, slaHours }]
+  auto_approve_rule      Json?    @map("auto_approve_rule")
+  escalation_after_hours Int?     @map("escalation_after_hours")
+  is_active              Boolean  @default(true) @map("is_active")
+  created_at             DateTime @default(now()) @map("created_at")
+  updated_at             DateTime @default(now()) @updatedAt @map("updated_at")
+
+  form DynamicForm @relation(fields: [form_id], references: [id], onDelete: Cascade)
+
+  @@unique([form_id, workflow_key])
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("workflow_forms")
+}
+
+/// STEP 188 — scheduled/live meeting. `collaboration_sessions` models the
+/// realtime transport; this models the meeting as a first-class entity.
+model Meeting {
+  id              Int       @id @default(autoincrement())
+  tenant_id       Int?      @map("tenant_id")
+  workspace_id    Int?      @map("workspace_id")
+  session_id      Int?      @map("session_id")
+  title           String
+  description     String?
+  host_id         Int       @map("host_id")
+  meeting_type    String    @default("VIDEO") @map("meeting_type") // VIDEO|VOICE|SCREEN_SHARE|WEBINAR
+  status          String    @default("SCHEDULED") // SCHEDULED|LIVE|ENDED|CANCELLED
+  scheduled_start DateTime? @map("scheduled_start")
+  scheduled_end   DateTime? @map("scheduled_end")
+  started_at      DateTime? @map("started_at")
+  ended_at        DateTime? @map("ended_at")
+  timezone        String    @default("Africa/Lagos")
+  join_code       String?   @unique @map("join_code")
+  participants    Json      @default("[]") // [{ userId, role, joinedAt, leftAt }]
+  is_recorded     Boolean   @default(false) @map("is_recorded")
+  created_at      DateTime  @default(now()) @map("created_at")
+  updated_at      DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  recordings MeetingRecording[]
+
+  @@index([tenant_id])
+  @@index([host_id])
+  @@index([status, scheduled_start])
+  @@index([workspace_id])
+  @@map("meetings")
+}
+
+/// STEP 188 — recording artefact for a meeting, with transcript + AI summary.
+model MeetingRecording {
+  id                   Int       @id @default(autoincrement())
+  tenant_id            Int?      @map("tenant_id")
+  meeting_id           Int       @map("meeting_id")
+  storage_key          String    @map("storage_key")
+  playback_url         String?   @map("playback_url")
+  format               String    @default("mp4")
+  duration_seconds     Int?      @map("duration_seconds")
+  size_bytes           BigInt?   @map("size_bytes")
+  status               String    @default("PROCESSING") // PROCESSING|READY|FAILED|DELETED
+  transcript_status    String    @default("PENDING") @map("transcript_status") // PENDING|RUNNING|READY|FAILED
+  transcript_text      String?   @map("transcript_text") @db.Text
+  ai_summary           String?   @map("ai_summary") @db.Text
+  retention_expires_at DateTime? @map("retention_expires_at")
+  created_at           DateTime  @default(now()) @map("created_at")
+  updated_at           DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  meeting Meeting @relation(fields: [meeting_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([meeting_id])
+  @@index([status])
+  @@map("meeting_recordings")
+}
+
+/// STEP 188 — collaboratively edited document.
+model SharedDocument {
+  id             Int       @id @default(autoincrement())
+  tenant_id      Int?      @map("tenant_id")
+  workspace_id   Int?      @map("workspace_id")
+  title          String
+  doc_type       String    @default("TEXT") @map("doc_type") // TEXT|WHITEBOARD|SPREADSHEET
+  content        String?   @db.Text
+  content_format String    @default("MARKDOWN") @map("content_format")
+  revision       Int       @default(1)
+  owner_id       Int       @map("owner_id")
+  collaborators  Json      @default("[]") // [{ userId, permission }]
+  access_level   String    @default("WORKSPACE") @map("access_level") // PRIVATE|WORKSPACE|TENANT|LINK
+  share_token    String?   @unique @map("share_token")
+  is_locked      Boolean   @default(false) @map("is_locked")
+  locked_by      Int?      @map("locked_by")
+  last_edited_by Int?      @map("last_edited_by")
+  last_edited_at DateTime? @map("last_edited_at")
+  created_at     DateTime  @default(now()) @map("created_at")
+  updated_at     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([workspace_id])
+  @@index([owner_id])
+  @@map("shared_documents")
 }

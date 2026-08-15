@@ -16,6 +16,7 @@
  */
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { createError } from '../../middleware/errorHandler.js';
@@ -31,7 +32,7 @@ import {
   type WindelsCapability,
 } from './windels.constants.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 export interface WindelsServiceProfile {
   serviceName: string;

@@ -18,6 +18,7 @@ import { router } from './routes/index.js';
 // handlers on the bus registry; no export surface.
 import './services/financialEventConsumers.js';
 import { initPlatformFeatureControl, materializeScheduledFeatures } from './services/platformFeatureControl.service.js';
+import { initCopilotProvider } from './services/aiCopilotProvider.service.js';
 import { healthPayload } from './utils/health.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
@@ -110,6 +111,8 @@ if (env.NODE_ENV !== 'test') {
 // ---- Platform Feature Control System — sync registry, run schedule materializer ----
 if (env.NODE_ENV !== 'test') {
   void initPlatformFeatureControl();
+  // Wire the AI Copilot's LLM seam. No-ops (and says so) without credentials.
+  initCopilotProvider();
   setInterval(() => {
     materializeScheduledFeatures().catch((err) =>
       console.error('[feature-control] scheduler tick failed:', (err as Error).message)

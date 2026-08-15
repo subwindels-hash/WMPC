@@ -1,12 +1,13 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma, FinancialDomainEvent } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getFinancialEventQueue, FinancialEventJobPayload } from '../queue/queue.js';
 import { env } from '../config/env.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.

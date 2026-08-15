@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createApiLifecycle,
   listApiLifecycles,
@@ -10,7 +11,7 @@ import {
   deleteApiLifecycle,
 } from '../src/services/apiLifecycle.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function apiLifecycleData(overrides: Partial<Parameters<typeof createApiLifecycle>[0]> = {}) {

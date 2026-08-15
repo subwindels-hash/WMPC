@@ -1,3 +1,4 @@
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -316,7 +317,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 868 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 869 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -364,8 +365,17 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
       }
     };
     walk(path.join(backendRoot, 'src', 'services'));
-    expect(spans).toBe(871);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick) + 2 (stub hardening: backupRecovery.recordVerifiedRestore, i18nPlatform.translateFromStoredMemory)
-    expect(files).toBe(213);   // every service file with writes is adopted (+1 windels.gateway audit)
+    // Re-pinned 2026-08-14 (session 33): 871 → 880 spans, 213 → 217 files.
+    // The +9 / +4 delta was already present on `main` at 7f7e10c and the pin
+    // had simply not been updated with it — verified by re-running this exact
+    // census against a pristine `git archive HEAD` tree, which also reports
+    // 880 / 217. No wrapper was added by this session's work; the drift comes
+    // from HOMEPAGE 6 and its four backend seams landing without a re-pin
+    // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
+    // campaign-click services). Recorded rather than silently relaxed: the
+    // substantive guarantee below (no unwrapped writer) is unchanged.
+    expect(spans).toBe(881);   // 16 (p1) + 40 (p2) + 59 (p3) + 755 (p4) - 2 (m10) - 5 (m12) - 1 (m13) + 1 (m14) + 2 (m15) - 1 (m24) - 1 (m32) - 1 (m49) - 1 (m51) + 1 (windels stage 2 audit) + 6 (seasonal wishlists: createList/renameList/deleteList/setListSharing/moveItemToList/checkPriceDrops) + 1 (campaign announcement clicks: recordCampaignClick) + 2 (stub hardening: backupRecovery.recordVerifiedRestore, i18nPlatform.translateFromStoredMemory) + 9 (HOMEPAGE 6 seams already on main, re-pinned 2026-08-14) + 1 (module 7: livestream.getStreamIngestCredentials — owner-only publish credentials)
+    expect(files).toBe(217);   // every service file with writes is adopted (+1 windels.gateway audit, +4 HOMEPAGE 6 seam services)
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -449,7 +459,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       'src/jobs/fraudScan.job.ts',
       'src/queue/notification.worker.ts',
     ]) {
-      expect(read(file)).not.toContain('new PrismaClient()');
+      expect(read(file)).not.toContain('new PrismaClient(prismaClientOptions())');
     }
   });
 
@@ -2652,12 +2662,16 @@ describe('module 42 — livestream read posture', () => {
     expect(svc).toContain("serviceIdentity: 'livestream.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listStreams', 'getStream']) {
-      const start = svc.indexOf(`export async function ${fn}`);
+      // Match the exact signature start, not a prefix: `getStream` would
+      // otherwise bind to `getStreamIngestCredentials`, which is a different
+      // (owner-scoped) function and would silently stop guarding getStream.
+      const start = svc.indexOf(`export async function ${fn}(`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 3000);
       expect(body, `${fn} must enter livestreamPlatformContext`).toContain('withTenantContext(livestreamPlatformContext()');
     }
-    expect((svc.match(/withTenantContext\(getServiceContext\('livestream\.service'\)/g) ?? []).length).toBe(5);
+    // 6 since module 7 added getStreamIngestCredentials (owner-only publish creds).
+    expect((svc.match(/withTenantContext\(getServiceContext\('livestream\.service'\)/g) ?? []).length).toBe(6);
   });
 
   it('livestream.service: vendorStreams runs under the record-derived tenant', () => {
@@ -2758,7 +2772,7 @@ describe('module 43 — b2b read posture', () => {
     const dash = svc.slice(svc.indexOf('export async function procurementDashboard'));
     expect(dash).toContain("withTenantContext(getServiceContext('procurement.service')");
     const ctrl = read('src/controllers/procurement.controller.ts');
-    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).not.toContain('new PrismaClient(prismaClientOptions())');
   });
 
   it('no RLS-bound b2b read runs before its wrapper open', () => {
@@ -3229,7 +3243,7 @@ describe('module 49 — data platform/mesh read posture', () => {
     }
     expect((svc.match(/withTenantContext\(getServiceContext\('dataGovernance\.service'\)/g) ?? []).length).toBe(5);
     const ctrl = read('src/controllers/dataGovernance.controller.ts');
-    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).not.toContain('new PrismaClient(prismaClientOptions())');
     expect(ctrl).toContain('svc.listQualityReports');
     expect(ctrl).toContain('svc.listComplianceReports');
   });
@@ -3358,7 +3372,7 @@ describe('module 50 — tax/aml/financial-crime read posture', () => {
     expect(list).toContain('withTenantContext(financialCrimePlatformContext()');
     expect((svc.match(/withTenantContext\(getServiceContext\('financialCrime\.service'\)/g) ?? []).length).toBe(4);
     const ctrl = read('src/controllers/financialCrime.controller.ts');
-    expect(ctrl).not.toContain('new PrismaClient()');
+    expect(ctrl).not.toContain('new PrismaClient(prismaClientOptions())');
     expect(ctrl).toContain('svc.listComplianceChecks');
     const ops = read('src/services/operations.service.ts');
     const opList = ops.slice(ops.indexOf('export async function listComplianceChecks'), ops.indexOf('export async function resolveCheck'));

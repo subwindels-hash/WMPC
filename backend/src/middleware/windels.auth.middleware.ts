@@ -12,10 +12,11 @@ import { createError } from './errorHandler.js';
 import { verifyServiceToken, assertCapability, type ServiceIdentity } from '../services/windels/windels.auth.service.js';
 import { WINDELS_HEADERS, type WindelsCapability } from '../services/windels/windels.constants.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantContext } from '../config/database.js';
 import { authIdentityContext } from '../services/auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace

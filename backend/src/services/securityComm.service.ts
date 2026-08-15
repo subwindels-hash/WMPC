@@ -1,9 +1,10 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 13 — Step 126: Enterprise Communication, Moderation &

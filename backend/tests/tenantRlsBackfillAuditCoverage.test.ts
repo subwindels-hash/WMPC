@@ -26,6 +26,7 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-webhooks-integrations-finish-backfill-audit.sql',
   'tenant-rls-marketplace-rfq-backfill-audit.sql',
   'tenant-rls-seasonal-wishlists-backfill-audit.sql',
+  'tenant-rls-spec-gap-tables-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

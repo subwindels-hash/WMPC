@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAbTest,
   listAbTests,
@@ -9,7 +10,7 @@ import {
   deleteAbTest,
 } from '../src/services/abTest.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function abTestData(overrides: Partial<Parameters<typeof createAbTest>[0]> = {}) {

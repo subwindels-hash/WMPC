@@ -1,8 +1,9 @@
 import { createHash } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId } from '../config/database.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 10 — Geo-IP detection (Step 116)

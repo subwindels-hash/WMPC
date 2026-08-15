@@ -1,8 +1,9 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, ProductType, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 14 — Unified Commerce Product Engine (Step 129)

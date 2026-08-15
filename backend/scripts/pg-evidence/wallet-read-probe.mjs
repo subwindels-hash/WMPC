@@ -171,6 +171,3 @@ console.log(`WALLET READ-POSTURE PROBE: ${results.length - failed.length}/${resu
 if (failed.length) process.exit(1);
 await admin.end();
 await app.end();
- (failed.length) process.exit(1);
-await admin.end();
-await app.end();

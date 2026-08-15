@@ -1,10 +1,11 @@
 import { PrismaClient, FinancialDomainEvent } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { registerFinancialConsumer, guardianReaction, settlementReaction } from './financialEvents.service.js';
 import { createLeakageAlert, createRecommendation, recordActivity } from './revenueGuardian.service.js';
 import { createVendorSettlement } from './vendorSettlement.service.js';
 import { notify } from './notification.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 32 — Default financial event consumers

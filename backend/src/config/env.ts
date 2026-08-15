@@ -25,6 +25,16 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().email().optional(),
 
+  // AI Commerce Copilot (Step 137/149) — LLM provider seam.
+  // OPENAI-compatible chat-completions endpoint. All optional: when
+  // COPILOT_LLM_API_KEY is unset the copilot serves its deterministic,
+  // clearly-labelled rule-based reply instead of pretending to be a model.
+  COPILOT_LLM_API_KEY: z.string().optional(),
+  COPILOT_LLM_BASE_URL: z.string().default('https://api.openai.com/v1'),
+  COPILOT_LLM_MODEL: z.string().default('gpt-4o-mini'),
+  COPILOT_LLM_TIMEOUT_MS: z.coerce.number().default(12_000),
+  COPILOT_LLM_MAX_TOKENS: z.coerce.number().default(400),
+
   // Session 3 — Payment gateways (all optional; sandbox keys in dev)
   PAYSTACK_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_SECRET_KEY: z.string().optional(),
@@ -54,6 +64,10 @@ const envSchema = z.object({
   STREAM_INGEST_BASE_URL: z.string().optional(),
   STREAM_PLAYBACK_BASE_URL: z.string().optional(),
   STREAM_PROVIDER: z.string().optional(),
+  // Secret used to derive per-stream RTMP publish keys. The ingest URL is a
+  // publish credential: without this, keys are derived from the stream id and
+  // are therefore guessable by anyone who can read a public stream page.
+  STREAM_INGEST_SECRET: z.string().optional(),
 
   // Session 3 — AI voice search (server-side STT provider, e.g. Whisper)
   AI_STT_API_URL: z.string().optional(),

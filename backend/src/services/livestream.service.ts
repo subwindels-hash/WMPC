@@ -1,13 +1,15 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, LiveStreamStatus } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { createHmac } from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { authIdentityContext } from './auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 42 (2026-08-12) — Livestream read posture.
@@ -64,27 +66,63 @@ export async function resolveLivestreamUserTenant(userId: number): Promise<numbe
  */
 export interface StreamEndpoints {
   provider: string;
+  /** RTMP publish key. SECRET — vendor/owner only, never in a public payload. */
   streamKey: string | null;
+  /** RTMP publish URL. SECRET — embeds the publish key. */
   ingestUrl: string | null;
+  /** Public HLS playback URL. Safe to expose to viewers. */
   playbackUrl: string | null;
   isPlaceholder: boolean;
 }
 
+/**
+ * Public subset of the endpoints — everything a viewer legitimately needs and
+ * nothing that lets them publish. Use this for any non-owner response.
+ */
+export type PublicStreamEndpoints = Omit<StreamEndpoints, 'streamKey' | 'ingestUrl'>;
+
+export function publicStreamEndpoints(e: StreamEndpoints): PublicStreamEndpoints {
+  const { streamKey: _k, ingestUrl: _i, ...rest } = e;
+  return rest;
+}
+
+/**
+ * Derive the per-stream publish key.
+ *
+ * The ingest URL is a *publish credential*: whoever holds it can broadcast as
+ * the vendor. Deriving it as `wmpc_<streamId>` made it trivially guessable
+ * from a public stream page, so any viewer could compute a vendor's publish
+ * URL and hijack the broadcast. When STREAM_INGEST_SECRET is configured the
+ * key gets an HMAC tag over the stream ref, which is unguessable without the
+ * secret while staying deterministic (no schema column needed, and the same
+ * stream always resolves to the same key).
+ *
+ * Without a secret we keep the legacy id-based key for backwards
+ * compatibility, but callers are warned once — see `assertIngestSecret`.
+ */
+export function deriveStreamKey(ref: string, secret?: string): string {
+  if (!secret) return `wmpc_${ref}`;
+  const tag = createHmac('sha256', secret).update(`livestream:${ref}`).digest('hex').slice(0, 32);
+  return `wmpc_${ref}_${tag}`;
+}
+
 export function resolveStreamEndpoints(
   streamRef: string,
-  config: { ingestBase?: string; playbackBase?: string; provider?: string; placeholder?: string } = {},
+  config: { ingestBase?: string; playbackBase?: string; provider?: string; placeholder?: string; ingestSecret?: string } = {},
 ): StreamEndpoints {
   const trimEnd = (u: string) => u.replace(/\/+$/, '');
   const ref = String(streamRef).trim();
 
   if (config.ingestBase && ref) {
-    const streamKey = `wmpc_${ref}`;
+    const streamKey = deriveStreamKey(ref, config.ingestSecret);
     const playbackBase = config.playbackBase ? trimEnd(config.playbackBase) : trimEnd(config.ingestBase);
     return {
       provider: config.provider ?? 'generic-rtmp',
       streamKey,
       ingestUrl: `${trimEnd(config.ingestBase)}/${streamKey}`,
-      playbackUrl: `${playbackBase}/${streamKey}/index.m3u8`,
+      // Playback is keyed by the stream ref, NOT the publish key — otherwise
+      // handing a viewer the player URL would hand them the credential too.
+      playbackUrl: `${playbackBase}/wmpc_${ref}/index.m3u8`,
       isPlaceholder: false,
     };
   }
@@ -105,6 +143,26 @@ export function streamEndpointsFor(streamId: number | string): StreamEndpoints {
     playbackBase: env.STREAM_PLAYBACK_BASE_URL,
     provider: env.STREAM_PROVIDER,
     placeholder: env.STREAM_PLACEHOLDER_URL,
+    ingestSecret: env.STREAM_INGEST_SECRET,
+  });
+}
+
+/**
+ * Owner-only ingest credentials for a stream.
+ *
+ * Vendors need to re-fetch their publish URL after the create response is
+ * gone (new encoder, new machine, page refresh). This is the only read path
+ * that returns the publish key, and it hard-checks ownership first — the
+ * public `getStream` deliberately never exposes it.
+ */
+export async function getStreamIngestCredentials(streamId: number, vendorId: number) {
+  return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
+    const stream = await dbtx.liveStream.findUnique({ where: { id: streamId } });
+    if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
+    if (stream.vendor_id !== vendorId) {
+      throw createError(403, 'FORBIDDEN', 'You can only view ingest credentials for your own streams');
+    }
+    return streamEndpointsFor(stream.id);
   });
 }
 

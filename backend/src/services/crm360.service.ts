@@ -1,9 +1,10 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { authIdentityContext } from './auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Session 16 — Step 145: CRM Customer 360 — segments + unified view.
 

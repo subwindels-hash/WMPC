@@ -24,6 +24,16 @@ export async function createStream(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function getStreamIngest(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const creds = await livestreamService.getStreamIngestCredentials(Number(req.params.id), req.user.userId);
+    successResponse(res, creds);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateStream(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');

@@ -12,13 +12,14 @@
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { getEventQueue } from '../../queue/queue.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 /** WebhookGateway row name for the WINDELS outbound endpoint. */
 export const WINDELS_WEBHOOK_NAME = 'WINDELS_AI_OS';

@@ -1,11 +1,12 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { generateSecret as otpGenerateSecret, generateURI, verifySync } from 'otplib';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 24 — Two-Factor Authentication (TOTP, Google Authenticator) ----
 // Setup: generate secret + otpauth:// URL → user scans → verify one code to

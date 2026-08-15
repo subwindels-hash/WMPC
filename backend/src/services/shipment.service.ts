@@ -2,6 +2,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, ShipmentStatus } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
@@ -49,7 +50,7 @@ export async function resolveShipmentUserTenant(userId: number): Promise<number 
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { isShippingAllowed, resolveShippingRate, type ShippingRule, type VendorShippingDefault } from './locationEngine.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 21 — Logistics & delivery ----
 // Shipment per order with tracking number, route waypoints (route

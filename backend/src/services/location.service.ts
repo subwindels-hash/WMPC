@@ -1,10 +1,11 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { isProductVisible, resolveRegionPrice, type DisplayRule, type CustomerLocation, type RegionPrice } from './locationEngine.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 
 // ------------------------------------------------------------------

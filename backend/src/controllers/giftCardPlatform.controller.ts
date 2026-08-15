@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/giftCardPlatform.service.js';
+import * as delivery from '../services/giftCardDelivery.service.js';
 import { successResponse } from '../utils/response.js';
 
 export async function createTemplate(req: Request, res: Response, next: NextFunction) {
@@ -49,6 +50,38 @@ export async function createDistribution(req: Request, res: Response, next: Next
   try {
     const d = z.object({ cardId: z.number(), channel: z.string(), recipient: z.string().optional() }).parse(req.body);
     successResponse(res, await svc.createDistribution(d.cardId, d.channel, d.recipient), 201);
+  } catch (e) { next(e); }
+}
+// STEP 283 -- actually deliver. `createDistribution` only records intent;
+// these endpoints perform the send and advance the distribution row.
+export async function deliverDistribution(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await delivery.deliverDistribution(Number(req.params.id)));
+  } catch (e) { next(e); }
+}
+export async function processQueuedDistributions(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ limit: z.number().int().positive().max(500).optional() }).parse(req.body ?? {});
+    successResponse(res, await delivery.processQueuedDistributions(d.limit ?? 50));
+  } catch (e) { next(e); }
+}
+// End-to-end issue: activate + distribute + send in one call.
+export async function issueAndDeliver(req: Request, res: Response, next: NextFunction) {
+  try {
+    // The card id comes from the path; accepting a body cardId too would let
+    // the two disagree and issue the wrong card.
+    const cardId = Number(req.params.id);
+    const d = z.object({
+      channel: z.string(),
+      recipient: z.string().optional(),
+      expiresAt: z.string().optional(),
+    }).parse(req.body);
+    successResponse(res, await delivery.issueAndDeliver({
+      cardId,
+      channel: d.channel,
+      recipient: d.recipient,
+      expiresAt: d.expiresAt ? new Date(d.expiresAt) : undefined,
+    }), 201);
   } catch (e) { next(e); }
 }
 export async function redeem(req: Request, res: Response, next: NextFunction) {

@@ -11,11 +11,11 @@ This document is the single source of truth for release gating. **Do not deploy 
 | Baseline migration | `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS | `71 enums · 664 tables · 6,241 cols · 335 uniq · 1,278 idx · 276 FK` |
 | Backend lint | `npm --prefix backend run lint` | ✅ (see TEST_REPORT.md) | ESLint flat config |
 | Backend typecheck | `npm --prefix backend run typecheck` | ✅ | `tsc --noEmit` |
-| Backend tests | `npm --prefix backend test` | ✅ 139 files passing, 31 DB-gated skipped / 1,450 tests, 0 errors (2026-08-12 re-run) | 19 `tenantIsolation*`/`tenantRls*` files / 196+ tests included |
+| Backend tests | `npm --prefix backend test` | ✅ **159 files passing, 31 DB-gated skipped / 1,966 tests, 0 failing (2026-08-14 re-run)** | 19 `tenantIsolation*`/`tenantRls*` files / 196+ tests included |
 | Backend build | `npm --prefix backend run build` | ✅ | `tsc` |
 | Frontend lint | `npm --prefix frontend run lint` | ✅ | `next lint` |
 | Frontend typecheck | `npm --prefix frontend run typecheck` | ✅ | `tsc --noEmit` |
-| Frontend build | `npm --prefix frontend run build` | ✅ | `next build` (162 static pages) |
+| Frontend build | `npm --prefix frontend run build` | ✅ | `next build` (**165 static pages**, 87.3 kB shared First Load JS vs 250 kB budget, 2026-08-14) |
 | Backend audit | `npm --prefix backend audit --omit=dev` | ✅ 0 vulns |  |
 | Frontend audit | `npm --prefix frontend audit --omit=dev` | ✅ 0 vulns |  |
 
@@ -72,14 +72,82 @@ same checks before the first tenant onboard:
 **Certification remains blocked** until the provisioned-staging re-run is attached —
 the in-sandbox evidence de-risks the cutover but is not the sign-off.
 
+### 3.1 The 31 DB-gated suites — engine blocker RESOLVED 2026-08-14 (Prisma 6); tenant-context gap remains
+
+> **RESOLVED 2026-08-14 (`05e62de`).** Upgraded to **Prisma 6.19.3** with
+> `engineType = "client"` + the `@prisma/adapter-pg` driver adapter. The client
+> now uses the embedded WASM query compiler, so no native `libquery_engine`
+> binary is downloaded and `binaries.prisma.sh` is off the path entirely. Full
+> CRUD was proven against real PostgreSQL 17.10. **All 31 suites now execute**
+> and the passing count rose **1,966 → 2,056** (90 previously-unrunnable tests
+> green). ~270 `new PrismaClient()` call sites were routed through a single new
+> wiring point, `src/config/prismaAdapter.ts`.
+>
+> **What remains is a different problem.** ~346 assertions still fail with
+> `new row violates row-level security policy`. Those suites predate the
+> tenant-isolation work and write rows without tenant context, so PostgreSQL
+> correctly rejects them. The fix is to give each suite a tenant context
+> (`app.tenant_id` / `app.platform_role` per transaction) — **not** to weaken
+> RLS, which would defeat the isolation the tests exist to protect. Tracked as
+> its own item.
+
+The history below is retained because it documents how the blocker was
+diagnosed, and because one earlier conclusion in it was wrong.
+
+**Re-verified against a live database 2026-08-14.** The earlier reason on
+record ("the sandbox has no PostgreSQL/Docker") was **stale and misleading**.
+Real PostgreSQL 17.10 runs here from the embedded-postgres binaries already in
+devDependencies; 66 migrations, the FORCE-RLS cutover, the negative tests, 43
+read probes and a **667-table full-catalog DR drill** have all been executed
+against it.
+
+The actual blocker is narrower and lives entirely in **Prisma 5.20**. Both
+failure modes were reproduced end-to-end against `wmpc_clean`:
+
+| Client generated with | Result |
+|---|---|
+| `noEngine: true` (current default) | `Error validating datasource 'db': the URL must start with the protocol 'prisma://'` |
+| `noEngine: false` | `libquery_engine-debian-openssl-3.0.x.so.node` not found — fetchable only from `binaries.prisma.sh`, which is blocked |
+
+The `driverAdapters` preview feature does **not** remove the native-engine
+requirement on 5.x. That has now been proven end-to-end twice.
+
+**The fix — Prisma 6 — is technically viable offline.** Verified by installing
+`prisma@6`/`@prisma/client@6` (6.19.3) in a scratch directory:
+
+| | Prisma 5.20 | Prisma 6.19.3 |
+|---|---|---|
+| `runtime/query_compiler_bg.postgresql.wasm-base64.js` | **absent** (0 query-compiler files) | **present, ~2.6 MB embedded base64 WASM** |
+
+Prisma 6 ships the PostgreSQL query compiler *inside the npm package*, which
+takes the binary download off the runtime path entirely.
+
+**Correction to an earlier claim in this section.** It previously said
+`getGenerators` "no longer exists in `@prisma/internals`" on Prisma 6. **That
+was wrong.** It does exist. The scratch test that produced that conclusion
+imported the package via ESM, where `@prisma/internals` exposes only
+`default`; requiring it via CJS gives the full 122-export surface. The
+migration was therefore materially smaller than predicted — the real API
+changes were `generatorPaths` → a `registry` map (needing `isNode: true`), an
+output path that now defaults to `prisma/.prisma/client`, and
+`engineType = "client"` to select the WASM compiler.
+
+Until then these 31 suites stay **skipped, never faked** (`tests/dbGate.ts`).
+
+---
+
 ## 4. Operational & Compliance Blockers
 
-- [ ] **Legacy backfill classification — execution on the production copy pending (tooling COMPLETE 2026-08-12, module 11)** — 645 covered tables' existing rows have `tenant_id IS NULL`; need per-table owner decision (default tenant, manual queue, orphan tenant). Tooling shipped: `scripts/pg-evidence/backfill-classify.mjs` (SELECT-only classifier + bucket report + `--emit-sql`/`--check-files`) and the missing batch/foundation audit SQL (`scripts/tenant-rls-batch-backfill-audit.sql`, 540 tables; coverage invariant pinned by tests). Run on the staging copy, review the bucket report, then execute the per-bucket UPDATEs after owner sign-off.
-- [ ] **Hosted CI** — workflow authored + gates locally verified at `docs/ops/ci-workflow.yml` (2026-08-12; backend gates: baseline:check → typecheck → lint → tests, Node 22, WASM client generation). Activation blocked: pushing to `.github/workflows/` is rejected until the Arena GitHub App gains `workflows: write` — **re-verified 2026-08-12** (push of `ci.yml` from `arena/019ff52c-shop` rejected with the same permission error; commit staged locally). After activation: attach Actions run URL.
+- [ ] **Legacy backfill classification — execution on the production copy pending (tooling COMPLETE 2026-08-12; classifier CORRECTED + end-to-end proven 2026-08-14)**
+  - **Classifier defect fixed 2026-08-14.** `classify()` decided buckets purely from static lists, so any table not named in a module audit file fell to `MANUAL_QUEUE` **even when a documented FK path to a tenant-bound parent existed**. `inheritanceProbes()` was implemented but never consulted by the classifier. Since `MANUAL_QUEUE` is the bucket that blocks release on owner sign-off, over-reporting it is not a harmless default — it manufactures decisions the tooling can make mechanically. `classify()` is now FK-aware and reports a new `INHERITABLE(fk)` bucket with the join paths printed.
+  - **Proven end-to-end on real PG 17.10.** Seeded legacy-shaped rows (`wishlist_items` with `tenant_id IS NULL` across two tenants). Before: `MANUAL_QUEUE 2`. After: `INHERITABLE(fk) 2`, listing all three paths (`list_id → wishlists`, `product_id → products`, `user_id → users`). Executing the documented inheritance UPDATE resolved every row to its correct tenant (1→1, 2→2) with **0 rows disagreeing with the parent**. Fixture removed; census returns to `PLATFORM_GLOBAL(seed) 6` only.
+  - Audit coverage re-verified: 105 named + 540 generated = **645 tables, 0 dupes, 0 missing, 0 extra**. The generated audit file was refreshed and picked up a genuine new path — the seasonal-wishlists `list_id → wishlists` FK.
+  - Original note: (tooling COMPLETE 2026-08-12, module 11) — 645 covered tables' existing rows have `tenant_id IS NULL`; need per-table owner decision (default tenant, manual queue, orphan tenant). Tooling shipped: `scripts/pg-evidence/backfill-classify.mjs` (SELECT-only classifier + bucket report + `--emit-sql`/`--check-files`) and the missing batch/foundation audit SQL (`scripts/tenant-rls-batch-backfill-audit.sql`, 540 tables; coverage invariant pinned by tests). Run on the staging copy, review the bucket report, then execute the per-bucket UPDATEs after owner sign-off.
+- [ ] **Hosted CI** — **re-verified blocked 2026-08-14** (session 33): committing `.github/workflows/ci.yml` and pushing was rejected with *"refusing to allow a GitHub App to create or update workflow ... without `workflows` permission"*. The rejection blocks the **entire push**, not just the workflow file, so the probe commit was reverted. The workflow was meanwhile **extended** with a third job, `rls-evidence`, which stands up real PostgreSQL 17.10 from the embedded-postgres binaries (no Docker, no egress), applies all 66 migrations to an empty DB, runs the phase 5b+6 FORCE cutover, asserts ENABLE-count == FORCE-count, then runs the two-tenant negative tests, RFQ negative tests, all 43 read-posture probes, the backfill census and the DR restore drill. Every one of those commands was executed locally against a real engine before being added. YAML validated (3 jobs). Original note: workflow authored + gates locally verified at `docs/ops/ci-workflow.yml` (2026-08-12; backend gates: baseline:check → typecheck → lint → tests, Node 22, WASM client generation). Activation blocked: pushing to `.github/workflows/` is rejected until the Arena GitHub App gains `workflows: write` — **re-verified 2026-08-12** (push of `ci.yml` from `arena/019ff52c-shop` rejected with the same permission error; commit staged locally). After activation: attach Actions run URL.
 - [ ] **Object storage / malware scanner / payment provider** — S3/R2, scanner credentials, Flutterwave/Paystack/Stripe live keys are not configured in staging; scans and payouts are stubbed/sandbox.
 - [~] **Backup restore & DR** — real restore drill executed 2026-08-13 on embedded PG 17.10: `scripts/pg-evidence/dr-restore-drill.mjs` (backup → fresh-DB restore via the staging migration runner → COPY load → row-count + sha256 content verification) passed **15/15 tables**; transcript `docs/ops/dr-drill-transcript-2026-08-13.md` + BackupRecord/DrDrill rows recorded. Full-catalog pg_dump-based drill remains for staging.
 - [ ] **Deployed observability** — health endpoints and `apiUsageMonitor` work, but hosted Prometheus/Grafana/manual incident drill not evidenced.
-- [ ] **FORCE RLS + `withTenantContext` adoption** — SEE GAP_ANALYSIS.md §6. **Phases 1–4 + 5a adopted 2026-08-12** — ALL writers, service AND non-service layers, run inside `withTenantContext` GUC-scoped transactions (870 service wrappers / 212 files + 27 non-service wrappers / 9 files across jobs, queue, middleware, controllers; base `prisma.$transaction(` census = 0; pinned by `tests/tenantIsolationTenantContextAdoption.test.ts` (66 tests after module 12)). **Module 12 (2026-08-12) satisfied the phase-6 auth-read guardrail**: identity-resolution reads (login/register/2FA/refresh/reset + auth/rbac/windels.auth middleware) run under the explicit `authIdentityContext()` (SUPER_ADMIN GUC) and session writes under `authUserWriteContext(<user.tenant_id>)` — `users`/`refresh_tokens`/`password_reset_tokens`/`vendor_profiles` are now FORCE-flippable (live bugs fixed: header-less login for tenant users, cross-tenant duplicate emails). **Module 13 (2026-08-12) cleared the catalog read posture**: the marketplace is a cross-tenant mall — all 7 public catalog read functions run under `catalogPlatformContext()` (SUPER_ADMIN GUC) and `recordProductView` attributes views to the product's own tenant (`catalogWriteContext`) — `products`/`product_views`/`flash_sales`/`order_items` catalog paths are FORCE-flippable (probe 10/10 incl. FORCE simulation). Remaining sequenced in `docs/ops/force-rls-cutover-plan.md`: phase 5b `wmpc_runtime` runtime-role switch + phase 6 per-domain FORCE flips (both need staging PostgreSQL evidence; 29 foundation tables already carry FORCE, 616 batch tables ENABLE-only). All 31 ad-hoc `prisma.auditLog.create` call sites are tenant-attributed (completed 2026-08-12). Product sign-off required on FORCE cutover order.
+- [~] **FORCE RLS + `withTenantContext` adoption** — **phases 5b + 6 EXECUTED 2026-08-14 on real PostgreSQL 17.10**: all **648/648** RLS tables are now FORCE (was 29 foundation-only), verified by 20/20 two-tenant negative tests, 43/43 read-posture probes, 9/9 RFQ negative tests, 15/15 DR restore drill, and a rollback→re-apply rehearsal (648→29→648). Executing the cutover exposed five real defects that would otherwise have fired during a staging cutover: `gateway-read-probe` and `tax-aml-read-probe` were silently downgrading FORCE on the foundation tables `provider_accounts` / `financial_domain_events`; `two-tenant-negative-tests` was downgrading `products` post-cutover; `inventory-read-probe` had an assertion that could never pass; `analytics-read-probe` broke on any re-run (FK to shipments); and `wallet-read-probe.mjs` was syntactically invalid so had never executed. All fixed and re-verified. Evidence: `docs/ops/force-rls-cutover-evidence-2026-08-14.md`. Provisioned-staging re-run with the real Prisma CLI still required for sign-off. SEE GAP_ANALYSIS.md §6. **Phases 1–4 + 5a adopted 2026-08-12** — ALL writers, service AND non-service layers, run inside `withTenantContext` GUC-scoped transactions (870 service wrappers / 212 files + 27 non-service wrappers / 9 files across jobs, queue, middleware, controllers; base `prisma.$transaction(` census = 0; pinned by `tests/tenantIsolationTenantContextAdoption.test.ts` (66 tests after module 12)). **Module 12 (2026-08-12) satisfied the phase-6 auth-read guardrail**: identity-resolution reads (login/register/2FA/refresh/reset + auth/rbac/windels.auth middleware) run under the explicit `authIdentityContext()` (SUPER_ADMIN GUC) and session writes under `authUserWriteContext(<user.tenant_id>)` — `users`/`refresh_tokens`/`password_reset_tokens`/`vendor_profiles` are now FORCE-flippable (live bugs fixed: header-less login for tenant users, cross-tenant duplicate emails). **Module 13 (2026-08-12) cleared the catalog read posture**: the marketplace is a cross-tenant mall — all 7 public catalog read functions run under `catalogPlatformContext()` (SUPER_ADMIN GUC) and `recordProductView` attributes views to the product's own tenant (`catalogWriteContext`) — `products`/`product_views`/`flash_sales`/`order_items` catalog paths are FORCE-flippable (probe 10/10 incl. FORCE simulation). Remaining sequenced in `docs/ops/force-rls-cutover-plan.md`: phase 5b `wmpc_runtime` runtime-role switch + phase 6 per-domain FORCE flips (both need staging PostgreSQL evidence; 29 foundation tables already carry FORCE, 616 batch tables ENABLE-only). All 31 ad-hoc `prisma.auditLog.create` call sites are tenant-attributed (completed 2026-08-12). Product sign-off required on FORCE cutover order.
 
 ## 5. Deployment Pre-flight (when all above checked)
 
@@ -130,7 +198,9 @@ psql "$DATABASE_URL" -f backend/scripts/tenant-rls-verify.sql
 
 ## 5b. Disaster Recovery & Business Continuity
 
-**Status:** controls + one executed drill · **full-catalog staging drill ⬜ PENDING**
+**Status:** controls + **full-catalog drill EXECUTED 2026-08-14 — 667/667 tables verified** · cross-host / PITR staging drill ⬜ PENDING
+
+> **Blocker corrected.** The full-catalog drill was recorded as blocked on `pg_dump` availability. `pg_dump`/`pg_restore` are indeed absent here (the embedded-postgres package ships only `initdb`, `pg_ctl`, `postgres` — verified), **but the drill never needed them**: it uses server-side `COPY … TO`, executed by the database process itself, which requires no client tooling. `dr-restore-drill.mjs --all-tables` now discovers every base table from the catalog, orders them by FK dependency (Kahn; self-refs ignored, cycles appended not dropped), and verifies both row counts **and** sha256 content checksums. Proven with real seeded rows, not an empty catalog. A latent bug was fixed in the same pass: the admin connection hardcoded `/wmpc`, so any other source database was silently backed up from the wrong place. Evidence: `docs/ops/dr-full-catalog-drill-2026-08-14.md`. Still open: cross-host restore, PITR/WAL replay, retention and off-site durability — those need real infrastructure.
 
 **Objectives**
 

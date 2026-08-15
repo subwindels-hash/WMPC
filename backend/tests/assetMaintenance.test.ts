@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAssetMaintenance,
   listAssetMaintenances,
@@ -13,7 +14,7 @@ import {
   deleteAssetMaintenance,
 } from '../src/services/assetMaintenance.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function assetMaintenanceData(overrides: Partial<Parameters<typeof createAssetMaintenance>[0]> = {}) {

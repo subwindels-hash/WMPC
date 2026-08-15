@@ -197,7 +197,7 @@ ALTER TABLE "promotion_usages" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "promotions" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 07-search-ai-content (39 tables) ----------
+-- ---------- Domain: 07-search-ai-content (41 tables) ----------
 BEGIN;
 ALTER TABLE "ai_agent_departments" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_memories" FORCE ROW LEVEL SECURITY;
@@ -234,6 +234,8 @@ ALTER TABLE "model_guardrail_logs" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_analytics" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_history" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_indexes" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "search_merchandising_rules" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "search_queries" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_suggestions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "search_synonyms" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "semantic_embeddings" FORCE ROW LEVEL SECURITY;
@@ -309,7 +311,7 @@ ALTER TABLE "wishlist_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlists" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 09-long-tail-platform (363 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (367 tables) ----------
 BEGIN;
 ALTER TABLE "ab_tests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "abac_policies" FORCE ROW LEVEL SECURITY;
@@ -542,6 +544,8 @@ ALTER TABLE "manufacturing_orders" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "maturity_assessments" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "maturity_dimensions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "meeting_notes" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "meeting_recordings" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "meetings" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "membership_products" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "metadata_fields" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "metadata_schemas" FORCE ROW LEVEL SECURITY;
@@ -620,6 +624,7 @@ ALTER TABLE "service_intake_forms" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "service_meshes" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "service_milestones" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "service_products" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "shared_documents" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_labels" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_zone_rates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "simulation_runs" FORCE ROW LEVEL SECURITY;
@@ -669,6 +674,7 @@ ALTER TABLE "webhook_gateways" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "webhook_inbound_events" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "whiteboards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflow_audit_logs" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "workflow_forms" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflow_runs" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflow_versions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workflows" FORCE ROW LEVEL SECURITY;

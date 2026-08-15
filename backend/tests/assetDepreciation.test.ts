@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAssetDepreciation,
   listAssetDepreciations,
@@ -12,7 +13,7 @@ import {
   deleteAssetDepreciation,
 } from '../src/services/assetDepreciation.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function assetDepreciationData(overrides: Partial<Parameters<typeof createAssetDepreciation>[0]> = {}) {

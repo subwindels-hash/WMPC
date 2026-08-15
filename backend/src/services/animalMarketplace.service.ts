@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -8,7 +9,7 @@ import { assertFeatureEnabled } from './platformFeatureControl.service.js';
 import { FEATURE_KEYS } from './platformFeatureControl.catalog.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 38 (2026-08-12) — Animal Marketplace read posture.

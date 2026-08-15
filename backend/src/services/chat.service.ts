@@ -1,4 +1,5 @@
 import { PrismaClient, ChatMessageType, ModerationStatus } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
@@ -6,7 +7,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 19 — Real-time chat ----
 // Conversations (direct/group/support), participants with unread counters,

@@ -147,7 +147,13 @@ wallet movements are ledgered and idempotent. Established during the Session 2
 and Session 4 audits after both were found concurrency-unsafe.
 
 ### Platform Feature Control System
-132 capabilities across 33 modules behind a feature registry so subsystems can
-be toggled without deploys. *(Referenced by `CLAUDE.md` §20 as
-`FEATURE_CONTROL_SYSTEM.md`; that evidence file is not present in this
-repository — flagged in `GAP_ANALYSIS.md` §7.)*
+**167** capabilities across 33 modules behind a feature registry so subsystems
+can be toggled without deploys. Evidence + seam map: `FEATURE_CONTROL_SYSTEM.md`
+(committed 2026-08-14, session 33).
+
+> **Count corrected 2026-08-14.** This entry previously read "132 capabilities".
+> Re-counting `platformFeatureControl.catalog.ts` gives **167** — the catalog had
+> grown by 35 without the docs following. The module count (33) was correct. The
+> catalog shape is now pinned by a census in
+> `backend/tests/platformFeatureControl.test.ts`, so the two can no longer drift
+> apart silently.

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAiCommunityAssistant,
   listAiCommunityAssistants,
@@ -10,7 +11,7 @@ import {
   toggleAiCommunityAssistant,
 } from '../src/services/aiCommunityAssistant.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function assistantData(overrides: Partial<Parameters<typeof createAiCommunityAssistant>[0]> = {}) {

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAssetAudit,
   listAssetAudits,
@@ -11,7 +12,7 @@ import {
   deleteAssetAudit,
 } from '../src/services/assetAudit.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function assetAuditData(overrides: Partial<Parameters<typeof createAssetAudit>[0]> = {}) {

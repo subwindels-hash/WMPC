@@ -1,0 +1,365 @@
+# GENERATED FILE -- DO NOT EDIT BY HAND.
+# Regenerate: node scripts/generate-event-catalog.mjs
+asyncapi: 3.0.0
+info:
+  title: WINDELS Financial Event Bus
+  version: 1.0.0
+  description: >-
+    Durable, idempotent, replayable domain events connecting the Revenue Guardian,
+    Payment Intent Engine and Vendor Settlement Engine. Events are persisted to
+    financial_domain_events before dispatch and deduped on a deterministic event_key.
+servers:
+  redis:
+    host: localhost:6379
+    protocol: redis
+    description: BullMQ transport (async dispatch path; inline dispatch is the default)
+channels:
+  financialEvents:
+    address: wmpc:financial-events
+    description: Durable financial domain event bus
+    messages:
+      payment_intent_succeeded:
+        $ref: '#/components/messages/payment_intent_succeeded'
+      payment_intent_failed:
+        $ref: '#/components/messages/payment_intent_failed'
+      payment_intent_disputed:
+        $ref: '#/components/messages/payment_intent_disputed'
+      payment_intent_refunded:
+        $ref: '#/components/messages/payment_intent_refunded'
+      payment_reconciliation_mismatch:
+        $ref: '#/components/messages/payment_reconciliation_mismatch'
+      payment_webhook_failure:
+        $ref: '#/components/messages/payment_webhook_failure'
+      payment_settlement_failure:
+        $ref: '#/components/messages/payment_settlement_failure'
+      settlement_created:
+        $ref: '#/components/messages/settlement_created'
+      settlement_eligible:
+        $ref: '#/components/messages/settlement_eligible'
+      settlement_approved:
+        $ref: '#/components/messages/settlement_approved'
+      settlement_held:
+        $ref: '#/components/messages/settlement_held'
+      settlement_released:
+        $ref: '#/components/messages/settlement_released'
+      settlement_completed:
+        $ref: '#/components/messages/settlement_completed'
+      settlement_failed:
+        $ref: '#/components/messages/settlement_failed'
+      settlement_reversed:
+        $ref: '#/components/messages/settlement_reversed'
+      settlement_batch_completed:
+        $ref: '#/components/messages/settlement_batch_completed'
+      transfer_submitted:
+        $ref: '#/components/messages/transfer_submitted'
+      transfer_completed:
+        $ref: '#/components/messages/transfer_completed'
+      transfer_failed:
+        $ref: '#/components/messages/transfer_failed'
+      guardian_leakage_alert:
+        $ref: '#/components/messages/guardian_leakage_alert'
+      guardian_case_escalated:
+        $ref: '#/components/messages/guardian_case_escalated'
+      guardian_promise_broken:
+        $ref: '#/components/messages/guardian_promise_broken'
+operations:
+  publishFinancialEvent:
+    action: send
+    channel:
+      $ref: '#/channels/financialEvents'
+    summary: Emit a financial domain event (deduped on event_key)
+  consumeFinancialEvent:
+    action: receive
+    channel:
+      $ref: '#/channels/financialEvents'
+    summary: Dispatch to the registered consumers for the event type
+components:
+  messages:
+    payment_intent_succeeded:
+      name: payment_intent.succeeded
+      title: payment_intent.succeeded
+      summary: Emitted by PAYMENT_ENGINE
+      x-producer: PAYMENT_ENGINE
+      x-consumers: [vendor-settlement, revenue-guardian]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    payment_intent_failed:
+      name: payment_intent.failed
+      title: payment_intent.failed
+      summary: Emitted by PAYMENT_ENGINE
+      x-producer: PAYMENT_ENGINE
+      x-consumers: [revenue-guardian]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    payment_intent_disputed:
+      name: payment_intent.disputed
+      title: payment_intent.disputed
+      summary: Emitted by PAYMENT_ENGINE
+      x-producer: PAYMENT_ENGINE
+      x-consumers: [revenue-guardian]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    payment_intent_refunded:
+      name: payment_intent.refunded
+      title: payment_intent.refunded
+      summary: Emitted by PAYMENT_ENGINE
+      x-producer: PAYMENT_ENGINE
+      x-consumers: [revenue-guardian]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    payment_reconciliation_mismatch:
+      name: payment.reconciliation_mismatch
+      title: payment.reconciliation_mismatch
+      summary: Emitted by PAYMENT_ENGINE
+      x-producer: PAYMENT_ENGINE
+      x-consumers: [revenue-guardian]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    payment_webhook_failure:
+      name: payment.webhook_failure
+      title: payment.webhook_failure
+      summary: Emitted by PAYMENT_ENGINE
+      x-producer: PAYMENT_ENGINE
+      x-consumers: [revenue-guardian]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    payment_settlement_failure:
+      name: payment.settlement_failure
+      title: payment.settlement_failure
+      summary: Emitted by PAYMENT_ENGINE
+      x-producer: PAYMENT_ENGINE
+      x-consumers: [revenue-guardian]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_created:
+      name: settlement.created
+      title: settlement.created
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_eligible:
+      name: settlement.eligible
+      title: settlement.eligible
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: []
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_approved:
+      name: settlement.approved
+      title: settlement.approved
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_held:
+      name: settlement.held
+      title: settlement.held
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [revenue-guardian, vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_released:
+      name: settlement.released
+      title: settlement.released
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_completed:
+      name: settlement.completed
+      title: settlement.completed
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_failed:
+      name: settlement.failed
+      title: settlement.failed
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [revenue-guardian, vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_reversed:
+      name: settlement.reversed
+      title: settlement.reversed
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [revenue-guardian, vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    settlement_batch_completed:
+      name: settlement.batch_completed
+      title: settlement.batch_completed
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: []
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    transfer_submitted:
+      name: transfer.submitted
+      title: transfer.submitted
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    transfer_completed:
+      name: transfer.completed
+      title: transfer.completed
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    transfer_failed:
+      name: transfer.failed
+      title: transfer.failed
+      summary: Emitted by SETTLEMENT_ENGINE
+      x-producer: SETTLEMENT_ENGINE
+      x-consumers: [revenue-guardian, vendor-notifier]
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    guardian_leakage_alert:
+      name: guardian.leakage_alert
+      title: guardian.leakage_alert
+      summary: Emitted by REVENUE_GUARDIAN
+      x-producer: REVENUE_GUARDIAN
+      x-consumers: []
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    guardian_case_escalated:
+      name: guardian.case_escalated
+      title: guardian.case_escalated
+      summary: Emitted by REVENUE_GUARDIAN
+      x-producer: REVENUE_GUARDIAN
+      x-consumers: []
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+    guardian_promise_broken:
+      name: guardian.promise_broken
+      title: guardian.promise_broken
+      summary: Emitted by REVENUE_GUARDIAN
+      x-producer: REVENUE_GUARDIAN
+      x-consumers: []
+      x-retry-attempts: 3
+      x-backoff: exponential-3000ms
+      x-idempotency: deterministic event_key (unique constraint)
+      x-dlq: status=DEAD, replayable via replayFinancialEvent
+      payload:
+        $ref: '#/components/schemas/FinancialEventEnvelope'
+  schemas:
+    FinancialEventEnvelope:
+      type: object
+      required: [event_key, event_type, emitted_by, payload]
+      properties:
+        event_key: { type: string, description: Deterministic idempotency key }
+        event_type: { type: string, enum: [payment_intent.succeeded, payment_intent.failed, payment_intent.disputed, payment_intent.refunded, payment.reconciliation_mismatch, payment.webhook_failure, payment.settlement_failure, settlement.created, settlement.eligible, settlement.approved, settlement.held, settlement.released, settlement.completed, settlement.failed, settlement.reversed, settlement.batch_completed, transfer.submitted, transfer.completed, transfer.failed, guardian.leakage_alert, guardian.case_escalated, guardian.promise_broken] }
+        aggregate_type: { type: [string, "null"] }
+        aggregate_id: { type: [string, "null"] }
+        tenant_id: { type: [integer, "null"] }
+        payload: { type: object, additionalProperties: true }
+        emitted_by: { type: string }
+        status: { type: string, enum: [RECEIVED, DELIVERED, PARTIAL, DEAD] }
+        deliveries:
+          type: array
+          items:
+            type: object
+            properties:
+              consumer: { type: string }
+              ok: { type: boolean }
+              detail: { type: string }
+              at: { type: string, format: date-time }
+        attempts: { type: integer }
+        occurred_at: { type: string, format: date-time }

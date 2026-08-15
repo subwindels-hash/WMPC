@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAiTrainingDataset,
   listAiTrainingDatasets,
@@ -11,7 +12,7 @@ import {
   getDatasetStatistics,
 } from '../src/services/aiTrainingDataset.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function datasetData(overrides: Partial<Parameters<typeof createAiTrainingDataset>[0]> = {}) {

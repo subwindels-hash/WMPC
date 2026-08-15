@@ -80,7 +80,11 @@ const CHECKS = [
       if (s.models < 637 || s.enums < 63) return fail(`schema floor breached — ${s.models} models / ${s.enums} enums (>=637/>=63 required)`);
       const mounts = (read('backend/src/routes/index.ts').match(/router\.use\(/g) ?? []).length;
       if (mounts < 100) return fail(`route mounts floor breached — ${mounts} (<100)`);
-      const tsc = sh('npx tsc --noEmit', path.join(root, 'backend'), { allowFail: true });
+      // Use the npm script, not a bare `npx tsc`: it carries the
+      // --max-old-space-size flag that the Prisma 6 client types for 667
+      // models need. A bare invocation OOMs at the default heap ceiling and
+      // reports a misleading "typecheck failed".
+      const tsc = sh('npm run typecheck', path.join(root, 'backend'), { allowFail: true });
       if (!tsc.ok) return fail(`backend typecheck failed:\n${tsc.out.slice(-800)}`);
       pass(`${s.models} models / ${s.enums} enums valid · ${mounts} route mounts · backend typecheck clean`);
     },

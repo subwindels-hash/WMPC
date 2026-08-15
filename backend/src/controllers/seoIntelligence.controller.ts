@@ -4,8 +4,9 @@ import * as seo from '../services/seoIntelligence.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 export async function getProductSeo(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await seo.getProductSeo(Number(req.params.productId))); }

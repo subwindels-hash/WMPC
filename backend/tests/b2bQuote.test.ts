@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createB2BQuote,
   listB2BQuotes,
@@ -17,7 +18,7 @@ import {
   deleteB2BQuote,
 } from '../src/services/b2bQuote.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function b2bQuoteData(overrides: Partial<Parameters<typeof createB2BQuote>[0]> = {}) {

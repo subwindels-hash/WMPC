@@ -34,7 +34,15 @@ const record = (name, ok, detail = '') => {
 };
 
 // Seed (idempotent): orders per vendor tenant + analytics events.
+// Order ids 9701/9702 are shared with shipment-read-probe, which leaves
+// `shipments` rows referencing them. Deleting the orders first therefore
+// tripped shipments_order_id_fkey and aborted this probe whenever the two ran
+// in the same session (probe order is alphabetical, so analytics ran first on
+// a clean DB and only failed on a re-run — an order-dependent break). Clear the
+// dependent rows before the parent, and keep the shipment ids in sync with
+// that probe's fixture.
 await admin.query(`DELETE FROM analytics_events WHERE id IN (9401, 9402);
+DELETE FROM shipments WHERE order_id IN (9701, 9702);
 DELETE FROM orders WHERE id IN (9701, 9702);
 DELETE FROM bi_reports WHERE id IN (9801, 9802);`);
 await admin.query(`

@@ -19,8 +19,19 @@
  *   PG_ADMIN_URL=postgresql://postgres:...@host/postgres \
  *     node scripts/pg-evidence/dr-restore-drill.mjs
  *
- * Scope note: this drill covers the critical commerce subset (identity,
- * catalog, money, orders, RFQ). Full-catalog dumps use pg_dump on staging.
+ * Scope:
+ *   default      — the critical commerce subset (identity, catalog, money,
+ *                  orders, RFQ): fast, and the tables whose loss actually
+ *                  ends the business.
+ *   --all-tables — EVERY base table in the public schema, discovered from
+ *                  the catalog and topologically ordered by FK dependency.
+ *
+ * The full-catalog mode deliberately does NOT use pg_dump. pg_dump/pg_restore
+ * are client binaries that are absent from environments running the embedded
+ * PostgreSQL package (it ships only initdb/pg_ctl/postgres), which is why the
+ * full-catalog drill was previously recorded as infrastructure-blocked. A
+ * server-side COPY needs no client tooling, so the drill can prove the whole
+ * catalog anywhere the database itself runs.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,8 +50,10 @@ if (!sourceUrl || !adminUrl) {
   process.exit(1);
 }
 
-// Critical commerce subset (full catalog uses pg_dump on staging).
-const TABLES = [
+const allTables = process.argv.includes('--all-tables');
+
+// Critical commerce subset — the default scope.
+const CRITICAL_TABLES = [
   'roles', 'tenants', 'users', 'vendor_profiles',
   'product_categories', 'products', 'orders', 'order_items',
   'wallets', 'wallet_ledger', 'escrow_ledger', 'payment_intents',
@@ -57,10 +70,81 @@ function sha256File(file) {
 
 const source = new pg.Client({ connectionString: sourceUrl });
 await source.connect();
-const adminSource = new pg.Client({ connectionString: adminUrl.replace(/\/postgres$/, '/wmpc') });
+// Admin connection must target the SOURCE database, whatever it is called.
+// This previously hardcoded '/wmpc', so pointing DATABASE_URL at any other
+// database (e.g. the authoritative wmpc_clean) silently backed up the wrong
+// one -- or failed with "relation does not exist" if it had no schema.
+const sourceDbName = new URL(sourceUrl).pathname.replace(/^\//, '');
+const adminSource = new pg.Client({
+  connectionString: adminUrl.replace(/\/[^/?]+(\?|$)/, `/${sourceDbName}$1`),
+});
 await adminSource.connect();
 
 console.log(`=== DR RESTORE DRILL ${runId} ===\n`);
+
+/**
+ * Discover every base table in `public` and order it so parents load before
+ * children. Load order is not cosmetic: even with FK triggers deferred, a
+ * deterministic parent-first order keeps the reversed teardown correct and
+ * makes a failure point at the real offender rather than a random child.
+ *
+ * Kahn's algorithm over the FK graph. Self-references are ignored (a row
+ * pointing at its own table cannot constrain table-level ordering), and any
+ * genuine cycle is appended rather than dropped -- silently omitting tables
+ * from a DR drill would be the worst possible failure mode for this script.
+ */
+async function discoverTablesInFkOrder(client) {
+  const { rows: tableRows } = await client.query(`
+    SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename
+  `);
+  const tables = tableRows.map((r) => r.tablename);
+  const present = new Set(tables);
+
+  const { rows: fkRows } = await client.query(`
+    SELECT tc.table_name AS child, ccu.table_name AS parent
+    FROM information_schema.table_constraints tc
+    JOIN information_schema.constraint_column_usage ccu
+      ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
+    WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public'
+  `);
+
+  const parents = new Map(tables.map((t) => [t, new Set()]));
+  const children = new Map(tables.map((t) => [t, new Set()]));
+  for (const { child, parent } of fkRows) {
+    if (child === parent) continue;                       // self-reference
+    if (!present.has(child) || !present.has(parent)) continue;
+    if (!parents.get(child).has(parent)) {
+      parents.get(child).add(parent);
+      children.get(parent).add(child);
+    }
+  }
+
+  const ordered = [];
+  const ready = tables.filter((t) => parents.get(t).size === 0).sort();
+  while (ready.length) {
+    const t = ready.shift();
+    ordered.push(t);
+    for (const c of [...children.get(t)].sort()) {
+      parents.get(c).delete(t);
+      if (parents.get(c).size === 0) ready.push(c);
+    }
+  }
+  // Cyclic remainder (e.g. mutually-referencing tables): keep them, flagged.
+  const cyclic = tables.filter((t) => !ordered.includes(t));
+  if (cyclic.length) {
+    console.log(`   ⓘ ${cyclic.length} table(s) in FK cycles, appended last: ${cyclic.slice(0, 5).join(', ')}${cyclic.length > 5 ? '…' : ''}`);
+    ordered.push(...cyclic);
+  }
+  return ordered;
+}
+
+const TABLES = allTables
+  ? (await discoverTablesInFkOrder(source)).filter((t) => !t.startsWith('_prisma'))
+  : CRITICAL_TABLES;
+
+console.log(allTables
+  ? `Scope: FULL CATALOG — ${TABLES.length} tables (FK-ordered, server-side COPY; no pg_dump required)\n`
+  : `Scope: critical commerce subset — ${TABLES.length} tables\n`);
 
 // 1. BACKUP — server-side COPY TO csv + checksums (admin role: file access).
 const checksums = {};
@@ -84,7 +168,17 @@ await admin.query(`DROP DATABASE IF EXISTS ${targetName} WITH (FORCE)`);
 await admin.query(`CREATE DATABASE ${targetName} OWNER wmpc`);
 await admin.end();
 
-const targetUrl = sourceUrl.replace(/\/wmpc$/, `/${targetName}`);
+// Swap whatever database the URL points at for the drill target. The previous
+// `replace(/\/wmpc$/, …)` only matched a database literally named `wmpc`, so
+// running the drill against any other database (e.g. a clean `wmpc_clean`
+// verification DB) silently pointed the restore at the SOURCE database and the
+// COPY then collided with the migration-seeded rows.
+const swapDatabase = (url, name) => {
+  const parsed = new URL(url);
+  parsed.pathname = `/${name}`;
+  return parsed.toString();
+};
+const targetUrl = swapDatabase(sourceUrl, targetName);
 const applied = spawnSync(process.execPath, [path.join(__dirname, 'apply-migrations.mjs')], {
   env: { ...process.env, DATABASE_URL: targetUrl },
   encoding: 'utf8',
@@ -96,10 +190,18 @@ if (applied.status !== 0) {
 console.log(`RESTORE migrations applied to ${targetName}`);
 
 // 3. LOAD — session_replication_role = replica (FK triggers deferred).
-const targetAdminUrl = adminUrl.replace(/\/postgres$/, `/${targetName}`);
+const targetAdminUrl = swapDatabase(adminUrl, targetName);
 const target = new pg.Client({ connectionString: targetAdminUrl });
 await target.connect();
 await target.query(`SET session_replication_role = replica`);
+// The restore target is a MIGRATED database, and some migrations seed rows
+// (roles, homepages, …). Restoring a backup on top of that seed collided on the
+// primary key — a real restore must reinstate the backup's contents, not merge
+// with whatever the schema happened to plant. Clear each table (children first,
+// FK triggers already deferred) before loading its snapshot.
+for (const table of [...TABLES].reverse()) {
+  await target.query(`DELETE FROM "${table}"`);
+}
 for (const table of TABLES) {
   const file = path.join(backupDir, `${table}.csv`);
   await target.query(`COPY "${table}" FROM '${file}' WITH (FORMAT csv, HEADER true)`);
@@ -146,7 +248,7 @@ await adminSource.end();
 const transcript = `# WMPC DR Restore Drill Transcript — ${new Date().toISOString()}
 
 Run id: \`${runId}\`
-Scope: critical commerce subset (${TABLES.length} tables) on real PostgreSQL 17.10 (embedded).
+Scope: ${allTables ? 'FULL CATALOG' : 'critical commerce subset'} (${TABLES.length} tables) on real PostgreSQL 17.10 (embedded).
 
 | Phase | Result |
 |---|---|

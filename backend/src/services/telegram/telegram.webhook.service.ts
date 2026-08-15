@@ -19,7 +19,7 @@ import {
   webhookProvider,
 } from './telegram.utils.js';
 import { TELEGRAM_WEBHOOK_EVENT_TYPES } from './telegram.constants.js';
-import type { TelegramReply, TelegramReplyMessage } from './telegram.assistant.service.js';
+import type { TelegramReply, TelegramReplyMessage, TelegramAssistantInput } from './telegram.assistant.service.js';
 
 export interface WebhookSender {
   sendText: (
@@ -51,25 +51,7 @@ export interface WebhookDeps {
   markProcessed: (eventId: number) => Promise<unknown>;
   markFailed: (eventId: number) => Promise<unknown>;
   assistant: {
-    handleInbound: (input: {
-      telegramUserId: string;
-      chatId?: string;
-      text?: string;
-      mediaType?: 'photo' | 'voice' | 'audio';
-      mediaBuffer?: Buffer;
-      audioBase64?: string;
-      language?: string;
-      lastProductId?: number;
-      callbackData?: string;
-      callbackQueryId?: string;
-      inlineQuery?: string;
-      inlineQueryId?: string;
-      startParam?: string;
-      preCheckoutQueryId?: string;
-      firstName?: string;
-      username?: string;
-      webAppData?: string;
-    }) => Promise<TelegramReply>;
+    handleInbound: (input: TelegramAssistantInput) => Promise<TelegramReply>;
   };
   sender: WebhookSender;
   downloadByFileId: (fileId: string) => Promise<Buffer>;
@@ -231,7 +213,10 @@ export async function processTelegramWebhook(input: {
 }
 
 /** Resolve text/media/callback into the assistant input shape. */
-async function buildAssistantInput(update: Record<string, any>, deps: WebhookDeps) {
+async function buildAssistantInput(
+  update: Record<string, any>,
+  deps: WebhookDeps,
+): Promise<TelegramAssistantInput> {
   const identity = extractTelegramIdentity(update);
   const base = {
     telegramUserId: identity.telegramUserId ?? '',

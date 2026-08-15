@@ -162,6 +162,16 @@ record('SUPER_ADMIN platform role bypasses tenant scoping', r[0].rows[0].c === 4
 // 8. FORCE semantics: owner-connection bypass closed (phase 6 evidence)
 const owner = new pg.Client({ connectionString: appUrl });
 await owner.connect();
+// Remember whether products was ALREADY forced so the teardown can restore the
+// real prior state. The teardown used to run an unconditional NO FORCE, which
+// was harmless pre-cutover (products started ENABLE-only) but silently
+// DOWNGRADED the table when this script was re-run after the phase-6 flip —
+// the census then reported 647/648 forced and the "missing" table was one this
+// very script had turned off.
+const { rows: productsForceBefore } = await owner.query(
+  `SELECT relforcerowsecurity AS forced FROM pg_class WHERE relname = 'products' AND relnamespace = 'public'::regnamespace`
+);
+const productsWasForced = productsForceBefore[0]?.forced === true;
 await owner.query(`ALTER TABLE products FORCE ROW LEVEL SECURITY`);
 r = await owner.query(`SELECT count(*)::int AS c FROM products`);
 record('FORCE: owner connection w/o GUC reads zero rows (bypass closed)', r.rows[0].c === 0, `count=${r.rows[0].c}`);
@@ -184,7 +194,7 @@ try {
 } catch (e) {
   record('FORCE: cross-tenant INSERT still denied', true, '');
 }
-await owner.query(`ALTER TABLE products NO FORCE ROW LEVEL SECURITY`);
+if (!productsWasForced) await owner.query(`ALTER TABLE products NO FORCE ROW LEVEL SECURITY`);
 await owner.end();
 
 // 9. Foundation-table FORCE already live: runtime role + GUC flow proven
@@ -248,8 +258,19 @@ for (const x of nullTenantByTable) {
 // homepages directly, and the platform context MUST resolve the seed row.
 r = await asTenant('1', [`SELECT count(*)::int AS c FROM homepages`]);
 record('Homepages: tenant-scoped session sees 0 rows (platform-owned rows are not tenant-resolvable)', r[0].rows[0].c === 0, `count=${r[0].rows[0].c}`);
+// The seed count is derived, not hardcoded: each homepage variant ships its own
+// seed migration (6 as of HOMEPAGE 6 / Christmas), so a literal here goes stale
+// every time a variant lands — it did exactly that, asserting 5 after the
+// Christmas seed made it 6. What actually matters is that the platform context
+// resolves EVERY platform-owned homepage while a tenant session resolves none,
+// so compare against the true row count read as superuser.
+const { rows: homepageTruth } = await admin.query('SELECT count(*)::int AS c FROM homepages WHERE tenant_id IS NULL');
 r = await asTenant(null, [`SELECT count(*)::int AS c FROM homepages`], { platformRole: 'SUPER_ADMIN' });
-record('Homepages: platform context (SUPER_ADMIN GUC) resolves the NULL-tenant seed row', r[0].rows[0].c === 5, `count=${r[0].rows[0].c}`);
+record(
+  'Homepages: platform context (SUPER_ADMIN GUC) resolves every NULL-tenant seed row',
+  r[0].rows[0].c === homepageTruth[0].c && homepageTruth[0].c > 0,
+  `platform-visible=${r[0].rows[0].c} of ${homepageTruth[0].c} platform-owned`,
+);
 r = await asTenant(null, [`SELECT id, name FROM homepages ORDER BY id`], { platformRole: 'SUPER_ADMIN' });
 record('Homepages: platform read returns the WMPC Premium Marketplace seed', r[0].rows[0]?.name === 'WMPC Premium Marketplace', JSON.stringify(r[0].rows));
 

@@ -1,10 +1,21 @@
 # ============================================================
 # READY-TO-ACTIVATE CI WORKFLOW — NOT YET LIVE
+#
 # Activation: move this file to .github/workflows/ci.yml once the Arena
-# GitHub App is reconnected with `workflows: Read and write` (push of
-# workflow files is rejected without that scope — verified 2026-08-12).
-# Content was validated (yaml-parse + gates verified locally) the day it
-# was authored; do not edit without re-running the gates.
+# GitHub App is reconnected with `workflows: Read and write`.
+#
+# Blocker RE-VERIFIED 2026-08-14 (session 33): committing this file to
+# .github/workflows/ci.yml and pushing was rejected with
+#   "refusing to allow a GitHub App to create or update workflow
+#    `.github/workflows/ci.yml` without `workflows` permission"
+# Note the rejection blocks the ENTIRE push, not just the workflow file, so
+# the probe commit had to be reverted before unrelated work could be pushed.
+# Do not re-attempt activation casually — check the App scope first.
+#
+# Content validated: YAML parses (js-yaml) to 3 jobs; every command in the
+# rls-evidence job was executed locally against real PostgreSQL 17.10 on
+# 2026-08-14 before being added here (see
+# docs/ops/force-rls-cutover-evidence-2026-08-14.md).
 # ============================================================
 
 name: CI
@@ -50,6 +61,18 @@ jobs:
         run: npm run lint
         working-directory: backend
 
+      # STEP 201/222 -- the OpenAPI document is derived from the router tree.
+      # --check fails if a route was added without regenerating, which would
+      # otherwise ship a contract that silently no longer matches the server.
+      - name: OpenAPI spec drift check
+        run: npm run openapi:check
+        working-directory: backend
+
+      # STEP 202/224 -- same guarantee for the event catalog + AsyncAPI doc.
+      - name: Event catalog drift check
+        run: npm run events:check
+        working-directory: backend
+
       # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
       # stay skipped (tests/dbGate.ts) until a staging database service is
       # attached; everything else (1,397+ tests, incl. the tenant-isolation
@@ -87,3 +110,108 @@ jobs:
         run: npm run build
         working-directory: frontend
 
+  rls-evidence:
+    name: Tenant isolation evidence (real PostgreSQL 17)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+
+      # A REAL PostgreSQL 17.10 server from the embedded-postgres npm binaries
+      # (already a backend dependency). Deliberately not a service container:
+      # this is the same path the sandbox evidence used, needs no Docker, and
+      # requires no egress to binaries.prisma.sh.
+      - name: Start embedded PostgreSQL 17
+        run: |
+          node scripts/pg-evidence/start-embedded-pg.mjs &
+          for i in $(seq 1 60); do
+            pg_isready -h 127.0.0.1 -p 5432 && break
+            sleep 1
+          done
+        working-directory: backend
+
+      # Faithful `prisma migrate deploy` equivalent (same _prisma_migrations
+      # bookkeeping + sha256 checksums); the real CLI needs the native engine,
+      # which cannot be downloaded here.
+      - name: Apply migrations to an empty database
+        run: node scripts/pg-evidence/apply-migrations.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+
+      # Phase 5b (runtime-role grant) + phase 6 (FORCE flips, 9 domains).
+      # Executed on every run so a regression that makes the cutover
+      # unapplicable fails CI instead of failing a staging maintenance window.
+      - name: FORCE-RLS cutover (phases 5b + 6)
+        run: node scripts/pg-evidence/run-sql-file.mjs scripts/force-rls-cutover.sql
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: Assert every RLS table is FORCE
+        run: |
+          node -e "
+          const pg=require('pg');
+          (async()=>{
+            const c=new pg.Client({connectionString:'postgresql://postgres:postgres@127.0.0.1:5432/wmpc'});
+            await c.connect();
+            const {rows}=await c.query(\"SELECT count(*) FILTER (WHERE relrowsecurity) e, count(*) FILTER (WHERE relforcerowsecurity) f FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'\");
+            console.log('ENABLE', rows[0].e, 'FORCE', rows[0].f);
+            await c.end();
+            if (rows[0].e !== rows[0].f) { console.error('FAIL: some RLS tables are not FORCE'); process.exit(1); }
+          })();"
+        working-directory: backend
+
+      - name: Two-tenant negative tests
+        run: node scripts/pg-evidence/two-tenant-negative-tests.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: RFQ negative tests
+        run: node scripts/pg-evidence/rfq-negative-tests.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      # All 43 domain read postures. Probes must be order-independent and must
+      # never leave a table weaker than they found it (both were real bugs
+      # fixed 2026-08-14) — running the whole set in one job pins that.
+      - name: Read-posture probes (43 domains)
+        run: |
+          fail=0
+          for f in scripts/pg-evidence/*-read-probe.mjs; do
+            if ! node "$f" > /tmp/probe.log 2>&1; then
+              echo "::error::probe failed: $f"; tail -20 /tmp/probe.log; fail=1
+            fi
+          done
+          exit $fail
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: Backfill classification (read-only census)
+        run: node scripts/pg-evidence/backfill-classify.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: DR restore drill (backup → fresh DB → checksum verify)
+        run: node scripts/pg-evidence/dr-restore-drill.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres

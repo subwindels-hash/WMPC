@@ -122,7 +122,10 @@ export async function searchPhoneNumbers(req: Request, res: Response, next: Next
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const query = z.object({
-      provider: z.enum(['TWILIO', 'VONAGE']).default('TWILIO'),
+      // SANDBOX accepted because the catalog seeds a SANDBOX VIRTUAL_NUMBER
+      // product; without it the sandbox purchase/release path had no reachable
+      // search step (the service layer 501'd).
+      provider: z.enum(['TWILIO', 'VONAGE', 'SANDBOX']).default('TWILIO'),
       country: z.string().trim().length(2),
       type: z.string().trim().max(30).optional(),
       contains: z.string().trim().max(30).optional(),

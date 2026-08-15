@@ -1,3 +1,4 @@
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/appointment.service.js';
@@ -22,7 +23,7 @@ export async function book(req: Request, res: Response, next: NextFunction) {
     // Simpler: service will look up vendor from product itself? We'll pass vendorId from product lookup inside service, but we need vendorId.
     // For now, fetch product vendor via appointment service — we will retrieve inside controller via prisma
     const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient();
+    const prisma = new PrismaClient(prismaClientOptions());
     const prod = await prisma.product.findUnique({ where: { id: data.productId } });
     if (!prod) throw createError(404, 'NOT_FOUND', 'Product not found');
     successResponse(res, await svc.bookAppointment({

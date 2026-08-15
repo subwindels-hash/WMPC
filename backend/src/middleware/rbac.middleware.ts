@@ -1,11 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { authIdentityContext } from '../services/auth.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY';
 

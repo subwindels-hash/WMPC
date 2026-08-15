@@ -1,5 +1,6 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { debitWalletInTx } from './wallet.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { emitFinancialEvent } from './financialEvents.service.js';
@@ -8,7 +9,7 @@ import { settlementCategoryKey } from './platformFeatureControl.catalog.js';
 import { listProviderAccounts, listHealth } from './paymentIntentEngine.service.js';
 import crypto from 'crypto';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 31 — Automatic Vendor Settlement & Bank Transfer Engine

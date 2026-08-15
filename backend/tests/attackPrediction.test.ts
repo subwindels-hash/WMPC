@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient, SecurityDomain, SecurityEventSeverity } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAttackPrediction,
   listAttackPredictions,
@@ -13,7 +14,7 @@ import {
   deleteAttackPrediction,
 } from '../src/services/attackPrediction.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function attackPredictionData(overrides: Partial<Parameters<typeof createAttackPrediction>[0]> = {}) {

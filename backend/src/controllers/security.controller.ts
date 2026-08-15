@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import * as twoFactorService from '../services/twoFactor.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -8,7 +9,7 @@ import { verifyPassword } from '../utils/hash.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 24 — Security center: 2FA, login activity, devices ----
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createB2BAccount,
   listB2BAccounts,
@@ -14,7 +15,7 @@ import {
   deleteB2BAccount,
 } from '../src/services/b2bAccount.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function b2bAccountData(overrides: Partial<Parameters<typeof createB2BAccount>[0]> = {}) {

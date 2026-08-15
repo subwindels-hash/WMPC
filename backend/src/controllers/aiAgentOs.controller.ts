@@ -1,3 +1,4 @@
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/aiAgentOs.service.js';
@@ -69,7 +70,7 @@ export async function visualDiscovery(req: Request, res: Response, next: NextFun
 /** Load candidate product embeddings from the existing SearchIndex (Step 171). */
 async function loadProductEmbeddingCandidates() {
   const { PrismaClient } = await import('@prisma/client');
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient(prismaClientOptions());
   const rows = await prisma.searchIndex.findMany({
     where: { entity_type: 'product' },
     select: { entity_id: true, content: true, embedding: true },

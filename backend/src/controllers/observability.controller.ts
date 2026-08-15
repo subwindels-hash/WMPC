@@ -1,3 +1,4 @@
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
@@ -7,4 +8,4 @@ import { successResponse } from '../utils/response.js';
 export async function createLog(req: Request, res: Response, next: NextFunction) { try { const d=z.object({ service:z.string(), level:z.string(), message:z.string(), metadata:z.record(z.unknown()).optional(), traceId:z.string().optional(), spanId:z.string().optional() }).parse(req.body); successResponse(res, await svc.createLog(d.service,d.level,d.message,d.metadata,d.traceId,d.spanId),201); } catch (e) { next(e); } }
 export async function createMetric(req: Request, res: Response, next: NextFunction) { try { const d=z.object({ service:z.string(), metricName:z.string(), value:z.number(), labels:z.record(z.unknown()).optional() }).parse(req.body); successResponse(res, await svc.createMetric(d.service,d.metricName,d.value,d.labels),201); } catch (e) { next(e); } }
 export async function health(req: Request, res: Response, next: NextFunction) { try { const d=z.object({ service:z.string(), endpoint:z.string(), latencyMs:z.number(), errorRate:z.number(), details:z.record(z.unknown()).optional() }).parse(req.body); successResponse(res, await svc.recordHealth(d.service,d.endpoint,d.latencyMs,d.errorRate,d.details)); } catch (e) { next(e); } }
-export async function anomalies(req: Request, res: Response, next: NextFunction) { try { const { PrismaClient } = await import('@prisma/client'); const prisma=new PrismaClient(); successResponse(res, await prisma.anomalyDetection.findMany({ orderBy:{detected_at:'desc'}, take:50 })); } catch (e) { next(e); } }
+export async function anomalies(req: Request, res: Response, next: NextFunction) { try { const { PrismaClient } = await import('@prisma/client'); const prisma=new PrismaClient(prismaClientOptions()); successResponse(res, await prisma.anomalyDetection.findMany({ orderBy:{detected_at:'desc'}, take:50 })); } catch (e) { next(e); } }

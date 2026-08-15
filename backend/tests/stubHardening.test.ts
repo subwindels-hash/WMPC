@@ -7,11 +7,12 @@ import {
   verifyBackup,
 } from '../src/services/backupRecovery.service.js';
 import { aiTranslate, translateWithMemory } from '../src/services/i18nPlatform.service.js';
-import { resolveStreamEndpoints } from '../src/services/livestream.service.js';
+import { resolveStreamEndpoints, deriveStreamKey, publicStreamEndpoints } from '../src/services/livestream.service.js';
 import {
   checkSandboxOtp,
   getSandboxEsimUsage,
   releaseSandboxNumber,
+  searchSandboxNumbers,
   SANDBOX_OTP_CODE,
 } from '../src/services/nigeria-providers/sandbox.provider.js';
 import {
@@ -353,6 +354,57 @@ describe('resolveStreamEndpoints', () => {
     const e = resolveStreamEndpoints('   ', cfg);
     expect(e.isPlaceholder).toBe(true);
   });
+
+  // ---- Publish-credential separation ----
+  // The ingest URL lets the holder broadcast AS the vendor. It must not be
+  // derivable from anything a viewer can see.
+  describe('publish credential is not guessable', () => {
+    const secret = 'ingest-secret-value';
+
+    it('tags the stream key with an HMAC when a secret is configured', () => {
+      const e = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      expect(e.streamKey).toMatch(/^wmpc_7_[0-9a-f]{32}$/);
+      // Crucially NOT the guessable id-only form.
+      expect(e.streamKey).not.toBe('wmpc_7');
+      expect(e.ingestUrl).toContain(e.streamKey!);
+    });
+
+    it('keeps playback keyed by stream ref so the player URL leaks no credential', () => {
+      const e = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      expect(e.playbackUrl).toBe('https://play.example.com/hls/wmpc_7/index.m3u8');
+      expect(e.playbackUrl).not.toContain(e.streamKey!);
+    });
+
+    it('is deterministic for a stream but different across streams', () => {
+      const a = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const again = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const b = resolveStreamEndpoints('8', { ...cfg, ingestSecret: secret });
+      expect(again.streamKey).toBe(a.streamKey);
+      expect(b.streamKey).not.toBe(a.streamKey);
+    });
+
+    it('changes the key when the secret rotates', () => {
+      const a = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const b = resolveStreamEndpoints('7', { ...cfg, ingestSecret: 'rotated' });
+      expect(b.streamKey).not.toBe(a.streamKey);
+    });
+
+    it('deriveStreamKey falls back to the legacy id form without a secret', () => {
+      expect(deriveStreamKey('7')).toBe('wmpc_7');
+      expect(deriveStreamKey('7', secret)).not.toBe('wmpc_7');
+    });
+
+    it('publicStreamEndpoints strips both the key and the ingest URL', () => {
+      const full = resolveStreamEndpoints('7', { ...cfg, ingestSecret: secret });
+      const pub = publicStreamEndpoints(full);
+      expect(pub).not.toHaveProperty('streamKey');
+      expect(pub).not.toHaveProperty('ingestUrl');
+      expect(JSON.stringify(pub)).not.toContain(full.streamKey!);
+      // Viewers still get what they need.
+      expect(pub.playbackUrl).toBe(full.playbackUrl);
+      expect(pub.provider).toBe(full.provider);
+    });
+  });
 });
 
 // ==================================================================
@@ -470,6 +522,26 @@ describe('SANDBOX provider covers post-purchase operations', () => {
     expect(sandbox).toContain('export async function releaseSandboxNumber');
   });
 
+  it('virtual-number SEARCH handles SANDBOX (the purchase precondition)', () => {
+    // Release and purchase already had SANDBOX branches, but the search that
+    // must precede a purchase did not — the sandbox journey had a hole in the
+    // middle. The catalog seeds a SANDBOX VIRTUAL_NUMBER product, so that
+    // search is genuinely reachable.
+    expect(svc).toContain('searchSandboxNumbers');
+    expect(sandbox).toContain('export async function searchSandboxNumbers');
+    expect(read('src/services/nigerianService.service.ts')).toContain(
+      "service_type: 'VIRTUAL_NUMBER', provider: 'SANDBOX'"
+    );
+  });
+
+  it('the HTTP surface accepts the SANDBOX provider it can now serve', () => {
+    // A service-layer branch is unreachable if the controller's enum rejects
+    // the value before it is ever called.
+    expect(read('src/controllers/nigerianService.controller.ts')).toContain(
+      "z.enum(['TWILIO', 'VONAGE', 'SANDBOX'])"
+    );
+  });
+
   it('keeps the 501 for genuinely unsupported providers', () => {
     // The guard must remain for providers with no adapter at all.
     expect(svc).toContain("501, 'OTP_PROVIDER_UNSUPPORTED'");
@@ -513,5 +585,55 @@ describe('sandbox OTP / usage / release behaviour', () => {
     const r = await releaseSandboxNumber('SBX-42');
     expect(r.released).toBe(true);
     expect(r.externalRef).toBe('SBX-42');
+  });
+});
+
+describe('sandbox virtual-number search', () => {
+  it('returns a deterministic catalogue for the same query', async () => {
+    const a = await searchSandboxNumbers({ country: 'NG', limit: 5 });
+    const b = await searchSandboxNumbers({ country: 'NG', limit: 5 });
+    expect(a).toEqual(b);
+    expect(a).toHaveLength(5);
+  });
+
+  it('honours the requested limit and clamps it to the provider ceiling', async () => {
+    expect(await searchSandboxNumbers({ country: 'NG', limit: 1 })).toHaveLength(1);
+    expect(await searchSandboxNumbers({ country: 'NG', limit: 999 })).toHaveLength(50);
+    expect(await searchSandboxNumbers({ country: 'NG', limit: 0 })).toHaveLength(1);
+  });
+
+  it('defaults to a 20-number page like the real adapters', async () => {
+    expect(await searchSandboxNumbers({ country: 'NG' })).toHaveLength(20);
+  });
+
+  it('rejects a malformed country the same way Twilio does', async () => {
+    await expect(searchSandboxNumbers({ country: 'NGA' })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(searchSandboxNumbers({ country: '' })).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('varies the catalogue by country', async () => {
+    const ng = await searchSandboxNumbers({ country: 'NG', limit: 3 });
+    const gb = await searchSandboxNumbers({ country: 'GB', limit: 3 });
+    expect(ng[0].phone_number).not.toBe(gb[0].phone_number);
+    expect(ng[0].iso_country).toBe('NG');
+    expect(gb[0].iso_country).toBe('GB');
+  });
+
+  it('observably honours the `contains` pattern', async () => {
+    const [first] = await searchSandboxNumbers({ country: 'NG', contains: '1234', limit: 1 });
+    expect(String(first.phone_number)).toContain('1234');
+  });
+
+  it('falls back to Local for an unknown number type', async () => {
+    const [row] = await searchSandboxNumbers({ country: 'NG', type: 'NotAType', limit: 1 });
+    expect(row.type).toBe('Local');
+  });
+
+  it('marks every row simulated so it can never be mistaken for inventory', async () => {
+    for (const row of await searchSandboxNumbers({ country: 'NG', limit: 10 })) {
+      expect(row.simulated).toBe(true);
+      expect(row.provider).toBe('SANDBOX');
+      expect(String(row.phone_number)).toMatch(/^\+1555/);
+    }
   });
 });

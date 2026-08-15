@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -8,7 +9,7 @@ import { authIdentityContext } from './auth.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
 import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, PurchaseInput } from './nigeria-providers/types.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 30 (2026-08-12) — Nigerian Services read posture.
@@ -1179,6 +1180,14 @@ export async function searchCommunicationNumbers(input: { provider: string; coun
     const allowed = ['landline', 'mobile-lvn', 'landline-toll-free'];
     const type = input.type && allowed.includes(input.type) ? input.type as 'landline' | 'mobile-lvn' | 'landline-toll-free' : undefined;
     return searchVonageNumbers({ country: input.country, type, features: input.features, pattern: input.contains, limit: input.limit });
+  }
+  if (input.provider === 'SANDBOX') {
+    // SANDBOX advertises every service and the catalog seeds a SANDBOX
+    // VIRTUAL_NUMBER row, so a sandbox number is purchasable and releasable —
+    // but this lookup used to 501, leaving the middle of that journey
+    // unreachable without live Twilio/Vonage credentials.
+    const { searchSandboxNumbers } = await import('./nigeria-providers/sandbox.provider.js');
+    return searchSandboxNumbers({ country: input.country, type: input.type, contains: input.contains, limit: input.limit });
   }
   throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${input.provider} number search is not implemented`);
 }

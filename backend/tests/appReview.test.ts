@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeDb } from './dbGate.js';
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
   createAppReview,
   listAppReviews,
@@ -11,7 +12,7 @@ import {
   deleteAppReview,
 } from '../src/services/appReview.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // Helper to create test data
 function appReviewData(overrides: Partial<Parameters<typeof createAppReview>[0]> = {}) {

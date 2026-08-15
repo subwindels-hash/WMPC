@@ -9,13 +9,14 @@
  * knowing a Telegram username.
  */
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { TELEGRAM_IDENTITY_PROVIDER } from './telegram.constants.js';
 import { normalizeTelegramUserId } from './telegram.utils.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 export function telegramIdentityPlatformContext(): RequestContext {
   return {

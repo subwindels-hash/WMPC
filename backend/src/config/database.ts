@@ -8,6 +8,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from './prismaAdapter.js';
 
 // ------------------------------------------------------------------
 // Context shape — mirrors the fields set as Postgres GUCs:
@@ -53,7 +54,7 @@ export function getCurrentUserId(): number | null {
 let basePrisma: PrismaClient | null = null;
 
 export function getBasePrisma(): PrismaClient {
-  if (!basePrisma) basePrisma = new PrismaClient();
+  if (!basePrisma) basePrisma = new PrismaClient(prismaClientOptions());
   return basePrisma;
 }
 

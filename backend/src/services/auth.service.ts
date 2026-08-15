@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import {
@@ -15,7 +16,7 @@ import type { RequestContext } from '../config/database.js';
 import { renderNamedTemplate } from './emailTemplate.service.js';
 import { env } from '../config/env.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 12 (2026-08-12) — Auth identity read posture (phase-6-adjacent).

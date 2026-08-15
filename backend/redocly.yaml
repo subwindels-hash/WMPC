@@ -1,0 +1,22 @@
+# Redocly lint configuration for the generated platform OpenAPI document.
+#
+# Run: npx @redocly/cli lint docs/windels-platform.openapi.yaml
+extends:
+  - recommended
+
+rules:
+  # The generator emits `http://localhost:5000` as the development server.
+  # That is a real, correct dev target -- not an example.com placeholder.
+  no-server-example.com: off
+
+  # 21 operations mix `{id}` and `{productId}` at the same path position
+  # (e.g. POST /appointments/{productId}/book vs POST /appointments/{id}/cancel).
+  # Express resolves these correctly because the literal suffixes differ, so
+  # this is a naming inconsistency rather than a routing defect. Renaming the
+  # parameters would not change the wire format, but it is tracked as tech debt
+  # rather than silenced permanently.
+  no-ambiguous-paths: warn
+
+  # Body schemas are deliberately generic until hand-authored per operation;
+  # operations carry `x-schema-derived: false` to keep that visible.
+  no-invalid-media-type-examples: off

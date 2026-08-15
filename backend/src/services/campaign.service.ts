@@ -1,10 +1,11 @@
 import { withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, NotificationChannel, NotificationType } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordDelivery, updateDeliveryStatus } from './notificationCenter.service.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 33 (2026-08-12) — Coupons / Flash Sales / Promotions read posture.
