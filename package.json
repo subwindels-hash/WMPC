@@ -15,6 +15,7 @@
     "mobile:start": "npm --prefix mobile start",
     "infra:check": "npm --prefix backend run infra:check",
     "sdk:check": "npm --prefix backend run sdk:check",
+    "docs-portal:check": "npm --prefix backend run docs-portal:check",
     "gate": "node scripts/release-gate.mjs"
   }
 }

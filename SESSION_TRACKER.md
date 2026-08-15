@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–39 shipped the last three 🔴 engineering artifacts (GraphQL schema, IaC, SDKs) + repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields); `infra/` Dockerfiles + Terraform + Helm chart; `sdk/` five zero-dependency clients (TypeScript/Python/PHP/Java/.NET) each exposing **1,548 operations** derived from the OpenAPI document. All three drift-guarded by `--check` scripts + guard tests + CI + release-gate #13. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,091 passing / 176 gated-skipped / 0 failing; baseline/openapi/events/graphql/diagrams/sbom/infra/sdk checks green.
+**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–40 shipped all four 🔴/🟡 engineering artifacts (GraphQL schema, IaC, SDKs, documentation portal) + repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields); `infra/` Dockerfiles + Terraform + Helm chart; `sdk/` five zero-dependency clients each exposing **1,548 operations**; **`docs/portal/`** self-contained single-file portal (73 documents · 8 sections · 11 artifacts, `marked`-rendered, searchable) + frontend `/docs` + `/docs/[slug]` (73 SSG pages, built: 251 static pages, shared First Load 87.5 kB) + DB-gated 16-volume library seed. All four drift-guarded by `--check` scripts + guard tests + CI + release-gate #13. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,097 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green; baseline/openapi/events/graphql/diagrams/sbom/infra/sdk/docs-portal checks green.
 **Last Updated:** 2026-08-15
-**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 39 — SDKs (STEP 217/222)**: `backend/scripts/generate-sdk.mjs` derives five SDKs from `docs/windels-platform.openapi.yaml` — `sdk/typescript` (fetch, Node ≥18; `tsc --noEmit` verified), `sdk/python` (stdlib urllib; `ast`-parse verified), `sdk/php` (stream contexts), `sdk/java` (JDK HttpURLConnection), `sdk/dotnet` (HttpClient + System.Text.Json) — 1,548 operations each (path params → args, JSON bodies → body args, untyped `x-schema-derived: false` shapes stay untyped). Hand-written runtimes: bearer auth + `X-Tenant-ID` + `WmpcApiError`/`WmpcApiException`. Guards: `sdk:check` (byte-stable), `tests/platformSdk.test.ts` (6: parity per language, TS typecheck, Python AST, brace/namespace sanity for toolchain-less languages, drift lock), CI step, release-gate #13 extension. Honest: Java/PHP/.NET structurally verified (no toolchains); end-to-end integration is operational evidence.
-**Last Completed Step:** SDKs module (5 languages × 1,548 operations + guards) — Session 39
-**Next Step:** Documentation portal (STEP 212/233 🟡) — next item in the honest-remaining list.
+**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 40 — Documentation portal (STEP 212/233)**: `backend/scripts/generate-docs-portal.mjs` scans the repository's committed markdown (30 root + docs/ + backend/docs/ + sdk/) and builds `docs/portal/index.html` (single-file, zero-dependency, searchable sidebar, artifact catalogue — opens via file://) + `docs/portal/index.json` + `frontend/src/lib/docs-catalog.json` (73 documents · 8 sections · 11 artifacts). Frontend `/docs` + `/docs/[slug]` pages (SSG, `generateStaticParams`) — **typechecked and `next build`-verified** (251 static pages, First Load 87.5 kB). DB-gated seed `backend/scripts/seed-documentation-portal.ts` populates the 16-volume `documentation_volumes`/`documentation_pages` library from the catalog. Guards: `docs-portal:check` (byte-stable), `tests/documentationPortal.test.ts` (6), CI step, release-gate #13 extension. New devDep `marked` (deterministic renderer); SBOM regenerated.
+**Last Completed Step:** Documentation portal module (single-file portal + catalog + frontend pages + seed + guards) — Session 40
+**Next Step:** Component-library package (STEP 211/227 ⬜ design-system package) — next item in the honest-remaining list.
 
 ### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
 
@@ -41,7 +41,42 @@ deliverables (same generator convention as openapi/event-catalog):
 | Threat model / STRIDE / attack trees (209/229) | `docs/security/threat-model.md` — STRIDE per component + attack trees (tenant-data theft, double-spend, bot takeover), residual risks marked PENDING | committed doc |
 | Design tokens (211/227) | `frontend/tokens/design-tokens.json` (W3C) + `design-tokens.css` (`--wmpc-*`), derived from tailwind.config.ts + globals.css | `frontend/scripts/generate-tokens.mjs --check` |
 
-Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package**, **documentation portal** (212/233 🟡), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence).
+Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package** (STEP 211/227 ⬜), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence). ~~Documentation portal (212/233 🟡)~~ → ✅ **DONE 2026-08-15** (session 40; frontend pages typechecked + built; DB seed DB-gated).
+
+### Session 40 — Documentation portal (2026-08-15)
+
+Closed "🟡 25 root `.md` files + `documentation_volumes`/`documentation_pages`
+tables, but no built portal":
+
+- `backend/scripts/generate-docs-portal.mjs` scans the repository's committed
+  markdown (30 root files + `docs/**` + `backend/docs/**` + `sdk/**` →
+  **73 documents**) and emits:
+  - `docs/portal/index.html` — **self-contained single-file portal**: every
+    document rendered to HTML with `marked` (new devDep), searchable sidebar,
+    sectioned navigation, artifact catalogue (11 artifacts: OpenAPI/GraphQL/
+    AsyncAPI/event catalog/diagrams/SBOM/threat model/tokens/IaC/CI/SDKs),
+    zero network / zero runtime dependencies — opens via `file://`
+  - `docs/portal/index.json` — machine-readable catalogue (8 sections, 73
+    entries with title/source/headings/excerpt/rendered HTML, stats,
+    source hash)
+  - `frontend/src/lib/docs-catalog.json` — same catalogue for the frontend
+- Frontend: `/docs` (sectioned index) + `/docs/[slug]` (SSG via
+  `generateStaticParams`) — **typechecked and `next build`-verified**: 251
+  static pages (was ~178), shared First Load **87.5 kB** (budget 250)
+- DB-gated seed `backend/scripts/seed-documentation-portal.ts`: populates the
+  16-volume `documentation_volumes`/`documentation_pages` library (the
+  existing `/api/v1/documentation/*` API) from the catalogue, mapping each
+  entry via `volumeForTopic` + a section→volume fallback; `--dry-run`
+  support; runs on staging with a live `DATABASE_URL`
+- Guards: `docs-portal:check` (byte-stable regeneration lock over all three
+  artifacts), `tests/documentationPortal.test.ts` (6 tests: single-file
+  embed integrity, root-doc coverage, entry completeness, frontend-copy
+  equality + page presence, seed-script presence, drift lock), CI step,
+  release-gate #13 extended (GraphQL + IaC + SDKs + portal)
+- Honest: content is derived from committed docs (a doc edit without a
+  rebuild fails `--check`); the DB seed is database-gated; portal HTML is
+  structurally verified by tests (opening it in a browser is trivially
+  safe — static content)
 
 ### Session 39 — SDKs (2026-08-15)
 

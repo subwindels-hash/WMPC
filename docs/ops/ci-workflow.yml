@@ -95,6 +95,13 @@ jobs:
         run: npm run sdk:check
         working-directory: backend
 
+      # STEP 212/233 -- documentation portal drift guard: the portal
+      # (docs/portal/*) is derived from the repository's markdown; --check
+      # fails if a doc changed without rebuilding it.
+      - name: Documentation portal drift check
+        run: npm run docs-portal:check
+        working-directory: backend
+
       # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
       # stay skipped (tests/dbGate.ts) until a staging database service is
       # attached; everything else (1,397+ tests, incl. the tenant-isolation

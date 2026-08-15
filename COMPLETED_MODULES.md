@@ -459,6 +459,17 @@
    - **Honest note**: TS typechecked + Python AST-verified in-sandbox; Java/PHP/.NET structurally verified (no toolchains); end-to-end integration against a live deployment is operational evidence — recorded, not claimed
    - **Verification**: backend typecheck 0 · lint 0 · offline suite 2,091 passing / 176 gated-skipped · all drift checks (baseline/openapi/events/graphql/diagrams/sbom/infra/sdk) green
 
+58. **Documentation portal — STEP 212/233** (2026-08-15, session 40)
+   - **Deliverable**: closes the audit row "🟡 25 root `.md` files + `documentation_volumes`/`documentation_pages` tables, but no built portal"
+   - **Single-file portal** (`docs/portal/index.html`): every committed markdown doc rendered to HTML (marked, build-time), searchable sidebar, 8 sections / 73 documents / 11 artifacts; zero network, zero runtime deps; opens via `file://` or any static host
+   - **Catalog** (`docs/portal/index.json` + `frontend/src/lib/docs-catalog.json`): machine-readable — titles, sources, headings, excerpts, rendered HTML, stats, source hash
+   - **Frontend** (`/docs`, `/docs/[slug]`): sectioned index + 73 SSG content pages (`generateStaticParams`); **typechecked and `next build`-verified** — 251 static pages, shared First Load 87.5 kB (budget 250)
+   - **DB seed** (`backend/scripts/seed-documentation-portal.ts`, DB-gated): populates the 16-volume `documentation_volumes`/`documentation_pages` library (existing `/api/v1/documentation/*` API) from the catalog via `volumeForTopic` + section fallback; `--dry-run`
+   - **Derivation**: `backend/scripts/generate-docs-portal.mjs` scans root `*.md` + `docs/**` + `backend/docs/**` + `sdk/**`; deterministic output (no timestamps); new devDep `marked` (deterministic renderer); SBOM regenerated
+   - **Drift guards**: `docs-portal:check` (byte-stable over all 3 artifacts), `tests/documentationPortal.test.ts` (6 tests: embed integrity, root-doc coverage, entry completeness, frontend-copy equality + pages, seed presence, regen lock), CI step, release-gate #13 (extended: GraphQL + IaC + SDKs + portal)
+   - **Honest note**: content is derived from committed docs — any doc edit without a rebuild fails `--check`; the DB seed is database-gated (staging); portal HTML verified structurally by tests
+   - **Verification**: backend typecheck 0 · lint 0 · offline suite 2,097 passing / 176 gated-skipped · frontend typecheck + build green · all drift checks green
+
 ## Remaining (as of 2026-08-15, after session 35)
 
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`

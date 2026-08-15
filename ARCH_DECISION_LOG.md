@@ -8,6 +8,33 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Session 40 — Documentation portal (2026-08-15)
+
+### ADR-40.1 — The documentation portal is generated from committed markdown into a self-contained artifact
+
+**Context.** STEP 212/233 requires a documentation portal; the audit row read
+"🟡 25 root `.md` files + `documentation_volumes`/`documentation_pages`
+tables, but no built portal." A hand-curated portal would drift from the docs
+within days; a CMS-backed portal would duplicate content into a database
+without a synchronization path.
+
+**Decision.** `scripts/generate-docs-portal.mjs` derives the portal from the
+repository's committed markdown: a **self-contained single-file HTML portal**
+(embedded rendered content, searchable sidebar, artifact catalogue — zero
+network, zero runtime dependencies), a machine-readable `index.json`
+catalogue, and a frontend `/docs` + `/docs/[slug]` section (SSG). The
+existing 16-volume `documentation_volumes`/`documentation_pages` API is
+seeded from the same catalogue by a DB-gated script. Output is deterministic
+and byte-stable, guarded by `docs-portal:check` + tests + CI + the release
+gate.
+
+**Consequences.** Any doc edit without a rebuild fails CI (the guard makes
+drift impossible to ignore). The portal works everywhere — file://, any
+static host, or the app's `/docs` routes. The catalogue is the single source
+for three consumers (static portal, frontend pages, DB seed). Residual
+honesty: the DB seed is database-gated (staging), and the portal HTML is
+structurally verified by tests rather than eyeballed in a browser.
+
 ## Session 39 — SDKs (2026-08-15)
 
 ### ADR-39.1 — SDKs are generated from the OpenAPI contract, zero-dependency, with per-language honest typing

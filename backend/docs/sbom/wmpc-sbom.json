@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:1d61cf13a4f2",
+  "serialNumber": "urn:uuid:4b9e654bf9c7",
   "metadata": {
     "component": {
       "type": "application",
@@ -4327,6 +4327,18 @@
       "name": "magic-string",
       "version": "0.30.21",
       "purl": "pkg:npm/magic-string@0.30.21",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "marked",
+      "version": "15.0.12",
+      "purl": "pkg:npm/marked@15.0.12",
       "licenses": [
         {
           "license": "MIT"

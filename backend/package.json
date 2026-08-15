@@ -31,7 +31,9 @@
     "graphql:check": "node scripts/generate-graphql.mjs --check",
     "infra:check": "node scripts/validate-infra.mjs",
     "sdk:generate": "node scripts/generate-sdk.mjs",
-    "sdk:check": "node scripts/generate-sdk.mjs --check"
+    "sdk:check": "node scripts/generate-sdk.mjs --check",
+    "docs-portal:generate": "node scripts/generate-docs-portal.mjs",
+    "docs-portal:check": "node scripts/generate-docs-portal.mjs --check"
   },
   "dependencies": {
     "@embedded-postgres/linux-x64": "^17.10.0-beta.17",
@@ -77,6 +79,7 @@
     "@types/qrcode": "^1.5.6",
     "eslint": "^9.9.0",
     "graphql": "^16.14.2",
+    "marked": "^15.0.12",
     "pg": "^8.23.0",
     "prisma": "^6.19.3",
     "tsx": "^4.17.0",

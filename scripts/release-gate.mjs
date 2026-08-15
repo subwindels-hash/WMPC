@@ -221,7 +221,7 @@ const CHECKS = [
   },
   {
     id: 13,
-    criterion: 'Engineering-artifact drift guards pass (GraphQL + IaC + SDKs)',
+    criterion: 'Engineering-artifact drift guards pass (GraphQL + IaC + SDKs + docs portal)',
     async run() {
       const gql = sh('npm run graphql:check', path.join(root, 'backend'), { allowFail: true });
       if (!gql.ok) return fail(`GraphQL schema drift — run graphql:generate and commit:\n${gql.out.slice(-600)}`);
@@ -231,7 +231,10 @@ const CHECKS = [
       const sdk = sh('npm run sdk:check', path.join(root, 'backend'), { allowFail: true });
       if (!sdk.ok) return fail(`SDK drift — run sdk:generate and commit:\n${sdk.out.slice(-600)}`);
       if (!exists('sdk/typescript/src/operations.ts')) return fail('sdk/ missing generated operations — run npm --prefix backend run sdk:generate');
-      pass('graphql:check byte-stable · infra:check structural guard · sdk:check byte-stable (5 languages × 1,548 ops)');
+      const portal = sh('npm run docs-portal:check', path.join(root, 'backend'), { allowFail: true });
+      if (!portal.ok) return fail(`docs portal drift — run docs-portal:generate and commit:\n${portal.out.slice(-600)}`);
+      if (!exists('docs/portal/index.html')) return fail('docs/portal/index.html missing — run npm --prefix backend run docs-portal:generate');
+      pass('graphql:check · infra:check · sdk:check · docs-portal:check all green');
     },
   },
 ];
