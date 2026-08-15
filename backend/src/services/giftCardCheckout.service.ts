@@ -31,7 +31,7 @@ export function giftCardCheckoutPlatformContext(): RequestContext {
  * Validate a gift card for checkout without redeeming it yet.
  * The redemption happens inside wallet/checkout so no balance is double-spent.
  */
-export async function validateCheckoutGiftCard(input: { code: string; amount: number; userId?: number }) {
+export async function validateCheckoutGiftCard(input: { code: string; amount: number; userId?: number; pin?: string }) {
   if (!input.code?.trim()) throw createError(400, 'GIFT_CARD_CODE_REQUIRED', 'Gift card code is required');
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw createError(400, 'INVALID_AMOUNT', 'Gift card amount must be positive');
 
@@ -55,6 +55,10 @@ export async function validateCheckoutGiftCard(input: { code: string; amount: nu
   if (card.owner_id != null && (input.userId == null || card.owner_id !== input.userId)) {
     throw createError(403, 'GIFT_CARD_OWNERSHIP', 'This gift card belongs to another account');
   }
+
+  // PIN gate — PIN-protected cards require the activation PIN at checkout.
+  const { checkCardPin } = await import('./giftCardCardData.service.js');
+  await checkCardPin(card.id, input.pin);
 
   const now = new Date();
   if (card.expires_at && card.expires_at < now) throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card has expired');

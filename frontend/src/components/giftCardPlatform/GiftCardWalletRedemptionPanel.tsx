@@ -77,7 +77,13 @@ export default function GiftCardWalletRedemptionPanel() {
   const [result, setResult] = useState<{ reference: string; amount: number } | null>(null);
   const [detail, setDetail] = useState<{ info: CardInfo; history: CardHistory } | null>(null);
   const [qrOpen, setQrOpen] = useState<MyCard | null>(null);
+  const [barcodeOpen, setBarcodeOpen] = useState<MyCard | null>(null);
   const [revealedCode, setRevealedCode] = useState<string | null>(null);
+  const [pinCard, setPinCard] = useState<MyCard | null>(null);
+  const [pinForm, setPinForm] = useState<{ oldPin: string; newPin: string; mode: 'set' | 'change' }>({ oldPin: '', newPin: '', mode: 'set' });
+  const [reloadCard, setReloadCard] = useState<MyCard | null>(null);
+  const [reloadAmount, setReloadAmount] = useState('');
+  const [reloading, setReloading] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -111,6 +117,43 @@ export default function GiftCardWalletRedemptionPanel() {
       setRevealedCode(res.data?.data?.code ?? null);
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Failed to reveal code');
+    }
+  }
+
+  async function savePin() {
+    if (!pinCard) return;
+    if (!/^\d{4,6}$/.test(pinForm.newPin)) { toast.error('PIN must be 4–6 digits'); return; }
+    try {
+      if (pinForm.mode === 'set') {
+        await api.post(`/gift-cards/cards/${pinCard.id}/pin`, { pin: pinForm.newPin });
+      } else {
+        await api.post(`/gift-cards/cards/${pinCard.id}/pin/change`, { old_pin: pinForm.oldPin, new_pin: pinForm.newPin });
+      }
+      toast.success(pinForm.mode === 'set' ? 'PIN set' : 'PIN changed');
+      setPinCard(null);
+      setPinForm({ oldPin: '', newPin: '', mode: 'set' });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'PIN operation failed');
+    }
+  }
+
+  async function confirmReload() {
+    if (!reloadCard) return;
+    const amount = Number(reloadAmount);
+    if (!Number.isFinite(amount) || amount <= 0) { toast.error('Enter a valid reload amount'); return; }
+    setReloading(true);
+    try {
+      await api.post(`/gift-cards/cards/${reloadCard.id}/reload`, {
+        amount, funding_source: 'USER_WALLET', idempotency_key: cryptoKey(),
+      });
+      toast.success('Gift card reloaded from your WMPC Wallet');
+      setReloadCard(null);
+      setReloadAmount('');
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Reload failed');
+    } finally {
+      setReloading(false);
     }
   }
 
@@ -170,6 +213,11 @@ export default function GiftCardWalletRedemptionPanel() {
                 </span>
                 <button onClick={() => openDetail(c)} className="rounded border border-gray-200 px-2 py-1 text-xs hover:bg-gray-50">Details</button>
                 <button onClick={() => setQrOpen(c)} className="rounded border border-gray-200 px-2 py-1 text-xs hover:bg-gray-50">QR</button>
+                <button onClick={() => setBarcodeOpen(c)} className="rounded border border-gray-200 px-2 py-1 text-xs hover:bg-gray-50">Barcode</button>
+                <button onClick={() => { setPinCard(c); setPinForm({ oldPin: '', newPin: '', mode: 'set' }); }} className="rounded border border-gray-200 px-2 py-1 text-xs hover:bg-gray-50">PIN</button>
+                {c.status === 'ACTIVE' && (
+                  <button onClick={() => { setReloadCard(c); setReloadAmount(''); }} className="rounded border border-gray-200 px-2 py-1 text-xs hover:bg-gray-50">Reload</button>
+                )}
                 <button onClick={() => revealCode(c)} className="rounded border border-gray-200 px-2 py-1 text-xs hover:bg-gray-50">Code</button>
                 {c.status === 'ACTIVE' && c.balance > 0 && (
                   <button
@@ -255,6 +303,62 @@ export default function GiftCardWalletRedemptionPanel() {
               <p className="mt-2">{detail.info.policy.terms.eligible_purchases}</p>
               <p>{detail.info.policy.terms.cannot_redeem_for_cash}</p>
               <p className="mt-2">{detail.info.policy.support_text} · {detail.info.policy.support_url}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Barcode modal */}
+      {barcodeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 text-center shadow-xl dark:bg-gray-900">
+            <h3 className="text-lg font-semibold">Scan at checkout (Code128)</h3>
+            {/* The barcode encodes the public serial — never the secret. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/v1/gift-cards/cards/${barcodeOpen.id}/barcode.png`} alt="WMPC Gift Card barcode" className="mx-auto mt-3 h-20" />
+            <p className="mt-2 font-mono text-xs text-gray-400">{barcodeOpen.code}</p>
+            <button onClick={() => setBarcodeOpen(null)} className="mt-4 rounded bg-black px-4 py-2 text-sm text-white">Close</button>
+          </div>
+        </div>
+      )}
+
+      {/* PIN modal */}
+      {pinCard && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-gray-900">
+            <h3 className="text-lg font-semibold">{pinForm.mode === 'set' ? 'Set card PIN' : 'Change card PIN'}</h3>
+            <p className="mt-1 text-xs text-gray-500">A 4–6 digit activation PIN is required at redemption once set. It is stored only as a hash.</p>
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-gray-500">Mode</label>
+                <select value={pinForm.mode} onChange={(e) => setPinForm({ ...pinForm, mode: e.target.value as 'set' | 'change' })} className="rounded border border-gray-200 px-2 py-1 text-sm">
+                  <option value="set">Set new PIN</option>
+                  <option value="change">Change PIN (verify current)</option>
+                </select>
+              </div>
+              {pinForm.mode === 'change' && (
+                <input type="password" placeholder="Current PIN" value={pinForm.oldPin} onChange={(e) => setPinForm({ ...pinForm, oldPin: e.target.value })} className="w-full rounded border border-gray-200 px-2 py-1.5 text-sm" />
+              )}
+              <input type="password" placeholder={pinForm.mode === 'set' ? 'New PIN (4–6 digits)' : 'New PIN'} value={pinForm.newPin} onChange={(e) => setPinForm({ ...pinForm, newPin: e.target.value })} className="w-full rounded border border-gray-200 px-2 py-1.5 text-sm" />
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setPinCard(null)} className="rounded border border-gray-200 px-4 py-2 text-sm">Cancel</button>
+              <button onClick={savePin} className="rounded bg-black px-4 py-2 text-sm text-white">{pinForm.mode === 'set' ? 'Set PIN' : 'Change PIN'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reload modal */}
+      {reloadCard && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-gray-900">
+            <h3 className="text-lg font-semibold">Reload gift card</h3>
+            <p className="mt-1 text-xs text-gray-500">Funded from your WMPC Wallet — the balance is immediately usable and the reload is recorded on both ledgers.</p>
+            <input type="number" placeholder="Amount (NGN)" value={reloadAmount} onChange={(e) => setReloadAmount(e.target.value)} className="mt-4 w-full rounded border border-gray-200 px-2 py-1.5 text-sm" />
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setReloadCard(null)} disabled={reloading} className="rounded border border-gray-200 px-4 py-2 text-sm">Cancel</button>
+              <button onClick={confirmReload} disabled={reloading} className="rounded bg-black px-4 py-2 text-sm text-white disabled:opacity-50">{reloading ? 'Reloading…' : 'Reload'}</button>
             </div>
           </div>
         </div>

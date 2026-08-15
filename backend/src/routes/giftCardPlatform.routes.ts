@@ -27,12 +27,19 @@ router.post('/redemptions', giftCardRedemptionLimiter, c.redeem);
 // Gift Card → WMPC Wallet settlement (owner-only, full balance, atomic)
 router.post('/cards/:id/redeem-to-wallet', giftCardRedemptionLimiter, c.redeemToWallet);
 router.get('/mine', c.listMyCards);
+// PIN, reload & completion surfaces (session 35 continuation)
+router.post('/cards/:id/pin', giftCardRedemptionLimiter, c.setCardPin);
+router.post('/cards/:id/pin/change', giftCardRedemptionLimiter, c.changeCardPin);
+router.post('/cards/:id/reload', c.reloadCard);
+router.get('/cards/:id/reloads', c.listReloads);
 // Complete card information & expiration surface (session 35)
 router.get('/policy', c.getGiftCardPolicy);
 router.get('/cards/:id/info', c.getCardInfo);
 router.get('/cards/:id/balance', c.getCardBalance);
 router.get('/cards/:id/transactions', c.getCardTransactions);
 router.get('/cards/:id/qr.png', c.getCardQrPng);
+router.get('/cards/:id/barcode.png', c.getCardBarcodePng);
+router.post('/cards/scan', giftCardRedemptionLimiter, c.resolveScannedCard);
 router.post('/corporate-programs', c.createCorporateProgram);
 router.get('/corporate-programs', c.listCorporatePrograms);
 router.post('/security-checks', c.runSecurityCheck);

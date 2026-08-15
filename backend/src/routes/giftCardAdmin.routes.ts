@@ -45,6 +45,16 @@ router.get('/cards', c.listCards);
 router.post('/cards/:id/lock', c.lockCard);
 router.post('/cards/:id/unlock', c.unlockCard);
 router.post('/cards/:id/cancel', c.cancelCard);
+// PIN administration + corporate issuance + breakage (session 35 continuation)
+router.post('/cards/:id/pin/reset', c.resetCardPinAdmin);
+router.post('/cards/:id/pin/unlock', c.unlockCardPinAdmin);
+router.post('/corporate-issuances', c.requestCorporateIssuance);
+router.post('/corporate-issuances/:id/approve', c.approveCorporateIssuance);
+router.post('/corporate-issuances/:id/reject', c.rejectCorporateIssuance);
+router.get('/corporate-issuances', c.listCorporateIssuances);
+router.post('/corporate-programs/:id/kyc', c.setProgramKyc);
+router.post('/breakage/forecast', c.forecastBreakage);
+router.get('/breakage/forecasts', c.listBreakageForecasts);
 router.get('/transfers', c.listTransfersAdmin);
 router.get('/attempts', c.listAttemptsAdmin);
 

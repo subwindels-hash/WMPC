@@ -217,7 +217,7 @@ export async function createDistribution(cardId: number, channel: string, recipi
   return prisma.giftCardDistribution.create({ data: withTenantId({ card_id: cardId, channel, recipient, status: 'QUEUED' }) });
   });}
 
-export async function redeemCard(cardId: number, orderId: number | undefined, userId: number | undefined, amount: number) {
+export async function redeemCard(cardId: number, orderId: number | undefined, userId: number | undefined, amount: number, pin?: string) {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Redemption amount must be positive');
   }
@@ -244,6 +244,15 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   // assigned card.
   if (card.owner_id != null && (userId == null || card.owner_id !== userId)) {
     return { kind: 'failure', failure: { reason: 'OWNERSHIP', code: 'GIFT_CARD_OWNERSHIP', message: 'This gift card belongs to another account' } } as Outcome;
+  }
+
+  // PIN gate — committed failure recording happens inside checkCardPin.
+  try {
+    const { checkCardPin } = await import('./giftCardCardData.service.js');
+    await checkCardPin(cardId, pin);
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? 'GIFT_CARD_PIN_INVALID';
+    return { kind: 'failure', failure: { reason: code, code, message: (e as Error).message } } as Outcome;
   }
 
   // Expiry is enforced here, not just derived for display.

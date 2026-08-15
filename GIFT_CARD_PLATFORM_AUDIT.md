@@ -169,14 +169,14 @@ Not present in code. Listed so the gap stays visible rather than assumed.
 
 | Step | Missing | Impact |
 |---|---|---|
-| 281 | **PIN / activation codes** | Spec mandates "Secure PIN Generation". No `pin` column and no verification. The code alone is the credential — weaker than the spec requires for physical cards. |
-| 281 | **QR / barcode / NFC generation** | Spec names QR, barcode and NFC card types. No generation or scan-redemption path. |
-| 282 | **Reload / top-up** | `gift_cards.amount` is fixed; no reload path, though the lifecycle text names "Reloaded". |
-| 288 | **Breakage forecasting** | Spec calls for unused-balance prediction; not implemented. |
-| 284 | **Expiration reminders** | No scheduled reminder job. |
-| 286 | **AML/KYC on issuance** | Present in the *external payment* service, not on corporate bulk issuance. |
-| 285 | **Corporate approval workflow** | `corporate_gift_card_programs` tracks budget but has no multi-step approval; `spent` is not enforced against `budget`. |
-| 283 | **Purchase → issuance is not connected** | `createListing`/`listListings` expose gift cards for sale, but completing an order for a listing does **not** mint, activate or deliver a card. The buyer pays and receives nothing; an operator must issue manually via `POST /cards/:id/issue`. The delivery leg this audit added is the missing half of the fix — the order-completion hook that calls it is still absent. |
+| 281 | ~~PIN / activation codes~~ ✅ **CLOSED 2026-08-15** | `pin_hash` (sha256, never plaintext), set/change/reset/unlock, enforced on ALL four redemption paths (checkout, first-party redeem, wallet settlement, merchant authorize), 5-failure velocity suspension. |
+| 281 | ~~QR / barcode / NFC~~ ✅ **CLOSED 2026-08-15** | QR + Code128 barcode PNG endpoints + NFC NDEF payload — all encode the PUBLIC serial, never the secret; authenticated scan-resolution endpoint. |
+| 282 | ~~Reload / top-up~~ ✅ **CLOSED 2026-08-15** | `reloadGiftCard` (owner wallet-funded or admin platform-funded), `gift_card_reloads` ledger, idempotent, reloaded value usable immediately. |
+| 288 | ~~Breakage forecasting~~ ✅ **CLOSED 2026-08-15** | Deterministic age-decay model over the platform redemption rate; snapshot rows + admin tile. |
+| 284 | ~~Expiration reminders~~ ✅ **CLOSED 2026-08-15** | 6-hour sweep, policy-configurable window (default 7 days), one guarded notification per card (in-app + email, best-effort delivery). |
+| 286 | ~~AML/KYC on issuance~~ ✅ **CLOSED 2026-08-15 (corporate)** | `aml_threshold` + `kyc_status` on corporate programs; issuance beyond the threshold requires approved KYC. |
+| 285 | ~~Corporate approval workflow~~ ✅ **CLOSED 2026-08-15** | `gift_card_program_issuances` (PENDING_APPROVAL → APPROVED/ISSUED/REJECTED), guarded budget claims, admin approve/reject with audit. |
+| 283 | ~~Purchase → issuance~~ ✅ **CLOSED 2026-08-15 (first-party session)** | Paid GIFT_CARD product orders mint/activate/deliver the card automatically (`issueGiftCardsForPaidOrder`, idempotent). |
 
 ### Schema-level observation
 

@@ -61,7 +61,7 @@ async function giftCardBalance(tx: Prisma.TransactionClient, cardId: number): Pr
  * Atomic (single transaction), idempotent (key + unique reference),
  * double-spend-proof (conditional claim). Returns the settlement record.
  */
-export async function redeemGiftCardToWallet(input: { cardId: number; userId: number; idempotencyKey: string }) {
+export async function redeemGiftCardToWallet(input: { cardId: number; userId: number; idempotencyKey: string; pin?: string }) {
   const key = String(input.idempotencyKey ?? '').trim();
   if (!key) throw createError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'idempotency_key is required');
 
@@ -94,6 +94,10 @@ export async function redeemGiftCardToWallet(input: { cardId: number; userId: nu
     if (card.owner_id == null || card.owner_id !== input.userId) {
       throw createError(403, 'GIFT_CARD_OWNERSHIP', 'Only the owner may redeem this gift card to their wallet');
     }
+
+    // PIN gate — PIN-protected cards require the activation PIN.
+    const { checkCardPin } = await import('./giftCardCardData.service.js');
+    await checkCardPin(input.cardId, input.pin);
 
     // Status & expiry gates.
     if (card.status === 'REVOKED') throw createError(400, 'CARD_CANCELLED', 'Gift card is cancelled');

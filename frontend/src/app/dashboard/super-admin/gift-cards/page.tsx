@@ -37,6 +37,8 @@ interface SecurityCheck { id: number; card_id: number; check_type: string; risk_
 interface Transfer { id: number; card_id: number; from_user_id: number; to_user_id: number; message: string | null; status: string; created_at: string; }
 interface Attempt { id: number; card_id: number; user_id: number | null; success: boolean; failure_reason: string | null; created_at: string; }
 interface WalletRedemption { id: number; card_id: number; user_id: number; amount: number; currency: string; status: string; reference: string; reversal_of_id: number | null; created_at: string; }
+interface Issuance { id: number; program_id: number; card_id: number | null; amount: number; recipient_email: string | null; status: string; requested_by: number; created_at: string; }
+interface Breakage { period: string; total_outstanding: number; expected_redemptions: number; forecast_breakage: number; card_count: number; created_at: string; }
 
 const STATUS_STYLE: Record<string, string> = {
   ACTIVE: 'bg-green-100 text-green-800',
@@ -86,6 +88,9 @@ function GiftCardConsole() {
   const [reconReport, setReconReport] = useState<{ settlements_checked: number; mismatches: unknown[]; balanced: boolean } | null>(null);
   const [policy, setPolicy] = useState<{ expiration_months: number | null; allow_no_expiration: boolean } | null>(null);
   const [policyDraft, setPolicyDraft] = useState({ expirationMonths: '12', allowNone: false });
+  const [issuances, setIssuances] = useState<Issuance[]>([]);
+  const [issuanceForm, setIssuanceForm] = useState({ program_id: '', amount: '', recipient_email: '' });
+  const [breakage, setBreakage] = useState<Breakage | null>(null);
   const [loading, setLoading] = useState(true);
   const [cardsFilter, setCardsFilter] = useState('');
   const [cardSearch, setCardSearch] = useState('');
@@ -132,7 +137,7 @@ function GiftCardConsole() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); loadIssuances(); }, []);
 
   async function createTemplate(e: FormEvent) {
     e.preventDefault();
@@ -228,6 +233,50 @@ function GiftCardConsole() {
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Failed to save policy');
+    }
+  }
+
+  async function loadIssuances() {
+    try {
+      const res = await api.get('/gift-cards/admin/corporate-issuances');
+      setIssuances(res.data?.data ?? []);
+    } catch { setIssuances([]); }
+  }
+  async function requestIssuance() {
+    if (!issuanceForm.program_id || !Number(issuanceForm.amount) || Number(issuanceForm.amount) <= 0) { toast.error('Program ID and a positive amount are required'); return; }
+    try {
+      await api.post('/gift-cards/admin/corporate-issuances', { program_id: Number(issuanceForm.program_id), amount: Number(issuanceForm.amount), recipient_email: issuanceForm.recipient_email || undefined });
+      toast.success('Corporate issuance requested');
+      setIssuanceForm({ program_id: '', amount: '', recipient_email: '' });
+      loadIssuances();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Issuance request failed');
+    }
+  }
+  async function issuanceAction(id: number, action: 'approve' | 'reject') {
+    try {
+      await api.post(`/gift-cards/admin/corporate-issuances/${id}/${action}`, {});
+      toast.success(action === 'approve' ? 'Issuance approved — card minted' : 'Issuance rejected');
+      loadIssuances();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || `Failed to ${action}`);
+    }
+  }
+  async function runBreakage() {
+    try {
+      const res = await api.post('/gift-cards/admin/breakage/forecast');
+      setBreakage(res.data?.data ?? null);
+      toast.success('Breakage forecast computed');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Breakage forecast failed');
+    }
+  }
+  async function resetPin(id: number) {
+    try {
+      const res = await api.post(`/gift-cards/admin/cards/${id}/pin/reset`, {});
+      toast.success(`New PIN: ${res.data?.data?.pin} (shown once — store it securely)`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'PIN reset failed');
     }
   }
 
@@ -394,6 +443,9 @@ function GiftCardConsole() {
                           {(c.status === 'ACTIVE' || c.status === 'UNACTIVATED') && (
                             <button onClick={() => cardAction(c.id, 'cancel')} className="rounded border border-red-300 px-1.5 py-0.5 text-[10px] text-red-700">Cancel</button>
                           )}
+                          {['ACTIVE', 'SUSPENDED'].includes(c.status) && (
+                            <button onClick={() => resetPin(c.id)} className="ml-1 rounded border border-gray-300 px-1.5 py-0.5 text-[10px] text-gray-600">Reset PIN</button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -487,6 +539,56 @@ function GiftCardConsole() {
                 Allow the no-expiration policy
               </label>
               <Button onClick={savePolicy} size="sm">Save policy</Button>
+            </div>
+          </Card>
+
+          {/* ---- Corporate issuance approval + breakage (session 35) ---- */}
+          <Card className="p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <div>
+                <h2 className="font-semibold">Corporate program issuances</h2>
+                <p className="text-xs text-gray-500">Approval workflow with guarded budget claims + AML/KYC threshold enforcement.</p>
+              </div>
+              <Button onClick={runBreakage} variant="secondary" size="sm">Run breakage forecast</Button>
+            </div>
+            {breakage && (
+              <div className="mb-3 grid grid-cols-2 gap-2 rounded border border-indigo-100 bg-indigo-50 p-3 text-sm lg:grid-cols-4">
+                <div><p className="text-xs text-gray-500">Outstanding</p><b>{fmtMoney(breakage.total_outstanding)}</b></div>
+                <div><p className="text-xs text-gray-500">Expected redemptions</p><b>{fmtMoney(breakage.expected_redemptions)}</b></div>
+                <div><p className="text-xs text-gray-500">Forecast breakage</p><b>{fmtMoney(breakage.forecast_breakage)}</b></div>
+                <div><p className="text-xs text-gray-500">Cards · period</p><b>{breakage.card_count} · {breakage.period}</b></div>
+              </div>
+            )}
+            <div className="mb-3 flex flex-wrap items-end gap-2">
+              <input placeholder="Program ID" value={issuanceForm.program_id} onChange={(e) => setIssuanceForm({ ...issuanceForm, program_id: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+              <input placeholder="Amount (NGN)" value={issuanceForm.amount} onChange={(e) => setIssuanceForm({ ...issuanceForm, amount: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+              <input placeholder="Recipient email (optional)" value={issuanceForm.recipient_email} onChange={(e) => setIssuanceForm({ ...issuanceForm, recipient_email: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+              <Button onClick={requestIssuance} size="sm">Request issuance</Button>
+            </div>
+            <div className="max-h-56 overflow-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase text-gray-400"><tr><th className="py-1">ID</th><th>Program</th><th>Amount</th><th>Recipient</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  {issuances.slice(0, 30).map((i) => (
+                    <tr key={i.id} className="border-t border-gray-100">
+                      <td className="py-1 font-mono text-xs">{i.id}</td>
+                      <td className="font-mono text-xs">#{i.program_id}</td>
+                      <td>{fmtMoney(i.amount)}</td>
+                      <td className="text-xs text-gray-500">{i.recipient_email ?? '—'}</td>
+                      <td><StatusBadge status={i.status} /></td>
+                      <td>
+                        {i.status === 'PENDING_APPROVAL' && (
+                          <>
+                            <button onClick={() => issuanceAction(i.id, 'approve')} className="mr-1 rounded border border-green-300 px-1.5 py-0.5 text-[10px] text-green-700">Approve</button>
+                            <button onClick={() => issuanceAction(i.id, 'reject')} className="rounded border border-red-300 px-1.5 py-0.5 text-[10px] text-red-700">Reject</button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {issuances.length === 0 && <tr><td colSpan={6} className="py-3 text-center text-gray-400">No issuance requests yet</td></tr>}
+                </tbody>
+              </table>
             </div>
           </Card>
 

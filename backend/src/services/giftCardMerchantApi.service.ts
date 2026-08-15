@@ -223,6 +223,7 @@ export async function authorizePayment(input: {
   idempotencyKey: string;
   customerReference?: string;
   ipAddress?: string;
+  pin?: string;
 }) {
   const amount = Math.round(input.amount * 100) / 100;
   if (!Number.isFinite(amount) || amount <= 0) throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
@@ -320,6 +321,17 @@ export async function authorizePayment(input: {
     if (!card) return declineAuthorization(prisma, intent, onboarding.id, input, 'INVALID_CARD', 'Invalid gift card');
     if (card.code_hash && card.code_hash !== crypto.createHash('sha256').update(code).digest('hex')) {
       return declineAuthorization(prisma, intent, onboarding.id, input, 'INVALID_CARD', 'Invalid gift card');
+    }
+
+    // PIN gate — PIN-protected cards require the activation PIN.
+    if (card.pin_hash) {
+      if (!input.pin) return declineAuthorization(prisma, intent, onboarding.id, input, 'PIN_REQUIRED', 'Gift card requires its activation PIN');
+      const { checkCardPin } = await import('./giftCardCardData.service.js');
+      try {
+        await checkCardPin(card.id, input.pin);
+      } catch (e) {
+        return declineAuthorization(prisma, intent, onboarding.id, input, 'PIN_INVALID', (e as Error).message);
+      }
     }
 
     // Status checks → specific declines

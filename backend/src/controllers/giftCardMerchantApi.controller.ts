@@ -50,6 +50,7 @@ export async function authorizePayment(req: Request, res: Response, next: NextFu
       currency: z.string().min(3).max(3).optional(),
       idempotency_key: z.string().min(8).max(128),
       customer_reference: z.string().max(128).optional(),
+      pin: z.string().max(6).optional(),
     }).parse(req.body);
     successResponse(res, await svc.authorizePayment({
       intentId: d.intent_id,
@@ -60,6 +61,7 @@ export async function authorizePayment(req: Request, res: Response, next: NextFu
       idempotencyKey: d.idempotency_key,
       customerReference: d.customer_reference,
       ipAddress: req.ip,
+      pin: d.pin,
     }));
   } catch (e) { next(e); }
 }

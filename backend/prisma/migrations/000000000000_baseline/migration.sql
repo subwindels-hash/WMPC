@@ -8765,14 +8765,18 @@ CREATE TABLE "gift_cards" (
   "id" SERIAL NOT NULL,
   "code" TEXT NOT NULL,
   "code_hash" TEXT,
+  "pin_hash" TEXT,
+  "pin_failed_attempts" INTEGER NOT NULL DEFAULT 0,
   "card_number" TEXT,
   "batch_id" INTEGER,
   "template_id" INTEGER,
   "amount" DECIMAL(12,2) NOT NULL,
+  "reloaded_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "currency" TEXT NOT NULL DEFAULT 'NGN',
   "status" TEXT NOT NULL DEFAULT 'UNACTIVATED',
   "owner_id" INTEGER,
   "issued_at" TIMESTAMP(3),
+  "expiry_reminder_sent_at" TIMESTAMP(3),
   "expires_at" TIMESTAMP(3),
   "recipient_email" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -8872,6 +8876,9 @@ CREATE TABLE "corporate_gift_card_programs" (
   "spent" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "purpose" TEXT,
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "requires_approval" BOOLEAN NOT NULL DEFAULT false,
+  "kyc_status" TEXT NOT NULL DEFAULT 'NOT_REQUIRED',
+  "aml_threshold" DECIMAL(14,2),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "corporate_gift_card_programs_pkey" PRIMARY KEY ("id")
@@ -10224,6 +10231,56 @@ CREATE TABLE "flight_bookings" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "flight_bookings_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardReload
+CREATE TABLE "gift_card_reloads" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "card_id" INTEGER NOT NULL,
+  "amount" DECIMAL(12,2) NOT NULL,
+  "funding_source" TEXT NOT NULL,
+  "payer_user_id" INTEGER,
+  "wallet_ledger_id" INTEGER,
+  "reference" TEXT NOT NULL,
+  "idempotency_key" TEXT,
+  "created_by" INTEGER NOT NULL,
+  "reason" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_reloads_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardProgramIssuance
+CREATE TABLE "gift_card_program_issuances" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "program_id" INTEGER NOT NULL,
+  "card_id" INTEGER,
+  "amount" DECIMAL(12,2) NOT NULL,
+  "recipient_email" TEXT,
+  "purpose" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'PENDING_APPROVAL',
+  "requested_by" INTEGER NOT NULL,
+  "approved_by" INTEGER,
+  "approved_at" TIMESTAMP(3),
+  "rejection_reason" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_program_issuances_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardBreakageForecast
+CREATE TABLE "gift_card_breakage_forecasts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "period" TEXT NOT NULL,
+  "total_outstanding" DECIMAL(14,2) NOT NULL,
+  "expected_redemptions" DECIMAL(14,2) NOT NULL,
+  "forecast_breakage" DECIMAL(14,2) NOT NULL,
+  "redemption_rate_assumption" DECIMAL(5,4) NOT NULL,
+  "card_count" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_breakage_forecasts_pkey" PRIMARY KEY ("id")
 );
 
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
@@ -13633,6 +13690,22 @@ CREATE INDEX "flight_bookings_tenant_id_idx" ON "flight_bookings" ("tenant_id");
 CREATE INDEX "flight_bookings_user_id_status_idx" ON "flight_bookings" ("user_id", "status");
 
 CREATE INDEX "flight_bookings_depart_at_idx" ON "flight_bookings" ("depart_at");
+
+CREATE UNIQUE INDEX "gift_card_reloads_reference_key" ON "gift_card_reloads" ("reference");
+
+CREATE UNIQUE INDEX "gift_card_reloads_idempotency_key_key" ON "gift_card_reloads" ("idempotency_key");
+
+CREATE INDEX "gift_card_reloads_tenant_id_idx" ON "gift_card_reloads" ("tenant_id");
+
+CREATE INDEX "gift_card_reloads_card_id_idx" ON "gift_card_reloads" ("card_id");
+
+CREATE INDEX "gift_card_program_issuances_tenant_id_idx" ON "gift_card_program_issuances" ("tenant_id");
+
+CREATE INDEX "gift_card_program_issuances_program_id_status_idx" ON "gift_card_program_issuances" ("program_id", "status");
+
+CREATE INDEX "gift_card_breakage_forecasts_tenant_id_idx" ON "gift_card_breakage_forecasts" ("tenant_id");
+
+CREATE INDEX "gift_card_breakage_forecasts_period_idx" ON "gift_card_breakage_forecasts" ("period");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -173,7 +173,7 @@ ALTER TABLE "notification_templates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "notifications" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 06-giftcards-loyalty (30 tables) ----------
+-- ---------- Domain: 06-giftcards-loyalty (33 tables) ----------
 BEGIN;
 ALTER TABLE "bundle_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "coupon_usages" FORCE ROW LEVEL SECURITY;
@@ -182,6 +182,7 @@ ALTER TABLE "flash_sales" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_analytics" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_authorizations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_batches" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_breakage_forecasts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_distributions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_lifecycle_events" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_listings" FORCE ROW LEVEL SECURITY;
@@ -191,9 +192,11 @@ ALTER TABLE "gift_card_merchant_settlements" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_payment_intents" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_payment_ledger" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_payment_refunds" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_program_issuances" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_providers" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_redemption_attempts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_redemptions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_reloads" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_security_checks" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_templates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_transfers" FORCE ROW LEVEL SECURITY;
