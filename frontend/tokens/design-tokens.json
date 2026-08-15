@@ -1,0 +1,108 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "derivedFrom": [
+      "frontend/tailwind.config.ts",
+      "frontend/src/app/globals.css"
+    ],
+    "generatedBy": "scripts/generate-tokens.mjs"
+  },
+  "color": {
+    "primary": {
+      "50": {
+        "$value": "#f0f5ff"
+      },
+      "100": {
+        "$value": "#e0eaff"
+      },
+      "200": {
+        "$value": "#c7d7fe"
+      },
+      "300": {
+        "$value": "#a4bcfd"
+      },
+      "400": {
+        "$value": "#818cf8"
+      },
+      "500": {
+        "$value": "#6366f1"
+      },
+      "600": {
+        "$value": "#4f46e5"
+      },
+      "700": {
+        "$value": "#4338ca"
+      },
+      "800": {
+        "$value": "#3730a3"
+      },
+      "900": {
+        "$value": "#312e81"
+      },
+      "950": {
+        "$value": "#1e1b4b"
+      }
+    },
+    "accent": {
+      "50": {
+        "$value": "#fff7ed"
+      },
+      "100": {
+        "$value": "#ffedd5"
+      },
+      "200": {
+        "$value": "#fed7aa"
+      },
+      "300": {
+        "$value": "#fdba74"
+      },
+      "400": {
+        "$value": "#fb923c"
+      },
+      "500": {
+        "$value": "#f97316"
+      },
+      "600": {
+        "$value": "#ea580c"
+      },
+      "700": {
+        "$value": "#c2410c"
+      },
+      "800": {
+        "$value": "#9a3412"
+      },
+      "900": {
+        "$value": "#7c2d12"
+      }
+    },
+    "semantic": {
+      "background": {
+        "$value": "rgb(250 250 250)"
+      },
+      "foreground": {
+        "$value": "rgb(15 23 42)"
+      },
+      "border": {
+        "$value": "rgb(229 231 235)"
+      },
+      "background-dark": {
+        "$value": "rgb(15 23 42)"
+      },
+      "foreground-dark": {
+        "$value": "rgb(248 250 252)"
+      },
+      "border-dark": {
+        "$value": "rgb(51 65 85)"
+      }
+    }
+  },
+  "typography": {
+    "sans": {
+      "$value": [
+        "Inter",
+        "system-ui",
+        "sans-serif"
+      ]
+    }
+  }
+}

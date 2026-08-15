@@ -3,11 +3,26 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Session 36 (Product Commerce Type Engine) all 5 modules shipped**: selection engine + validation + typed-create + SuperAdmin availability (M1), unified checkout entitlement dispatcher on all payment rails (M2), AI image/voice product discovery §18 (M3), WhatsApp/Telegram commerce bridge §19 (M4), and the §31 E2E test matrix (M5) — 19 DB-gated journeys across all 14 native types + affiliate/location/refund/failed-payment/admin-toggle; the matrix exposed & fixed 7 latent FORCE-RLS bugs; release still blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
+**Current Status:** 🟢 ✅ **COMPLETE — Session 36 all 5 Product Commerce Type Engine modules shipped + Part XVII/XVIII engineering-artifact set started (diagrams, SBOM, threat model, design tokens delivered)**: selection engine + validation + typed-create + SuperAdmin availability (M1), unified checkout entitlement dispatcher on all payment rails (M2), AI image/voice product discovery §18 (M3), WhatsApp/Telegram commerce bridge §19 (M4), and the §31 E2E test matrix (M5) — 19 DB-gated journeys across all 14 native types + affiliate/location/refund/failed-payment/admin-toggle; the matrix exposed & fixed 7 latent FORCE-RLS bugs; release still blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
 **Last Updated:** 2026-08-15
 **Today's Focus:** Session 36 — Product Commerce Type Engine update (spec: AUDIT → MAP → REUSE → EXTEND). Module 5 shipped: §31 E2E matrix (`tests/e2eCommerceMatrix.test.ts`, 19 DB-gated) — full create→publish→order→pay→entitlement journey per native type (PHYSICAL stock+escrow, DIGITAL library, EVENT_TICKET QR, SUBSCRIPTION/MEMBERSHIP activation, SERVICE fulfilment, COURSE enrollment, BOOKING appointment, BUNDLE inner items, STREAM entitlement, INSTALLMENT deposit+plan, COMMUNITY member, ANIMAL fulfilment, GIFT_CARD minted) + affiliate commission, location filtering, escrow refund, failed-payment, admin-toggle. **7 latent FORCE-RLS bugs fixed**: unstamped product_inventory_transactions (decrement + restock — aborted every PHYSICAL wallet checkout/refund), unstamped animal_fulfillments upsert (silently rolled back every ANIMAL order), grantAccessForOrder base-client read (digital access never granted), filterByLocation base-client read (location rules ignored), unstamped refunds create, unstamped escrow wallet_ledger legs (release+refund), animal-policy NULL max_quantity → cap 0. — 213 files · 2,740 tests under FORCE RLS on 671 tenant tables
 **Last Completed Step:** Module 5 — §31 E2E matrix (19 DB-gated) + 7 FORCE-RLS bug fixes
 **Next Step:** None — Session 36 complete. Release remains gated only on operational evidence (staging Postgres sign-off per §4 of PRODUCTION_READINESS.md).
+
+### Part XVII/XVIII engineering artifacts (2026-08-15 follow-up)
+
+Closed four 🔴 coverage-audit rows with machine-derived, drift-guarded
+deliverables (same generator convention as openapi/event-catalog):
+
+| Artifact | Deliverable | Guard |
+|---|---|---|
+| ER / C4 / DDD / sequence diagrams (203/205/225) | `docs/diagrams/` — er.puml + er.mmd (690 models, 570 relations), domain-map.puml (10 bounded contexts), context.puml, sequence-checkout.puml | `backend/scripts/generate-diagrams.mjs --check` + `tests/architectureDiagrams.test.ts` (4) |
+| SBOM (209/231) | `docs/sbom/wmpc-sbom.json` — CycloneDX 1.5, 2,513 components (backend 523 / frontend 480 / mobile 1,510) | `scripts/generate-sbom.mjs --check` + `tests/platformSbom.test.ts` (3) |
+| Threat model / STRIDE / attack trees (209/229) | `docs/security/threat-model.md` — STRIDE per component + attack trees (tenant-data theft, double-spend, bot takeover), residual risks marked PENDING | committed doc |
+| Design tokens (211/227) | `frontend/tokens/design-tokens.json` (W3C) + `design-tokens.css` (`--wmpc-*`), derived from tailwind.config.ts + globals.css | `frontend/scripts/generate-tokens.mjs --check` |
+
+Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package**, **documentation portal** (212/233 🟡), **IaC** (Terraform/Helm, 206/226 🔴), **GraphQL schema** (201/222 🔴), **SDKs** (217/222 🔴), **CI activation** (`workflows: write`).
+
 
 > **Verification note.** Every metric in this file is machine-derived from the
 > working tree (`db:migrate:baseline:check`, `npm test`, `node scripts/release-gate.mjs`)
@@ -27,9 +42,9 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 | Unique indexes · indexes · FKs | **364 · 1,353 · 285** | same |
 | Migrations | **74** | `ls backend/prisma/migrations` |
 | Backend services | **222** | `ls backend/src/services/*.ts` |
-| Backend test files | **213** | `ls backend/tests/*.test.ts` (+ aiProductDiscovery, whatsAppCommerceBridge, telegramCommerceBridge, e2eCommerceMatrix) |
-| Backend tests (offline) | **2,060 passing · 0 failing · 166 gated-skipped** | `npm --prefix backend test` |
-| Backend tests (live PG, FORCE RLS) | **2,740 passing · 0 failing · 213 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
+| Backend test files | **215** | `ls backend/tests/*.test.ts` (+ aiProductDiscovery, whatsAppCommerceBridge, telegramCommerceBridge, e2eCommerceMatrix) |
+| Backend tests (offline) | **2,067 passing · 0 failing · 166 gated-skipped** | `npm --prefix backend test` |
+| Backend tests (live PG, FORCE RLS) | **2,747 passing · 0 failing · 215 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
 | RLS state | **671/671 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
 | OpenAPI | **1,167 paths · 1,529 operations** | `npm --prefix backend run openapi:check` |
 | Frontend pages | **178** | `find frontend/src/app -name page.tsx` |

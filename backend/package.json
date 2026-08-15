@@ -24,7 +24,9 @@
     "openapi:check": "node scripts/generate-openapi.mjs --check",
     "openapi:lint": "redocly lint docs/windels-platform.openapi.yaml",
     "events:generate": "node scripts/generate-event-catalog.mjs",
-    "events:check": "node scripts/generate-event-catalog.mjs --check"
+    "events:check": "node scripts/generate-event-catalog.mjs --check",
+    "diagrams:check": "node scripts/generate-diagrams.mjs --check",
+    "sbom:check": "node scripts/generate-sbom.mjs --check"
   },
   "dependencies": {
     "@embedded-postgres/linux-x64": "^17.10.0-beta.17",
