@@ -4,7 +4,7 @@
 -- Reverses force-rls-cutover.sql in reverse domain order (data untouched).
 -- ============================================================
 
--- ---------- Domain: 09-long-tail-platform (371 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (381 tables) ----------
 BEGIN;
 ALTER TABLE "workspaces" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workspace_members" NO FORCE ROW LEVEL SECURITY;
@@ -201,7 +201,17 @@ ALTER TABLE "failover_events" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_payment_sessions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_payment_authorizations" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_payment_attempts" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_webhook_events" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_transactions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_providers" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_products" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_pricing_rules" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "external_gift_card_orders" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_marketplace_orders" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_denominations" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_deliveries" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_catalog_syncs" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "external_gift_card_brands" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "extension_marketplace_items" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "explainability_reports" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "experiments" NO FORCE ROW LEVEL SECURITY;

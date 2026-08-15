@@ -93,6 +93,11 @@ export interface TelegramAssistantDeps {
   searchProducts: (message: string, opts?: { limit?: number }) => Promise<{ items: Array<Record<string, any>> }>;
   imageSearch: (buffer: Buffer, opts?: { limit?: number }) => Promise<Array<Record<string, any>>>;
   voiceSearch: (audioBase64: string, language?: string) => Promise<{ transcript: string; query: string }>;
+  assistantSearch: (query: string, opts?: { limit?: number }) => Promise<{
+    query: string;
+    matches: Array<{ product_id: number; name: string; price: string; currency: string; average_rating: number; rating_count: number; sales_count: number; image?: string | null; score: number; reason: string }>;
+    total: number;
+  }>;
   getProduct: (productId: number) => Promise<Record<string, any> | null>;
   addToCart: (telegramUserId: string, productId: number, quantity: number) => Promise<{ items: Array<Record<string, any>> }>;
   removeFromCart?: (telegramUserId: string, productId: number) => Promise<{ items: Array<Record<string, any>> }>;
@@ -943,6 +948,27 @@ export function createAssistant(deps: TelegramAssistantDeps) {
         });
         return { messages: msgs, intent, aiResolved: true };
       }
+      case 'AI_ASSISTANT': {
+        const query = text.replace(/^(recommend|suggest)\s*/i, '').trim();
+        const result = await deps.assistantSearch(query, { limit: 5 });
+        await track(TELEGRAM_ANALYTICS.assistantSearch, { query, mode: 'assistant', matches: result.total }, identity.userId);
+        if (!result.matches.length) {
+          return {
+            messages: [{ kind: 'text', text: `I couldn't match "${query}" to any real product. Try rephrasing or ask for a category.` }],
+            intent,
+            aiResolved: true,
+          };
+        }
+        const msgs: TelegramReplyMessage[] = [
+          { kind: 'text', text: `✨ AI assistant — ${result.total} real product(s) matched "${query}"` },
+        ];
+        for (const m of result.matches) {
+          const textLine = `🛍️ ${m.name}\n💰 ${m.currency ?? 'NGN'} ${Number(m.price).toLocaleString('en-NG')}\n🎯 ${m.reason}`;
+          if (m.image) msgs.push({ kind: 'photo', photoUrl: m.image, caption: textLine.slice(0, 1024) });
+          else msgs.push({ kind: 'inline_keyboard', text: textLine });
+        }
+        return { messages: msgs, intent, aiResolved: true };
+      }
       case 'SEARCH':
       default:
         return buildSearchReply(telegramUserId, text, 'text');
@@ -968,6 +994,7 @@ export async function createRealAssistant(): Promise<ReturnType<typeof createAss
     },
     imageSearch: shopping.imageSearchWmpc,
     voiceSearch: shopping.voiceSearchWmpc,
+    assistantSearch: shopping.assistantSearchWmpc,
     getProduct: shopping.getWmpcProduct,
     addToCart: shopping.addToWmpcCart,
     removeFromCart: shopping.removeFromWmpcCart,

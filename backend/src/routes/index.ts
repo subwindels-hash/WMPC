@@ -177,6 +177,7 @@ import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
 import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
+import { externalGiftCardMarketplaceRoutes } from './externalGiftCardMarketplace.routes.js';
 import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
 import { productTypeEngineRoutes } from './productTypeEngine.routes.js';
@@ -401,6 +402,7 @@ router.use('/reserved-standards', futureReadyStandardsRoutes);
 router.use('/global-readiness', globalReadinessRoutes);
 // Session 26 — External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion)
 router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
+router.use('/external-gift-cards', externalGiftCardMarketplaceRoutes);
 // Session 27 — 200 AI Customer Care Agent Workforce & Visual Product Recommendation System (v4.8 Step 181)
 router.use('/customer-care', customerCareWorkforceRoutes);
 // Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)

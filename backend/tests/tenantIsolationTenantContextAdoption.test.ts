@@ -374,8 +374,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    expect(spans).toBe(934);   // 921 after Nigerian services + 11 gift-card completion wrappers (PIN gate/reload/reminders/corporate issuance/breakage)
-    expect(files).toBe(223);   // +2 flightBooking.service, webrtcCall.service (Nigerian services completion)
+    // Re-pinned 2026-08-15 (session 36 addendum): 934 → 942 spans.
+    // External Gift Card Marketplace (SEPARATE system) added 8 wrappers in
+    // externalGiftCardMarketplace.service.ts (provider CRUD/config, catalog
+    // sync, pricing rules, order lifecycle) + 1 file. All new tenant tables
+    // are FORCE-RLS isolated (681/681); internal WMPC gift card untouched.
+    expect(spans).toBe(942);   // 934 + 8 external-gift-card-marketplace service wrappers
+    expect(files).toBe(224);   // 223 + externalGiftCardMarketplace.service.ts
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -828,10 +833,10 @@ describe('module 14 — search/geo read posture', () => {
     expect(svc).toContain("serviceIdentity: 'searchIntelligence.index'");
   });
 
-  it('location.service: 4 product-location public reads run platform-scoped', () => {
+  it('location.service: 5 product-location public reads run platform-scoped', () => {
     const svc = read('src/services/location.service.ts');
-    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(4);
-    for (const fn of ['getProductDisplayRules', 'getRegionPricing', 'effectivePrice', 'enrichWithRegionPricing']) {
+    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(5);
+    for (const fn of ['getProductDisplayRules', 'getRegionPricing', 'effectivePrice', 'enrichWithRegionPricing', 'filterByLocation']) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 2500);
@@ -2142,7 +2147,9 @@ describe('module 34 — appointments/bookings/courses/learning read posture', ()
 // verifyLicense is by-key (key is the credential). listMyDigitalProducts
 // + myLibrary are the vendor/buyer's OWN data (record-derived).
 // creatorStats is vendor-owned; creatorLeaderboard is a public mall
-// ranking. grantAccessForOrder stays unwrapped (fulfillment writer).
+// ranking. grantAccessForOrder is tenant-wrapped since session 36 module 5
+// (§31 matrix): its base-client order read returned zero rows under FORCE
+// RLS, silently never granting digital access after wallet checkout.
 // Evidence: scripts/pg-evidence/creator-read-probe.mjs +
 // docs/ops/embedded-pg-evidence-2026-08-12.md §31.
 // ------------------------------------------------------------------
@@ -2161,7 +2168,7 @@ describe('module 35 — digital products/creator read posture', () => {
     }
   });
 
-  it('digitalProduct.service: verifyLicense platform-scoped; grantAccessForOrder stays unwrapped', () => {
+  it('digitalProduct.service: verifyLicense platform-scoped; grantAccessForOrder tenant-wrapped (session 36 §31 fix)', () => {
     const svc = read('src/services/digitalProduct.service.ts');
     expect((svc.match(/withTenantContext\(digitalProductPlatformContext\(\)/g) ?? []).length).toBe(1);
     expect(svc).toContain("serviceIdentity: 'digitalProduct.public'");
@@ -2170,8 +2177,11 @@ describe('module 35 — digital products/creator read posture', () => {
     const body = svc.slice(start, svc.indexOf('export async function createDigitalProduct'));
     expect(body).toContain('withTenantContext(digitalProductPlatformContext()');
     const grant = svc.slice(svc.indexOf('export async function grantAccessForOrder'), svc.indexOf('export async function myLibrary'));
-    expect(grant).toContain('Intentionally NOT wrapped in withTenantContext');
-    expect(grant).not.toContain('withTenantContext(');
+    // Module 5 (§31 matrix): grantAccessForOrder is now tenant-wrapped — its
+    // base-client order read returned ZERO rows under FORCE RLS, silently
+    // never granting digital access after wallet checkout.
+    expect(grant).toContain('withTenantContext(getServiceContext(');
+    expect(grant).toContain('grantAccessForOrder(orderId: number)');
   });
 
   it('creatorAnalytics.service: creatorStats record-derived; creatorLeaderboard platform-scoped', () => {
@@ -2874,14 +2884,17 @@ describe('module 44 — omnichannel/pos-edge read posture', () => {
 // ------------------------------------------------------------------
 // Module 45 (2026-08-12) — Image / Voice Search read posture.
 // searchByImage is a PUBLIC mall surface. Voice STT has no Prisma
-// (feeds searchProducts — module 14). Writers stay ambient (phase 4).
+// (feeds searchProducts — module 14). Writers stay ambient (phase 4);
+// session 36 module 3 promoted reindexAllProductImages (a platform-admin
+// mall operation) to the same platform scope — index rows still inherit
+// each product's OWN tenant_id, so isolation is unchanged.
 // Evidence: scripts/pg-evidence/imagesearch-read-probe.mjs +
 // docs/ops/embedded-pg-evidence-2026-08-12.md §41.
 // ------------------------------------------------------------------
 describe('module 45 — image/voice search read posture', () => {
-  it('imageSearch.service: searchByImage runs platform-scoped; writers stay ambient', () => {
+  it('imageSearch.service: searchByImage + reindexAllProductImages run platform-scoped; per-product indexer stays ambient', () => {
     const svc = read('src/services/imageSearch.service.ts');
-    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(2);
     expect(svc).toContain("serviceIdentity: 'imageSearch.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('public visual-search mall');
@@ -2889,7 +2902,8 @@ describe('module 45 — image/voice search read posture', () => {
     const next = svc.indexOf('\nexport ', start + 10);
     const body = svc.slice(start, next > 0 ? next : start + 2500);
     expect(body).toContain('withTenantContext(imageSearchPlatformContext()');
-    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(2);
+        // indexProductImage (the per-product writer) stays ambient tenant-scoped.
+    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(1);
   });
 
   it('voiceSearch.service: transcribeAudio stays unwrapped (no Prisma; feeds module-14 search)', () => {

@@ -14,6 +14,7 @@ import { withTenantId } from '../../config/database.js';
 import {
   classifyIntent,
   formatCartSummary,
+  formatMoney,
   formatOrderStatus,
   formatPaymentRequest,
   formatProductListing,
@@ -54,6 +55,11 @@ export interface WhatsAppAssistantDeps {
   searchProducts: (message: string, opts?: { limit?: number }) => Promise<{ items: Array<Record<string, any>> }>;
   imageSearch: (buffer: Buffer, opts?: { limit?: number }) => Promise<Array<Record<string, any>>>;
   voiceSearch: (audioBase64: string, language?: string) => Promise<{ transcript: string; query: string }>;
+  assistantSearch: (query: string, opts?: { limit?: number }) => Promise<{
+    query: string;
+    matches: Array<{ product_id: number; name: string; price: string; currency: string; average_rating: number; rating_count: number; sales_count: number; image?: string | null; score: number; reason: string }>;
+    total: number;
+  }>;
   getProduct: (productId: number) => Promise<Record<string, any> | null>;
   addToCart: (waId: string, productId: number, quantity: number) => Promise<{ items: Array<Record<string, any>> }>;
   getCart: (waId: string) => Promise<{ cart: any }>;
@@ -85,6 +91,7 @@ export interface WhatsAppAssistantDeps {
 const WELCOME = `👋 Welcome to WMPC on WhatsApp!
 I can help you shop the WMPC marketplace:
 • "Show me red sneakers under ₦50,000" — search
+• "Recommend a good headset" — AI assistant
 • Send a photo — find similar products
 • Send a voice note — search by voice
 • "Add it to my cart" — manage your cart
@@ -99,6 +106,7 @@ function menu(): WhatsAppReplyMessage[] {
       text:
         'WMPC WhatsApp Menu:\n\n' +
         '🛍️ Search — describe a product\n' +
+        '✨ AI assistant — "recommend a laptop"\n' +
         '📷 Image search — send a photo\n' +
         '🎙️ Voice search — send a voice note\n' +
         '🛒 View cart — "show my cart"\n' +
@@ -253,6 +261,25 @@ export function createAssistant(deps: WhatsAppAssistantDeps) {
     return { messages: [{ kind: 'text', text: `Added to your cart.\n${formatCartSummary(cart)}` }], intent: 'ADD_TO_CART', aiResolved: true };
   }
 
+  /** Session 36 Module 4 (§19) — natural-language discovery via the SAME §18
+   *  assistant engine (scored REAL products + reasons). */
+  async function buildAssistantReply(waId: string, message: string): Promise<WhatsAppReply> {
+    const query = message.replace(/^(recommend|suggest)\s*/i, '').trim();
+    const result = await deps.assistantSearch(query, { limit: 5 });
+    await track(WHATSAPP_ANALYTICS.assistantSearch, { query, mode: 'assistant', matches: result.total }, (await deps.identity.resolveOrCreateIdentity(waId)).userId);
+    const messages: WhatsAppReplyMessage[] = [];
+    if (!result.matches.length) {
+      messages.push({ kind: 'text', text: `I couldn't match "${query}" to any real product. Try rephrasing or asking for a category.` });
+      return { messages, intent: 'AI_ASSISTANT', aiResolved: true };
+    }
+    messages.push({ kind: 'text', text: `✨ AI assistant — ${result.total} real product(s) matched "${query}"` });
+    for (const m of result.matches) {
+      if (m.image) messages.push({ kind: 'media', mediaType: 'image', link: m.image, caption: m.name });
+      messages.push({ kind: 'text', text: `🛍️ ${m.name}\n💰 ${formatMoney(Number(m.price), m.currency ?? 'NGN')}\n🎯 ${m.reason}` });
+    }
+    return { messages, intent: 'AI_ASSISTANT', aiResolved: true };
+  }
+
   /** Main entry: process one inbound WhatsApp message into a reply. */
   async function handleInbound(input: {
     waId: string;
@@ -308,6 +335,8 @@ export function createAssistant(deps: WhatsAppAssistantDeps) {
         return { messages: [{ kind: 'text', text: WELCOME }], intent, aiResolved: true };
       case 'MENU':
         return { messages: menu(), intent, aiResolved: true };
+      case 'AI_ASSISTANT':
+        return buildAssistantReply(waId, text);
       case 'VIEW_CART':
         return buildCartReply(waId);
       case 'CHECKOUT':
@@ -347,7 +376,7 @@ export function createAssistant(deps: WhatsAppAssistantDeps) {
 
 /** Wire the real WMPC services into the assistant. */
 export async function createRealAssistant(): Promise<ReturnType<typeof createAssistant>> {
-  const { searchWmpcProducts, imageSearchWmpc, voiceSearchWmpc, getWmpcProduct, addToWmpcCart, getWmpcCart, checkoutWmpc, initiateWhatsAppPayment, trackWmpcOrder } =
+  const { searchWmpcProducts, imageSearchWmpc, voiceSearchWmpc, assistantSearchWmpc, getWmpcProduct, addToWmpcCart, getWmpcCart, checkoutWmpc, initiateWhatsAppPayment, trackWmpcOrder } =
     await import('./whatsApp.shopping.service.js');
   const identity = await import('./whatsApp.identity.service.js');
   const analytics = await import('./whatsApp.analytics.service.js');
@@ -358,6 +387,7 @@ export async function createRealAssistant(): Promise<ReturnType<typeof createAss
     searchProducts: searchWmpcProducts,
     imageSearch: imageSearchWmpc,
     voiceSearch: voiceSearchWmpc,
+    assistantSearch: assistantSearchWmpc,
     getProduct: getWmpcProduct,
     addToCart: addToWmpcCart,
     getCart: getWmpcCart,

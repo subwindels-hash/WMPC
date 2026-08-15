@@ -11,9 +11,41 @@ product system, no duplicate modules.** Everything below classifies the EXISTING
 > ticket QR issuance + capacity claim, subscription/membership activation (order-paid, no
 > double charge), course enrollment, booking appointment confirmation, bundle inner-item
 > entitlements, community membership, streaming entitlement, service vendor fulfilment order,
-> installment plan creation (checkout charges only the initial payment). Next: Module 3
-> (AI image/voice product discovery), Module 4 (WhatsApp/Telegram commerce bridge), Module 5
-> (full §31 E2E matrix).
+> installment plan creation (checkout charges only the initial payment).
+> ✅ **Module 3 (AI image & voice product discovery, spec §18) shipped** — image upload →
+> visual-similarity over the real `product_visual_index` (tenant-stamped, cross-tenant mall,
+> ACTIVE-only), voice search (Web Speech + server STT) feeding the shared search pipeline,
+> AI product assistant (`POST /recommendations/assistant`) returning REAL products only with
+> match reasons, auto cover-image indexing on create/typed-create/addMedia, FORCE-RLS fixes to
+> the recommendation surfaces.
+> ✅ **Module 4 (WhatsApp/Telegram commerce bridge, spec §19) shipped** — the bots are proven
+> CHANNELS into the ONE checkout engine: bot search/cart/checkout reuse `searchProducts` +
+> `createOrder` (the bot payment method bug `'CARD'` → invalid enum was fixed to `'PAYSTACK'`),
+> new `/checkout/wa` + `/checkout/tg` payment landing pages resume server-created PENDING orders
+> through `payOrderWithWallet` (Module 2 dispatch fires — verified TicketPurchase issuance),
+> bots gained the §18 AI-assistant intent (`recommend …`) with real-product reasons, and two
+> latent FORCE-RLS bugs were fixed: unstamped `cart_sessions` create and unstamped
+> `payment_intents` create (any CARD checkout was broken end-to-end). 13 DB-gated bridge tests
+> + HTTP smoke (paid order → ticket, no-double-charge, ownership + verified-identity 403/401).
+> Next: Module 5 (full §31 E2E matrix).
+> ✅ **Module 5 (spec §31 E2E matrix) shipped** — 19 DB-gated scenarios: one full
+> create→publish→order→pay→entitlement journey per native type (PHYSICAL stock
+> decrement + escrow HELD, DIGITAL library grant, EVENT_TICKET QR + capacity,
+> SUBSCRIPTION/MEMBERSHIP activation, SERVICE fulfilment order, COURSE
+> enrollment, BOOKING appointment, BUNDLE inner items, STREAM entitlement,
+> INSTALLMENT deposit-only + plan, COMMUNITY member, ANIMAL fulfilment,
+> GIFT_CARD minted to buyer) plus cross-cutting affiliate commission, location
+> display-rule filtering, escrow refund money-back, failed-payment (no
+> entitlement) and SuperAdmin toggle (disabled blocks create, existing sells,
+> re-enable restores). The matrix exposed and fixed **5 latent FORCE-RLS bugs**:
+> unstamped `product_inventory_transactions` creates (decrement + restock — these
+> aborted every PHYSICAL wallet checkout and every refund), unstamped
+> `animal_fulfillments` upsert (aborted every ANIMAL order silently),
+> `grantAccessForOrder` base-client read (digital access was never granted),
+> `filterByLocation` base-client read (location rules silently ignored), unstamped
+> `refunds` create, unstamped `escrow` wallet_ledger legs (release + refund), plus
+> animal-policy NULL max_quantity treated as cap 0.
+> **ALL 5 SPEC MODULES SHIPPED — Session 36 complete.**
 
 ---
 
@@ -66,8 +98,8 @@ Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPL
 | 15 | §15 360°/3D | 🟢 | `product_360_images`, `product_3d_models`, `product_ar_assets`, AI capture sessions + `MediaManager` upload UI |
 | 16 | §16 Affiliate Commerce | 🟢 | affiliate program/link/referral/payout + commission recording + tenant-isolation test |
 | 17 | §17 Location Control | 🟢 | display/shipping locations, region pricing, `getProduct(customerLocation)` resolution + dedicated test suites |
-| 18 | §18 AI Product Assistance | 🔴 | `aiRecommendation.service` is **text/tag-based only** — no image search, no voice search endpoints/UI |
-| 19 | §19 WhatsApp/Telegram Commerce | 🟡 | `whatsapp.service` + `telegram.service` + routes exist (messaging/OTP); product-search/checkout via bot **not wired** |
+| 18 | §18 AI Product Assistance | 🟢 ✅ | **Module 3 shipped**: image upload → visual-similarity search over `product_visual_index` (perceptual-hash, tenant-stamped rows, cross-tenant mall read, ACTIVE-only); voice search (Web Speech API + optional server STT) → shared `searchProducts` pipeline; new `POST /api/v1/recommendations/assistant` (natural-language → REAL products + reasons, no fabrication); `getForYou`/`getSimilar`/`getFrequentlyBoughtTogether` fixed for FORCE RLS; auto cover-image indexing on create / typed-create / `addMedia`; frontend AI assistant panel on `/search`; 14-test suite (3 pure + 11 DB-gated) proving real-product-only guarantees under FORCE RLS |
+| 19 | §19 WhatsApp/Telegram Commerce | 🟢 ✅ | **Module 4 shipped**: bots are CHANNELS into the ONE checkout engine — bot search/cart/checkout reuse `searchProducts` + `createOrder`; payment landing pages `/checkout/wa` + `/checkout/tg` resume server-created PENDING orders via `payOrderWithWallet` (Module 2 dispatch fires — TicketPurchase verified in DB + HTTP smoke); §18 AI-assistant intent wired into both bots; fixed latent bugs: bot `'CARD'` paymentMethod (invalid enum → `'PAYSTACK'`), unstamped `cart_sessions` create, unstamped `payment_intents` create (CARD checkout was broken under FORCE RLS); verified-identity + account-ownership enforced (401/403); 13 DB-gated bridge tests |
 | 20 | §20 Unified Checkout | 🟢 ✅ | **Module 2 shipped**: `checkoutEntitlement.service.ts` dispatches all 10 entitlement types after payment on EVERY rail (wallet/gateway/gift-card) via `onPostCommit`; per-item idempotency anchors + replay guards; PARTIAL failures audited |
 | 21 | §21 Wallet & Settlement | 🟢 | wallet ledger + escrow + `vendorSettlement` rules/batches/audit — authoritative |
 | 22 | §22 SuperAdmin Control | 🔴 | `is_active` column + seed exist, but **no admin toggle endpoint, no scope (country/vendor-category), no UI** |
@@ -78,7 +110,7 @@ Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPL
 | 27 | §27 Validation Rules | 🔴 | no backend per-type validation anywhere (`createProduct` accepts any type with any payload) |
 | 28 | §28 Security | 🟢 | RBAC/`requirePermission`/tenant RLS/vendor-ownership guards in product + extension writers |
 | 29 | §29 Analytics | 🟡 | `product_analytics`/views/search-index exist; type-aware rollups partial (`commerce_engine_insights`) |
-| 30 | §31 E2E test matrix | 🔴 | per-type end-to-end purchase tests missing; `unifiedProduct.test.ts` is pure-unit only |
+| 30 | §31 E2E test matrix | 🟢 ✅ | **Module 5 shipped**: `tests/e2eCommerceMatrix.test.ts` — 19 DB-gated scenarios running the REAL chain (createTypedProduct → createOrder → payOrderWithWallet → Module 2 dispatch) for all 14 types + affiliate/location/refund/failed-payment/admin-toggle; exposed & fixed 7 latent FORCE-RLS bugs (see progress note) |
 
 ---
 
@@ -91,12 +123,18 @@ Legend: 🟢 COMPLETE · 🟡 PARTIAL · 🔴 BROKEN/MISSING-WIRING · 🔵 DUPL
    SuperAdmin per-type enable/disable + country scope (§22), frontend two-step flow
    (selection cards with Continue → type-specific builder).
 2. ~~**Module 2 — Unified Checkout Entitlement Dispatcher** (§20)~~ ✅ **SHIPPED** — see §20 row above; also fixed latent FORCE-RLS bugs the E2E exposed (unstamped order/shipment/enrollment/timeline creates; Bull queue names with `:` broke `notify()` in every environment; queue call sites made outage-proof).
-3. **Module 3 — AI image & voice product discovery** (§18): upload→visual-similarity +
-   speech→text→product search over the existing `aiRecommendation` infra.
-4. **Module 4 — WhatsApp/Telegram commerce bridge** (§19): bot flows reusing the same
-   product search + checkout engine (no separate logic).
-5. **Module 5 — E2E test matrix** (§31): one DB-gated scenario per product type through
-   create→publish→pay→entitlement, plus affiliate/location/refund/failed-payment/admin-toggle cases.
+3. ~~**Module 3 — AI image & voice product discovery** (§18)~~ ✅ **SHIPPED** — see §18 row
+   above; image upload → visual-similarity over the real visual index, voice search through the
+   shared search pipeline, AI assistant with real-product guarantees, auto cover-image indexing,
+   FORCE-RLS fixes to `aiRecommendation` reads + `reindexAllProductImages`.
+4. ~~**Module 4 — WhatsApp/Telegram commerce bridge** (§19)~~ ✅ **SHIPPED** — see §19 row above;
+   bots reuse `searchProducts` + `createOrder` + `payOrderWithWallet` (ONE checkout engine),
+   `/checkout/wa` + `/checkout/tg` landing pages, §18 assistant intent in both bots, and three
+   latent bugs fixed (`'CARD'` paymentMethod enum, unstamped cart_sessions, unstamped
+   payment_intents).
+5. ~~**Module 5 — E2E test matrix** (§31)~~ ✅ **SHIPPED** — `tests/e2eCommerceMatrix.test.ts`
+   (19 DB-gated): all 14 types through create→publish→pay→entitlement + affiliate/location/
+   refund/failed-payment/admin-toggle; exposed & fixed 7 latent FORCE-RLS bugs.
 
 ---
 

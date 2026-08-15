@@ -112,6 +112,11 @@ export function classifyIntent(text: string): TelegramIntent {
   // Find/fetch a product by reference.
   if (/\b(show|open|view|details?|info about|about)\b.*\b(product|item)\b/.test(t)) return 'PRODUCT_DETAILS';
 
+  // Session 36 Module 4 — explicit natural-language discovery routes to the
+  // AI assistant (reuses the SAME §18 assistant engine — scored matches with
+  // reasons over real products). Everything else still falls back to SEARCH.
+  if (/^(recommend|suggest)\b/.test(t) || /\b(recommend|recommendations|suggest|similar to|help me find|looking for|what do you suggest)\b/.test(t)) return 'AI_ASSISTANT';
+
   // Everything else is a search request (also covers comparison / price inquiry).
   return 'SEARCH';
 }

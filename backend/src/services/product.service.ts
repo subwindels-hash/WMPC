@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
+import { scheduleVisualIndex } from './imageSearch.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 // ---- Search-backend indexing hooks (best-effort, post-commit) ----
@@ -123,6 +124,9 @@ export async function createProduct(input: CreateProductInput) {
     }),
   });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(created as never)));
+  // Session 36 Module 3 (§18) — keep the visual-search index warm on create
+  // (post-commit, best-effort, same contract as the search-index hooks).
+  scheduleVisualIndex(created.id, input.images);
   return created;
   });}
 

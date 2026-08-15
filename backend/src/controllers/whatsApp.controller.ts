@@ -107,3 +107,22 @@ export async function usage(req: Request, res: Response, next: NextFunction) {
     next(error);
   }
 }
+
+/** Session 36 Module 4 (§19) — resume/pay a bot-created checkout (payment
+ *  landing page /checkout/wa). Same rails as web checkout → Module 2
+ *  entitlement dispatch fires automatically. */
+const resumeCheckoutSchema = z.object({
+  waId: z.string().min(4).max(40),
+});
+
+export async function resumeCheckout(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { waId } = resumeCheckoutSchema.parse(req.body);
+    const { resumeWmpcCheckout } = await import('../services/whatsapp/whatsApp.shopping.service.js');
+    const result = await resumeWmpcCheckout({ waId, authUserId: req.user.userId });
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}

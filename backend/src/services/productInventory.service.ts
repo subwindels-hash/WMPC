@@ -104,8 +104,15 @@ export async function decrementOrderStock(
         available: { decrement: qty },
       },
     });
+    // Session 36 Module 5 (§31 matrix) — this inventory transaction create was
+    // UNSTAMPED and wrapped in .catch(() => undefined): under FORCE RLS the
+    // rejected insert aborted the whole payment transaction ("current
+    // transaction is aborted") — every PHYSICAL wallet checkout silently
+    // rolled back AFTER the guarded debit. Stamped with the ambient tenant and
+    // never caught-and-ignored (the invariant: no swallowed DB error inside a
+    // tenant tx).
     await tx.productInventoryTransaction.create({
-      data: {
+      data: withTenantId({
         product_id: productId,
         type: 'OUT',
         quantity: qty,
@@ -113,8 +120,8 @@ export async function decrementOrderStock(
         balance_after: stockAfter,
         reference: `ORDER-${orderId}`,
         note: 'Stock decremented on order payment (Session 8 DB2)',
-      },
-    }).catch(() => undefined);
+      }),
+    });
   }
 }
 
@@ -156,8 +163,12 @@ export async function restockOrder(
         available: { increment: qty },
       },
     });
+    // Session 36 Module 5 — same FORCE-RLS fix as decrementOrderStock: the
+    // RETURN transaction create must be tenant-stamped and must NOT be
+    // swallowed — an unstamped create aborts the caller's whole transaction
+    // (refund/cancel completion silently rolls back).
     await tx.productInventoryTransaction.create({
-      data: {
+      data: withTenantId({
         product_id: p.id,
         type: 'RETURN',
         quantity: qty,
@@ -165,8 +176,8 @@ export async function restockOrder(
         balance_after: stockAfter,
         reference: `ORDER-${orderId}`,
         note: 'Stock restored on order cancel/refund (Session 8 DB2)',
-      },
-    }).catch(() => undefined);
+      }),
+    });
   }
 }
 

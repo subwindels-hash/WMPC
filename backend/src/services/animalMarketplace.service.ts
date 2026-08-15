@@ -211,8 +211,13 @@ export function evaluateAnimalPolicy(input: {
   if (Number.isFinite(maxAge) && input.ageMonths != null && input.ageMonths > maxAge) reasons.push('AGE_ABOVE_MAXIMUM');
 
   const qty = Number(input.quantity);
-  if (Number.isFinite(qty) && Number.isFinite(Number(policy.min_quantity)) && qty < Number(policy.min_quantity)) reasons.push('QUANTITY_BELOW_MINIMUM');
-  if (Number.isFinite(qty) && Number.isFinite(Number(policy.max_quantity)) && qty > Number(policy.max_quantity)) reasons.push('QUANTITY_ABOVE_MAXIMUM');
+  // Session 36 Module 5 (§31 matrix) — NULL min/max_quantity means "no
+  // limit": Number(null) is 0 and IS finite, so an unset cap previously
+  // blocked every animal order (QUANTITY_ABOVE_MAXIMUM for any qty > 0).
+  const minQty = policy.min_quantity;
+  const maxQty = policy.max_quantity;
+  if (minQty != null && Number.isFinite(qty) && Number.isFinite(Number(minQty)) && qty < Number(minQty)) reasons.push('QUANTITY_BELOW_MINIMUM');
+  if (maxQty != null && Number.isFinite(qty) && Number.isFinite(Number(maxQty)) && qty > Number(maxQty)) reasons.push('QUANTITY_ABOVE_MAXIMUM');
 
   const method = (input.fulfillmentMethod || '').toUpperCase();
   const methods = policy.fulfillment_methods ?? [];
@@ -680,16 +685,22 @@ export async function createAnimalFulfillmentForOrder(orderId: number, method = 
   try {
     await prisma.notification.create({ data: withTenantId({ user_id: order.vendor_id, type: 'ORDER', channel: 'IN_APP', title: 'Animal order requires verification', body: `Arrange animal/document verification and handover for order ${order.order_number}.`, data: { orderId: order.id, orderNumber: order.order_number } }) });
   } catch { /* notification best-effort */ }
+  // Session 36 Module 5 (§31 matrix) — the upsert CREATE was UNSTAMPED and
+  // this call runs inside createOrder's swallowed try/catch: under FORCE RLS
+  // the rejected insert ABORTED the whole order transaction (the order was
+  // silently rolled back while createOrder returned an in-memory PENDING
+  // row — every ANIMAL checkout then failed payment with ORDER_STATE_CHANGED).
+  // Stamp the ambient tenant like every other create path.
   return prisma.animalFulfillment.upsert({
     where: { order_id: orderId },
     update: {},
-    create: {
+    create: withTenantId({
       order_id: orderId,
       method,
       status: 'ARRANGED',
       pickup_address: order.shipping_address && typeof order.shipping_address === 'object' ? JSON.stringify(order.shipping_address) : undefined,
       notes: 'Animal fulfillment arranged through WMPC order engine',
-    },
+    }),
   });
   });}
 

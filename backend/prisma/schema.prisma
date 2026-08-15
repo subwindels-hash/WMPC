@@ -14497,3 +14497,256 @@ model GiftCardBreakageForecast {
   @@index([period])
   @@map("gift_card_breakage_forecasts")
 }
+
+// ============================================================
+// EXTERNAL GIFT CARD MARKETPLACE (Session 36 addendum — SEPARATE system)
+// Connects WMPC to third-party gift-card providers (Reloadly/Tillo/Giftbit…)
+// to SELL their catalog. This is a SECOND, independent system: it never
+// reuses/overwrites the internal WMPC gift card tables or business logic.
+// Provider credentials live in secret_entries (AES-256), never in these rows.
+// ============================================================
+
+model ExternalGiftCardProvider {
+  id              Int       @id @default(autoincrement())
+  tenant_id       Int?      @map("tenant_id")
+  code            String    @unique // e.g. "reloadly", "tillo", "sandbox"
+  name            String
+  mode            String    @default("SANDBOX") // SANDBOX | PRODUCTION
+  base_url        String?
+  is_active       Boolean   @default(true) @map("is_active")
+  capabilities    Json      @default("{}") // { catalog: true, orders: true, webhooks: true }
+  config          Json      @default("{}") // non-secret adapter config (defaults, limits)
+  status          String    @default("UNCONFIGURED") // UNCONFIGURED|CONFIGURED|ONLINE|DEGRADED|OFFLINE
+  last_health_check_at DateTime? @map("last_health_check_at")
+  created_at      DateTime  @default(now()) @map("created_at")
+  updated_at      DateTime  @updatedAt @map("updated_at")
+
+  brands         ExternalGiftCardBrand[]
+  products       ExternalGiftCardProduct[]
+  orders         ExternalGiftCardMarketplaceOrder[]
+  webhook_events ExternalGiftCardWebhookEvent[]
+  syncs          ExternalGiftCardCatalogSync[]
+
+  @@index([tenant_id])
+  @@index([is_active, mode])
+  @@map("external_gift_card_providers")
+}
+
+model ExternalGiftCardBrand {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  provider_id Int      @map("provider_id")
+  external_id String   @map("external_id") // provider's brand id
+  name        String
+  logo_url    String?
+  category    String?  // gaming|entertainment|shopping|food|travel|lifestyle|…
+  is_enabled  Boolean  @default(true) @map("is_enabled")
+  metadata    Json     @default("{}")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  provider ExternalGiftCardProvider @relation(fields: [provider_id], references: [id], onDelete: Cascade)
+  products ExternalGiftCardProduct[]
+
+  @@unique([provider_id, external_id])
+  @@index([tenant_id])
+  @@index([category])
+  @@map("external_gift_card_brands")
+}
+
+model ExternalGiftCardProduct {
+  id                     Int       @id @default(autoincrement())
+  tenant_id              Int?      @map("tenant_id")
+  provider_id            Int       @map("provider_id")
+  brand_id               Int       @map("brand_id")
+  external_id            String    @map("external_id") // provider's product id
+  name                   String
+  country                String?   // ISO alpha-2
+  currency               String    @default("USD")
+  min_denomination       Decimal   @db.Decimal(14,2) @map("min_denomination")
+  max_denomination       Decimal   @db.Decimal(14,2) @map("max_denomination")
+  fixed_denominations    Json      @default("[]") @map("fixed_denominations") // [ { amount, currency } ]
+  variable_denominations Boolean   @default(true) @map("variable_denominations")
+  description            String?
+  image_url              String?   @map("image_url")
+  terms                  String?
+  redemption_instructions String?  @map("redemption_instructions")
+  provider_price         Decimal   @db.Decimal(14,2) @map("provider_price") // provider's cost for the base/1x denomination
+  discount_pct           Decimal   @default("0.00") @db.Decimal(6,2) @map("discount_pct") // provider discount off face value
+  availability           String    @default("AVAILABLE") // AVAILABLE|LIMITED|UNAVAILABLE
+  status                 String    @default("ACTIVE") // ACTIVE|INACTIVE|DISCONTINUED
+  delivery_methods       String[]  @default(["EMAIL"]) @map("delivery_methods") // EMAIL|SMS|API|CODE
+  is_enabled             Boolean   @default(true) @map("is_enabled") // admin toggle — never delete
+  metadata               Json      @default("{}")
+  created_at             DateTime  @default(now()) @map("created_at")
+  updated_at             DateTime  @updatedAt @map("updated_at")
+
+  provider     ExternalGiftCardProvider @relation(fields: [provider_id], references: [id], onDelete: Cascade)
+  brand        ExternalGiftCardBrand    @relation(fields: [brand_id], references: [id], onDelete: Cascade)
+  denominations ExternalGiftCardDenomination[]
+  orders       ExternalGiftCardMarketplaceOrder[]
+
+  @@unique([provider_id, external_id])
+  @@index([tenant_id])
+  @@index([brand_id])
+  @@index([country, currency])
+  @@index([is_enabled, status, availability])
+  @@map("external_gift_card_products")
+}
+
+model ExternalGiftCardDenomination {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id     Int      @map("product_id")
+  amount         Decimal  @db.Decimal(14,2)
+  currency       String   @default("USD")
+  provider_price Decimal  @db.Decimal(14,2) @map("provider_price")
+  customer_price Decimal  @db.Decimal(14,2) @map("customer_price") // computed by the pricing engine at sync time
+  is_enabled     Boolean  @default(true) @map("is_enabled")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  product ExternalGiftCardProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, amount])
+  @@index([tenant_id])
+  @@map("external_gift_card_denominations")
+}
+
+model ExternalGiftCardPricingRule {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  provider_id  Int?     @map("provider_id") // null = applies to all providers
+  brand_id     Int?     @map("brand_id") // null = all brands
+  country      String?  // null = all countries
+  currency     String?  // null = all currencies
+  markup_type  String   @default("PERCENT") @map("markup_type") // FIXED | PERCENT
+  markup_value Decimal  @db.Decimal(12,2) @map("markup_value")
+  platform_fee Decimal  @default("0.00") @db.Decimal(12,2) @map("platform_fee") // added to customer price
+  discount_pct Decimal  @default("0.00") @db.Decimal(6,2) @map("discount_pct") // promo off customer price
+  priority     Int      @default(100) // lowest wins
+  is_enabled   Boolean  @default(true) @map("is_enabled")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([provider_id, brand_id])
+  @@map("external_gift_card_pricing_rules")
+}
+
+model ExternalGiftCardMarketplaceOrder {
+  id                Int       @id @default(autoincrement())
+  tenant_id         Int?      @map("tenant_id")
+  order_ref         String    @unique // WMPC-EGC-<random>
+  wmpc_order_id     Int?      @map("wmpc_order_id") // existing WMPC orders.id when paid via marketplace checkout
+  idempotency_key   String    @unique @map("idempotency_key")
+  customer_id       Int       @map("customer_id")
+  provider_id       Int       @map("provider_id")
+  brand_id          Int       @map("brand_id")
+  product_id        Int       @map("product_id")
+  denomination      Decimal   @db.Decimal(14,2)
+  currency          String    @default("USD")
+  amount            Decimal   @db.Decimal(14,2) // customer price charged
+  provider_cost     Decimal   @db.Decimal(14,2) @map("provider_cost")
+  markup_amount     Decimal   @default("0.00") @db.Decimal(14,2) @map("markup_amount")
+  platform_fee      Decimal   @default("0.00") @db.Decimal(14,2) @map("platform_fee")
+  status            String    @default("PENDING") // PENDING|PROCESSING|FULFILLED|DELIVERED|FAILED|CANCELLED|REFUNDED
+  payment_status    String    @default("PENDING") // PENDING|PAID|FAILED|REFUNDED
+  fulfillment_status String   @default("PENDING") @map("fulfillment_status") // PENDING|PROCESSING|FULFILLED|FAILED
+  delivery_status   String    @default("PENDING") @map("delivery_status") // PENDING|SENT|DELIVERED|FAILED
+  provider_order_id String?   @map("provider_order_id")
+  failure_reason    String?   @map("failure_reason")
+  refund_status     String?   @map("refund_status") // null|PENDING|PROCESSED|REJECTED
+  created_at        DateTime  @default(now()) @map("created_at")
+  updated_at        DateTime  @updatedAt @map("updated_at")
+  paid_at           DateTime? @map("paid_at")
+  fulfilled_at      DateTime? @map("fulfilled_at")
+  delivered_at      DateTime? @map("delivered_at")
+
+  provider     ExternalGiftCardProvider @relation(fields: [provider_id], references: [id])
+  product      ExternalGiftCardProduct  @relation(fields: [product_id], references: [id])
+  transactions ExternalGiftCardTransaction[]
+  delivery     ExternalGiftCardDelivery?
+
+  @@index([tenant_id])
+  @@index([customer_id])
+  @@index([status])
+  @@index([provider_id, status])
+  @@map("external_gift_card_marketplace_orders")
+}
+
+model ExternalGiftCardTransaction {
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  order_id   Int      @map("order_id")
+  type       String   // PURCHASE|REFUND|FEE|REVERSAL
+  amount     Decimal  @db.Decimal(14,2)
+  currency   String   @default("USD")
+  reference  String   @unique
+  status     String   @default("COMPLETED")
+  metadata   Json     @default("{}")
+  created_at DateTime @default(now()) @map("created_at")
+
+  order ExternalGiftCardMarketplaceOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([order_id])
+  @@map("external_gift_card_transactions")
+}
+
+model ExternalGiftCardDelivery {
+  id                  Int       @id @default(autoincrement())
+  tenant_id           Int?      @map("tenant_id")
+  order_id            Int       @unique @map("order_id")
+  method              String    @default("EMAIL") // EMAIL|SMS|API|CODE
+  recipient           String?
+  provider_delivery_id String?  @map("provider_delivery_id")
+  code_encrypted      String?   @map("code_encrypted") // AES-256; NEVER plaintext, NEVER in logs
+  pin_encrypted       String?   @map("pin_encrypted")
+  status              String    @default("PENDING") // PENDING|SENT|DELIVERED|FAILED
+  delivered_at        DateTime? @map("delivered_at")
+  created_at          DateTime  @default(now()) @map("created_at")
+  updated_at          DateTime  @updatedAt @map("updated_at")
+
+  order ExternalGiftCardMarketplaceOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([status])
+  @@map("external_gift_card_deliveries")
+}
+
+model ExternalGiftCardWebhookEvent {
+  id           Int       @id @default(autoincrement())
+  tenant_id    Int?      @map("tenant_id")
+  provider_id  Int       @map("provider_id")
+  event_id     String    @unique @map("event_id") // provider's idempotency key
+  event_type   String    @map("event_type")
+  payload      Json      @default("{}")
+  status       String    @default("RECEIVED") // RECEIVED|PROCESSED|DUPLICATE|IGNORED|FAILED
+  processed_at DateTime? @map("processed_at")
+  created_at   DateTime  @default(now()) @map("created_at")
+
+  provider ExternalGiftCardProvider @relation(fields: [provider_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([provider_id, status])
+  @@map("external_gift_card_webhook_events")
+}
+
+model ExternalGiftCardCatalogSync {
+  id           Int       @id @default(autoincrement())
+  tenant_id    Int?      @map("tenant_id")
+  provider_id  Int       @map("provider_id")
+  status       String    @default("RUNNING") // RUNNING|SUCCESS|FAILED|PARTIAL
+  counts       Json      @default("{}") // { brands, products, denominations, skipped }
+  errors       Json      @default("[]") // [{ product, reason }]
+  triggered_by Int?      @map("triggered_by")
+  started_at   DateTime  @default(now()) @map("started_at")
+  finished_at  DateTime? @map("finished_at")
+
+  provider ExternalGiftCardProvider @relation(fields: [provider_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([provider_id, status])
+  @@map("external_gift_card_catalog_syncs")
+}

@@ -1,0 +1,35 @@
+/* WMPC design tokens — DERIVED, do not hand-edit. Regenerate: node scripts/generate-tokens.mjs */
+:root {
+  /* semantic (from globals.css :root) */
+  --wmpc-background: rgb(250 250 250);
+  --wmpc-foreground: rgb(15 23 42);
+  --wmpc-border: rgb(229 231 235);
+  /* brand palettes (from tailwind.config.ts) */
+  --wmpc-primary-50: #f0f5ff;
+  --wmpc-primary-100: #e0eaff;
+  --wmpc-primary-200: #c7d7fe;
+  --wmpc-primary-300: #a4bcfd;
+  --wmpc-primary-400: #818cf8;
+  --wmpc-primary-500: #6366f1;
+  --wmpc-primary-600: #4f46e5;
+  --wmpc-primary-700: #4338ca;
+  --wmpc-primary-800: #3730a3;
+  --wmpc-primary-900: #312e81;
+  --wmpc-primary-950: #1e1b4b;
+  --wmpc-accent-50: #fff7ed;
+  --wmpc-accent-100: #ffedd5;
+  --wmpc-accent-200: #fed7aa;
+  --wmpc-accent-300: #fdba74;
+  --wmpc-accent-400: #fb923c;
+  --wmpc-accent-500: #f97316;
+  --wmpc-accent-600: #ea580c;
+  --wmpc-accent-700: #c2410c;
+  --wmpc-accent-800: #9a3412;
+  --wmpc-accent-900: #7c2d12;
+  --wmpc-font-sans: Inter, system-ui, sans-serif;
+}
+.dark {
+  --wmpc-background: rgb(15 23 42);
+  --wmpc-foreground: rgb(248 250 252);
+  --wmpc-border: rgb(51 65 85);
+}

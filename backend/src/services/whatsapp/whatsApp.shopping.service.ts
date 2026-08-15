@@ -38,6 +38,13 @@ export async function imageSearchWmpc(imageBuffer: Buffer, opts: { limit?: numbe
   return (result as any)?.matches ?? (result as any)?.results ?? [];
 }
 
+/** Session 36 Module 4 (§19) — natural-language discovery through the SAME
+ *  §18 AI assistant engine (scored REAL products + reasons, never fabricated). */
+export async function assistantSearchWmpc(query: string, opts: { limit?: number } = {}) {
+  const { assistantSearch } = await import('../aiRecommendation.service.js');
+  return assistantSearch(query, { limit: opts.limit ?? 8 });
+}
+
 /** Voice → text via the existing WMPC STT abstraction, then search. */
 export async function voiceSearchWmpc(audioBase64: string, language?: string) {
   const { transcribeAudio } = await import('../voiceSearch.service.js');
@@ -112,7 +119,7 @@ export async function checkoutWmpc(
       customerId: userId,
       vendorId: vId,
       items: groupItems.map((it) => ({ productId: it.productId, productName: it.name, quantity: it.quantity, unitPrice: it.unitPrice })),
-      paymentMethod: 'CARD',
+      paymentMethod: 'PAYSTACK', // card rail — same gateway the web checkout uses
       shippingAddress: input.shippingAddress,
       notes: input.notes,
       currency: input.currency ?? 'NGN',
@@ -170,4 +177,53 @@ export async function findOrderByNumber(userId: number, orderNumber: string) {
   const prisma = dbtx;
   return prisma.order.findFirst({ where: { order_number: orderNumber, customer_id: userId } });
   });
+}
+
+/**
+ * Session 36 Module 4 (§19) — resume/pay a bot-created checkout from the web
+ * payment landing page (/checkout/wa). The bot created the orders server-side
+ * with the `wa:checkout:*` idempotency prefix; this completes them through the
+ * SAME payment rail the web checkout uses (payOrderWithWallet), so Module 2's
+ * unified entitlement dispatcher fires exactly like any other wallet payment.
+ * Only VERIFIED identities can pay (provisional bot accounts must be linked
+ * first) and only the linked WMPC account may pay the order.
+ */
+export async function resumeWmpcCheckout(input: {
+  waId: string;
+  authUserId: number;
+}): Promise<{ paidOrders: Array<{ order: any; order_number: string; total_amount: string }>; total: number }> {
+  const { resolveUserForWaId, requireVerifiedIdentity } = await import('./whatsApp.identity.service.js');
+  const linkedUserId = await requireVerifiedIdentity(input.waId);
+  if (linkedUserId !== input.authUserId) {
+    throw createError(403, 'FORBIDDEN', 'This payment link belongs to a different WMPC account. Sign in with the account linked to this WhatsApp number.');
+  }
+
+  const { payOrderWithWallet } = await import('../order.service.js');
+  const orders = await withTenantContext(orderUserContext(await resolveOrderUserTenant(linkedUserId)), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.order.findMany({
+      where: {
+        customer_id: linkedUserId,
+        status: 'PENDING',
+        idempotency_key: { startsWith: 'wa:checkout:' },
+      },
+      orderBy: { created_at: 'asc' },
+    });
+  });
+  if (!orders.length) throw createError(404, 'NO_PENDING_ORDER', 'No pending checkout found for this WhatsApp link. Start a new checkout in the chat.');
+
+  const paidOrders: Array<{ order: any; order_number: string; total_amount: string }> = [];
+  let total = 0;
+  for (const order of orders) {
+    const amount = Number(order.total_amount);
+    await payOrderWithWallet({
+      customerId: linkedUserId,
+      vendorId: order.vendor_id,
+      orderId: order.id,
+      amount,
+    });
+    total += amount;
+    paidOrders.push({ order, order_number: order.order_number, total_amount: String(order.total_amount) });
+  }
+  return { paidOrders, total };
 }

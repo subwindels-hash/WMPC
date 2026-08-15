@@ -182,3 +182,11 @@ Dashboard: `/dashboard/admin/telegram`
 4. Click **Set Webhook** / **Test Connection**
 5. Enable features; set Mini App URL to `https://<app-host>/telegram-mini-app`
 6. Optional: enable inline mode with BotFather for `@YourBot query`
+
+## 11. Session 36 Module 4 (spec §19) — payment landing page + AI assistant
+
+- **`POST /api/v1/telegram/checkout/resume`** — completes bot-created PENDING orders from the web landing page `/checkout/tg` through the SAME wallet rail as web checkout (`payOrderWithWallet`), so the Module 2 unified entitlement dispatcher fires (verified: EVENT_TICKET → QR `TicketPurchase`). Enforces verified identity (401) + account ownership (403); replay finds nothing left to pay (404 — no double charge).
+- **`/checkout/tg`** — new frontend payment landing page (amount + expiry from the bot's short-lived link; wallet payment; card follows the standard provider flow).
+- **AI assistant intent** — `recommend …` / `suggest …` in chat now routes to the §18 `assistantSearch` engine (REAL products + match reasons), reusing the same engine as web `/search`.
+- **Latent bugs fixed** — bot checkout used `paymentMethod: 'CARD'` which is not a `PaymentMethod` enum value (broken end-to-end; now `'PAYSTACK'`); `cart_sessions` creates were unstamped (FORCE-RLS reject); `payment_intents` creates were unstamped (any CARD checkout was broken under FORCE RLS).
+- **13 DB-gated bridge tests** (`tests/whatsAppCommerceBridge.test.ts` + `tests/telegramCommerceBridge.test.ts`) + HTTP smoke (paid order → ticket issued, replay 404, wrong-account 403, provisional 401).

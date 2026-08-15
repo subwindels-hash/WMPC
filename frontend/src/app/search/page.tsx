@@ -10,6 +10,7 @@ import { loadCustomerLocation } from '@/lib/cartStorage';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import ProductGrid from '@/components/products/ProductGrid';
+import AiSearchAssistant from '@/components/search/AiSearchAssistant';
 
 interface ImageMatch {
   product: any;
@@ -128,6 +129,12 @@ function SearchResults() {
       ) : (
         <ProductGrid products={geoItems ?? items} emptyMessage={`No products found for “${q}”`} />
       )}
+
+      {/* Session 36 Module 3 (§18) — AI product assistant: natural-language
+          discovery over REAL catalog products (same engine as /search). */}
+      <div className="mt-8">
+        <AiSearchAssistant />
+      </div>
     </div>
   );
 }

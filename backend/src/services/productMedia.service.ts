@@ -3,6 +3,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { scheduleVisualIndex } from './imageSearch.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -74,16 +75,21 @@ export async function addMedia(vendorId: number, productId: number, input: { url
   const type = input.type ?? 'image';
   if (!isValidMediaType(type)) throw createError(400, 'INVALID_TYPE', `type must be ${ALLOWED_MEDIA_TYPES.join(', ')}`);
   const count = await prisma.productMedia.count({ where: { product_id: productId } });
-  return prisma.productMedia.create({
+  const isPrimary = input.isPrimary ?? count === 0;
+  const created = await prisma.productMedia.create({
     data: withTenantId({
       product_id: productId,
       url: input.url,
       type,
       alt: input.alt,
       position: count,
-      is_primary: input.isPrimary ?? count === 0,
+      is_primary: isPrimary,
     }),
   });
+  // Module 3 (§18) — primary cover images feed the visual-search index
+  // (post-commit, best-effort).
+  if (type === 'image' && isPrimary) scheduleVisualIndex(productId, [input.url]);
+  return created;
   });}
 
 export async function listMedia(productId: number) {

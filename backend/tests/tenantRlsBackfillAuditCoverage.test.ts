@@ -33,6 +33,7 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-ng-services-completion-backfill-audit.sql',
   'tenant-rls-gift-card-completion-backfill-audit.sql',
   'tenant-rls-product-type-engine-backfill-audit.sql',
+  'tenant-rls-external-gift-card-marketplace-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

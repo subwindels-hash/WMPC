@@ -18,9 +18,9 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
   it('census matches reality: 671 tenant-bound tables, 29 already FORCE, 642 candidates', () => {
-    expect(enabled.size).toBe(671);
+    expect(enabled.size).toBe(681); // 671 + 10 external-gift-card-marketplace tables
     expect(forced.size).toBe(29);
-    expect(candidates.length).toBe(642);
+    expect(candidates.length).toBe(652); // +10 new marketplace tables (ENABLE-not-FORCE)
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

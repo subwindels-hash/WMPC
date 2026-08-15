@@ -10306,6 +10306,196 @@ CREATE TABLE "gift_card_breakage_forecasts" (
   CONSTRAINT "gift_card_breakage_forecasts_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: ExternalGiftCardProvider
+CREATE TABLE "external_gift_card_providers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "code" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "mode" TEXT NOT NULL DEFAULT 'SANDBOX',
+  "base_url" TEXT,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "capabilities" JSONB NOT NULL DEFAULT '{}',
+  "config" JSONB NOT NULL DEFAULT '{}',
+  "status" TEXT NOT NULL DEFAULT 'UNCONFIGURED',
+  "last_health_check_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "external_gift_card_providers_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardBrand
+CREATE TABLE "external_gift_card_brands" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER NOT NULL,
+  "external_id" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "logo_url" TEXT,
+  "category" TEXT,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "metadata" JSONB NOT NULL DEFAULT '{}',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "external_gift_card_brands_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardProduct
+CREATE TABLE "external_gift_card_products" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER NOT NULL,
+  "brand_id" INTEGER NOT NULL,
+  "external_id" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "country" TEXT,
+  "currency" TEXT NOT NULL DEFAULT 'USD',
+  "min_denomination" DECIMAL(14,2) NOT NULL,
+  "max_denomination" DECIMAL(14,2) NOT NULL,
+  "fixed_denominations" JSONB NOT NULL DEFAULT '[]',
+  "variable_denominations" BOOLEAN NOT NULL DEFAULT true,
+  "description" TEXT,
+  "image_url" TEXT,
+  "terms" TEXT,
+  "redemption_instructions" TEXT,
+  "provider_price" DECIMAL(14,2) NOT NULL,
+  "discount_pct" DECIMAL(6,2) NOT NULL DEFAULT 0,
+  "availability" TEXT NOT NULL DEFAULT 'AVAILABLE',
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "delivery_methods" TEXT[] NOT NULL DEFAULT ARRAY['EMAIL']::TEXT[],
+  "is_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "metadata" JSONB NOT NULL DEFAULT '{}',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "external_gift_card_products_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardDenomination
+CREATE TABLE "external_gift_card_denominations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "currency" TEXT NOT NULL DEFAULT 'USD',
+  "provider_price" DECIMAL(14,2) NOT NULL,
+  "customer_price" DECIMAL(14,2) NOT NULL,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "external_gift_card_denominations_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardPricingRule
+CREATE TABLE "external_gift_card_pricing_rules" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER,
+  "brand_id" INTEGER,
+  "country" TEXT,
+  "currency" TEXT,
+  "markup_type" TEXT NOT NULL DEFAULT 'PERCENT',
+  "markup_value" DECIMAL(12,2) NOT NULL,
+  "platform_fee" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "discount_pct" DECIMAL(6,2) NOT NULL DEFAULT 0,
+  "priority" INTEGER NOT NULL DEFAULT 100,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "external_gift_card_pricing_rules_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardMarketplaceOrder
+CREATE TABLE "external_gift_card_marketplace_orders" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "order_ref" TEXT NOT NULL,
+  "wmpc_order_id" INTEGER,
+  "idempotency_key" TEXT NOT NULL,
+  "customer_id" INTEGER NOT NULL,
+  "provider_id" INTEGER NOT NULL,
+  "brand_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "denomination" DECIMAL(14,2) NOT NULL,
+  "currency" TEXT NOT NULL DEFAULT 'USD',
+  "amount" DECIMAL(14,2) NOT NULL,
+  "provider_cost" DECIMAL(14,2) NOT NULL,
+  "markup_amount" DECIMAL(14,2) NOT NULL DEFAULT 0,
+  "platform_fee" DECIMAL(14,2) NOT NULL DEFAULT 0,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "payment_status" TEXT NOT NULL DEFAULT 'PENDING',
+  "fulfillment_status" TEXT NOT NULL DEFAULT 'PENDING',
+  "delivery_status" TEXT NOT NULL DEFAULT 'PENDING',
+  "provider_order_id" TEXT,
+  "failure_reason" TEXT,
+  "refund_status" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  "paid_at" TIMESTAMP(3),
+  "fulfilled_at" TIMESTAMP(3),
+  "delivered_at" TIMESTAMP(3),
+  CONSTRAINT "external_gift_card_marketplace_orders_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardTransaction
+CREATE TABLE "external_gift_card_transactions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "order_id" INTEGER NOT NULL,
+  "type" TEXT NOT NULL,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "currency" TEXT NOT NULL DEFAULT 'USD',
+  "reference" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'COMPLETED',
+  "metadata" JSONB NOT NULL DEFAULT '{}',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "external_gift_card_transactions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardDelivery
+CREATE TABLE "external_gift_card_deliveries" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "order_id" INTEGER NOT NULL,
+  "method" TEXT NOT NULL DEFAULT 'EMAIL',
+  "recipient" TEXT,
+  "provider_delivery_id" TEXT,
+  "code_encrypted" TEXT,
+  "pin_encrypted" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "delivered_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "external_gift_card_deliveries_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardWebhookEvent
+CREATE TABLE "external_gift_card_webhook_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER NOT NULL,
+  "event_id" TEXT NOT NULL,
+  "event_type" TEXT NOT NULL,
+  "payload" JSONB NOT NULL DEFAULT '{}',
+  "status" TEXT NOT NULL DEFAULT 'RECEIVED',
+  "processed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "external_gift_card_webhook_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ExternalGiftCardCatalogSync
+CREATE TABLE "external_gift_card_catalog_syncs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'RUNNING',
+  "counts" JSONB NOT NULL DEFAULT '{}',
+  "errors" JSONB NOT NULL DEFAULT '[]',
+  "triggered_by" INTEGER,
+  "started_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "finished_at" TIMESTAMP(3),
+  CONSTRAINT "external_gift_card_catalog_syncs_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -13744,6 +13934,70 @@ CREATE INDEX "gift_card_breakage_forecasts_tenant_id_idx" ON "gift_card_breakage
 
 CREATE INDEX "gift_card_breakage_forecasts_period_idx" ON "gift_card_breakage_forecasts" ("period");
 
+CREATE UNIQUE INDEX "external_gift_card_providers_code_key" ON "external_gift_card_providers" ("code");
+
+CREATE INDEX "external_gift_card_providers_tenant_id_idx" ON "external_gift_card_providers" ("tenant_id");
+
+CREATE INDEX "external_gift_card_providers_is_active_mode_idx" ON "external_gift_card_providers" ("is_active", "mode");
+
+CREATE UNIQUE INDEX "external_gift_card_brands_provider_id_external_id_key" ON "external_gift_card_brands" ("provider_id", "external_id");
+
+CREATE INDEX "external_gift_card_brands_tenant_id_idx" ON "external_gift_card_brands" ("tenant_id");
+
+CREATE INDEX "external_gift_card_brands_category_idx" ON "external_gift_card_brands" ("category");
+
+CREATE UNIQUE INDEX "external_gift_card_products_provider_id_external_id_key" ON "external_gift_card_products" ("provider_id", "external_id");
+
+CREATE INDEX "external_gift_card_products_tenant_id_idx" ON "external_gift_card_products" ("tenant_id");
+
+CREATE INDEX "external_gift_card_products_brand_id_idx" ON "external_gift_card_products" ("brand_id");
+
+CREATE INDEX "external_gift_card_products_country_currency_idx" ON "external_gift_card_products" ("country", "currency");
+
+CREATE INDEX "external_gift_card_products_is_enabled_status_availability_idx" ON "external_gift_card_products" ("is_enabled", "status", "availability");
+
+CREATE UNIQUE INDEX "external_gift_card_denominations_product_id_amount_key" ON "external_gift_card_denominations" ("product_id", "amount");
+
+CREATE INDEX "external_gift_card_denominations_tenant_id_idx" ON "external_gift_card_denominations" ("tenant_id");
+
+CREATE INDEX "external_gift_card_pricing_rules_tenant_id_idx" ON "external_gift_card_pricing_rules" ("tenant_id");
+
+CREATE INDEX "external_gift_card_pricing_rules_provider_id_brand_id_idx" ON "external_gift_card_pricing_rules" ("provider_id", "brand_id");
+
+CREATE UNIQUE INDEX "external_gift_card_marketplace_orders_order_ref_key" ON "external_gift_card_marketplace_orders" ("order_ref");
+
+CREATE UNIQUE INDEX "external_gift_card_marketplace_orders_idempotency_key_key" ON "external_gift_card_marketplace_orders" ("idempotency_key");
+
+CREATE INDEX "external_gift_card_marketplace_orders_tenant_id_idx" ON "external_gift_card_marketplace_orders" ("tenant_id");
+
+CREATE INDEX "external_gift_card_marketplace_orders_customer_id_idx" ON "external_gift_card_marketplace_orders" ("customer_id");
+
+CREATE INDEX "external_gift_card_marketplace_orders_status_idx" ON "external_gift_card_marketplace_orders" ("status");
+
+CREATE INDEX "external_gift_card_marketplace_orders_provider_id_status_idx" ON "external_gift_card_marketplace_orders" ("provider_id", "status");
+
+CREATE UNIQUE INDEX "external_gift_card_transactions_reference_key" ON "external_gift_card_transactions" ("reference");
+
+CREATE INDEX "external_gift_card_transactions_tenant_id_idx" ON "external_gift_card_transactions" ("tenant_id");
+
+CREATE INDEX "external_gift_card_transactions_order_id_idx" ON "external_gift_card_transactions" ("order_id");
+
+CREATE UNIQUE INDEX "external_gift_card_deliveries_order_id_key" ON "external_gift_card_deliveries" ("order_id");
+
+CREATE INDEX "external_gift_card_deliveries_tenant_id_idx" ON "external_gift_card_deliveries" ("tenant_id");
+
+CREATE INDEX "external_gift_card_deliveries_status_idx" ON "external_gift_card_deliveries" ("status");
+
+CREATE UNIQUE INDEX "external_gift_card_webhook_events_event_id_key" ON "external_gift_card_webhook_events" ("event_id");
+
+CREATE INDEX "external_gift_card_webhook_events_tenant_id_idx" ON "external_gift_card_webhook_events" ("tenant_id");
+
+CREATE INDEX "external_gift_card_webhook_events_provider_id_status_idx" ON "external_gift_card_webhook_events" ("provider_id", "status");
+
+CREATE INDEX "external_gift_card_catalog_syncs_tenant_id_idx" ON "external_gift_card_catalog_syncs" ("tenant_id");
+
+CREATE INDEX "external_gift_card_catalog_syncs_provider_id_status_idx" ON "external_gift_card_catalog_syncs" ("provider_id", "status");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -14313,3 +14567,23 @@ ALTER TABLE "workflow_forms" ADD CONSTRAINT "workflow_forms_form_id_fkey" FOREIG
 ALTER TABLE "meeting_recordings" ADD CONSTRAINT "meeting_recordings_meeting_id_fkey" FOREIGN KEY ("meeting_id") REFERENCES "meetings" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "flight_routes" ADD CONSTRAINT "flight_routes_airline_id_fkey" FOREIGN KEY ("airline_id") REFERENCES "flight_airlines" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_brands" ADD CONSTRAINT "external_gift_card_brands_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_products" ADD CONSTRAINT "external_gift_card_products_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_products" ADD CONSTRAINT "external_gift_card_products_brand_id_fkey" FOREIGN KEY ("brand_id") REFERENCES "external_gift_card_brands" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_denominations" ADD CONSTRAINT "external_gift_card_denominations_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "external_gift_card_products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_marketplace_orders" ADD CONSTRAINT "external_gift_card_marketplace_orders_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_marketplace_orders" ADD CONSTRAINT "external_gift_card_marketplace_orders_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "external_gift_card_products" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_transactions" ADD CONSTRAINT "external_gift_card_transactions_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "external_gift_card_marketplace_orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_deliveries" ADD CONSTRAINT "external_gift_card_deliveries_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "external_gift_card_marketplace_orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_webhook_events" ADD CONSTRAINT "external_gift_card_webhook_events_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "external_gift_card_catalog_syncs" ADD CONSTRAINT "external_gift_card_catalog_syncs_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;

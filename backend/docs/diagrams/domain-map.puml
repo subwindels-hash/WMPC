@@ -1,0 +1,84 @@
+@startuml domain-map
+' WMPC — DDD bounded-context map
+' Every model classified into exactly one bounded context (model-name
+' keyword table, deterministic). Arrows are derived from cross-context
+' Prisma relations — an arrow means at least one FK between the contexts.
+skinparam componentStyle rectangle
+package "AI & Intelligence (42 models)" {
+  component "AI & Intelligence" as C_AIIntelligence
+  note right of C_AIIntelligence
+    sample tables: fraud_alerts, fraud_rules, analytics_events, recommendation_feedback, risk_scores, …
+  end note
+}
+package "Catalog & Fulfillment (93 models)" {
+  component "Catalog & Fulfillment" as C_CatalogFulfillment
+  note right of C_CatalogFulfillment
+    sample tables: product_categories, products, product_visual_index, reviews, review_helpful, …
+  end note
+}
+package "Commerce & Payments (80 models)" {
+  component "Commerce & Payments" as C_CommercePayments
+  note right of C_CommercePayments
+    sample tables: orders, order_items, order_status_history, escrow_ledger, escrow_events, …
+  end note
+}
+package "Communication (25 models)" {
+  component "Communication" as C_Communication
+  note right of C_Communication
+    sample tables: notifications, notification_preferences, conversations, conversation_participants, chat_messages, …
+  end note
+}
+package "Events, Learning & Community (32 models)" {
+  component "Events, Learning & Community" as C_EventsLearningCommunity
+  note right of C_EventsLearningCommunity
+    sample tables: events, event_tickets, ticket_purchases, event_waitlists, forum_categories, …
+  end note
+}
+package "Governance & Compliance (27 models)" {
+  component "Governance & Compliance" as C_GovernanceCompliance
+  note right of C_GovernanceCompliance
+    sample tables: audit_logs, data_catalogs, data_classifications, data_lineages, compliance_reports, …
+  end note
+}
+package "Identity & Access (24 models)" {
+  component "Identity & Access" as C_IdentityAccess
+  note right of C_IdentityAccess
+    sample tables: roles, permissions, users, refresh_tokens, password_reset_tokens, …
+  end note
+}
+package "Media & Assets (26 models)" {
+  component "Media & Assets" as C_MediaAssets
+  note right of C_MediaAssets
+    sample tables: banner_ads, pages, page_blocks, video_calls, model_deployments, …
+  end note
+}
+package "Platform Core (347 models)" {
+  component "Platform Core" as C_PlatformCore
+  note right of C_PlatformCore
+    sample tables: vendor_profiles, login_activity, live_streams, live_stream_products, homepages, …
+  end note
+}
+package "Recurring & Subscriptions (4 models)" {
+  component "Recurring & Subscriptions" as C_RecurringSubscriptions
+  note right of C_RecurringSubscriptions
+    sample tables: subscription_plans, subscription_invoices, subscription_boxes, subscription_usage_records
+  end note
+}
+C_AIIntelligence --> C_CatalogFulfillment : relations
+C_AIIntelligence --> C_IdentityAccess : relations
+C_AIIntelligence --> C_MediaAssets : relations
+C_AIIntelligence --> C_PlatformCore : relations
+C_CatalogFulfillment --> C_CommercePayments : relations
+C_CatalogFulfillment --> C_EventsLearningCommunity : relations
+C_CatalogFulfillment --> C_IdentityAccess : relations
+C_CatalogFulfillment --> C_PlatformCore : relations
+C_CommercePayments --> C_IdentityAccess : relations
+C_CommercePayments --> C_PlatformCore : relations
+C_Communication --> C_IdentityAccess : relations
+C_EventsLearningCommunity --> C_IdentityAccess : relations
+C_EventsLearningCommunity --> C_PlatformCore : relations
+C_IdentityAccess --> C_MediaAssets : relations
+C_IdentityAccess --> C_PlatformCore : relations
+C_IdentityAccess --> C_RecurringSubscriptions : relations
+C_MediaAssets --> C_PlatformCore : relations
+@enduml

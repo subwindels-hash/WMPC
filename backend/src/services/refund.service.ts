@@ -58,7 +58,11 @@ export async function requestRefund(userId: number, orderId: number, reason: str
   if (order.customer_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   const existing = await prisma.refund.findFirst({ where: { order_id: orderId, status: { in: ['PENDING', 'APPROVED'] } } });
   if (existing) throw createError(409, 'REFUND_EXISTS', 'A refund is already in progress for this order');
-  return prisma.refund.create({ data: { order_id: orderId, amount: order.total_amount, reason: reason.trim() } });
+  // Session 36 Module 5 (§31 matrix) — the refund create was UNSTAMPED: under
+  // FORCE RLS the insert was rejected ("new row violates row-level security
+  // policy for refunds") so every customer refund request failed. Stamp the
+  // ambient tenant like every other create path.
+  return prisma.refund.create({ data: withTenantId({ order_id: orderId, amount: order.total_amount, reason: reason.trim() }) });
   });}
 
 export async function listRefunds(opts: { userId?: number; status?: string } = {}) {

@@ -1062,6 +1062,12 @@ export async function createPaymentIntentForOrder(order: any) {
   try {
     return await createPaymentIntent({
       intentKey,
+      // Session 36 Module 4 (§19) — the intent row MUST inherit the ORDER's
+      // tenant: without it the row is created tenant_id NULL, which FORCE RLS
+      // rejects for every tenant context ("new row violates row-level security
+      // policy for payment_intents") — i.e. any CARD checkout was broken
+      // end-to-end. The web checkout hits the same seam.
+      tenantId: order.tenant_id ?? null,
       customerId: order.customer_id,
       merchantId: order.vendor_id,
       orderId: order.id,
