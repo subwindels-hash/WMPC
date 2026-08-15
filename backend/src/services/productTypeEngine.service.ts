@@ -3,6 +3,7 @@ import type { RequestContext } from '../config/database.js';
 import { PrismaClient, ProductType, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { scheduleVisualIndex } from './imageSearch.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -614,6 +615,10 @@ export async function createTypedProduct(
     });
 
     const config: Record<string, unknown> = {};
+
+    // Module 3 (§18) — typed products with a cover image join the
+    // visual-search index post-commit (best-effort, never inside the tx).
+    scheduleVisualIndex(product.id, input.images ?? undefined);
 
     switch (type) {
       case 'DIGITAL': {

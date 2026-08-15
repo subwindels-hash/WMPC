@@ -374,7 +374,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    expect(spans).toBe(934);   // 921 after Nigerian services + 11 gift-card completion wrappers (PIN gate/reload/reminders/corporate issuance/breakage)
+    // Re-pinned 2026-08-15 (session 36, module 3): 934 → 933 spans.
+    // imageSearch.service.reindexAllProductImages moved from the ambient
+    // `getServiceContext('imageSearch.service')` wrapper to the platform
+    // `imageSearchPlatformContext()` (a global reindex under FORCE RLS with a
+    // NULL platform role read ZERO rows — latent §18 bug). Files unchanged.
+    expect(spans).toBe(933);   // 921 after Nigerian services + 11 gift-card completion wrappers (PIN gate/reload/reminders/corporate issuance/breakage) - 1 imageSearch reindex platform move
     expect(files).toBe(223);   // +2 flightBooking.service, webrtcCall.service (Nigerian services completion)
   });
 
@@ -2874,14 +2879,17 @@ describe('module 44 — omnichannel/pos-edge read posture', () => {
 // ------------------------------------------------------------------
 // Module 45 (2026-08-12) — Image / Voice Search read posture.
 // searchByImage is a PUBLIC mall surface. Voice STT has no Prisma
-// (feeds searchProducts — module 14). Writers stay ambient (phase 4).
+// (feeds searchProducts — module 14). Writers stay ambient (phase 4);
+// session 36 module 3 promoted reindexAllProductImages (a platform-admin
+// mall operation) to the same platform scope — index rows still inherit
+// each product's OWN tenant_id, so isolation is unchanged.
 // Evidence: scripts/pg-evidence/imagesearch-read-probe.mjs +
 // docs/ops/embedded-pg-evidence-2026-08-12.md §41.
 // ------------------------------------------------------------------
 describe('module 45 — image/voice search read posture', () => {
-  it('imageSearch.service: searchByImage runs platform-scoped; writers stay ambient', () => {
+  it('imageSearch.service: searchByImage + reindexAllProductImages run platform-scoped; per-product indexer stays ambient', () => {
     const svc = read('src/services/imageSearch.service.ts');
-    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(2);
     expect(svc).toContain("serviceIdentity: 'imageSearch.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('public visual-search mall');
@@ -2889,7 +2897,8 @@ describe('module 45 — image/voice search read posture', () => {
     const next = svc.indexOf('\nexport ', start + 10);
     const body = svc.slice(start, next > 0 ? next : start + 2500);
     expect(body).toContain('withTenantContext(imageSearchPlatformContext()');
-    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(2);
+        // indexProductImage (the per-product writer) stays ambient tenant-scoped.
+    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(1);
   });
 
   it('voiceSearch.service: transcribeAudio stays unwrapped (no Prisma; feeds module-14 search)', () => {

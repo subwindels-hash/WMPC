@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import sharp from 'sharp';
 import { createError } from '../middleware/errorHandler.js';
@@ -79,12 +79,35 @@ export async function indexProductImage(productId: number, imageUrl: string) {
   const buffer = Buffer.from(await res.arrayBuffer());
   const hash = await averageHash(buffer);
 
+  // Module 36: the visual-index row inherits the PRODUCT's tenant (never the
+  // caller's) — under FORCE RLS the WITH CHECK on `tenant_isolation` rejects
+  // an unstamped create, and a NULL-tenant row would be invisible to every
+  // tenant. The mall (public image search) reads it via the platform context.
   return prisma.productVisualIndex.upsert({
     where: { product_id: productId },
     update: { hash },
-    create: { product_id: productId, hash, hash_bits: HASH_BITS },
+    create: { product_id: productId, hash, hash_bits: HASH_BITS, tenant_id: product.tenant_id },
   });
   });}
+
+/**
+ * Module 36 — post-commit cover-image indexing hook (same best-effort,
+ * fire-and-forget contract as the search-index hooks in product.service).
+ * NEVER runs inside the tenant transaction: hashing is sharp CPU work and the
+ * cover fetch is network I/O — both must stay outside the PG tx window.
+ * When there is no ambient transaction the hook is dropped silently.
+ */
+export function scheduleVisualIndex(productId: number, images: string[] | undefined | null): void {
+  const cover = Array.isArray(images) ? images[0] : undefined;
+  if (!cover) return;
+  try {
+    onPostCommit(() => {
+      void indexProductImage(productId, cover).catch(() => null);
+    });
+  } catch {
+    /* post-commit hook unavailable (e.g. no ambient tx) — best-effort */
+  }
+}
 
 // ---- Search by image (uploaded query photo) ----
 
@@ -101,10 +124,13 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
     throw createError(400, 'INVALID_IMAGE', 'Could not process the image');
   }
 
-  // Module 45 — public visual-search mall (any tenant's indexed product must match).
+  // Module 45 — public visual-search mall (any tenant's indexed product must
+  // match). Module 36 — only ACTIVE products are ever surfaced: the AI
+  // surfaces return REAL, purchasable products, never drafts/inactive rows.
   return withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
   const indexed = await prisma.productVisualIndex.findMany({
+    where: { product: { status: 'ACTIVE' } },
     include: { product: { include: { category: { select: { id: true, name: true } }, vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } } } } },
     take: 500,
   });
@@ -129,13 +155,16 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
 
 export async function reindexAllProductImages() {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('imageSearch.service'), async (dbtx) => {
+  // transaction. Module 36: the FULL-MALL reindex is a platform (SUPER_ADMIN)
+  // operation — the previous `getServiceContext` with a NULL platform role
+  // returned ZERO products under FORCE RLS. Index rows still inherit each
+  // product's OWN tenant_id so tenant isolation is preserved.
+  return withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const products = await prisma.product.findMany({
     where: { status: 'ACTIVE' },
-    select: { id: true, images: true },
+    select: { id: true, images: true, tenant_id: true },
   });
 
   let indexed = 0;
@@ -151,7 +180,7 @@ export async function reindexAllProductImages() {
       await prisma.productVisualIndex.upsert({
         where: { product_id: product.id },
         update: { hash },
-        create: { product_id: product.id, hash, hash_bits: HASH_BITS },
+        create: { product_id: product.id, hash, hash_bits: HASH_BITS, tenant_id: product.tenant_id },
       });
       indexed += 1;
     } catch {
