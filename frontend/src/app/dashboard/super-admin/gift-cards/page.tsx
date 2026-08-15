@@ -36,6 +36,7 @@ interface Distribution { id: number; card_id: number; channel: string; recipient
 interface SecurityCheck { id: number; card_id: number; check_type: string; risk_score: number; action: string; created_at: string; }
 interface Transfer { id: number; card_id: number; from_user_id: number; to_user_id: number; message: string | null; status: string; created_at: string; }
 interface Attempt { id: number; card_id: number; user_id: number | null; success: boolean; failure_reason: string | null; created_at: string; }
+interface WalletRedemption { id: number; card_id: number; user_id: number; amount: number; currency: string; status: string; reference: string; reversal_of_id: number | null; created_at: string; }
 
 const STATUS_STYLE: Record<string, string> = {
   ACTIVE: 'bg-green-100 text-green-800',
@@ -81,6 +82,10 @@ function GiftCardConsole() {
   const [checks, setChecks] = useState<SecurityCheck[]>([]);
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [walletRedemptions, setWalletRedemptions] = useState<WalletRedemption[]>([]);
+  const [reconReport, setReconReport] = useState<{ settlements_checked: number; mismatches: unknown[]; balanced: boolean } | null>(null);
+  const [policy, setPolicy] = useState<{ expiration_months: number | null; allow_no_expiration: boolean } | null>(null);
+  const [policyDraft, setPolicyDraft] = useState({ expirationMonths: '12', allowNone: false });
   const [loading, setLoading] = useState(true);
   const [cardsFilter, setCardsFilter] = useState('');
   const [cardSearch, setCardSearch] = useState('');
@@ -92,7 +97,7 @@ function GiftCardConsole() {
   async function load() {
     setLoading(true);
     try {
-      const [s, t, b, c, r, d, sc, tr, at] = await Promise.all([
+      const [s, t, b, c, r, d, sc, tr, at, wr, pol] = await Promise.all([
         api.get('/gift-cards/admin/summary'),
         api.get('/gift-cards/admin/templates'),
         api.get('/gift-cards/admin/batches'),
@@ -102,6 +107,8 @@ function GiftCardConsole() {
         api.get('/gift-cards/admin/security-checks'),
         api.get('/gift-cards/admin/transfers'),
         api.get('/gift-cards/admin/attempts'),
+        api.get('/gift-cards/admin/wallet-redemptions'),
+        api.get('/gift-cards/admin/policy'),
       ]);
       setSummary(s.data?.data ?? null);
       setTemplates(t.data?.data ?? []);
@@ -112,6 +119,12 @@ function GiftCardConsole() {
       setChecks(sc.data?.data ?? []);
       setTransfers(tr.data?.data ?? []);
       setAttempts(at.data?.data ?? []);
+      setWalletRedemptions(wr.data?.data ?? []);
+      const polData = pol.data?.data;
+      if (polData) {
+        setPolicy({ expiration_months: polData.expiration_months, allow_no_expiration: polData.allow_no_expiration });
+        setPolicyDraft({ expirationMonths: polData.expiration_months === null ? '' : String(polData.expiration_months), allowNone: Boolean(polData.allow_no_expiration) });
+      }
     } catch {
       toast.error('Failed to load gift card console');
     } finally {
@@ -176,6 +189,45 @@ function GiftCardConsole() {
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || err?.response?.data?.message || `Failed to ${action} card`);
+    }
+  }
+
+  async function reconcileWallet() {
+    try {
+      const res = await api.get('/gift-cards/admin/wallet-redemptions/reconcile');
+      setReconReport(res.data?.data ?? null);
+      toast.success(res.data?.data?.balanced ? 'Gift-card ↔ wallet ledgers balance' : 'Reconciliation found mismatches');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Reconciliation failed');
+    }
+  }
+
+  async function reverseWalletRedemption(id: number) {
+    if (!window.confirm('Reverse this wallet redemption? The wallet is debited and the gift card balance is restored (compensating transaction).')) return;
+    try {
+      await api.post(`/gift-cards/admin/wallet-redemptions/${id}/reverse`, { reason: 'Admin reversal from gift card console' });
+      toast.success('Wallet redemption reversed');
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Reversal failed');
+    }
+  }
+
+  async function savePolicy() {
+    const months = policyDraft.expirationMonths === '' ? null : Number(policyDraft.expirationMonths);
+    if (months !== null && (!Number.isInteger(months) || months < 1 || months > 240)) {
+      toast.error('Expiration months must be 1–240, or empty for no expiration');
+      return;
+    }
+    try {
+      await api.post('/gift-cards/admin/policy', {
+        expiration_months: months,
+        allow_no_expiration: policyDraft.allowNone,
+      });
+      toast.success('Gift card policy saved');
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to save policy');
     }
   }
 
@@ -399,6 +451,84 @@ function GiftCardConsole() {
               </div>
             </Card>
           </div>
+
+          {/* ---- Expiration & terms policy (§8) ---- */}
+          <Card className="p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <div>
+                <h2 className="font-semibold">Expiration policy</h2>
+                <p className="text-xs text-gray-500">Every generated card receives an expiration date per this policy; the backend enforces it across checkout, wallet redemption, transfers and the external merchant API.</p>
+              </div>
+              {policy && (
+                <span className="text-xs text-gray-500">Current: {policy.expiration_months === null ? 'no expiration (special policy)' : `${policy.expiration_months} months`}</span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="block text-xs text-gray-500">Expiration period (months)</label>
+                <select
+                  value={policyDraft.expirationMonths}
+                  onChange={(e) => setPolicyDraft({ ...policyDraft, expirationMonths: e.target.value })}
+                  className="rounded border border-gray-200 px-2 py-1.5 text-sm"
+                >
+                  <option value="3">3 months</option>
+                  <option value="6">6 months</option>
+                  <option value="12">12 months</option>
+                  <option value="24">24 months</option>
+                  <option value="">No expiration (special policy)</option>
+                </select>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={policyDraft.allowNone}
+                  onChange={(e) => setPolicyDraft({ ...policyDraft, allowNone: e.target.checked })}
+                />
+                Allow the no-expiration policy
+              </label>
+              <Button onClick={savePolicy} size="sm">Save policy</Button>
+            </div>
+          </Card>
+
+          {/* ---- Gift Card → Wallet settlements (§18 audit) ---- */}
+          <Card className="p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="font-semibold">Gift Card → Wallet settlements</h2>
+              <div className="flex items-center gap-2">
+                {reconReport && (
+                  <span className={`text-xs font-medium ${reconReport.balanced ? 'text-green-700' : 'text-red-700'}`}>
+                    {reconReport.balanced ? '✅ ledgers balance' : `⚠️ ${reconReport.mismatches.length} mismatch(es)`} ({reconReport.settlements_checked} checked)
+                  </span>
+                )}
+                <button onClick={reconcileWallet} className="rounded border border-gray-200 bg-gray-100 px-2 py-1 text-xs">Reconcile ledgers</button>
+              </div>
+            </div>
+            <div className="max-h-64 overflow-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase text-gray-400">
+                  <tr><th className="py-1">Reference</th><th>Card</th><th>Owner</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  {walletRedemptions.slice(0, 30).map((w) => (
+                    <tr key={w.id} className="border-t border-gray-100">
+                      <td className="py-1 font-mono text-xs">{w.reference}</td>
+                      <td className="font-mono text-xs">#{w.card_id}</td>
+                      <td className="font-mono text-xs">user #{w.user_id}</td>
+                      <td>{fmtMoney(w.amount)}</td>
+                      <td><StatusBadge status={w.status} /></td>
+                      <td>
+                        {w.status === 'COMPLETED' && (
+                          <button onClick={() => reverseWalletRedemption(w.id)} className="rounded border border-red-300 px-1.5 py-0.5 text-[10px] text-red-700">Reverse</button>
+                        )}
+                        {w.reversal_of_id != null && <span className="text-[10px] text-gray-400">of #{w.reversal_of_id}</span>}
+                      </td>
+                    </tr>
+                  ))}
+                  {walletRedemptions.length === 0 && <tr><td colSpan={6} className="py-3 text-center text-gray-400">No wallet settlements yet</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </Card>
         </>
       )}
     </div>

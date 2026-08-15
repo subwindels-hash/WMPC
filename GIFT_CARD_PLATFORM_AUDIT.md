@@ -342,3 +342,86 @@ rollback script. **Verification:** full backend suite under FORCE RLS on
 PostgreSQL 17.10 — **199 files · 2,574 tests · 0 failures** (3 consecutive
 clean runs; offline 2,027 pass / 33 gated-skipped); baseline:check, lint,
 openapi:check (1,109 paths), events:check green; frontend build green.
+
+---
+
+## 8. Update 2026-08-15 (session 35) — Gift Card → WMPC Wallet settlement shipped
+
+The owner of a WMPC Gift Card can now redeem the card's **full available
+balance into their WMPC Wallet** as one atomic, ledger-based financial
+operation. WMPC-native only: WMPC Gift Card → WMPC Wallet. No Apple Wallet /
+Google Wallet involvement — pinned by test.
+
+| Requirement | Delivery |
+|---|---|
+| Owner redemption | `redeemGiftCardToWallet` — authenticates owner, validates ownership (403), status (locked/cancelled/unactivated), expiry (GIFT_CARD_EXPIRED), balance, fraud (BLOCK checks → RISK_REVIEW), active merchant holds (GIFT_CARD_HOLDS_ACTIVE) and currency compatibility (no silent conversion) |
+| Full balance settles | The ENTIRE available balance moves: redemption row `balance_after = 0` + card → REDEEMED |
+| Atomic | Single `withTenantContext` transaction: conditional status claim → gift-card ledger DEBIT → wallet ledger CREDIT → settlement link. A frozen wallet or any failure rolls back everything — the card is NOT consumed (test-proven) |
+| Double-spend protection | Conditional claim (`status='ACTIVE' AND balance = exact`) — one concurrent writer wins; unique idempotency keys replay the original; second redemption → `ALREADY_REDEEMED`; concurrent test asserts exactly one credit |
+| Ledger-based | Wallet credit via `creditWalletInTx` with category **GIFT_CARD_REDEMPTION** and unique `WMPC-GCR-…` reference; gift-card side through `gift_card_redemptions` — both ledgers linked by `gift_card_wallet_redemptions` |
+| History | Wallet history shows the credit (reference, completed); gift-card lifecycle shows `WALLET_REDEEMED` ("Redeemed to WMPC Wallet") |
+| Wallet funds usable later | Test-proven: redeem ₦50,000 → spend ₦20,000 + ₦5,000 → ₦25,000 remains |
+| Reversals | Admin-only `reverseWalletRedemption` — COMPENSATING rows (wallet ADJUSTMENT debit + negative redemption row), card restored to ACTIVE, original settlement untouched, REVERSED record linked via `reversal_of_id`; fails cleanly (BALANCE_RACE) if funds were already spent |
+| Reconciliation | `reconcileWalletRedemptions` — gift-card ledger ↔ wallet ledger ↔ settlement rows must balance; verified clean before AND after reversal |
+| API protection | Merchant-facing API has no wallet-credit surface — wallet credits originate only from the authenticated owner redemption flow (JWT, ownership-enforced) |
+| Currency | `card.currency` must equal `wallet.currency` — mismatch rejected, no silent conversion |
+| UI | `/gift-cards` "My WMPC Gift Cards" panel — balances, `Redeem to WMPC Wallet` button, §15 confirmation modal (balance / amount / destination), success state with reference; admin console gains settlements list + reconcile + reverse |
+
+**Defects surfaced & fixed while exercising the settlement path (FORCE-RLS
+money path):** `withdrawFromWallet`, `fundWallet` and `payFromWallet` wrote
+wallet-ledger rows WITHOUT tenant attribution — the first real withdrawal
+under FORCE failed RLS. All stamped. Also fixed two systemic test-harness
+hazards proven empirically: fixture explicit-id inserts never advance SERIAL
+sequences (first autoincrement insert on any fresh DB collided with fixture
+ids — `setval` sync added to `ensureParentFixtures`) and `uniq()` lacked
+worker entropy (parallel forks could mint identical suffixes — `process.pid`
+added). The embedded-PG bootstrap and the migration runner now re-assert
+`wmpc_runtime` table/sequence grants after migrations.
+
+**Schema:** `gift_card_wallet_redemptions` (tenant-bound, RLS + FORCE cutover
+regenerated: **664 tenant tables, 635 candidates**), rollback + backfill
+audit scripts. **Verification:** full backend suite under FORCE RLS on
+PostgreSQL 17.10 — **200 files · 2,591 tests · 0 failures** (3 consecutive
+clean runs); offline 2,027 pass; baseline/lint/openapi (1,114 paths)/events
+checks green; frontend build green. `tests/giftCardWalletRedemption.test.ts`
+implements the complete §23 acceptance matrix (17 tests).
+
+---
+
+## 9. Update 2026-08-15 (session 35) — complete card information & expiration shipped
+
+Every generated WMPC Gift Card now carries professional retail card data with
+backend-enforced expiration. WMPC-native only — no Apple/Google infrastructure
+(pinned by test).
+
+| Requirement | Delivery |
+|---|---|
+| Card identity (§4, §20) | `gift_cards.card_number` — PUBLIC serial (`WMPC-GC-…`, unique), safe to display in full; `issued_at` — official issue date; the redemption `code` remains the private credential (sha256 `code_hash` verified, never printed on the card's QR) |
+| QR / barcode (§6) | `cardQrPayload()` encodes a SECURE REFERENCE (`https://app.windels.com/gc/<card_number>`) — never the redemption secret (test-pinned); `GET /gift-cards/cards/:id/qr.png` renders the QR (owner/admin, authenticated) |
+| Value / balance (§2, §12–§13) | `getCardBalance` — original value, redeemed amount, remaining balance, issue/expiry dates, status; display status `PARTIALLY_REDEEMED` / `BALANCE_EXHAUSTED` derived |
+| Issue date (§7) | `issued_at` set automatically at mint and activation |
+| **Expiration (§8–§12)** | **Every generated card gets an expiration date** per the admin-configurable policy (`gift_card_expiration_months`, 3/6/12/24/custom; `gift_card_allow_no_expiration` special policy flag — null expiry requires the flag). Set at purchase-issuance and at activation for bulk-minted stock. Legacy cards backfilled lazily on read + at activation |
+| Central enforcement (§9, §22) | Checkout validate, first-party redeem, wallet settlement, transfer, merchant authorize AND merchant capture all check expiration per-request; the conditional capture claim itself refuses `expires_at < NOW()`; the 5-minute expiry sweep transitions ACTIVE → EXPIRED + lifecycle event |
+| Authorizations (§11) | **Capture pre-flight** (committed decision → committed hold release → throw outside any tx — the release can no longer roll back with the error): expired-after-authorize cards fail capture with `GIFT_CARD_EXPIRED`, the hold is RELEASED, the intent FAILED and `payment.failed` webhook fires. The expiry sweep also releases active holds on expired cards |
+| Status system (§21) | Existing states map to the spec's lifecycle (UNACTIVATED≈CREATED, SUSPENDED≈LOCKED, REVOKED≈CANCELLED, REDEEMED≈BALANCE_EXHAUSTED); `PARTIALLY_REDEEMED`/`BALANCE_EXHAUSTED` are derived display states; transitions enforced by `cardLifecycle` + conditional claims |
+| Terms / warnings (§16–§19) | `GET /gift-cards/policy` returns the policy-driven terms block (issuer, support, security warning, redemption instructions, restrictions) from `platform_settings` — nothing hard-coded client-side; admin-editable via `POST /gift-cards/admin/policy` (audited) |
+| Digital card (§25) | `/gift-cards` panel now shows Card ID, value, remaining balance, status, Issued/Expires dates, **Details** (full info + terms + transaction history + authenticated code reveal), **QR** modal and wallet redemption; admin console gains the expiration-policy editor |
+| Transaction history (§7, §18) | `GET /gift-cards/cards/:id/transactions` — redemptions, wallet settlements, lifecycle events (owner/admin scoped) |
+
+**Defects found & fixed while exercising this feature:** (1) the merchant
+capture expiry gate originally released the hold *inside* the failing
+transaction, so the error rolled the release back — restructured into a
+committed pre-flight (decision → committed release → throw outside any tx);
+(2) the policy reader ignored an explicit `months: null` (`typeof null ===
+'object'`) — honored now; (3) test-suite policy leakage between runs —
+settings reset added to cleanup.
+
+**Schema:** `gift_cards.card_number` + `issued_at` (migration
+`20260815030000_gift_card_info_expiration`, rollback script included).
+**Tests:** `tests/giftCardCardData.test.ts` — the §28 acceptance matrix (13
+tests: identity, expiry everywhere, capture-after-expiry hold release,
+sweep, policy config, status invariants, WMPC-native guard).
+**Verification:** full backend suite under FORCE RLS on PostgreSQL 17.10 —
+**201 files · 2,604 tests · 0 failures** (2 consecutive clean runs); offline
+2,027 pass; baseline/lint/openapi (1,120 paths)/events green; frontend build
+green.

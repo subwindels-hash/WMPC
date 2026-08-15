@@ -126,9 +126,10 @@ export async function createBatch(templateId: number | undefined, quantity: numb
   const prisma = dbtx;
 
   const batch = await prisma.giftCardBatch.create({ data: withTenantId({ batch_number: generateBatchNumber(), template_id: templateId, quantity, denominations: denominations ?? [], status: 'GENERATING', created_by: createdBy }) });
+  const { generateCardNumber } = await import('./giftCardCardData.service.js');
   for (let i = 0; i < quantity; i++) {
     const code = generateCardCode();
-    await prisma.giftCard.create({ data: withTenantId({ code, code_hash: hashGiftCardCode(code), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] }) });
+    await prisma.giftCard.create({ data: withTenantId({ code, code_hash: hashGiftCardCode(code), card_number: generateCardNumber(), issued_at: new Date(), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] }) });
   }
   return prisma.giftCardBatch.update({ where: { id: batch.id }, data: { status: 'READY' } });
   });}
@@ -168,8 +169,17 @@ export async function activateCard(cardId: number, recipientEmail?: string, expi
   if (!card) throw createError(404, 'NOT_FOUND', 'Card not found');
   const t = cardLifecycle(card.status, 'ACTIVE');
   if (!t.allowed) throw createError(400, 'INVALID_TRANSITION', t.reason);
+  // Expiration policy: activation stamps the expiration date when the card
+  // was minted without one (policy-controlled; see giftCardCardData).
+  let finalExpiresAt = expiresAt ?? card.expires_at;
+  let issuedAt = card.issued_at;
+  if (!finalExpiresAt) {
+    const { defaultCardExpiration } = await import('./giftCardCardData.service.js');
+    finalExpiresAt = await defaultCardExpiration(issuedAt ?? new Date());
+  }
+  if (!issuedAt) issuedAt = new Date();
   await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'ACTIVATED', actor: 'system' }) });
-  return prisma.giftCard.update({ where: { id: cardId }, data: { status: 'ACTIVE', recipient_email: recipientEmail, expires_at: expiresAt ?? card.expires_at, activated_at: new Date() } });
+  return prisma.giftCard.update({ where: { id: cardId }, data: { status: 'ACTIVE', recipient_email: recipientEmail, issued_at: issuedAt, expires_at: finalExpiresAt, activated_at: new Date() } });
   });}
 
 export async function addLifecycleEvent(cardId: number, event: string, actor?: string, metadata?: Record<string, unknown>) {
@@ -712,8 +722,9 @@ export async function transferGiftCard(input: {
     if (card.owner_id == null || card.owner_id !== input.fromUserId) {
       throw createError(403, 'GIFT_CARD_OWNERSHIP', 'Only the current owner may transfer this gift card');
     }
-    if (card.status === 'REDEEMED' || card.status === 'REVOKED' || card.status === 'EXPIRED') {
-      throw createError(400, 'INVALID_TRANSITION', `Cannot transfer a ${card.status} card`);
+    if (card.status === 'REDEEMED' || card.status === 'REVOKED' || card.status === 'EXPIRED' ||
+        (card.expires_at && card.expires_at < new Date())) {
+      throw createError(400, 'GIFT_CARD_EXPIRED', `Cannot transfer a ${card.status === 'ACTIVE' ? 'expired' : card.status} card`);
     }
     // A pending transfer already exists — replace it rather than stack duplicates.
     await prisma.giftCardTransfer.updateMany({
@@ -824,15 +835,20 @@ export async function issueGiftCardsForPaidOrder(orderId: number): Promise<numbe
       if ((item.product as { product_type?: string } | null)?.product_type !== 'GIFT_CARD') continue;
 
       const code = generateCardCode();
+      const { generateCardNumber, defaultCardExpiration } = await import('./giftCardCardData.service.js');
+      const issuedAt = new Date();
       const card = await prisma.giftCard.create({
         data: withTenantId({
           code,
           code_hash: hashGiftCardCode(code),
+          card_number: generateCardNumber(),
+          issued_at: issuedAt,
+          expires_at: await defaultCardExpiration(issuedAt),
           amount: Number(item.total_price),
           currency: order.currency,
           status: 'ACTIVE', // directly issued on purchase — no manual activation step
           owner_id: order.customer_id,
-          activated_at: new Date(),
+          activated_at: issuedAt,
         }),
       });
       await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: card.id, event: 'GENERATED', actor: 'system', metadata: { order_id: orderId } as Prisma.InputJsonValue }) });

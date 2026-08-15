@@ -48,4 +48,13 @@ router.post('/cards/:id/cancel', c.cancelCard);
 router.get('/transfers', c.listTransfersAdmin);
 router.get('/attempts', c.listAttemptsAdmin);
 
+// Expiration & terms policy (admin-configurable; audited)
+router.get('/policy', c.getGiftCardPolicy);
+router.post('/policy', c.updateGiftCardPolicy);
+// Gift Card → WMPC Wallet settlement console: settlements, reconciliation
+// and admin-only compensating reversals.
+router.get('/wallet-redemptions', c.listWalletRedemptionsAdmin);
+router.get('/wallet-redemptions/reconcile', c.reconcileWalletRedemptionsAdmin);
+router.post('/wallet-redemptions/:id/reverse', c.reverseWalletRedemptionAdmin);
+
 export { router as giftCardAdminRoutes };

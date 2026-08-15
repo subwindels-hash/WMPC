@@ -5,8 +5,8 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 
 **Current Status:** 🟡 In Progress — feature build complete; DB-gated suites + full-FORCE-RLS verification completed (session 35); release blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
 **Last Updated:** 2026-08-15
-**Today's Focus:** Session 35 — gift card scope correction (first-party store value) + External Merchant Payment Network: intents → authorize (holds) → capture → ledger → settlement, signed webhooks with retry, sandbox/production separation, merchant credentials + HMAC signing, reconciliation (199 files · 2,574 tests under FORCE on 663 tenant tables)
-**Last Completed Step:** WMPC Gift Card External Merchant Payment API — third-party sites accept WMPC Gift Cards via the official API (2,574 tests under FORCE on 663 tenant tables)
+**Today's Focus:** Session 35 — gift card scope correction + External Merchant Payment Network + Gift Card → WMPC Wallet full-balance settlement (atomic, ledger-based, double-spend-proof, owner-only, admin reversal + reconciliation) — 200 files · 2,591 tests under FORCE on 664 tenant tables
+**Last Completed Step:** WMPC Gift Card complete card information & expiration — public card ID/QR/balance check/terms and universally enforced, admin-configurable expiration (201 files · 2,604 tests under FORCE on 664 tenant tables)
 **Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
 
 > **Verification note.** Every metric in this file is machine-derived from the

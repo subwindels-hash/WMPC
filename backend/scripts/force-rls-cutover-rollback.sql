@@ -489,7 +489,7 @@ ALTER TABLE "ai_agent_memories" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_departments" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 06-giftcards-loyalty (29 tables) ----------
+-- ---------- Domain: 06-giftcards-loyalty (30 tables) ----------
 BEGIN;
 ALTER TABLE "promotions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "promotion_usages" NO FORCE ROW LEVEL SECURITY;
@@ -498,6 +498,7 @@ ALTER TABLE "loyalty_transactions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "loyalty_accounts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_cards" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_webhook_events" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "gift_card_wallet_redemptions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_transfers" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_templates" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "gift_card_security_checks" NO FORCE ROW LEVEL SECURITY;

@@ -317,7 +317,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 900 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 908 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -374,8 +374,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (marketplaceRfq, location/reverse-geocoding, seasonal wishlist and
     // campaign-click services). Recorded rather than silently relaxed: the
     // substantive guarantee below (no unwrapped writer) is unchanged.
-    expect(spans).toBe(900);   // 890 after first-party gift cards + 10 session-35 merchant-network wrappers (giftCardMerchantApi.service: intents/authorize/capture/void/refund/expiry/webhook/settle)
-    expect(files).toBe(218);   // +1 giftCardMerchantApi.service (merchant network)
+    expect(spans).toBe(908);   // 903 after wallet settlement + 5 card-data wrappers (giftCardCardData.service: info/balance/transactions/expiry sweep + capture preflight/release)
+    expect(files).toBe(220);   // +1 giftCardCardData.service (card information & expiration)
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

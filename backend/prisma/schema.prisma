@@ -12481,13 +12481,15 @@ model GiftCard {
   id           Int      @id @default(autoincrement())
   code         String   @unique
   code_hash    String?  @map("code_hash") // sha256 — verification without exposing the stored code
+  card_number  String?  @unique @map("card_number") // PUBLIC serial (WMPC-GC-…) — safe to print/display in full
   batch_id     Int?     @map("batch_id")
   template_id  Int?     @map("template_id")
   amount       Decimal  @db.Decimal(12,2) @map("amount")
   currency     String   @default("NGN")
   status       String   @default("UNACTIVATED") // UNACTIVATED|ACTIVE|REDEEMED|EXPIRED|REVOKED|SUSPENDED
   owner_id     Int?     @map("owner_id") // WMPC account that holds/owns the card
-  expires_at   DateTime? @map("expires_at")
+  issued_at    DateTime? @map("issued_at") // official issue date (displayed on the card)
+  expires_at   DateTime? @map("expires_at") // backend-enforced; set per the admin-configurable expiration policy
   recipient_email String? @map("recipient_email")
   created_at   DateTime @default(now()) @map("created_at")
   activated_at DateTime? @map("activated_at")
@@ -14261,4 +14263,41 @@ model GiftCardMerchantSettlement {
   @@index([tenant_id])
   @@index([merchant_onboarding_id, status])
   @@map("gift_card_merchant_settlements")
+}
+
+// ============================================================
+// WMPC Gift Card → WMPC Wallet Settlement (session 35)
+// Owner redeems the FULL available gift-card balance into their
+// WMPC Wallet as one atomic, ledger-based financial operation.
+// This row is the traceable link between the two ledgers:
+//   gift_card_redemptions  (DEBIT the gift card ledger)
+//   wallet_ledger          (CREDIT GIFT_CARD_REDEMPTION)
+// Reversals are admin-only compensating transactions — new rows,
+// never edits to the originals.
+// ============================================================
+model GiftCardWalletRedemption {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  card_id        Int      @map("card_id")
+  user_id        Int      @map("user_id")
+  wallet_id      Int      @map("wallet_id")
+  amount         Decimal  @db.Decimal(14,2) @map("amount")
+  currency       String   @default("NGN") @db.Char(3)
+  status         String   @default("COMPLETED") // PENDING|PROCESSING|COMPLETED|FAILED|REVERSED
+  reference      String   @unique // WMPC-GCR-…
+  idempotency_key String? @unique @map("idempotency_key")
+  wallet_ledger_id Int?   @map("wallet_ledger_id")
+  redemption_id  Int?     @map("redemption_id") // gift_card_redemptions row
+  reversal_of_id Int?     @map("reversal_of_id") // set on the compensating reversal record
+  reversed_by    Int?     @map("reversed_by")
+  reversed_at    DateTime? @map("reversed_at")
+  reversal_reason String? @map("reversal_reason")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([card_id])
+  @@index([user_id])
+  @@index([wallet_id])
+  @@map("gift_card_wallet_redemptions")
 }

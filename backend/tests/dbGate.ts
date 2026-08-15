@@ -147,6 +147,24 @@ export async function ensureParentFixtures(): Promise<void> {
     for (const sql of statements) {
       await q(sql);
     }
+    // SERIAL-sequence guard: the fixtures above insert EXPLICIT ids (1, 2, 42,
+    // 100, 200 …) but PostgreSQL does NOT advance a SERIAL sequence for
+    // explicit-id inserts (proven: nextval still returns 1 afterwards). On any
+    // fresh database the first autoincrement insert in a suite would return a
+    // fixture id and die with a pkey P2002. Advance each affected sequence
+    // past the max existing id so autoincrement ids can never collide with
+    // fixture ids again.
+    const sequenceSync = [
+      `SELECT setval(pg_get_serial_sequence('api_gateways','id'), (SELECT COALESCE(MAX(id),1) FROM api_gateways))`,
+      `SELECT setval(pg_get_serial_sequence('certification_programs','id'), (SELECT COALESCE(MAX(id),1) FROM certification_programs))`,
+      `SELECT setval(pg_get_serial_sequence('assessments','id'), (SELECT COALESCE(MAX(id),1) FROM assessments))`,
+      `SELECT setval(pg_get_serial_sequence('app_store_apps','id'), (SELECT COALESCE(MAX(id),1) FROM app_store_apps))`,
+      `SELECT setval(pg_get_serial_sequence('ai_models','id'), (SELECT COALESCE(MAX(id),1) FROM ai_models))`,
+    ];
+    const queryRaw = (tx as unknown as { $queryRawUnsafe: (sql: string) => Promise<unknown> }).$queryRawUnsafe.bind(tx);
+    for (const sql of sequenceSync) {
+      await queryRaw(sql);
+    }
   });
 }
 
@@ -161,10 +179,13 @@ export function beforeAllDb(fn: () => void | Promise<void>, timeout?: number) {
 // Monotonic unique suffix for test data. `Date.now()` alone collides when a
 // suite creates several rows within the same millisecond (unique columns),
 // and the WASM query engine is fast enough for that to happen constantly.
+// `process.pid` adds worker entropy: vitest's forks pool runs suites in
+// parallel workers, and two workers in the same millisecond would otherwise
+// generate identical suffixes across tables.
 let uniqueCounter = 0;
 export function uniq(): string {
   uniqueCounter += 1;
-  return `${Date.now()}-${uniqueCounter}`;
+  return `${process.pid}-${Date.now()}-${uniqueCounter}`;
 }
 
 /** `afterAll` that runs its body inside the ambient tenant context. */

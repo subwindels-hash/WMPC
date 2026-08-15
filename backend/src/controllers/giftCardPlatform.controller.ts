@@ -259,3 +259,105 @@ export async function listAttemptsAdmin(req: Request, res: Response, next: NextF
     successResponse(res, await svc.listRedemptionAttempts(Number.isFinite(cardId as number) ? cardId : undefined, success));
   } catch (e) { next(e); }
 }
+
+// ---- Gift Card → WMPC Wallet settlement (session 35) ----
+export async function redeemToWallet(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ idempotency_key: z.string().min(8).max(128) }).parse(req.body);
+    const userId = (req as any).user?.userId;
+    if (!userId) throw Object.assign(new Error('Authentication required'), { status: 401 });
+    const svcWallet = await import('../services/giftCardWalletRedemption.service.js');
+    successResponse(res, await svcWallet.redeemGiftCardToWallet({ cardId: Number(req.params.id), userId, idempotencyKey: d.idempotency_key }));
+  } catch (e) { next(e); }
+}
+export async function listMyCards(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) throw Object.assign(new Error('Authentication required'), { status: 401 });
+    const svcWallet = await import('../services/giftCardWalletRedemption.service.js');
+    successResponse(res, await svcWallet.listMyGiftCards(userId));
+  } catch (e) { next(e); }
+}
+export async function listWalletRedemptionsAdmin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const cardId = typeof req.query.cardId === 'string' ? Number(req.query.cardId) : undefined;
+    const userId = typeof req.query.userId === 'string' ? Number(req.query.userId) : undefined;
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    const svcWallet = await import('../services/giftCardWalletRedemption.service.js');
+    successResponse(res, await svcWallet.listWalletRedemptions(
+      Number.isFinite(cardId as number) ? cardId : undefined,
+      Number.isFinite(userId as number) ? userId : undefined,
+      status,
+    ));
+  } catch (e) { next(e); }
+}
+export async function reconcileWalletRedemptionsAdmin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const cardId = typeof req.query.cardId === 'string' ? Number(req.query.cardId) : undefined;
+    const svcWallet = await import('../services/giftCardWalletRedemption.service.js');
+    successResponse(res, await svcWallet.reconcileWalletRedemptions(Number.isFinite(cardId as number) ? cardId : undefined));
+  } catch (e) { next(e); }
+}
+export async function reverseWalletRedemptionAdmin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({ reason: z.string().max(280).optional() }).parse(req.body ?? {});
+    const svcWallet = await import('../services/giftCardWalletRedemption.service.js');
+    successResponse(res, await svcWallet.reverseWalletRedemption(Number(req.params.id), (req as any).user?.userId, d.reason));
+  } catch (e) { next(e); }
+}
+
+// ---- Complete card information & expiration surface (session 35) ----
+export async function getCardInfo(req: Request, res: Response, next: NextFunction) {
+  try {
+    const svc = await import('../services/giftCardCardData.service.js');
+    const user = (req as any).user;
+    successResponse(res, await svc.getCardInfo(Number(req.params.id), user?.userId, user?.role ?? user?.roleName));
+  } catch (e) { next(e); }
+}
+export async function getCardBalance(req: Request, res: Response, next: NextFunction) {
+  try {
+    const svc = await import('../services/giftCardCardData.service.js');
+    const user = (req as any).user;
+    successResponse(res, await svc.getCardBalance(Number(req.params.id), user?.userId, user?.role ?? user?.roleName));
+  } catch (e) { next(e); }
+}
+export async function getCardTransactions(req: Request, res: Response, next: NextFunction) {
+  try {
+    const svc = await import('../services/giftCardCardData.service.js');
+    const user = (req as any).user;
+    successResponse(res, await svc.getCardTransactions(Number(req.params.id), user?.userId, user?.role ?? user?.roleName));
+  } catch (e) { next(e); }
+}
+export async function getCardQrPng(req: Request, res: Response, next: NextFunction) {
+  try {
+    const svc = await import('../services/giftCardCardData.service.js');
+    const user = (req as any).user;
+    const info = await svc.getCardInfo(Number(req.params.id), user?.userId, user?.role ?? user?.roleName);
+    const QRCode = (await import('qrcode')).default;
+    const png = await QRCode.toBuffer(info.qr_payload, { width: 320, margin: 2, errorCorrectionLevel: 'M' });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.send(png);
+  } catch (e) { next(e); }
+}
+export async function getGiftCardPolicy(req: Request, res: Response, next: NextFunction) {
+  try {
+    const svc = await import('../services/giftCardCardData.service.js');
+    successResponse(res, await svc.giftCardPolicy());
+  } catch (e) { next(e); }
+}
+export async function updateGiftCardPolicy(req: Request, res: Response, next: NextFunction) {
+  try {
+    const d = z.object({
+      expiration_months: z.number().int().min(1).max(240).nullable().optional(),
+      allow_no_expiration: z.boolean().optional(),
+      terms: z.record(z.string().max(1000)).optional(),
+    }).parse(req.body ?? {});
+    const svc = await import('../services/giftCardCardData.service.js');
+    successResponse(res, await svc.updateGiftCardPolicy((req as any).user?.userId, {
+      expiration_months: d.expiration_months,
+      allow_no_expiration: d.allow_no_expiration,
+      terms: d.terms as Partial<Record<string, string>> | undefined,
+    }));
+  } catch (e) { next(e); }
+}

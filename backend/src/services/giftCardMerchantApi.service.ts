@@ -414,6 +414,57 @@ export async function capturePayment(input: {
   amount?: number;
   idempotencyKey: string;
 }) {
+  // ---- Committed PRE-FLIGHT (§11): a card that expired AFTER authorize
+  // must never be capturable. The hold release + intent failure + webhook
+  // commit HERE (their own transaction), before the main capture tx opens —
+  // a nested release inside the main tx would roll back with the thrown
+  // error. The main tx re-checks and the claim refuses expired cards.
+  {
+    // DECISION phase (committed reads, no writes, no throws).
+    let expiredIntentId: number | null = null;
+    let expiredAuthId: number | null = null;
+    let expiredMerchantId: number | null = null;
+    let expiredMerchantRef: string | null = null;
+    let expiredAmount = 0;
+    let expiredCurrency = 'NGN';
+    let wrongMerchant = false;
+    await withTenantContext(getServiceContext('giftCardMerchantApi.capturePreflight'), async (pre) => {
+      const preIntent = await pre.giftCardPaymentIntent.findUnique({ where: { id: input.intentId } });
+      if (preIntent && preIntent.merchant_onboarding_id !== input.merchantOnboardingId) wrongMerchant = true;
+      if (!preIntent || preIntent.status !== 'AUTHORIZED') return; // main tx handles replay/state errors
+      const preAuth = await pre.giftCardAuthorization.findUnique({ where: { intent_id: preIntent.id } });
+      if (!preAuth || preAuth.status !== 'AUTHORIZED' || !preAuth.gift_card_id) return;
+      const preCard = await pre.giftCard.findUnique({ where: { id: preAuth.gift_card_id } });
+      if (!preCard || preCard.status === 'REVOKED' || preCard.status === 'SUSPENDED' ||
+          (preCard.expires_at && preCard.expires_at < new Date())) {
+        expiredIntentId = preIntent.id;
+        expiredAuthId = preAuth.id;
+        expiredMerchantId = preIntent.merchant_onboarding_id;
+        expiredMerchantRef = preIntent.merchant_reference;
+        expiredAmount = Number(preAuth.amount);
+        expiredCurrency = preIntent.currency;
+      }
+    });
+    if (wrongMerchant) {
+      throw createError(403, 'MERCHANT_NOT_ALLOWED', 'Payment intent does not belong to this merchant');
+    }
+    if (expiredIntentId !== null && expiredAuthId !== null) {
+      // RELEASE phase — commits its own transaction.
+      await withTenantContext(getServiceContext('giftCardMerchantApi.captureRelease'), async (rel) => {
+        await rel.giftCardAuthorization.update({ where: { id: expiredAuthId! }, data: { status: 'RELEASED', voided_at: new Date() } });
+        await rel.giftCardPaymentIntent.update({ where: { id: expiredIntentId! }, data: { status: 'FAILED' } });
+        const onboarding = await rel.giftCardMerchantOnboarding.findUnique({ where: { id: expiredMerchantId! } });
+        if (onboarding) {
+          await enqueueWebhookEvent(rel, onboarding.id, 'payment.failed', {
+            intent_id: expiredIntentId, merchant_reference: expiredMerchantRef, amount: expiredAmount, currency: expiredCurrency, status: 'FAILED', reason: 'GIFT_CARD_EXPIRED',
+          });
+        }
+      });
+      // Thrown OUTSIDE any transaction — the release above is already committed.
+      throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card expired after authorization — the hold has been released and the capture failed');
+    }
+  }
+
   return withTenantContext(getServiceContext('giftCardMerchantApi.service'), async (dbtx) => {
     const prisma = dbtx;
 
@@ -506,7 +557,18 @@ export async function capturePayment(input: {
     // ---- PRODUCTION ----
     if (!authorization.gift_card_id) throw createError(400, 'INVALID_AUTHORIZATION', 'Authorization has no linked gift card');
 
-    // Conditional claim — re-evaluates the card balance inside the statement,
+    // Belt-and-braces (§11): the pre-flight above committed the hold release
+    // for cards expired at capture time; this in-tx check covers the narrow
+    // race between pre-flight and the claim. The claim's own expiry guard
+    // makes the spend itself impossible either way.
+    const captureCard = await prisma.giftCard.findUnique({ where: { id: authorization.gift_card_id } });
+    if (!captureCard || captureCard.status === 'REVOKED' || captureCard.status === 'SUSPENDED' ||
+        (captureCard.expires_at && captureCard.expires_at < new Date())) {
+      throw createError(400, 'GIFT_CARD_EXPIRED', 'Gift card expired after authorization — the capture was rejected');
+    }
+
+    // Conditional claim (also refuses cards whose expiration just passed —
+    // the sweep may not have marked them EXPIRED yet). — re-evaluates the card balance inside the statement,
     // so a concurrent first-party redemption cannot be double-spent. The hold
     // guaranteed availability at authorize time; this guarantees the actual
     // deduction is atomic.
@@ -515,6 +577,7 @@ export async function capturePayment(input: {
        SET status = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN 'REDEEMED' ELSE status END,
            redeemed_at = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN NOW() ELSE redeemed_at END
        WHERE id = $2 AND status = 'ACTIVE'
+         AND (expires_at IS NULL OR expires_at > NOW())
          AND amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) >= $1`,
       captureAmount, authorization.gift_card_id,
     );

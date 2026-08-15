@@ -8761,12 +8761,14 @@ CREATE TABLE "gift_cards" (
   "id" SERIAL NOT NULL,
   "code" TEXT NOT NULL,
   "code_hash" TEXT,
+  "card_number" TEXT,
   "batch_id" INTEGER,
   "template_id" INTEGER,
   "amount" DECIMAL(12,2) NOT NULL,
   "currency" TEXT NOT NULL DEFAULT 'NGN',
   "status" TEXT NOT NULL DEFAULT 'UNACTIVATED',
   "owner_id" INTEGER,
+  "issued_at" TIMESTAMP(3),
   "expires_at" TIMESTAMP(3),
   "recipient_email" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -10141,6 +10143,29 @@ CREATE TABLE "gift_card_merchant_settlements" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "gift_card_merchant_settlements_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardWalletRedemption
+CREATE TABLE "gift_card_wallet_redemptions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "card_id" INTEGER NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "wallet_id" INTEGER NOT NULL,
+  "amount" DECIMAL(14,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "status" TEXT NOT NULL DEFAULT 'COMPLETED',
+  "reference" TEXT NOT NULL,
+  "idempotency_key" TEXT,
+  "wallet_ledger_id" INTEGER,
+  "redemption_id" INTEGER,
+  "reversal_of_id" INTEGER,
+  "reversed_by" INTEGER,
+  "reversed_at" TIMESTAMP(3),
+  "reversal_reason" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_wallet_redemptions_pkey" PRIMARY KEY ("id")
 );
 
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
@@ -13081,6 +13106,8 @@ CREATE INDEX "gift_card_batches_status_idx" ON "gift_card_batches" ("status");
 
 CREATE UNIQUE INDEX "gift_cards_code_key" ON "gift_cards" ("code");
 
+CREATE UNIQUE INDEX "gift_cards_card_number_key" ON "gift_cards" ("card_number");
+
 CREATE INDEX "gift_cards_tenant_id_idx" ON "gift_cards" ("tenant_id");
 
 CREATE INDEX "gift_cards_status_idx" ON "gift_cards" ("status");
@@ -13516,6 +13543,18 @@ CREATE UNIQUE INDEX "gift_card_merchant_settlements_reconciliation_reference_key
 CREATE INDEX "gift_card_merchant_settlements_tenant_id_idx" ON "gift_card_merchant_settlements" ("tenant_id");
 
 CREATE INDEX "gift_card_merchant_settlements_merchant_onboarding_id_status_idx" ON "gift_card_merchant_settlements" ("merchant_onboarding_id", "status");
+
+CREATE UNIQUE INDEX "gift_card_wallet_redemptions_reference_key" ON "gift_card_wallet_redemptions" ("reference");
+
+CREATE UNIQUE INDEX "gift_card_wallet_redemptions_idempotency_key_key" ON "gift_card_wallet_redemptions" ("idempotency_key");
+
+CREATE INDEX "gift_card_wallet_redemptions_tenant_id_idx" ON "gift_card_wallet_redemptions" ("tenant_id");
+
+CREATE INDEX "gift_card_wallet_redemptions_card_id_idx" ON "gift_card_wallet_redemptions" ("card_id");
+
+CREATE INDEX "gift_card_wallet_redemptions_user_id_idx" ON "gift_card_wallet_redemptions" ("user_id");
+
+CREATE INDEX "gift_card_wallet_redemptions_wallet_id_idx" ON "gift_card_wallet_redemptions" ("wallet_id");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -121,5 +121,17 @@ const { rows: tableRows } = await client.query(
 console.log('---');
 console.log(`Applied: ${appliedCount}  Skipped (already applied): ${skippedCount}`);
 console.log(`RLS state: ${rlsRows[0].rls} tables ENABLE RLS, ${forceRows[0].forced} FORCE RLS, ${policyRows[0].policies} tenant_isolation policies, ${tableRows[0].tables} public tables`);
+
+// Runtime-role privileges (idempotent, post-migration): fresh baselines create
+// new tables/sequences after any earlier GRANT ran, and every request executes
+// under SET LOCAL ROLE wmpc_runtime — without these grants the first query
+// against a new table fails with `permission denied`.
+const grantClient = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await grantClient.connect();
+await grantClient.query(`GRANT ALL ON SCHEMA public TO wmpc_runtime`);
+await grantClient.query(`GRANT ALL ON ALL TABLES IN SCHEMA public TO wmpc_runtime`);
+await grantClient.query(`GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime`);
+await grantClient.end();
+
 await client.end();
 console.log('MIGRATION RUN COMPLETE');

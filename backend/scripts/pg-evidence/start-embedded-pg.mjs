@@ -66,6 +66,18 @@ const { rows: dbRows } = await admin.query(`SELECT 1 FROM pg_database WHERE datn
 if (!dbRows.length) {
   await admin.query(`CREATE DATABASE "${database}" OWNER "${appUser}"`);
 }
+// Runtime-role privileges: migrations apply as `wmpc`, but every request
+// runs `SET LOCAL ROLE "wmpc_runtime"` — that role needs table + sequence
+// grants on the public schema (fresh baselines create new sequences after
+// any earlier GRANT ran, so this must also be re-asserted post-migration).
+const dbAdmin = new pg.Client({ connectionString: `postgresql://postgres:postgres@127.0.0.1:${port}/${database}` });
+await dbAdmin.connect();
+await dbAdmin.query(`GRANT ALL ON SCHEMA public TO "${appUser}"`);
+await dbAdmin.query(`GRANT ALL ON SCHEMA public TO "${runtimeRole}"`);
+await dbAdmin.query(`GRANT ALL ON ALL TABLES IN SCHEMA public TO "${runtimeRole}"`);
+await dbAdmin.query(`GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO "${runtimeRole}"`);
+await dbAdmin.end();
+
 await admin.end();
 
 console.log(`[embedded-pg] roles ready: ${appUser} (LOGIN, member of ${runtimeRole} WITH INHERIT+SET), ${runtimeRole} (NOLOGIN), db ${database}`);

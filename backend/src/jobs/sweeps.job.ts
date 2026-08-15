@@ -105,3 +105,17 @@ export function startSweepSchedulers(): void {
         .catch((err: Error) => console.error('[sweep] gift-card webhook delivery failed:', err.message));
     }, 30 * 1000).unref();
   }).catch(() => undefined);
+
+  // Session 35 — WMPC Gift Card expiration sweep: ACTIVE cards past their
+  // expires_at become EXPIRED and their merchant holds are released. Every
+  // payment path ALSO checks expiration per-request, so no card is usable
+  // between sweeps (§22).
+  setInterval(() => {
+    import('../services/giftCardCardData.service.js')
+      .then(({ expireGiftCardsSweep }) =>
+        expireGiftCardsSweep()
+          .then((n) => { if (n > 0) console.log(`[sweep] gift-card expiry: ${n} card(s) expired`); })
+          .catch((err: Error) => console.error('[sweep] gift-card expiry failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 5 * 60 * 1000).unref();
