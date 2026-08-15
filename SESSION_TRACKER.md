@@ -39,11 +39,11 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 | Backend npm audit | **0 vulnerabilities** | `npm --prefix backend audit` (vitest 2→3.2.4, nanoid fixed) |
 | Mobile | typecheck ✅ · lint 0 errors · **12/12 tests** | `npm --prefix mobile run typecheck/test/lint` |
 
-**Gated-skipped suites.** The 32 DB-gated suites (now 648 tests, incl. the
-session-36 `aiProductDiscovery.test.ts`) are **executed for real on embedded
-PostgreSQL 17.10** — the full suite (all 2,704 tests) passes under FORCE RLS
-(see the live-PG row above; `SESSION_35_AUDIT.md` covers the pre-Module-3
-baseline). Offline they remain skipped by design (134 skipped). The remaining
+**Gated-skipped suites.** The 42 DB-gated files (134 skipped tests offline,
+incl. the session-36 `aiProductDiscovery.test.ts`) are **executed for real on
+embedded PostgreSQL 17.10** — the full suite (all 2,704 tests) passes under
+FORCE RLS (see the live-PG row above; `SESSION_35_AUDIT.md` covers the
+pre-Module-3 baseline). Offline they remain skipped by design. The remaining
 staging task is re-running the same suite with the real Prisma CLI against
 provisioned staging PostgreSQL for sign-off; the code-level gap is closed.
 
