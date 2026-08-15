@@ -393,6 +393,30 @@ class WmpcOperations:
         """GET /api/v1/ai-audit-logs/high-risk · operationId: aiAuditLog_get_high_risk · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-audit-logs/high-risk")
 
+    def commerceAssistant_feedbackHandler(self, messageId: str, body: object) -> object:
+        """POST /api/v1/ai-commerce-assistant/messages/{messageId}/feedback · operationId: commerceAssistant_feedbackHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-commerce-assistant/messages/{messageId}/feedback", path_params={"messageId": messageId}, body=body)
+
+    def commerceAssistant_listSessionsHandler(self) -> object:
+        """GET /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_listSessionsHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-commerce-assistant/sessions")
+
+    def commerceAssistant_createSessionHandler(self, body: object) -> object:
+        """POST /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_createSessionHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-commerce-assistant/sessions", body=body)
+
+    def commerceAssistant_getSessionHandler(self, sessionKey: str) -> object:
+        """GET /api/v1/ai-commerce-assistant/sessions/{sessionKey} · operationId: commerceAssistant_getSessionHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}", path_params={"sessionKey": sessionKey})
+
+    def commerceAssistant_escalateHandler(self, sessionKey: str, body: object) -> object:
+        """POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate · operationId: commerceAssistant_escalateHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate", path_params={"sessionKey": sessionKey}, body=body)
+
+    def commerceAssistant_sendMessageHandler(self, sessionKey: str, body: object) -> object:
+        """POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages · operationId: commerceAssistant_sendMessageHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages", path_params={"sessionKey": sessionKey}, body=body)
+
     def aiCommunityAssistant_get_(self) -> object:
         """GET /api/v1/ai-community-assistants · operationId: aiCommunityAssistant_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-community-assistants")
@@ -2424,6 +2448,10 @@ class WmpcOperations:
     def digitalTwin_simulate(self, id: str, body: object) -> object:
         """POST /api/v1/digital-twin/assets/{id}/simulate · operationId: digitalTwin_simulate · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/digital-twin/assets/{id}/simulate", path_params={"id": id}, body=body)
+
+    def discoveryAdmin_recomputeHandler(self, body: object) -> object:
+        """POST /api/v1/discovery/recompute · operationId: discoveryAdmin_recomputeHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/discovery/recompute", body=body)
 
     def dispute_listDisputes(self) -> object:
         """GET /api/v1/disputes · operationId: dispute_listDisputes · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -5064,6 +5092,14 @@ class WmpcOperations:
     def product_deleteProduct(self, id: str) -> object:
         """DELETE /api/v1/products/{id} · operationId: product_deleteProduct · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("DELETE", "/api/v1/products/{id}", path_params={"id": id})
+
+    def productDiscovery_frequentlyPurchasedHandler(self, id: str) -> object:
+        """GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/products/{id}/frequently-bought-with", path_params={"id": id})
+
+    def productDiscovery_similarHandler(self, id: str) -> object:
+        """GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/products/{id}/similar", path_params={"id": id})
 
     def product_bulkUploadCsv(self, body: object) -> object:
         """POST /api/v1/products/bulk-csv · operationId: product_bulkUploadCsv · requires bearer JWT (tenant scoping server-side via RLS)"""

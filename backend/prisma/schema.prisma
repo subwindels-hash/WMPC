@@ -14750,3 +14750,84 @@ model ExternalGiftCardCatalogSync {
   @@index([provider_id, status])
   @@map("external_gift_card_catalog_syncs")
 }
+
+// ---- Step 191: AI Commerce Assistant (Part XVI proper implementation,
+// 2026-08-15) — grounded conversational commerce assistant. Conversations
+// are tenant-scoped; every assistant reply is built ONLY from verified
+// platform data (never invented) — see commerceAssistant.service.ts. ----
+model CommerceAssistantSession {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int
+  session_key String   @unique
+  title       String   @default("New conversation")
+  status      String   @default("ACTIVE") // ACTIVE|ESCALATED|CLOSED
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  messages CommerceAssistantMessage[]
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("commerce_assistant_sessions")
+
+}
+
+model CommerceAssistantMessage {
+
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  session_id       Int
+  role             String // USER|ASSISTANT|SYSTEM
+  content          String   @db.Text
+  intent           String? // ORDER_STATUS|TRACK_ORDER|PRODUCT_SEARCH|PRODUCT_QUESTION|CART|REFUND_POLICY|RECOMMEND|COMPARE|GREETING|FALLBACK
+  grounded         Boolean  @default(false) // reply composed from verified data
+  feedback_rating  Int? // 1..5
+  feedback_comment String? @db.Text
+  created_at       DateTime @default(now()) @map("created_at")
+
+  session CommerceAssistantSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([session_id])
+  @@index([tenant_id])
+  @@map("commerce_assistant_messages")
+
+}
+
+// ---- Step 192: Advanced Product Discovery (Part XVI proper
+// implementation, 2026-08-15) — similar-product + frequently-purchased
+// discovery. FK columns resolve through product.service (no Prisma-level
+// relation to keep the schema additive-safe). ----
+
+model SimilarProduct {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  product_id         Int
+  similar_product_id Int
+  score              Float    @default(0)
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@unique([product_id, similar_product_id])
+  @@index([similar_product_id])
+  @@index([tenant_id])
+  @@map("similar_products")
+
+}
+
+model FrequentlyPurchasedWith {
+
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  product_id        Int
+  paired_product_id Int
+  frequency         Int      @default(0)
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@unique([product_id, paired_product_id])
+  @@index([paired_product_id])
+  @@index([tenant_id])
+  @@map("frequently_purchased_withs")
+
+}

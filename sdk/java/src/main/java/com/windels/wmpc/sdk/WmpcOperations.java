@@ -584,6 +584,42 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/ai-audit-logs/high-risk", Map.of(), Map.of(), null);
     }
 
+    /** POST /api/v1/ai-commerce-assistant/messages/{messageId}/feedback · operationId: commerceAssistant_feedbackHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object commerceAssistant_feedbackHandler(String messageId, String body)
+    {
+        return client.request("POST", "/api/v1/ai-commerce-assistant/messages/{messageId}/feedback", WmpcClient.of("messageId", messageId), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_listSessionsHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object commerceAssistant_listSessionsHandler()
+    {
+        return client.request("GET", "/api/v1/ai-commerce-assistant/sessions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_createSessionHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object commerceAssistant_createSessionHandler(String body)
+    {
+        return client.request("POST", "/api/v1/ai-commerce-assistant/sessions", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-commerce-assistant/sessions/{sessionKey} · operationId: commerceAssistant_getSessionHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object commerceAssistant_getSessionHandler(String sessionKey)
+    {
+        return client.request("GET", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}", WmpcClient.of("sessionKey", sessionKey), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate · operationId: commerceAssistant_escalateHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object commerceAssistant_escalateHandler(String sessionKey, String body)
+    {
+        return client.request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate", WmpcClient.of("sessionKey", sessionKey), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages · operationId: commerceAssistant_sendMessageHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object commerceAssistant_sendMessageHandler(String sessionKey, String body)
+    {
+        return client.request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages", WmpcClient.of("sessionKey", sessionKey), Map.of(), body);
+    }
+
     /** GET /api/v1/ai-community-assistants · operationId: aiCommunityAssistant_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object aiCommunityAssistant_get_()
     {
@@ -3630,6 +3666,12 @@ public final class WmpcOperations
     public Object digitalTwin_simulate(String id, String body)
     {
         return client.request("POST", "/api/v1/digital-twin/assets/{id}/simulate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/discovery/recompute · operationId: discoveryAdmin_recomputeHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object discoveryAdmin_recomputeHandler(String body)
+    {
+        return client.request("POST", "/api/v1/discovery/recompute", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/disputes · operationId: dispute_listDisputes · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -7590,6 +7632,18 @@ public final class WmpcOperations
     public Object product_deleteProduct(String id)
     {
         return client.request("DELETE", "/api/v1/products/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object productDiscovery_frequentlyPurchasedHandler(String id)
+    {
+        return client.request("GET", "/api/v1/products/{id}/frequently-bought-with", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object productDiscovery_similarHandler(String id)
+    {
+        return client.request("GET", "/api/v1/products/{id}/similar", WmpcClient.of("id", id), Map.of(), null);
     }
 
     /** POST /api/v1/products/bulk-csv · operationId: product_bulkUploadCsv · requires bearer JWT (tenant scoping server-side via RLS) */

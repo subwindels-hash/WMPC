@@ -4,7 +4,7 @@
 -- Reverses force-rls-cutover.sql in reverse domain order (data untouched).
 -- ============================================================
 
--- ---------- Domain: 09-long-tail-platform (381 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (385 tables) ----------
 BEGIN;
 ALTER TABLE "workspaces" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workspace_members" NO FORCE ROW LEVEL SECURITY;
@@ -59,6 +59,7 @@ ALTER TABLE "slo_sli_slas" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "skill_assessments" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "simulation_scenarios" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "simulation_runs" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "similar_products" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_zone_rates" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_labels" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shared_documents" NO FORCE ROW LEVEL SECURITY;
@@ -184,6 +185,7 @@ ALTER TABLE "governance_bodies" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "global_readiness_scores" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "future_ready_standards" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "future_cryptographies" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "frequently_purchased_withs" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_rules" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_ring_detections" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_alerts" NO FORCE ROW LEVEL SECURITY;
@@ -307,6 +309,8 @@ ALTER TABLE "compliance_checks" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "compliance_checklists" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "communication_timelines" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "commerce_engine_insights" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "commerce_assistant_sessions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "commerce_assistant_messages" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "command_executions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "command_center_widgets" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "command_center_dashboards" NO FORCE ROW LEVEL SECURITY;

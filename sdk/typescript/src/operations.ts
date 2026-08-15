@@ -482,6 +482,36 @@ export class WmpcOperations {
     return this.client.request('/api/v1/ai-audit-logs/high-risk', { method: 'GET' });
   }
 
+  /** POST /api/v1/ai-commerce-assistant/messages/{messageId}/feedback · operationId: commerceAssistant_feedbackHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async commerceAssistant_feedbackHandler(messageId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-commerce-assistant/messages/{messageId}/feedback', { method: 'POST', pathParams: { messageId }, body });
+  }
+
+  /** GET /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_listSessionsHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async commerceAssistant_listSessionsHandler(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-commerce-assistant/sessions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_createSessionHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async commerceAssistant_createSessionHandler(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-commerce-assistant/sessions', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/ai-commerce-assistant/sessions/{sessionKey} · operationId: commerceAssistant_getSessionHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async commerceAssistant_getSessionHandler(sessionKey: string): Promise<unknown> {
+    return this.client.request('/api/v1/ai-commerce-assistant/sessions/{sessionKey}', { method: 'GET', pathParams: { sessionKey } });
+  }
+
+  /** POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate · operationId: commerceAssistant_escalateHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async commerceAssistant_escalateHandler(sessionKey: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate', { method: 'POST', pathParams: { sessionKey }, body });
+  }
+
+  /** POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages · operationId: commerceAssistant_sendMessageHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async commerceAssistant_sendMessageHandler(sessionKey: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages', { method: 'POST', pathParams: { sessionKey }, body });
+  }
+
   /** GET /api/v1/ai-community-assistants · operationId: aiCommunityAssistant_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
   async aiCommunityAssistant_get_(): Promise<unknown> {
     return this.client.request('/api/v1/ai-community-assistants', { method: 'GET' });
@@ -3020,6 +3050,11 @@ export class WmpcOperations {
   /** POST /api/v1/digital-twin/assets/{id}/simulate · operationId: digitalTwin_simulate · requires bearer JWT (tenant scoping server-side via RLS) */
   async digitalTwin_simulate(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/digital-twin/assets/{id}/simulate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/discovery/recompute · operationId: discoveryAdmin_recomputeHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async discoveryAdmin_recomputeHandler(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/discovery/recompute', { method: 'POST', body });
   }
 
   /** GET /api/v1/disputes · operationId: dispute_listDisputes · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -6320,6 +6355,16 @@ export class WmpcOperations {
   /** DELETE /api/v1/products/{id} · operationId: product_deleteProduct · requires bearer JWT (tenant scoping server-side via RLS) */
   async product_deleteProduct(id: string): Promise<unknown> {
     return this.client.request('/api/v1/products/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async productDiscovery_frequentlyPurchasedHandler(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/products/{id}/frequently-bought-with', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async productDiscovery_similarHandler(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/products/{id}/similar', { method: 'GET', pathParams: { id } });
   }
 
   /** POST /api/v1/products/bulk-csv · operationId: product_bulkUploadCsv · requires bearer JWT (tenant scoping server-side via RLS) */

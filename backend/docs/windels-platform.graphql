@@ -2640,6 +2640,36 @@ type CommandExecution {
   executed_at: DateTime
   created_at: DateTime!
 }
+"""Prisma model `CommerceAssistantMessage` — see prisma/schema.prisma for constraints.
+Maps to table `commerce_assistant_messages`.
+"""
+type CommerceAssistantMessage {
+  id: Int!
+  tenant_id: Int
+  session_id: Int!
+  role: String!
+  content: String!
+  intent: String
+  grounded: Boolean!
+  feedback_rating: Int
+  feedback_comment: String
+  created_at: DateTime!
+  session: CommerceAssistantSession!
+}
+"""Prisma model `CommerceAssistantSession` — see prisma/schema.prisma for constraints.
+Maps to table `commerce_assistant_sessions`.
+"""
+type CommerceAssistantSession {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  session_key: String!
+  title: String!
+  status: String!
+  created_at: DateTime!
+  updated_at: DateTime!
+  messages: [CommerceAssistantMessage!]!
+}
 """Prisma model `CommerceEngineInsight` — see prisma/schema.prisma for constraints.
 Maps to table `commerce_engine_insights`.
 """
@@ -5397,6 +5427,17 @@ type FraudRule {
   description: String
   created_at: DateTime!
   updated_at: DateTime!
+}
+"""Prisma model `FrequentlyPurchasedWith` — see prisma/schema.prisma for constraints.
+Maps to table `frequently_purchased_withs`.
+"""
+type FrequentlyPurchasedWith {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  paired_product_id: Int!
+  frequency: Int!
+  created_at: DateTime!
 }
 """Prisma model `FutureCryptography` — see prisma/schema.prisma for constraints.
 Maps to table `future_cryptographies`.
@@ -9964,6 +10005,17 @@ type ShowLovePayment {
   sender: User!
   recipient: User!
 }
+"""Prisma model `SimilarProduct` — see prisma/schema.prisma for constraints.
+Maps to table `similar_products`.
+"""
+type SimilarProduct {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  similar_product_id: Int!
+  score: Float!
+  created_at: DateTime!
+}
 """Prisma model `SimulationRun` — see prisma/schema.prisma for constraints.
 Maps to table `simulation_runs`.
 """
@@ -11675,6 +11727,10 @@ type Query {
   aiAuditLog_get_by_date: JSON
   """GET /api/v1/ai-audit-logs/high-risk · operationId `aiAuditLog_get_high_risk` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAuditLog_get_high_risk: JSON
+  """GET /api/v1/ai-commerce-assistant/sessions · operationId `commerceAssistant_listSessionsHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  commerceAssistant_listSessionsHandler: JSON
+  """GET /api/v1/ai-commerce-assistant/sessions/{sessionKey} · operationId `commerceAssistant_getSessionHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  commerceAssistant_getSessionHandler(sessionKey: String!): JSON
   """GET /api/v1/ai-community-assistants · operationId `aiCommunityAssistant_get_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiCommunityAssistant_get_: JSON
   """GET /api/v1/ai-community-assistants/{id} · operationId `aiCommunityAssistant_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -12701,6 +12757,10 @@ type Query {
   product_listProducts: JSON
   """GET /api/v1/products/{id} · operationId `product_getProduct` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_getProduct(id: String!): JSON
+  """GET /api/v1/products/{id}/frequently-bought-with · operationId `productDiscovery_frequentlyPurchasedHandler` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  productDiscovery_frequentlyPurchasedHandler(id: String!): JSON
+  """GET /api/v1/products/{id}/similar · operationId `productDiscovery_similarHandler` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  productDiscovery_similarHandler(id: String!): JSON
   """GET /api/v1/products/categories · operationId `product_listCategories` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_listCategories: JSON
   """GET /api/v1/promotions · operationId `promotion_listPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13030,6 +13090,14 @@ type Mutation {
   aiAuditLog_post_(input: JSON!): JSON
   """DELETE /api/v1/ai-audit-logs/{id} · operationId `aiAuditLog_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAuditLog_delete_id(id: String!): JSON
+  """POST /api/v1/ai-commerce-assistant/messages/{messageId}/feedback · operationId `commerceAssistant_feedbackHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  commerceAssistant_feedbackHandler(messageId: String!, input: JSON!): JSON
+  """POST /api/v1/ai-commerce-assistant/sessions · operationId `commerceAssistant_createSessionHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  commerceAssistant_createSessionHandler(input: JSON!): JSON
+  """POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate · operationId `commerceAssistant_escalateHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  commerceAssistant_escalateHandler(sessionKey: String!, input: JSON!): JSON
+  """POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages · operationId `commerceAssistant_sendMessageHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  commerceAssistant_sendMessageHandler(sessionKey: String!, input: JSON!): JSON
   """POST /api/v1/ai-community-assistants · operationId `aiCommunityAssistant_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiCommunityAssistant_post_(input: JSON!): JSON
   """PATCH /api/v1/ai-community-assistants/{id} · operationId `aiCommunityAssistant_patch_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13600,6 +13668,8 @@ type Mutation {
   digitalTwin_recordMetric(id: String!, input: JSON!): JSON
   """POST /api/v1/digital-twin/assets/{id}/simulate · operationId `digitalTwin_simulate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   digitalTwin_simulate(id: String!, input: JSON!): JSON
+  """POST /api/v1/discovery/recompute · operationId `discoveryAdmin_recomputeHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  discoveryAdmin_recomputeHandler(input: JSON!): JSON
   """POST /api/v1/disputes · operationId `dispute_openDispute` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   dispute_openDispute(input: JSON!): JSON
   """PUT /api/v1/disputes/{id}/resolve · operationId `dispute_resolveDispute` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

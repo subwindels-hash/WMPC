@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–41 shipped all five 🔴/🟡/⬜ engineering artifacts (GraphQL schema, IaC, SDKs, documentation portal, component library) + repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields); `infra/` Dockerfiles + Terraform + Helm chart; `sdk/` five zero-dependency clients each exposing **1,548 operations**; `docs/portal/` self-contained single-file portal (73 documents · 8 sections · 11 artifacts) + frontend `/docs` pages + DB-gated 16-volume seed; **`packages/wmpc-ui`** (`@wmpc/ui`) — 13 zero-dependency React primitives on the design tokens (extended with status colors + 4 palettes) + `/design-system` showcase (252 static pages, shared First Load 87.5 kB). All five drift-guarded by `--check` scripts + guard tests + CI + release-gate #13. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,103 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green; all drift checks green.
+**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–42 shipped all five 🔴/🟡/⬜ engineering artifacts (GraphQL, IaC, SDKs, docs portal, component library) + the proper implementation of Parts XVI & XXI (Steps 191–200/271–280), and repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql`; `infra/` Dockerfiles + Terraform + Helm; `sdk/` five clients × 1,557 operations; `docs/portal/` single-file portal (74 docs); `packages/wmpc-ui` (13 primitives); **Part XVI/XXI proper implementation** (migration `20260815100000_parts_xvi_xxi_commerce`: 4 new tenant-bound RLS tables; `commerceAssistant.service` grounded Step-191 assistant; `productDiscovery.service` Step-192 similar/frequently-purchased; 20-step coverage map in `docs/part-xvi-xxi-coverage.md`; censuses re-pinned 681→685 / 942→946). Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted, 21 step-spec docs kept and now implemented. Backend: typecheck 0 · lint 0 · offline suite 2,111 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green; all drift checks green.
 **Last Updated:** 2026-08-15
-**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 41 — Component-library package (STEP 211/227)**: `packages/wmpc-ui` (`@wmpc/ui`, zero-dependency): 13 React primitives (Button, Card, Badge, Input, Select, Textarea, Spinner, Skeleton, Alert, Modal, Tabs, StatCard, EmptyState) styled **exclusively from `var(--wmpc-*)` design tokens** (light/dark aware). Token system extended honestly: `--wmpc-success/danger/warning/info` semantic status vars (light+dark) + 4 status palettes added to `tailwind.config.ts` + `globals.css` and emitted by `generate-tokens.mjs` (tokens 28→80 refs; `tokens:check` green). Frontend wiring: tsconfig `@wmpc/ui` alias + include, tailwind content scan, tokens + keyframes imported via `globals.css` `@import`, **`/design-system` showcase page** (live demos, token table, catalog cards — **`next build`-verified: 252 static pages, First Load 87.5 kB**). Catalog: `frontend/scripts/generate-component-catalog.mjs` derives `frontend/src/lib/component-catalog.json` (name/JSDoc/props/token refs; `ui:check` byte-stable). Guards: `tests/designSystemPackage.test.ts` (6 tests incl. the **token drift lock** — every `var(--wmpc-…)` used must exist in the derived stylesheet — and package + app `tsc --noEmit`), CI steps (package `npm ci`, tokens:check, ui:check), release-gate #13 extension. Package has its own devDeps + lockfile (react types) so it typechecks standalone.
-**Last Completed Step:** Component-library package (`@wmpc/ui` + tokens + /design-system + guards) — Session 41
-**Next Step:** SBOM artifact signing (STEP 209/231 ⬜ — needs an org signing key) or Steps 191–200/271–280 proper implementation — the remaining items need a key decision or are externally blocked (CI activation needs `workflows: write`).
+**Today's Focus:** Continue completing the unfinished modules one by one. **Session 42 — Parts XVI & XXI proper implementation (Steps 191–200, 271–280)**: AUDIT → MAP → REUSE → EXTEND per the platform doctrine. 18 of 20 steps were already implemented by existing modules (mapping with evidence in `docs/part-xvi-xxi-coverage.md`). Genuine gaps implemented end-to-end: **Step 191 AI Commerce Assistant** (`commerceAssistant.service.ts` — intent classification, GROUNDED replies from verified data only, escalation, feedback, `CommerceAssistantSession`/`Message` models) and **Step 192 Advanced Product Discovery** (`productDiscovery.service.ts` — `SimilarProduct`/`FrequentlyPurchasedWith` models, deterministic fallback ranking, `recomputeDiscovery` from real order history, routes `/api/v1/products/:id/similar` + `/frequently-bought-with` + `/discovery/recompute`). Full discipline: additive migration + baseline regen (704 models) + RLS policies + rollback + backfill audit + FORCE cutover regen (685 tables / 656 candidates) + census re-pins (migration integrity, backfill coverage, adoption 942→946/224→225) + 23 new tests + derived artifacts regenerated (OpenAPI 1,192/1,557; SDKs; GraphQL 704 models; diagrams; portal).
+**Last Completed Step:** Parts XVI & XXI proper implementation — Session 42
+**Next Step:** Honest-remaining list is now down to: SBOM artifact signing (needs org key), CI activation (externally blocked on `workflows: write`), and operational evidence (staging PG re-run, backfill execution, provider credentials, observability, DR, accessibility audit, compliance sign-offs, production certification).
 
 ### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
 
@@ -41,7 +41,64 @@ deliverables (same generator convention as openapi/event-catalog):
 | Threat model / STRIDE / attack trees (209/229) | `docs/security/threat-model.md` — STRIDE per component + attack trees (tenant-data theft, double-spend, bot takeover), residual risks marked PENDING | committed doc |
 | Design tokens (211/227) | `frontend/tokens/design-tokens.json` (W3C) + `design-tokens.css` (`--wmpc-*`), derived from tailwind.config.ts + globals.css | `frontend/scripts/generate-tokens.mjs --check` |
 
-Honest remaining: artifact **signing** (SBOM key not provisioned), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~Component-library package (211/227 ⬜)~~ → ✅ **DONE 2026-08-15** (session 41). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence). ~~Documentation portal (212/233 🟡)~~ → ✅ **DONE 2026-08-15** (session 40; frontend pages typechecked + built; DB seed DB-gated).
+Honest remaining: artifact **signing** (SBOM key not provisioned), **CI activation** (`workflows: write`), and the operational-evidence list (§4 of PRODUCTION_READINESS.md: staging PG re-run, backfill execution, provider credentials, deployed observability, DR completion, accessibility audit, compliance sign-offs, production certification). ~~Component-library package (211/227 ⬜)~~ → ✅ **DONE 2026-08-15** (session 41). ~~Steps 191–200/271–280 (placeholder batch reverted in session 37)~~ → ✅ **PROPERLY IMPLEMENTED 2026-08-15** (session 42 — see `docs/part-xvi-xxi-coverage.md`; spec-gap registry rows flip to ✅).
+
+### Session 42 — Parts XVI & XXI proper implementation (2026-08-15)
+
+The placeholder batch reverted in session 37 (models without migrations,
+routes without controllers) is replaced by a real implementation following
+AUDIT → MAP → REUSE → EXTEND:
+
+- **Coverage map** `docs/part-xvi-xxi-coverage.md` — all 20 steps audited;
+  18 already implemented by existing modules (mapping + evidence listed:
+  search/recommendations, promotion/coupon/flashSale, loyalty, affiliate,
+  vendor analytics, workflow automation, subscriptions, gift cards
+  (native + external marketplace), omnichannel/WhatsApp/Telegram, API
+  platform (apiKey/apiGateway/apiLifecycle), developer portal
+  (appStore/apiKey), webhooks/events (event bus + AsyncAPI + catalog),
+  integration hub (integrationGateway/Connector + adapters), multi-tenant
+  (685-table RLS), AI agents (aiAgentOs/revenueGuardian), global commerce
+  (currencyRates/location/tax), fraud/AML, BI (adminReporting/biReporting),
+  certification & DR (certificationFramework/dr drills)).
+- **Step 191 — AI Commerce Assistant**: `CommerceAssistantSession` +
+  `CommerceAssistantMessage` models (tenant-bound, RLS);
+  `commerceAssistant.service.ts` — `classifyIntent` (11 intents),
+  `buildGroundedReply` (GROUNDED doctrine: replies composed ONLY from
+  verified data via the injected provider — search/product/order/loyalty;
+  unknown data → explicit not-found, never invented), session CRUD,
+  feedback (1–5 + comment), escalation to human; routes
+  `/api/v1/ai-commerce-assistant/*`.
+- **Step 192 — Advanced Product Discovery**: `SimilarProduct` +
+  `FrequentlyPurchasedWith` models (tenant-bound, RLS, no Prisma-level
+  relation to keep the schema additive-safe); `productDiscovery.service.ts`
+  — deterministic fallback (same-category boost + Jaccard tag overlap;
+  live order-item co-occurrence) + `recomputeDiscovery()` rebuilding both
+  tables from REAL order history with per-product tenant attribution;
+  routes `/api/v1/products/:id/similar`,
+  `/api/v1/products/:id/frequently-bought-with` (public),
+  `/api/v1/discovery/recompute` (ADMIN).
+- **Full discipline**: additive migration `20260815100000_parts_xvi_xxi_commerce`
+  (CREATE TABLE IF NOT EXISTS + FKs + indexes + `tenant_isolation` policies)
+  + baseline regenerated (704 models / 6,803 cols; baseline:check green) +
+  `parts-xvi-xxi-rollback.sql` + `tenant-rls-parts-xvi-xxi-backfill-audit.sql`
+  + FORCE cutover regenerated (685 tenant tables / 656 candidates).
+- **Census re-pins**: tenantRlsMigrationIntegrity 681→685,
+  forceRlsCutoverScript 681→685 (candidates 652→656),
+  tenantRlsBackfillAuditCoverage (new audit file listed),
+  adoption census 942→946 spans / 224→225 files (commerceAssistant's 4
+  getServiceContext wrappers; productDiscovery uses the explicit
+  discoveryPlatformContext factory).
+- **Tests**: `tests/partsXviXxiCommerce.test.ts` — 23 tests (intent
+  classification incl. order-id capture; GROUNDED invariants — unknown
+  order → no fabricated status; verified price/stock/points only; fallback
+  offers escalation; tag-overlap scoring; rankSimilar determinism;
+  cooccurrence symmetry/counts). Full suite: 2,111 passing / 0 failing.
+- **Derived artifacts regenerated**: OpenAPI 1,192 paths / 1,557 ops
+  (routes added), SDKs ×5 (1,557 ops), GraphQL (704 models · 678 Query ·
+  876 Mutation), diagrams (704 models), docs portal (74 docs), SBOM check
+  green.
+- **Spec-gap registry**: GAP_ANALYSIS §7a rows for Parts XVI/XXI flip from
+  ⬛ N/A to ✅ (spec text provided 2026-08-15, implementation this session). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence). ~~Documentation portal (212/233 🟡)~~ → ✅ **DONE 2026-08-15** (session 40; frontend pages typechecked + built; DB seed DB-gated).
 
 ### Session 41 — Component-library package (2026-08-15)
 
@@ -280,17 +337,19 @@ Status legend: ⬜ Not Started · 🟡 In Progress · ✅ Complete · 🔴 Block
 | 161–170 | Part XIII: Enterprise Operations, Governance & Global Commerce | ✅ |
 | 171–180 | Part XIV: Enterprise Platform Intelligence, Governance & Experience | ✅ |
 | 181–190 | Part XV: Commerce Operating System & Enterprise Intelligence | ✅ |
-| 191–200 | Part XVI: **UNDEFINED — spec gap** | ⬛ N/A |
+| 191–200 | Part XVI: Advanced Commerce, Growth & Marketplace Intelligence (spec provided 2026-08-15; implemented session 42 — see `docs/part-xvi-xxi-coverage.md`) | ✅ |
 | 201–220 | Part XVII: Enterprise Engineering Blueprint & Delivery Standards | ✅ |
 | 221–240 | Part XVIII: Enterprise Delivery Framework & Reference Implementation | ✅ |
 | 241–260 | Part XIX: Enterprise Platform Innovation & Digital Ecosystem | ✅ |
 | 261–270 | Part XX: Enterprise Platform Governance & Global Readiness | ✅ |
-| 271–280 | Part XXI: **UNDEFINED — spec gap** | ⬛ N/A |
+| 271–280 | Part XXI: Enterprise Commerce Platform & Developer Ecosystem (spec provided 2026-08-15; implemented session 42 — see `docs/part-xvi-xxi-coverage.md`) | ✅ |
 | 281–290 | Part XXII: Enterprise Gift Card Generation & Management | ✅ |
 
-Per `CLAUDE.md` §1, Parts XVI and XXI were never supplied in any spec material.
-They are recorded as gaps, **not** silently skipped, and no content has been
-invented for them. See `GAP_ANALYSIS.md` §7.
+Parts XVI and XXI were originally never supplied in any spec material (recorded
+as gaps, never silently skipped). The spec text arrived 2026-08-15
+(`docs/part-xvi/`, `docs/part-xxi/`) and session 42 implemented both ranges
+(AUDIT → MAP → REUSE → EXTEND; coverage map in `docs/part-xvi-xxi-coverage.md`;
+spec-gap registry flipped to ✅ in `GAP_ANALYSIS.md` §7a).
 
 ---
 

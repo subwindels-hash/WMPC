@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (700 models).
+' Machine-derived from prisma/schema.prisma (704 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -8177,6 +8177,44 @@ entity "external_gift_card_catalog_syncs" as ExternalGiftCardCatalogSync {
   * started_at : DateTime
   * finished_at : DateTime
 }
+entity "commerce_assistant_sessions" as CommerceAssistantSession {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * session_key : String
+  * title : String
+  * status : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "commerce_assistant_messages" as CommerceAssistantMessage {
+  * id : Int
+  * tenant_id : Int
+  * session_id : Int
+  * role : String
+  * content : String
+  * intent : String
+  * grounded : Boolean
+  * feedback_rating : Int
+  * feedback_comment : String
+  * created_at : DateTime
+}
+entity "similar_products" as SimilarProduct {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * similar_product_id : Int
+  * score : Float
+  * created_at : DateTime
+}
+entity "frequently_purchased_withs" as FrequentlyPurchasedWith {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * paired_product_id : Int
+  * frequency : Int
+  * created_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -8767,4 +8805,6 @@ ExternalGiftCardTransaction ||--|| ExternalGiftCardMarketplaceOrder : "order"
 ExternalGiftCardDelivery ||--|| ExternalGiftCardMarketplaceOrder : "order"
 ExternalGiftCardWebhookEvent ||--|| ExternalGiftCardProvider : "provider"
 ExternalGiftCardCatalogSync ||--|| ExternalGiftCardProvider : "provider"
+CommerceAssistantSession ||--o{ CommerceAssistantMessage : "messages"
+CommerceAssistantMessage ||--|| CommerceAssistantSession : "session"
 @enduml

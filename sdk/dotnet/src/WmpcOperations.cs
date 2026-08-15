@@ -398,6 +398,30 @@ public sealed class WmpcOperations
     public Task<object?> AiAuditLogGetHighRisk() =>
         _client.Request("GET", "/api/v1/ai-audit-logs/high-risk");
 
+    /// <summary>POST /api/v1/ai-commerce-assistant/messages/{messageId}/feedback · operationId: commerceAssistant_feedbackHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantFeedbackHandler(string messageId, object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/messages/{messageId}/feedback", new Dictionary<string, object?> { ["messageId"] = messageId }, body: body);
+
+    /// <summary>GET /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_listSessionsHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantListSessionsHandler() =>
+        _client.Request("GET", "/api/v1/ai-commerce-assistant/sessions");
+
+    /// <summary>POST /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_createSessionHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantCreateSessionHandler(object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/sessions", body: body);
+
+    /// <summary>GET /api/v1/ai-commerce-assistant/sessions/{sessionKey} · operationId: commerceAssistant_getSessionHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantGetSessionHandler(string sessionKey) =>
+        _client.Request("GET", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}", new Dictionary<string, object?> { ["sessionKey"] = sessionKey });
+
+    /// <summary>POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate · operationId: commerceAssistant_escalateHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantEscalateHandler(string sessionKey, object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate", new Dictionary<string, object?> { ["sessionKey"] = sessionKey }, body: body);
+
+    /// <summary>POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages · operationId: commerceAssistant_sendMessageHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantSendMessageHandler(string sessionKey, object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages", new Dictionary<string, object?> { ["sessionKey"] = sessionKey }, body: body);
+
     /// <summary>GET /api/v1/ai-community-assistants · operationId: aiCommunityAssistant_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AiCommunityAssistantGet() =>
         _client.Request("GET", "/api/v1/ai-community-assistants");
@@ -2429,6 +2453,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/digital-twin/assets/{id}/simulate · operationId: digitalTwin_simulate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> DigitalTwinSimulate(string id, object? body) =>
         _client.Request("POST", "/api/v1/digital-twin/assets/{id}/simulate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/discovery/recompute · operationId: discoveryAdmin_recomputeHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DiscoveryAdminRecomputeHandler(object? body) =>
+        _client.Request("POST", "/api/v1/discovery/recompute", body: body);
 
     /// <summary>GET /api/v1/disputes · operationId: dispute_listDisputes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> DisputeListDisputes() =>
@@ -5069,6 +5097,14 @@ public sealed class WmpcOperations
     /// <summary>DELETE /api/v1/products/{id} · operationId: product_deleteProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductDeleteProduct(string id) =>
         _client.Request("DELETE", "/api/v1/products/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductDiscoveryFrequentlyPurchasedHandler(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/frequently-bought-with", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductDiscoverySimilarHandler(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/similar", new Dictionary<string, object?> { ["id"] = id });
 
     /// <summary>POST /api/v1/products/bulk-csv · operationId: product_bulkUploadCsv · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductBulkUploadCsv(object? body) =>

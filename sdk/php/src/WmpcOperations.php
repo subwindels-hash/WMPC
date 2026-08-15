@@ -577,6 +577,42 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/ai-audit-logs/high-risk');
     }
 
+    /** POST /api/v1/ai-commerce-assistant/messages/{messageId}/feedback · operationId: commerceAssistant_feedbackHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function commerceAssistant_feedbackHandler(string $messageId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-commerce-assistant/messages/{messageId}/feedback', ['messageId' => $messageId], body: $body);
+    }
+
+    /** GET /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_listSessionsHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function commerceAssistant_listSessionsHandler(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-commerce-assistant/sessions');
+    }
+
+    /** POST /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_createSessionHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function commerceAssistant_createSessionHandler(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-commerce-assistant/sessions', body: $body);
+    }
+
+    /** GET /api/v1/ai-commerce-assistant/sessions/{sessionKey} · operationId: commerceAssistant_getSessionHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function commerceAssistant_getSessionHandler(string $sessionKey): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-commerce-assistant/sessions/{sessionKey}', ['sessionKey' => $sessionKey]);
+    }
+
+    /** POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate · operationId: commerceAssistant_escalateHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function commerceAssistant_escalateHandler(string $sessionKey, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate', ['sessionKey' => $sessionKey], body: $body);
+    }
+
+    /** POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages · operationId: commerceAssistant_sendMessageHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function commerceAssistant_sendMessageHandler(string $sessionKey, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages', ['sessionKey' => $sessionKey], body: $body);
+    }
+
     /** GET /api/v1/ai-community-assistants · operationId: aiCommunityAssistant_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public function aiCommunityAssistant_get_(): mixed
     {
@@ -3623,6 +3659,12 @@ final class WmpcOperations
     public function digitalTwin_simulate(string $id, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/digital-twin/assets/{id}/simulate', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/discovery/recompute · operationId: discoveryAdmin_recomputeHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function discoveryAdmin_recomputeHandler(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/discovery/recompute', body: $body);
     }
 
     /** GET /api/v1/disputes · operationId: dispute_listDisputes · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -7583,6 +7625,18 @@ final class WmpcOperations
     public function product_deleteProduct(string $id): mixed
     {
         return $this->client->request('DELETE', '/api/v1/products/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function productDiscovery_frequentlyPurchasedHandler(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/products/{id}/frequently-bought-with', ['id' => $id]);
+    }
+
+    /** GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function productDiscovery_similarHandler(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/products/{id}/similar', ['id' => $id]);
     }
 
     /** POST /api/v1/products/bulk-csv · operationId: product_bulkUploadCsv · requires bearer JWT (tenant scoping server-side via RLS) */

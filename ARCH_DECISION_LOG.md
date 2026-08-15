@@ -8,6 +8,34 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Session 42 — Parts XVI & XXI proper implementation (2026-08-15)
+
+### ADR-42.1 — Spec steps are implemented by mapping to existing modules and building only the genuine gaps
+
+**Context.** The spec text for Steps 191–200 and 271–280 arrived 2026-08-15.
+The previous placeholder attempt was reverted (session 37) because it rebuilt
+everything from scratch without migrations (models that never reached the
+database, controllers that never existed). Rebuilding 20 steps from zero
+would duplicate a dozen existing modules.
+
+**Decision.** AUDIT → MAP → REUSE → EXTEND. Every step was audited against
+the platform; 18 of 20 map to existing modules (mapping + evidence recorded
+in `docs/part-xvi-xxi-coverage.md`). The two genuine gaps were implemented
+end-to-end with the full discipline (additive migration + baseline regen +
+RLS policies + rollback + backfill audit + FORCE cutover + census re-pins +
+tests): **Step 191 AI Commerce Assistant** (a GROUNDED assistant — replies
+composed only from verified platform data via an injected provider; never
+invents prices/availability/order status) and **Step 192 Advanced Product
+Discovery** (similar + frequently-purchased pairs rebuilt from real order
+history). New assistant/discovery tables are tenant-bound with the standard
+`tenant_isolation` policy.
+
+**Consequences.** The spec-gap registry rows for Parts XVI/XXI flip from
+⬛ N/A to ✅ without inventing requirements (the owner supplied the text).
+The grounded-reply doctrine is test-pinned (unknown data → explicit
+not-found, no fabricated status). The 4 new tables join the FORCE-RLS
+census (685 tenant tables), keeping the isolation guarantees uniform.
+
 ## Session 41 — Component-library package (2026-08-15)
 
 ### ADR-41.1 — The component library is token-only, zero-dependency, and its token usage is drift-locked
