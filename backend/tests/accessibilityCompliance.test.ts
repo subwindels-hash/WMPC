@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAccessibilityCompliance,
   listAccessibilityCompliance,
@@ -10,7 +8,7 @@ import {
   deleteAccessibilityCompliance,
 } from '../src/services/accessibilityCompliance.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function complianceData(overrides: Partial<Parameters<typeof createAccessibilityCompliance>[0]> = {}) {
@@ -26,14 +24,14 @@ function complianceData(overrides: Partial<Parameters<typeof createAccessibility
 }
 
 describeDb('AccessibilityCompliance Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
     // Clean up any existing test data
     await prisma.accessibilityCompliance.deleteMany({
       where: { entity_type: 'page' },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.accessibilityCompliance.deleteMany({
       where: { entity_type: 'page' },
@@ -41,7 +39,7 @@ describeDb('AccessibilityCompliance Service', () => {
   });
 
   describeDb('createAccessibilityCompliance', () => {
-    it('creates an accessibility compliance record with required fields', async () => {
+    itDb('creates an accessibility compliance record with required fields', async () => {
       const data = complianceData();
       const result = await createAccessibilityCompliance(data);
 
@@ -51,7 +49,7 @@ describeDb('AccessibilityCompliance Service', () => {
       expect(result.entity_id).toBe(data.entityId);
     });
 
-    it('creates an accessibility compliance record with optional fields', async () => {
+    itDb('creates an accessibility compliance record with optional fields', async () => {
       const data = complianceData({
         wcagVersion: '2.1',
         level: 'A',
@@ -68,12 +66,12 @@ describeDb('AccessibilityCompliance Service', () => {
   });
 
   describeDb('listAccessibilityCompliance', () => {
-    it('returns an array of accessibility compliance records', async () => {
+    itDb('returns an array of accessibility compliance records', async () => {
       const results = await listAccessibilityCompliance();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by entity type', async () => {
+    itDb('filters by entity type', async () => {
       const data = complianceData({ entityType: 'product' });
       await createAccessibilityCompliance(data);
 
@@ -81,7 +79,7 @@ describeDb('AccessibilityCompliance Service', () => {
       expect(productCompliance.every(c => c.entity_type === 'product')).toBe(true);
     });
 
-    it('filters by entity ID', async () => {
+    itDb('filters by entity ID', async () => {
       const data = complianceData({ entityId: 999 });
       await createAccessibilityCompliance(data);
 
@@ -91,7 +89,7 @@ describeDb('AccessibilityCompliance Service', () => {
   });
 
   describeDb('getAccessibilityCompliance', () => {
-    it('retrieves a specific accessibility compliance record by ID', async () => {
+    itDb('retrieves a specific accessibility compliance record by ID', async () => {
       const data = complianceData();
       const created = await createAccessibilityCompliance(data);
 
@@ -102,14 +100,14 @@ describeDb('AccessibilityCompliance Service', () => {
       expect(result?.entity_type).toBe(data.entityType);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAccessibilityCompliance(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAccessibilityCompliance', () => {
-    it('updates an accessibility compliance record', async () => {
+    itDb('updates an accessibility compliance record', async () => {
       const data = complianceData();
       const created = await createAccessibilityCompliance(data);
 
@@ -123,7 +121,7 @@ describeDb('AccessibilityCompliance Service', () => {
       expect(result.level).toBe('AAA');
     });
 
-    it('partially updates an accessibility compliance record', async () => {
+    itDb('partially updates an accessibility compliance record', async () => {
       const data = complianceData();
       const created = await createAccessibilityCompliance(data);
 
@@ -138,7 +136,7 @@ describeDb('AccessibilityCompliance Service', () => {
   });
 
   describeDb('deleteAccessibilityCompliance', () => {
-    it('deletes an accessibility compliance record', async () => {
+    itDb('deletes an accessibility compliance record', async () => {
       const data = complianceData();
       const created = await createAccessibilityCompliance(data);
 

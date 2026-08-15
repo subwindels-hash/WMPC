@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAppStoreApp,
   listAppStoreApps,
@@ -12,7 +10,7 @@ import {
   deleteAppStoreApp,
 } from '../src/services/appStoreApp.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function appStoreAppData(overrides: Partial<Parameters<typeof createAppStoreApp>[0]> = {}) {
@@ -34,14 +32,14 @@ function appStoreAppData(overrides: Partial<Parameters<typeof createAppStoreApp>
 }
 
 describeDb('AppStoreApp Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
     // Clean up any existing test data
     await prisma.appStoreApp.deleteMany({
       where: { slug: { contains: 'test-app-' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.appStoreApp.deleteMany({
       where: { slug: { contains: 'test-app-' } },
@@ -49,7 +47,7 @@ describeDb('AppStoreApp Service', () => {
   });
 
   describeDb('createAppStoreApp', () => {
-    it('creates an App Store App with required fields', async () => {
+    itDb('creates an App Store App with required fields', async () => {
       const data = appStoreAppData();
       const result = await createAppStoreApp(data);
 
@@ -63,13 +61,13 @@ describeDb('AppStoreApp Service', () => {
       expect(result.description).toBe(data.description);
       expect(result.config).toEqual(data.config);
       expect(result.permissions).toEqual(data.permissions);
-      expect(result.rating).toBe(4.5);
+      expect(Number(result.rating)).toBe(4.5);
       expect(result.install_count).toBe(100);
       expect(result.is_verified).toBe(false);
       expect(result.is_active).toBe(true);
     });
 
-    it('creates an App Store App with minimal fields', async () => {
+    itDb('creates an App Store App with minimal fields', async () => {
       const data = appStoreAppData({
         description: undefined,
         config: undefined,
@@ -85,13 +83,13 @@ describeDb('AppStoreApp Service', () => {
       expect(result.description).toBeNull();
       expect(result.config).toEqual({});
       expect(result.permissions).toEqual([]);
-      expect(result.rating).toBe(0.00);
+      expect(Number(result.rating)).toBe(0.00);
       expect(result.install_count).toBe(0);
       expect(result.is_verified).toBe(false);
       expect(result.is_active).toBe(true);
     });
 
-    it('creates apps with different types', async () => {
+    itDb('creates apps with different types', async () => {
       const types = ['payment', 'shipping', 'erp', 'crm', 'marketing', 'ai', 'analytics', 'security', 'tax'];
       
       for (const type of types) {
@@ -103,12 +101,12 @@ describeDb('AppStoreApp Service', () => {
   });
 
   describeDb('listAppStoreApps', () => {
-    it('returns an array of App Store Apps', async () => {
+    itDb('returns an array of App Store Apps', async () => {
       const results = await listAppStoreApps();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by appType', async () => {
+    itDb('filters by appType', async () => {
       const data = appStoreAppData({ appType: 'payment', slug: `payment-app-${Date.now()}` });
       await createAppStoreApp(data);
 
@@ -116,7 +114,7 @@ describeDb('AppStoreApp Service', () => {
       expect(results.every(a => a.app_type === 'payment')).toBe(true);
     });
 
-    it('filters by developer', async () => {
+    itDb('filters by developer', async () => {
       const data = appStoreAppData({ developer: 'Acme Corp', slug: `acme-app-${Date.now()}` });
       await createAppStoreApp(data);
 
@@ -124,7 +122,7 @@ describeDb('AppStoreApp Service', () => {
       expect(results.every(a => a.developer === 'Acme Corp')).toBe(true);
     });
 
-    it('filters by isActive status', async () => {
+    itDb('filters by isActive status', async () => {
       const activeData = appStoreAppData({ isActive: true, slug: `active-app-${Date.now()}` });
       const inactiveData = appStoreAppData({ isActive: false, slug: `inactive-app-${Date.now()}` });
       await createAppStoreApp(activeData);
@@ -134,7 +132,7 @@ describeDb('AppStoreApp Service', () => {
       expect(activeApps.every(a => a.is_active === true)).toBe(true);
     });
 
-    it('filters by isVerified status', async () => {
+    itDb('filters by isVerified status', async () => {
       const verifiedData = appStoreAppData({ isVerified: true, slug: `verified-app-${Date.now()}` });
       const unverifiedData = appStoreAppData({ isVerified: false, slug: `unverified-app-${Date.now()}` });
       await createAppStoreApp(verifiedData);
@@ -146,7 +144,7 @@ describeDb('AppStoreApp Service', () => {
   });
 
   describeDb('getAppStoreApp', () => {
-    it('retrieves a specific App Store App by ID', async () => {
+    itDb('retrieves a specific App Store App by ID', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
 
@@ -158,14 +156,14 @@ describeDb('AppStoreApp Service', () => {
       expect(result?.slug).toBe(data.slug);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAppStoreApp(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getAppStoreAppBySlug', () => {
-    it('retrieves an App Store App by slug', async () => {
+    itDb('retrieves an App Store App by slug', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
 
@@ -176,14 +174,14 @@ describeDb('AppStoreApp Service', () => {
       expect(result?.slug).toBe(data.slug);
     });
 
-    it('returns null for non-existent slug', async () => {
+    itDb('returns null for non-existent slug', async () => {
       const result = await getAppStoreAppBySlug('nonexistent-slug');
       expect(result).toBeNull();
     });
   });
 
   describeDb('incrementInstallCount', () => {
-    it('increments the install count', async () => {
+    itDb('increments the install count', async () => {
       const data = appStoreAppData({ installCount: 10 });
       const created = await createAppStoreApp(data);
 
@@ -193,7 +191,7 @@ describeDb('AppStoreApp Service', () => {
       expect(result.install_count).toBe(11);
     });
 
-    it('increments from zero', async () => {
+    itDb('increments from zero', async () => {
       const data = appStoreAppData({ installCount: 0, slug: `zero-app-${Date.now()}` });
       const created = await createAppStoreApp(data);
 
@@ -205,7 +203,7 @@ describeDb('AppStoreApp Service', () => {
   });
 
   describeDb('updateAppStoreApp', () => {
-    it('updates an App Store App', async () => {
+    itDb('updates an App Store App', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
 
@@ -223,7 +221,7 @@ describeDb('AppStoreApp Service', () => {
       expect(result.is_active).toBe(false);
     });
 
-    it('partially updates an App Store App', async () => {
+    itDb('partially updates an App Store App', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
 
@@ -232,14 +230,14 @@ describeDb('AppStoreApp Service', () => {
       });
 
       expect(result).toBeDefined();
-      expect(result.rating).toBe(4.8);
+      expect(Number(result.rating)).toBe(4.8);
       expect(result.name).toBe(data.name); // Unchanged
       expect(result.version).toBe(data.version); // Unchanged
     });
   });
 
   describeDb('deleteAppStoreApp', () => {
-    it('deletes an App Store App', async () => {
+    itDb('deletes an App Store App', async () => {
       const data = appStoreAppData();
       const created = await createAppStoreApp(data);
 

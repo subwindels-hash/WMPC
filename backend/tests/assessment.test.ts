@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAssessment,
   listAssessments,
@@ -10,7 +8,7 @@ import {
   deleteAssessment,
 } from '../src/services/assessment.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function assessmentData(overrides: Partial<Parameters<typeof createAssessment>[0]> = {}) {
@@ -28,14 +26,14 @@ function assessmentData(overrides: Partial<Parameters<typeof createAssessment>[0
 }
 
 describeDb('Assessment Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
     // Clean up any existing test data
     await prisma.assessment.deleteMany({
       where: { title: { contains: 'Test Assessment' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.assessment.deleteMany({
       where: { title: { contains: 'Test Assessment' } },
@@ -43,7 +41,7 @@ describeDb('Assessment Service', () => {
   });
 
   describeDb('createAssessment', () => {
-    it('creates an Assessment with required fields', async () => {
+    itDb('creates an Assessment with required fields', async () => {
       const data = assessmentData();
       const result = await createAssessment(data);
 
@@ -56,7 +54,7 @@ describeDb('Assessment Service', () => {
       expect(result.duration_min).toBe(60);
     });
 
-    it('creates an Assessment with custom passing score and duration', async () => {
+    itDb('creates an Assessment with custom passing score and duration', async () => {
       const data = assessmentData({ passingScore: 85, durationMin: 90 });
       const result = await createAssessment(data);
 
@@ -65,7 +63,7 @@ describeDb('Assessment Service', () => {
       expect(result.duration_min).toBe(90);
     });
 
-    it('creates an Assessment with empty questions array', async () => {
+    itDb('creates an Assessment with empty questions array', async () => {
       const data = assessmentData({ questions: [] });
       const result = await createAssessment(data);
 
@@ -75,12 +73,12 @@ describeDb('Assessment Service', () => {
   });
 
   describeDb('listAssessments', () => {
-    it('returns an array of Assessments', async () => {
+    itDb('returns an array of Assessments', async () => {
       const results = await listAssessments();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by programId', async () => {
+    itDb('filters by programId', async () => {
       const data = assessmentData({ programId: 42 });
       await createAssessment(data);
 
@@ -90,7 +88,7 @@ describeDb('Assessment Service', () => {
   });
 
   describeDb('getAssessment', () => {
-    it('retrieves a specific Assessment by ID', async () => {
+    itDb('retrieves a specific Assessment by ID', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);
 
@@ -102,14 +100,14 @@ describeDb('Assessment Service', () => {
       expect(result?.program_id).toBe(data.programId);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAssessment(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAssessment', () => {
-    it('updates an Assessment', async () => {
+    itDb('updates an Assessment', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);
 
@@ -125,7 +123,7 @@ describeDb('Assessment Service', () => {
       expect(result.duration_min).toBe(120);
     });
 
-    it('partially updates an Assessment', async () => {
+    itDb('partially updates an Assessment', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);
 
@@ -139,7 +137,7 @@ describeDb('Assessment Service', () => {
       expect(result.duration_min).toBe(data.durationMin); // Unchanged
     });
 
-    it('updates questions array', async () => {
+    itDb('updates questions array', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);
 
@@ -156,7 +154,7 @@ describeDb('Assessment Service', () => {
   });
 
   describeDb('deleteAssessment', () => {
-    it('deletes an Assessment', async () => {
+    itDb('deletes an Assessment', async () => {
       const data = assessmentData();
       const created = await createAssessment(data);
 

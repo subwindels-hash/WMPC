@@ -90,7 +90,6 @@ const linking: LinkingOptions<AppStackParamList> = {
       LivePlayer: 'live/:id',
       Auth: 'login',
       Register: 'register',
-      Wallet: 'wallet/open',
     },
   },
 };

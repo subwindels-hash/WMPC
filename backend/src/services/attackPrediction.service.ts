@@ -1,6 +1,7 @@
 import { PrismaClient, SecurityDomain, SecurityEventSeverity } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -56,7 +57,9 @@ export async function listAttackPredictions(
   status?: string,
   minRiskScore?: number
 ) {
-  return prisma.attackPrediction.findMany({
+  return withTenantContext(attackPredictionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.attackPrediction.findMany({
     where: {
       domain: domain,
       target_entity_type: targetEntityType,
@@ -67,14 +70,20 @@ export async function listAttackPredictions(
     orderBy: [{ risk_score: 'desc' }, { created_at: 'desc' }],
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific Attack Prediction
  */
 export async function getAttackPrediction(id: number) {
-  return prisma.attackPrediction.findUnique({
+  return withTenantContext(attackPredictionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.attackPrediction.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -139,7 +148,9 @@ export async function deleteAttackPrediction(id: number) {
  * Get high risk predictions
  */
 export async function getHighRiskPredictions(minRiskScore: number = 75) {
-  return prisma.attackPrediction.findMany({
+  return withTenantContext(attackPredictionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.attackPrediction.findMany({
     where: {
       risk_score: { gte: minRiskScore },
       status: 'OPEN',
@@ -147,18 +158,24 @@ export async function getHighRiskPredictions(minRiskScore: number = 75) {
     orderBy: { risk_score: 'desc' },
     take: 20,
   });
+
+  });
 }
 
 /**
  * Get predictions by target entity
  */
 export async function getPredictionsByTarget(targetEntityType: string, targetEntityId: number) {
-  return prisma.attackPrediction.findMany({
+  return withTenantContext(attackPredictionPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.attackPrediction.findMany({
     where: {
       target_entity_type: targetEntityType,
       target_entity_id: targetEntityId,
     },
     orderBy: { created_at: 'desc' },
+  });
+
   });
 }
 
@@ -195,3 +212,18 @@ export async function dismissPrediction(id: number) {
     },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function attackPredictionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'attackPrediction.public',
+    requestId: undefined,
+  };
+}

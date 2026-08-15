@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAsset,
   listAssets,
@@ -10,7 +8,7 @@ import {
   deleteAsset,
 } from '../src/services/asset.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function assetData(overrides: Partial<Parameters<typeof createAsset>[0]> = {}) {
@@ -30,14 +28,14 @@ function assetData(overrides: Partial<Parameters<typeof createAsset>[0]> = {}) {
 }
 
 describeDb('Asset Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
     // Clean up any existing test data
     await prisma.asset.deleteMany({
       where: { name: { contains: 'Test Asset' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.asset.deleteMany({
       where: { name: { contains: 'Test Asset' } },
@@ -45,7 +43,7 @@ describeDb('Asset Service', () => {
   });
 
   describeDb('createAsset', () => {
-    it('creates an Asset with required fields', async () => {
+    itDb('creates an Asset with required fields', async () => {
       const data = assetData();
       const result = await createAsset(data);
 
@@ -56,14 +54,14 @@ describeDb('Asset Service', () => {
       expect(result.serial_number).toBe(data.serialNumber);
       expect(result.location).toBe(data.location);
       expect(result.status).toBe('AVAILABLE');
-      expect(result.value).toBe(5000.00);
-      expect(result.depreciation_rate).toBe(10.00);
+      expect(Number(result.value)).toBe(5000.00);
+      expect(Number(result.depreciation_rate)).toBe(10.00);
       expect(result.lifecycle_stage).toBe('ACTIVE');
       expect(result.assigned_to).toBeNull();
       expect(result.metadata).toEqual(data.metadata);
     });
 
-    it('creates an Asset with defaults', async () => {
+    itDb('creates an Asset with defaults', async () => {
       const data = assetData({
         status: undefined,
         lifecycleStage: undefined,
@@ -87,7 +85,7 @@ describeDb('Asset Service', () => {
       expect(result.metadata).toBeNull();
     });
 
-    it('creates Assets with different types', async () => {
+    itDb('creates Assets with different types', async () => {
       const types = ['PHYSICAL', 'IT', 'SOFTWARE', 'VEHICLE', 'WAREHOUSE', 'BUILDING', 'EQUIPMENT', 'LICENSE'];
       
       for (const type of types) {
@@ -97,7 +95,7 @@ describeDb('Asset Service', () => {
       }
     });
 
-    it('creates Assets with different statuses', async () => {
+    itDb('creates Assets with different statuses', async () => {
       const statuses = ['AVAILABLE', 'ASSIGNED', 'MAINTENANCE', 'RETIRED'];
       
       for (const status of statuses) {
@@ -109,12 +107,12 @@ describeDb('Asset Service', () => {
   });
 
   describeDb('listAssets', () => {
-    it('returns an array of Assets', async () => {
+    itDb('returns an array of Assets', async () => {
       const results = await listAssets();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by assetType', async () => {
+    itDb('filters by assetType', async () => {
       const data = assetData({ assetType: 'IT', name: `IT Asset ${Date.now()}` });
       await createAsset(data);
 
@@ -122,7 +120,7 @@ describeDb('Asset Service', () => {
       expect(results.every(a => a.asset_type === 'IT')).toBe(true);
     });
 
-    it('filters by status', async () => {
+    itDb('filters by status', async () => {
       const data = assetData({ status: 'ASSIGNED', name: `Assigned Asset ${Date.now()}` });
       await createAsset(data);
 
@@ -130,7 +128,7 @@ describeDb('Asset Service', () => {
       expect(results.every(a => a.status === 'ASSIGNED')).toBe(true);
     });
 
-    it('filters by location', async () => {
+    itDb('filters by location', async () => {
       const data = assetData({ location: 'Office B', name: `Office B Asset ${Date.now()}` });
       await createAsset(data);
 
@@ -138,7 +136,7 @@ describeDb('Asset Service', () => {
       expect(results.every(a => a.location === 'Office B')).toBe(true);
     });
 
-    it('filters by assignedTo', async () => {
+    itDb('filters by assignedTo', async () => {
       const data = assetData({ assignedTo: 42, name: `Assigned to 42 Asset ${Date.now()}` });
       await createAsset(data);
 
@@ -148,7 +146,7 @@ describeDb('Asset Service', () => {
   });
 
   describeDb('getAsset', () => {
-    it('retrieves a specific Asset by ID', async () => {
+    itDb('retrieves a specific Asset by ID', async () => {
       const data = assetData();
       const created = await createAsset(data);
 
@@ -160,14 +158,14 @@ describeDb('Asset Service', () => {
       expect(result?.asset_type).toBe(data.assetType);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAsset(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAsset', () => {
-    it('updates an Asset', async () => {
+    itDb('updates an Asset', async () => {
       const data = assetData();
       const created = await createAsset(data);
 
@@ -185,11 +183,11 @@ describeDb('Asset Service', () => {
       expect(result.asset_type).toBe('IT');
       expect(result.location).toBe('Data Center');
       expect(result.status).toBe('ASSIGNED');
-      expect(result.value).toBe(10000.00);
+      expect(Number(result.value)).toBe(10000.00);
       expect(result.assigned_to).toBe(100);
     });
 
-    it('partially updates an Asset', async () => {
+    itDb('partially updates an Asset', async () => {
       const data = assetData();
       const created = await createAsset(data);
 
@@ -203,7 +201,7 @@ describeDb('Asset Service', () => {
       expect(result.asset_type).toBe(data.assetType); // Unchanged
     });
 
-    it('updates lifecycle stage', async () => {
+    itDb('updates lifecycle stage', async () => {
       const data = assetData();
       const created = await createAsset(data);
 
@@ -215,7 +213,7 @@ describeDb('Asset Service', () => {
       expect(result.lifecycle_stage).toBe('RETIRED');
     });
 
-    it('updates metadata', async () => {
+    itDb('updates metadata', async () => {
       const data = assetData();
       const created = await createAsset(data);
 
@@ -229,7 +227,7 @@ describeDb('Asset Service', () => {
   });
 
   describeDb('deleteAsset', () => {
-    it('deletes an Asset', async () => {
+    itDb('deletes an Asset', async () => {
       const data = assetData();
       const created = await createAsset(data);
 

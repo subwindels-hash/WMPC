@@ -148,14 +148,20 @@ async function executeInTx<T>(
 // Public helper: run callback with tenant context and transaction.
 // If already inside a managed transaction (detected via AsyncLocalStorage),
 // reuses the existing tx to avoid nested transaction conflicts.
-let activeTx: Prisma.TransactionClient | null = null;
+//
+// NOTE (2026-08-15): the previous implementation fell back to a MODULE-LEVEL
+// `activeTx` when no ALS scope existed. Concurrent top-level calls (e.g. two
+// requests, or Promise.all in a worker) then shared one transaction across
+// call chains — cross-request bleed and "Transaction already closed" errors.
+// Transaction reuse is now strictly ALS-scoped: only callbacks nested inside
+// an existing `withTenantContext` callback see the outer tx.
 const activeTxStorage = new AsyncLocalStorage<Prisma.TransactionClient>();
 
 export async function withTenantContext<T>(
   ctx: RequestContext,
   callback: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  const existing = activeTxStorage.getStore() ?? activeTx;
+  const existing = activeTxStorage.getStore();
   if (existing) {
     // Already inside a transaction — reuse it (no new SET LOCAL needed,
     // GUCs are already scoped to the outer transaction)
@@ -166,13 +172,7 @@ export async function withTenantContext<T>(
     return activeTxStorage.run(null as unknown as Prisma.TransactionClient, async () => {
       return executeInTx(client, ctx, async (tx) => {
         return activeTxStorage.run(tx, async () => {
-          const prev = activeTx;
-          activeTx = tx;
-          try {
-            return await callback(tx);
-          } finally {
-            activeTx = prev;
-          }
+          return await callback(tx);
         });
       });
     });
@@ -187,7 +187,7 @@ export async function withTenantContext<T>(
 // ------------------------------------------------------------------
 
 export function getTenantPrisma(): PrismaClient | Prisma.TransactionClient {
-  const tx = activeTxStorage.getStore() ?? activeTx;
+  const tx = activeTxStorage.getStore();
   if (tx) return tx as unknown as PrismaClient;
   return getBasePrisma();
 }

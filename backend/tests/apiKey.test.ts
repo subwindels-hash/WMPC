@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createApiKey,
   listApiKeys,
@@ -11,15 +10,15 @@ import {
   deleteApiKey,
 } from '../src/services/apiKey.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function apiKeyData(overrides: Partial<Parameters<typeof createApiKey>[0]> = {}) {
   return {
     userId: 1,
-    name: `Test API Key ${Date.now()}`,
-    keyHash: `hash-${Date.now()}`,
-    keyPrefix: String(Date.now()).slice(-8),
+    name: `Test API Key ${uniq()}`,
+    keyHash: `hash-${uniq()}`,
+    keyPrefix: String(uniq()).slice(-8),
     scopes: ['products:read', 'orders:write'],
     isActive: true,
     ...overrides,
@@ -27,14 +26,15 @@ function apiKeyData(overrides: Partial<Parameters<typeof createApiKey>[0]> = {})
 }
 
 describeDb('ApiKey Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.apiKey.deleteMany({});
     // Clean up any existing test data
     await prisma.apiKey.deleteMany({
       where: { name: { contains: 'Test API Key' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.apiKey.deleteMany({
       where: { name: { contains: 'Test API Key' } },
@@ -42,7 +42,7 @@ describeDb('ApiKey Service', () => {
   });
 
   describeDb('createApiKey', () => {
-    it('creates an API Key with required fields', async () => {
+    itDb('creates an API Key with required fields', async () => {
       const data = apiKeyData();
       const result = await createApiKey(data);
 
@@ -56,7 +56,7 @@ describeDb('ApiKey Service', () => {
       expect(result.is_active).toBe(true);
     });
 
-    it('creates an API Key with minimal scopes', async () => {
+    itDb('creates an API Key with minimal scopes', async () => {
       const data = apiKeyData({ scopes: [] });
       const result = await createApiKey(data);
 
@@ -66,12 +66,12 @@ describeDb('ApiKey Service', () => {
   });
 
   describeDb('listApiKeys', () => {
-    it('returns an array of API Keys', async () => {
+    itDb('returns an array of API Keys', async () => {
       const results = await listApiKeys();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by userId', async () => {
+    itDb('filters by userId', async () => {
       const data = apiKeyData({ userId: 42 });
       await createApiKey(data);
 
@@ -79,7 +79,7 @@ describeDb('ApiKey Service', () => {
       expect(results.every(k => k.user_id === 42)).toBe(true);
     });
 
-    it('filters by isActive status', async () => {
+    itDb('filters by isActive status', async () => {
       const activeData = apiKeyData({ isActive: true });
       const inactiveData = apiKeyData({ isActive: false });
       await createApiKey(activeData);
@@ -91,7 +91,7 @@ describeDb('ApiKey Service', () => {
   });
 
   describeDb('getApiKey', () => {
-    it('retrieves a specific API Key by ID', async () => {
+    itDb('retrieves a specific API Key by ID', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
 
@@ -103,14 +103,14 @@ describeDb('ApiKey Service', () => {
       expect(result?.key_hash).toBe(data.keyHash);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getApiKey(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getApiKeyByPrefix', () => {
-    it('retrieves an API Key by key prefix', async () => {
+    itDb('retrieves an API Key by key prefix', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
 
@@ -121,14 +121,14 @@ describeDb('ApiKey Service', () => {
       expect(result?.key_prefix).toBe(data.keyPrefix);
     });
 
-    it('returns null for non-existent prefix', async () => {
+    itDb('returns null for non-existent prefix', async () => {
       const result = await getApiKeyByPrefix('nonexistent');
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateApiKey', () => {
-    it('updates an API Key', async () => {
+    itDb('updates an API Key', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
 
@@ -144,7 +144,7 @@ describeDb('ApiKey Service', () => {
       expect(result.is_active).toBe(false);
     });
 
-    it('partially updates an API Key', async () => {
+    itDb('partially updates an API Key', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
 
@@ -157,7 +157,7 @@ describeDb('ApiKey Service', () => {
       expect(result.name).toBe(data.name); // Unchanged
     });
 
-    it('updates lastUsedAt timestamp', async () => {
+    itDb('updates lastUsedAt timestamp', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
 
@@ -172,7 +172,7 @@ describeDb('ApiKey Service', () => {
   });
 
   describeDb('deleteApiKey', () => {
-    it('deletes an API Key', async () => {
+    itDb('deletes an API Key', async () => {
       const data = apiKeyData();
       const created = await createApiKey(data);
 

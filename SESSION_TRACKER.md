@@ -3,10 +3,10 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟡 In Progress — feature build complete; release blocked on operational evidence (§4 of `PRODUCTION_READINESS.md`)
-**Last Updated:** 2026-08-13
-**Today's Focus:** Session 32 — close the release-gate documentation criteria (#6, #7, #9, #10, #12)
-**Last Completed Step:** HOMEPAGE 6 (Christmas seasonal marketplace homepage) + its four backend seams
+**Current Status:** 🟡 In Progress — feature build complete; DB-gated suites + full-FORCE-RLS verification completed (session 35); release blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
+**Last Updated:** 2026-08-15
+**Today's Focus:** Session 35 — complete the roadmap: 31 DB-gated suites green on real PostgreSQL, full 2,537-test suite verified under FORCE RLS on all 654 tenant tables, Next.js security upgrade
+**Last Completed Step:** Full-platform verification pass (FORCE RLS + all 195 test files)
 **Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
 
 > **Verification note.** Every metric in this file is machine-derived from the
@@ -17,26 +17,33 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 
 ---
 
-## 1. Verified platform metrics (2026-08-13)
+## 1. Verified platform metrics (2026-08-15)
 
 | Metric | Value | How verified |
 |---|---|---|
-| Prisma models | **667** | `npm --prefix backend run db:migrate:baseline:check` |
+| Prisma models | **673** | `npm --prefix backend run db:migrate:baseline:check` |
 | Enums | **73** | same |
-| Tables · columns | **667 · 6,280** | same |
-| Unique indexes · indexes · FKs | **339 · 1,287 · 281** | same |
+| Tables · columns | **673 · 6,377** | same |
+| Unique indexes · indexes · FKs | **342 · 1,306 · 283** | same |
 | Migrations | **67** | `ls backend/prisma/migrations` |
 | Backend services | **214** | `ls backend/src/services/*.ts` |
-| Backend test files | **184** | `ls backend/tests/*.test.ts` |
-| Backend tests | **1,816 passing · 0 failing · 31 files gated-skipped** | `npm --prefix backend test` |
-| Frontend pages | **171** | `find frontend/src/app -name page.tsx` |
-| Frontend shared First Load JS | **87.3 kB** (budget 250 kB) | release gate #5 |
-| Static pages built | **162** (floor 150) | release gate #5 |
+| Backend test files | **195** | `ls backend/tests/*.test.ts` |
+| Backend tests (offline) | **2,027 passing · 0 failing · 31 files gated-skipped** | `npm --prefix backend test` |
+| Backend tests (live PG, FORCE RLS) | **2,537 passing · 0 failing · 195 files** | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=… npm test` |
+| RLS state | **654/654 tenant tables FORCE** | `force-rls-cutover.sql` applied + full suite green |
+| Frontend pages | **177** | `find frontend/src/app -name page.tsx` |
+| Frontend shared First Load JS | **87.5 kB** (budget 250 kB) | release gate #5 |
+| Static pages built | **165** (floor 150) | release gate #5 |
+| Next.js | **14.2.35** (security-patched) | `frontend/package.json` |
+| Backend npm audit | **0 vulnerabilities** | `npm --prefix backend audit` (vitest 2→3.2.4, nanoid fixed) |
+| Mobile | typecheck ✅ · lint 0 errors · **12/12 tests** | `npm --prefix mobile run typecheck/test/lint` |
 
-**Gated-skipped suites.** 31 files (522 tests) require a real PostgreSQL engine.
-The sandbox cannot download Prisma native engines (`binaries.prisma.sh` blocked),
-so these are skipped offline by design — not failures. They must be run on
-staging before release.
+**Gated-skipped suites.** The 31 DB-gated suites (now 522→~523 tests) were
+**executed for real on embedded PostgreSQL 17.10** in session 35 — they pass
+under full FORCE RLS (see the live-PG row above and `SESSION_35_AUDIT.md`).
+Offline they remain skipped by design. The remaining staging task is re-running
+the same suite with the real Prisma CLI against provisioned staging PostgreSQL
+for sign-off; the code-level gap is closed.
 
 ---
 

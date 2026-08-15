@@ -255,7 +255,7 @@ export async function getOrder(id: number): Promise<any | null> {
 }
 
 export async function createCheckout(input: {
-  items: Array<{ productId: number; quantity: number; unitPrice: number; productName: string; vendorId: number }>;
+  items: { productId: number; quantity: number; unitPrice: number; productName: string; vendorId: number }[];
   shippingAddress?: any;
   paymentMethod?: string;
   notes?: string;

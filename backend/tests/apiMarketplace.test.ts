@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createApiMarketplace,
   listApiMarketplaces,
@@ -11,13 +10,13 @@ import {
   deleteApiMarketplace,
 } from '../src/services/apiMarketplace.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function apiMarketplaceData(overrides: Partial<Parameters<typeof createApiMarketplace>[0]> = {}) {
   return {
     apiId: 1,
-    name: `Test API Marketplace ${Date.now()}`,
+    name: `Test API Marketplace ${uniq()}`,
     description: 'Test description',
     pricing: { base: 99.99, perRequest: 0.01 },
     isPublic: true,
@@ -26,14 +25,15 @@ function apiMarketplaceData(overrides: Partial<Parameters<typeof createApiMarket
 }
 
 describeDb('ApiMarketplace Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.apiMarketplace.deleteMany({});
     // Clean up any existing test data
     await prisma.apiMarketplace.deleteMany({
       where: { name: { contains: 'Test API Marketplace' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.apiMarketplace.deleteMany({
       where: { name: { contains: 'Test API Marketplace' } },
@@ -41,7 +41,7 @@ describeDb('ApiMarketplace Service', () => {
   });
 
   describeDb('createApiMarketplace', () => {
-    it('creates an API Marketplace entry with required fields', async () => {
+    itDb('creates an API Marketplace entry with required fields', async () => {
       const data = apiMarketplaceData();
       const result = await createApiMarketplace(data);
 
@@ -54,7 +54,7 @@ describeDb('ApiMarketplace Service', () => {
       expect(result.is_public).toBe(true);
     });
 
-    it('creates an API Marketplace entry with minimal fields', async () => {
+    itDb('creates an API Marketplace entry with minimal fields', async () => {
       const data = apiMarketplaceData({ description: undefined, pricing: undefined, isPublic: false });
       const result = await createApiMarketplace(data);
 
@@ -66,12 +66,12 @@ describeDb('ApiMarketplace Service', () => {
   });
 
   describeDb('listApiMarketplaces', () => {
-    it('returns an array of API Marketplace entries', async () => {
+    itDb('returns an array of API Marketplace entries', async () => {
       const results = await listApiMarketplaces();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by apiId', async () => {
+    itDb('filters by apiId', async () => {
       const data = apiMarketplaceData({ apiId: 42 });
       await createApiMarketplace(data);
 
@@ -79,7 +79,7 @@ describeDb('ApiMarketplace Service', () => {
       expect(results.every(m => m.api_id === 42)).toBe(true);
     });
 
-    it('filters by isPublic status', async () => {
+    itDb('filters by isPublic status', async () => {
       const publicData = apiMarketplaceData({ isPublic: true });
       const privateData = apiMarketplaceData({ isPublic: false });
       await createApiMarketplace(publicData);
@@ -94,7 +94,7 @@ describeDb('ApiMarketplace Service', () => {
   });
 
   describeDb('getApiMarketplace', () => {
-    it('retrieves a specific API Marketplace entry by ID', async () => {
+    itDb('retrieves a specific API Marketplace entry by ID', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
 
@@ -106,14 +106,14 @@ describeDb('ApiMarketplace Service', () => {
       expect(result?.api_id).toBe(data.apiId);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getApiMarketplace(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getApiMarketplaceByApiId', () => {
-    it('retrieves an API Marketplace entry by api_id', async () => {
+    itDb('retrieves an API Marketplace entry by api_id', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
 
@@ -124,14 +124,14 @@ describeDb('ApiMarketplace Service', () => {
       expect(result?.api_id).toBe(data.apiId);
     });
 
-    it('returns null for non-existent api_id', async () => {
+    itDb('returns null for non-existent api_id', async () => {
       const result = await getApiMarketplaceByApiId(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateApiMarketplace', () => {
-    it('updates an API Marketplace entry', async () => {
+    itDb('updates an API Marketplace entry', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
 
@@ -149,7 +149,7 @@ describeDb('ApiMarketplace Service', () => {
       expect(result.is_public).toBe(false);
     });
 
-    it('partially updates an API Marketplace entry', async () => {
+    itDb('partially updates an API Marketplace entry', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
 
@@ -165,7 +165,7 @@ describeDb('ApiMarketplace Service', () => {
   });
 
   describeDb('deleteApiMarketplace', () => {
-    it('deletes an API Marketplace entry', async () => {
+    itDb('deletes an API Marketplace entry', async () => {
       const data = apiMarketplaceData();
       const created = await createApiMarketplace(data);
 

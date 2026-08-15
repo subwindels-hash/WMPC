@@ -1,4 +1,11 @@
-import { describe } from 'vitest';
+import { describe, it, beforeAll, afterAll } from 'vitest';
+import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import {
+  runWithTenantContext,
+  withTenantContext,
+  type RequestContext,
+} from '../src/config/database.js';
 
 /**
  * WMPC DB-integration suites are gated behind WMPC_RUN_DB_TESTS=1.
@@ -9,28 +16,219 @@ import { describe } from 'vitest';
  *   WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://... npm test
  *
  * ---------------------------------------------------------------------------
- * Status (updated 2026-08-14, after the Prisma 6 upgrade)
+ * Status (updated 2026-08-15 — tenant-context test harness)
  *
- * The ENGINE blocker is GONE. Prisma 6.19.3 with `engineType = "client"` uses
- * the embedded WASM query compiler plus a pg driver adapter, so no native
- * libquery_engine binary is downloaded and `binaries.prisma.sh` is no longer
- * on the path. Full CRUD through the WASM compiler is proven against real
- * PostgreSQL 17.10.
+ * The legacy DB suites were written before tenant isolation (RLS) existed and
+ * created rows without establishing tenant context, so PostgreSQL correctly
+ * rejected the writes ("new row violates row-level security policy").
  *
- * With WMPC_RUN_DB_TESTS=1 and a live DATABASE_URL all 31 suites now EXECUTE
- * (2,056 tests pass, up from 1,966 — 90 previously-unrunnable tests are green).
+ * This module now ships the harness that fixes that WITHOUT weakening RLS:
  *
- * What still fails, and why it is NOT an engine problem: ~346 assertions fail
- * with "new row violates row-level security policy". These suites predate the
- * tenant-isolation work and create rows without establishing tenant context,
- * so PostgreSQL correctly rejects the writes. Fixing that means giving each
- * suite a tenant context (the GUCs `app.tenant_id` / `app.platform_role` set
- * per transaction, as `withTenantContext` does) — NOT weakening RLS, which
- * would defeat the isolation these tests are supposed to protect.
+ *  - `itDb` / `beforeAllDb` / `afterAllDb` execute their callbacks inside
+ *    `runWithTenantContext(TEST_TENANT_CONTEXT)`, so every service call they
+ *    make picks up a real tenant via `getServiceContext()` and
+ *    `withTenantId()` stamps `tenant_id` on creates — exactly like a real
+ *    HTTP request does.
+ *  - `tenantPrisma()` returns a PrismaClient proxy whose model operations run
+ *    inside a GUC-scoped transaction (`SET LOCAL ROLE "wmpc_runtime"` +
+ *    `app.tenant_id` etc.), so suites' direct fixture/cleanup/assert calls
+ *    are RLS-visible too. It defaults to the SUPER_ADMIN cleanup context so
+ *    beforeAll/afterAll can clear legacy rows (any tenant, including NULL).
+ *  - `TEST_TENANT_CONTEXT` is a NON-super context on purpose: a service that
+ *    forgets to stamp `tenant_id` will fail the test against real RLS, which
+ *    is the regression signal these suites exist to produce.
  *
- * Until those suites are given tenant context they remain gated: green-by-
- * default here, honest on demand.
-  */
-export const describeDb: typeof describe = process.env.WMPC_RUN_DB_TESTS === '1'
-  ? describe
-  : describe.skip;
+ * RLS itself is untouched. No policy, no GUC default, no FORCE setting was
+ * relaxed to make suites pass.
+ */
+
+export const DB_TESTS_ENABLED = process.env.WMPC_RUN_DB_TESTS === '1';
+
+/** Non-super tenant context — exercises real tenant attribution end-to-end. */
+export const TEST_TENANT_CONTEXT: RequestContext = {
+  tenantId: 1,
+  userId: 1,
+  platformRole: 'CUSTOMER',
+  tenantRole: 'CUSTOMER',
+  serviceIdentity: 'vitest.db-suite',
+  requestId: 'test-tenant',
+};
+
+/** SUPER_ADMIN context for suite-level fixture management (sees/clears all rows). */
+export const TEST_SUPER_CONTEXT: RequestContext = {
+  tenantId: null,
+  userId: null,
+  platformRole: 'SUPER_ADMIN',
+  tenantRole: null,
+  serviceIdentity: 'vitest.db-cleanup',
+  requestId: 'test-super',
+};
+
+/**
+ * Run a callback inside the ambient tenant context (AsyncLocalStorage).
+ * Services called within the callback resolve their context from the ambient
+ * store via `getServiceContext()`, matching the HTTP-request behaviour.
+ */
+export function runInTenant<T>(
+  fn: () => T | Promise<T>,
+  ctx: RequestContext = TEST_TENANT_CONTEXT,
+): T | Promise<T> {
+  return runWithTenantContext(ctx, fn);
+}
+
+/** Same as `describe`, skipped unless WMPC_RUN_DB_TESTS=1. */
+export const describeDb = DB_TESTS_ENABLED ? describe : describe.skip;
+
+/** `it` that runs its body inside `runInTenant(TEST_TENANT_CONTEXT)`. */
+export function itDb(name: string, fn: () => void | Promise<void>, timeout?: number) {
+  return it(name, () => runInTenant(fn as () => void | Promise<void>), timeout);
+}
+
+// ---------------------------------------------------------------------------
+// Parent-row fixtures for FK targets.
+//
+// The legacy DB suites were authored against a pre-seeded engine and reference
+// parent rows by id (apiId: 1/42, appId: 1/2/42, modelId: 1/999,
+// assessmentId: 1/42). Real PostgreSQL enforces those foreign keys, so the
+// harness upserts the minimal parent rows the suites' FKs require. Idempotent
+// (ON CONFLICT DO NOTHING); tenant-attributed to tenant 1 so tenant-scoped
+// reads in tests can see them. RLS is NOT weakened — the inserts run under the
+// SUPER_ADMIN cleanup context exactly like platform fixture seeding.
+// ---------------------------------------------------------------------------
+export async function ensureParentFixtures(): Promise<void> {
+  return withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
+    const q = (tx as unknown as { $executeRawUnsafe: (sql: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
+    const statements = [
+      // api_gateways — FK target of api_lifecycles / api_marketplaces / api_monetizations
+      `INSERT INTO api_gateways (id, tenant_id, name, endpoint, target_service, created_at)
+         VALUES (1, 1, 'fixture-gateway-1', 'http://fixture.local/1', 'fixture-svc', NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO api_gateways (id, tenant_id, name, endpoint, target_service, created_at)
+         VALUES (42, 1, 'fixture-gateway-42', 'http://fixture.local/42', 'fixture-svc', NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      // certification_programs — parent of assessments
+      `INSERT INTO certification_programs (id, tenant_id, name, created_at, updated_at)
+         VALUES (1, 1, 'fixture-program-1', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO certification_programs (id, tenant_id, name, created_at, updated_at)
+         VALUES (42, 1, 'fixture-program-42', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      // assessments — FK target of assessment_results
+      `INSERT INTO assessments (id, tenant_id, program_id, title, created_at)
+         VALUES (1, 1, 1, 'fixture-assessment-1', NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO assessments (id, tenant_id, program_id, title, created_at)
+         VALUES (42, 1, 1, 'fixture-assessment-42', NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      // app_store_apps — FK target of app_permissions / app_reviews / app_store_versions
+      `INSERT INTO app_store_apps (id, tenant_id, name, slug, developer, created_at, updated_at)
+         VALUES (1, 1, 'Fixture App 1', 'fixture-app-1', 'fixtures', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO app_store_apps (id, tenant_id, name, slug, developer, created_at, updated_at)
+         VALUES (2, 1, 'Fixture App 2', 'fixture-app-2', 'fixtures', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO app_store_apps (id, tenant_id, name, slug, developer, created_at, updated_at)
+         VALUES (42, 1, 'Fixture App 42', 'fixture-app-42', 'fixtures', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO app_store_apps (id, tenant_id, name, slug, developer, created_at, updated_at)
+         VALUES (100, 1, 'Fixture App 100', 'fixture-app-100', 'fixtures', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO app_store_apps (id, tenant_id, name, slug, developer, created_at, updated_at)
+         VALUES (200, 1, 'Fixture App 200', 'fixture-app-200', 'fixtures', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      // ai_models — FK target of ai_audit_logs / ai_model_versions
+      `INSERT INTO ai_models (id, tenant_id, name, model_type, created_at, updated_at)
+         VALUES (1, 1, 'fixture-model-1', 'LLM', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO ai_models (id, tenant_id, name, model_type, created_at, updated_at)
+         VALUES (999, 1, 'fixture-model-999', 'LLM', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+    ];
+    for (const sql of statements) {
+      await q(sql);
+    }
+  });
+}
+
+/** `beforeAll` that seeds FK parent fixtures, then runs its body inside the ambient tenant context. */
+export function beforeAllDb(fn: () => void | Promise<void>, timeout?: number) {
+  return beforeAll(async () => {
+    await ensureParentFixtures();
+    await runInTenant(fn as () => void | Promise<void>);
+  }, timeout);
+}
+
+// Monotonic unique suffix for test data. `Date.now()` alone collides when a
+// suite creates several rows within the same millisecond (unique columns),
+// and the WASM query engine is fast enough for that to happen constantly.
+let uniqueCounter = 0;
+export function uniq(): string {
+  uniqueCounter += 1;
+  return `${Date.now()}-${uniqueCounter}`;
+}
+
+/** `afterAll` that runs its body inside the ambient tenant context. */
+export function afterAllDb(fn: () => void | Promise<void>, timeout?: number) {
+  return afterAll(() => runInTenant(fn as () => void | Promise<void>), timeout);
+}
+
+// Client-level / $-prefixed PrismaClient members that must NOT be treated as
+// model namespaces. $-prefixed members pass through untouched.
+const CLIENT_PASSTHROUGH = new Set([
+  '$connect',
+  '$disconnect',
+  '$executeRaw',
+  '$executeRawUnsafe',
+  '$extends',
+  '$metrics',
+  '$on',
+  '$queryRaw',
+  '$queryRawUnsafe',
+  '$transaction',
+  '$use',
+]);
+
+/**
+ * PrismaClient proxy whose model operations execute inside a GUC-scoped
+ * transaction (`SET LOCAL ROLE "wmpc_runtime"` + tenant GUCs) so RLS
+ * evaluates them exactly as it would for a real request.
+ *
+ * Defaults to `TEST_SUPER_CONTEXT` — suite fixture setup/teardown needs to
+ * see and delete rows regardless of their tenant attribution (including
+ * legacy rows with tenant_id NULL from pre-RLS runs). Pass
+ * `TEST_TENANT_CONTEXT` when the suite itself must assert tenant-scoped
+ * visibility.
+ */
+export function tenantPrisma(ctx: RequestContext = TEST_SUPER_CONTEXT): PrismaClient {
+  const base = new PrismaClient(prismaClientOptions());
+  return new Proxy(base, {
+    get(target: PrismaClient, prop: string | symbol) {
+      if (typeof prop !== 'string') return undefined;
+      // Prevent the proxy from being mistaken for a thenable.
+      if (prop === 'then') return undefined;
+      if (prop.startsWith('$') || CLIENT_PASSTHROUGH.has(prop)) {
+        const member = (target as unknown as Record<string, unknown>)[prop];
+        return typeof member === 'function' ? member.bind(target) : member;
+      }
+      const ns = (target as unknown as Record<string, unknown>)[prop];
+      if (ns && typeof ns === 'object') {
+        return new Proxy(ns, {
+          get(_nsTarget, method: string | symbol) {
+            if (typeof method !== 'string') return undefined;
+            const fn = (ns as unknown as Record<string, unknown>)[method];
+            if (typeof fn !== 'function') return fn;
+            return (...args: unknown[]) =>
+              withTenantContext(ctx, async (tx) => {
+                const txNs = (tx as unknown as Record<string, unknown>)[prop];
+                const txFn = (txNs as unknown as Record<string, unknown>)[method] as (
+                  ...a: unknown[]
+                ) => unknown;
+                return txFn.apply(txNs, args);
+              });
+          },
+        });
+      }
+      return undefined;
+    },
+  });
+}

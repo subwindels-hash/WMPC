@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAssetAudit,
   listAssetAudits,
@@ -12,7 +10,7 @@ import {
   deleteAssetAudit,
 } from '../src/services/assetAudit.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function assetAuditData(overrides: Partial<Parameters<typeof createAssetAudit>[0]> = {}) {
@@ -27,14 +25,14 @@ function assetAuditData(overrides: Partial<Parameters<typeof createAssetAudit>[0
 }
 
 describeDb('AssetAudit Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
     // Clean up any existing test data
     await prisma.assetAudit.deleteMany({
       where: { auditor: { contains: 'John' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.assetAudit.deleteMany({
       where: { auditor: { contains: 'John' } },
@@ -42,7 +40,7 @@ describeDb('AssetAudit Service', () => {
   });
 
   describeDb('createAssetAudit', () => {
-    it('creates an Asset Audit with required fields', async () => {
+    itDb('creates an Asset Audit with required fields', async () => {
       const data = assetAuditData();
       const result = await createAssetAudit(data);
 
@@ -55,7 +53,7 @@ describeDb('AssetAudit Service', () => {
       expect(result.status).toBe('OPEN');
     });
 
-    it('creates an Asset Audit with different audit types', async () => {
+    itDb('creates an Asset Audit with different audit types', async () => {
       const types = ['PERIODIC', 'SURPRISE', 'DISPOSAL'];
       
       for (const type of types) {
@@ -65,7 +63,7 @@ describeDb('AssetAudit Service', () => {
       }
     });
 
-    it('creates an Asset Audit with default values', async () => {
+    itDb('creates an Asset Audit with default values', async () => {
       const data = assetAuditData({
         auditType: undefined,
         auditor: undefined,
@@ -82,7 +80,7 @@ describeDb('AssetAudit Service', () => {
       expect(result.status).toBe('OPEN');
     });
 
-    it('creates an Asset Audit with findings', async () => {
+    itDb('creates an Asset Audit with findings', async () => {
       const data = assetAuditData({
         findings: {
           condition: 'Fair',
@@ -98,12 +96,12 @@ describeDb('AssetAudit Service', () => {
   });
 
   describeDb('listAssetAudits', () => {
-    it('returns an array of Asset Audits', async () => {
+    itDb('returns an array of Asset Audits', async () => {
       const results = await listAssetAudits();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by assetId', async () => {
+    itDb('filters by assetId', async () => {
       const data = assetAuditData({ assetId: 42, auditor: 'Asset 42 Auditor' });
       await createAssetAudit(data);
 
@@ -111,7 +109,7 @@ describeDb('AssetAudit Service', () => {
       expect(results.every(a => a.asset_id === 42)).toBe(true);
     });
 
-    it('filters by auditType', async () => {
+    itDb('filters by auditType', async () => {
       const data = assetAuditData({ auditType: 'SURPRISE', auditor: 'Surprise Auditor' });
       await createAssetAudit(data);
 
@@ -119,7 +117,7 @@ describeDb('AssetAudit Service', () => {
       expect(results.every(a => a.audit_type === 'SURPRISE')).toBe(true);
     });
 
-    it('filters by status', async () => {
+    itDb('filters by status', async () => {
       const data = assetAuditData({ status: 'RESOLVED', auditor: 'Resolved Auditor' });
       await createAssetAudit(data);
 
@@ -127,7 +125,7 @@ describeDb('AssetAudit Service', () => {
       expect(results.every(a => a.status === 'RESOLVED')).toBe(true);
     });
 
-    it('filters by auditor', async () => {
+    itDb('filters by auditor', async () => {
       const data = assetAuditData({ auditor: 'Jane Smith' });
       await createAssetAudit(data);
 
@@ -137,7 +135,7 @@ describeDb('AssetAudit Service', () => {
   });
 
   describeDb('getAssetAudit', () => {
-    it('retrieves a specific Asset Audit by ID', async () => {
+    itDb('retrieves a specific Asset Audit by ID', async () => {
       const data = assetAuditData();
       const created = await createAssetAudit(data);
 
@@ -149,14 +147,14 @@ describeDb('AssetAudit Service', () => {
       expect(result?.audit_type).toBe(data.auditType);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAssetAudit(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getLatestAudit', () => {
-    it('retrieves the latest audit for an asset', async () => {
+    itDb('retrieves the latest audit for an asset', async () => {
       const assetId = 100;
       await createAssetAudit({ assetId, auditor: 'Audit 1' });
       await createAssetAudit({ assetId, auditor: 'Audit 2' });
@@ -169,14 +167,14 @@ describeDb('AssetAudit Service', () => {
       expect(result?.auditor).toBe('Audit 3');
     });
 
-    it('returns null for asset with no audits', async () => {
+    itDb('returns null for asset with no audits', async () => {
       const result = await getLatestAudit(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('closeAssetAudit', () => {
-    it('closes an Asset Audit', async () => {
+    itDb('closes an Asset Audit', async () => {
       const data = assetAuditData({ status: 'OPEN' });
       const created = await createAssetAudit(data);
 
@@ -186,7 +184,7 @@ describeDb('AssetAudit Service', () => {
       expect(result.status).toBe('CLOSED');
     });
 
-    it('can close an already closed audit', async () => {
+    itDb('can close an already closed audit', async () => {
       const data = assetAuditData({ status: 'CLOSED' });
       const created = await createAssetAudit(data);
 
@@ -198,7 +196,7 @@ describeDb('AssetAudit Service', () => {
   });
 
   describeDb('updateAssetAudit', () => {
-    it('updates an Asset Audit', async () => {
+    itDb('updates an Asset Audit', async () => {
       const data = assetAuditData();
       const created = await createAssetAudit(data);
 
@@ -216,7 +214,7 @@ describeDb('AssetAudit Service', () => {
       expect(result.status).toBe('RESOLVED');
     });
 
-    it('partially updates an Asset Audit', async () => {
+    itDb('partially updates an Asset Audit', async () => {
       const data = assetAuditData();
       const created = await createAssetAudit(data);
 
@@ -232,7 +230,7 @@ describeDb('AssetAudit Service', () => {
   });
 
   describeDb('deleteAssetAudit', () => {
-    it('deletes an Asset Audit', async () => {
+    itDb('deletes an Asset Audit', async () => {
       const data = assetAuditData();
       const created = await createAssetAudit(data);
 

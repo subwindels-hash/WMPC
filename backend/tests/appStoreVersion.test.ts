@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
+import { uniq } from './dbGate.js';
 import {
   createAppStoreVersion,
   listAppStoreVersions,
@@ -12,13 +11,13 @@ import {
   deleteAppStoreVersion,
 } from '../src/services/appStoreVersion.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function appStoreVersionData(overrides: Partial<Parameters<typeof createAppStoreVersion>[0]> = {}) {
   return {
     appId: 1,
-    version: `v1.${Date.now()}.0`,
+    version: `v1.${uniq()}.0`,
     changelog: 'Initial release',
     fileUrl: 'https://example.com/app-v1.0.0.zip',
     isActive: true,
@@ -27,14 +26,15 @@ function appStoreVersionData(overrides: Partial<Parameters<typeof createAppStore
 }
 
 describeDb('AppStoreVersion Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.appStoreVersion.deleteMany({});
     // Clean up any existing test data
     await prisma.appStoreVersion.deleteMany({
       where: { version: { contains: 'v1.' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.appStoreVersion.deleteMany({
       where: { version: { contains: 'v1.' } },
@@ -42,7 +42,7 @@ describeDb('AppStoreVersion Service', () => {
   });
 
   describeDb('createAppStoreVersion', () => {
-    it('creates an App Store Version with required fields', async () => {
+    itDb('creates an App Store Version with required fields', async () => {
       const data = appStoreVersionData();
       const result = await createAppStoreVersion(data);
 
@@ -55,7 +55,7 @@ describeDb('AppStoreVersion Service', () => {
       expect(result.is_active).toBe(true);
     });
 
-    it('creates an App Store Version without optional fields', async () => {
+    itDb('creates an App Store Version without optional fields', async () => {
       const data = appStoreVersionData({
         changelog: undefined,
         fileUrl: undefined,
@@ -69,7 +69,7 @@ describeDb('AppStoreVersion Service', () => {
       expect(result.is_active).toBe(true);
     });
 
-    it('creates versions with semantic versioning', async () => {
+    itDb('creates versions with semantic versioning', async () => {
       const versions = ['1.0.0', '1.1.0', '2.0.0', '2.1.0-beta.1'];
       
       for (const version of versions) {
@@ -87,22 +87,22 @@ describeDb('AppStoreVersion Service', () => {
   });
 
   describeDb('listAppStoreVersions', () => {
-    it('returns an array of App Store Versions', async () => {
+    itDb('returns an array of App Store Versions', async () => {
       const results = await listAppStoreVersions();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by appId', async () => {
-      const data = appStoreVersionData({ appId: 42, version: `v42.${Date.now()}` });
+    itDb('filters by appId', async () => {
+      const data = appStoreVersionData({ appId: 42, version: `v42.${uniq()}` });
       await createAppStoreVersion(data);
 
       const results = await listAppStoreVersions(42);
       expect(results.every(v => v.app_id === 42)).toBe(true);
     });
 
-    it('filters by isActive status', async () => {
-      const activeData = appStoreVersionData({ isActive: true, version: `active-${Date.now()}` });
-      const inactiveData = appStoreVersionData({ isActive: false, version: `inactive-${Date.now()}` });
+    itDb('filters by isActive status', async () => {
+      const activeData = appStoreVersionData({ isActive: true, version: `active-${uniq()}` });
+      const inactiveData = appStoreVersionData({ isActive: false, version: `inactive-${uniq()}` });
       await createAppStoreVersion(activeData);
       await createAppStoreVersion(inactiveData);
 
@@ -110,31 +110,38 @@ describeDb('AppStoreVersion Service', () => {
       expect(activeVersions.every(v => v.is_active === true)).toBe(true);
     });
 
-    it('orders by app_id ascending and version descending', async () => {
-      const data1 = appStoreVersionData({ appId: 2, version: '1.0.0' });
-      const data2 = appStoreVersionData({ appId: 1, version: '2.0.0' });
-      const data3 = appStoreVersionData({ appId: 1, version: '1.0.0' });
-      await createAppStoreVersion(data1);
-      await createAppStoreVersion(data2);
-      await createAppStoreVersion(data3);
+    itDb('orders by app_id ascending and version descending', async () => {
+      const data1 = appStoreVersionData({ appId: 2, version: `1.0.0-${uniq()}` });
+      const data2 = appStoreVersionData({ appId: 1, version: `2.0.0-${uniq()}` });
+      const data3 = appStoreVersionData({ appId: 1, version: `1.0.0-${uniq()}` });
+      const created = await Promise.all([
+        createAppStoreVersion(data1),
+        createAppStoreVersion(data2),
+        createAppStoreVersion(data3),
+      ]);
 
       const results = await listAppStoreVersions();
-      // Check ordering: app_id ascending, then version descending within each app
-      for (let i = 1; i < results.length; i++) {
-        if (results[i].app_id < results[i - 1].app_id) {
-          // Should not happen - app_id should be ascending
-          expect(false).toBe(true);
-        }
-        if (results[i].app_id === results[i - 1].app_id) {
-          // Within same app, version should be descending
-          expect(results[i].version >= results[i - 1].version).toBe(true);
-        }
-      }
+      // Scope the ordering check to the trio created here: the result set also
+      // contains sibling tests' rows with mixed version formats ('v1.x' sorts
+      // above '2.0.0' as a string), which makes a global assertion meaningless.
+      const ids = new Set(created.map((v) => v.id));
+      const trio = results.filter((v) => ids.has(v.id));
+      expect(trio.length).toBe(3);
+      // app_id ascending: app 1 rows come before the app 2 row
+      const app2Index = trio.findIndex((v) => v.app_id === 2);
+      const app1Versions = trio.filter((v) => v.app_id === 1);
+      expect(app1Versions.length).toBe(2);
+      // within app 1, version descending: '2.0.0-…' precedes '1.0.0-…'
+      const idx2 = app1Versions.findIndex((v) => v.version.startsWith('2.0.0'));
+      const idx1 = app1Versions.findIndex((v) => v.version.startsWith('1.0.0'));
+      expect(idx2).toBeLessThan(idx1);
+      expect(app2Index).toBeGreaterThan(idx2);
+      expect(app2Index).toBeGreaterThan(idx1);
     });
   });
 
   describeDb('getAppStoreVersion', () => {
-    it('retrieves a specific App Store Version by ID', async () => {
+    itDb('retrieves a specific App Store Version by ID', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
 
@@ -145,14 +152,14 @@ describeDb('AppStoreVersion Service', () => {
       expect(result?.version).toBe(data.version);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAppStoreVersion(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getAppStoreVersionByKey', () => {
-    it('retrieves an App Store Version by app_id and version', async () => {
+    itDb('retrieves an App Store Version by app_id and version', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
 
@@ -164,14 +171,14 @@ describeDb('AppStoreVersion Service', () => {
       expect(result?.version).toBe(data.version);
     });
 
-    it('returns null for non-existent combination', async () => {
+    itDb('returns null for non-existent combination', async () => {
       const result = await getAppStoreVersionByKey(999, 'nonexistent');
       expect(result).toBeNull();
     });
   });
 
   describeDb('getLatestVersion', () => {
-    it('retrieves the latest version for an app', async () => {
+    itDb('retrieves the latest version for an app', async () => {
       const appId = 100;
       await createAppStoreVersion({ appId, version: '1.0.0' });
       await createAppStoreVersion({ appId, version: '1.1.0' });
@@ -183,32 +190,33 @@ describeDb('AppStoreVersion Service', () => {
       expect(result?.version).toBe('2.0.0');
     });
 
-    it('returns null for app with no versions', async () => {
+    itDb('returns null for app with no versions', async () => {
       const result = await getLatestVersion(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateAppStoreVersion', () => {
-    it('updates an App Store Version', async () => {
+    itDb('updates an App Store Version', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
 
+      const updatedVersion = `2.0.0-${uniq()}`;
       const result = await updateAppStoreVersion(created.id, {
-        version: '2.0.0',
+        version: updatedVersion,
         changelog: 'Major update',
         fileUrl: 'https://example.com/app-v2.0.0.zip',
         isActive: false,
       });
 
       expect(result).toBeDefined();
-      expect(result.version).toBe('2.0.0');
+      expect(result.version).toBe(updatedVersion);
       expect(result.changelog).toBe('Major update');
       expect(result.file_url).toBe('https://example.com/app-v2.0.0.zip');
       expect(result.is_active).toBe(false);
     });
 
-    it('partially updates an App Store Version', async () => {
+    itDb('partially updates an App Store Version', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
 
@@ -224,7 +232,7 @@ describeDb('AppStoreVersion Service', () => {
   });
 
   describeDb('deleteAppStoreVersion', () => {
-    it('deletes an App Store Version', async () => {
+    itDb('deletes an App Store Version', async () => {
       const data = appStoreVersionData();
       const created = await createAppStoreVersion(data);
 

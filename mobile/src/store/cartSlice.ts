@@ -104,7 +104,7 @@ export function selectCartCount(items: CartItem[]): number {
   return items.reduce((s, i) => s + i.quantity, 0);
 }
 
-export function groupCartByVendor(items: CartItem[]): Array<{ vendorId: number; vendorName: string; items: CartItem[] }> {
+export function groupCartByVendor(items: CartItem[]): { vendorId: number; vendorName: string; items: CartItem[] }[] {
   const map = new Map<number, { vendorId: number; vendorName: string; items: CartItem[] }>();
   for (const it of items) {
     const g = map.get(it.vendorId) ?? { vendorId: it.vendorId, vendorName: it.vendorName, items: [] };

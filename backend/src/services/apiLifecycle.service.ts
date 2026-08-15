@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -38,7 +39,9 @@ export async function createApiLifecycle(input: {
  * List all API Lifecycle entries
  */
 export async function listApiLifecycles(apiId?: number, stage?: string, status?: string) {
-  return prisma.apiLifecycle.findMany({
+  return withTenantContext(apiLifecyclePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiLifecycle.findMany({
     where: {
       api_id: apiId,
       stage: stage,
@@ -47,14 +50,20 @@ export async function listApiLifecycles(apiId?: number, stage?: string, status?:
     orderBy: { created_at: 'desc' },
     take: 50,
   });
+
+  });
 }
 
 /**
  * Get a specific API Lifecycle entry
  */
 export async function getApiLifecycle(id: number) {
-  return prisma.apiLifecycle.findUnique({
+  return withTenantContext(apiLifecyclePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiLifecycle.findUnique({
     where: { id },
+  });
+
   });
 }
 
@@ -62,13 +71,17 @@ export async function getApiLifecycle(id: number) {
  * Get API Lifecycle by api_id and version
  */
 export async function getApiLifecycleByVersion(apiId: number, version: string) {
-  return prisma.apiLifecycle.findUnique({
+  return withTenantContext(apiLifecyclePlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.apiLifecycle.findUnique({
     where: {
       api_id_version: {
         api_id: apiId,
         version: version,
       },
     },
+  });
+
   });
 }
 
@@ -114,3 +127,18 @@ export async function deleteApiLifecycle(id: number) {
     where: { id },
   });
   });}
+
+/**
+ * Platform read context (FORCE RLS): public/admin catalog reads by id are
+ * the credential — reads run under SUPER_ADMIN platform scope.
+ */
+export function apiLifecyclePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'apiLifecycle.public',
+    requestId: undefined,
+  };
+}

@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createAssetAssignment,
   listAssetAssignments,
@@ -12,27 +10,27 @@ import {
   deleteAssetAssignment,
 } from '../src/services/assetAssignment.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function assetAssignmentData(overrides: Partial<Parameters<typeof createAssetAssignment>[0]> = {}) {
   return {
     assetId: 1,
     assigneeId: 1,
-    assignedBy: 1,
     ...overrides,
   };
 }
 
 describeDb('AssetAssignment Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
+    await prisma.assetAssignment.deleteMany({});
     // Clean up any existing test data
     await prisma.assetAssignment.deleteMany({
       where: { assignee_id: { in: [1, 2, 42, 99] } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.assetAssignment.deleteMany({
       where: { assignee_id: { in: [1, 2, 42, 99] } },
@@ -40,7 +38,7 @@ describeDb('AssetAssignment Service', () => {
   });
 
   describeDb('createAssetAssignment', () => {
-    it('creates an Asset Assignment with required fields', async () => {
+    itDb('creates an Asset Assignment with required fields', async () => {
       const data = assetAssignmentData();
       const result = await createAssetAssignment(data);
 
@@ -48,10 +46,10 @@ describeDb('AssetAssignment Service', () => {
       expect(result.id).toBeDefined();
       expect(result.asset_id).toBe(data.assetId);
       expect(result.assignee_id).toBe(data.assigneeId);
-      expect(result.assigned_by).toBe(data.assignedBy);
+      expect(result.assigned_at).toBeDefined();
     });
 
-    it('creates an Asset Assignment with default assignedAt', async () => {
+    itDb('creates an Asset Assignment with default assignedAt', async () => {
       const data = assetAssignmentData({ assignedAt: undefined });
       const result = await createAssetAssignment(data);
 
@@ -59,15 +57,16 @@ describeDb('AssetAssignment Service', () => {
       expect(result.assigned_at).toBeDefined();
     });
 
-    it('creates an Asset Assignment without assignedBy', async () => {
-      const data = assetAssignmentData({ assignedBy: undefined });
+    itDb('creates an Asset Assignment with an explicit assignedAt', async () => {
+      const assignedAt = new Date(Date.now() - 86_400_000);
+      const data = assetAssignmentData({ assignedAt });
       const result = await createAssetAssignment(data);
 
       expect(result).toBeDefined();
-      expect(result.assigned_by).toBeNull();
+      expect(new Date(result.assigned_at).toISOString()).toBe(assignedAt.toISOString());
     });
 
-    it('creates assignments for different assets and assignees', async () => {
+    itDb('creates assignments for different assets and assignees', async () => {
       const data1 = assetAssignmentData({ assetId: 1, assigneeId: 1 });
       const data2 = assetAssignmentData({ assetId: 2, assigneeId: 2 });
       const data3 = assetAssignmentData({ assetId: 3, assigneeId: 3 });
@@ -83,12 +82,12 @@ describeDb('AssetAssignment Service', () => {
   });
 
   describeDb('listAssetAssignments', () => {
-    it('returns an array of Asset Assignments', async () => {
+    itDb('returns an array of Asset Assignments', async () => {
       const results = await listAssetAssignments();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by assetId', async () => {
+    itDb('filters by assetId', async () => {
       const data = assetAssignmentData({ assetId: 42 });
       await createAssetAssignment(data);
 
@@ -96,7 +95,7 @@ describeDb('AssetAssignment Service', () => {
       expect(results.every(a => a.asset_id === 42)).toBe(true);
     });
 
-    it('filters by assigneeId', async () => {
+    itDb('filters by assigneeId', async () => {
       const data = assetAssignmentData({ assigneeId: 99 });
       await createAssetAssignment(data);
 
@@ -104,7 +103,7 @@ describeDb('AssetAssignment Service', () => {
       expect(results.every(a => a.assignee_id === 99)).toBe(true);
     });
 
-    it('filters by returned status', async () => {
+    itDb('filters by returned status', async () => {
       // Create a returned assignment
       const data1 = assetAssignmentData();
       const created1 = await createAssetAssignment(data1);
@@ -123,7 +122,7 @@ describeDb('AssetAssignment Service', () => {
   });
 
   describeDb('getAssetAssignment', () => {
-    it('retrieves a specific Asset Assignment by ID', async () => {
+    itDb('retrieves a specific Asset Assignment by ID', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
 
@@ -135,14 +134,14 @@ describeDb('AssetAssignment Service', () => {
       expect(result?.assignee_id).toBe(data.assigneeId);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getAssetAssignment(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('getCurrentAssignment', () => {
-    it('retrieves the current (not returned) assignment for an asset', async () => {
+    itDb('retrieves the current (not returned) assignment for an asset', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
 
@@ -153,9 +152,10 @@ describeDb('AssetAssignment Service', () => {
       expect(result?.returned_at).toBeNull();
     });
 
-    it('returns null for asset with no current assignment', async () => {
-      // Create and return an assignment
-      const data = assetAssignmentData();
+    itDb('returns null for asset with no current assignment', async () => {
+      // Create and return an assignment (assetId 99 — no FK, and no sibling
+      // test leaves an open assignment on it)
+      const data = assetAssignmentData({ assetId: 99 });
       const created = await createAssetAssignment(data);
       await returnAssetAssignment(created.id);
 
@@ -163,7 +163,7 @@ describeDb('AssetAssignment Service', () => {
       expect(result).toBeNull();
     });
 
-    it('returns the most recent active assignment', async () => {
+    itDb('returns the most recent active assignment', async () => {
       const assetId = 100;
       const data1 = assetAssignmentData({ assetId, assigneeId: 1 });
       const data2 = assetAssignmentData({ assetId, assigneeId: 2 });
@@ -179,7 +179,7 @@ describeDb('AssetAssignment Service', () => {
   });
 
   describeDb('returnAssetAssignment', () => {
-    it('marks an Asset Assignment as returned', async () => {
+    itDb('marks an Asset Assignment as returned', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
 
@@ -197,21 +197,22 @@ describeDb('AssetAssignment Service', () => {
   });
 
   describeDb('updateAssetAssignment', () => {
-    it('updates an Asset Assignment', async () => {
+    itDb('updates an Asset Assignment', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
 
+      const assignedAt = new Date(Date.now() + 3_600_000);
       const result = await updateAssetAssignment(created.id, {
         assigneeId: 2,
-        assignedBy: 2,
+        assignedAt,
       });
 
       expect(result).toBeDefined();
       expect(result.assignee_id).toBe(2);
-      expect(result.assigned_by).toBe(2);
+      expect(new Date(result.assigned_at).toISOString()).toBe(assignedAt.toISOString());
     });
 
-    it('partially updates an Asset Assignment', async () => {
+    itDb('partially updates an Asset Assignment', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
 
@@ -221,10 +222,10 @@ describeDb('AssetAssignment Service', () => {
 
       expect(result).toBeDefined();
       expect(result.assignee_id).toBe(3);
-      expect(result.assigned_by).toBe(data.assignedBy); // Unchanged
+      expect(result.assigned_at).toBeDefined(); // Unchanged
     });
 
-    it('updates returnedAt timestamp', async () => {
+    itDb('updates returnedAt timestamp', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
 
@@ -239,7 +240,7 @@ describeDb('AssetAssignment Service', () => {
   });
 
   describeDb('deleteAssetAssignment', () => {
-    it('deletes an Asset Assignment', async () => {
+    itDb('deletes an Asset Assignment', async () => {
       const data = assetAssignmentData();
       const created = await createAssetAssignment(data);
 

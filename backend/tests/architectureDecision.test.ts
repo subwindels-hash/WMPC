@@ -1,7 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { describeDb } from './dbGate.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { expect } from "vitest";
+import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma } from './dbGate.js';
 import {
   createArchitectureDecision,
   listArchitectureDecisions,
@@ -10,7 +8,7 @@ import {
   deleteArchitectureDecision,
 } from '../src/services/architectureDecision.service.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+const prisma = tenantPrisma();
 
 // Helper to create test data
 function architectureDecisionData(overrides: Partial<Parameters<typeof createArchitectureDecision>[0]> = {}) {
@@ -27,14 +25,14 @@ function architectureDecisionData(overrides: Partial<Parameters<typeof createArc
 }
 
 describeDb('ArchitectureDecision Service', () => {
-  beforeAll(async () => {
+  beforeAllDb(async () => {
     // Clean up any existing test data
     await prisma.architectureDecision.deleteMany({
       where: { title: { contains: 'ADR' } },
     });
   });
 
-  afterAll(async () => {
+  afterAllDb(async () => {
     // Clean up test data
     await prisma.architectureDecision.deleteMany({
       where: { title: { contains: 'ADR' } },
@@ -42,7 +40,7 @@ describeDb('ArchitectureDecision Service', () => {
   });
 
   describeDb('createArchitectureDecision', () => {
-    it('creates an Architecture Decision with required fields', async () => {
+    itDb('creates an Architecture Decision with required fields', async () => {
       const data = architectureDecisionData();
       const result = await createArchitectureDecision(data);
 
@@ -57,7 +55,7 @@ describeDb('ArchitectureDecision Service', () => {
       expect(result.created_by).toBe(1);
     });
 
-    it('creates an Architecture Decision with minimal fields', async () => {
+    itDb('creates an Architecture Decision with minimal fields', async () => {
       const data = architectureDecisionData({
         status: undefined,
         consequences: undefined,
@@ -73,7 +71,7 @@ describeDb('ArchitectureDecision Service', () => {
       expect(result.created_by).toBeNull();
     });
 
-    it('creates decisions with different statuses', async () => {
+    itDb('creates decisions with different statuses', async () => {
       const statuses = ['PROPOSED', 'ACCEPTED', 'DEPRECATED', 'SUPERSEDED'];
       
       for (const status of statuses) {
@@ -88,12 +86,12 @@ describeDb('ArchitectureDecision Service', () => {
   });
 
   describeDb('listArchitectureDecisions', () => {
-    it('returns an array of Architecture Decisions', async () => {
+    itDb('returns an array of Architecture Decisions', async () => {
       const results = await listArchitectureDecisions();
       expect(Array.isArray(results)).toBe(true);
     });
 
-    it('filters by status', async () => {
+    itDb('filters by status', async () => {
       const data = architectureDecisionData({ status: 'ACCEPTED' });
       await createArchitectureDecision(data);
 
@@ -101,7 +99,7 @@ describeDb('ArchitectureDecision Service', () => {
       expect(results.every(d => d.status === 'ACCEPTED')).toBe(true);
     });
 
-    it('filters by tag', async () => {
+    itDb('filters by tag', async () => {
       const data = architectureDecisionData({ tags: ['important'] });
       await createArchitectureDecision(data);
 
@@ -109,7 +107,7 @@ describeDb('ArchitectureDecision Service', () => {
       expect(results.every(d => d.tags.includes('important'))).toBe(true);
     });
 
-    it('filters by createdBy', async () => {
+    itDb('filters by createdBy', async () => {
       const data = architectureDecisionData({ createdBy: 42 });
       await createArchitectureDecision(data);
 
@@ -119,7 +117,7 @@ describeDb('ArchitectureDecision Service', () => {
   });
 
   describeDb('getArchitectureDecision', () => {
-    it('retrieves a specific Architecture Decision by ID', async () => {
+    itDb('retrieves a specific Architecture Decision by ID', async () => {
       const data = architectureDecisionData();
       const created = await createArchitectureDecision(data);
 
@@ -132,14 +130,14 @@ describeDb('ArchitectureDecision Service', () => {
       expect(result?.decision).toBe(data.decision);
     });
 
-    it('returns null for non-existent ID', async () => {
+    itDb('returns null for non-existent ID', async () => {
       const result = await getArchitectureDecision(999999);
       expect(result).toBeNull();
     });
   });
 
   describeDb('updateArchitectureDecision', () => {
-    it('updates an Architecture Decision', async () => {
+    itDb('updates an Architecture Decision', async () => {
       const data = architectureDecisionData();
       const created = await createArchitectureDecision(data);
 
@@ -163,7 +161,7 @@ describeDb('ArchitectureDecision Service', () => {
       expect(result.created_by).toBe(2);
     });
 
-    it('partially updates an Architecture Decision', async () => {
+    itDb('partially updates an Architecture Decision', async () => {
       const data = architectureDecisionData();
       const created = await createArchitectureDecision(data);
 
@@ -177,7 +175,7 @@ describeDb('ArchitectureDecision Service', () => {
       expect(result.context).toBe(data.context); // Unchanged
     });
 
-    it('updates status to DEPRECATED', async () => {
+    itDb('updates status to DEPRECATED', async () => {
       const data = architectureDecisionData({ status: 'ACCEPTED' });
       const created = await createArchitectureDecision(data);
 
@@ -191,7 +189,7 @@ describeDb('ArchitectureDecision Service', () => {
   });
 
   describeDb('deleteArchitectureDecision', () => {
-    it('deletes an Architecture Decision', async () => {
+    itDb('deletes an Architecture Decision', async () => {
       const data = architectureDecisionData();
       const created = await createArchitectureDecision(data);
 

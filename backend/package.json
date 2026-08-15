@@ -1,7 +1,7 @@
 {
   "name": "wmpc-backend",
   "version": "1.0.0",
-  "description": "WINDELS MarketPlace Community \u2014 Backend API",
+  "description": "WINDELS MarketPlace Community — Backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -71,7 +71,7 @@
     "tsx": "^4.17.0",
     "typescript": "^5.5.4",
     "typescript-eslint": "^8.20.0",
-    "vitest": "^2.0.5"
+    "vitest": "^3.2.7"
   },
   "prisma": {
     "schema": "prisma/schema.prisma"
