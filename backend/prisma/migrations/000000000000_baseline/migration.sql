@@ -167,13 +167,13 @@ CREATE TYPE "CartSessionStatus" AS ENUM ('ACTIVE', 'CONVERTED', 'ABANDONED');
 CREATE TYPE "RefundStatus" AS ENUM ('PENDING', 'APPROVED', 'PROCESSING', 'REJECTED', 'COMPLETED');
 
 -- Enum: NigerianServiceType
-CREATE TYPE "NigerianServiceType" AS ENUM ('AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET', 'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING');
+CREATE TYPE "NigerianServiceType" AS ENUM ('AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET', 'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING', 'INTERNATIONAL_AIRTIME');
 
 -- Enum: ServiceOrderStatus
 CREATE TYPE "ServiceOrderStatus" AS ENUM ('PENDING', 'INITIATED', 'PROCESSING', 'SUCCESS', 'FAILED', 'REFUNDED');
 
 -- Enum: ServiceProvider
-CREATE TYPE "ServiceProvider" AS ENUM ('SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE');
+CREATE TYPE "ServiceProvider" AS ENUM ('SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'RELOADLY');
 
 -- Enum: LicenseKeyStatus
 CREATE TYPE "LicenseKeyStatus" AS ENUM ('AVAILABLE', 'ASSIGNED', 'REVOKED');
@@ -1791,6 +1791,10 @@ CREATE TABLE "nigerian_service_orders" (
   "provider_response" JSONB,
   "fulfillment_data" TEXT,
   "resource_status" TEXT,
+  "resource_expires_at" TIMESTAMP(3),
+  "resource_suspended_at" TIMESTAMP(3),
+  "resource_assigned_to" JSONB,
+  "renewal_count" INTEGER NOT NULL DEFAULT 0,
   "status" "ServiceOrderStatus" NOT NULL DEFAULT 'PENDING',
   "error" TEXT,
   "metadata" JSONB,
@@ -10168,6 +10172,60 @@ CREATE TABLE "gift_card_wallet_redemptions" (
   CONSTRAINT "gift_card_wallet_redemptions_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: FlightAirline
+CREATE TABLE "flight_airlines" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "code" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "country_code" TEXT NOT NULL,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "flight_airlines_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: FlightRoute
+CREATE TABLE "flight_routes" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "airline_id" INTEGER NOT NULL,
+  "origin" TEXT NOT NULL,
+  "destination" TEXT NOT NULL,
+  "flight_number_prefix" TEXT NOT NULL,
+  "departure_times" JSONB NOT NULL DEFAULT '[]',
+  "base_price" DECIMAL(12,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "flight_routes_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: FlightBooking
+CREATE TABLE "flight_bookings" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_order_id" INTEGER,
+  "airline_id" INTEGER NOT NULL,
+  "flight_number" TEXT NOT NULL,
+  "origin" TEXT NOT NULL,
+  "destination" TEXT NOT NULL,
+  "depart_at" TIMESTAMP(3) NOT NULL,
+  "arrive_at" TIMESTAMP(3) NOT NULL,
+  "cabin" TEXT NOT NULL DEFAULT 'ECONOMY',
+  "price" DECIMAL(12,2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "passengers" JSONB NOT NULL DEFAULT '[]',
+  "pnr" TEXT,
+  "ticket_number" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'PENDING_PAYMENT',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "flight_bookings_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -13556,6 +13614,26 @@ CREATE INDEX "gift_card_wallet_redemptions_user_id_idx" ON "gift_card_wallet_red
 
 CREATE INDEX "gift_card_wallet_redemptions_wallet_id_idx" ON "gift_card_wallet_redemptions" ("wallet_id");
 
+CREATE UNIQUE INDEX "flight_airlines_code_key" ON "flight_airlines" ("code");
+
+CREATE INDEX "flight_airlines_tenant_id_idx" ON "flight_airlines" ("tenant_id");
+
+CREATE UNIQUE INDEX "flight_routes_airline_id_origin_destination_key" ON "flight_routes" ("airline_id", "origin", "destination");
+
+CREATE INDEX "flight_routes_tenant_id_idx" ON "flight_routes" ("tenant_id");
+
+CREATE INDEX "flight_routes_origin_destination_is_active_idx" ON "flight_routes" ("origin", "destination", "is_active");
+
+CREATE UNIQUE INDEX "flight_bookings_pnr_key" ON "flight_bookings" ("pnr");
+
+CREATE UNIQUE INDEX "flight_bookings_ticket_number_key" ON "flight_bookings" ("ticket_number");
+
+CREATE INDEX "flight_bookings_tenant_id_idx" ON "flight_bookings" ("tenant_id");
+
+CREATE INDEX "flight_bookings_user_id_status_idx" ON "flight_bookings" ("user_id", "status");
+
+CREATE INDEX "flight_bookings_depart_at_idx" ON "flight_bookings" ("depart_at");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -14121,3 +14199,5 @@ ALTER TABLE "marketplace_rfq_quotes" ADD CONSTRAINT "marketplace_rfq_quotes_vend
 ALTER TABLE "workflow_forms" ADD CONSTRAINT "workflow_forms_form_id_fkey" FOREIGN KEY ("form_id") REFERENCES "dynamic_forms" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "meeting_recordings" ADD CONSTRAINT "meeting_recordings_meeting_id_fkey" FOREIGN KEY ("meeting_id") REFERENCES "meetings" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "flight_routes" ADD CONSTRAINT "flight_routes_airline_id_fkey" FOREIGN KEY ("airline_id") REFERENCES "flight_airlines" ("id") ON DELETE CASCADE ON UPDATE CASCADE;

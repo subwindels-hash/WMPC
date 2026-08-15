@@ -63,6 +63,8 @@ import { bundleRoutes } from './bundle.routes.js';
 import { refundRoutes } from './refund.routes.js';
 import { pageBuilderRoutes } from './pageBuilder.routes.js';
 import { nigerianServiceRoutes } from './nigerianService.routes.js';
+import { flightBookingRoutes } from './flightBooking.routes.js';
+import { voiceCallRoutes } from './voiceCall.routes.js';
 import { creatorRoutes } from './creator.routes.js';
 import { locationRoutes } from './location.routes.js';
 import { securityCommRoutes } from './securityComm.routes.js';
@@ -282,6 +284,8 @@ router.use('/refunds', refundRoutes);
 router.use('/pages', pageBuilderRoutes);
 // Session 8 batch 2 — Nigerian Service Module
 router.use('/ng', nigerianServiceRoutes);
+router.use('/ng/flights', flightBookingRoutes);
+router.use('/voice', voiceCallRoutes);
 // Session 9 — Creator economy
 router.use('/creator', creatorRoutes);
 // Session 10 — Vendor Location Control Module

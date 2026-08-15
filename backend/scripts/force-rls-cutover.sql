@@ -321,7 +321,7 @@ ALTER TABLE "wishlist_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlists" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 09-long-tail-platform (367 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (370 tables) ----------
 BEGIN;
 ALTER TABLE "ab_tests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "abac_policies" FORCE ROW LEVEL SECURITY;
@@ -508,6 +508,9 @@ ALTER TABLE "featured_placements" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "financial_crime_cases" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "finops_dashboards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fleets" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_airlines" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_bookings" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "flight_routes" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "form_submissions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "form_templates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_alerts" FORCE ROW LEVEL SECURITY;

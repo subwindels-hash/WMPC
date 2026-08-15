@@ -174,6 +174,65 @@ export async function releaseNumber(req: Request, res: Response, next: NextFunct
   } catch (error) { next(error); }
 }
 
+export async function assignNumber(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const d = z.object({ assignedUserId: z.number().int().positive().optional(), forwardTo: z.string().max(64).optional(), note: z.string().max(280).optional() }).parse(req.body);
+    successResponse(res, await ng.assignVirtualNumber(req.user.userId, Number(req.params.id), d));
+  } catch (error) { next(error); }
+}
+export async function renewNumber(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const d = z.object({ months: z.number().int().min(1).max(24) }).parse(req.body);
+    successResponse(res, await ng.renewVirtualNumber(req.user.userId, Number(req.params.id), d.months));
+  } catch (error) { next(error); }
+}
+export async function suspendNumber(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const d = z.object({ reason: z.string().max(280).optional() }).parse(req.body ?? {});
+    successResponse(res, await ng.suspendVirtualNumber(req.user.userId, Number(req.params.id), d.reason));
+  } catch (error) { next(error); }
+}
+export async function resumeNumber(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await ng.resumeVirtualNumber(req.user.userId, Number(req.params.id)));
+  } catch (error) { next(error); }
+}
+
+export async function adminGetReloadlyConfig(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { loadConfig } = await import('../services/nigeria-providers/reloadly.config.js');
+    const config = await loadConfig();
+    successResponse(res, {
+      enabled: config.enabled, environment: config.environment, timeoutMs: config.timeoutMs,
+      configured: config.configured, hasClientId: Boolean(config.clientId), hasClientSecret: Boolean(config.clientSecret),
+    });
+  } catch (error) { next(error); }
+}
+export async function adminSaveReloadlyConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { saveConfig } = await import('../services/nigeria-providers/reloadly.config.js');
+    const d = z.object({ enabled: z.boolean(), environment: z.enum(['sandbox', 'live']), clientId: z.string().max(200).optional(), clientSecret: z.string().max(400).optional(), timeoutMs: z.number().int().min(1000).max(60000).optional() }).parse(req.body);
+    const config = await saveConfig((req as any).user?.userId ?? 0, { ...d, clientId: d.clientId ?? '', clientSecret: d.clientSecret ?? '' });
+    successResponse(res, { enabled: config.enabled, environment: config.environment, configured: config.configured });
+  } catch (error) { next(error); }
+}
+export async function adminTestReloadly(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { reloadlyProvider } = await import('../services/nigeria-providers/reloadly.provider.js');
+    const configured = await reloadlyProvider.isConfigured();
+    const result = await reloadlyProvider.purchase({
+      orderId: 0, requestId: `TEST-${Date.now()}`, requestedAt: new Date(),
+      serviceType: 'INTERNATIONAL_AIRTIME', destination: '+2348012345678', productCode: 'INTERNATIONAL',
+      amount: 1, currency: 'USD',
+    });
+    successResponse(res, { configured, result: { status: result.status, externalRef: result.externalRef, message: result.message } });
+  } catch (error) { next(error); }
+}
+
 export async function listMyOrders(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');

@@ -3060,6 +3060,7 @@ enum NigerianServiceType {
   EMAIL
   ESIM
   USAGE_MONITORING
+  INTERNATIONAL_AIRTIME // 170+ countries via the Reloadly-style adapter
 }
 
 enum ServiceOrderStatus {
@@ -3078,6 +3079,7 @@ enum ServiceProvider {
   VONAGE  // SMS/voice
   AIRALO  // eSIM/data
   TRUPHONE // eSIM
+  RELOADLY // international airtime top-up (170+ countries)
 }
 
 // ---- Service catalog (super-admin controlled: enable/disable + pricing) ----
@@ -3132,7 +3134,11 @@ model NigerianServiceOrder {
   external_ref     String?           @map("external_ref") // provider transaction ref
   provider_response Json?             @map("provider_response") // redacted provider response for reconciliation
   fulfillment_data String?            @db.Text @map("fulfillment_data") // AES-256-GCM encrypted token/PIN/card/number payload
-  resource_status  String?            @map("resource_status") // ACTIVE|RELEASED for provider-managed lifecycle resources
+  resource_status  String?            @map("resource_status") // ACTIVE|SUSPENDED|RELEASED for provider-managed lifecycle resources
+  resource_expires_at DateTime?        @map("resource_expires_at") // virtual number renewal expiry
+  resource_suspended_at DateTime?      @map("resource_suspended_at")
+  resource_assigned_to Json?           @map("resource_assigned_to") // { userId?, forwardTo?, note? } — number assignment
+  renewal_count    Int                 @default(0) @map("renewal_count")
   status           ServiceOrderStatus @default(PENDING)
   error            String?
   metadata         Json?
@@ -14300,4 +14306,77 @@ model GiftCardWalletRedemption {
   @@index([user_id])
   @@index([wallet_id])
   @@map("gift_card_wallet_redemptions")
+}
+
+// ============================================================
+// Nigerian services completion (session 35)
+// Flight search & multi-airline booking + international top-up
+// inventory. Airlines/routes are platform catalog data; bookings
+// are user-attributed and link to the NigerianServiceOrder that
+// carries the payment.
+// ============================================================
+
+model FlightAirline {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  code         String   @unique // IATA/ICAO-style partner code
+  name         String
+  country_code String   @map("country_code")
+  is_active    Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  routes       FlightRoute[]
+
+  @@index([tenant_id])
+  @@map("flight_airlines")
+}
+
+model FlightRoute {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  airline_id          Int      @map("airline_id")
+  origin              String   // IATA city/airport code (LOS, ABV, LHR…)
+  destination         String
+  flight_number_prefix String  @map("flight_number_prefix")
+  departure_times     Json     @default("[]") @map("departure_times") // ["07:15","14:40","21:05"]
+  base_price          Decimal  @db.Decimal(12,2) @map("base_price")
+  currency            String   @default("NGN") @db.Char(3)
+  is_active           Boolean  @default(true) @map("is_active")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  airline             FlightAirline @relation(fields: [airline_id], references: [id], onDelete: Cascade)
+
+  @@unique([airline_id, origin, destination])
+  @@index([tenant_id])
+  @@index([origin, destination, is_active])
+  @@map("flight_routes")
+}
+
+model FlightBooking {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  user_id       Int      @map("user_id")
+  service_order_id Int?  @map("service_order_id") // NigerianServiceOrder carrying payment/fulfilment
+  airline_id    Int      @map("airline_id")
+  flight_number String   @map("flight_number")
+  origin        String
+  destination   String
+  depart_at     DateTime @map("depart_at")
+  arrive_at     DateTime @map("arrive_at")
+  cabin         String   @default("ECONOMY")
+  price         Decimal  @db.Decimal(12,2)
+  currency      String   @default("NGN") @db.Char(3)
+  passengers    Json     @default("[]") // [{ name, type: ADULT|CHILD|INFANT }]
+  pnr           String?  @unique // issued on confirmation
+  ticket_number String?  @unique @map("ticket_number")
+  status        String   @default("PENDING_PAYMENT") // PENDING_PAYMENT|PROCESSING|CONFIRMED|CANCELLED|REFUNDED
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([depart_at])
+  @@map("flight_bookings")
 }

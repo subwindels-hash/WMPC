@@ -179,6 +179,24 @@ export async function withTenantContext<T>(
   });
 }
 
+/**
+ * Like withTenantContext, but NEVER reuses an enclosing transaction: the
+ * callback runs in its own transaction with its own GUC scope. Needed for
+ * platform-scoped reads that execute inside a tenant-scoped writer (e.g.
+ * the platform-global service catalog read during purchase) — reusing the
+ * outer tenant GUC would hide NULL-tenant platform rows under RLS.
+ */
+export async function withFreshTenantContext<T>(
+  ctx: RequestContext,
+  callback: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return tenantContextStorage.run(ctx, async () =>
+    activeTxStorage.run(null as unknown as Prisma.TransactionClient, async () =>
+      executeInTx(getBasePrisma(), ctx, callback)
+    )
+  );
+}
+
 // ------------------------------------------------------------------
 // Convenience: get a Prisma client scoped to the current request
 // For read-only paths that do not need a transaction, returns
