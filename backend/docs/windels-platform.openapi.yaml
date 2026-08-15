@@ -21160,6 +21160,66 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/gds:
+    get:
+      operationId: nigerianService_adminGetGdsConfig
+      summary: Admin get gds config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminGetGdsConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: nigerianService_adminSaveGdsConfig
+      summary: Admin save gds config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminSaveGdsConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/gds/test:
+    post:
+      operationId: nigerianService_adminTestGds
+      summary: Admin test gds
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminTestGds
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ng/admin/providers/reloadly:
     get:
       operationId: nigerianService_adminGetReloadlyConfig
@@ -29447,6 +29507,32 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/answer:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_relaySignal_2
+      summary: Relay signal
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.relaySignal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/voice/calls/{id}/end:
     parameters:
       - name: id
@@ -29458,6 +29544,58 @@ paths:
       summary: End call
       tags: [Voice Call]
       description: Handled by voiceCall.controller.endCall
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/ice:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_relaySignal_3
+      summary: Relay signal
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.relaySignal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/voice/calls/{id}/offer:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: voiceCall_relaySignal
+      summary: Relay signal
+      tags: [Voice Call]
+      description: Handled by voiceCall.controller.relaySignal
       x-schema-derived: false
       requestBody:
         required: true

@@ -18,6 +18,17 @@ export async function rejectCall(req: Request, res: Response, next: NextFunction
 export async function endCall(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await svc.endCall((req as any).user?.userId, Number(req.params.id))); } catch (e) { next(e); }
 }
+export async function relaySignal(req: Request, res: Response, next: NextFunction) {
+  try {
+    const kind = req.path.includes('/offer') ? 'offer' : req.path.includes('/answer') ? 'answer' : 'ice';
+    const d = z.object({ description: z.record(z.unknown()).optional(), candidate: z.record(z.unknown()).optional() }).parse(req.body ?? {});
+    const relayed = await svc.relayCallSignal(Number(req.params.id), (req as any).user?.userId, kind, d.description ?? d.candidate ?? null);
+    const { emitToUser } = await import('../socket/index.js');
+    emitToUser(relayed.targetUserId, `call:${kind}`, { callId: relayed.callId, description: d.description, candidate: d.candidate, from: relayed.from });
+    successResponse(res, { relayed: true, target: relayed.targetUserId });
+  } catch (e) { next(e); }
+}
+
 export async function listMyCalls(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await svc.listMyCallLogs((req as any).user?.userId)); } catch (e) { next(e); }
 }

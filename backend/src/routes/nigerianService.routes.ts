@@ -56,6 +56,9 @@ router.post('/admin/providers/airalo/test', requireRoles('ADMIN', 'SUPER_ADMIN')
 router.get('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetTruphoneConfig);
 router.put('/admin/providers/truphone', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveTruphoneConfig);
 router.post('/admin/providers/truphone/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestTruphone);
+router.get('/admin/providers/gds', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetGdsConfig);
+router.put('/admin/providers/gds', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveGdsConfig);
+router.post('/admin/providers/gds/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestGds);
 router.get('/admin/providers/reloadly', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetReloadlyConfig);
 router.put('/admin/providers/reloadly', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveReloadlyConfig);
 router.post('/admin/providers/reloadly/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestReloadly);

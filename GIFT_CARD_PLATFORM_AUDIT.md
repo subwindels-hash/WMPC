@@ -425,3 +425,25 @@ sweep, policy config, status invariants, WMPC-native guard).
 **201 files · 2,604 tests · 0 failures** (2 consecutive clean runs); offline
 2,027 pass; baseline/lint/openapi (1,120 paths)/events green; frontend build
 green.
+
+---
+
+## 10. Update 2026-08-15 (session 35, continued) — remaining gift-card gaps closed
+
+The §3 gap table is now fully closed — every remaining item was shipped in
+this continuation:
+
+| Module | Delivery |
+|---|---|
+| **PIN / activation codes (281)** | `pin_hash` (sha256, never plaintext) + `pin_failed_attempts`; `setCardPin`/`changeCardPin`/`resetCardPin`/`unlockCardPin`; `checkCardPin` enforced on ALL FOUR redemption paths (checkout, first-party redeem, wallet settlement, merchant authorize → PIN_REQUIRED/PIN_INVALID declines); 5-failure velocity suspension with committed failure records. |
+| **Barcode / NFC (281)** | Code128 barcode PNG (`bwip-js`) + NFC NDEF payload — every machine-readable reference encodes the PUBLIC serial, never the secret; authenticated scan-resolution endpoint with no existence disclosure. |
+| **Reload / top-up (282)** | `gift_card_reloads` ledger + `reloaded_amount`; owner wallet-funded (double-entry debit) or admin platform-funded (audited); idempotency keys; balance immediately usable via the ledger-sum accounting. |
+| **Expiration reminders (284)** | 6-hour sweep with policy-configurable window (`gift_card_expiry_reminder_days`, default 7); guarded once-per-card claim; in-app + email delivery (best-effort). |
+| **Corporate approval + AML/KYC (285–286)** | `gift_card_program_issuances` (PENDING_APPROVAL → ISSUED/REJECTED); guarded budget claims; `aml_threshold` + `kyc_status` gate; admin approve/reject with audit. |
+| **Breakage forecasting (288)** | Deterministic age-decay model over the platform redemption rate; persisted `gift_card_breakage_forecasts` snapshots + admin tile. |
+
+**Tests:** `giftCardCompletion.test.ts` (13) + `giftCardBarcode.test.ts` (3).
+**Verification:** full backend suite under FORCE RLS on PostgreSQL 17.10 —
+**207 files · 2,645 tests · 0 failures** (2 consecutive clean runs); offline
+2,031 pass; baseline/lint/openapi (1,158 paths)/events green; frontend
+typecheck + build green; mobile typecheck + tests green.

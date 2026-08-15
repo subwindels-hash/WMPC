@@ -106,3 +106,23 @@ describeDb('WebRTC voice calls — records & state machine', () => {
     expect(errOf(err).code).toBe('INVALID_CALLEE');
   });
 });
+
+// ---- REST signal relay (native dialer, session 35 continuation) ----
+import { relayCallSignal } from '../src/services/webrtcCall.service.js';
+
+describeDb('WebRTC REST signal relay', () => {
+  itDb('relays signals only between the call participants', async () => {
+    const { call } = await initiateCall(CALLER, CALLEE);
+    const relayed = await relayCallSignal(call.id, CALLER, 'offer', { type: 'offer', sdp: 'sdp' });
+    expect(relayed.targetUserId).toBe(CALLEE);
+    expect(relayed.kind).toBe('offer');
+
+    let err: any;
+    try { await relayCallSignal(call.id, STRANGER, 'ice', { candidate: 'x' }); } catch (e) { err = e; }
+    expect(errOf(err).code).toBe('FORBIDDEN');
+
+    let err2: any;
+    try { await relayCallSignal(999999, CALLER, 'offer', null); } catch (e) { err2 = e; }
+    expect(errOf(err2).code).toBe('CALL_NOT_FOUND');
+  });
+});

@@ -6,7 +6,7 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Current Status:** 🟡 In Progress — feature build complete; DB-gated suites + full-FORCE-RLS verification completed (session 35); release blocked only on operational evidence (§4 of `PRODUCTION_READINESS.md`)
 **Last Updated:** 2026-08-15
 **Today's Focus:** Session 35 — gift card scope correction + External Merchant Payment Network + Gift Card → WMPC Wallet full-balance settlement (atomic, ledger-based, double-spend-proof, owner-only, admin reversal + reconciliation) — 200 files · 2,591 tests under FORCE on 664 tenant tables
-**Last Completed Step:** Gift card completion modules — PIN activation codes (4-path enforcement + velocity), Code128 barcode/NFC/scan redemption, reload/top-up ledger, expiry reminders, corporate approval workflow + AML/KYC + budget claims, breakage forecasting (207 files · 2,644 tests under FORCE on 670 tenant tables)
+**Last Completed Step:** All remaining gift-card modules closed (PIN, barcode/NFC/scan, reload, reminders, corporate approval + AML/KYC, breakage) + GDS flight adapter + native mobile WebRTC dialer — every code-level gap from the unfinished-modules list is now closed (207 files · 2,645 tests under FORCE on 670 tenant tables)
 **Next Step:** Operational blockers requiring staging PostgreSQL / live credentials / GitHub App permissions
 
 > **Verification note.** Every metric in this file is machine-derived from the

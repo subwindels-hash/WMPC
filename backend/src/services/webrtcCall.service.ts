@@ -127,3 +127,25 @@ export async function getCall(callId: number, userId: number, userRole?: string)
     return call;
   });
 }
+
+/**
+ * REST signal relay (native dialer): validates participation and returns the
+ * peer to forward the signal to. The controller emits via the socket layer.
+ */
+export async function relayCallSignal(
+  callId: number,
+  userId: number,
+  kind: 'offer' | 'answer' | 'ice',
+  payload: unknown,
+): Promise<{ callId: number; from: number; targetUserId: number; kind: string; payload: unknown }> {
+  return withTenantContext(webrtcCallPlatformContext(), async (dbtx) => {
+    const db = dbtx;
+    const call = await db.voiceCall.findUnique({ where: { id: callId } });
+    if (!call) throw createError(404, 'CALL_NOT_FOUND', 'Call not found');
+    if (call.caller_id !== userId && call.callee_id !== userId) {
+      throw createError(403, 'FORBIDDEN', 'Not a participant of this call');
+    }
+    const targetUserId = call.caller_id === userId ? call.callee_id : call.caller_id;
+    return { callId, from: userId, targetUserId, kind, payload };
+  });
+}

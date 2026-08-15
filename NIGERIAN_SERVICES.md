@@ -234,3 +234,15 @@ frontend typecheck + build ✅ (new routes /services/flights, /services/voice,
 extended ng-services admin); mobile typecheck ✅ · 12/12 tests ✅.
 New suites: `flightBooking.test.ts` (10), `virtualNumberLifecycle.test.ts` (5),
 `reloadlyProvider.test.ts` (4), `webrtcCall.test.ts` (5).
+
+---
+
+## Update 2026-08-15 (session 35, continued) — GDS adapter + native mobile dialer
+
+| Item | Delivery |
+|---|---|
+| **Live GDS flight adapter** | `gds.config.ts` + `searchFlightsViaGds()` — Amadeus-style REST contract (OAuth token → flight-offers search) mapped to the same `FlightOffer[]` shape. Sandbox mode falls back to the deterministic WMPC inventory; the booking/payment lifecycle is unchanged either way (client prices always recomputed from the returned inventory). Admin config + test endpoints (`/ng/admin/providers/gds*`) + admin UI panel. Live credentials remain operational (config-driven). |
+| **Native mobile WebRTC dialing** | `react-native-webrtc@118.0.7` + `NativeVoiceDialerScreen` — real peer-to-peer audio on mobile (dev build required; graceful fallback to the web dialer otherwise). Signaling rides REST relay endpoints added to `/voice/calls/:id/{offer,answer,ice}` (participation-validated, forwarded through the socket layer). |
+
+**Tests:** GDS fallback test in `flightBooking.test.ts` (11 total) + REST
+signal-relay test in `webrtcCall.test.ts` (6 total).

@@ -89,11 +89,13 @@ function NgServices() {
     if (g?.data?.data) setTruphone(g.data.data);
     if (r?.data?.data) setReconciliation(r.data.data);
   }
-  useEffect(() => { load(); loadReloadly(); loadAirlines(); }, []);
+  useEffect(() => { load(); loadReloadly(); loadGds(); loadAirlines(); }, []);
 
   const [reloadly, setReloadly] = useState<{ enabled: boolean; environment: string; configured: boolean } | null>(null);
   const [reloadlyForm, setReloadlyForm] = useState({ enabled: true, environment: 'sandbox', clientId: '', clientSecret: '' });
   const [airlines, setAirlines] = useState<Array<{ id: number; code: string; name: string; country_code: string }>>([]);
+  const [gds, setGds] = useState<{ enabled: boolean; environment: string; configured: boolean; baseUrl: string } | null>(null);
+  const [gdsForm, setGdsForm] = useState({ enabled: true, environment: 'sandbox', clientId: '', clientSecret: '', baseUrl: 'https://test.api.amadeus.com' });
 
   async function loadReloadly() {
     try {
@@ -116,6 +118,29 @@ function NgServices() {
       toast.success(`Reloadly test: ${res.data?.data?.result?.status ?? 'ok'} (${res.data?.data?.result?.externalRef ?? ''})`);
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Reloadly test failed');
+    }
+  }
+  async function loadGds() {
+    try {
+      const res = await api.get('/ng/admin/providers/gds');
+      setGds(res.data?.data ?? null);
+    } catch { setGds(null); }
+  }
+  async function saveGds() {
+    try {
+      await api.put('/ng/admin/providers/gds', { ...gdsForm, timeoutMs: 10000 });
+      toast.success('GDS configuration saved');
+      loadGds();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to save GDS configuration');
+    }
+  }
+  async function testGds() {
+    try {
+      const res = await api.post('/ng/admin/providers/gds/test');
+      toast.success(`GDS test: ${res.data?.data?.environment} · ${res.data?.data?.offers} offer(s) (${res.data?.data?.sample ?? 'n/a'})`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'GDS test failed');
     }
   }
   async function loadAirlines() {
@@ -436,6 +461,24 @@ function NgServices() {
           <input placeholder="Client secret" type="password" value={reloadlyForm.clientSecret} onChange={(e) => setReloadlyForm({ ...reloadlyForm, clientSecret: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
           <button onClick={saveReloadly} className="rounded bg-black px-3 py-1.5 text-xs text-white">Save</button>
           <button onClick={testReloadly} className="rounded border border-gray-200 px-3 py-1.5 text-xs">Test top-up</button>
+        </div>
+      </Card>
+
+      <Card title="GDS — live flight inventory (Amadeus-style contract)">
+        <div className="flex flex-wrap items-end gap-3">
+          <p className="text-xs text-gray-500">Status: {gds ? `${gds.environment} · ${gds.enabled ? 'enabled' : 'disabled'} · ${gds.configured ? 'live credentials set' : 'sandbox inventory (deterministic WMPC catalog)'}` : 'loading…'}</p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={gdsForm.enabled} onChange={(e) => setGdsForm({ ...gdsForm, enabled: e.target.checked })} /> Enabled
+          </label>
+          <select value={gdsForm.environment} onChange={(e) => setGdsForm({ ...gdsForm, environment: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
+            <option value="sandbox">Sandbox</option>
+            <option value="live">Live</option>
+          </select>
+          <input placeholder="Base URL" value={gdsForm.baseUrl} onChange={(e) => setGdsForm({ ...gdsForm, baseUrl: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+          <input placeholder="Client ID" value={gdsForm.clientId} onChange={(e) => setGdsForm({ ...gdsForm, clientId: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+          <input placeholder="Client secret" type="password" value={gdsForm.clientSecret} onChange={(e) => setGdsForm({ ...gdsForm, clientSecret: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+          <button onClick={saveGds} className="rounded bg-black px-3 py-1.5 text-xs text-white">Save</button>
+          <button onClick={testGds} className="rounded border border-gray-200 px-3 py-1.5 text-xs">Test search</button>
         </div>
       </Card>
 

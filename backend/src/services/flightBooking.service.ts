@@ -360,3 +360,74 @@ export async function adminListFlightBookings(status?: string) {
     dbtx.flightBooking.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 200 })
   );
 }
+
+// ---- GDS adapter seam (session 35) ----
+
+/**
+ * Live GDS contract. The deterministic inventory above IS the sandbox mode;
+ * when live GDS credentials are configured the adapter returns the same
+ * FlightOffer[] shape from the carrier API (search → offers), and the
+ * booking/payment lifecycle is unchanged — only the inventory source swaps.
+ * This keeps WMPC authoritative: client prices are still recomputed from
+ * whatever the inventory returns.
+ */
+export async function searchFlightsViaGds(input: { origin: string; destination: string; date: string; cabin?: string; adults?: number }): Promise<FlightOffer[]> {
+  const { loadConfig: loadGds } = await import('./nigeria-providers/gds.config.js');
+  const config = await loadGds();
+  if (config.environment !== 'live' || !config.configured) {
+    // Sandbox doctrine: fall back to the deterministic WMPC inventory.
+    return searchFlights(input);
+  }
+  const { origin, destination, date, cabin, adults } = {
+    origin: input.origin.toUpperCase(), destination: input.destination.toUpperCase(),
+    date: input.date.slice(0, 10), cabin: input.cabin ?? 'ECONOMY', adults: input.adults ?? 1,
+  };
+  // Amadeus-style REST contract (flight offers search):
+  const tokenRes = await fetch(`${config.baseUrl}/v1/security/oauth2/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: config.clientId, client_secret: config.clientSecret }),
+    signal: AbortSignal.timeout(config.timeoutMs),
+  });
+  if (!tokenRes.ok) throw createError(502, 'GDS_AUTH_FAILED', `GDS auth failed (HTTP ${tokenRes.status})`);
+  const token = ((await tokenRes.json()) as { access_token?: string }).access_token;
+  if (!token) throw createError(502, 'GDS_AUTH_FAILED', 'GDS auth response missing access token');
+  const qs = new URLSearchParams({
+    originLocationCode: origin, destinationLocationCode: destination, departureDate: date,
+    adults: String(adults), travelClass: cabin,
+  });
+  const offersRes = await fetch(`${config.baseUrl}/v2/shopping/flight-offers?${qs}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(config.timeoutMs),
+  });
+  if (!offersRes.ok) throw createError(502, 'GDS_SEARCH_FAILED', `GDS search failed (HTTP ${offersRes.status})`);
+  const payload = (await offersRes.json()) as {
+    data?: Array<{
+      id: string;
+      itineraries?: Array<{ segments?: Array<{ carrierCode?: string; number?: string; departure?: { iataCode?: string; at?: string }; arrival?: { iataCode?: string; at?: string } }> }>;
+      price?: { total?: string; currency?: string };
+      numberOfBookableSeats?: number;
+    }>;
+  };
+  const offers: FlightOffer[] = [];
+  for (const item of payload.data ?? []) {
+    const seg = item.itineraries?.[0]?.segments?.[0];
+    if (!seg?.departure || !seg.arrival) continue;
+    offers.push({
+      offerRef: `GDS-${item.id}`,
+      airlineCode: seg.carrierCode ?? 'UNK',
+      airlineName: seg.carrierCode ?? 'Unknown carrier',
+      flightNumber: `${seg.carrierCode ?? 'UN'}${seg.number ?? '000'}`,
+      origin: seg.departure.iataCode ?? origin,
+      destination: seg.arrival.iataCode ?? destination,
+      departAt: seg.departure.at ?? `${date}T00:00:00Z`,
+      arriveAt: seg.arrival.at ?? `${date}T00:00:00Z`,
+      cabin,
+      pricePerPassenger: Number(item.price?.total ?? 0),
+      currency: item.price?.currency ?? 'NGN',
+      seatsAvailable: item.numberOfBookableSeats ?? 1,
+    });
+  }
+  offers.sort((a, b) => a.departAt.localeCompare(b.departAt));
+  return offers;
+}

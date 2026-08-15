@@ -233,6 +233,35 @@ export async function adminTestReloadly(_req: Request, res: Response, next: Next
   } catch (error) { next(error); }
 }
 
+export async function adminGetGdsConfig(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { loadConfig } = await import('../services/nigeria-providers/gds.config.js');
+    const config = await loadConfig();
+    successResponse(res, {
+      enabled: config.enabled, environment: config.environment, baseUrl: config.baseUrl,
+      timeoutMs: config.timeoutMs, configured: config.configured,
+      hasClientId: Boolean(config.clientId), hasClientSecret: Boolean(config.clientSecret),
+    });
+  } catch (error) { next(error); }
+}
+export async function adminSaveGdsConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { saveConfig } = await import('../services/nigeria-providers/gds.config.js');
+    const d = z.object({ enabled: z.boolean(), environment: z.enum(['sandbox', 'live']), clientId: z.string().max(200).optional(), clientSecret: z.string().max(400).optional(), baseUrl: z.string().url().max(300).optional(), timeoutMs: z.number().int().min(1000).max(60000).optional() }).parse(req.body);
+    const config = await saveConfig((req as any).user?.userId ?? 0, { ...d, clientId: d.clientId ?? '', clientSecret: d.clientSecret ?? '' });
+    successResponse(res, { enabled: config.enabled, environment: config.environment, configured: config.configured });
+  } catch (error) { next(error); }
+}
+export async function adminTestGds(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { loadConfig } = await import('../services/nigeria-providers/gds.config.js');
+    const config = await loadConfig();
+    const { searchFlightsViaGds } = await import('../services/flightBooking.service.js');
+    const offers = await searchFlightsViaGds({ origin: 'LOS', destination: 'ABV', date: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10) });
+    successResponse(res, { environment: config.environment, offers: offers.length, sample: offers[0]?.flightNumber ?? null });
+  } catch (error) { next(error); }
+}
+
 export async function listMyOrders(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');

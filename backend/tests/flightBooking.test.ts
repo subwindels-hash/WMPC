@@ -3,6 +3,7 @@ import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, uniq, TEST_SUP
 import { withTenantContext } from '../src/config/database.js';
 import {
   searchFlights,
+  searchFlightsViaGds,
   listAirlines,
   createFlightBooking,
   payFlightBooking,

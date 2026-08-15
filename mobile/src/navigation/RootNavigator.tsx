@@ -22,6 +22,7 @@ import { CheckoutScreen } from '../screens/checkout/CheckoutScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
 import { MessagesScreen } from '../screens/messages/MessagesScreen';
 import { VoiceCallScreen } from '../screens/messages/VoiceCallScreen';
+import { NativeVoiceDialerScreen } from '../screens/messages/NativeVoiceDialerScreen';
 import { SupportScreen } from '../screens/messages/SupportScreen';
 import { VendorScreen } from '../screens/vendor/VendorScreen';
 import { LiveScreen } from '../screens/live/LiveScreen';
@@ -34,6 +35,7 @@ export type AppStackParamList = RootStackParamList & {
   Cart: undefined;
   Messages: undefined;
   Voice: undefined;
+  NativeVoice: undefined;
   Vendor: undefined;
   Live: undefined | { id?: number };
   Location: undefined;
@@ -86,6 +88,7 @@ const linking: LinkingOptions<AppStackParamList> = {
       Support: 'support',
       Messages: 'messages',
       Voice: 'voice',
+      NativeVoice: 'native-voice',
       Vendor: 'vendor-center',
       VendorStore: 'vendor/:id',
       OrderDetail: 'order/:id',
@@ -173,6 +176,7 @@ export function RootNavigator() {
         <Stack.Screen name="Support" component={SupportScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Messages" component={MessagesScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Voice" component={VoiceCallScreen} options={{ title: 'WMPC Voice' }} />
+        <Stack.Screen name="NativeVoice" component={NativeVoiceDialerScreen} options={{ title: 'Native dialer' }} />
         <Stack.Screen name="Vendor" component={VendorScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Live" component={LiveScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Location" component={LocationScreen} options={{ title: 'Delivery location' }} />
