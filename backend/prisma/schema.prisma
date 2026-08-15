@@ -2408,6 +2408,89 @@ model LoyaltyTransaction {
   @@map("loyalty_transactions")
 
 }
+
+// Step 194 — Loyalty & Rewards Engine (Part XVI)
+// Rewards catalog, cashback balances, referral/promotional rewards,
+// expiration rules, analytics. Additive to existing loyalty system.
+
+model LoyaltyReward {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  name          String
+  description   String?
+  reward_type   String   @default("DISCOUNT") // DISCOUNT|CASHBACK|FREE_SHIPPING|FREE_GIFT|VOUCHER|POINTS_BONUS
+  points_cost   Int      @map("points_cost") // points required to redeem
+  value         Decimal  @db.Decimal(12,2) // monetary value of the reward
+  currency      String   @default("NGN") @db.Char(3)
+  stock         Int?     // null = unlimited
+  redeemed_count Int     @default(0) @map("redeemed_count")
+  min_tier      String   @default("BRONZE") // BRONZE|SILVER|GOLD|PLATINUM
+  valid_days    Int?     @map("valid_days") // how long the reward stays valid after redemption
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  redemptions   LoyaltyRewardRedemption[]
+
+  @@index([tenant_id])
+  @@index([reward_type, is_active])
+  @@map("loyalty_rewards")
+}
+
+model LoyaltyRewardRedemption {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  reward_id     Int      @map("reward_id")
+  user_id       Int      @map("user_id")
+  points_spent  Int      @map("points_spent")
+  value         Decimal  @db.Decimal(12,2) // value granted at redemption time
+  status        String   @default("ACTIVE") // ACTIVE|USED|EXPIRED|REVOKED
+  expires_at    DateTime? @map("expires_at")
+  redeemed_at   DateTime @default(now()) @map("redeemed_at")
+  used_at       DateTime? @map("used_at")
+  order_id      Int?     @map("order_id") // order where the reward was applied
+
+  reward LoyaltyReward @relation(fields: [reward_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([reward_id])
+  @@map("loyalty_reward_redemptions")
+}
+
+model LoyaltyExpirationRule {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  name            String
+  days_until_expiry Int   @map("days_until_expiry") // points expire after N days
+  grace_period_days Int   @default(0) @map("grace_period_days")
+  applies_to_tier String   @default("ALL") // BRONZE|SILVER|GOLD|PLATINUM|ALL
+  is_active       Boolean  @default(true) @map("is_active")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("loyalty_expiration_rules")
+}
+
+model LoyaltyAnalytics {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  period          String   // e.g. 2026-08
+  total_members   Int      @default(0) @map("total_members")
+  points_issued   Int      @default(0) @map("points_issued")
+  points_redeemed Int      @default(0) @map("points_redeemed")
+  points_expired  Int      @default(0) @map("points_expired")
+  cashback_issued Decimal  @default("0.00") @db.Decimal(14,2) @map("cashback_issued")
+  redemption_count Int     @default(0) @map("redemption_count")
+  tier_breakdown  Json     @default("{}") @map("tier_breakdown") // { BRONZE: n, SILVER: n, ... }
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, period])
+  @@index([tenant_id])
+  @@map("loyalty_analytics")
+}
 // ============================================================
 // Session 7: Governance, Content & Scaling (Steps 71–80)
 // Legal & compliance (ToS/Privacy/Cookie acceptance, GDPR data requests),
@@ -5475,6 +5558,23 @@ model PromotionUsage {
   @@index([tenant_id])
   @@map("promotion_usages")
 
+}
+
+// Step 193 — Promotion-Product linking (many-to-many)
+model PromotionProduct {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  promotion_id Int      @map("promotion_id")
+  product_id   Int      @map("product_id")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  promotion Promotion @relation(fields: [promotion_id], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([promotion_id, product_id])
+  @@index([tenant_id])
+  @@index([product_id])
+  @@map("promotion_products")
 }
 // ---- Step 131: AI Recommendation Engine (deepened) ----
 
@@ -14749,4 +14849,180 @@ model ExternalGiftCardCatalogSync {
   @@index([tenant_id])
   @@index([provider_id, status])
   @@map("external_gift_card_catalog_syncs")
+}
+
+// ============================================================
+// Step 191 — AI Commerce Assistant (Part XVI — Advanced Commerce)
+// Conversation sessions, messages, tool calls, and feedback.
+// Additive to existing AiAgent/AiCopilot infrastructure.
+// ============================================================
+
+enum AiCommerceAssistantMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  TOOL_CALL
+  TOOL_RESULT
+}
+
+enum AiCommerceAssistantSessionStatus {
+  ACTIVE
+  WAITING_FOR_INPUT
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+model AiCommerceAssistantSession {
+  id          Int       @id @default(autoincrement())
+  tenant_id   Int?      @map("tenant_id")
+  user_id     Int       @map("user_id")
+  session_key String    @unique @map("session_key") // UUID v4
+  role        String    @default("CUSTOMER") // CUSTOMER|VENDOR|ADMIN
+  context_type String   @default("shopping_assistant") // shopping_assistant|product_discovery|order_support|returns|general
+  status      AiCommerceAssistantSessionStatus @default(ACTIVE)
+  metadata    Json?     @default("{}") // { channel, language, device, referrer }
+  started_at  DateTime  @default(now()) @map("started_at")
+  ended_at    DateTime? @map("ended_at")
+  created_at  DateTime  @default(now()) @map("created_at")
+  updated_at  DateTime  @updatedAt @map("updated_at")
+
+  user        User    @relation(fields: [user_id], references: [id])
+  messages    AiCommerceAssistantMessage[]
+  feedback    AiCommerceAssistantFeedback[]
+
+  @@index([tenant_id])
+  @@index([user_id])
+  @@index([status])
+  @@index([session_key])
+  @@map("ai_commerce_assistant_sessions")
+}
+
+model AiCommerceAssistantMessage {
+  id          Int       @id @default(autoincrement())
+  tenant_id   Int?      @map("tenant_id")
+  session_id  Int       @map("session_id")
+  role        AiCommerceAssistantMessageRole
+  content     String    @db.Text
+  metadata    Json?     @default("{}") // { intent, confidence, tools_used, model_used, latency_ms }
+  created_at  DateTime  @default(now()) @map("created_at")
+
+  session     AiCommerceAssistantSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([session_id])
+  @@index([created_at])
+  @@map("ai_commerce_assistant_messages")
+}
+
+model AiCommerceAssistantFeedback {
+  id          Int       @id @default(autoincrement())
+  tenant_id   Int?      @map("tenant_id")
+  session_id  Int       @map("session_id")
+  message_id  Int       @map("message_id")
+  rating     Int       // 1-5 stars
+  comment    String?   @db.Text
+  created_at DateTime  @default(now()) @map("created_at")
+
+  session     AiCommerceAssistantSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([session_id])
+  @@map("ai_commerce_assistant_feedback")
+}
+
+// ============================================================
+// Step 192 — Advanced Product Discovery (Part XVI — Advanced Commerce)
+// Semantic search, personalized search, similar products,
+// frequently purchased together, related products, search metadata.
+// Additive to existing search infrastructure.
+// ============================================================
+
+model ProductSearchEmbedding {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  product_id  Int      @unique @map("product_id")
+  embedding   Json?    // vector embedding (stored as JSON array)
+  model_name  String   @default("default") @map("model_name") // which embedding model was used
+  dimensions  Int      @default(384) // embedding dimensions
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@map("product_search_embeddings")
+}
+
+model SimilarProduct {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  product_id      Int      @map("product_id")
+  similar_product_id Int  @map("similar_product_id")
+  similarity_type String   @default("ATTRIBUTE") // ATTRIBUTE|CATEGORY|TAG|VIEW_BEHAVIOR|AI
+  score           Decimal  @db.Decimal(5, 2) @default(0) // 0-100 similarity score
+  calculated_at   DateTime @default(now()) @map("calculated_at")
+
+  product       Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  similarProduct Product @relation("SimilarProductRef", fields: [similar_product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, similar_product_id, similarity_type])
+  @@index([tenant_id])
+  @@index([product_id, score])
+  @@map("similar_products")
+}
+
+model FrequentlyPurchasedWith {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  product_id      Int      @map("product_id")
+  purchased_with_product_id Int @map("purchased_with_product_id")
+  frequency       Int      @default(0) // how often they're bought together
+  confidence      Decimal  @db.Decimal(5, 2) @default(0) // statistical significance
+  calculated_at   DateTime @default(now()) @map("calculated_at")
+
+  product        Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  purchasedWith  Product @relation("FreqPurchasedRef", fields: [purchased_with_product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, purchased_with_product_id])
+  @@index([tenant_id])
+  @@index([product_id, frequency])
+  @@map("frequently_purchased_with")
+}
+
+model RelatedProduct {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  product_id      Int      @map("product_id")
+  related_product_id Int   @map("related_product_id")
+  relation_type   String   @default("UPSELL") // UPSELL|CROSS_SELL|ACCESSORY|ALTERNATIVE|COMPLEMENT
+  is_manual       Boolean  @default(false) @map("is_manual")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  product        Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  relatedProduct Product @relation("RelatedProductRef", fields: [related_product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, related_product_id, relation_type])
+  @@index([tenant_id])
+  @@index([product_id])
+  @@map("related_products")
+}
+
+model ProductSearchMetadata {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  product_id        Int      @unique @map("product_id")
+  search_keywords   String[] @default([]) @map("search_keywords") // manually added keywords for search
+  alternative_names String[] @default([]) @map("alternative_names") // alternative product names
+  boost_score       Int      @default(0) @map("boost_score") // manual search boost (0-100)
+  search_visible    Boolean  @default(true) @map("search_visible") // hide from search while keeping active
+  last_indexed_at   DateTime? @map("last_indexed_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([search_keywords])
+  @@map("product_search_metadata")
 }

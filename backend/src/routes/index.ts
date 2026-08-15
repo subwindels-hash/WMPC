@@ -53,6 +53,7 @@ import { couponRoutes } from './coupon.routes.js';
 import { flashSaleRoutes } from './flashSale.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
 import { loyaltyRoutes } from './loyalty.routes.js';
+import { loyaltyRewardsRoutes } from './loyaltyRewards.routes.js';
 import { legalRoutes } from './legal.routes.js';
 import { blogRoutes } from './blog.routes.js';
 import { disputeRoutes } from './dispute.routes.js';
@@ -120,6 +121,7 @@ import { dataPlatformRoutes } from './dataPlatform.routes.js';
 import { integrationGatewayRoutes } from './integrationGateway.routes.js';
 import { procurementRoutes } from './procurement.routes.js';
 import { searchIntelligenceRoutes } from './searchIntelligence.routes.js';
+import { advancedSearchRoutes } from './advancedSearch.routes.js';
 import { consentPrivacyRoutes } from './consentPrivacy.routes.js';
 import { schedulingCalendarRoutes } from './schedulingCalendar.routes.js';
 import { formsBuilderRoutes } from './formsBuilder.routes.js';
@@ -156,6 +158,7 @@ import { accessibilityFrameworkRoutes } from './accessibilityFramework.routes.js
 import { adrRoutes } from './adr.routes.js';
 import { aiAuditLogRoutes } from './aiAuditLog.routes.js';
 import { aiCommunityAssistantRoutes } from './aiCommunityAssistant.routes.js';
+import { aiCommerceAssistantRoutes, aiCommerceAssistantAdminRoutes } from './aiCommerceAssistant.routes.js';
 import { aiLearningAssistantRoutes } from './aiLearningAssistant.routes.js';
 import { aiModelVersionRoutes } from './aiModelVersion.routes.js';
 import { amlTransactionMonitoringRoutes } from './amlTransactionMonitoring.routes.js';
@@ -192,6 +195,7 @@ import { windelsRoutes } from './windels.routes.js';
 import { marketplaceRfqRoutes } from './marketplaceRfq.routes.js';
 import { currencyRoutes } from './currency.routes.js';
 import { observabilityRoutes } from './observability.routes.js';
+import { dynamicPricingRoutes } from './dynamicPricing.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
 import { announcementRoutes } from './announcement.routes.js';
 
@@ -225,6 +229,9 @@ router.use('/b2b-quotes', b2bQuoteRoutes);
 router.use('/adrs', adrRoutes);
 router.use('/ai-audit-logs', aiAuditLogRoutes);
 router.use('/ai-community-assistants', aiCommunityAssistantRoutes);
+// Step 191 — AI Commerce Assistant
+router.use('/ai-commerce-assistant', aiCommerceAssistantRoutes);
+router.use('/admin/ai-commerce-assistant', aiCommerceAssistantAdminRoutes);
 router.use('/ai-learning-assistants', aiLearningAssistantRoutes);
 router.use('/ai-model-versions', aiModelVersionRoutes);
 router.use('/ai-training-datasets', aiTrainingDatasetRoutes);
@@ -273,6 +280,8 @@ router.use('/coupons', couponRoutes);
 router.use('/flash-sales', flashSaleRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
+// Step 194 — Loyalty & Rewards Engine (rewards catalog, cashback, referral/promo rewards, expiration, analytics)
+router.use('/loyalty/rewards-engine', loyaltyRewardsRoutes);
 // Session 7 routes — governance, content, compliance
 router.use('/legal', legalRoutes);
 router.use('/blog', blogRoutes);
@@ -433,6 +442,10 @@ router.use('/marketplace', marketplaceRfqRoutes);
 router.use('/currency', currencyRoutes);
 router.use('/observability', observabilityRoutes);
 router.use('/operations', operationsRoutes);
+// Step 192 — Advanced Product Discovery (semantic, similar, related, personalized search)
+router.use('/search/advanced', advancedSearchRoutes);
+// Step 193 — Dynamic Pricing & Promotions Engine
+router.use('/pricing', dynamicPricingRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);
 // Session 20 — Commerce OS & Enterprise Intelligence
