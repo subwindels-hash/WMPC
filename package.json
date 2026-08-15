@@ -16,6 +16,8 @@
     "infra:check": "npm --prefix backend run infra:check",
     "sdk:check": "npm --prefix backend run sdk:check",
     "docs-portal:check": "npm --prefix backend run docs-portal:check",
+    "tokens:check": "npm --prefix frontend run tokens:check",
+    "ui:check": "npm --prefix frontend run ui:check",
     "gate": "node scripts/release-gate.mjs"
   }
 }

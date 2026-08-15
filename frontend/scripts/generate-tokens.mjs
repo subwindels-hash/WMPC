@@ -98,6 +98,15 @@ const tokens = {
       'background-dark': { $value: `rgb(${globals.dark['--background']?.join(' ') ?? '15 23 42'})` },
       'foreground-dark': { $value: `rgb(${globals.dark['--foreground']?.join(' ') ?? '248 250 252'})` },
       'border-dark': { $value: `rgb(${globals.dark['--border']?.join(' ') ?? '51 65 85'})` },
+      // semantic status colors (light + dark) — component-library signals
+      success: { $value: `rgb(${globals.light['--success']?.join(' ') ?? '5 150 105'})` },
+      danger: { $value: `rgb(${globals.light['--danger']?.join(' ') ?? '220 38 38'})` },
+      warning: { $value: `rgb(${globals.light['--warning']?.join(' ') ?? '217 119 6'})` },
+      info: { $value: `rgb(${globals.light['--info']?.join(' ') ?? '2 132 199'})` },
+      'success-dark': { $value: `rgb(${globals.dark['--success']?.join(' ') ?? '52 211 153'})` },
+      'danger-dark': { $value: `rgb(${globals.dark['--danger']?.join(' ') ?? '248 113 113'})` },
+      'warning-dark': { $value: `rgb(${globals.dark['--warning']?.join(' ') ?? '251 191 36'})` },
+      'info-dark': { $value: `rgb(${globals.dark['--info']?.join(' ') ?? '56 189 248'})` },
     },
   },
   typography: {
@@ -113,6 +122,10 @@ function cssFromTokens() {
   L.push(`  --wmpc-background: ${tokens.color.semantic.background.$value};`);
   L.push(`  --wmpc-foreground: ${tokens.color.semantic.foreground.$value};`);
   L.push(`  --wmpc-border: ${tokens.color.semantic.border.$value};`);
+  L.push(`  --wmpc-success: ${tokens.color.semantic.success.$value};`);
+  L.push(`  --wmpc-danger: ${tokens.color.semantic.danger.$value};`);
+  L.push(`  --wmpc-warning: ${tokens.color.semantic.warning.$value};`);
+  L.push(`  --wmpc-info: ${tokens.color.semantic.info.$value};`);
   L.push('  /* brand palettes (from tailwind.config.ts) */');
   for (const [name, steps] of Object.entries(tw.colors)) {
     for (const [step, hex] of Object.entries(steps)) {
@@ -125,6 +138,10 @@ function cssFromTokens() {
   L.push(`  --wmpc-background: ${tokens.color.semantic['background-dark'].$value};`);
   L.push(`  --wmpc-foreground: ${tokens.color.semantic['foreground-dark'].$value};`);
   L.push(`  --wmpc-border: ${tokens.color.semantic['border-dark'].$value};`);
+  L.push(`  --wmpc-success: ${tokens.color.semantic['success-dark'].$value};`);
+  L.push(`  --wmpc-danger: ${tokens.color.semantic['danger-dark'].$value};`);
+  L.push(`  --wmpc-warning: ${tokens.color.semantic['warning-dark'].$value};`);
+  L.push(`  --wmpc-info: ${tokens.color.semantic['info-dark'].$value};`);
   L.push('}');
   return L.join('\n') + '\n';
 }

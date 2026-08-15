@@ -8,6 +8,31 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Session 41 — Component-library package (2026-08-15)
+
+### ADR-41.1 — The component library is token-only, zero-dependency, and its token usage is drift-locked
+
+**Context.** STEP 211/227 requires a design-system package; tokens were
+derived but pages stayed styled ad hoc. A Tailwind-coupled component package
+would silently diverge from the token system (or drag Tailwind into every
+consumer); a dependency-heavy UI kit contradicts the platform's
+zero-vulnerability posture.
+
+**Decision.** `packages/wmpc-ui` (`@wmpc/ui`) ships 13 React primitives
+styled **exclusively from `var(--wmpc-*)` CSS custom properties** via inline
+styles — no Tailwind at runtime, no dependencies beyond React. The token set
+was extended honestly at the sources (status palettes in `tailwind.config.ts`
++ semantic status vars in `globals.css`) so the generator keeps deriving
+everything (`tokens:check`). A derived component catalog (`ui:check`) and a
+test-pinned **token drift lock** (every token the package references must
+exist in the derived stylesheet) make divergence impossible to ship.
+
+**Consequences.** The package works in any React app that loads the token
+stylesheet; new tokens must be added through the derived pipeline (sources →
+generator → stylesheet) or the guard fails; the `/design-system` page is the
+living proof of the system (built, 252 static pages). Publishing to a
+registry remains operational (no credentials in the sandbox).
+
 ## Session 40 — Documentation portal (2026-08-15)
 
 ### ADR-40.1 — The documentation portal is generated from committed markdown into a self-contained artifact

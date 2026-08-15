@@ -470,6 +470,16 @@
    - **Honest note**: content is derived from committed docs — any doc edit without a rebuild fails `--check`; the DB seed is database-gated (staging); portal HTML verified structurally by tests
    - **Verification**: backend typecheck 0 · lint 0 · offline suite 2,097 passing / 176 gated-skipped · frontend typecheck + build green · all drift checks green
 
+59. **Component-library package — STEP 211/227** (2026-08-15, session 41)
+   - **Deliverable**: `packages/wmpc-ui` (`@wmpc/ui`) — closes the audit row "Component-library package ⬜ PENDING (pages still styled ad hoc)"
+   - **13 zero-dependency React primitives**: Button, Card, Badge, Input, Select, Textarea, Spinner, Skeleton, Alert, Modal, Tabs, StatCard, EmptyState — styled **exclusively from `var(--wmpc-*)` design tokens** (inline styles; no Tailwind at runtime; light/dark aware via the token stylesheet). Typed (strict), JSDoc'd, own package.json + tsconfig + README + `cn()` util + lockfile (react dev deps so it typechecks standalone)
+   - **Token system extended honestly**: status palettes `danger/success/warning/info` (11 steps each) added to `tailwind.config.ts`; semantic status vars (`--success/--danger/--warning/--info` RGB triples, light+dark) added to `globals.css`; `generate-tokens.mjs` emits `--wmpc-success/danger/warning/info` → tokens now 65 palette steps + 14 semantic vars (80 refs; `tokens:check` green, still fully derived)
+   - **Frontend wiring**: tsconfig `@wmpc/ui` alias + package include (frontend `typecheck` covers the package), tailwind content scan, tokens + keyframes loaded via `globals.css` `@import` (Next global-CSS rule), **`/design-system` showcase page** — live demos, token table (semantic + palette swatches), catalog cards with token chips; **`next build`-verified: 252 static pages, shared First Load 87.5 kB** (budget 250)
+   - **Catalog**: `frontend/scripts/generate-component-catalog.mjs` derives `frontend/src/lib/component-catalog.json` (component name, JSDoc description, props interface, token references) — `ui:check` byte-stable
+   - **Drift guards**: `tests/designSystemPackage.test.ts` (6 tests) incl. the **token drift lock** (every `var(--wmpc-…)` used by the package must exist in the derived token stylesheet; every status family consumed) and package+app `tsc --noEmit`; CI steps (component-library `npm ci`, `tokens:check`, `ui:check`); release-gate #13 extended
+   - **Honest note**: typechecked + statically built in the monorepo; not published to a registry (no credentials — operational evidence)
+   - **Verification**: backend typecheck 0 · lint 0 · offline suite 2,103 passing / 176 gated-skipped · frontend typecheck + build (252 pages) green · all drift checks green
+
 ## Remaining (as of 2026-08-15, after session 35)
 
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`

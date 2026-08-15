@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–40 shipped all four 🔴/🟡 engineering artifacts (GraphQL schema, IaC, SDKs, documentation portal) + repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields); `infra/` Dockerfiles + Terraform + Helm chart; `sdk/` five zero-dependency clients each exposing **1,548 operations**; **`docs/portal/`** self-contained single-file portal (73 documents · 8 sections · 11 artifacts, `marked`-rendered, searchable) + frontend `/docs` + `/docs/[slug]` (73 SSG pages, built: 251 static pages, shared First Load 87.5 kB) + DB-gated 16-volume library seed. All four drift-guarded by `--check` scripts + guard tests + CI + release-gate #13. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,097 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green; baseline/openapi/events/graphql/diagrams/sbom/infra/sdk/docs-portal checks green.
+**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–41 shipped all five 🔴/🟡/⬜ engineering artifacts (GraphQL schema, IaC, SDKs, documentation portal, component library) + repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields); `infra/` Dockerfiles + Terraform + Helm chart; `sdk/` five zero-dependency clients each exposing **1,548 operations**; `docs/portal/` self-contained single-file portal (73 documents · 8 sections · 11 artifacts) + frontend `/docs` pages + DB-gated 16-volume seed; **`packages/wmpc-ui`** (`@wmpc/ui`) — 13 zero-dependency React primitives on the design tokens (extended with status colors + 4 palettes) + `/design-system` showcase (252 static pages, shared First Load 87.5 kB). All five drift-guarded by `--check` scripts + guard tests + CI + release-gate #13. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,103 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green; all drift checks green.
 **Last Updated:** 2026-08-15
-**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 40 — Documentation portal (STEP 212/233)**: `backend/scripts/generate-docs-portal.mjs` scans the repository's committed markdown (30 root + docs/ + backend/docs/ + sdk/) and builds `docs/portal/index.html` (single-file, zero-dependency, searchable sidebar, artifact catalogue — opens via file://) + `docs/portal/index.json` + `frontend/src/lib/docs-catalog.json` (73 documents · 8 sections · 11 artifacts). Frontend `/docs` + `/docs/[slug]` pages (SSG, `generateStaticParams`) — **typechecked and `next build`-verified** (251 static pages, First Load 87.5 kB). DB-gated seed `backend/scripts/seed-documentation-portal.ts` populates the 16-volume `documentation_volumes`/`documentation_pages` library from the catalog. Guards: `docs-portal:check` (byte-stable), `tests/documentationPortal.test.ts` (6), CI step, release-gate #13 extension. New devDep `marked` (deterministic renderer); SBOM regenerated.
-**Last Completed Step:** Documentation portal module (single-file portal + catalog + frontend pages + seed + guards) — Session 40
-**Next Step:** Component-library package (STEP 211/227 ⬜ design-system package) — next item in the honest-remaining list.
+**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 41 — Component-library package (STEP 211/227)**: `packages/wmpc-ui` (`@wmpc/ui`, zero-dependency): 13 React primitives (Button, Card, Badge, Input, Select, Textarea, Spinner, Skeleton, Alert, Modal, Tabs, StatCard, EmptyState) styled **exclusively from `var(--wmpc-*)` design tokens** (light/dark aware). Token system extended honestly: `--wmpc-success/danger/warning/info` semantic status vars (light+dark) + 4 status palettes added to `tailwind.config.ts` + `globals.css` and emitted by `generate-tokens.mjs` (tokens 28→80 refs; `tokens:check` green). Frontend wiring: tsconfig `@wmpc/ui` alias + include, tailwind content scan, tokens + keyframes imported via `globals.css` `@import`, **`/design-system` showcase page** (live demos, token table, catalog cards — **`next build`-verified: 252 static pages, First Load 87.5 kB**). Catalog: `frontend/scripts/generate-component-catalog.mjs` derives `frontend/src/lib/component-catalog.json` (name/JSDoc/props/token refs; `ui:check` byte-stable). Guards: `tests/designSystemPackage.test.ts` (6 tests incl. the **token drift lock** — every `var(--wmpc-…)` used must exist in the derived stylesheet — and package + app `tsc --noEmit`), CI steps (package `npm ci`, tokens:check, ui:check), release-gate #13 extension. Package has its own devDeps + lockfile (react types) so it typechecks standalone.
+**Last Completed Step:** Component-library package (`@wmpc/ui` + tokens + /design-system + guards) — Session 41
+**Next Step:** SBOM artifact signing (STEP 209/231 ⬜ — needs an org signing key) or Steps 191–200/271–280 proper implementation — the remaining items need a key decision or are externally blocked (CI activation needs `workflows: write`).
 
 ### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
 
@@ -41,7 +41,46 @@ deliverables (same generator convention as openapi/event-catalog):
 | Threat model / STRIDE / attack trees (209/229) | `docs/security/threat-model.md` — STRIDE per component + attack trees (tenant-data theft, double-spend, bot takeover), residual risks marked PENDING | committed doc |
 | Design tokens (211/227) | `frontend/tokens/design-tokens.json` (W3C) + `design-tokens.css` (`--wmpc-*`), derived from tailwind.config.ts + globals.css | `frontend/scripts/generate-tokens.mjs --check` |
 
-Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package** (STEP 211/227 ⬜), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence). ~~Documentation portal (212/233 🟡)~~ → ✅ **DONE 2026-08-15** (session 40; frontend pages typechecked + built; DB seed DB-gated).
+Honest remaining: artifact **signing** (SBOM key not provisioned), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~Component-library package (211/227 ⬜)~~ → ✅ **DONE 2026-08-15** (session 41). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence). ~~Documentation portal (212/233 🟡)~~ → ✅ **DONE 2026-08-15** (session 40; frontend pages typechecked + built; DB seed DB-gated).
+
+### Session 41 — Component-library package (2026-08-15)
+
+Closed "Component-library package ⬜ PENDING (pages still styled ad hoc)":
+
+- **`packages/wmpc-ui` (`@wmpc/ui`)** — zero-dependency React primitives (13):
+  Button, Card, Badge, Input, Select, Textarea, Spinner, Skeleton, Alert,
+  Modal, Tabs, StatCard, EmptyState. Styled **exclusively from
+  `var(--wmpc-*)` tokens** (inline styles — no Tailwind at runtime, works in
+  any React app that loads the token stylesheet). Own `package.json` (react
+  peer + dev deps), `tsconfig.json`, `README.md`, `cn()` util, own
+  package-lock.
+- **Token system extended honestly**: status palettes (`danger`, `success`,
+  `warning`, `info` — 11 steps each) added to `tailwind.config.ts`;
+  semantic status vars `--success/--danger/--warning/--info` (RGB triples,
+  light + dark) added to `globals.css`; `generate-tokens.mjs` now emits
+  `--wmpc-success/danger/warning/info` in JSON + CSS (tokens: 28 → 80 refs;
+  `tokens:check` green). The palette/steps count is still fully derived.
+- **Frontend wiring**: tsconfig `@wmpc/ui` alias + include of package sources
+  (so `npm run typecheck` covers the package), tailwind content scan,
+  tokens + spinner keyframes imported via `globals.css` `@import`
+  (Next's global-CSS-in-app-tree rule), **`/design-system` showcase page**
+  (live demos of every component, token table incl. semantic + palette
+  swatches, catalog cards with token chips) — **`next build`-verified: 252
+  static pages, shared First Load 87.5 kB** (budget 250).
+- **Catalog**: `frontend/scripts/generate-component-catalog.mjs` derives
+  `frontend/src/lib/component-catalog.json` (name, JSDoc description, props
+  interface, per-component token references) — `ui:check` byte-stable.
+- **Guards**: `tests/designSystemPackage.test.ts` (6 tests): package
+  integrity (13 components exported + re-exported), the **token drift
+  lock** (every `var(--wmpc-…)` in the package must exist in the derived
+  stylesheet; every status family consumed), catalog↔source parity +
+  `--check`, `tokens:check`, package + app `tsc --noEmit`, design-system
+  surface + token wiring. CI: package `npm ci` step + tokens:check +
+  ui:check steps. Release-gate #13 extended (GraphQL + IaC + SDKs + portal +
+  tokens + ui).
+- **Honest notes**: package is typechecked + built in the monorepo but not
+  published to a registry (no credentials — operational); components use
+  inline styles + tokens only.
 
 ### Session 40 — Documentation portal (2026-08-15)
 

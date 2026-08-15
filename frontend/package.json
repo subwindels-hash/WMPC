@@ -10,7 +10,9 @@
     "lint": "next lint",
     "lint:fix": "next lint --fix",
     "typecheck": "tsc --noEmit",
-    "tokens:check": "node scripts/generate-tokens.mjs --check"
+    "tokens:check": "node scripts/generate-tokens.mjs --check",
+    "ui:generate": "node scripts/generate-component-catalog.mjs",
+    "ui:check": "node scripts/generate-component-catalog.mjs --check"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.2.7",

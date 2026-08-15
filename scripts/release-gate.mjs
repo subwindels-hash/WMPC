@@ -234,7 +234,12 @@ const CHECKS = [
       const portal = sh('npm run docs-portal:check', path.join(root, 'backend'), { allowFail: true });
       if (!portal.ok) return fail(`docs portal drift — run docs-portal:generate and commit:\n${portal.out.slice(-600)}`);
       if (!exists('docs/portal/index.html')) return fail('docs/portal/index.html missing — run npm --prefix backend run docs-portal:generate');
-      pass('graphql:check · infra:check · sdk:check · docs-portal:check all green');
+      const tokens = sh('npm run tokens:check', path.join(root, 'frontend'), { allowFail: true });
+      if (!tokens.ok) return fail(`design tokens drift — run frontend scripts/generate-tokens.mjs and commit:\n${tokens.out.slice(-600)}`);
+      const ui = sh('npm run ui:check', path.join(root, 'frontend'), { allowFail: true });
+      if (!ui.ok) return fail(`component catalog drift — run ui:generate and commit:\n${ui.out.slice(-600)}`);
+      if (!exists('packages/wmpc-ui/src/index.ts')) return fail('@wmpc/ui package missing — packages/wmpc-ui/src/index.ts not found');
+      pass('graphql:check · infra:check · sdk:check · docs-portal:check · tokens:check · ui:check all green');
     },
   },
 ];

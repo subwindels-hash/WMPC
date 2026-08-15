@@ -127,12 +127,31 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      # STEP 211/227 -- the component library is typechecked as part of the
+      # frontend project (tsconfig includes packages/wmpc-ui/src), so its
+      # own dev deps (react types) must be installed too.
+      - name: Install component-library deps
+        run: npm ci
+        working-directory: packages/wmpc-ui
+
       - name: Lint
         run: npm run lint
         working-directory: frontend
 
       - name: Typecheck
         run: npm run typecheck
+        working-directory: frontend
+
+      # STEP 211/227 -- design tokens are derived from the live theme;
+      # --check fails if the sources drifted without regenerating them.
+      - name: Design tokens drift check
+        run: npm run tokens:check
+        working-directory: frontend
+
+      # STEP 211/227 -- the component catalog is derived from the package
+      # sources; --check fails if a component changed without rebuilding it.
+      - name: Component catalog drift check
+        run: npm run ui:check
         working-directory: frontend
 
       - name: Build
