@@ -89,6 +89,7 @@ import { ecosystemRoutes } from './ecosystem.routes.js';
 import { operationsRoutes } from './operations.routes.js';
 import { intelligenceRoutes } from './intelligence.routes.js';
 import { commerceOSRoutes } from './commerceOS.routes.js';
+import { omnichannelExtendedRoutes } from './omnichannelExtended.routes.js';
 import { promotionRoutes } from './promotion.routes.js';
 import { aiRecommendationRoutes } from './aiRecommendation.routes.js';
 import { returnRequestRoutes } from './returnRequest.routes.js';
@@ -100,6 +101,7 @@ import { omnichannelRoutes } from './omnichannel.routes.js';
 import { cmsRoutes } from './cms.routes.js';
 import { localizationRoutes } from './localization.routes.js';
 import { subscriptionCommerceRoutes } from './subscriptionCommerce.routes.js';
+import { recurringCommerceRoutes } from './recurringCommerce.routes.js';
 import { erpIntegrationRoutes } from './erpIntegration.routes.js';
 import { customer360Routes } from './customer360.routes.js';
 import { dataGovernanceRoutes } from './dataGovernance.routes.js';
@@ -184,6 +186,7 @@ import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
 import { externalGiftCardMarketplaceRoutes } from './externalGiftCardMarketplace.routes.js';
+import { egcFraudRoutes } from './egcFraud.routes.js';
 import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
 import { productTypeEngineRoutes } from './productTypeEngine.routes.js';
@@ -331,6 +334,8 @@ router.use('/omnichannel', omnichannelRoutes);
 router.use('/cms', cmsRoutes);
 router.use('/localization', localizationRoutes);
 router.use('/subscription-commerce', subscriptionCommerceRoutes);
+// Step 198 — Subscription & Recurring Commerce (dunning, refunds, analytics, dashboard)
+router.use('/recurring-commerce', recurringCommerceRoutes);
 router.use('/fulfillment', warehouseRoutes);
 router.use('/b2b', b2bRoutes);
 router.use('/workflows', workflowRoutes);
@@ -421,6 +426,8 @@ router.use('/global-readiness', globalReadinessRoutes);
 // Session 26 — External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion)
 router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
 router.use('/external-gift-cards', externalGiftCardMarketplaceRoutes);
+// Step 199 — External Gift Card expansion: balance inquiry, redemption status, fraud controls, reconciliation
+router.use('/external-gift-card-services', egcFraudRoutes);
 // Session 27 — 200 AI Customer Care Agent Workforce & Visual Product Recommendation System (v4.8 Step 181)
 router.use('/customer-care', customerCareWorkforceRoutes);
 // Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
@@ -459,3 +466,5 @@ router.use('/pricing', dynamicPricingRoutes);
 router.use('/intelligence', intelligenceRoutes);
 // Session 20 — Commerce OS & Enterprise Intelligence
 router.use('/commerce-os', commerceOSRoutes);
+// Step 200 — Omnichannel Commerce (cross-channel cart, unified profile, channel health, analytics)
+router.use('/omnichannel-ext', omnichannelExtendedRoutes);
