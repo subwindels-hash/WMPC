@@ -221,14 +221,17 @@ const CHECKS = [
   },
   {
     id: 13,
-    criterion: 'Engineering-artifact drift guards pass (GraphQL schema + IaC)',
+    criterion: 'Engineering-artifact drift guards pass (GraphQL + IaC + SDKs)',
     async run() {
       const gql = sh('npm run graphql:check', path.join(root, 'backend'), { allowFail: true });
       if (!gql.ok) return fail(`GraphQL schema drift — run graphql:generate and commit:\n${gql.out.slice(-600)}`);
       if (!exists('backend/docs/windels-platform.graphql')) return fail('windels-platform.graphql missing — run npm --prefix backend run graphql:generate');
       const infra = sh('npm run infra:check', path.join(root, 'backend'), { allowFail: true });
       if (!infra.ok) return fail(`IaC structure drift — fix infra/ and re-run:\n${infra.out.slice(-600)}`);
-      pass('graphql:check byte-stable (Prisma + OpenAPI surface) · infra:check structural guard (Docker/Terraform/Helm)');
+      const sdk = sh('npm run sdk:check', path.join(root, 'backend'), { allowFail: true });
+      if (!sdk.ok) return fail(`SDK drift — run sdk:generate and commit:\n${sdk.out.slice(-600)}`);
+      if (!exists('sdk/typescript/src/operations.ts')) return fail('sdk/ missing generated operations — run npm --prefix backend run sdk:generate');
+      pass('graphql:check byte-stable · infra:check structural guard · sdk:check byte-stable (5 languages × 1,548 ops)');
     },
   },
 ];

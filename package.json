@@ -14,6 +14,7 @@
     "db:migrate:baseline": "npm --prefix backend run db:migrate:baseline",
     "mobile:start": "npm --prefix mobile start",
     "infra:check": "npm --prefix backend run infra:check",
+    "sdk:check": "npm --prefix backend run sdk:check",
     "gate": "node scripts/release-gate.mjs"
   }
 }

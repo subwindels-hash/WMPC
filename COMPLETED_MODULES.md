@@ -446,6 +446,19 @@
    - **Honest note**: sandbox has no terraform/helm/docker binaries and no HashiCorp/Helm egress — structure is validated, execution (`terraform validate` / `helm template` / `docker build`) is operational evidence on a provisioned runner and remains on the release blockers list
    - **Verification**: backend typecheck 0 · lint 0 · offline suite 2,085 passing / 176 gated-skipped · baseline/openapi/events/graphql/diagrams/sbom/infra checks green
 
+57. **SDKs — STEP 217/222** (2026-08-15, session 39)
+   - **Deliverable**: `sdk/` — closes the audit row "🔴 No `sdk/` directory." Five zero-dependency clients, each exposing **1,548 operations** (one method per REST operation, named from `operationId`; path params → arguments; JSON request bodies → body arguments; untyped `x-schema-derived: false` shapes stay untyped — nothing invented)
+   - **TypeScript** (`sdk/typescript`): fetch-based (Node ≥ 18), `WmpcClient` + `WmpcApiError` + `Wmpc` facade; **typechecked clean with `tsc --noEmit`** (pinned by guard test)
+   - **Python** (`sdk/python`): stdlib urllib, `WmpcClient`/`WmpcApiError`, `pip install ./sdk/python`; **AST-parse verified** (pinned)
+   - **PHP** (`sdk/php`): stream contexts, PSR-4 `Windels\Wmpc\`, `WmpcClient`/`WmpcApiException`
+   - **Java** (`sdk/java`): JDK 17 `HttpURLConnection` (zero deps), `WmpcClient.of()` param maps, `WmpcApiException`; Maven `pom.xml`
+   - **.NET** (`sdk/dotnet`): net8.0 `HttpClient` + `System.Text.Json` (zero NuGet deps), `WmpcClient.Request` + `WmpcApiException`; `WmpcSdk.csproj`
+   - **Derivation**: `backend/scripts/generate-sdk.mjs` reads `docs/windels-platform.openapi.yaml` (itself router-derived) — deterministic, byte-stable output; per-language keyword/sanitization tables (Python/PHP/Java/C# keywords, C# PascalCase, collision dedupe)
+   - **Auth/tenant**: every runtime attaches `Authorization: Bearer` + `X-Tenant-ID` when configured; RLS stays server-side
+   - **Drift guards**: `sdk:check` (byte-stable incl. GENERATED.md with source sha256), `tests/platformSdk.test.ts` (6 tests: per-language operation parity vs OpenAPI count, TS typecheck, Python AST, brace/namespace sanity for toolchain-less languages, regeneration lock), CI step, release-gate #13 (extended: GraphQL + IaC + SDKs)
+   - **Honest note**: TS typechecked + Python AST-verified in-sandbox; Java/PHP/.NET structurally verified (no toolchains); end-to-end integration against a live deployment is operational evidence — recorded, not claimed
+   - **Verification**: backend typecheck 0 · lint 0 · offline suite 2,091 passing / 176 gated-skipped · all drift checks (baseline/openapi/events/graphql/diagrams/sbom/infra/sdk) green
+
 ## Remaining (as of 2026-08-15, after session 35)
 
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`

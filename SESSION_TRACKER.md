@@ -3,11 +3,11 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Session 37 (GraphQL schema artifact + schema-corruption repair) and Session 38 (IaC) shipped**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields) drift-guarded by `graphql:check`/tests/release-gate #13; `infra/` Dockerfiles + Terraform (AWS: VPC/RDS/Redis/ECS/ALB) + Helm chart, guarded by `infra:check` + `tests/infrastructureAsCode.test.ts`. Both were 🔴 in the coverage audit; the only remaining 🔴 artifact is **SDKs**. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,085 passing / 176 gated-skipped / 0 failing; baseline/openapi/events/graphql/diagrams/sbom/infra checks green.
+**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–39 shipped the last three 🔴 engineering artifacts (GraphQL schema, IaC, SDKs) + repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql` (700 model types · 73 enums · 676 Query + 872 Mutation fields); `infra/` Dockerfiles + Terraform + Helm chart; `sdk/` five zero-dependency clients (TypeScript/Python/PHP/Java/.NET) each exposing **1,548 operations** derived from the OpenAPI document. All three drift-guarded by `--check` scripts + guard tests + CI + release-gate #13. Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file (commit `3c91558`) — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted (157 typecheck errors → 0), 21 step-spec docs kept. Backend: typecheck 0 · lint 0 · offline suite 2,091 passing / 176 gated-skipped / 0 failing; baseline/openapi/events/graphql/diagrams/sbom/infra/sdk checks green.
 **Last Updated:** 2026-08-15
-**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 37 — GraphQL schema (STEP 201/222)**: `backend/scripts/generate-graphql.mjs` derives the SDL from `prisma/schema.prisma` (offline WASM DMMF) + `docs/windels-platform.openapi.yaml`; honest `JSON` returns for untyped shapes; guards: `graphql:check`, `tests/graphqlSchema.test.ts` (5), CI step, release-gate #13. Prerequisite repair: schema.prisma corrupted (restored from `2f82bf6`; baseline:check byte-identical 700 models/73 enums/700 tables/6,773 cols), client regenerated (690 stale errors → 0), broken placeholder batch reverted, SBOM regenerated (+2 components). **Session 38 — IaC (STEP 206/226)**: `infra/docker/*.Dockerfile` (backend multi-stage non-root + offline client gen; frontend Next.js standalone — `output: 'standalone'` added), `infra/terraform/aws/` (9 files: VPC/NAT, RDS PG16, ElastiCache Redis 7, ECS Fargate + ALB + HTTPS listener + autoscaling, SSM secrets, IAM), `infra/helm/wmpc/` (deployments, migrate hook Job, services, ingress, HPA, non-root), `backend/scripts/validate-infra.mjs` structural guard (`infra:check`) + `tests/infrastructureAsCode.test.ts` (5) + CI step + release-gate #13 extension. Honest: no terraform/helm/docker binaries in sandbox — structure validated, real validate/template/build is operational evidence.
-**Last Completed Step:** IaC module (Dockerfiles + Terraform + Helm + structural guards) — Session 38
-**Next Step:** SDKs (JS/TS/PHP/Python/Java/.NET, STEP 217/222 🔴) — next item in the honest-remaining list.
+**Today's Focus:** Continue completing the unfinished modules one by one (honest-remaining list). **Session 39 — SDKs (STEP 217/222)**: `backend/scripts/generate-sdk.mjs` derives five SDKs from `docs/windels-platform.openapi.yaml` — `sdk/typescript` (fetch, Node ≥18; `tsc --noEmit` verified), `sdk/python` (stdlib urllib; `ast`-parse verified), `sdk/php` (stream contexts), `sdk/java` (JDK HttpURLConnection), `sdk/dotnet` (HttpClient + System.Text.Json) — 1,548 operations each (path params → args, JSON bodies → body args, untyped `x-schema-derived: false` shapes stay untyped). Hand-written runtimes: bearer auth + `X-Tenant-ID` + `WmpcApiError`/`WmpcApiException`. Guards: `sdk:check` (byte-stable), `tests/platformSdk.test.ts` (6: parity per language, TS typecheck, Python AST, brace/namespace sanity for toolchain-less languages, drift lock), CI step, release-gate #13 extension. Honest: Java/PHP/.NET structurally verified (no toolchains); end-to-end integration is operational evidence.
+**Last Completed Step:** SDKs module (5 languages × 1,548 operations + guards) — Session 39
+**Next Step:** Documentation portal (STEP 212/233 🟡) — next item in the honest-remaining list.
 
 ### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
 
@@ -41,7 +41,40 @@ deliverables (same generator convention as openapi/event-catalog):
 | Threat model / STRIDE / attack trees (209/229) | `docs/security/threat-model.md` — STRIDE per component + attack trees (tenant-data theft, double-spend, bot takeover), residual risks marked PENDING | committed doc |
 | Design tokens (211/227) | `frontend/tokens/design-tokens.json` (W3C) + `design-tokens.css` (`--wmpc-*`), derived from tailwind.config.ts + globals.css | `frontend/scripts/generate-tokens.mjs --check` |
 
-Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package**, **documentation portal** (212/233 🟡), **SDKs** (217/222 🔴), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence).
+Honest remaining: artifact **signing** (SBOM key not provisioned), **component-library package**, **documentation portal** (212/233 🟡), **CI activation** (`workflows: write`), plus the reverted **Steps 191–200/271–280 placeholder batch** (spec docs kept in `docs/part-xvi/` + `docs/part-xxi/`; a proper implementation requires migrations + RLS + tests per the module discipline — see the session-37 entry). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence).
+
+### Session 39 — SDKs (2026-08-15)
+
+Closed "🔴 No `sdk/` directory" with the same generator convention:
+
+- `backend/scripts/generate-sdk.mjs` → `sdk/` with **five zero-dependency
+  clients**, each exposing **1,548 operations** (one method per REST
+  operation, named from `operationId`; path params → arguments; JSON request
+  bodies → body arguments; untyped `x-schema-derived: false` shapes stay
+  untyped: `Record<string, unknown>` / `object` / `mixed` / `Object` /
+  `object?`):
+  - `sdk/typescript` — fetch (Node ≥ 18), `WmpcClient`/`WmpcApiError`,
+    `Wmpc` facade; **`tsc --noEmit` clean** (verified in guard tests)
+  - `sdk/python` — stdlib urllib, `WmpcClient`/`WmpcApiError`;
+    **`ast`-parse clean**
+  - `sdk/php` — stream contexts, `WmpcClient`/`WmpcApiException` (PSR-4
+    `Windels\Wmpc\`)
+  - `sdk/java` — JDK `HttpURLConnection`, `WmpcClient.of()` param maps,
+    `WmpcApiException`
+  - `sdk/dotnet` — `HttpClient` + `System.Text.Json`, `WmpcClient.Request`,
+    `WmpcApiException`
+- Every runtime: bearer auth + `X-Tenant-ID` header (tenant scoping stays
+  server-side RLS), URL-encoded path params, JSON bodies, structured errors
+  on non-2xx.
+- Guards: `sdk:check` (byte-stable regeneration lock incl. GENERATED.md with
+  source sha256), `tests/platformSdk.test.ts` (6 tests: per-language
+  operation parity vs the OpenAPI document, TS typecheck, Python AST parse,
+  brace/namespace sanity for the toolchain-less languages, `--check` drift),
+  CI step (`sdk:check`), release-gate #13 extended to GraphQL + IaC + SDKs.
+- **Honest note**: TypeScript is typechecked and Python AST-verified in this
+  sandbox; Java/PHP/.NET have no toolchains here (structurally verified);
+  end-to-end integration against a live deployment remains operational
+  evidence.
 
 ### Session 37 — GraphQL schema artifact + main-branch corruption repair (2026-08-15)
 

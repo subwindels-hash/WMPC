@@ -29,7 +29,9 @@
     "sbom:check": "node scripts/generate-sbom.mjs --check",
     "graphql:generate": "node scripts/generate-graphql.mjs",
     "graphql:check": "node scripts/generate-graphql.mjs --check",
-    "infra:check": "node scripts/validate-infra.mjs"
+    "infra:check": "node scripts/validate-infra.mjs",
+    "sdk:generate": "node scripts/generate-sdk.mjs",
+    "sdk:check": "node scripts/generate-sdk.mjs --check"
   },
   "dependencies": {
     "@embedded-postgres/linux-x64": "^17.10.0-beta.17",

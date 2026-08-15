@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Windels.Wmpc</RootNamespace>
+    <AssemblyName>Windels.Wmpc</AssemblyName>
+    <Version>4.6.0</Version>
+    <Description>WINDELS MarketPlace Community — .NET client SDK (no NuGet dependencies)</Description>
+  </PropertyGroup>
+
+</Project>

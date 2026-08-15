@@ -8,6 +8,33 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Session 39 — SDKs (2026-08-15)
+
+### ADR-39.1 — SDKs are generated from the OpenAPI contract, zero-dependency, with per-language honest typing
+
+**Context.** STEP 217/222 mandates SDKs for JS/TS/PHP/Python/Java/.NET; the
+audit row read "🔴 No `sdk/` directory." A hand-maintained SDK per language
+would drift within days; a dependency-heavy generated client (openapi-generator
+style) would contradict the platform's zero-vulnerability posture and could
+not be built here anyway (no Java/PHP/.NET toolchains, no registry egress).
+
+**Decision.** `scripts/generate-sdk.mjs` derives one operations file per
+language from the OpenAPI document (itself router-derived), with
+hand-written, zero-dependency runtimes (fetch / stdlib urllib / stream
+contexts / JDK `HttpURLConnection` / `HttpClient`+`System.Text.Json`).
+Typing is honest: path params become typed arguments; untyped
+`x-schema-derived: false` shapes stay untyped (`Record<string, unknown>` /
+`object` / `mixed` / `Object` / `object?`) — the gap is preserved, never
+papered over. Auth is bearer + `X-Tenant-ID`; tenant isolation stays
+server-side RLS.
+
+**Consequences.** The SDKs cannot drift from the API surface (`sdk:check`
+byte-stable, per-language parity pinned by 6 guard tests, TS typechecked and
+Python AST-verified in CI). As REST schemas are hand-authored in OpenAPI,
+SDKs gain typed bodies/responses automatically on regeneration. The honest
+residual: Java/PHP/.NET compile + live end-to-end integration are
+operational evidence, recorded as such.
+
 ## Session 38 — Infrastructure as Code (2026-08-15)
 
 ### ADR-38.1 — IaC ships as three layers (Dockerfiles / Terraform / Helm) with a structural guard, because the sandbox cannot execute them
