@@ -12,6 +12,29 @@ const prisma = new PrismaClient(prismaClientOptions());
 async function main() {
   console.log('🌱 Seeding database...');
 
+  // ---- Create the default Tenant ----
+  // 685 tables carry a `tenant_isolation` RLS policy whose WITH CHECK is
+  //   tenant_id::text = NULLIF(current_setting('app.tenant_id', true), '')
+  //   OR app_is_super_admin()
+  // The seed created NO tenant and left every `users.tenant_id` NULL, so
+  // `withTenantId()` stamped NULL on inserts and the check evaluated to
+  // NULL — which is not TRUE, so PostgreSQL rejected the row. A freshly
+  // seeded database therefore failed authenticated writes across the whole
+  // schema, e.g. a vendor creating an event got
+  //   "new row violates row-level security policy for table \"events\"".
+  // The test harness (tests/dbGate.ts) already assumes tenantId 1 exists;
+  // the seed simply never produced it.
+  const defaultTenant = await prisma.tenant.upsert({
+    where: { slug: 'wmpc' },
+    update: {},
+    create: {
+      name: 'WINDELS MarketPlace Community',
+      slug: 'wmpc',
+      plan: 'ENTERPRISE',
+      status: 'ACTIVE',
+    },
+  });
+
   // ---- Create Roles ----
   const superAdminRole = await prisma.role.upsert({
     where: { name: 'SUPER_ADMIN' },
@@ -273,6 +296,9 @@ async function main() {
       role_id: superAdminRole.id,
       account_status: 'ACTIVE',
       email_verified: true,
+      // Without a tenant every RLS WITH CHECK on this user's writes
+      // evaluates to NULL and the insert is rejected.
+      tenant_id: defaultTenant.id,
     },
   });
 
@@ -338,6 +364,7 @@ async function main() {
         account_status: 'ACTIVE',
         email_verified: true,
         phone: u.role === 'DELIVERY' ? '+2348012345678' : undefined,
+        tenant_id: defaultTenant.id,
       },
     });
     if ('vendor' in u && u.vendor) {

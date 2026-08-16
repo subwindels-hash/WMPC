@@ -1,6 +1,6 @@
 import { PrismaClient, EventStatus, TicketStatus } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import crypto from 'crypto';
@@ -95,7 +95,14 @@ export async function createEvent(input: CreateEventInput) {
   return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const vendor = await prisma.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read. Under
+  // `getServiceContext()` there is no tenant GUC, so RLS hid the caller's own
+  // user row and this returned null for a perfectly valid vendor: creating an
+  // event failed with 403 NOT_VENDOR. Verified end-to-end against real
+  // PostgreSQL with a seeded, tenant-attributed VENDOR.
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } }),
+  );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create events');
   if (input.endTime <= input.startTime) {
     throw createError(400, 'INVALID_TIME', 'End time must be after start time');

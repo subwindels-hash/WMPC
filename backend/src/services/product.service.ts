@@ -1,6 +1,7 @@
 import { PrismaClient, ProductStatus } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
@@ -98,13 +99,24 @@ export async function createProduct(input: CreateProductInput) {
   return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const vendor = await prisma.user.findFirst({
-    where: { id: input.vendorId, role: { name: 'VENDOR' } },
-  });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } }),
+  );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create products');
 
   if (input.categoryId) {
-    const category = await prisma.productCategory.findUnique({ where: { id: input.categoryId } });
+    // Product categories are PLATFORM-GLOBAL (tenant_id NULL). Reading them
+    // under the caller's tenant GUC makes RLS hide every row, so a valid
+    // category was rejected with 400 "Category does not exist" and no vendor
+    // in any tenant could create a categorised product. Verified against real
+    // PostgreSQL. `withFreshTenantContext` is required because a plain
+    // `withTenantContext` reuses the enclosing tenant transaction.
+    const category = await withFreshTenantContext(catalogPlatformContext(), async (ctx) =>
+      ctx.productCategory.findUnique({ where: { id: input.categoryId } }),
+    );
     if (!category) throw createError(400, 'INVALID_CATEGORY', 'Category does not exist');
   }
 
@@ -425,7 +437,12 @@ export async function bulkCreateProducts(
   return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const vendor = await prisma.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } }),
+  );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can upload products');
 
   let created = 0;

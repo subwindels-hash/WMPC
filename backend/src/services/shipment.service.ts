@@ -1,4 +1,4 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, ShipmentStatus } from '@prisma/client';
@@ -125,9 +125,12 @@ export async function updateShipmentStatus(
   if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
 
   // Actor checks: vendor (own order) or the assigned delivery user or admin
-  const isAdmin = await prisma.user.findFirst({
-    where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } },
-  });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const isAdmin = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
+  );
   const isVendor = shipment.order.vendor_id === actorId;
   const isDriver = shipment.delivery_user_id === actorId;
   if (!isAdmin && !isVendor && !isDriver) {
@@ -229,10 +232,20 @@ export async function assignDriver(shipmentId: number, actorId: number, driverUs
   if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
 
   const isVendor = shipment.order.vendor_id === actorId;
-  const isAdmin = await prisma.user.findFirst({ where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const isAdmin = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
+  );
   if (!isVendor && !isAdmin) throw createError(403, 'FORBIDDEN', 'Only the vendor or an admin can assign a driver');
 
-  const driver = await prisma.user.findFirst({ where: { id: driverUserId, role: { name: 'DELIVERY' } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const driver = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: driverUserId, role: { name: 'DELIVERY' } } }),
+  );
   if (!driver) throw createError(400, 'NOT_DELIVERY_USER', 'User is not a delivery staff member');
 
   const updated = await prisma.shipment.update({
@@ -262,7 +275,12 @@ export async function uploadProofOfDelivery(shipmentId: number, actorId: number,
   const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId }, include: { order: true } });
   if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
 
-  const isAdmin = await prisma.user.findFirst({ where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const isAdmin = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
+  );
   const isDriver = shipment.delivery_user_id === actorId;
   if (!isAdmin && !isDriver) {
     throw createError(403, 'FORBIDDEN', 'Only the assigned driver or an admin can upload proof of delivery');

@@ -1,4 +1,4 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, LiveStreamStatus } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -182,7 +182,12 @@ export async function createStream(input: CreateStreamInput) {
   return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const vendor = await prisma.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } }),
+  );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create live streams');
 
   const stream = await prisma.liveStream.create({

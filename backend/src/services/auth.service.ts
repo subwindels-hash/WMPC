@@ -247,13 +247,13 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   refreshExpiry.setDate(refreshExpiry.getDate() + 7); // 7 days
 
   await prisma.refreshToken.create({
-    data: {
+    data: withTenantId({
       user_id: user.id,
       token_hash: refreshTokenHash,
       expires_at: refreshExpiry,
       device_info: deviceInfo,
       ip_address: ipAddress,
-    },
+    }),
   });
 
   // Update last login
@@ -334,13 +334,13 @@ export async function loginWithTwoFactor(input: {
   refreshExpiry.setDate(refreshExpiry.getDate() + 7);
 
   await prisma.refreshToken.create({
-    data: {
+    data: withTenantId({
       user_id: user.id,
       token_hash: refreshTokenHash,
       expires_at: refreshExpiry,
       device_info: deviceInfo,
       ip_address: ipAddress,
-    },
+    }),
   });
 
   await prisma.user.update({
@@ -471,11 +471,11 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   expiry.setDate(expiry.getDate() + 7);
 
   await prisma.refreshToken.create({
-    data: {
+    data: withTenantId({
       user_id: user.id,
       token_hash: newHash,
       expires_at: expiry,
-    },
+    }),
   });
 
   return { accessToken, refreshToken: newRefreshToken };
@@ -507,11 +507,11 @@ export async function requestPasswordReset(email: string): Promise<string> {
   expiry.setHours(expiry.getHours() + 1); // 1 hour
 
   await prisma.passwordResetToken.create({
-    data: {
+    data: withTenantId({
       user_id: user.id,
       token_hash: tokenHash,
       expires_at: expiry,
-    },
+    }),
   });
 
   // Session 1 Deep Batch 2 — only one live reset token per account:
@@ -616,12 +616,12 @@ async function logLoginActivity(
 
   if (!userId) return;
   await prisma.loginActivity.create({
-    data: {
+    data: withTenantId({
       user_id: userId,
       action,
       ip_address: ipAddress,
       device_info: deviceInfo,
       success,
-    },
+    }),
   });
   });}

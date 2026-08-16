@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -62,9 +62,13 @@ export async function getOrCreateProgram(vendorId: number, input?: { commissionR
   return withTenantContext(getServiceContext('affiliate.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const vendor = await prisma.user.findFirst({
-    where: { id: vendorId, role: { name: 'VENDOR' } },
-  });
+  // Module 12 doctrine — identity resolution is a PLATFORM read (same defect
+  // as event.service.createEvent): under `getServiceContext()` there is no
+  // tenant GUC, so RLS hid the caller's own user row and a valid vendor got
+  // 403 NOT_VENDOR on their own affiliate program.
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } }),
+  );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create affiliate programs');
 
   const existing = await prisma.affiliateProgram.findUnique({ where: { vendor_id: vendorId } });
