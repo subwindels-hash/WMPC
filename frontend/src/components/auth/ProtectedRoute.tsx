@@ -25,7 +25,7 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
     if (token && !isAuthenticated && !isLoading) {
       dispatch(fetchProfile() as any);
     } else if (!token && !isLoading) {
-      router.push('/login');
+      router.push('/portal');
     }
   }, [isAuthenticated, isLoading, dispatch, router]);
 

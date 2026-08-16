@@ -6,7 +6,7 @@ const nextConfig = {
   // infra/docker/frontend.Dockerfile). Dev behaviour is unchanged.
   output: 'standalone',
   env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1',
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || '/api/v1',
   },
   // Session 6 Deep Batch 2 (Step 59) — CDN image optimization layer:
   // modern format negotiation (AVIF → WebP fallback), tuned breakpoints for
@@ -21,6 +21,25 @@ const nextConfig = {
     deviceSizes: [360, 640, 768, 1024, 1280, 1536],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 86400,
+  },
+  // Proxy /api/v1, /socket.io, and /uploads to the backend Express server
+  // so the browser talks to a single origin (Next.js dev server) and never
+  // needs to reach the backend host directly.
+  async rewrites() {
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: 'http://127.0.0.1:5000/api/v1/:path*',
+      },
+      {
+        source: '/socket.io/:path*',
+        destination: 'http://127.0.0.1:5000/socket.io/:path*',
+      },
+      {
+        source: '/uploads/:path*',
+        destination: 'http://127.0.0.1:5000/uploads/:path*',
+      },
+    ];
   },
 };
 

@@ -5,7 +5,7 @@
 -- Policy: additive-only migrations from this baseline forward.
 -- ============================================================
 -- Enum: RoleName
-CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY');
+CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY');
 
 -- Enum: VendorType
 CREATE TYPE "VendorType" AS ENUM ('GENERAL', 'FOOD', 'DIGITAL', 'SERVICE');

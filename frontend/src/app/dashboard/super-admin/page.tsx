@@ -136,6 +136,7 @@ export default function SuperAdminDashboard() {
                   >
                     <option value="ADMIN">Admin</option>
                     <option value="SUPER_ADMIN">Super Admin</option>
+                    <option value="CONTROL_ADMIN">Control Admin</option>
                   </select>
                 </div>
                 <Button type="submit" className="w-full">Create Account</Button>

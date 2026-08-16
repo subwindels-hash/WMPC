@@ -202,10 +202,23 @@ export async function createStream(input: CreateStreamInput) {
       // the id (and therefore the stream key) exists.
       stream_url: env.STREAM_PLACEHOLDER_URL,
       status: input.scheduledAt && input.scheduledAt > new Date() ? 'SCHEDULED' : 'LIVE',
-      products: input.productIds?.length
-        ? { create: input.productIds.map((productId, i) => ({ product_id: productId, position: i })) }
-        : undefined,
     }),
+  });
+
+  // Create product links separately so each record gets tenant_id stamped
+  // by withTenantId. Prisma's nested `create` bypasses withTenantId for
+  // child rows, violating RLS on live_stream_products.
+  if (input.productIds?.length) {
+    await prisma.liveStreamProduct.createMany({
+      data: input.productIds.map((productId, i) =>
+        withTenantId({ stream_id: stream.id, product_id: productId, position: i }),
+      ),
+    });
+  }
+
+  // Re-fetch with products included
+  const streamWithProducts = await prisma.liveStream.findUniqueOrThrow({
+    where: { id: stream.id },
     include: { products: { include: { product: true } } },
   });
 
@@ -221,7 +234,7 @@ export async function createStream(input: CreateStreamInput) {
     return { ...updated, endpoints };
   }
 
-  return { ...stream, endpoints };
+  return { ...streamWithProducts, endpoints };
   });}
 
 export async function updateStream(streamId: number, vendorId: number, data: {
@@ -243,7 +256,8 @@ export async function updateStream(streamId: number, vendorId: number, data: {
   if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
   if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
 
-  const updated = await prisma.liveStream.update({
+  // Update stream fields first (without touching products)
+  await prisma.liveStream.update({
     where: { id: streamId },
     data: {
       ...(data.title ? { title: data.title } : {}),
@@ -253,18 +267,28 @@ export async function updateStream(streamId: number, vendorId: number, data: {
       ...(data.isRecorded !== undefined ? { is_recorded: data.isRecorded } : {}),
       ...(data.status !== undefined ? { status: data.status } : {}),
       ...(data.streamUrl !== undefined ? { stream_url: data.streamUrl } : {}),
-      ...(data.productIds !== undefined
-        ? {
-            products: {
-              deleteMany: {},
-              create: data.productIds.map((productId, i) => ({ product_id: productId, position: i })),
-            },
-          }
-        : {}),
     },
+  });
+
+  // Product-link replacement: separate steps so each new record gets
+  // tenant_id stamped by withTenantId (Prisma's nested create skips it).
+  if (data.productIds !== undefined) {
+    await prisma.liveStreamProduct.deleteMany({ where: { stream_id: streamId } });
+    if (data.productIds.length) {
+      await prisma.liveStreamProduct.createMany({
+        data: data.productIds.map((productId, i) =>
+          withTenantId({ stream_id: streamId, product_id: productId, position: i }),
+        ),
+      });
+    }
+  }
+
+  // Re-fetch with products
+  const result = await prisma.liveStream.findUniqueOrThrow({
+    where: { id: streamId },
     include: { products: { include: { product: true } } },
   });
-  return updated;
+  return result;
   });}
 
 export async function startStream(streamId: number, vendorId: number) {
@@ -382,7 +406,8 @@ export async function incrementViewerCount(streamId: number) {
     return stream; // not LIVE — presence not counted
   }
   return prisma.liveStream.findUniqueOrThrow({ where: { id: streamId } });
-  });}
+  });
+}
 
 export async function vendorStreams(vendorId: number) {
   // Module 42 — the vendor's OWN streams under the vendor's OWN tenant.

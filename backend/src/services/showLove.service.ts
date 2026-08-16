@@ -62,7 +62,7 @@ export async function likeProduct(userId: number, productId: number) {
   return prisma.productLike.upsert({
     where: { user_id_product_id: { user_id: userId, product_id: productId } },
     update: {},
-    create: { user_id: userId, product_id: productId },
+    create: withTenantId({ user_id: userId, product_id: productId }),
   });
   });}
 
@@ -96,7 +96,7 @@ export async function followVendor(userId: number, vendorId: number) {
   return prisma.vendorFollow.upsert({
     where: { user_id_vendor_id: { user_id: userId, vendor_id: vendorId } },
     update: {},
-    create: { user_id: userId, vendor_id: vendorId },
+    create: withTenantId({ user_id: userId, vendor_id: vendorId }),
   });
   });}
 

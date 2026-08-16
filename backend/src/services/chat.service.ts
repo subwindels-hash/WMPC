@@ -147,7 +147,7 @@ export async function joinStreamChat(streamId: number, viewerId: number) {
     await prisma.conversationParticipant.upsert({
       where: { conversation_id_user_id: { conversation_id: conversation.id, user_id: viewerId } },
       update: {},
-      create: { conversation_id: conversation.id, user_id: viewerId },
+      create: withTenantId({ conversation_id: conversation.id, user_id: viewerId }),
     });
     return { conversation, joined: true };
   }
@@ -165,7 +165,7 @@ export async function createSupportConversation(userId: number, title?: string) 
     data: withTenantId({
       type: 'SUPPORT',
       title: title ?? 'Support request',
-      participants: { create: { user_id: userId } },
+      participants: { create: withTenantId({ user_id: userId }) },
     }),
   });
   return getConversationForUser(conversation.id, userId);
@@ -191,7 +191,7 @@ export async function addParticipant(conversationId: number, adminId: number, ne
   return prisma.conversationParticipant.upsert({
     where: { conversation_id_user_id: { conversation_id: conversationId, user_id: newUserId } },
     update: {},
-    create: { conversation_id: conversationId, user_id: newUserId },
+    create: withTenantId({ conversation_id: conversationId, user_id: newUserId }),
   });
   });}
 
