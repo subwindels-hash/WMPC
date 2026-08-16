@@ -79,7 +79,12 @@ export function startSweepSchedulers(): void {
   }, 5 * 60 * 1000).unref();
 
   console.log('[SweepSchedulers] provider-health-rollup (15m) + Nigerian-service reconciliation (5m) added');
-}
+
+  // NOTE: everything below this point used to sit OUTSIDE this function. A
+  // stray `}` closed startSweepSchedulers() early, so these five schedulers
+  // ran at module-import time instead — starting on any import, and bypassing
+  // the `NODE_ENV !== 'test'` guard in src/index.ts that is supposed to keep
+  // background work out of the test process. Keep them inside the function.
 
   // Campaign and promotion scheduler — every 5 minutes.
   setInterval(() => {
@@ -131,3 +136,4 @@ export function startSweepSchedulers(): void {
       )
       .catch(() => undefined);
   }, 5 * 60 * 1000).unref();
+}

@@ -314,3 +314,46 @@ which is correct behaviour rather than an unfinished path.
 **8 of them fail against the pre-fix code** (verified by reverting the fix, not
 assumed). Full backend suite **178 files · 2,131 tests · 0 failures**;
 `typecheck`, `lint`, `baseline:check` and `openapi:check` (1,192 paths) green.
+
+## Update 2026-08-16 (session 46) — sweep schedulers were half-dead
+
+Not a Nigerian-services defect, but it disabled the Nigerian-service
+reconciliation sweep's siblings and is recorded here because that sweep lives
+in the same file.
+
+`src/jobs/sweeps.job.ts` had a **stray `}` that closed `startSweepSchedulers()`
+early**. The last five scheduler blocks therefore sat at module top level, with
+two consequences, both measured before the fix:
+
+1. **Importing the module started 5 `setInterval` loops** — on any import, and
+   crucially *including under `NODE_ENV=test`*, defeating the
+   `NODE_ENV !== 'test'` guard in `src/index.ts` that is supposed to keep
+   background work out of the test process.
+2. **Those five sweeps never started through the intended entry point.**
+   `startSweepSchedulers()` registered 6 loops where it should have registered
+   11.
+
+Measured with `setInterval` stubbed:
+
+```
+BEFORE  timers-on-import: 5   timers-on-call: 6
+AFTER   timers-on-import: 0   timers-on-call: 11
+```
+
+The five that had escaped the function: campaign activation, promotion
+lifecycle, gift-card expiry reminders, gift-card merchant authorization expiry,
+gift-card merchant webhook delivery, and the gift-card expiration sweep.
+
+In production these still ran (the module is imported by `queue.ts`), so this
+was not a total outage — but they ran *unconditionally on import* rather than
+under the worker guard, and any process that touched the module for any reason
+inherited six background loops it never asked for.
+
+**Verification:** `tests/sweepSchedulerWiring.test.ts` (5 tests) asserts timer
+registration *behaviour*, not the presence of a substring — the pre-existing
+assertion in `nigerianServiceWebhook.test.ts` only grepped for
+`runServiceReconciliationSweep`, which passes happily while the code is
+orphaned at module scope. That is precisely how this survived. **4 of the 5 new
+tests fail against the pre-fix code** (verified by reverting). Suite
+**179 files · 2,136 tests · 0 failures**; typecheck, lint, baseline:check,
+openapi:check and docs-portal:check green.
