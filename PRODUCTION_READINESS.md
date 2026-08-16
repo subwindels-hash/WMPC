@@ -289,8 +289,12 @@ withheld until:
 3. The 31 environment-gated suites (522 tests) run green against real
    PostgreSQL.
 4. External WCAG audit, full DR drill, and compliance sign-offs (§5a–§5c).
-5. Provider credentials provisioned; the 4 × HTTP 501 provider adapters in
-   `nigerianService.service.ts` either implemented or formally descoped.
+5. Provider credentials provisioned. (The 4 × HTTP 501 paths in
+   `nigerianService.service.ts` are **resolved as of 2026-08-15, session 45** —
+   every provider that declares OTP/VIRTUAL_NUMBER/ESIM now has a handled
+   branch, including the SANDBOX eSIM journey, whose credentials leg was dead
+   code. The 501 is retained deliberately as the fail-closed guard for a
+   provider with no adapter, which is correct behaviour, not a gap.)
 
 **Verdict: 🔴 NOT PRODUCTION CERTIFIED.** Feature engineering is complete across
 all defined spec parts; every remaining item is operational evidence or a human
@@ -309,6 +313,7 @@ No single party may self-certify production. The PR must link to this document a
 
 ## 7. History
 
+- 2026-08-15 (session 45 — unfinished-module pass): closed the last two items with real code left. (1) **SANDBOX eSIM journey**: `sandboxProvider.purchase` returned no `fulfillment`, so a purchasable SANDBOX ESIM order reached SUCCESS with no credentials — `ownedEsimOrder` threw 409 on every read and the `getSandboxEsimUsage` branch was dead code; `listEsimPackages` separately 400'd on SANDBOX, making discovery unreachable. Fixed with deterministic credentials shaped exactly like the Airalo/Twilio payloads (ICCID satisfies the real `/^\d{18,22}$/` validator; reserved `+1 555` numbers; non-resource service types still return none; PROCESSING orders carry none) plus `listSandboxEsimPackages` and a widened controller enum. 12 regression tests, **8 verified to fail against the pre-fix code**. (2) **Part XXII documentation drift**: the spec-coverage audit still carried gift cards at 🟡 with a "missing" list that sessions 35+ had closed — each closure re-verified against the schema and services before flipping the row to 🟢 (wallet passes are out of scope, not outstanding). Suite **178 files · 2,131 tests · 0 failures**; typecheck, lint, baseline:check, openapi:check (1,192 paths) green.
 - 2026-08-16 (session 44 — FORCE-RLS evidence + SBOM signing pipeline): full evidence chain on real PostgreSQL 17.10 (embedded): 77/77 migrations on fresh DBs (685 RLS / 685 policies), verify census 831 rows, two-tenant negative tests 20/20, new `parts-xvi-xxi-rls-tests.mjs` 11/11 under FORCE, FORCE cutover applied (685/685), **entire backend suite under FORCE green: 222 files · 2,806 tests · 0 failures** on a clean suite DB. Transcript `docs/ops/embedded-pg-evidence-2026-08-16.md`. Classifier: `flight_airlines`/`flight_routes` added to platform-seed allowlists. **SBOM signing pipeline shipped** (`sbom:sign`/`sbom:verify`, RSA/EC/Ed25519, key-gated CI step, round-trip pinned by 4 tests); org key PENDING. CI activation re-attempt rejected again (GitHub App `workflows` permission) — still blocked externally.
 
 - 2026-08-15 (session 42 — Parts XVI & XXI proper implementation): completed **Steps 191–200 / 271–280** — 20-step coverage map (`docs/part-xvi-xxi-coverage.md`; 18 steps already implemented by existing modules, mapped with evidence); genuine gaps built end-to-end: **Step 191 AI Commerce Assistant** (`CommerceAssistantSession`/`Message` + `commerceAssistant.service.ts` — grounded replies from verified data only, escalation, feedback, `/api/v1/ai-commerce-assistant/*`) and **Step 192 Advanced Product Discovery** (`SimilarProduct`/`FrequentlyPurchasedWith` + `productDiscovery.service.ts` — deterministic fallback ranking + recompute from real order history, `/api/v1/products/:id/similar` + `/frequently-bought-with` + `/discovery/recompute`). Migration `20260815100000_parts_xvi_xxi_commerce` (4 tenant-bound tables + `tenant_isolation` RLS) + baseline regen (704 models) + rollback + backfill audit + FORCE cutover regen (**685 tenant tables / 656 candidates**) + census re-pins (migration integrity, backfill coverage, adoption 942→946/224→225) + 23 new tests (full offline suite **2,111 passing / 0 failing**) + derived artifacts regenerated (OpenAPI 1,192/1,557; SDKs; GraphQL; diagrams; portal). Spec-gap registry (GAP_ANALYSIS §7a) rows flip ⬛ → ✅. Certification stance unchanged — remaining items are operational evidence + org-key decisions.

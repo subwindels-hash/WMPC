@@ -2,8 +2,12 @@
 
 **Date:** 2026-08-14 · **Branch:** `arena/01a001f9-shop`
 **Status:** items 1–3 of §5 now IMPLEMENTED (see §6 Remediation log).
-**Correction:** the Part XXII gift-card verdict below was revised from 🟢 to 🟡 after a
+**Correction:** the Part XXII gift-card verdict was revised from 🟢 to 🟡 after a
 deeper audit — table counts and LOC are evidence of existence, not completeness.
+**Re-verified 2026-08-15 and returned to 🟢**: sessions 35+ closed every item on
+that gap list, and each closure was confirmed against the schema and services
+(not the audit prose) before flipping the row. Wallet passes are out of scope,
+not outstanding.
 
 Audit of the pasted specification updates (v3.1 → v4.6) against the actual
 contents of this repository. Method: the only *falsifiable* acceptance criteria
@@ -84,7 +88,7 @@ services. Verified examples:
 | XIX — Innovation & Ecosystem | 241–260 | 🟢 **Built** | `lowCode`, `integrationMarketplace`, `digitalTwinPlatform`, `businessSimulation`, `innovationLab`, `partnerEcosystem`, `aiAgentMarketplace`, `organizationBuilder`, `knowledgeLearning`, `marketplaceGovernance`, `futureReadyStandards`. |
 | XX — Governance & Global Readiness | 261–270 | 🟢 **Built** | `dataMesh`, `reliabilityPlatform`, `accessibilityCompliance`, `globalReadiness`, `esgIntelligence`, `decisionManagement`, `documentationArchitecture` (`documentation_volumes`/`documentation_pages`), `certificationFramework`, `maturityModel`, `governanceCharter` (`governance_bodies`). |
 | XXI | 271–280 | ⬛ **N/A** | Never defined. Correctly untouched. |
-| XXII — Gift Cards | 281–290 | 🟡 **~80% built** | **CORRECTED** — see `GIFT_CARD_PLATFORM_AUDIT.md`. 14 tables, 1,173 LOC, but contained a **double-spend race** and **no expiry enforcement** on the redemption endpoint (both reproduced on live PG, both now fixed). Missing: PIN/activation codes, QR/barcode/NFC, reload, wallet passes, breakage forecasting. |
+| XXII — Gift Cards | 281–290 | 🟢 **Built** | **RE-VERIFIED 2026-08-15** — see `GIFT_CARD_PLATFORM_AUDIT.md` §10. The 🟡 verdict below described a state that sessions 35+ closed; leaving it amber was documentation drift. Three correctness defects (double-spend race, missing expiry enforcement, distribution that never delivered) were reproduced on live PG and fixed. The former "missing" list is now code-verified present: PIN/activation codes (`pin_hash` + `checkCardPin` on all four redemption paths), QR + Code128 barcode + NFC NDEF (`cardQrPayload`/`getCardBarcodePng`/`cardNfcPayload`, all encoding the PUBLIC serial), reload/top-up (`gift_card_reloads`), expiration reminders (`gift_card_expiry_reminder_days` sweep), corporate approval + AML/KYC (`gift_card_program_issuances`), breakage forecasting (`forecastGiftCardBreakage` + `gift_card_breakage_forecasts`). Wallet passes are **out of scope**, not a gap — the WMPC gift card is a first-party store-value instrument (audit §6). |
 
 ---
 

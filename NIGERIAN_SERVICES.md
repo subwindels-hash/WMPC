@@ -246,3 +246,71 @@ New suites: `flightBooking.test.ts` (10), `virtualNumberLifecycle.test.ts` (5),
 
 **Tests:** GDS fallback test in `flightBooking.test.ts` (11 total) + REST
 signal-relay test in `webrtcCall.test.ts` (6 total).
+
+## Update 2026-08-15 (session 45) — SANDBOX eSIM journey made reachable
+
+Continuation of the unfinished-module pass. The previous session closed the
+`searchCommunicationNumbers` 501 by observing that SANDBOX advertises every
+service type (`supportedServices: '*'`) and the catalog seeds SANDBOX rows, so
+those paths are genuinely reachable. **The same defect class was still open on
+the eSIM leg, in two places.**
+
+### The defect
+
+`sandboxProvider.purchase()` returned no `fulfillment` payload for any service
+type. `processPaidServiceOrder` only encrypts a `fulfillment_data` blob when the
+adapter supplies one, and `ownedEsimOrder` refuses to serve an eSIM whose
+credentials are missing. So a SANDBOX **ESIM** order — purchasable, because
+`defaultCatalog()` seeds `{ service_type: 'ESIM', provider: 'SANDBOX' }` —
+completed as `SUCCESS`, took the customer's money path, and then failed every
+read with `409 ESIM_CREDENTIALS_UNAVAILABLE`. The `getSandboxEsimUsage` branch
+added earlier to fix the 501 was therefore **dead code**: nothing could ever
+reach it, because the order it served never had credentials to decrypt.
+
+Reproduced before the fix:
+
+```
+SANDBOX ESIM purchase result: { status: 'SUCCESS', externalRef: 'SBX-REQ-1', ... }
+fulfillment present? false
+=> ownedEsimOrder would throw 409 ESIM_CREDENTIALS_UNAVAILABLE: true
+```
+
+Second hole, identical in shape to the number-search bug: `listEsimPackages`
+accepted only `AIRALO`/`TRUPHONE` and rejected SANDBOX with HTTP 400. Package
+discovery is what supplies the `productCode` a purchase requires, so the sandbox
+eSIM journey could not be walked end to end without live Airalo/1GLOBAL
+credentials.
+
+### The fix
+
+| Concern | Behaviour |
+|---|---|
+| Fulfilment shapes | Mirror the real adapters exactly — Airalo (`iccid`/`lpa`/`matchingId`/`qrCode`), Twilio (`providerResourceId`/`phoneNumber`) — so sandbox exercises the same downstream code, not a parallel path |
+| ICCID validity | 18–22 digits, satisfying the `/^\d{18,22}$/` guard the real Airalo usage/instructions calls enforce |
+| Honest scope | Only resource-bearing types (`ESIM`, `VIRTUAL_NUMBER`) get credentials; airtime/data return none rather than fabricating a token in the encrypted blob |
+| No premature credentials | A `PROCESSING` order (amount ≥ 5000) still returns none |
+| Determinism | Derived from the WMPC request id, so retries are byte-identical — faithful to the adapter idempotency contract |
+| Never real | Every payload is flagged `simulated: true`; numbers use the reserved `+1 555` range and the LPA host is `sandbox.wmpc.invalid` |
+| Reachability | `listSandboxEsimPackages` (deterministic `ProviderQuote` catalogue) + service branch + controller enum widened to `['AIRALO','TRUPHONE','SANDBOX']` |
+
+Full journey after the fix — discover → purchase → install → usage:
+
+```
+1. DISCOVER  : SBX-1GB-7D-NG, SBX-3GB-30D-NG
+2. PURCHASE  : status=SUCCESS fulfillment=true
+   iccid=8991102629352681718  (matches Airalo validator)
+3. USAGE     : used=997 remaining=4003 total=5000  (previously UNREACHABLE)
+4. DETERMIN. : identical on retry = true
+5. NUMBER    : +15550262936 (reserved test range)
+6. NON-RESRC : AIRTIME carries no fulfillment = true
+```
+
+**The four HTTP 501s are retained deliberately.** Every provider that declares
+`OTP`, `VIRTUAL_NUMBER` or `ESIM` in the capability map now has a handled
+branch; the 501 remains the fail-closed guard for a provider with no adapter,
+which is correct behaviour rather than an unfinished path.
+
+**Verification:** 12 new regression tests in `tests/stubHardening.test.ts` —
+**8 of them fail against the pre-fix code** (verified by reverting the fix, not
+assumed). Full backend suite **178 files · 2,131 tests · 0 failures**;
+`typecheck`, `lint`, `baseline:check` and `openapi:check` (1,192 paths) green.
