@@ -29,6 +29,7 @@ import path from 'node:path';
 const ROOT = path.resolve('..');
 const SPEC = path.join(ROOT, 'backend/docs/windels-platform.openapi.yaml');
 const FRONTEND_SRC = path.join(ROOT, 'frontend/src');
+const MOBILE_SRC = path.join(ROOT, 'mobile/src');
 
 /** Normalise a path for comparison: strip prefix, params, query, trailing /. */
 function normalise(p: string): string {
@@ -47,17 +48,20 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-describe('frontend API calls resolve to real backend endpoints', () => {
+describe.each([
+  ['frontend', FRONTEND_SRC, 150],
+  ['mobile', MOBILE_SRC, 15],
+])('%s API calls resolve to real backend endpoints', (label, SRC, minCalls) => {
   const spec = fs.readFileSync(SPEC, 'utf8');
   const specPaths = new Set(
     [...spec.matchAll(/^ {2}(\/[^\s:]+):/gm)].map((m) => normalise(m[1])),
   );
 
   // `api.get('/x')`, `api.post<T>('/x', body)`, `apiClient.put('/x')`, ...
-  const CALL = /api(?:Client)?\.(?:get|post|put|patch|delete)[<(][^('"]*['"](\/[^'"]+)['"]/g;
+  const CALL = /(?:api|apiClient|client|http)\.(?:get|post|put|patch|delete)[<(][^('"]*['"](\/[^'"]+)['"]/g;
 
   const calls = new Map<string, string>(); // normalised path -> first source file
-  for (const file of walk(FRONTEND_SRC)) {
+  for (const file of walk(SRC)) {
     const src = fs.readFileSync(file, 'utf8');
     for (const match of src.matchAll(CALL)) {
       const key = normalise(match[1]);
@@ -68,10 +72,10 @@ describe('frontend API calls resolve to real backend endpoints', () => {
   it('parses a meaningful number of paths from both sides', () => {
     // Guards the guard: a broken regex would make the assertion below vacuous.
     expect(specPaths.size).toBeGreaterThan(1000);
-    expect(calls.size).toBeGreaterThan(150);
+    expect(calls.size).toBeGreaterThan(minCalls);
   });
 
-  it('has no frontend call without a matching OpenAPI path', () => {
+  it(`has no ${label} call without a matching OpenAPI path`, () => {
     const orphans = [...calls.entries()]
       .filter(([p]) => !specPaths.has(p))
       .map(([p, file]) => `${p}  (${file})`);

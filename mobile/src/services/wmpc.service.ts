@@ -319,10 +319,26 @@ export function vendorsFromProducts(products: Product[]) {
 
 export async function trackAnalytics(eventType: string, metadata: Record<string, unknown> = {}) {
   try {
-    await api.post('/analytics/events', {
+    // `/analytics/events` does not exist — the tracking endpoint is
+    // POST /analytics/track (optionalAuthenticate, so it works signed-out).
+    // Every mobile analytics event was 404ing into the catch below, so the
+    // app has been reporting nothing at all.
+    //
+    // The backend resolves the owning vendor from entityType+entityId, but
+    // this always sent the literal 'mobile_app', which resolves to null. Call
+    // sites pass the real entity in metadata (e.g. ProductScreen sends
+    // entityType 'product' + entityId), so lift those to the top level when
+    // present and let attribution work; channel stays in metadata.
+    const { entityType, entityId, ...rest } = metadata as {
+      entityType?: unknown;
+      entityId?: unknown;
+      [k: string]: unknown;
+    };
+    await api.post('/analytics/track', {
       eventType,
-      entityType: 'mobile_app',
-      metadata: { ...metadata, channel: 'mobile' },
+      ...(typeof entityType === 'string' ? { entityType } : {}),
+      ...(typeof entityId === 'number' ? { entityId } : {}),
+      metadata: { ...rest, channel: 'mobile' },
     });
   } catch {
     /* non-fatal */

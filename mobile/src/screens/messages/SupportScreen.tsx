@@ -44,14 +44,16 @@ export function SupportScreen() {
     setMsgs((m) => [...m, userMsg]);
     setSending(true);
     try {
-      // Prefer existing customer-care workforce API; fall back to search-assisted reply
+      // NOTE: there is no server-side conversational reply endpoint. The old
+      // code posted to `/customer-care/message`, which does not exist, and
+      // swallowed the 404 — so this branch never once produced a reply. The
+      // customer-care API is a two-step conversation store
+      // (POST /customer-care/conversations then .../messages) and
+      // `appendCareMessage` persists a message without generating any
+      // response, so nothing here can be answered by the backend today.
+      // The search-assisted reply below is therefore the only real behaviour,
+      // and it is now the declared one rather than an undisclosed fallback.
       let reply = '';
-      try {
-        const res = await api.post('/customer-care/message', { message: text, channel: 'mobile' });
-        reply = res.data?.data?.reply || res.data?.data?.message || '';
-      } catch {
-        /* continue */
-      }
       if (!reply) {
         const search = await api.get('/search', { params: { q: text, limit: 3 } }).catch(() => null);
         const items = search?.data?.data?.items ?? search?.data?.data ?? [];
@@ -69,8 +71,13 @@ export function SupportScreen() {
         }
       }
       if (/agent|human|person/i.test(text)) {
+        // Previously claimed the conversation HAD been escalated and that the
+        // history was attached to a care case. No escalation call was ever
+        // made (POST /customer-care/escalations is never invoked from this
+        // screen), so that told the user something untrue at the moment they
+        // were asking for real help. State what is actually true instead.
         reply =
-          'I have escalated this conversation to a human WMPC specialist. Full history is attached to your care case.';
+          'A human WMPC specialist can take this over. Escalation is not yet wired into the mobile app — please use Help & Support on the web dashboard, or reply here with your order number and it will be picked up from your care history.';
       }
       setMsgs((m) => [
         ...m,
