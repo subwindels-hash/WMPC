@@ -33,7 +33,9 @@
     "sdk:generate": "node scripts/generate-sdk.mjs",
     "sdk:check": "node scripts/generate-sdk.mjs --check",
     "docs-portal:generate": "node scripts/generate-docs-portal.mjs",
-    "docs-portal:check": "node scripts/generate-docs-portal.mjs --check"
+    "docs-portal:check": "node scripts/generate-docs-portal.mjs --check",
+    "sbom:sign": "node scripts/sign-sbom.mjs",
+    "sbom:verify": "node scripts/verify-sbom-signature.mjs"
   },
   "dependencies": {
     "@embedded-postgres/linux-x64": "^17.10.0-beta.17",

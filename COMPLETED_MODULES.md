@@ -497,6 +497,12 @@
    - **Verification**: frontend typecheck 0 · `next build` green — **254 static pages, shared First Load 87.5 kB** · backend suite 2,116 passing / 0 failing (frontend-wiring guards added to `tests/partsXviXxiCommerce.test.ts`, 13 tests)
    - **PR #30** opened (`arena/01a00751-shop` → `main`) covering sessions 37–43
 
+62. **FORCE-RLS evidence run + SBOM signing pipeline** (2026-08-16, session 44)
+   - **Evidence on real PostgreSQL 17.10** (embedded PG, port 55432): 77/77 migrations on fresh DBs (685 RLS tables · 685 policies); verify SQL census 831 rows; two-tenant negative tests **20/20**; new **`parts-xvi-xxi-rls-tests.mjs` 11/11 under FORCE** for the Step 191/192 tables; FORCE cutover applied (**685/685 FORCE**) and the **entire backend suite green: 222 files · 2,806 tests · 0 failures** on a clean suite DB (documented fixture-contamination convention — negative tests seed `roles(1,'VENDOR')`; the vitest fixtures use `roles(9002,'VENDOR') ON CONFLICT (id)`, so the two must not share a database). Transcript: `docs/ops/embedded-pg-evidence-2026-08-16.md`
+   - **Classifier fix**: `flight_airlines`/`flight_routes` (deterministic Nigerian airline/route seeds from `20260815040000_ng_services_completion`) added to the platform-seed allowlists in `backfill-classify.mjs` + `two-tenant-negative-tests.mjs` — backfill dry-run green
+   - **SBOM signing pipeline (STEP 209/231)**: `sign-sbom.mjs` (`sbom:sign` — RSA/EC/Ed25519 auto-detect, detached sig + sha256 + meta) + `verify-sbom-signature.mjs` (`sbom:verify` — digest anchor + signature, exit 1 on drift); key-gated CI step (skipped, never faked, without a key); `tests/platformSbomSigning.test.ts` (4 tests: sign → verify → byte-drift failure → cleanup with a throwaway key). **Org key ⬜ PENDING (external)** — committed artifact stays unsigned; pipeline round-trip-proven
+   - **CI activation re-attempt**: `.github/workflows/ci.yml` push rejected again (`workflows` permission) — reverted; still externally blocked
+
 ## Remaining (as of 2026-08-15, after session 35)
 
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`

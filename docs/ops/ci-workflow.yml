@@ -102,6 +102,16 @@ jobs:
         run: npm run docs-portal:check
         working-directory: backend
 
+      # STEP 209/231 -- SBOM signature verification (key-gated): runs only
+      # when WMPC_SBOM_PUBLIC_KEY is provisioned in the runner env. Without
+      # a key this step is skipped, never faked.
+      - name: SBOM signature verification
+        if: env.WMPC_SBOM_PUBLIC_KEY != ''
+        run: npm run sbom:verify
+        working-directory: backend
+        env:
+          WMPC_SBOM_PUBLIC_KEY: ${{ secrets.WMPC_SBOM_PUBLIC_KEY }}
+
       # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
       # stay skipped (tests/dbGate.ts) until a staging database service is
       # attached; everything else (1,397+ tests, incl. the tenant-isolation

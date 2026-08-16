@@ -3,10 +3,10 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–43**: all five engineering artifacts (GraphQL, IaC, SDKs, docs portal, component library) + Parts XVI & XXI proper implementation + **frontend wiring for Steps 191/192** (AI Commerce Assistant chat UI + product-discovery rails) + schema-corruption repair. PR **#30** opened (`arena/01a00751-shop` → `main`). Backend: typecheck 0 · lint 0 · offline suite 2,116 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green (254 static pages, First Load 87.5 kB); all drift checks green.
+**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–44**: all five engineering artifacts + Parts XVI/XXI proper implementation + frontend wiring + **real-PostgreSQL evidence under full FORCE (2,806 tests / 0 failures) + SBOM signing pipeline** + schema-corruption repair. PR #30 open (`arena/01a00751-shop` → `main`, 10 commits). Backend: typecheck 0 · lint 0 · offline suite 2,116 passing / 176 gated-skipped / 0 failing; DB-gated suite under FORCE on embedded PG 17.10: **222 files · 2,806 tests · 0 failures**; all drift checks green. CI activation re-attempted — still externally blocked (GitHub App `workflows` permission); SBOM signing key still PENDING (org decision) — pipeline ready and round-trip-proven.
 **Last Updated:** 2026-08-15
-**Today's Focus:** Continue completing the unfinished modules one by one. **Session 43 — Frontend wiring for Steps 191/192** (spec frontend requirements): `frontend/src/app/ai-commerce-assistant/page.tsx` + `frontend/src/components/aiCommerceAssistant/CommerceAssistantChat.tsx` — session list, message thread, typing indicator, suggested replies, per-message star feedback, escalation; `frontend/src/components/products/DiscoveryRail.tsx` wired into the product detail page (`/products/:id/similar` + `/frequently-bought-with`, best-effort, ProductCard grid). `next build`-verified (254 static pages, First Load 87.5 kB); frontend-wiring guard tests added to `tests/partsXviXxiCommerce.test.ts` (13 tests total). PR #30 opened for the whole session-37–43 work.
-**Last Completed Step:** Frontend wiring for Steps 191/192 (chat UI + discovery rails) — Session 43
+**Today's Focus:** Continue completing the unfinished modules one by one. **Session 44 — Verification evidence + SBOM signing pipeline + CI retry**: (1) **embedded-PG evidence on real PostgreSQL 17.10** — all 77 migrations apply on a fresh DB (685 RLS tables / 685 policies); new `parts-xvi-xxi-rls-tests.mjs` (11/11 under FORCE) covering the Step 191/192 tables; two-tenant negative tests 20/20; **FORCE cutover applied (685/685) and the ENTIRE backend suite green under FORCE: 222 files · 2,806 tests · 0 failures** on a clean suite DB (separate from the evidence DB — the documented fixture-contamination convention); transcript `docs/ops/embedded-pg-evidence-2026-08-16.md`. Found + fixed: `flight_airlines`/`flight_routes` seed rows added to the platform-seed allowlists (backfill dry-run green). (2) **SBOM signing pipeline**: `sbom:sign` + `sbom:verify` scripts (RSA/EC/Ed25519), key-gated CI step, `tests/platformSbomSigning.test.ts` (4 tests: end-to-end round-trip with a throwaway key incl. byte-drift failure); org key still PENDING. (3) **CI activation re-attempt**: push of `.github/workflows/ci.yml` rejected again (no `workflows` permission) — reverted, still blocked externally.
+**Last Completed Step:** FORCE-RLS evidence run (2,806 tests green) + SBOM signing pipeline — Session 44
 **Next Step:** Honest-remaining list is now down to: SBOM artifact signing (needs org key), CI activation (externally blocked on `workflows: write`), and operational evidence (staging PG re-run, backfill execution, provider credentials, observability, DR, accessibility audit, compliance sign-offs, production certification).
 
 ### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
@@ -99,6 +99,44 @@ AUDIT → MAP → REUSE → EXTEND:
   green.
 - **Spec-gap registry**: GAP_ANALYSIS §7a rows for Parts XVI/XXI flip from
   ⬛ N/A to ✅ (spec text provided 2026-08-15, implementation this session). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence). ~~Documentation portal (212/233 🟡)~~ → ✅ **DONE 2026-08-15** (session 40; frontend pages typechecked + built; DB seed DB-gated).
+
+### Session 44 — Evidence run + SBOM signing pipeline (2026-08-16)
+
+- **Real-PostgreSQL evidence (embedded PG 17.10, port 55432)** — the full
+  chain on fresh databases: 77 migrations apply cleanly (RLS state 685
+  ENABLE / 29 FORCE / 685 policies / 705 public tables); `verify-rls.mjs`
+  census 831 rows across 13 sections; `two-tenant-negative-tests.mjs` 20/20
+  (pre-FORCE) and 20/20 again under the regenerated cutover
+  (685 FORCE); new `parts-xvi-xxi-rls-tests.mjs` 8/9 pre-FORCE → **11/11
+  under FORCE** (read isolation, cross-tenant + NULL-tenant write denial,
+  no-GUC zero rows, SUPER_ADMIN bypass, FORCE owner-bypass closed, GUC
+  membership semantics) for the four Step 191/192 tables.
+- **Full suite under FORCE**: on a dedicated clean `wmpc_suite` database
+  (per the documented fixture-contamination convention — the negative
+  tests seed `roles(1,'VENDOR')` into the evidence DB, which collides with
+  the vitest fixtures' `roles(9002,'VENDOR') ON CONFLICT (id)` inserts):
+  **WMPC_RUN_DB_TESTS=1 → 222 files · 2,806 tests · 0 failures**. This
+  includes every previously-DB-gated suite and the new partsXviXxiCommerce
+  tests — the module is FORCE-RLS clean end to end.
+- **Classifier fix**: `flight_airlines`/`flight_routes` carry deterministic
+  platform reference seed rows (Nigerian airline/route inventory from
+  `20260815040000_ng_services_completion`) — added to
+  `KNOWN_PLATFORM_SEEDS` (backfill-classify.mjs) and
+  `KNOWN_PLATFORM_NULL_TENANT` (two-tenant-negative-tests.mjs); backfill
+  dry-run green (only platform-seed tables NULL-tenant).
+- **SBOM signing pipeline (STEP 209/231)**: `backend/scripts/sign-sbom.mjs`
+  (`sbom:sign` — RSA/EC/Ed25519 auto-detect from PEM, detached signature +
+  sha256 digest anchor + meta JSON) and `verify-sbom-signature.mjs`
+  (`sbom:verify` — digest check + signature verify, exit 1 on drift);
+  key-gated CI step (`if: env.WMPC_SBOM_PUBLIC_KEY != ''` — skipped, never
+  faked, when no key); `tests/platformSbomSigning.test.ts` (4 tests)
+  proving sign → verify → byte-drift failure → cleanup with a throwaway
+  key. **Org signing key ⬜ PENDING (external decision)** — the committed
+  artifact stays unsigned; the pipeline is ready.
+- **CI activation re-attempt**: `.github/workflows/ci.yml` push rejected
+  again ("refusing to allow a GitHub App to create or update workflow …
+  without `workflows` permission") — commit reverted; still externally
+  blocked, recorded.
 
 ### Session 43 — Frontend wiring for Steps 191/192 (2026-08-15)
 
