@@ -23,6 +23,53 @@ cp .env.example .env.local
 npm run dev             # → http://localhost:3000
 ```
 
+### Running without Docker (sandbox / CI / air-gapped)
+
+Where Docker and apt egress are unavailable, the repo ships in-process
+substitutes for both backing services. This path is verified end to end —
+API, workers and storefront all run against it.
+
+```bash
+cd backend && npm install
+
+# 1. Real PostgreSQL 17 from the embedded-postgres binaries.
+#    Creates roles wmpc / wmpc_runtime and database wmpc. Leave it running.
+node scripts/pg-evidence/start-embedded-pg.mjs        # 127.0.0.1:5432
+
+# 2. Redis-compatible dev server (RESP2 + Lua/cjson/cmsgpack) for BullMQ.
+#    In-memory and non-persistent — development only. Leave it running.
+node scripts/miniredis.mjs                            # 0.0.0.0:6379
+
+# 3. Schema + demo data. Prisma's native engines cannot be downloaded here,
+#    so generate the client offline and apply migrations with the faithful
+#    `migrate deploy` equivalent (it writes _prisma_migrations the same way).
+export DATABASE_URL='postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc'
+node scripts/generate-client.mjs
+node scripts/pg-evidence/apply-migrations.mjs         # 78 migrations
+npx tsx prisma/seed.ts
+
+# 4. Run it
+npm run dev                                           # → :5000
+cd ../frontend && npm install && npx next dev         # → :3000
+```
+
+The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
+(see `next.config.mjs`), so the browser only ever talks to port 3000 and
+`NEXT_PUBLIC_API_URL` can stay unset.
+
+**Tenant context.** 685 tables enforce row-level security. Requests carry
+their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
+seeded default tenant); without it, tenant-scoped reads are empty by design.
+
+To run the DB-gated test suites (45 files that are skipped offline):
+
+```bash
+WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc_suite npx vitest run
+```
+
+Use a **separate database** for those — the RLS negative tests seed fixtures
+that collide with the vitest suites.
+
 ## Default Login
 
 - **Email:** superadmin@windels.com
