@@ -150,7 +150,7 @@ export async function settleCommissionForOrder(orderId: number) {
       const balanceAfter = Number(updated.balance);
 
       await tx.walletLedger.create({
-        data: {
+        data: withTenantId({
           wallet_id: wallet.id,
           type: 'DEBIT',
           category: 'COMMISSION',
@@ -163,7 +163,7 @@ export async function settleCommissionForOrder(orderId: number) {
           related_entity_id: orderId,
           status: 'COMPLETED',
           metadata: { contra: 'platform_commission_revenue' },
-        },
+        }),
       });
       return true;
     })(dbtx);

@@ -21,7 +21,7 @@ export async function createApiKey(userId: number, input: { name: string; scopes
 
   const rawKey = generateApiKey();
   return {
-    apiKey: await prisma.apiKey.create({ data: { user_id: userId, name: input.name, key_hash: hashApiKey(rawKey), key_prefix: apiKeyPrefix(rawKey), scopes: input.scopes ?? [] } }),
+    apiKey: await prisma.apiKey.create({ data: withTenantId({ user_id: userId, name: input.name, key_hash: hashApiKey(rawKey), key_prefix: apiKeyPrefix(rawKey), scopes: input.scopes ?? [] }) }),
     rawKey, // returned ONCE to the caller
   };
   });}
@@ -75,7 +75,7 @@ export async function createOAuthApp(userId: number, input: { name: string; redi
   const clientId = `wmpc_${crypto.randomBytes(16).toString('hex')}`;
   const clientSecret = crypto.randomBytes(32).toString('hex');
   const secretHash = hashApiKey(clientSecret);
-  const app = await prisma.oAuthApp.create({ data: { user_id: userId, name: input.name, client_id: clientId, client_secret_hash: secretHash, redirect_uris: input.redirectUris, scopes: input.scopes ?? [] } });
+  const app = await prisma.oAuthApp.create({ data: withTenantId({ user_id: userId, name: input.name, client_id: clientId, client_secret_hash: secretHash, redirect_uris: input.redirectUris, scopes: input.scopes ?? [] }) });
   return { app, clientSecret };
   });}
 
@@ -93,7 +93,7 @@ export async function createSdk(input: { language: string; version: string; down
   return withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.developerSdk.create({ data: { language: input.language, version: input.version, download_url: input.downloadUrl, docs_url: input.docsUrl } });
+  return prisma.developerSdk.create({ data: withTenantId({ language: input.language, version: input.version, download_url: input.downloadUrl, docs_url: input.docsUrl }) });
   });}
 
 export async function listPlugins(type?: string) {
@@ -106,7 +106,7 @@ export async function createPlugin(input: { name: string; slug: string; type: st
   return withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.plugin.create({ data: { name: input.name, slug: input.slug, type: input.type, config: (input.config ?? {}) as any, version: input.version ?? '1.0.0' } });
+  return prisma.plugin.create({ data: withTenantId({ name: input.name, slug: input.slug, type: input.type, config: (input.config ?? {}) as any, version: input.version ?? '1.0.0' }) });
   });}
 
 export async function listExtensionMarketplace(type?: string) {

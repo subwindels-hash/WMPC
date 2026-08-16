@@ -67,7 +67,7 @@ export async function createTutorial(title: string, audience: string, category: 
   return withTenantContext(getServiceContext('knowledgeLearning.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.tutorial.create({ data: { title, audience, category, content_url: contentUrl, duration_min: durationMin } });
+  return prisma.tutorial.create({ data: withTenantId({ title, audience, category, content_url: contentUrl, duration_min: durationMin }) });
   });}
 
 export async function listTutorials(audience?: string, category?: string) {
@@ -84,7 +84,7 @@ export async function createSkillAssessment(title: string, skill: string, questi
   return withTenantContext(getServiceContext('knowledgeLearning.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.skillAssessment.create({ data: { title, skill, questions: questions as Prisma.InputJsonValue, passing_score: passingScore } });
+  return prisma.skillAssessment.create({ data: withTenantId({ title, skill, questions: questions as Prisma.InputJsonValue, passing_score: passingScore }) });
   });}
 
 export async function recordAssessmentAttempt(assessmentId: number, passed: boolean) {

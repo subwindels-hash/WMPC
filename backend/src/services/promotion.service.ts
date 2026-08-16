@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -168,7 +168,7 @@ export async function createPromotion(input: { name: string; type?: string; disc
   });
   const perf = predictPerformance({ type: input.type ?? 'PERCENTAGE', discount_value: input.discountValue, scope: input.scope ?? 'GLOBAL' });
   return prisma.promotion.create({
-    data: {
+    data: withTenantId({
       name: input.name,
       slug,
       type: input.type ?? 'PERCENTAGE',
@@ -183,7 +183,7 @@ export async function createPromotion(input: { name: string; type?: string; disc
       created_by: input.createdBy,
       predicted_performance: perf.predicted_performance,
       roi: 0,
-    },
+    }),
   });
   });}
 

@@ -122,7 +122,7 @@ export async function semanticSearch(query: string, limit = 20) {
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
   // Save search index
-  await prisma.semanticSearchIndex.create({ data: { query, results: scored.map(s => ({ entity_type: s.node.entity_type, entity_id: s.node.entity_id, score: s.score })) as any } }).catch(() => {});
+  await prisma.semanticSearchIndex.create({ data: withTenantId({ query, results: scored.map(s => ({ entity_type: s.node.entity_type, entity_id: s.node.entity_id, score: s.score })) as any }) }).catch(() => {});
   return scored;
   });}
 

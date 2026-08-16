@@ -65,7 +65,7 @@ export async function upsertTrustScore(entityType: string, entityId: number, sco
   const existing = await prisma.trustScore.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } });
   const data = { score: clampScore(score), level: trustLevel(score) };
   if (existing) return prisma.trustScore.update({ where: { id: existing.id }, data });
-  return prisma.trustScore.create({ data: { entity_type: entityType, entity_id: entityId, ...data } });
+  return prisma.trustScore.create({ data: withTenantId({ entity_type: entityType, entity_id: entityId, ...data }) });
   });}
 
 export async function listTrustScores(entityType?: string) {
@@ -78,7 +78,7 @@ export async function addTrustFactor(trustScoreId: number, factor: string, weigh
   return withTenantContext(getServiceContext('trustReputation.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.trustFactor.create({ data: { trust_score_id: trustScoreId, factor, weight, value, score: clampScore(score) } });
+  return prisma.trustFactor.create({ data: withTenantId({ trust_score_id: trustScoreId, factor, weight, value, score: clampScore(score) }) });
   });}
 
 export async function recordAdjustment(entityType: string, entityId: number, delta: number, reason: string, source = 'ai', createdBy?: number) {
@@ -87,7 +87,7 @@ export async function recordAdjustment(entityType: string, entityId: number, del
   return withTenantContext(getServiceContext('trustReputation.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.trustAdjustment.create({ data: { entity_type: entityType, entity_id: entityId, delta, reason, source, created_by: createdBy } });
+  return prisma.trustAdjustment.create({ data: withTenantId({ entity_type: entityType, entity_id: entityId, delta, reason, source, created_by: createdBy }) });
   });}
 
 export async function logTrustAudit(entityType: string, entityId: number, beforeScore: number, afterScore: number, reason: string) {
@@ -96,5 +96,5 @@ export async function logTrustAudit(entityType: string, entityId: number, before
   return withTenantContext(getServiceContext('trustReputation.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.trustAuditLog.create({ data: { entity_type: entityType, entity_id: entityId, before_score: beforeScore, after_score: afterScore, reason } });
+  return prisma.trustAuditLog.create({ data: withTenantId({ entity_type: entityType, entity_id: entityId, before_score: beforeScore, after_score: afterScore, reason }) });
   });}

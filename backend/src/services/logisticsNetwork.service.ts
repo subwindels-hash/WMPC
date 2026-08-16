@@ -79,7 +79,7 @@ export async function createCourier(name: string, config?: Record<string, unknow
 
   const existing = await prisma.courierIntegration.findUnique({ where: { name } });
   if (existing) throw createError(409, 'EXISTS', 'Courier exists');
-  return prisma.courierIntegration.create({ data: { name, config: config as any ?? {}, is_active: true } });
+  return prisma.courierIntegration.create({ data: withTenantId({ name, config: config as any ?? {}, is_active: true }) });
   });}
 
 export async function listCouriers() {
@@ -96,7 +96,7 @@ export async function createFleet(name: string, vehicleType: string, capacityKg 
   return withTenantContext(getServiceContext('logisticsNetwork.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.fleet.create({ data: { name, vehicle_type: vehicleType, capacity_kg: capacityKg, status: 'ACTIVE' } });
+  return prisma.fleet.create({ data: withTenantId({ name, vehicle_type: vehicleType, capacity_kg: capacityKg, status: 'ACTIVE' }) });
   });}
 
 export async function createRoute(fleetId: number | undefined, waypoints: Array<{ lat: number; lng: number; order_id?: number }>) {
@@ -106,7 +106,7 @@ export async function createRoute(fleetId: number | undefined, waypoints: Array<
   const prisma = dbtx;
 
   const optimized = optimizeRoute(waypoints);
-  return prisma.deliveryRoute.create({ data: { fleet_id: fleetId, name: `Route ${Date.now()}`, waypoints: optimized.optimized as any, distance_km: optimized.distanceKm, duration_min: optimized.durationMin, optimized: true } });
+  return prisma.deliveryRoute.create({ data: withTenantId({ fleet_id: fleetId, name: `Route ${Date.now()}`, waypoints: optimized.optimized as any, distance_km: optimized.distanceKm, duration_min: optimized.durationMin, optimized: true }) });
   });}
 
 export async function trackDelivery(orderId: number, lat: number, lng: number, status?: string) {
@@ -115,7 +115,7 @@ export async function trackDelivery(orderId: number, lat: number, lng: number, s
   return withTenantContext(getServiceContext('logisticsNetwork.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.deliveryTracking.create({ data: { order_id: orderId, lat, lng, status, timestamp: new Date() } });
+  return prisma.deliveryTracking.create({ data: withTenantId({ order_id: orderId, lat, lng, status, timestamp: new Date() }) });
   });}
 
 export async function logColdChain(shipmentId: number, temperatureC: number, humidity?: number) {
@@ -125,5 +125,5 @@ export async function logColdChain(shipmentId: number, temperatureC: number, hum
   const prisma = dbtx;
 
   const alert = coldChainAlert(temperatureC, 2, 8); // default cold chain 2-8C
-  return prisma.coldChainLog.create({ data: { shipment_id: shipmentId, temperature_c: temperatureC, humidity, is_alert: alert.alert } });
+  return prisma.coldChainLog.create({ data: withTenantId({ shipment_id: shipmentId, temperature_c: temperatureC, humidity, is_alert: alert.alert }) });
   });}

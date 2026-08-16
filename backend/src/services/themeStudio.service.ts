@@ -66,7 +66,7 @@ export async function createPackage(input: { name: string; slug: string; descrip
   if (existing) throw createError(409,'EXISTS','Slug exists');
   const validation = validateThemeConfig(input.config as any ?? {});
   if (!validation.ok) throw createError(400,'INVALID_CONFIG',validation.error!);
-  return prisma.themePackage.create({ data: { name: input.name, slug: input.slug, description: input.description, config: input.config as any ?? {}, theme_id: input.themeId, created_by: input.createdBy } });
+  return prisma.themePackage.create({ data: withTenantId({ name: input.name, slug: input.slug, description: input.description, config: input.config as any ?? {}, theme_id: input.themeId, created_by: input.createdBy }) });
   });}
 
 export async function listPackages() {
@@ -95,7 +95,7 @@ export async function createTemplate(packageId: number, templateType: string, na
   const prisma = dbtx;
 
   if (!isValidThemeTemplate(templateType)) throw createError(400,'INVALID_TEMPLATE',`Template type must be homepage/landing/storefront/checkout/product/category/dashboard/email/invoice/receipt/certificate`);
-  return prisma.themeTemplate.create({ data: { package_id: packageId, template_type: templateType, name, blocks: blocks as any ?? [], config: config as any ?? {} } });
+  return prisma.themeTemplate.create({ data: withTenantId({ package_id: packageId, template_type: templateType, name, blocks: blocks as any ?? [], config: config as any ?? {} }) });
   });}
 
 export async function getBrandingFooterConfig() {

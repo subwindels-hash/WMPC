@@ -77,7 +77,7 @@ export async function createAsset(name: string, assetType: string, input?: { ser
   const prisma = dbtx;
 
   if (!ASSET_TYPES.includes(assetType as any)) throw createError(400, 'INVALID_ASSET_TYPE', `asset_type must be one of ${ASSET_TYPES.join(', ')}`);
-  return prisma.asset.create({ data: { name, asset_type: assetType, serial_number: input?.serialNumber, location: input?.location, value: input?.value, depreciation_rate: input?.depreciationRate, assigned_to: input?.assignedTo, metadata: input?.metadata as Prisma.InputJsonValue } });
+  return prisma.asset.create({ data: withTenantId({ name, asset_type: assetType, serial_number: input?.serialNumber, location: input?.location, value: input?.value, depreciation_rate: input?.depreciationRate, assigned_to: input?.assignedTo, metadata: input?.metadata as Prisma.InputJsonValue }) });
   });}
 
 export async function listAssets(assetType?: string, status?: string) {
@@ -95,7 +95,7 @@ export async function assignAsset(assetId: number, assigneeId: number, condition
   const prisma = dbtx;
 
   await prisma.asset.update({ where: { id: assetId }, data: { status: 'ASSIGNED', assigned_to: assigneeId } });
-  return prisma.assetAssignment.create({ data: { asset_id: assetId, assignee_id: assigneeId, condition, notes } });
+  return prisma.assetAssignment.create({ data: withTenantId({ asset_id: assetId, assignee_id: assigneeId, condition, notes }) });
   });}
 
 export async function scheduleMaintenance(assetId: number, scheduledAt: Date, maintenanceType = 'PREVENTIVE', notes?: string) {
@@ -104,7 +104,7 @@ export async function scheduleMaintenance(assetId: number, scheduledAt: Date, ma
   return withTenantContext(getServiceContext('enterpriseAsset.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.assetMaintenance.create({ data: { asset_id: assetId, scheduled_at: scheduledAt, maintenance_type: maintenanceType, notes } });
+  return prisma.assetMaintenance.create({ data: withTenantId({ asset_id: assetId, scheduled_at: scheduledAt, maintenance_type: maintenanceType, notes }) });
   });}
 
 export async function listMaintenance(assetId?: number, status?: string) {
@@ -121,7 +121,7 @@ export async function recordDepreciation(assetId: number, period: string, valueB
   return withTenantContext(getServiceContext('enterpriseAsset.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.assetDepreciation.create({ data: { asset_id: assetId, period, value_before: valueBefore, value_after: valueAfter, accumulated, method } });
+  return prisma.assetDepreciation.create({ data: withTenantId({ asset_id: assetId, period, value_before: valueBefore, value_after: valueAfter, accumulated, method }) });
   });}
 
 export async function conductAudit(assetId: number, findings: Record<string, unknown>, auditor?: string) {
@@ -130,5 +130,5 @@ export async function conductAudit(assetId: number, findings: Record<string, unk
   return withTenantContext(getServiceContext('enterpriseAsset.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.assetAudit.create({ data: { asset_id: assetId, findings: findings as Prisma.InputJsonValue, auditor } });
+  return prisma.assetAudit.create({ data: withTenantId({ asset_id: assetId, findings: findings as Prisma.InputJsonValue, auditor }) });
   });}

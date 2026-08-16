@@ -40,7 +40,7 @@ export async function createSecurityEvent(input: {
   const prisma = dbtx;
 
   return prisma.securityEvent.create({
-    data: {
+    data: withTenantId({
       domain: input.domain as SecurityDomain,
       severity: input.severity as never,
       entity_type: input.entityType,
@@ -50,7 +50,7 @@ export async function createSecurityEvent(input: {
       source: input.source ?? 'system',
       metadata: input.metadata as never,
       fraud_alert_id: input.fraudAlertId,
-    },
+    }),
   });
   });}
 
@@ -72,11 +72,11 @@ export async function createIncident(input: { title: string; severity?: string; 
   const prisma = dbtx;
 
   return prisma.incidentCase.create({
-    data: {
+    data: withTenantId({
       title: input.title,
       severity: (input.severity ?? 'HIGH') as never,
       event_ids: input.eventIds ?? [],
-    },
+    }),
   });
   });}
 
@@ -117,7 +117,7 @@ export async function spawnAgent(input: { name: string; domain: string; metadata
   const prisma = dbtx;
 
   return prisma.securityAgent.create({
-    data: { name: input.name, domain: input.domain as SecurityDomain, status: 'SPAWNED', metadata: input.metadata as never },
+    data: withTenantId({ name: input.name, domain: input.domain as SecurityDomain, status: 'SPAWNED', metadata: input.metadata as never }),
   });
   });}
 
@@ -247,7 +247,7 @@ export async function createAttackPrediction(input: {
 
   const scored = predictAttackScore(input.signals);
   return prisma.attackPrediction.create({
-    data: {
+    data: withTenantId({
       domain: input.domain as SecurityDomain,
       target_entity_type: input.targetEntityType,
       target_entity_id: input.targetEntityId,
@@ -258,7 +258,7 @@ export async function createAttackPrediction(input: {
       business_impact: input.businessImpact,
       recommended_response: input.recommendedResponse,
       expected_timeline: input.expectedTimeline,
-    },
+    }),
   });
   });}
 
@@ -383,13 +383,13 @@ export async function generateSecurityReport(input: { reportType: string; period
   ]);
   const summary = { eventCount, bySeverity, openIncidents, predictionsOpen, activeAgents: agentCount };
   return prisma.securityReport.create({
-    data: {
+    data: withTenantId({
       report_type: input.reportType,
       period_start: input.periodStart,
       period_end: input.periodEnd,
       summary: summary as never,
       generated_by: input.generatedBy,
-    },
+    }),
   });
   });}
 

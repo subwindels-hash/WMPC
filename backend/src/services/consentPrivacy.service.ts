@@ -84,7 +84,7 @@ export async function upsertConsent(userId: number, consentType: string, status:
       data: { status, source, version, granted_at: status === 'GRANTED' ? new Date() : existing.granted_at, revoked_at: status === 'REVOKED' ? new Date() : existing.revoked_at },
     });
   }
-  return prisma.consentRecord.create({ data: { user_id: userId, consent_type: consentType, status, source, version } });
+  return prisma.consentRecord.create({ data: withTenantId({ user_id: userId, consent_type: consentType, status, source, version }) });
   });}
 
 export async function listConsents(userId: number) {
@@ -101,7 +101,7 @@ export async function createConsentVersion(consentType: string, version: number,
   return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.consentVersion.create({ data: { consent_type: consentType, version, text, effective_from: effectiveFrom, locale } });
+  return prisma.consentVersion.create({ data: withTenantId({ consent_type: consentType, version, text, effective_from: effectiveFrom, locale }) });
   });}
 
 export async function createPrivacyRequest(userId: number, requestType: string) {
@@ -110,7 +110,7 @@ export async function createPrivacyRequest(userId: number, requestType: string) 
   return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.privacyRequest.create({ data: { user_id: userId, request_type: requestType, status: 'SUBMITTED' } });
+  return prisma.privacyRequest.create({ data: withTenantId({ user_id: userId, request_type: requestType, status: 'SUBMITTED' }) });
   });}
 
 export async function listPrivacyRequests(userId: number) {

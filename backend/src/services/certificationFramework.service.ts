@@ -39,7 +39,7 @@ export async function createCertification(name: string, releaseVersion: string) 
   const prisma = dbtx;
 
   if (!CERT_NAMES.includes(name as any)) throw createError(400, 'INVALID_CERT', `name must be one of ${CERT_NAMES.join(', ')}`);
-  return prisma.platformCertification.create({ data: { name, release_version: releaseVersion } });
+  return prisma.platformCertification.create({ data: withTenantId({ name, release_version: releaseVersion }) });
   });}
 
 export async function listCertifications(status?: string) {
@@ -52,7 +52,7 @@ export async function addChecklistItem(certificationId: number, item: string, ev
   return withTenantContext(getServiceContext('certificationFramework.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.certificationChecklist.create({ data: { certification_id: certificationId, item, evidence_url: evidenceUrl } });
+  return prisma.certificationChecklist.create({ data: withTenantId({ certification_id: certificationId, item, evidence_url: evidenceUrl }) });
   });}
 
 export async function certify(certificationId: number) {

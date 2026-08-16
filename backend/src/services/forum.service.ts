@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -80,7 +80,7 @@ export async function createCategory(name: string, description?: string) {
   const prisma = dbtx;
 
   const slug = slugify(name) || `cat-${Date.now()}`;
-  return prisma.forumCategory.create({ data: { name, slug, description } });
+  return prisma.forumCategory.create({ data: withTenantId({ name, slug, description }) });
   });}
 
 // ---- Topics ----
@@ -137,13 +137,13 @@ export async function createTopic(authorId: number, input: { categoryId: number;
   }
   const slug = await uniqueTopicSlug(input.categoryId, input.title);
   return prisma.forumTopic.create({
-    data: {
+    data: withTenantId({
       category_id: input.categoryId,
       author_id: authorId,
       title: input.title.trim(),
       slug,
       body: input.body.trim(),
-    },
+    }),
     include: { category: { select: { id: true, name: true, slug: true } } },
   });
   });}
@@ -196,7 +196,7 @@ export async function createPost(authorId: number, topicId: number, body: string
 
   // Sequential on the tenant-scoped tx (was array-form $transaction).
   const post = await prisma.forumPost.create({
-    data: { topic_id: topicId, author_id: authorId, body: body.trim() },
+    data: withTenantId({ topic_id: topicId, author_id: authorId, body: body.trim() }),
     include: { author: { select: { id: true, first_name: true, last_name: true } } },
   });
   await prisma.forumTopic.update({

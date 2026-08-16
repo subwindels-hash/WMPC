@@ -131,7 +131,7 @@ export async function createIdentity(userId: number, did: string, input?: { wall
   return withTenantContext(getServiceContext('commerceOS.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.digitalIdentity.create({ data: { user_id: userId, did, wallet_address: input?.walletAddress, verification_level: input?.verificationLevel ?? 'BASIC' } });
+  return prisma.digitalIdentity.create({ data: withTenantId({ user_id: userId, did, wallet_address: input?.walletAddress, verification_level: input?.verificationLevel ?? 'BASIC' }) });
   });}
 export async function listIdentities(userId?: number) {
   // Module 54 — AUTH unscoped identity catalog (controller never passes userId).
@@ -159,7 +159,7 @@ export async function createContract(input: { title: string; contractType?: stri
   return withTenantContext(getServiceContext('commerceOS.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.contract.create({ data: { title: input.title, contract_type: input.contractType ?? 'VENDOR_AGREEMENT', counterparty: input.counterparty, value: input.value, file_url: input.fileUrl, start_date: input.startDate ? new Date(input.startDate) : null, end_date: input.endDate ? new Date(input.endDate) : null, metadata: input.metadata as Prisma.InputJsonValue } });
+  return prisma.contract.create({ data: withTenantId({ title: input.title, contract_type: input.contractType ?? 'VENDOR_AGREEMENT', counterparty: input.counterparty, value: input.value, file_url: input.fileUrl, start_date: input.startDate ? new Date(input.startDate) : null, end_date: input.endDate ? new Date(input.endDate) : null, metadata: input.metadata as Prisma.InputJsonValue }) });
   });}
 export async function listContracts(status?: string, contractType?: string) {
   // Module 52 — AUTH admin contract-lifecycle console (spans tenants).
@@ -187,7 +187,7 @@ export async function createDashboard(input: { name: string; description?: strin
   return withTenantContext(getServiceContext('commerceOS.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.commandCenterDashboard.create({ data: { name: input.name, description: input.description, widgets: (input.widgets ?? []) as Prisma.InputJsonValue } });
+  return prisma.commandCenterDashboard.create({ data: withTenantId({ name: input.name, description: input.description, widgets: (input.widgets ?? []) as Prisma.InputJsonValue }) });
   });}
 export async function listDashboards() {
   // Module 48 — AUTH admin command-center dashboard catalog (spans tenants).
@@ -202,7 +202,7 @@ export async function createAlert(input: { severity?: string; source?: string; t
   return withTenantContext(getServiceContext('commerceOS.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.operationalAlert.create({ data: { severity: input.severity ?? 'MEDIUM', source: input.source ?? 'system', title: input.title, description: input.description, entity_type: input.entityType, entity_id: input.entityId } });
+  return prisma.operationalAlert.create({ data: withTenantId({ severity: input.severity ?? 'MEDIUM', source: input.source ?? 'system', title: input.title, description: input.description, entity_type: input.entityType, entity_id: input.entityId }) });
   });}
 export async function listAlerts(status?: string, severity?: string) {
   // Module 48 — AUTH admin operational-alert console (spans tenants).

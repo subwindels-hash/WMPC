@@ -92,7 +92,7 @@ export async function createMetadataSchema(entityType: string, name: string, fie
   const prisma = dbtx;
 
   if (!META_ENTITY_TYPES.includes(entityType as any)) throw createError(400, 'INVALID_ENTITY_TYPE', `entity_type must be one of ${META_ENTITY_TYPES.join(', ')}`);
-  return prisma.metadataSchema.create({ data: { entity_type: entityType, name, fields: fields as any } });
+  return prisma.metadataSchema.create({ data: withTenantId({ entity_type: entityType, name, fields: fields as any }) });
   });}
 
 export async function listMetadataSchemas(entityType?: string) {
@@ -126,7 +126,7 @@ export async function createSop(title: string, category: string, steps: Array<Re
   return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.sop.create({ data: { title, category, steps: steps as any } });
+  return prisma.sop.create({ data: withTenantId({ title, category, steps: steps as any }) });
   });}
 
 export async function listSops(category?: string) {
@@ -161,7 +161,7 @@ export async function createRisk(title: string, category: string, likelihood: nu
   const prisma = dbtx;
 
   if (likelihood < 1 || likelihood > 5 || impact < 1 || impact > 5) throw createError(400, 'INVALID_RISK_SCALE', 'likelihood/impact 1-5');
-  return prisma.riskRegister.create({ data: { title, category, likelihood, impact, score: riskScore(likelihood, impact), mitigation, owner } });
+  return prisma.riskRegister.create({ data: withTenantId({ title, category, likelihood, impact, score: riskScore(likelihood, impact), mitigation, owner }) });
   });}
 
 export async function listRisks(category?: string) {
@@ -178,7 +178,7 @@ export async function addRadarEntry(name: string, quadrant: string, ring: string
   return withTenantContext(getServiceContext('governanceRepository.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.technologyRadar.create({ data: { name, quadrant, ring, description } });
+  return prisma.technologyRadar.create({ data: withTenantId({ name, quadrant, ring, description }) });
   });}
 
 export async function listRadar(quadrant?: string) {

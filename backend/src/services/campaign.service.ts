@@ -1,4 +1,4 @@
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, NotificationChannel, NotificationType } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -64,7 +64,7 @@ export async function createCampaign(
     throw createError(400, 'INVALID_INPUT', 'Name and subject are required');
   }
   return prisma.campaign.create({
-    data: {
+    data: withTenantId({
       name: input.name.trim(),
       segment: input.segment ?? 'ALL_CUSTOMERS',
       channel: input.channel ?? 'IN_APP',
@@ -75,7 +75,7 @@ export async function createCampaign(
       promotion_id: input.promotionId,
       created_by: creatorId,
       status: input.scheduledAt ? 'QUEUED' : 'DRAFT',
-    },
+    }),
   });
   });}
 

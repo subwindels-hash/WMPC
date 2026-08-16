@@ -151,14 +151,14 @@ export async function createScheduledReport(input: { name: string; reportType: s
 
   const next = nextRunAt(input.schedule);
   return prisma.scheduledReport.create({
-    data: {
+    data: withTenantId({
       name: input.name,
       report_type: input.reportType,
       schedule: input.schedule,
       recipients: input.recipients,
       next_run_at: next,
       is_active: true,
-    },
+    }),
   });
   });}
 

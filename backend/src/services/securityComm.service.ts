@@ -71,14 +71,14 @@ export async function reportConversation(input: {
   let fraudAlertId: number | null = null;
   try {
     const alert = await prisma.fraudAlert.create({
-      data: {
+      data: withTenantId({
         alert_type: 'UNUSUAL_PATTERN',
         severity: 60,
         title: `Conversation reported: ${input.reason}`,
         description: input.description || `Conversation report`,
         target_user_id: input.reporterId,
         evidence: evidence as never,
-      },
+      }),
     });
     fraudAlertId = alert.id;
   } catch { /* non-fatal */ }
@@ -96,12 +96,12 @@ export async function reportConversation(input: {
 
   // Chat audit log + unified audit_logs (spec: "one unified audit trail, not two").
   await prisma.chatAuditLog.create({
-    data: {
+    data: withTenantId({
       conversation_id: input.conversationId,
       actor_id: input.reporterId,
       action: 'conversation_reported',
       metadata: { reportId: report.id, reason: input.reason } as never,
-    },
+    }),
   }).catch(() => undefined);
 
   return report;
@@ -136,13 +136,13 @@ export async function moderatorAction(input: {
   const prisma = dbtx;
 
   const action = await prisma.moderatorAction.create({
-    data: {
+    data: withTenantId({
       conversation_id: input.conversationId,
       admin_id: input.adminId,
       action_type: input.actionType as never,
       target_user_id: input.targetUserId,
       note: input.note,
-    },
+    }),
   });
   // Log to the unified audit_logs (per spec: "one unified audit trail, not two").
   await recordAdminAudit(input.adminId, "audit", 'conversation', input.conversationId, { targetUserId: input.targetUserId});
@@ -176,7 +176,7 @@ export async function startVideoCall(conversationId: number, callerId: number, c
   return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.videoCall.create({ data: { conversation_id: conversationId, caller_id: callerId, callee_id: calleeId, group_call: groupCall } });
+  return prisma.videoCall.create({ data: withTenantId({ conversation_id: conversationId, caller_id: callerId, callee_id: calleeId, group_call: groupCall }) });
   });}
 
 /** End a call with a guarded status claim (only ACTIVE/RINGING → ENDED). */
@@ -199,7 +199,7 @@ export async function endCall(callKind: 'VOICE' | 'VIDEO', callId: number, actor
     : await prisma.videoCall.updateMany({ where: { id: callId, status: { in: ['RINGING', 'ACTIVE'] } }, data: { status: 'ENDED', ended_at: new Date() } });
   if (updated.count === 0) throw createError(409, 'CALL_STATE_CHANGED', 'Call state changed concurrently');
   await prisma.chatAuditLog.create({
-    data: { conversation_id: conversationId, actor_id: actorId, action: `call_${callKind.toLowerCase()}_ended`, metadata: { callId } as never },
+    data: withTenantId({ conversation_id: conversationId, actor_id: actorId, action: `call_${callKind.toLowerCase()}_ended`, metadata: { callId } as never }),
   }).catch(() => undefined);
   return callKind === 'VOICE'
     ? prisma.voiceCall.findUniqueOrThrow({ where: { id: callId } })
@@ -212,7 +212,7 @@ export async function recordCall(callId: number, callKind: 'VOICE' | 'VIDEO', ur
   return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.callRecording.create({ data: { call_id: callId, call_kind: callKind, url, duration_seconds: durationSeconds } });
+  return prisma.callRecording.create({ data: withTenantId({ call_id: callId, call_kind: callKind, url, duration_seconds: durationSeconds }) });
   });}
 
 export async function recordAttachment(input: { conversationId: number; uploaderId: number; kind: string; url: string; mimeType?: string; sizeBytes?: number; messageId?: number }) {
@@ -221,7 +221,7 @@ export async function recordAttachment(input: { conversationId: number; uploader
   return withTenantContext(getServiceContext('securityComm.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.chatAttachment.create({ data: { conversation_id: input.conversationId, message_id: input.messageId, uploader_id: input.uploaderId, kind: input.kind, url: input.url, mime_type: input.mimeType, size_bytes: input.sizeBytes } });
+  return prisma.chatAttachment.create({ data: withTenantId({ conversation_id: input.conversationId, message_id: input.messageId, uploader_id: input.uploaderId, kind: input.kind, url: input.url, mime_type: input.mimeType, size_bytes: input.sizeBytes }) });
   });}
 
 export async function createInvestigationCase(reportId?: number, priority = 5) {

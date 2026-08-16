@@ -117,7 +117,7 @@ export async function createMenu(vendorId: number, input: { name: string; descri
   await assertFoodVendor(vendorId);
   const slug = await uniqueMenuSlug(vendorId, input.name);
   return prisma.foodMenu.create({
-    data: { vendor_id: vendorId, name: input.name, slug, description: input.description },
+    data: withTenantId({ vendor_id: vendorId, name: input.name, slug, description: input.description }),
   });
   });}
 
@@ -133,7 +133,7 @@ export async function createMenuCategory(vendorId: number, input: { menuId: numb
     throw createError(404, 'MENU_NOT_FOUND', 'Menu not found for this vendor');
   }
   return prisma.menuCategory.create({
-    data: { menu_id: input.menuId, name: input.name, sort_order: input.sortOrder ?? 0 },
+    data: withTenantId({ menu_id: input.menuId, name: input.name, sort_order: input.sortOrder ?? 0 }),
   });
   });}
 
@@ -176,7 +176,7 @@ export async function createDish(vendorId: number, input: DishInput) {
   const spicy = validateSpicyLevel(input.spicyLevel ?? 0);
 
   return prisma.dish.create({
-    data: {
+    data: withTenantId({
       product_id: input.productId,
       menu_category_id: input.menuCategoryId,
       prep_time_minutes: prepTime,
@@ -185,7 +185,7 @@ export async function createDish(vendorId: number, input: DishInput) {
       allergens: input.allergens ?? [],
       storage_temp_min_c: input.storageTempMinC as unknown as Prisma.Decimal | undefined,
       storage_temp_max_c: input.storageTempMaxC as unknown as Prisma.Decimal | undefined,
-    },
+    }),
     include: { product: { select: { id: true, name: true, price: true, images: true } } },
   });
   });}
@@ -230,7 +230,7 @@ export async function createKitchenOrder(orderId: number, vendorId: number, cust
   const existing = await prisma.kitchenOrder.findUnique({ where: { order_id: orderId } });
   if (existing) return existing;
   return prisma.kitchenOrder.create({
-    data: { order_id: orderId, vendor_id: vendorId, customer_id: customerId, status: 'PREPARING', prep_started_at: new Date() },
+    data: withTenantId({ order_id: orderId, vendor_id: vendorId, customer_id: customerId, status: 'PREPARING', prep_started_at: new Date() }),
   });
   });}
 

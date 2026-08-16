@@ -77,7 +77,7 @@ export async function createSubscription(tenantId:number, plan:string, billingCy
   return withTenantContext(getServiceContext('saasTenant.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.tenantSubscription.create({ data: { tenant_id:tenantId, plan, status:'ACTIVE', billing_cycle:billingCycle, current_period_start:new Date(), current_period_end: new Date(Date.now()+30*24*60*60*1000), auto_renew:true } });
+  return prisma.tenantSubscription.create({ data: withTenantId({ tenant_id:tenantId, plan, status:'ACTIVE', billing_cycle:billingCycle, current_period_start:new Date(), current_period_end: new Date(Date.now()+30*24*60*60*1000), auto_renew:true }) });
   });}
 
 export async function recordUsage(tenantId:number, metric:string, quantity:number, period?:string) {
@@ -87,7 +87,7 @@ export async function recordUsage(tenantId:number, metric:string, quantity:numbe
   const prisma = dbtx;
 
   if (!(BILLING_METRICS as readonly string[]).includes(metric)) throw createError(400,'INVALID_METRIC',`Metric must be ${BILLING_METRICS.join(', ')}`);
-  return prisma.tenantUsage.create({ data: { tenant_id:tenantId, metric, quantity, period: period??new Date().toISOString().slice(0,7) } });
+  return prisma.tenantUsage.create({ data: withTenantId({ tenant_id:tenantId, metric, quantity, period: period??new Date().toISOString().slice(0,7) }) });
   });}
 
 export async function createBilling(tenantId:number, amount:number, currency='NGN', billingPeriod?:string) {
@@ -97,5 +97,5 @@ export async function createBilling(tenantId:number, amount:number, currency='NG
   const prisma = dbtx;
 
   const invoiceNumber=`INV-${tenantId}-${Date.now().toString(36).toUpperCase()}`;
-  return prisma.tenantBilling.create({ data: { tenant_id:tenantId, invoice_number:invoiceNumber, amount, currency: currency as any, status:'PENDING', billing_period:billingPeriod } });
+  return prisma.tenantBilling.create({ data: withTenantId({ tenant_id:tenantId, invoice_number:invoiceNumber, amount, currency: currency as any, status:'PENDING', billing_period:billingPeriod }) });
   });}

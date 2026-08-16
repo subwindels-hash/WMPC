@@ -68,7 +68,7 @@ export async function createReviewCase(listingType: string, listingId: number, r
   const prisma = dbtx;
 
   if (!REVIEW_TYPES.includes(reviewType as any)) throw createError(400, 'INVALID_REVIEW_TYPE', `review_type must be one of ${REVIEW_TYPES.join(', ')}`);
-  return prisma.marketplaceReviewCase.create({ data: { listing_type: listingType, listing_id: listingId, review_type: reviewType, findings: (findings ?? []) as Prisma.InputJsonValue } });
+  return prisma.marketplaceReviewCase.create({ data: withTenantId({ listing_type: listingType, listing_id: listingId, review_type: reviewType, findings: (findings ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function listReviewCases(status?: string) {

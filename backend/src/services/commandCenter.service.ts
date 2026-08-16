@@ -109,7 +109,7 @@ export async function addWidget(dashboardId: number, widgetType: string, config?
 
   const valid = ['KPI','CHART','HEATMAP','FEED','ALERT_LIST','MAP'];
   if (!valid.includes(widgetType)) throw createError(400, 'INVALID_WIDGET_TYPE', `widget_type must be one of ${valid.join(', ')}`);
-  return prisma.commandCenterWidget.create({ data: { dashboard_id: dashboardId, widget_type: widgetType, config: (config ?? {}) as Prisma.InputJsonValue, position } });
+  return prisma.commandCenterWidget.create({ data: withTenantId({ dashboard_id: dashboardId, widget_type: widgetType, config: (config ?? {}) as Prisma.InputJsonValue, position }) });
   });}
 
 export async function listWidgets(dashboardId: number) {
@@ -125,7 +125,7 @@ export async function executeCommand(userId: number, commandText: string) {
   const parsed = parseCommand(commandText);
   const routed = routeIntent(parsed.intent);
   return prisma.commandExecution.create({
-    data: {
+    data: withTenantId({
       user_id: userId,
       command_text: commandText,
       intent: parsed.intent ?? 'unknown',
@@ -133,7 +133,7 @@ export async function executeCommand(userId: number, commandText: string) {
       params: parsed.params as Prisma.InputJsonValue,
       status: parsed.intent ? 'ROUTED' : 'REJECTED',
       result: { endpoint: routed.endpoint, confidence: parsed.confidence },
-    },
+    }),
   });
   });}
 

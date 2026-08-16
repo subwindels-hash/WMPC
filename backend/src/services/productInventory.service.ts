@@ -270,7 +270,7 @@ export async function adjustInventory(productId: number, vendorId: number, input
       },
     }),
     prisma.productInventoryTransaction.create({
-      data: {
+      data: withTenantId({
         product_id: productId,
         type,
         quantity: input.quantity,
@@ -278,7 +278,7 @@ export async function adjustInventory(productId: number, vendorId: number, input
         balance_after: newQty,
         reference: input.reference,
         note: input.note,
-      },
+      }),
     }),
   ]);
 

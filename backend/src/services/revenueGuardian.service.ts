@@ -179,7 +179,7 @@ export async function upsertCustomerProfile(input: { customerId: number; tenantI
   const data = { tenant_id: input.tenantId, total_orders: input.totalOrders, total_invoices: input.totalInvoices, paid_invoices: input.paidInvoices, unpaid_invoices: input.unpaidInvoices, outstanding_balance: input.outstandingBalance, credit_limit: input.creditLimit, credit_score: input.creditScore, avg_payment_delay_days: input.avgPaymentDelayDays, lifetime_value: input.lifetimeValue, revenue_at_risk: input.revenueAtRisk, assigned_account_manager_id: input.assignedAccountManagerId, assigned_ai_employee_id: input.assignedAiEmployeeId };
   const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
   if (existing) return prisma.customerRevenueProfile.update({ where: { id: existing.id }, data: clean as Prisma.InputJsonValue });
-  return prisma.customerRevenueProfile.create({ data: { customer_id: input.customerId, ...clean } as any });
+  return prisma.customerRevenueProfile.create({ data: withTenantId({ customer_id: input.customerId, ...clean }) as any });
   });}
 
 export async function listCustomerProfiles(tenantId?: number, riskLevel?: string) {
@@ -196,7 +196,7 @@ export async function updateCustomerRisk(customerId: number, signals: Array<{ fa
   const profile = await prisma.customerRevenueProfile.findUnique({ where: { customer_id: customerId } });
   if (!profile) throw createError(404, 'NOT_FOUND', 'Customer revenue profile not found');
   await prisma.revenueRiskFactor.deleteMany({ where: { profile_id: profile.id } });
-  for (const f of primaryFactors) await prisma.revenueRiskFactor.create({ data: { profile_id: profile.id, factor: f.factor, weight: 1, detail: f.detail } });
+  for (const f of primaryFactors) await prisma.revenueRiskFactor.create({ data: withTenantId({ profile_id: profile.id, factor: f.factor, weight: 1, detail: f.detail }) });
   return prisma.customerRevenueProfile.update({ where: { id: profile.id }, data: { risk_score: score, risk_level: level, recovery_status: level === 'LOW' ? 'CURRENT' : level === 'MEDIUM' ? 'ATTENTION' : level === 'HIGH' ? 'OVERDUE' : 'CRITICAL' } });
   });}
 
@@ -213,9 +213,9 @@ export async function createRecoveryCase(input: { customerId: number; tenantId?:
   ]);
   const caseNo = `RC-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
   const c = await prisma.revenueRecoveryCase.create({
-    data: { case_number: caseNo, tenant_id: input.tenantId, customer_id: input.customerId, invoice_refs: (input.invoiceRefs ?? []) as Prisma.InputJsonValue, order_refs: (input.orderRefs ?? []) as Prisma.InputJsonValue, outstanding_amount: input.outstandingAmount, days_overdue: input.daysOverdue, aging_bucket: bucket, risk_score: risk.score, risk_level: risk.level, assigned_ai_employee_id: input.assignedAiEmployeeId, assigned_account_manager_id: input.assignedAccountManagerId, status: input.daysOverdue > 0 ? 'AI_RECOVERY' : 'OPEN' },
+    data: withTenantId({ case_number: caseNo, tenant_id: input.tenantId, customer_id: input.customerId, invoice_refs: (input.invoiceRefs ?? []) as Prisma.InputJsonValue, order_refs: (input.orderRefs ?? []) as Prisma.InputJsonValue, outstanding_amount: input.outstandingAmount, days_overdue: input.daysOverdue, aging_bucket: bucket, risk_score: risk.score, risk_level: risk.level, assigned_ai_employee_id: input.assignedAiEmployeeId, assigned_account_manager_id: input.assignedAccountManagerId, status: input.daysOverdue > 0 ? 'AI_RECOVERY' : 'OPEN' }),
   });
-  await prisma.revenueGuardianActivity.create({ data: { case_id: c.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'CASE_OPENED', detail: `case ${caseNo} opened — ₦${input.outstandingAmount} ${bucket}`, result: risk.level } });
+  await prisma.revenueGuardianActivity.create({ data: withTenantId({ case_id: c.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'CASE_OPENED', detail: `case ${caseNo} opened — ₦${input.outstandingAmount} ${bucket}`, result: risk.level }) });
   return c;
   });}
 
@@ -229,9 +229,9 @@ export async function createPromise(input: { customerId: number; tenantId?: numb
   return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const p = await prisma.paymentPromise.create({ data: { case_id: input.caseId, tenant_id: input.tenantId, customer_id: input.customerId, promised_amount: input.promisedAmount, promised_date: input.promisedDate, customer_notes: input.customerNotes, collection_notes: input.collectionNotes, created_by: input.createdBy, created_by_type: input.createdByType ?? 'AI', ai_employee_id: input.aiEmployeeId, account_manager_id: input.accountManagerId, ai_confidence: input.aiConfidence ?? 70 } });
+  const p = await prisma.paymentPromise.create({ data: withTenantId({ case_id: input.caseId, tenant_id: input.tenantId, customer_id: input.customerId, promised_amount: input.promisedAmount, promised_date: input.promisedDate, customer_notes: input.customerNotes, collection_notes: input.collectionNotes, created_by: input.createdBy, created_by_type: input.createdByType ?? 'AI', ai_employee_id: input.aiEmployeeId, account_manager_id: input.accountManagerId, ai_confidence: input.aiConfidence ?? 70 }) });
   await prisma.customerRevenueProfile.updateMany({ where: { customer_id: input.customerId }, data: { promises_count: { increment: 1 } } });
-  await prisma.revenueGuardianActivity.create({ data: { case_id: input.caseId, tenant_id: input.tenantId, actor_type: (input.createdByType ?? 'AI') as string, actor_id: input.createdBy ?? input.aiEmployeeId, action: 'PROMISE_CREATED', detail: `₦${input.promisedAmount} by ${input.promisedDate.toISOString().slice(0, 10)}`, result: 'PENDING' } });
+  await prisma.revenueGuardianActivity.create({ data: withTenantId({ case_id: input.caseId, tenant_id: input.tenantId, actor_type: (input.createdByType ?? 'AI') as string, actor_id: input.createdBy ?? input.aiEmployeeId, action: 'PROMISE_CREATED', detail: `₦${input.promisedAmount} by ${input.promisedDate.toISOString().slice(0, 10)}`, result: 'PENDING' }) });
   return p;
   });}
 
@@ -257,7 +257,7 @@ export async function monitorPromises(now = new Date()) {
       });
       if (claimed.count === 0) continue; // another monitor won the claim
       await prisma.customerRevenueProfile.updateMany({ where: { customer_id: p.customer_id }, data: { broken_promises_count: { increment: 1 } } });
-      await prisma.revenueGuardianActivity.create({ data: { case_id: p.case_id, tenant_id: p.tenant_id, actor_type: 'SYSTEM', action: 'PROMISE_BROKEN', detail: `promise #${p.id} missed — escalate follow-up`, result: 'BROKEN' } });
+      await prisma.revenueGuardianActivity.create({ data: withTenantId({ case_id: p.case_id, tenant_id: p.tenant_id, actor_type: 'SYSTEM', action: 'PROMISE_BROKEN', detail: `promise #${p.id} missed — escalate follow-up`, result: 'BROKEN' }) });
       broken.push({ id: p.id, status: 'BROKEN' });
     }
   }
@@ -274,7 +274,7 @@ export async function recordActivity(input: { caseId?: number; tenantId?: number
   return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.revenueGuardianActivity.create({ data: { case_id: input.caseId, tenant_id: input.tenantId, actor_type: input.actorType, actor_id: input.actorId, action: input.action, detail: input.detail, result: input.result, workflow_id: input.workflowId } });
+  return prisma.revenueGuardianActivity.create({ data: withTenantId({ case_id: input.caseId, tenant_id: input.tenantId, actor_type: input.actorType, actor_id: input.actorId, action: input.action, detail: input.detail, result: input.result, workflow_id: input.workflowId }) });
   });}
 
 export async function listActivities(caseId?: number, tenantId?: number) {
@@ -301,8 +301,8 @@ export async function createLeakageAlert(input: { tenantId?: number; alertType: 
   const prisma = dbtx;
 
   const severity = leakageSeverity(input.amount ?? 0, input.alertType);
-  const a = await prisma.revenueLeakageAlert.create({ data: { tenant_id: input.tenantId, alert_type: input.alertType, customer_id: input.customerId, entity_ref: input.entityRef, amount: input.amount ?? 0, severity, description: input.description } });
-  await prisma.revenueGuardianActivity.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'RISK_UPDATED', detail: `leakage alert #${a.id} (${input.alertType})`, result: severity } });
+  const a = await prisma.revenueLeakageAlert.create({ data: withTenantId({ tenant_id: input.tenantId, alert_type: input.alertType, customer_id: input.customerId, entity_ref: input.entityRef, amount: input.amount ?? 0, severity, description: input.description }) });
+  await prisma.revenueGuardianActivity.create({ data: withTenantId({ tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'RISK_UPDATED', detail: `leakage alert #${a.id} (${input.alertType})`, result: severity }) });
   return a;
   });}
 
@@ -327,7 +327,7 @@ export async function upsertForecast(input: { tenantId?: number; period: string;
 
   const existing = await prisma.revenueCollectionForecast.findUnique({ where: { tenant_id_period: { tenant_id: input.tenantId ?? 0, period: input.period } } });
   if (existing) return prisma.revenueCollectionForecast.update({ where: { id: existing.id }, data: { expected_collections: input.expectedCollections, revenue_at_risk: input.revenueAtRisk ?? existing.revenue_at_risk, recovery_probability: input.recoveryProbability ?? existing.recovery_probability, expected_bad_debt: input.expectedBadDebt ?? existing.expected_bad_debt, cash_flow_impact: input.cashFlowImpact ?? existing.cash_flow_impact, granularity: input.granularity ?? existing.granularity } });
-  return prisma.revenueCollectionForecast.create({ data: { tenant_id: input.tenantId ?? 0, period: input.period, granularity: input.granularity ?? 'MONTHLY', expected_collections: input.expectedCollections, revenue_at_risk: input.revenueAtRisk ?? 0, recovery_probability: input.recoveryProbability ?? 0, expected_bad_debt: input.expectedBadDebt ?? 0, cash_flow_impact: input.cashFlowImpact ?? 0 } });
+  return prisma.revenueCollectionForecast.create({ data: withTenantId({ tenant_id: input.tenantId ?? 0, period: input.period, granularity: input.granularity ?? 'MONTHLY', expected_collections: input.expectedCollections, revenue_at_risk: input.revenueAtRisk ?? 0, recovery_probability: input.recoveryProbability ?? 0, expected_bad_debt: input.expectedBadDebt ?? 0, cash_flow_impact: input.cashFlowImpact ?? 0 }) });
   });}
 
 export async function listForecasts(tenantId?: number, granularity?: string) {
@@ -342,7 +342,7 @@ export async function recordAgingSnapshot(input: { tenantId?: number; period: st
 
   const existing = await prisma.revenueAgingSnapshot.findUnique({ where: { tenant_id_period_bucket: { tenant_id: input.tenantId ?? 0, period: input.period, bucket: input.bucket } } });
   if (existing) return prisma.revenueAgingSnapshot.update({ where: { id: existing.id }, data: { amount: input.amount, count: input.count } });
-  return prisma.revenueAgingSnapshot.create({ data: { tenant_id: input.tenantId ?? 0, period: input.period, bucket: input.bucket, amount: input.amount, count: input.count } });
+  return prisma.revenueAgingSnapshot.create({ data: withTenantId({ tenant_id: input.tenantId ?? 0, period: input.period, bucket: input.bucket, amount: input.amount, count: input.count }) });
   });}
 
 export async function listAgingSnapshots(tenantId?: number, period?: string) {
@@ -359,7 +359,7 @@ export async function upsertConfig(input: { tenantId?: number; collectionPolicie
   const data = { collection_policies: input.collectionPolicies, risk_thresholds: input.riskThresholds, reminder_schedule: input.reminderSchedule, contact_frequency_limits: input.contactFrequencyLimits, escalation_rules: input.escalationRules, payment_plan_rules: input.paymentPlanRules };
   const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) as Record<string, unknown>;
   if (existing) return prisma.revenueGuardianConfig.update({ where: { id: existing.id }, data: clean as Prisma.InputJsonValue });
-  return prisma.revenueGuardianConfig.create({ data: { tenant_id: input.tenantId ?? 0, ...clean } as any });
+  return prisma.revenueGuardianConfig.create({ data: withTenantId({ tenant_id: input.tenantId ?? 0, ...clean }) as any });
   });}
 
 export async function getConfig(tenantId?: number) {
@@ -372,7 +372,7 @@ export async function createRecommendation(input: { tenantId?: number; customerI
   return withTenantContext(getServiceContext('revenueGuardian.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.revenueRecommendation.create({ data: { tenant_id: input.tenantId, customer_id: input.customerId, case_id: input.caseId, title: input.title, detail: input.detail, recommended_action: input.recommendedAction, expected_recovery_min: input.expectedRecoveryMin ?? 0, expected_recovery_max: input.expectedRecoveryMax ?? 0, confidence: input.confidence ?? 0, priority: input.priority ?? 'NORMAL', is_estimate: true } });
+  return prisma.revenueRecommendation.create({ data: withTenantId({ tenant_id: input.tenantId, customer_id: input.customerId, case_id: input.caseId, title: input.title, detail: input.detail, recommended_action: input.recommendedAction, expected_recovery_min: input.expectedRecoveryMin ?? 0, expected_recovery_max: input.expectedRecoveryMax ?? 0, confidence: input.confidence ?? 0, priority: input.priority ?? 'NORMAL', is_estimate: true }) });
   });}
 
 export async function listRecommendations(tenantId?: number, priority?: string) {
@@ -387,7 +387,7 @@ export async function createExecutiveSummary(input: { tenantId?: number; period:
 
   const existing = await prisma.revenueExecutiveSummary.findUnique({ where: { tenant_id_period: { tenant_id: input.tenantId ?? 0, period: input.period } } });
   if (existing) return prisma.revenueExecutiveSummary.update({ where: { id: existing.id }, data: { summary: input.summary as Prisma.InputJsonValue, report_refs: (input.reportRefs ?? []) as Prisma.InputJsonValue } });
-  return prisma.revenueExecutiveSummary.create({ data: { tenant_id: input.tenantId ?? 0, period: input.period, summary: input.summary as Prisma.InputJsonValue, report_refs: (input.reportRefs ?? []) as Prisma.InputJsonValue } });
+  return prisma.revenueExecutiveSummary.create({ data: withTenantId({ tenant_id: input.tenantId ?? 0, period: input.period, summary: input.summary as Prisma.InputJsonValue, report_refs: (input.reportRefs ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function listExecutiveSummaries(tenantId?: number) {

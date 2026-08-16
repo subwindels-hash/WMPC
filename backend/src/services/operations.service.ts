@@ -91,7 +91,7 @@ export async function createProgram(input: { name: string; description?: string;
   const prisma = dbtx;
 
   return prisma.certificationProgram.create({
-    data: { name: input.name, description: input.description, modules: (input.modules ?? []) as Prisma.InputJsonValue, passing_score: input.passingScore ?? 70 },
+    data: withTenantId({ name: input.name, description: input.description, modules: (input.modules ?? []) as Prisma.InputJsonValue, passing_score: input.passingScore ?? 70 }),
   });
   });}
 export async function listPrograms() {
@@ -104,7 +104,7 @@ export async function issueCertificate(programId: number, userId: number, score:
   const prisma = dbtx;
 
   const code = `CERT-${programId}-${userId}-${Date.now().toString(36).toUpperCase()}`;
-  return prisma.certificate.create({ data: { program_id: programId, user_id: userId, certificate_code: code, score } });
+  return prisma.certificate.create({ data: withTenantId({ program_id: programId, user_id: userId, certificate_code: code, score }) });
   });}
 export async function listMyCertificates(userId: number) {
   return prisma.certificate.findMany({ where: { user_id: userId }, orderBy: { issued_at: 'desc' }, include: { program: { select: { name: true } } } });

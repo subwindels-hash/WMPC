@@ -101,7 +101,7 @@ export async function createRepository(step: number, category: string, name: str
 
   if (step < 221 || step > 240) throw createError(400, 'INVALID_STEP', 'step must be 221-240');
   if (!REPO_CATEGORIES.includes(category as any)) throw createError(400, 'INVALID_CATEGORY', `category must be one of ${REPO_CATEGORIES.join(', ')}`);
-  return prisma.deliveryRepository.create({ data: { step, category, name, description, url, status: 'DRAFT' } });
+  return prisma.deliveryRepository.create({ data: withTenantId({ step, category, name, description, url, status: 'DRAFT' }) });
   });}
 
 export async function listRepositories(category?: string, status?: string) {
@@ -129,7 +129,7 @@ export async function addReferenceImplementation(repoId: number, artifact: strin
 
   const v = referencePatternsValid([pattern]);
   if (!v.ok) throw createError(400, 'INVALID_PATTERN', v.invalid.join(', '));
-  return prisma.referenceImplementation.create({ data: { repo_id: repoId, artifact, pattern, content_url: contentUrl } });
+  return prisma.referenceImplementation.create({ data: withTenantId({ repo_id: repoId, artifact, pattern, content_url: contentUrl }) });
   });}
 
 export async function listReferenceImplementations(repoId?: number) {
@@ -146,7 +146,7 @@ export async function createPipelineStage(name: string, stage = 'code', gatePass
   return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.devSecOpsPipeline.create({ data: { name, stage, gate_passed: gatePassed, last_run_at: new Date() } });
+  return prisma.devSecOpsPipeline.create({ data: withTenantId({ name, stage, gate_passed: gatePassed, last_run_at: new Date() }) });
   });}
 
 export async function listPipelines(stage?: string) {
@@ -168,7 +168,7 @@ export async function createEvolutionReview(reviewType: string, period: string, 
   return withTenantContext(getServiceContext('deliveryFramework.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.evolutionReview.create({ data: { review_type: reviewType, period, findings: (findings ?? []) as Prisma.InputJsonValue, actions: (actions ?? []) as Prisma.InputJsonValue } });
+  return prisma.evolutionReview.create({ data: withTenantId({ review_type: reviewType, period, findings: (findings ?? []) as Prisma.InputJsonValue, actions: (actions ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function completeEvolutionReview(reviewId: number) {

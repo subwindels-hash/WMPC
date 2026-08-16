@@ -170,7 +170,7 @@ export async function createFeaturedPlacement(
       const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
       const balanceAfter = Number(refreshed.balance);
       await tx.walletLedger.create({
-        data: {
+        data: withTenantId({
           wallet_id: wallet.id,
           type: 'DEBIT',
           category: 'PLATFORM_FEE',
@@ -182,7 +182,7 @@ export async function createFeaturedPlacement(
           related_entity: 'featured_placement',
           status: 'COMPLETED',
           metadata: { contra: 'platform_service_revenue', product_id: input.productId, slot, days },
-        },
+        }),
       });
       return tx.featuredPlacement.upsert({
         where: { product_id: input.productId },

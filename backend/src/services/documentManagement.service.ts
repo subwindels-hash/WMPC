@@ -29,7 +29,7 @@ export async function uploadDocument(uploaderId: number, input: { name: string; 
   return withTenantContext(getServiceContext('documentManagement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.managedDocument.create({ data: { name: input.name, doc_type: input.docType ?? 'general', file_url: input.fileUrl, file_size: input.fileSize, mime_type: input.mimeType, tags: input.tags ?? [], access_level: input.accessLevel ?? 'internal', metadata: input.metadata as Prisma.InputJsonValue, uploaded_by: uploaderId } });
+  return prisma.managedDocument.create({ data: withTenantId({ name: input.name, doc_type: input.docType ?? 'general', file_url: input.fileUrl, file_size: input.fileSize, mime_type: input.mimeType, tags: input.tags ?? [], access_level: input.accessLevel ?? 'internal', metadata: input.metadata as Prisma.InputJsonValue, uploaded_by: uploaderId }) });
   });}
 export async function listDocuments(opts: { docType?: string; accessLevel?: string; tags?: string[] } = {}) {
   // Module 41 — AUTH DAM document library (not user-filtered).

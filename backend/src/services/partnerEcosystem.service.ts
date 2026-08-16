@@ -51,7 +51,7 @@ export async function createPartner(name: string, partnerType: string, contactEm
   const prisma = dbtx;
 
   if (!PARTNER_TYPES.includes(partnerType as any)) throw createError(400, 'INVALID_PARTNER_TYPE', `partner_type must be one of ${PARTNER_TYPES.join(', ')}`);
-  return prisma.partnerAccount.create({ data: { name, partner_type: partnerType, contact_email: contactEmail, revenue_share: revenueShare } });
+  return prisma.partnerAccount.create({ data: withTenantId({ name, partner_type: partnerType, contact_email: contactEmail, revenue_share: revenueShare }) });
   });}
 
 export async function listPartners(partnerType?: string, status?: string) {
@@ -64,7 +64,7 @@ export async function certifyPartner(partnerId: number, certification: string, l
   return withTenantContext(getServiceContext('partnerEcosystem.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.partnerCertification.create({ data: { partner_id: partnerId, certification, level, expires_at: expiresAt, status: 'APPROVED' } });
+  return prisma.partnerCertification.create({ data: withTenantId({ partner_id: partnerId, certification, level, expires_at: expiresAt, status: 'APPROVED' }) });
   });}
 
 export async function listCertifications(partnerId?: number) {

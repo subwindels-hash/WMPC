@@ -135,7 +135,7 @@ export async function createTranscodeJob(assetId: number, format: string, resolu
   return withTenantContext(getServiceContext('contentIntelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.transcodeJob.create({ data: { asset_id: assetId, format, resolution } });
+  return prisma.transcodeJob.create({ data: withTenantId({ asset_id: assetId, format, resolution }) });
   });}
 
 export async function listTranscodeJobs(assetId?: number, status?: string) {

@@ -38,7 +38,7 @@ export async function openDispute(userId: number, orderId: number, reason: strin
   }
   const existing = await prisma.dispute.findUnique({ where: { order_id: orderId } });
   if (existing) throw createError(409, 'DISPUTE_EXISTS', 'A dispute already exists for this order');
-  return prisma.dispute.create({ data: { order_id: orderId, opened_by: userId, reason: reason.trim(), details } });
+  return prisma.dispute.create({ data: withTenantId({ order_id: orderId, opened_by: userId, reason: reason.trim(), details }) });
   });}
 
 export async function listDisputes(opts: { status?: string; userId?: number } = {}) {

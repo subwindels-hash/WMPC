@@ -46,7 +46,7 @@ export async function transitionProductStatus(vendorId: number, productId: numbe
   const [updated, _history] = await Promise.all([
     prisma.product.update({ where: { id: productId }, data: { status: to as ProductStatus } }),
     prisma.productStatusHistory.create({
-      data: { product_id: productId, from_status: from, to_status: to as ProductStatus, changed_by: actorId, note },
+      data: withTenantId({ product_id: productId, from_status: from, to_status: to as ProductStatus, changed_by: actorId, note }),
     }),
   ]);
   return updated;
@@ -65,7 +65,7 @@ export async function adminApprove(productId: number, adminId: number, approve: 
   if (!canTransitionStatus(from, to)) throw createError(400, 'INVALID_TRANSITION', `Cannot transition ${from} → ${to}`);
   const [updated, _history] = await Promise.all([
     prisma.product.update({ where: { id: productId }, data: { status: to as ProductStatus } }),
-    prisma.productStatusHistory.create({ data: { product_id: productId, from_status: from, to_status: to as ProductStatus, changed_by: adminId, note } }),
+    prisma.productStatusHistory.create({ data: withTenantId({ product_id: productId, from_status: from, to_status: to as ProductStatus, changed_by: adminId, note }) }),
   ]);
   return updated;
   });}

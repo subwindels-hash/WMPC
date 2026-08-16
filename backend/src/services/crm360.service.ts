@@ -47,7 +47,7 @@ export async function createSegment(input: { name: string; description?: string;
   return withTenantContext(getServiceContext('crm360.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.customerSegment.create({ data: { name: input.name, description: input.description, rules: (input.rules ?? {}) as Prisma.InputJsonValue } });
+  return prisma.customerSegment.create({ data: withTenantId({ name: input.name, description: input.description, rules: (input.rules ?? {}) as Prisma.InputJsonValue }) });
   });}
 export async function listSegments() {
   // Module 46 — AUTH admin CRM segment catalog (spans tenants).

@@ -57,7 +57,7 @@ export async function upsertErrorBudget(service: string, period: string, sloTarg
   const status = errorBudgetStatus(errorBudgetPct);
   const existing = await prisma.errorBudget.findUnique({ where: { service_period: { service, period } } });
   if (existing) return prisma.errorBudget.update({ where: { id: existing.id }, data: { slo_target: sloTarget, error_budget_pct: errorBudgetPct, status } });
-  return prisma.errorBudget.create({ data: { service, period, slo_target: sloTarget, error_budget_pct: errorBudgetPct, status } });
+  return prisma.errorBudget.create({ data: withTenantId({ service, period, slo_target: sloTarget, error_budget_pct: errorBudgetPct, status }) });
   });}
 
 export async function listErrorBudgets(service?: string) {
@@ -70,7 +70,7 @@ export async function createRca(incidentId: string, service: string, symptoms?: 
   return withTenantContext(getServiceContext('reliabilityPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.rootCauseAnalysis.create({ data: { incident_id: incidentId, service, symptoms: (symptoms ?? []) as Prisma.InputJsonValue, root_cause: rootCause, fix } });
+  return prisma.rootCauseAnalysis.create({ data: withTenantId({ incident_id: incidentId, service, symptoms: (symptoms ?? []) as Prisma.InputJsonValue, root_cause: rootCause, fix }) });
   });}
 
 export async function listRcas(service?: string, status?: string) {

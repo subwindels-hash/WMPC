@@ -69,7 +69,7 @@ export async function createPricingRule(vendorId: number, productId: number, inp
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.productPricingRule.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       rule_type: input.ruleType,
       min_qty: input.minQty ?? 1,
@@ -78,7 +78,7 @@ export async function createPricingRule(vendorId: number, productId: number, inp
       currency: input.currency ?? 'NGN',
       valid_from: input.validFrom ? new Date(input.validFrom) : undefined,
       valid_until: input.validUntil ? new Date(input.validUntil) : undefined,
-    },
+    }),
   });
   });}
 
@@ -96,7 +96,7 @@ export async function recordPriceChange(productId: number, vendorId: number, old
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const [history, _product] = await Promise.all([
     prisma.productPriceHistory.create({
-      data: { product_id: productId, old_price: oldPrice, new_price: newPrice, reason: reason ?? priceHistoryNote(oldPrice, newPrice, reason), changed_by: changedBy },
+      data: withTenantId({ product_id: productId, old_price: oldPrice, new_price: newPrice, reason: reason ?? priceHistoryNote(oldPrice, newPrice, reason), changed_by: changedBy }),
     }),
     prisma.product.update({ where: { id: productId }, data: { price: newPrice } }),
   ]);
@@ -113,7 +113,7 @@ export async function createDiscountRule(vendorId: number, productId: number, in
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (input.discountType === 'percentage' && (input.value <= 0 || input.value > 90)) throw createError(400, 'INVALID_DISCOUNT', 'Percentage must be 1-90');
   return prisma.productDiscountRule.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       discount_type: input.discountType,
       value: input.value,
@@ -121,7 +121,7 @@ export async function createDiscountRule(vendorId: number, productId: number, in
       max_discount: input.maxDiscount,
       starts_at: input.startsAt ? new Date(input.startsAt) : undefined,
       ends_at: input.endsAt ? new Date(input.endsAt) : undefined,
-    },
+    }),
   });
   });}
 

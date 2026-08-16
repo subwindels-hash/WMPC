@@ -57,7 +57,7 @@ export async function upsertReadinessScore(period: string, scores: Record<string
   const { overall, status } = globalReadinessScore(scores);
   const existing = await prisma.globalReadinessScore.findUnique({ where: { period } });
   if (existing) return prisma.globalReadinessScore.update({ where: { id: existing.id }, data: { dimension_scores: scores as Prisma.InputJsonValue, overall, status, computed_at: new Date() } });
-  return prisma.globalReadinessScore.create({ data: { period, dimension_scores: scores as Prisma.InputJsonValue, overall, status } });
+  return prisma.globalReadinessScore.create({ data: withTenantId({ period, dimension_scores: scores as Prisma.InputJsonValue, overall, status }) });
   });}
 
 export async function listReadinessScores() {

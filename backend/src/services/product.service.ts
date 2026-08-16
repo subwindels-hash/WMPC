@@ -300,7 +300,7 @@ export async function createCategory(name: string, parentId?: number) {
 
   const slug = await uniqueSlug(name);
   return prisma.productCategory.create({
-    data: { name, slug, parent_id: parentId },
+    data: withTenantId({ name, slug, parent_id: parentId }),
   });
   });}
 
@@ -456,7 +456,7 @@ export async function bulkCreateProducts(
         const existing = await prisma.productCategory.findUnique({ where: { slug } });
         if (existing) categoryId = existing.id;
         else {
-          const made = await prisma.productCategory.create({ data: { name: row.categorySlug, slug } });
+          const made = await prisma.productCategory.create({ data: withTenantId({ name: row.categorySlug, slug }) });
           categoryId = made.id;
         }
       }

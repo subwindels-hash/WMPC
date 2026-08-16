@@ -50,7 +50,7 @@ export async function createScenario(name: string, domain: string, parameters?: 
   const prisma = dbtx;
 
   if (!SIM_DOMAINS.includes(domain as any)) throw createError(400, 'INVALID_DOMAIN', `domain must be one of ${SIM_DOMAINS.join(', ')}`);
-  return prisma.simulationScenario.create({ data: { name, domain, parameters: (parameters ?? {}) as Prisma.InputJsonValue, created_by: createdBy } });
+  return prisma.simulationScenario.create({ data: withTenantId({ name, domain, parameters: (parameters ?? {}) as Prisma.InputJsonValue, created_by: createdBy }) });
   });}
 
 export async function listScenarios(domain?: string, status?: string) {
@@ -63,7 +63,7 @@ export async function runScenario(scenarioId: number, runNumber: number, outcome
   return withTenantContext(getServiceContext('businessSimulation.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.simulationRun.create({ data: { scenario_id: scenarioId, run_number: runNumber, outcome: (outcome ?? {}) as Prisma.InputJsonValue, status: 'DONE' } });
+  return prisma.simulationRun.create({ data: withTenantId({ scenario_id: scenarioId, run_number: runNumber, outcome: (outcome ?? {}) as Prisma.InputJsonValue, status: 'DONE' }) });
   });}
 
 export async function listRuns(scenarioId: number) {

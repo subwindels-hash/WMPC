@@ -67,7 +67,7 @@ export async function createTheme(input: { name: string; config?: Record<string,
   return withTenantContext(getServiceContext('ecosystem.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.theme.create({ data: { name: input.name, config: (input.config ?? {}) as Prisma.InputJsonValue } });
+  return prisma.theme.create({ data: withTenantId({ name: input.name, config: (input.config ?? {}) as Prisma.InputJsonValue }) });
   });}
 export async function listThemes() {
   // Module 39 — public Theme parent-table catalog.

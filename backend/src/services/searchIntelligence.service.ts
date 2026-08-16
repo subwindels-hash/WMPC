@@ -167,7 +167,7 @@ export async function saveSearch(userId: number, name: string, query: string, fi
   return withTenantContext(getServiceContext('searchIntelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.savedSearch.create({ data: { user_id: userId, name, query, filters: (filters ?? {}) as any } });
+  return prisma.savedSearch.create({ data: withTenantId({ user_id: userId, name, query, filters: (filters ?? {}) as any }) });
   });}
 
 export async function recordSearchAnalytics(input: { query: string; userId?: number; resultsCount?: number; clickCount?: number; conversion?: boolean; sessionId?: string }) {

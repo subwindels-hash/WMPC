@@ -23,7 +23,7 @@ export async function createGovernmentProcurement(title: string, agency: string,
   return withTenantContext(getServiceContext('governmentEdition.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.governmentProcurement.create({ data: { title, agency, procurement_type: procurementType, value, status: 'DRAFT' } });
+  return prisma.governmentProcurement.create({ data: withTenantId({ title, agency, procurement_type: procurementType, value, status: 'DRAFT' }) });
   });}
 export async function createPublicTender(tenderNumber: string, title: string, agency: string, description?: string, value?: number, deadline?: Date) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -31,7 +31,7 @@ export async function createPublicTender(tenderNumber: string, title: string, ag
   return withTenantContext(getServiceContext('governmentEdition.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.publicTender.create({ data: { tender_number: tenderNumber, title, agency, description, value, deadline, status: 'OPEN' } });
+  return prisma.publicTender.create({ data: withTenantId({ tender_number: tenderNumber, title, agency, description, value, deadline, status: 'OPEN' }) });
   });}
 export async function createRegulatoryReport(regulation: string, agency: string, period: string, data?: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -39,5 +39,5 @@ export async function createRegulatoryReport(regulation: string, agency: string,
   return withTenantContext(getServiceContext('governmentEdition.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.regulatoryReport.create({ data: { regulation, agency, period, data: data as any ?? {}, status: 'DRAFT' } });
+  return prisma.regulatoryReport.create({ data: withTenantId({ regulation, agency, period, data: data as any ?? {}, status: 'DRAFT' }) });
   });}

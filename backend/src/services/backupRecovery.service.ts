@@ -102,7 +102,7 @@ export async function createBackupRecord(input: { type: string; entityType: stri
   const prisma = dbtx;
 
   return prisma.backupRecord.create({
-    data: {
+    data: withTenantId({
       type: input.type,
       entity_type: input.entityType,
       location: input.location,
@@ -112,7 +112,7 @@ export async function createBackupRecord(input: { type: string; entityType: stri
       status: 'SUCCESS',
       rpo_target: input.rpoTarget,
       rto_target: input.rtoTarget,
-    },
+    }),
   });
   });}
 
@@ -200,7 +200,7 @@ export async function createDrPlan(input: { name: string; description?: string; 
   return withTenantContext(getServiceContext('backupRecovery.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.disasterRecoveryPlan.create({ data: { name: input.name, description: input.description, rpo_minutes: input.rpoMinutes, rto_minutes: input.rtoMinutes, steps: input.steps as any, is_active: true } });
+  return prisma.disasterRecoveryPlan.create({ data: withTenantId({ name: input.name, description: input.description, rpo_minutes: input.rpoMinutes, rto_minutes: input.rtoMinutes, steps: input.steps as any, is_active: true }) });
   });}
 
 export async function recordFailover(fromRegion: string, toRegion: string, reason: string, initiatedBy?: number) {
@@ -209,7 +209,7 @@ export async function recordFailover(fromRegion: string, toRegion: string, reaso
   return withTenantContext(getServiceContext('backupRecovery.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.failoverEvent.create({ data: { from_region: fromRegion, to_region: toRegion, reason, status: 'INITIATED', initiated_by: initiatedBy } });
+  return prisma.failoverEvent.create({ data: withTenantId({ from_region: fromRegion, to_region: toRegion, reason, status: 'INITIATED', initiated_by: initiatedBy }) });
   });}
 
 export async function completeFailover(failoverId: number, success: boolean) {
@@ -231,5 +231,5 @@ export async function createDrDrill(type: string, createdBy?: number) {
   return withTenantContext(getServiceContext('backupRecovery.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.drDrill.create({ data: { type, status: 'PLANNED', created_by: createdBy } });
+  return prisma.drDrill.create({ data: withTenantId({ type, status: 'PLANNED', created_by: createdBy }) });
   });}

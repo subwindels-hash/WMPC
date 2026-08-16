@@ -142,7 +142,7 @@ export async function upsertVendorConfig(input: { vendorId: number; productType:
     data: { is_enabled: input.isEnabled ?? existing.is_enabled, affiliate_enabled: input.affiliateEnabled ?? existing.affiliate_enabled, affiliate_commission_pct: input.commissionPct ?? existing.affiliate_commission_pct, ...(input.fixedCommission != null ? { affiliate_fixed_commission: input.fixedCommission } : {}) },
   });
   return prisma.vendorCommerceConfig.create({
-    data: { vendor_id: input.vendorId, product_type: input.productType, is_enabled: input.isEnabled ?? true, affiliate_enabled: input.affiliateEnabled ?? false, affiliate_commission_pct: input.commissionPct ?? 5, ...(input.fixedCommission != null ? { affiliate_fixed_commission: input.fixedCommission } : {}) },
+    data: withTenantId({ vendor_id: input.vendorId, product_type: input.productType, is_enabled: input.isEnabled ?? true, affiliate_enabled: input.affiliateEnabled ?? false, affiliate_commission_pct: input.commissionPct ?? 5, ...(input.fixedCommission != null ? { affiliate_fixed_commission: input.fixedCommission } : {}) }),
   });
   });}
 
@@ -158,7 +158,7 @@ export async function recordInsight(input: { period: string; productType: string
 
   const existing = await prisma.commerceEngineInsight.findUnique({ where: { period_product_type: { period: input.period, product_type: input.productType } } });
   if (existing) return prisma.commerceEngineInsight.update({ where: { id: existing.id }, data: { product_count: input.productCount ?? existing.product_count, orders: input.orders ?? existing.orders, gmv: input.gmv ?? existing.gmv } });
-  return prisma.commerceEngineInsight.create({ data: { period: input.period, product_type: input.productType, product_count: input.productCount ?? 0, orders: input.orders ?? 0, gmv: input.gmv ?? 0 } });
+  return prisma.commerceEngineInsight.create({ data: withTenantId({ period: input.period, product_type: input.productType, product_count: input.productCount ?? 0, orders: input.orders ?? 0, gmv: input.gmv ?? 0 }) });
   });}
 
 export async function listInsights(period?: string) {

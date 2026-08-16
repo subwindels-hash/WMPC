@@ -142,7 +142,9 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
     // savedSearch is out of module scope
-    expect(src).not.toMatch(/prisma\.savedSearch\.create\(\{\s*data:\s*withTenantId\(/);
+    // UPDATED 2026-08-16 (session 52): `saved_searches` is now tenant-bound with
+    // a tenant_isolation policy, so this create must be stamped (was out of P2-8 scope).
+    expect(src).toMatch(/prisma\.savedSearch\.create\(\{\s*data:\s*withTenantId\(/);
   });
 
   it('search.service stamps tenant_id on searchHistory upsert create-branch', () => {
@@ -162,7 +164,9 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
     expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(2);
-    expect(src).not.toMatch(/prisma\.metadataSchema\.create\(\{\s*data:\s*withTenantId\(/);
+    // UPDATED 2026-08-16 (session 52): `metadata_schemas` is now tenant-bound with
+    // a tenant_isolation policy, so this create must be stamped.
+    expect(src).toMatch(/prisma\.metadataSchema\.create\(\{\s*data:\s*withTenantId\(/);
   });
 
   it('policyManagement.service stamps tenant_id on policyVersion/approval/enforcement/complianceDashboard (evidenceItem out of scope)', () => {
@@ -170,7 +174,9 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
     expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(4);
-    expect(src).not.toMatch(/prisma\.evidenceItem\.create\(\{\s*data:\s*withTenantId\(/);
+    // UPDATED 2026-08-16 (session 52): `evidence_items` is now tenant-bound with
+    // a tenant_isolation policy, so this create must be stamped.
+    expect(src).toMatch(/prisma\.evidenceItem\.create\(\{\s*data:\s*withTenantId\(/);
   });
 
   it('adminAudit.service stamps tenant_id on centralized auditLog writer (other direct auditLog callers inherit null-tenant visible-only behavior until migrated)', () => {

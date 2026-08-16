@@ -37,7 +37,7 @@ export async function createSupplyForecast(productId: number, period: string, pr
   return withTenantContext(getServiceContext('supplyChain.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.supplyForecast.create({ data: { product_id: productId, period, predicted_demand: predictedDemand, confidence, factors: factors as any } });
+  return prisma.supplyForecast.create({ data: withTenantId({ product_id: productId, period, predicted_demand: predictedDemand, confidence, factors: factors as any }) });
   });}
 
 export async function createOptimization(productId: number, currentStock: number, avgDailyDemand: number, leadTimeDays: number) {
@@ -47,7 +47,7 @@ export async function createOptimization(productId: number, currentStock: number
   const prisma = dbtx;
 
   const opt = inventoryOptimization(currentStock, avgDailyDemand, leadTimeDays);
-  return prisma.inventoryOptimization.create({ data: { product_id: productId, current_stock: currentStock, optimal_stock: opt.optimalStock, reorder_point: opt.reorderPoint, suggested_order_qty: opt.suggestedOrderQty } });
+  return prisma.inventoryOptimization.create({ data: withTenantId({ product_id: productId, current_stock: currentStock, optimal_stock: opt.optimalStock, reorder_point: opt.reorderPoint, suggested_order_qty: opt.suggestedOrderQty }) });
   });}
 
 export async function recordScorecard(supplierId: number, period: string, quality: number, delivery: number, cost: number, responsiveness = 80) {
@@ -57,5 +57,5 @@ export async function recordScorecard(supplierId: number, period: string, qualit
   const prisma = dbtx;
 
   const card = vendorScorecard(quality, delivery, cost, responsiveness);
-  return prisma.vendorScorecard.create({ data: { supplier_id: supplierId, period, quality_score: card.quality, delivery_score: card.delivery, cost_score: card.cost, overall_score: card.overall } });
+  return prisma.vendorScorecard.create({ data: withTenantId({ supplier_id: supplierId, period, quality_score: card.quality, delivery_score: card.delivery, cost_score: card.cost, overall_score: card.overall }) });
   });}

@@ -237,7 +237,7 @@ async function chargeFromWallet(
   const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
   const balanceAfter = Number(refreshed.balance);
   await tx.walletLedger.create({
-    data: {
+    data: withTenantId({
       wallet_id: wallet.id,
       type: 'DEBIT',
       category: 'SUBSCRIPTION_RENEWAL',
@@ -249,7 +249,7 @@ async function chargeFromWallet(
       related_entity: 'subscription',
       related_entity_id: subscriptionId,
       status: 'COMPLETED',
-    },
+    }),
   });
 }
 
@@ -390,7 +390,7 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
       const wallet = await ensureWallet(userId);
       await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: refund } } });
       await tx.walletLedger.create({
-        data: {
+        data: withTenantId({
           wallet_id: wallet.id,
           type: 'CREDIT',
           category: 'REFUND',
@@ -402,7 +402,7 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
           related_entity: 'subscription',
           related_entity_id: current.id,
           status: 'COMPLETED',
-        },
+        }),
       });
     }
 

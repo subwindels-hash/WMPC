@@ -112,7 +112,7 @@ export async function storeTranslationMemory(sourceLocale: string, targetLocale:
 
   const existing = await prisma.translationMemory.findFirst({ where: { source_locale: sourceLocale, target_locale: targetLocale, source_text: sourceText } });
   if (existing) return prisma.translationMemory.update({ where: { id: existing.id }, data: { translated_text: translatedText, hits: { increment: 1 } } });
-  return prisma.translationMemory.create({ data: { source_locale: sourceLocale, target_locale: targetLocale, source_text: sourceText, translated_text: translatedText } });
+  return prisma.translationMemory.create({ data: withTenantId({ source_locale: sourceLocale, target_locale: targetLocale, source_text: sourceText, translated_text: translatedText }) });
   });}
 
 export async function listTranslationMemories(sourceLocale?: string, targetLocale?: string) {
@@ -126,7 +126,7 @@ export async function createTranslationJob(entityType: string, entityIds: number
   const prisma = dbtx;
 
   if (entityIds.length === 0) throw createError(400, 'NO_ENTITIES', 'entity_ids required');
-  return prisma.translationJob.create({ data: { entity_type: entityType, entity_ids: entityIds, source_locale: sourceLocale, target_locales: targetLocales, method, created_by: createdBy } });
+  return prisma.translationJob.create({ data: withTenantId({ entity_type: entityType, entity_ids: entityIds, source_locale: sourceLocale, target_locales: targetLocales, method, created_by: createdBy }) });
   });}
 
 export async function listTranslationJobs(status?: string) {

@@ -107,7 +107,7 @@ export async function publishDocument(
       data: { is_active: false },
     });
     return tx.legalDocument.create({
-      data: {
+      data: withTenantId({
         type: input.type as LegalDocumentType,
         version: input.version,
         title: input.title,
@@ -115,7 +115,7 @@ export async function publishDocument(
         effective_at: effectiveAt,
         is_active: true,
         updated_by: adminId,
-      },
+      }),
     });
   })(dbtx);
   });}
@@ -169,7 +169,7 @@ export async function createDataRequest(userId: number, type: string, note?: str
     throw createError(400, 'INVALID_TYPE', 'type must be ACCESS, ERASE, or PORTABLE');
   }
   return prisma.dataRequest.create({
-    data: { user_id: userId, type: type as DataRequestType, note },
+    data: withTenantId({ user_id: userId, type: type as DataRequestType, note }),
   });
   });}
 

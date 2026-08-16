@@ -100,7 +100,7 @@ export async function createPost(productId: number, authorId: number, input: { t
   if (member.is_banned) throw createError(403, 'BANNED', 'Banned');
   if (!input.body?.trim()) throw createError(400, 'VALIDATION_ERROR', 'Body required');
   return prisma.communityPost.create({
-    data: { product_id: productId, author_id: authorId, title: input.title, body: input.body },
+    data: withTenantId({ product_id: productId, author_id: authorId, title: input.title, body: input.body }),
   });
   });}
 

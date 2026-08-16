@@ -79,7 +79,7 @@ export async function getSlaConfig(vendorId: number) {
   const prisma = dbtx;
 
   let cfg = await prisma.vendorSla.findUnique({ where: { vendor_id: vendorId } });
-  if (!cfg) cfg = await prisma.vendorSla.create({ data: { vendor_id: vendorId } });
+  if (!cfg) cfg = await prisma.vendorSla.create({ data: withTenantId({ vendor_id: vendorId }) });
   return cfg;
   });}
 

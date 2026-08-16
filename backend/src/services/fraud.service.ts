@@ -419,12 +419,12 @@ export async function recordDeviceFingerprint(
   }
 
   return prisma.deviceFingerprint.create({
-    data: {
+    data: withTenantId({
       user_id: userId,
       fingerprint,
       ip_address: ipAddress,
       user_agent: userAgent,
-    },
+    }),
   });
   });}
 

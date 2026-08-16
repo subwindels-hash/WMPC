@@ -57,7 +57,7 @@ export async function createChannel(input: { name: string; displayName: string; 
   if (!isValidChannelType(input.name)) throw createError(400, 'INVALID_CHANNEL', `Channel must be ${CHANNEL_TYPES.join(', ')}`);
   const existing = await prisma.omnichannelChannel.findUnique({ where: { name: input.name } });
   if (existing) throw createError(409, 'EXISTS', 'Channel already exists');
-  return prisma.omnichannelChannel.create({ data: { name: input.name, display_name: input.displayName, config: (input.config ?? {}) as any } });
+  return prisma.omnichannelChannel.create({ data: withTenantId({ name: input.name, display_name: input.displayName, config: (input.config ?? {}) as any }) });
   });}
 
 export async function listChannels() {

@@ -42,14 +42,14 @@ export async function createBox(planId: number, input: { name: string; descripti
   const plan = await prisma.subscriptionPlan.findUnique({ where: { id: planId } });
   if (!plan) throw createError(404, 'NOT_FOUND', 'Plan not found');
   return prisma.subscriptionBox.create({
-    data: {
+    data: withTenantId({
       plan_id: planId,
       name: input.name,
       description: input.description,
       items: input.items as any,
       price: input.price,
       billing_cycle: input.billingCycle ?? 'MONTHLY',
-    },
+    }),
   });
   });}
 
@@ -63,7 +63,7 @@ export async function recordUsage(subscriptionId: number, metric: string, quanti
   return withTenantContext(getServiceContext('subscriptionCommerce.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.subscriptionUsageRecord.create({ data: { subscription_id: subscriptionId, metric, quantity } });
+  return prisma.subscriptionUsageRecord.create({ data: withTenantId({ subscription_id: subscriptionId, metric, quantity }) });
   });}
 
 export async function usageSummary(subscriptionId: number) {

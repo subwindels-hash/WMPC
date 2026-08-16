@@ -1,4 +1,4 @@
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -169,7 +169,7 @@ export async function createCoupon(
   if (existing) throw createError(409, 'COUPON_EXISTS', 'Coupon code already exists');
 
   return prisma.coupon.create({
-    data: {
+    data: withTenantId({
       code,
       type: input.type,
       value: input.value,
@@ -182,7 +182,7 @@ export async function createCoupon(
       valid_from: input.validFrom ?? new Date(),
       valid_until: input.validUntil,
       created_by: creatorId,
-    },
+    }),
   });
   });}
 
@@ -258,7 +258,7 @@ export async function claimCouponUsage(
     throw createError(409, 'COUPON_ALREADY_USED', 'You have already claimed this coupon on another order');
   }
   await tx.couponUsage.create({
-    data: { coupon_id: couponId, user_id: userId, order_id: orderId, amount },
+    data: withTenantId({ coupon_id: couponId, user_id: userId, order_id: orderId, amount }),
   });
   await tx.coupon.update({ where: { id: couponId }, data: { used_count: { increment: 1 } } });
   return { decision };
@@ -284,7 +284,7 @@ export async function redeemCoupon(couponId: number, userId: number, orderId: nu
       throw createError(409, 'COUPON_ALREADY_USED', 'You have already claimed this coupon on another order');
     }
     await tx.couponUsage.create({
-      data: { coupon_id: couponId, user_id: userId, order_id: orderId, amount },
+      data: withTenantId({ coupon_id: couponId, user_id: userId, order_id: orderId, amount }),
     });
     await tx.coupon.update({ where: { id: couponId }, data: { used_count: { increment: 1 } } });
     return { decision };

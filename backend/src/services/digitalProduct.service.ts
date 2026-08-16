@@ -108,7 +108,7 @@ export async function createDigitalProduct(
   const existing = await prisma.digitalProduct.findUnique({ where: { product_id: input.productId } });
   if (existing) throw createError(409, 'DIGITAL_EXISTS', 'This product already has digital content');
   return prisma.digitalProduct.create({
-    data: {
+    data: withTenantId({
       product_id: input.productId,
       file_url: input.fileUrl,
       file_size_bytes: input.fileSizeBytes,
@@ -117,7 +117,7 @@ export async function createDigitalProduct(
       license_enabled: input.licenseEnabled ?? false,
       expiry_days: input.expiryDays,
       max_downloads: input.maxDownloads,
-    },
+    }),
   });
   });}
 
@@ -194,7 +194,7 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
     }
     if (!licenseKey) {
       licenseKey = generateLicenseKey();
-      await prisma.licenseKey.create({ data: { digital_product_id: digitalProductId, key: licenseKey, status: 'ASSIGNED', assigned_to_user_id: userId } });
+      await prisma.licenseKey.create({ data: withTenantId({ digital_product_id: digitalProductId, key: licenseKey, status: 'ASSIGNED', assigned_to_user_id: userId }) });
     }
   }
 

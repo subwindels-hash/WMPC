@@ -67,7 +67,7 @@ export async function createDecisionTable(name: string, domain: string, columns?
   return withTenantContext(getServiceContext('decisionManagement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.decisionTable.create({ data: { name, domain, columns: (columns ?? []) as Prisma.InputJsonValue, rows: (rows ?? []) as Prisma.InputJsonValue } });
+  return prisma.decisionTable.create({ data: withTenantId({ name, domain, columns: (columns ?? []) as Prisma.InputJsonValue, rows: (rows ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function listDecisionTables(domain?: string) {
@@ -80,7 +80,7 @@ export async function createDecisionTree(name: string, domain: string, nodes?: A
   return withTenantContext(getServiceContext('decisionManagement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.decisionTree.create({ data: { name, domain, nodes: (nodes ?? []) as Prisma.InputJsonValue } });
+  return prisma.decisionTree.create({ data: withTenantId({ name, domain, nodes: (nodes ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function listDecisionTrees(domain?: string) {

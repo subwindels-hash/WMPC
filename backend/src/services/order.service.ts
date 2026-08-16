@@ -142,13 +142,13 @@ export async function recordPromotionUsage(promotionId: number, userId: number, 
   const prisma = dbtx;
 
   await prisma.promotionUsage.create({
-    data: {
+    data: withTenantId({
       promotion_id: promotionId,
       user_id: userId,
       order_id: orderId,
       discount_applied: discountApplied,
       metadata: metadata as any,
-    },
+    }),
   });
   await prisma.promotion.update({
     where: { id: promotionId },

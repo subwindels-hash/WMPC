@@ -53,7 +53,7 @@ export async function createProject(name: string, description: string | undefine
   return withTenantContext(getServiceContext('innovationLab.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.innovationProject.create({ data: { name, description, owner_id: ownerId, ai_models: aiModels ?? [], feature_flags: featureFlags ?? [] } });
+  return prisma.innovationProject.create({ data: withTenantId({ name, description, owner_id: ownerId, ai_models: aiModels ?? [], feature_flags: featureFlags ?? [] }) });
   });}
 
 export async function listProjects(stage?: string, status?: string) {
@@ -79,7 +79,7 @@ export async function createBeta(projectId: number, name: string, maxParticipant
   return withTenantContext(getServiceContext('innovationLab.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.betaProgram.create({ data: { project_id: projectId, name, max_participants: maxParticipants } });
+  return prisma.betaProgram.create({ data: withTenantId({ project_id: projectId, name, max_participants: maxParticipants }) });
   });}
 
 export async function joinBeta(betaId: number, feedback?: Array<Record<string, unknown>>) {

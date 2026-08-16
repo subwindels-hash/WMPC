@@ -62,7 +62,7 @@ export async function createLanguage(input: { code: string; name: string; native
   const code = input.code.toLowerCase();
   const existing = await prisma.language.findUnique({ where: { code } });
   if (existing) throw createError(409, 'EXISTS', 'Language already exists');
-  return prisma.language.create({ data: { code, name: input.name, native_name: input.nativeName, is_rtl: input.isRtl ?? isRtlLanguage(code) } });
+  return prisma.language.create({ data: withTenantId({ code, name: input.name, native_name: input.nativeName, is_rtl: input.isRtl ?? isRtlLanguage(code) }) });
   });}
 
 export async function listCurrencies(activeOnly = true) {

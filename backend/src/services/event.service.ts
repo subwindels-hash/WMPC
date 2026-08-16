@@ -197,7 +197,7 @@ export async function createTicketType(eventId: number, vendorId: number, input:
   if (event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
 
   return prisma.eventTicket.create({
-    data: {
+    data: withTenantId({
       event_id: eventId,
       name: input.name,
       description: input.description,
@@ -205,7 +205,7 @@ export async function createTicketType(eventId: number, vendorId: number, input:
       quantity_total: input.quantityTotal,
       sales_start: input.salesStart,
       sales_end: input.salesEnd,
-    },
+    }),
   });
   });}
 
@@ -457,7 +457,7 @@ export async function joinWaitlist(userId: number, eventId: number) {
   });
   if (existing) throw createError(409, 'ALREADY_ON_WAITLIST', 'You are already on the waitlist');
 
-  return prisma.eventWaitlist.create({ data: { event_id: eventId, user_id: userId } });
+  return prisma.eventWaitlist.create({ data: withTenantId({ event_id: eventId, user_id: userId }) });
   });}
 
 export async function leaveWaitlist(userId: number, eventId: number) {

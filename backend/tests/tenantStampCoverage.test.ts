@@ -59,8 +59,16 @@ const FORCE_TABLES = new Set([
  *
  * MUST ONLY EVER DECREASE. Lower it as services are stamped; if you are
  * raising it, you are adding a write that will break the FORCE cutover.
+ *
+ * 2026-08-16 (session 52): driven to ZERO. All 334 remaining unstamped
+ * creates across 115 files were wrapped in `withTenantId()` using a
+ * brace-matching transformer (not a regex — a regex sweep corrupted three
+ * files in session 50). `withTenantId` is a documented pass-through when no
+ * tenant is in context, so the change is inert for platform-level writes and
+ * correct for tenant-scoped ones. The budget now doubles as a hard gate: any
+ * NEW unstamped write to a tenant-bound table fails CI immediately.
  */
-const LATENT_UNSTAMPED_BUDGET = 290;
+const LATENT_UNSTAMPED_BUDGET = 0;
 
 interface Write { file: string; line: number; table: string }
 
@@ -135,5 +143,13 @@ describe('writes to tenant-bound tables are tenant-stamped', () => {
       LATENT_UNSTAMPED_BUDGET - latent.length,
       `budget is ${LATENT_UNSTAMPED_BUDGET} but only ${latent.length} remain — lower the budget`,
     ).toBeLessThan(10);
+  });
+
+  it('has no unstamped writes to ANY tenant-bound table', () => {
+    // The backlog reached zero, so this is now an absolute gate rather than a
+    // ratchet: every create on a tenant-bound model must carry tenant_id,
+    // whether the table is FORCE today or flips later.
+    const all = writes.map((w) => `${w.file}:${w.line} -> ${w.table}`);
+    expect(all).toEqual([]);
   });
 });

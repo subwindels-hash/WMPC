@@ -44,13 +44,13 @@ export async function createBrand(input: { name: string; description?: string; l
   if (!input.name?.trim()) throw createError(400, 'VALIDATION_ERROR', 'Brand name required');
   const slug = await uniqueBrandSlug(input.name);
   return prisma.productBrand.create({
-    data: {
+    data: withTenantId({
       name: input.name.trim(),
       slug,
       description: input.description,
       logo_url: input.logoUrl,
       is_active: input.isActive ?? true,
-    },
+    }),
   });
   });}
 

@@ -50,7 +50,7 @@ export async function createB2BAccount(ownerId: number, input: { companyName: st
   return withTenantContext(getServiceContext('b2b.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.b2BAccount.create({ data: { owner_id: ownerId, company_name: input.companyName, reg_number: input.regNumber, contact_email: input.contactEmail, contact_phone: input.contactPhone, credit_limit: input.creditLimit ?? 0, payment_terms: input.paymentTerms ?? 'NET_30', status: 'PENDING' } });
+  return prisma.b2BAccount.create({ data: withTenantId({ owner_id: ownerId, company_name: input.companyName, reg_number: input.regNumber, contact_email: input.contactEmail, contact_phone: input.contactPhone, credit_limit: input.creditLimit ?? 0, payment_terms: input.paymentTerms ?? 'NET_30', status: 'PENDING' }) });
   });}
 export async function listB2BAccounts(opts: { ownerId?: number; status?: string } = {}) {
   if (!opts.ownerId) {
@@ -82,7 +82,7 @@ export async function createPurchaseOrder(accountId: number, vendorId: number, i
 
   const total = input.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const poNumber = `PO-${Date.now().toString(36).toUpperCase()}`;
-  return prisma.purchaseOrder.create({ data: { po_number: poNumber, account_id: accountId, vendor_id: vendorId, items: input.items as never, total, notes: input.notes, status: 'SUBMITTED' } });
+  return prisma.purchaseOrder.create({ data: withTenantId({ po_number: poNumber, account_id: accountId, vendor_id: vendorId, items: input.items as never, total, notes: input.notes, status: 'SUBMITTED' }) });
   });}
 export async function listPurchaseOrders(opts: { accountId?: number; vendorId?: number; status?: string } = {}) {
   if (!opts.vendorId) {
@@ -119,7 +119,7 @@ export async function createTeam(accountId: number, name: string, members: Array
   return withTenantContext(getServiceContext('b2b.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.b2BTeam.create({ data: { account_id: accountId, name, members: members as any } });
+  return prisma.b2BTeam.create({ data: withTenantId({ account_id: accountId, name, members: members as any }) });
   });}
 
 export async function listTeams(accountId: number) {
@@ -138,7 +138,7 @@ export async function createQuote(accountId: number, vendorId: number, input: { 
 
   const quoteNumber = `QT-${Date.now().toString(36).toUpperCase()}`;
   return prisma.b2BQuote.create({
-    data: {
+    data: withTenantId({
       quote_number: quoteNumber,
       account_id: accountId,
       vendor_id: vendorId,
@@ -147,7 +147,7 @@ export async function createQuote(accountId: number, vendorId: number, input: { 
       quoted_price: input.quotedPrice,
       valid_until: input.validUntil ? new Date(input.validUntil) : undefined,
       status: 'SENT',
-    },
+    }),
   });
   });}
 

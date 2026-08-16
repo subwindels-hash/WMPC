@@ -81,7 +81,7 @@ export async function createMdmRecord(masterEntity: string, goldenFields: Record
 
   if (!MDM_ENTITIES.includes(masterEntity as any)) throw createError(400, 'INVALID_ENTITY', `master_entity must be one of ${MDM_ENTITIES.join(', ')}`);
   const q = qualityScore({ completeness: goldenFields.completeness as number });
-  return prisma.mdmRecord.create({ data: { master_entity: masterEntity, golden_fields: goldenFields as Prisma.InputJsonValue, source, quality_score: q } });
+  return prisma.mdmRecord.create({ data: withTenantId({ master_entity: masterEntity, golden_fields: goldenFields as Prisma.InputJsonValue, source, quality_score: q }) });
   });}
 
 export async function listMdmRecords(masterEntity?: string, status?: string) {
@@ -94,7 +94,7 @@ export async function recordDuplicate(recordAId: number, recordBId: number, simi
   return withTenantContext(getServiceContext('masterData.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.mdmDuplicate.create({ data: { record_a_id: recordAId, record_b_id: recordBId, similarity, matched_fields: matchedFields as Prisma.InputJsonValue } });
+  return prisma.mdmDuplicate.create({ data: withTenantId({ record_a_id: recordAId, record_b_id: recordBId, similarity, matched_fields: matchedFields as Prisma.InputJsonValue }) });
   });}
 
 export async function listDuplicates(status?: string) {
@@ -107,7 +107,7 @@ export async function createMergeRequest(primaryId: number, secondaryId: number,
   return withTenantContext(getServiceContext('masterData.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.mdmMergeRequest.create({ data: { primary_id: primaryId, secondary_id: secondaryId, merged_fields: mergedFields as Prisma.InputJsonValue, requested_by: requestedBy } });
+  return prisma.mdmMergeRequest.create({ data: withTenantId({ primary_id: primaryId, secondary_id: secondaryId, merged_fields: mergedFields as Prisma.InputJsonValue, requested_by: requestedBy }) });
   });}
 
 export async function approveMerge(mergeId: number) {
@@ -132,5 +132,5 @@ export async function updateQuality(recordId: number, dimensions: { completeness
 
   const score = qualityScore(dimensions);
   await prisma.mdmRecord.update({ where: { id: recordId }, data: { quality_score: score } });
-  return prisma.mdmQualityScore.create({ data: { record_id: recordId, score, dimensions: dimensions as Prisma.InputJsonValue } });
+  return prisma.mdmQualityScore.create({ data: withTenantId({ record_id: recordId, score, dimensions: dimensions as Prisma.InputJsonValue }) });
   });}

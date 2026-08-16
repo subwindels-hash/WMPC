@@ -75,7 +75,7 @@ export async function registerDevice(name: string, deviceType: string, location?
   const prisma = dbtx;
 
   if (!SYNC_MODES.includes(syncMode as any)) throw createError(400, 'INVALID_SYNC_MODE', `sync_mode must be one of ${SYNC_MODES.join(', ')}`);
-  return prisma.edgeDevice.create({ data: { name, device_type: deviceType, location, sync_mode: syncMode } });
+  return prisma.edgeDevice.create({ data: withTenantId({ name, device_type: deviceType, location, sync_mode: syncMode }) });
   });}
 
 export async function listDevices(deviceType?: string, status?: string) {
@@ -94,7 +94,7 @@ export async function upsertCache(deviceId: number, entityType: string, entityId
 
   const existing = await prisma.edgeCache.findUnique({ where: { device_id_entity_type_entity_id: { device_id: deviceId, entity_type: entityType, entity_id: entityId } } });
   if (existing) return prisma.edgeCache.update({ where: { id: existing.id }, data: { data: data as Prisma.InputJsonValue, version, expires_at: expiresAt } });
-  return prisma.edgeCache.create({ data: { device_id: deviceId, entity_type: entityType, entity_id: entityId, data: data as Prisma.InputJsonValue, version, expires_at: expiresAt } });
+  return prisma.edgeCache.create({ data: withTenantId({ device_id: deviceId, entity_type: entityType, entity_id: entityId, data: data as Prisma.InputJsonValue, version, expires_at: expiresAt }) });
   });}
 
 export async function enqueueOperation(deviceId: number, operation: string, payload: Record<string, unknown>) {
@@ -103,7 +103,7 @@ export async function enqueueOperation(deviceId: number, operation: string, payl
   return withTenantContext(getServiceContext('edgeOffline.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.offlineQueue.create({ data: { device_id: deviceId, operation, payload: payload as Prisma.InputJsonValue } });
+  return prisma.offlineQueue.create({ data: withTenantId({ device_id: deviceId, operation, payload: payload as Prisma.InputJsonValue }) });
   });}
 
 export async function listQueue(deviceId?: number, status?: string) {
@@ -130,7 +130,7 @@ export async function openConflict(queueId: number, entityType: string, entityId
   const prisma = dbtx;
 
   await prisma.offlineQueue.update({ where: { id: queueId }, data: { status: 'CONFLICT' } });
-  return prisma.syncConflict.create({ data: { queue_id: queueId, entity_type: entityType, entity_id: entityId, local_payload: localPayload as Prisma.InputJsonValue, remote_payload: remotePayload as Prisma.InputJsonValue } });
+  return prisma.syncConflict.create({ data: withTenantId({ queue_id: queueId, entity_type: entityType, entity_id: entityId, local_payload: localPayload as Prisma.InputJsonValue, remote_payload: remotePayload as Prisma.InputJsonValue }) });
   });}
 
 export async function resolveConflict(conflictId: number, resolution: string, payload?: Record<string, unknown>) {

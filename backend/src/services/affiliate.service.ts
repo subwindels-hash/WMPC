@@ -373,7 +373,7 @@ export async function adminApproveReferral(referralId: number) {
     });
     const balanceAfter = Number(updatedWallet.balance);
     await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: wallet.id,
         type: 'CREDIT',
         category: 'AFFILIATE_PAYOUT',
@@ -386,7 +386,7 @@ export async function adminApproveReferral(referralId: number) {
         related_entity_id: referral.id,
         status: 'COMPLETED',
         metadata: { contra: 'platform_affiliate_liability' },
-      },
+      }),
     });
 
     return tx.affiliateReferral.findUniqueOrThrow({ where: { id: referralId } });

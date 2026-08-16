@@ -136,7 +136,7 @@ export async function joinStreamChat(streamId: number, viewerId: number) {
     if (!conversation) {
       try {
         conversation = await prisma.conversation.create({
-          data: { type: 'GROUP', title: streamChatTitle(streamId, stream.title), stream_id: streamId },
+          data: withTenantId({ type: 'GROUP', title: streamChatTitle(streamId, stream.title), stream_id: streamId }),
         });
       } catch (error) {
         // Concurrent first-join created it — fall through to the find path.
@@ -162,11 +162,11 @@ export async function createSupportConversation(userId: number, title?: string) 
   const prisma = dbtx;
 
   const conversation = await prisma.conversation.create({
-    data: {
+    data: withTenantId({
       type: 'SUPPORT',
       title: title ?? 'Support request',
       participants: { create: { user_id: userId } },
-    },
+    }),
   });
   return getConversationForUser(conversation.id, userId);
   });}
