@@ -56,6 +56,8 @@ const PLATFORM_GLOBAL_19 = new Set([
 // 9/10. Keyed by table; value = resolution note.
 const KNOWN_PLATFORM_SEEDS = new Map([
   ['homepages', "platform seed row 'WMPC Premium Marketplace' — platform-global classification (module 10): storefront read/write paths run under homepagePlatformContext(); leave NULL"],
+  ['flight_airlines', "deterministic platform reference inventory (Nigerian airline seed, 20260815040000_ng_services_completion) — platform-global reference data like countries/states; leave NULL"],
+  ['flight_routes', "deterministic platform reference inventory (Nigerian route seed, 20260815040000_ng_services_completion) — platform-global reference data like countries/states; leave NULL"],
 ]);
 
 // Named-module audit files (the 9 shipped ones).
