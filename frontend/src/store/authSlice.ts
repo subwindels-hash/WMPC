@@ -155,7 +155,7 @@ const authSlice = createSlice({
       .addCase(logout.fulfilled, (state) => {
         state.isAuthenticated = false;
         state.user = null;
-        state.redirectTo = '/login';
+        state.redirectTo = '/portal';
       });
   },
 });

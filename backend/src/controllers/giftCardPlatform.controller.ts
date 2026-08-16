@@ -37,7 +37,8 @@ export async function listCards(req: Request, res: Response, next: NextFunction)
 export async function activateCard(req: Request, res: Response, next: NextFunction) {
   try {
     const d = z.object({ recipientEmail: z.string().optional(), expiresAt: z.string().optional() }).parse(req.body);
-    successResponse(res, await svc.activateCard(Number(req.params.id), d.recipientEmail, d.expiresAt ? new Date(d.expiresAt) : undefined));
+    const userId = (req as any).user?.userId;
+    successResponse(res, await svc.activateCard(Number(req.params.id), userId, d.recipientEmail, d.expiresAt ? new Date(d.expiresAt) : undefined));
   } catch (e) { next(e); }
 }
 export async function addLifecycleEvent(req: Request, res: Response, next: NextFunction) {

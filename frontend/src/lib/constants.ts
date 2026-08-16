@@ -4,6 +4,7 @@ export const APP_FULL_NAME = 'WINDELS MarketPlace Community';
 export const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: 'Super Admin',
   ADMIN: 'Admin',
+  CONTROL_ADMIN: 'Control Admin',
   VENDOR: 'Vendor',
   CUSTOMER: 'Customer',
   DELIVERY: 'Delivery',
@@ -19,9 +20,19 @@ export const VENDOR_TYPE_LABELS: Record<string, string> = {
 export const DASHBOARD_ROUTES: Record<string, string> = {
   SUPER_ADMIN: '/dashboard/super-admin',
   ADMIN: '/dashboard/admin',
-  VENDOR: '/dashboard',
+  CONTROL_ADMIN: '/dashboard/control-admin',
+  VENDOR: '/dashboard/vendor',
   CUSTOMER: '/dashboard',
-  DELIVERY: '/dashboard',
+  DELIVERY: '/dashboard/delivery',
+};
+
+export const PORTAL_ROUTES: Record<string, string> = {
+  SUPER_ADMIN: '/super-admin',
+  ADMIN: '/admin',
+  CONTROL_ADMIN: '/control-admin',
+  VENDOR: '/vendor',
+  CUSTOMER: '/customer',
+  DELIVERY: '/delivery',
 };
 
 export const PAYMENT_METHODS = [

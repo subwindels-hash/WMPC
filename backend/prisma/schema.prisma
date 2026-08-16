@@ -26,6 +26,7 @@ datasource db {
 enum RoleName {
   SUPER_ADMIN
   ADMIN
+  CONTROL_ADMIN
   VENDOR
   CUSTOMER
   DELIVERY

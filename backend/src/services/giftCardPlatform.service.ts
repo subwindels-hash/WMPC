@@ -159,7 +159,7 @@ export async function listCards(status?: string, batchId?: number, ownerId?: num
   });
 }
 
-export async function activateCard(cardId: number, recipientEmail?: string, expiresAt?: Date) {
+export async function activateCard(cardId: number, ownerId?: number, recipientEmail?: string, expiresAt?: Date) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
@@ -178,8 +178,18 @@ export async function activateCard(cardId: number, recipientEmail?: string, expi
     finalExpiresAt = await defaultCardExpiration(issuedAt ?? new Date());
   }
   if (!issuedAt) issuedAt = new Date();
-  await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'ACTIVATED', actor: 'system' }) });
-  return prisma.giftCard.update({ where: { id: cardId }, data: { status: 'ACTIVE', recipient_email: recipientEmail, issued_at: issuedAt, expires_at: finalExpiresAt, activated_at: new Date() } });
+  await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'ACTIVATED', actor: ownerId ? `user:${ownerId}` : 'system' }) });
+  return prisma.giftCard.update({
+    where: { id: cardId },
+    data: {
+      status: 'ACTIVE',
+      owner_id: ownerId ?? card.owner_id,
+      recipient_email: recipientEmail,
+      issued_at: issuedAt,
+      expires_at: finalExpiresAt,
+      activated_at: new Date(),
+    },
+  });
   });}
 
 export async function addLifecycleEvent(cardId: number, event: string, actor?: string, metadata?: Record<string, unknown>) {

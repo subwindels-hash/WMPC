@@ -50,6 +50,7 @@
     "embedded-postgres": "^17.10.0-beta.17",
     "express": "^4.21.0",
     "express-rate-limit": "^7.4.0",
+    "fengari": "^0.1.5",
     "helmet": "^7.1.0",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.2",
