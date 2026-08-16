@@ -1,0 +1,197 @@
+{
+  "generatedFrom": "frontend/scripts/generate-component-catalog.mjs",
+  "package": "@wmpc/ui",
+  "stats": {
+    "components": 13
+  },
+  "components": [
+    {
+      "file": "Alert.tsx",
+      "description": "Status message box. Variants map to the semantic status tokens (100-step background + 800-step text for readable contrast).",
+      "name": "Alert",
+      "propsInterface": "AlertProps",
+      "tokens": [
+        "--wmpc-danger-100",
+        "--wmpc-danger-800",
+        "--wmpc-font-sans",
+        "--wmpc-info-100",
+        "--wmpc-info-800",
+        "--wmpc-primary-100",
+        "--wmpc-primary-800",
+        "--wmpc-success-100",
+        "--wmpc-success-800",
+        "--wmpc-warning-100",
+        "--wmpc-warning-800"
+      ],
+      "lines": 50
+    },
+    {
+      "file": "Badge.tsx",
+      "description": "Small status label. Variants use the semantic palettes (100-step tinted background + 800-step text) so they stay readable in light and dark mode.",
+      "name": "Badge",
+      "propsInterface": "BadgeProps",
+      "tokens": [
+        "--wmpc-accent-100",
+        "--wmpc-accent-800",
+        "--wmpc-border",
+        "--wmpc-danger-100",
+        "--wmpc-danger-800",
+        "--wmpc-font-sans",
+        "--wmpc-foreground",
+        "--wmpc-info-100",
+        "--wmpc-info-800",
+        "--wmpc-primary-100",
+        "--wmpc-primary-800",
+        "--wmpc-success-100",
+        "--wmpc-success-800",
+        "--wmpc-warning-100",
+        "--wmpc-warning-800"
+      ],
+      "lines": 48
+    },
+    {
+      "file": "Button.tsx",
+      "description": "Primary action button. Variants: primary/secondary/outline/ghost/danger. Supports a `loading` state (inline spinner, disabled while active).",
+      "name": "Button",
+      "propsInterface": "ButtonProps",
+      "tokens": [
+        "--wmpc-border",
+        "--wmpc-danger",
+        "--wmpc-font-sans",
+        "--wmpc-foreground",
+        "--wmpc-primary-100",
+        "--wmpc-primary-600",
+        "--wmpc-primary-800"
+      ],
+      "lines": 61
+    },
+    {
+      "file": "Card.tsx",
+      "description": "Surface container with heading/description/footer slots. Background and borders come from the semantic --wmpc-background / --wmpc-border tokens.",
+      "name": "Card",
+      "propsInterface": "CardProps",
+      "tokens": [
+        "--wmpc-background",
+        "--wmpc-border",
+        "--wmpc-font-sans",
+        "--wmpc-foreground"
+      ],
+      "lines": 49
+    },
+    {
+      "file": "EmptyState.tsx",
+      "description": "Empty-state placeholder: optional icon, title, description and a single call-to-action slot. Borderless by design — pair with a Card.",
+      "name": "EmptyState",
+      "propsInterface": "EmptyStateProps",
+      "tokens": [
+        "--wmpc-font-sans",
+        "--wmpc-foreground"
+      ],
+      "lines": 41
+    },
+    {
+      "file": "Input.tsx",
+      "description": "Text input with optional label, error and hint. Error state uses the --wmpc-danger semantic token for the border and message.",
+      "name": "Input",
+      "propsInterface": "InputProps",
+      "tokens": [
+        "--wmpc-background",
+        "--wmpc-border",
+        "--wmpc-danger",
+        "--wmpc-font-sans",
+        "--wmpc-foreground"
+      ],
+      "lines": 47
+    },
+    {
+      "file": "Modal.tsx",
+      "description": "Overlay dialog. Fixed-position backdrop + centered panel built on the semantic tokens; Escape closes; scroll is locked while open.",
+      "name": "Modal",
+      "propsInterface": "ModalProps",
+      "tokens": [
+        "--wmpc-background",
+        "--wmpc-border",
+        "--wmpc-font-sans",
+        "--wmpc-foreground"
+      ],
+      "lines": 106
+    },
+    {
+      "file": "Select.tsx",
+      "description": "Select dropdown with label/error support, styled with the semantic tokens.",
+      "name": "Select",
+      "propsInterface": "SelectProps",
+      "tokens": [
+        "--wmpc-background",
+        "--wmpc-border",
+        "--wmpc-danger",
+        "--wmpc-font-sans",
+        "--wmpc-foreground"
+      ],
+      "lines": 52
+    },
+    {
+      "file": "Skeleton.tsx",
+      "description": "Loading placeholder. Line renders a full-width text-height bar; circle a disc; block a filled rectangle. Background uses --wmpc-border.",
+      "name": "Skeleton",
+      "propsInterface": "SkeletonProps",
+      "tokens": [
+        "--wmpc-border"
+      ],
+      "lines": 29
+    },
+    {
+      "file": "Spinner.tsx",
+      "description": "Inline loading spinner (CSS border animation). Accent ring uses the --wmpc-primary-600 token; the track uses --wmpc-border.",
+      "name": "Spinner",
+      "propsInterface": "SpinnerProps",
+      "tokens": [
+        "--wmpc-border",
+        "--wmpc-primary-600"
+      ],
+      "lines": 35
+    },
+    {
+      "file": "StatCard.tsx",
+      "description": "KPI tile: label + big value + optional signed delta (positive → success token, negative → danger token) + hint.",
+      "name": "StatCard",
+      "propsInterface": "StatCardProps",
+      "tokens": [
+        "--wmpc-background",
+        "--wmpc-border",
+        "--wmpc-danger",
+        "--wmpc-font-sans",
+        "--wmpc-foreground",
+        "--wmpc-success"
+      ],
+      "lines": 53
+    },
+    {
+      "file": "Tabs.tsx",
+      "description": "Controlled tab strip. Active tab uses the --wmpc-primary-600 underline; the strip border uses --wmpc-border.",
+      "name": "Tabs",
+      "propsInterface": "TabsProps",
+      "tokens": [
+        "--wmpc-border",
+        "--wmpc-font-sans",
+        "--wmpc-foreground",
+        "--wmpc-primary-600"
+      ],
+      "lines": 58
+    },
+    {
+      "file": "Textarea.tsx",
+      "description": "Multi-line text input with label/error support.",
+      "name": "Textarea",
+      "propsInterface": "TextareaProps",
+      "tokens": [
+        "--wmpc-background",
+        "--wmpc-border",
+        "--wmpc-danger",
+        "--wmpc-font-sans",
+        "--wmpc-foreground"
+      ],
+      "lines": 43
+    }
+  ]
+}

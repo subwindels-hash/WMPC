@@ -1,0 +1,102 @@
+# ============================================================
+# WMPC Helm values — edit per environment (staging/production).
+# Secrets are placeholders: prefer an external secrets controller
+# (SealedSecrets / External Secrets Operator) in real clusters.
+# ============================================================
+
+image:
+  registry: ghcr.io
+  repositoryBackend: subwindels-hash/shop/backend
+  repositoryFrontend: subwindels-hash/shop/frontend
+  tag: latest
+  pullPolicy: IfNotPresent
+
+backend:
+  replicaCount: 1
+  port: 5000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  env:
+    NODE_ENV: production
+    APP_PORT: "5000"
+    FRONTEND_URL: https://app.windels.com
+    AWS_REGION: eu-west-1
+  # BullMQ workers start in-process (see backend/src/index.ts startWorkers).
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+
+frontend:
+  replicaCount: 1
+  port: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    NODE_ENV: production
+    PORT: "3000"
+    NEXT_PUBLIC_API_URL: /api/v1
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 70
+
+migrate:
+  # One-shot `prisma migrate deploy` job, run before deploys
+  # (helm hook: pre-install,pre-upgrade).
+  enabled: true
+  image:
+    registry: ghcr.io
+    repository: subwindels-hash/shop/backend
+    tag: latest
+  backoffLimit: 4
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: app.windels.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+          port: 3000
+        - path: /api
+          pathType: Prefix
+          service: backend
+          port: 5000
+        - path: /health
+          pathType: Prefix
+          service: backend
+          port: 5000
+        - path: /socket.io
+          pathType: Prefix
+          service: backend
+          port: 5000
+  tls:
+    - secretName: wmpc-tls
+      hosts:
+        - app.windels.com
+
+# ---- secrets (placeholders — override via values or an external controller) ----
+secrets:
+  DATABASE_URL: postgresql://wmpc:CHANGE_ME@wmpc-db:5432/wmpc?schema=public
+  REDIS_URL: redis://CHANGE_ME:6379
+  JWT_ACCESS_SECRET: CHANGE_ME_ACCESS_SECRET_MIN_32_CHARS
+  JWT_REFRESH_SECRET: CHANGE_ME_REFRESH_SECRET_MIN_32_CHARS
+  PAYSTACK_SECRET_KEY: ""
+  FLUTTERWAVE_SECRET_KEY: ""
+  SMTP_USER: ""
+  SMTP_PASS: ""

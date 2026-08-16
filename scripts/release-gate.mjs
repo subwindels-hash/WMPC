@@ -12,7 +12,7 @@
 // audit, DR drill, runbook approval, executive review) verify the
 // required attestation markers exist in the repo — the gate never
 // fabricates a human sign-off, it enforces that evidence is present.
-// Exit code 0 = all 12 criteria pass; 1 = at least one failure.
+// Exit code 0 = all 13 criteria pass; 1 = at least one failure.
 // ============================================================
 
 import { execSync } from 'node:child_process';
@@ -219,17 +219,40 @@ const CHECKS = [
       pass('releaseReadiness helper + final checklist + current-session decision log present (release attestation complete)');
     },
   },
+  {
+    id: 13,
+    criterion: 'Engineering-artifact drift guards pass (GraphQL + IaC + SDKs + docs portal)',
+    async run() {
+      const gql = sh('npm run graphql:check', path.join(root, 'backend'), { allowFail: true });
+      if (!gql.ok) return fail(`GraphQL schema drift — run graphql:generate and commit:\n${gql.out.slice(-600)}`);
+      if (!exists('backend/docs/windels-platform.graphql')) return fail('windels-platform.graphql missing — run npm --prefix backend run graphql:generate');
+      const infra = sh('npm run infra:check', path.join(root, 'backend'), { allowFail: true });
+      if (!infra.ok) return fail(`IaC structure drift — fix infra/ and re-run:\n${infra.out.slice(-600)}`);
+      const sdk = sh('npm run sdk:check', path.join(root, 'backend'), { allowFail: true });
+      if (!sdk.ok) return fail(`SDK drift — run sdk:generate and commit:\n${sdk.out.slice(-600)}`);
+      if (!exists('sdk/typescript/src/operations.ts')) return fail('sdk/ missing generated operations — run npm --prefix backend run sdk:generate');
+      const portal = sh('npm run docs-portal:check', path.join(root, 'backend'), { allowFail: true });
+      if (!portal.ok) return fail(`docs portal drift — run docs-portal:generate and commit:\n${portal.out.slice(-600)}`);
+      if (!exists('docs/portal/index.html')) return fail('docs/portal/index.html missing — run npm --prefix backend run docs-portal:generate');
+      const tokens = sh('npm run tokens:check', path.join(root, 'frontend'), { allowFail: true });
+      if (!tokens.ok) return fail(`design tokens drift — run frontend scripts/generate-tokens.mjs and commit:\n${tokens.out.slice(-600)}`);
+      const ui = sh('npm run ui:check', path.join(root, 'frontend'), { allowFail: true });
+      if (!ui.ok) return fail(`component catalog drift — run ui:generate and commit:\n${ui.out.slice(-600)}`);
+      if (!exists('packages/wmpc-ui/src/index.ts')) return fail('@wmpc/ui package missing — packages/wmpc-ui/src/index.ts not found');
+      pass('graphql:check · infra:check · sdk:check · docs-portal:check · tokens:check · ui:check all green');
+    },
+  },
 ];
 
-if (CHECKS.length !== 12) {
-  console.error(`release gate misconfigured: expected 12 criteria, found ${CHECKS.length}`);
+if (CHECKS.length !== 13) {
+  console.error(`release gate misconfigured: expected 13 criteria, found ${CHECKS.length}`);
   process.exit(2);
 }
 
 // ---------- runner ----------
 const startedAt = Date.now();
 console.log('══════════════════════════════════════════════════════════');
-console.log(' WMPC PRODUCTION RELEASE GATE — 12 enterprise criteria');
+console.log(' WMPC PRODUCTION RELEASE GATE — 13 enterprise criteria');
 console.log('══════════════════════════════════════════════════════════');
 
 try {
@@ -256,7 +279,7 @@ for (const check of CHECKS) {
 
 const failed = results.filter((r) => !r.pass);
 console.log('\n══════════════════════════════════════════════════════════');
-console.log(` RESULT: ${results.length - failed.length}/12 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
+console.log(` RESULT: ${results.length - failed.length}/13 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
 for (const f of failed) console.log(`   ✗ criterion #${f.criterion}`);
 console.log(failed.length === 0 ? ' 🟢 RELEASE GATE GREEN — production-ready per the 12-criteria checklist' : ' 🔴 RELEASE GATE RED — resolve failed criteria before release');
 console.log('══════════════════════════════════════════════════════════');

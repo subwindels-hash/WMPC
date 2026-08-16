@@ -14,6 +14,7 @@ import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ReviewList from '@/components/reviews/ReviewList';
 import Recommendations from '@/components/storefront/Recommendations';
 import AdvancedRecommendations from '@/components/recommendations/AdvancedRecommendations';
+import DiscoveryRail from '@/components/products/DiscoveryRail';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import JsonLd from '@/components/seo/JsonLd';
 import Button from '@/components/ui/Button';
@@ -265,6 +266,9 @@ export default function ProductDetailPage() {
 
         {/* Session 5 — advanced recommendations with feedback loop */}
         <AdvancedRecommendations productId={productId} />
+
+        {/* Step 192 (Part XVI) — similar + frequently-bought-with discovery rails */}
+        <DiscoveryRail productId={productId} />
       </DashboardLayout>
     </ProtectedRoute>
   );

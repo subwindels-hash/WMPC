@@ -1,0 +1,54 @@
+# ============================================================
+# WMPC backend image (STEP 206/226 IaC artifact)
+# Multi-stage, non-root, offline-capable Prisma client build.
+# ============================================================
+
+# ---------- stage 1: build ----------
+FROM node:22-alpine AS build
+WORKDIR /app
+
+# Install dependencies first for layer caching.
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci
+
+# Prisma schema + migrations + offline client generator.
+COPY backend/prisma ./prisma
+COPY backend/scripts/generate-client.mjs ./scripts/generate-client.mjs
+
+# Generate the Prisma client WITHOUT downloading a native engine
+# (WASM query compiler is embedded in @prisma/client on Prisma 6).
+RUN node scripts/generate-client.mjs
+
+# Application source.
+COPY backend/src ./src
+COPY backend/tsconfig.json ./
+
+# Compile TypeScript to dist/.
+RUN npm run build
+
+# Drop dev dependencies (typescript, vitest, eslint, prisma CLI internals…).
+RUN npm prune --omit=dev
+
+# ---------- stage 2: runtime ----------
+FROM node:22-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Non-root user (container security baseline).
+RUN addgroup -S wmpc && adduser -S wmpc -G wmpc
+
+COPY --from=build --chown=wmpc:wmpc /app/node_modules ./node_modules
+COPY --from=build --chown=wmpc:wmpc /app/dist ./dist
+COPY --from=build --chown=wmpc:wmpc /app/prisma ./prisma
+
+# Prisma migrate deploy needs the migrations + the CLI at deploy time
+# (run via the migrate Helm job); keep migrations in the image for that.
+COPY backend/scripts/generate-client.mjs ./scripts/generate-client.mjs
+
+USER wmpc
+EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:5000/health >/dev/null 2>&1 || exit 1
+
+CMD ["node", "dist/index.js"]

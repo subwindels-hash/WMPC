@@ -379,8 +379,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // externalGiftCardMarketplace.service.ts (provider CRUD/config, catalog
     // sync, pricing rules, order lifecycle) + 1 file. All new tenant tables
     // are FORCE-RLS isolated (681/681); internal WMPC gift card untouched.
-    expect(spans).toBe(942);   // 934 + 8 external-gift-card-marketplace service wrappers
-    expect(files).toBe(224);   // 223 + externalGiftCardMarketplace.service.ts
+    // Re-pinned 2026-08-15 (session 42): 942 -> 946 spans, 224 -> 225 files.
+    // Parts XVI/XXI proper implementation added 4 getServiceContext wrappers
+    // in commerceAssistant.service.ts (createSession/sendMessage/
+    // submitFeedback/escalateSession); productDiscovery.service.ts uses the
+    // explicit discoveryPlatformContext() factory (not counted here).
+    expect(spans).toBe(946);   // 942 + 4 commerceAssistant wrappers
+    expect(files).toBe(225);   // 224 + commerceAssistant.service.ts
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

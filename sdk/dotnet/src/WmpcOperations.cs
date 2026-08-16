@@ -1,0 +1,6253 @@
+// GENERATED FILE — DO NOT EDIT BY HAND.
+// Regenerate with:   npm --prefix backend run sdk:generate
+// Verify in CI with: npm --prefix backend run sdk:check
+// 
+// Derived from backend/docs/windels-platform.openapi.yaml (itself derived
+// from the Express router tree). One method per REST operation, named from
+// its operationId. Operations whose OpenAPI shapes are untyped
+// (x-schema-derived: false) accept/return untyped values.
+
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Windels.Wmpc;
+
+public sealed class WmpcOperations
+{
+    private readonly WmpcClient _client;
+
+    public WmpcOperations(WmpcClient client)
+    {
+        _client = client;
+    }
+
+    /// <summary>GET /api/v1/ab-tests · operationId: abTest_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AbTestGet() =>
+        _client.Request("GET", "/api/v1/ab-tests");
+
+    /// <summary>POST /api/v1/ab-tests · operationId: abTest_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AbTestPost(object? body) =>
+        _client.Request("POST", "/api/v1/ab-tests", body: body);
+
+    /// <summary>GET /api/v1/ab-tests/{id} · operationId: abTest_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AbTestGetId(string id) =>
+        _client.Request("GET", "/api/v1/ab-tests/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/ab-tests/{id} · operationId: abTest_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AbTestPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/ab-tests/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/ab-tests/{id} · operationId: abTest_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AbTestDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/ab-tests/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/accessibility-compliance · operationId: accessibilityCompliance_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccessibilityComplianceGet() =>
+        _client.Request("GET", "/api/v1/accessibility-compliance");
+
+    /// <summary>POST /api/v1/accessibility-compliance · operationId: accessibilityCompliance_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccessibilityCompliancePost(object? body) =>
+        _client.Request("POST", "/api/v1/accessibility-compliance", body: body);
+
+    /// <summary>GET /api/v1/accessibility-compliance/{id} · operationId: accessibilityCompliance_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccessibilityComplianceGetId(string id) =>
+        _client.Request("GET", "/api/v1/accessibility-compliance/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/accessibility-compliance/{id} · operationId: accessibilityCompliance_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccessibilityCompliancePatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/accessibility-compliance/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/accessibility-compliance/{id} · operationId: accessibilityCompliance_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccessibilityComplianceDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/accessibility-compliance/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/accessibility/audits · operationId: accessibilityFramework_listAudits · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccessibilityFrameworkListAudits() =>
+        _client.Request("GET", "/api/v1/accessibility/audits");
+
+    /// <summary>POST /api/v1/accessibility/audits · operationId: accessibilityFramework_createAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccessibilityFrameworkCreateAudit(object? body) =>
+        _client.Request("POST", "/api/v1/accessibility/audits", body: body);
+
+    /// <summary>GET /api/v1/admin/accounts · operationId: admin_listAdmins · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminListAdmins() =>
+        _client.Request("GET", "/api/v1/admin/accounts");
+
+    /// <summary>POST /api/v1/admin/accounts · operationId: admin_createAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminCreateAdmin(object? body) =>
+        _client.Request("POST", "/api/v1/admin/accounts", body: body);
+
+    /// <summary>GET /api/v1/admin/api-usage · operationId: admin_getApiUsage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetApiUsage() =>
+        _client.Request("GET", "/api/v1/admin/api-usage");
+
+    /// <summary>GET /api/v1/admin/audit-log · operationId: admin_getAuditLog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetAuditLog() =>
+        _client.Request("GET", "/api/v1/admin/audit-log");
+
+    /// <summary>GET /api/v1/admin/audit-log/export.csv · operationId: admin_exportAuditLogCsv · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminExportAuditLogCsv() =>
+        _client.Request("GET", "/api/v1/admin/audit-log/export.csv");
+
+    /// <summary>GET /api/v1/admin/auto-delete · operationId: admin_getAutoDeleteSetting · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetAutoDeleteSetting() =>
+        _client.Request("GET", "/api/v1/admin/auto-delete");
+
+    /// <summary>PUT /api/v1/admin/auto-delete · operationId: admin_setAutoDeleteSetting · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminSetAutoDeleteSetting(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/auto-delete", body: body);
+
+    /// <summary>GET /api/v1/admin/email-templates · operationId: admin_getEmailTemplates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetEmailTemplates() =>
+        _client.Request("GET", "/api/v1/admin/email-templates");
+
+    /// <summary>PUT /api/v1/admin/email-templates/{name} · operationId: admin_upsertEmailTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminUpsertEmailTemplate(string name, object? body) =>
+        _client.Request("PUT", "/api/v1/admin/email-templates/{name}", new Dictionary<string, object?> { ["name"] = name }, body: body);
+
+    /// <summary>GET /api/v1/admin/features · operationId: platformFeatureControl_listFeatures · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlListFeatures() =>
+        _client.Request("GET", "/api/v1/admin/features");
+
+    /// <summary>GET /api/v1/admin/features/{key} · operationId: platformFeatureControl_getFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlGetFeature(string key) =>
+        _client.Request("GET", "/api/v1/admin/features/{key}", new Dictionary<string, object?> { ["key"] = key });
+
+    /// <summary>GET /api/v1/admin/features/{key}/audit · operationId: platformFeatureControl_featureAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlFeatureAudit(string key) =>
+        _client.Request("GET", "/api/v1/admin/features/{key}/audit", new Dictionary<string, object?> { ["key"] = key });
+
+    /// <summary>POST /api/v1/admin/features/{key}/beta · operationId: platformFeatureControl_betaFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlBetaFeature(string key, object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/{key}/beta", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>POST /api/v1/admin/features/{key}/disable · operationId: platformFeatureControl_disableFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlDisableFeature(string key, object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/{key}/disable", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>POST /api/v1/admin/features/{key}/enable · operationId: platformFeatureControl_enableFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlEnableFeature(string key, object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/{key}/enable", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>POST /api/v1/admin/features/{key}/maintenance · operationId: platformFeatureControl_maintenanceFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlMaintenanceFeature(string key, object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/{key}/maintenance", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>POST /api/v1/admin/features/{key}/restore · operationId: platformFeatureControl_restoreFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlRestoreFeature(string key, object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/{key}/restore", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>POST /api/v1/admin/features/{key}/schedule · operationId: platformFeatureControl_scheduleFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlScheduleFeature(string key, object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/{key}/schedule", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>POST /api/v1/admin/features/{key}/suspend · operationId: platformFeatureControl_suspendFeature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlSuspendFeature(string key, object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/{key}/suspend", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>GET /api/v1/admin/features/audit · operationId: platformFeatureControl_globalAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlGlobalAudit() =>
+        _client.Request("GET", "/api/v1/admin/features/audit");
+
+    /// <summary>POST /api/v1/admin/features/ops/registry/sync · operationId: platformFeatureControl_syncRegistry · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlSyncRegistry(object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/ops/registry/sync", body: body);
+
+    /// <summary>POST /api/v1/admin/features/ops/scheduler/run · operationId: platformFeatureControl_runScheduler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PlatformFeatureControlRunScheduler(object? body) =>
+        _client.Request("POST", "/api/v1/admin/features/ops/scheduler/run", body: body);
+
+    /// <summary>GET /api/v1/admin/financial-overview · operationId: admin_getFinancialOverview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetFinancialOverview() =>
+        _client.Request("GET", "/api/v1/admin/financial-overview");
+
+    /// <summary>GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetLaunchReadiness() =>
+        _client.Request("GET", "/api/v1/admin/launch-readiness");
+
+    /// <summary>GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminModerationQueueHandler() =>
+        _client.Request("GET", "/api/v1/admin/moderation");
+
+    /// <summary>PUT /api/v1/admin/moderation/messages/{messageId} · operationId: admin_adminModerateMessage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminAdminModerateMessage(string messageId, object? body) =>
+        _client.Request("PUT", "/api/v1/admin/moderation/messages/{messageId}", new Dictionary<string, object?> { ["messageId"] = messageId }, body: body);
+
+    /// <summary>PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId: admin_adminModerateReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminAdminModerateReview(string reviewId, object? body) =>
+        _client.Request("PUT", "/api/v1/admin/moderation/reviews/{reviewId}", new Dictionary<string, object?> { ["reviewId"] = reviewId }, body: body);
+
+    /// <summary>GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetPermissionMatrix() =>
+        _client.Request("GET", "/api/v1/admin/permissions");
+
+    /// <summary>GET /api/v1/admin/queue-status · operationId: admin_getQueueStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetQueueStatus() =>
+        _client.Request("GET", "/api/v1/admin/queue-status");
+
+    /// <summary>GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminExportFinancialSummaryCsv() =>
+        _client.Request("GET", "/api/v1/admin/reports/financial-summary.csv");
+
+    /// <summary>GET /api/v1/admin/reports/payouts · operationId: admin_getPayoutSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetPayoutSummary() =>
+        _client.Request("GET", "/api/v1/admin/reports/payouts");
+
+    /// <summary>GET /api/v1/admin/reports/retention · operationId: admin_getRetentionCohorts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetRetentionCohorts() =>
+        _client.Request("GET", "/api/v1/admin/reports/retention");
+
+    /// <summary>GET /api/v1/admin/reports/revenue · operationId: admin_getRevenueSeries · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetRevenueSeries() =>
+        _client.Request("GET", "/api/v1/admin/reports/revenue");
+
+    /// <summary>GET /api/v1/admin/reports/tax · operationId: admin_getTaxSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetTaxSummary() =>
+        _client.Request("GET", "/api/v1/admin/reports/tax");
+
+    /// <summary>GET /api/v1/admin/settings · operationId: admin_getSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetSettings() =>
+        _client.Request("GET", "/api/v1/admin/settings");
+
+    /// <summary>PUT /api/v1/admin/settings/{key} · operationId: admin_upsertSetting · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminUpsertSetting(string key, object? body) =>
+        _client.Request("PUT", "/api/v1/admin/settings/{key}", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>GET /api/v1/admin/stats · operationId: admin_getPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetPlatformStats() =>
+        _client.Request("GET", "/api/v1/admin/stats");
+
+    /// <summary>POST /api/v1/admin/sweep/abandoned-carts · operationId: admin_sweepAbandonedCarts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminSweepAbandonedCarts(object? body) =>
+        _client.Request("POST", "/api/v1/admin/sweep/abandoned-carts", body: body);
+
+    /// <summary>POST /api/v1/admin/sweep/out-of-stock · operationId: admin_sweepOutOfStock · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminSweepOutOfStock(object? body) =>
+        _client.Request("POST", "/api/v1/admin/sweep/out-of-stock", body: body);
+
+    /// <summary>GET /api/v1/admin/system-health · operationId: admin_getSystemHealth · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetSystemHealth() =>
+        _client.Request("GET", "/api/v1/admin/system-health");
+
+    /// <summary>GET /api/v1/adrs · operationId: adr_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdrGet() =>
+        _client.Request("GET", "/api/v1/adrs");
+
+    /// <summary>POST /api/v1/adrs · operationId: adr_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdrPost(object? body) =>
+        _client.Request("POST", "/api/v1/adrs", body: body);
+
+    /// <summary>GET /api/v1/adrs/{id} · operationId: adr_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdrGetId(string id) =>
+        _client.Request("GET", "/api/v1/adrs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/adrs/{id} · operationId: adr_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdrPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/adrs/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/adrs/{id} · operationId: adr_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdrDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/adrs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/adrs/search · operationId: adr_get_search · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdrGetSearch() =>
+        _client.Request("GET", "/api/v1/adrs/search");
+
+    /// <summary>GET /api/v1/affiliate/admin/referrals · operationId: affiliate_adminListReferrals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateAdminListReferrals() =>
+        _client.Request("GET", "/api/v1/affiliate/admin/referrals");
+
+    /// <summary>POST /api/v1/affiliate/admin/referrals/{id}/approve · operationId: affiliate_adminApproveReferral · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateAdminApproveReferral(string id, object? body) =>
+        _client.Request("POST", "/api/v1/affiliate/admin/referrals/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/affiliate/admin/referrals/{id}/reject · operationId: affiliate_adminRejectReferral · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateAdminRejectReferral(string id, object? body) =>
+        _client.Request("POST", "/api/v1/affiliate/admin/referrals/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/affiliate/links · operationId: affiliate_generateLink · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateGenerateLink(object? body) =>
+        _client.Request("POST", "/api/v1/affiliate/links", body: body);
+
+    /// <summary>GET /api/v1/affiliate/my-links · operationId: affiliate_myLinks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateMyLinks() =>
+        _client.Request("GET", "/api/v1/affiliate/my-links");
+
+    /// <summary>GET /api/v1/affiliate/my-payouts · operationId: affiliate_myPayouts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateMyPayouts() =>
+        _client.Request("GET", "/api/v1/affiliate/my-payouts");
+
+    /// <summary>GET /api/v1/affiliate/my-program · operationId: affiliate_getMyProgram · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateGetMyProgram() =>
+        _client.Request("GET", "/api/v1/affiliate/my-program");
+
+    /// <summary>GET /api/v1/affiliate/my-referrals · operationId: affiliate_myReferrals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateMyReferrals() =>
+        _client.Request("GET", "/api/v1/affiliate/my-referrals");
+
+    /// <summary>POST /api/v1/affiliate/payouts · operationId: affiliate_requestPayout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateRequestPayout(object? body) =>
+        _client.Request("POST", "/api/v1/affiliate/payouts", body: body);
+
+    /// <summary>GET /api/v1/affiliate/programs · operationId: affiliate_listPrograms · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateListPrograms() =>
+        _client.Request("GET", "/api/v1/affiliate/programs");
+
+    /// <summary>POST /api/v1/affiliate/programs · operationId: affiliate_createOrUpdateProgram · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateCreateOrUpdateProgram(object? body) =>
+        _client.Request("POST", "/api/v1/affiliate/programs", body: body);
+
+    /// <summary>GET /api/v1/affiliate/programs/{id} · operationId: affiliate_getProgram · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateGetProgram(string id) =>
+        _client.Request("GET", "/api/v1/affiliate/programs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/affiliate/r/{code} · operationId: affiliate_resolveLink · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateResolveLink(string code) =>
+        _client.Request("GET", "/api/v1/affiliate/r/{code}", new Dictionary<string, object?> { ["code"] = code });
+
+    /// <summary>GET /api/v1/agent-marketplace/installations · operationId: aiAgentMarketplace_listInstallations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentMarketplaceListInstallations() =>
+        _client.Request("GET", "/api/v1/agent-marketplace/installations");
+
+    /// <summary>POST /api/v1/agent-marketplace/installations · operationId: aiAgentMarketplace_installListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentMarketplaceInstallListing(object? body) =>
+        _client.Request("POST", "/api/v1/agent-marketplace/installations", body: body);
+
+    /// <summary>GET /api/v1/agent-marketplace/listings · operationId: aiAgentMarketplace_listListings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentMarketplaceListListings() =>
+        _client.Request("GET", "/api/v1/agent-marketplace/listings");
+
+    /// <summary>POST /api/v1/agent-marketplace/listings · operationId: aiAgentMarketplace_createListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentMarketplaceCreateListing(object? body) =>
+        _client.Request("POST", "/api/v1/agent-marketplace/listings", body: body);
+
+    /// <summary>POST /api/v1/agent-marketplace/listings/{id}/approve · operationId: aiAgentMarketplace_approveListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentMarketplaceApproveListing(string id, object? body) =>
+        _client.Request("POST", "/api/v1/agent-marketplace/listings/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ai-agents/agents/{agentId}/memories · operationId: aiAgentOs_listMemories · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsListMemories(string agentId) =>
+        _client.Request("GET", "/api/v1/ai-agents/agents/{agentId}/memories", new Dictionary<string, object?> { ["agentId"] = agentId });
+
+    /// <summary>POST /api/v1/ai-agents/customer-care-workforce · operationId: aiAgentOs_registerWorkforce · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsRegisterWorkforce(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/customer-care-workforce", body: body);
+
+    /// <summary>GET /api/v1/ai-agents/departments · operationId: aiAgentOs_listDepartments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsListDepartments() =>
+        _client.Request("GET", "/api/v1/ai-agents/departments");
+
+    /// <summary>POST /api/v1/ai-agents/departments · operationId: aiAgentOs_createDepartment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsCreateDepartment(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/departments", body: body);
+
+    /// <summary>POST /api/v1/ai-agents/memories · operationId: aiAgentOs_addMemory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsAddMemory(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/memories", body: body);
+
+    /// <summary>POST /api/v1/ai-agents/metrics · operationId: aiAgentOs_recordMetric · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsRecordMetric(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/metrics", body: body);
+
+    /// <summary>POST /api/v1/ai-agents/permissions · operationId: aiAgentOs_grantPermission · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsGrantPermission(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/permissions", body: body);
+
+    /// <summary>POST /api/v1/ai-agents/prompt-versions · operationId: aiAgentOs_addPromptVersion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsAddPromptVersion(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/prompt-versions", body: body);
+
+    /// <summary>POST /api/v1/ai-agents/sessions · operationId: aiAgentOs_openSession · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsOpenSession(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/sessions", body: body);
+
+    /// <summary>POST /api/v1/ai-agents/sessions/{id}/handoff · operationId: aiAgentOs_handoff · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsHandoff(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/sessions/{id}/handoff", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-agents/tools · operationId: aiAgentOs_addTool · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsAddTool(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/tools", body: body);
+
+    /// <summary>POST /api/v1/ai-agents/visual-discovery · operationId: aiAgentOs_visualDiscovery · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAgentOsVisualDiscovery(object? body) =>
+        _client.Request("POST", "/api/v1/ai-agents/visual-discovery", body: body);
+
+    /// <summary>GET /api/v1/ai-audit-logs · operationId: aiAuditLog_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAuditLogGet() =>
+        _client.Request("GET", "/api/v1/ai-audit-logs");
+
+    /// <summary>POST /api/v1/ai-audit-logs · operationId: aiAuditLog_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAuditLogPost(object? body) =>
+        _client.Request("POST", "/api/v1/ai-audit-logs", body: body);
+
+    /// <summary>GET /api/v1/ai-audit-logs/{id} · operationId: aiAuditLog_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAuditLogGetId(string id) =>
+        _client.Request("GET", "/api/v1/ai-audit-logs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>DELETE /api/v1/ai-audit-logs/{id} · operationId: aiAuditLog_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAuditLogDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/ai-audit-logs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/ai-audit-logs/by-date · operationId: aiAuditLog_get_by_date · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAuditLogGetByDate() =>
+        _client.Request("GET", "/api/v1/ai-audit-logs/by-date");
+
+    /// <summary>GET /api/v1/ai-audit-logs/high-risk · operationId: aiAuditLog_get_high_risk · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAuditLogGetHighRisk() =>
+        _client.Request("GET", "/api/v1/ai-audit-logs/high-risk");
+
+    /// <summary>POST /api/v1/ai-commerce-assistant/messages/{messageId}/feedback · operationId: commerceAssistant_feedbackHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantFeedbackHandler(string messageId, object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/messages/{messageId}/feedback", new Dictionary<string, object?> { ["messageId"] = messageId }, body: body);
+
+    /// <summary>GET /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_listSessionsHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantListSessionsHandler() =>
+        _client.Request("GET", "/api/v1/ai-commerce-assistant/sessions");
+
+    /// <summary>POST /api/v1/ai-commerce-assistant/sessions · operationId: commerceAssistant_createSessionHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantCreateSessionHandler(object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/sessions", body: body);
+
+    /// <summary>GET /api/v1/ai-commerce-assistant/sessions/{sessionKey} · operationId: commerceAssistant_getSessionHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantGetSessionHandler(string sessionKey) =>
+        _client.Request("GET", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}", new Dictionary<string, object?> { ["sessionKey"] = sessionKey });
+
+    /// <summary>POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate · operationId: commerceAssistant_escalateHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantEscalateHandler(string sessionKey, object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate", new Dictionary<string, object?> { ["sessionKey"] = sessionKey }, body: body);
+
+    /// <summary>POST /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages · operationId: commerceAssistant_sendMessageHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceAssistantSendMessageHandler(string sessionKey, object? body) =>
+        _client.Request("POST", "/api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages", new Dictionary<string, object?> { ["sessionKey"] = sessionKey }, body: body);
+
+    /// <summary>GET /api/v1/ai-community-assistants · operationId: aiCommunityAssistant_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCommunityAssistantGet() =>
+        _client.Request("GET", "/api/v1/ai-community-assistants");
+
+    /// <summary>POST /api/v1/ai-community-assistants · operationId: aiCommunityAssistant_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCommunityAssistantPost(object? body) =>
+        _client.Request("POST", "/api/v1/ai-community-assistants", body: body);
+
+    /// <summary>GET /api/v1/ai-community-assistants/{id} · operationId: aiCommunityAssistant_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCommunityAssistantGetId(string id) =>
+        _client.Request("GET", "/api/v1/ai-community-assistants/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/ai-community-assistants/{id} · operationId: aiCommunityAssistant_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCommunityAssistantPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/ai-community-assistants/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/ai-community-assistants/{id} · operationId: aiCommunityAssistant_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCommunityAssistantDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/ai-community-assistants/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/ai-community-assistants/{id}/toggle · operationId: aiCommunityAssistant_patch_id_toggle · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCommunityAssistantPatchIdToggle(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/ai-community-assistants/{id}/toggle", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ai-copilot/sessions · operationId: aiCopilot_listSessions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCopilotListSessions() =>
+        _client.Request("GET", "/api/v1/ai-copilot/sessions");
+
+    /// <summary>POST /api/v1/ai-copilot/sessions · operationId: aiCopilot_createSession · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCopilotCreateSession(object? body) =>
+        _client.Request("POST", "/api/v1/ai-copilot/sessions", body: body);
+
+    /// <summary>GET /api/v1/ai-copilot/sessions/{sessionId}/messages · operationId: aiCopilot_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCopilotHistory(string sessionId) =>
+        _client.Request("GET", "/api/v1/ai-copilot/sessions/{sessionId}/messages", new Dictionary<string, object?> { ["sessionId"] = sessionId });
+
+    /// <summary>POST /api/v1/ai-copilot/sessions/{sessionId}/messages · operationId: aiCopilot_sendMessage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiCopilotSendMessage(string sessionId, object? body) =>
+        _client.Request("POST", "/api/v1/ai-copilot/sessions/{sessionId}/messages", new Dictionary<string, object?> { ["sessionId"] = sessionId }, body: body);
+
+    /// <summary>GET /api/v1/ai-learning-assistants · operationId: aiLearningAssistant_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiLearningAssistantGet() =>
+        _client.Request("GET", "/api/v1/ai-learning-assistants");
+
+    /// <summary>POST /api/v1/ai-learning-assistants · operationId: aiLearningAssistant_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiLearningAssistantPost(object? body) =>
+        _client.Request("POST", "/api/v1/ai-learning-assistants", body: body);
+
+    /// <summary>GET /api/v1/ai-learning-assistants/{id} · operationId: aiLearningAssistant_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiLearningAssistantGetId(string id) =>
+        _client.Request("GET", "/api/v1/ai-learning-assistants/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/ai-learning-assistants/{id} · operationId: aiLearningAssistant_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiLearningAssistantPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/ai-learning-assistants/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/ai-learning-assistants/{id} · operationId: aiLearningAssistant_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiLearningAssistantDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/ai-learning-assistants/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/ai-model-versions · operationId: aiModelVersion_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiModelVersionGet() =>
+        _client.Request("GET", "/api/v1/ai-model-versions");
+
+    /// <summary>POST /api/v1/ai-model-versions · operationId: aiModelVersion_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiModelVersionPost(object? body) =>
+        _client.Request("POST", "/api/v1/ai-model-versions", body: body);
+
+    /// <summary>GET /api/v1/ai-model-versions/{id} · operationId: aiModelVersion_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiModelVersionGetId(string id) =>
+        _client.Request("GET", "/api/v1/ai-model-versions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/ai-model-versions/{id} · operationId: aiModelVersion_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiModelVersionPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/ai-model-versions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/ai-model-versions/{id} · operationId: aiModelVersion_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiModelVersionDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/ai-model-versions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/ai-model-versions/latest/{modelId} · operationId: aiModelVersion_get_latest_modelId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiModelVersionGetLatestModelId(string modelId) =>
+        _client.Request("GET", "/api/v1/ai-model-versions/latest/{modelId}", new Dictionary<string, object?> { ["modelId"] = modelId });
+
+    /// <summary>GET /api/v1/ai-soc/agents · operationId: aiSOC_listAgents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCListAgents() =>
+        _client.Request("GET", "/api/v1/ai-soc/agents");
+
+    /// <summary>POST /api/v1/ai-soc/agents · operationId: aiSOC_spawnAgent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCSpawnAgent(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/agents", body: body);
+
+    /// <summary>POST /api/v1/ai-soc/agents/{id}/heartbeat · operationId: aiSOC_heartbeatAgent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCHeartbeatAgent(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/agents/{id}/heartbeat", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-soc/agents/{id}/retire · operationId: aiSOC_retireAgent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCRetireAgent(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/agents/{id}/retire", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-soc/behavior-profiles · operationId: aiSOC_upsertBehavior · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCUpsertBehavior(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/behavior-profiles", body: body);
+
+    /// <summary>GET /api/v1/ai-soc/dashboard · operationId: aiSOC_dashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCDashboard() =>
+        _client.Request("GET", "/api/v1/ai-soc/dashboard");
+
+    /// <summary>POST /api/v1/ai-soc/device-profiles · operationId: aiSOC_upsertDevice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCUpsertDevice(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/device-profiles", body: body);
+
+    /// <summary>GET /api/v1/ai-soc/events · operationId: aiSOC_listEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCListEvents() =>
+        _client.Request("GET", "/api/v1/ai-soc/events");
+
+    /// <summary>POST /api/v1/ai-soc/events · operationId: aiSOC_createEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCCreateEvent(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/events", body: body);
+
+    /// <summary>GET /api/v1/ai-soc/feeds · operationId: aiSOC_listFeeds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCListFeeds() =>
+        _client.Request("GET", "/api/v1/ai-soc/feeds");
+
+    /// <summary>POST /api/v1/ai-soc/feeds · operationId: aiSOC_registerFeed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCRegisterFeed(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/feeds", body: body);
+
+    /// <summary>PUT /api/v1/ai-soc/feeds/{id}/update · operationId: aiSOC_updateFeed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCUpdateFeed(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/ai-soc/feeds/{id}/update", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-soc/incidents · operationId: aiSOC_createIncident · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCCreateIncident(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/incidents", body: body);
+
+    /// <summary>PUT /api/v1/ai-soc/incidents/{id}/resolve · operationId: aiSOC_resolveIncident · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCResolveIncident(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/ai-soc/incidents/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ai-soc/predictions · operationId: aiSOC_listPredictions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCListPredictions() =>
+        _client.Request("GET", "/api/v1/ai-soc/predictions");
+
+    /// <summary>POST /api/v1/ai-soc/predictions · operationId: aiSOC_createPrediction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCCreatePrediction(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/predictions", body: body);
+
+    /// <summary>GET /api/v1/ai-soc/reports · operationId: aiSOC_listReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCListReports() =>
+        _client.Request("GET", "/api/v1/ai-soc/reports");
+
+    /// <summary>POST /api/v1/ai-soc/reports · operationId: aiSOC_generateReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCGenerateReport(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/reports", body: body);
+
+    /// <summary>POST /api/v1/ai-soc/responses · operationId: aiSOC_executeResponse · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCExecuteResponse(object? body) =>
+        _client.Request("POST", "/api/v1/ai-soc/responses", body: body);
+
+    /// <summary>GET /api/v1/ai-soc/risk/users/{userId} · operationId: aiSOC_userRisk · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiSOCUserRisk(string userId) =>
+        _client.Request("GET", "/api/v1/ai-soc/risk/users/{userId}", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>GET /api/v1/ai-training-datasets · operationId: aiTrainingDataset_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiTrainingDatasetGet() =>
+        _client.Request("GET", "/api/v1/ai-training-datasets");
+
+    /// <summary>POST /api/v1/ai-training-datasets · operationId: aiTrainingDataset_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiTrainingDatasetPost(object? body) =>
+        _client.Request("POST", "/api/v1/ai-training-datasets", body: body);
+
+    /// <summary>GET /api/v1/ai-training-datasets/{id} · operationId: aiTrainingDataset_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiTrainingDatasetGetId(string id) =>
+        _client.Request("GET", "/api/v1/ai-training-datasets/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/ai-training-datasets/{id} · operationId: aiTrainingDataset_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiTrainingDatasetPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/ai-training-datasets/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/ai-training-datasets/{id} · operationId: aiTrainingDataset_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiTrainingDatasetDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/ai-training-datasets/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/ai-training-datasets/by-size · operationId: aiTrainingDataset_get_by_size · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiTrainingDatasetGetBySize() =>
+        _client.Request("GET", "/api/v1/ai-training-datasets/by-size");
+
+    /// <summary>GET /api/v1/ai-training-datasets/statistics · operationId: aiTrainingDataset_get_statistics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiTrainingDatasetGetStatistics() =>
+        _client.Request("GET", "/api/v1/ai-training-datasets/statistics");
+
+    /// <summary>GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AmlTransactionMonitoringGet() =>
+        _client.Request("GET", "/api/v1/aml-monitoring");
+
+    /// <summary>POST /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AmlTransactionMonitoringPost(object? body) =>
+        _client.Request("POST", "/api/v1/aml-monitoring", body: body);
+
+    /// <summary>GET /api/v1/aml-monitoring/{id} · operationId: amlTransactionMonitoring_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AmlTransactionMonitoringGetId(string id) =>
+        _client.Request("GET", "/api/v1/aml-monitoring/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/aml-monitoring/{id} · operationId: amlTransactionMonitoring_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AmlTransactionMonitoringPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/aml-monitoring/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/aml-monitoring/{id} · operationId: amlTransactionMonitoring_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AmlTransactionMonitoringDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/aml-monitoring/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/aml-monitoring/high-risk · operationId: amlTransactionMonitoring_get_high_risk · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AmlTransactionMonitoringGetHighRisk() =>
+        _client.Request("GET", "/api/v1/aml-monitoring/high-risk");
+
+    /// <summary>GET /api/v1/aml-monitoring/statistics · operationId: amlTransactionMonitoring_get_statistics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AmlTransactionMonitoringGetStatistics() =>
+        _client.Request("GET", "/api/v1/aml-monitoring/statistics");
+
+    /// <summary>GET /api/v1/analytics/admin/events · operationId: analytics_listEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsListEvents() =>
+        _client.Request("GET", "/api/v1/analytics/admin/events");
+
+    /// <summary>GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsAdminPlatformStats() =>
+        _client.Request("GET", "/api/v1/analytics/admin/stats");
+
+    /// <summary>POST /api/v1/analytics/track · operationId: analytics_trackEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsTrackEvent(object? body) =>
+        _client.Request("POST", "/api/v1/analytics/track", body: body);
+
+    /// <summary>GET /api/v1/analytics/vendor/dashboard · operationId: analytics_vendorDashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsVendorDashboard() =>
+        _client.Request("GET", "/api/v1/analytics/vendor/dashboard");
+
+    /// <summary>GET /api/v1/analytics/vendor/products/{productId} · operationId: analytics_productPerformance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsProductPerformance(string productId) =>
+        _client.Request("GET", "/api/v1/analytics/vendor/products/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/animal-marketplace/analytics · operationId: animalMarketplace_getAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceGetAnalytics() =>
+        _client.Request("GET", "/api/v1/animal-marketplace/analytics");
+
+    /// <summary>POST /api/v1/animal-marketplace/assistant/search · operationId: animalMarketplace_searchAssistant · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceSearchAssistant(object? body) =>
+        _client.Request("POST", "/api/v1/animal-marketplace/assistant/search", body: body);
+
+    /// <summary>GET /api/v1/animal-marketplace/listings · operationId: animalMarketplace_listAnimalListings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceListAnimalListings() =>
+        _client.Request("GET", "/api/v1/animal-marketplace/listings");
+
+    /// <summary>GET /api/v1/animal-marketplace/listings/{productId} · operationId: animalMarketplace_getAnimalListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceGetAnimalListing(string productId) =>
+        _client.Request("GET", "/api/v1/animal-marketplace/listings/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/animal-marketplace/listings/{productId}/review · operationId: animalMarketplace_reviewListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceReviewListing(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/animal-marketplace/listings/{productId}/review", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>POST /api/v1/animal-marketplace/orders/{orderId}/fulfillment · operationId: animalMarketplace_updateFulfillment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceUpdateFulfillment(string orderId, object? body) =>
+        _client.Request("POST", "/api/v1/animal-marketplace/orders/{orderId}/fulfillment", new Dictionary<string, object?> { ["orderId"] = orderId }, body: body);
+
+    /// <summary>GET /api/v1/animal-marketplace/policy · operationId: animalMarketplace_getPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceGetPolicy() =>
+        _client.Request("GET", "/api/v1/animal-marketplace/policy");
+
+    /// <summary>PUT /api/v1/animal-marketplace/policy · operationId: animalMarketplace_upsertPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceUpsertPolicy(object? body) =>
+        _client.Request("PUT", "/api/v1/animal-marketplace/policy", body: body);
+
+    /// <summary>POST /api/v1/animal-marketplace/products/{productId}/listing · operationId: animalMarketplace_createAnimalListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceCreateAnimalListing(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/animal-marketplace/products/{productId}/listing", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>POST /api/v1/animal-marketplace/sellers/{vendorId}/review · operationId: animalMarketplace_reviewSeller · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceReviewSeller(string vendorId, object? body) =>
+        _client.Request("POST", "/api/v1/animal-marketplace/sellers/{vendorId}/review", new Dictionary<string, object?> { ["vendorId"] = vendorId }, body: body);
+
+    /// <summary>POST /api/v1/animal-marketplace/sellers/apply · operationId: animalMarketplace_applySeller · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceApplySeller(object? body) =>
+        _client.Request("POST", "/api/v1/animal-marketplace/sellers/apply", body: body);
+
+    /// <summary>GET /api/v1/animal-marketplace/sellers/me · operationId: animalMarketplace_getMyEligibility · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnimalMarketplaceGetMyEligibility() =>
+        _client.Request("GET", "/api/v1/animal-marketplace/sellers/me");
+
+    /// <summary>GET /api/v1/announcements · operationId: announcement_list · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementList() =>
+        _client.Request("GET", "/api/v1/announcements");
+
+    /// <summary>POST /api/v1/announcements · operationId: announcement_create_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementCreate_2(object? body) =>
+        _client.Request("POST", "/api/v1/announcements", body: body);
+
+    /// <summary>PUT /api/v1/announcements/{id} · operationId: announcement_update · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementUpdate(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/announcements/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/announcements/{id}/analytics · operationId: announcement_analytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementAnalytics(string id) =>
+        _client.Request("GET", "/api/v1/announcements/{id}/analytics", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/announcements/{id}/click · operationId: announcement_click · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementClick(string id, object? body) =>
+        _client.Request("POST", "/api/v1/announcements/{id}/click", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/announcements/{id}/dismiss · operationId: announcement_dismiss · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementDismiss(string id, object? body) =>
+        _client.Request("POST", "/api/v1/announcements/{id}/dismiss", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/announcements/{id}/dispatch · operationId: announcement_dispatch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementDispatch(string id, object? body) =>
+        _client.Request("POST", "/api/v1/announcements/{id}/dispatch", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/announcements/{id}/impression · operationId: announcement_impression · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementImpression(string id, object? body) =>
+        _client.Request("POST", "/api/v1/announcements/{id}/impression", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/announcements/{id}/preview · operationId: announcement_preview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementPreview(string id) =>
+        _client.Request("GET", "/api/v1/announcements/{id}/preview", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/announcements/{id}/status · operationId: announcement_setStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementSetStatus(string id, object? body) =>
+        _client.Request("POST", "/api/v1/announcements/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/announcements/bar · operationId: announcement_bar · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementBar() =>
+        _client.Request("GET", "/api/v1/announcements/bar");
+
+    /// <summary>GET /api/v1/announcements/campaigns/{campaign}/analytics · operationId: announcement_campaignAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementCampaignAnalytics(string campaign) =>
+        _client.Request("GET", "/api/v1/announcements/campaigns/{campaign}/analytics", new Dictionary<string, object?> { ["campaign"] = campaign });
+
+    /// <summary>POST /api/v1/announcements/click · operationId: announcement_campaignClick · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementCampaignClick(object? body) =>
+        _client.Request("POST", "/api/v1/announcements/click", body: body);
+
+    /// <summary>POST /api/v1/announcements/vendors/me · operationId: announcement_create · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnnouncementCreate(object? body) =>
+        _client.Request("POST", "/api/v1/announcements/vendors/me", body: body);
+
+    /// <summary>GET /api/v1/anomaly-detection · operationId: anomalyDetection_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionGet() =>
+        _client.Request("GET", "/api/v1/anomaly-detection");
+
+    /// <summary>POST /api/v1/anomaly-detection · operationId: anomalyDetection_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionPost(object? body) =>
+        _client.Request("POST", "/api/v1/anomaly-detection", body: body);
+
+    /// <summary>GET /api/v1/anomaly-detection/{id} · operationId: anomalyDetection_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionGetId(string id) =>
+        _client.Request("GET", "/api/v1/anomaly-detection/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/anomaly-detection/{id} · operationId: anomalyDetection_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/anomaly-detection/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/anomaly-detection/{id} · operationId: anomalyDetection_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/anomaly-detection/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/anomaly-detection/{id}/false-positive · operationId: anomalyDetection_post_id_false_positive · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionPostIdFalsePositive(string id, object? body) =>
+        _client.Request("POST", "/api/v1/anomaly-detection/{id}/false-positive", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/anomaly-detection/{id}/resolve · operationId: anomalyDetection_post_id_resolve · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionPostIdResolve(string id, object? body) =>
+        _client.Request("POST", "/api/v1/anomaly-detection/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/anomaly-detection/high-severity · operationId: anomalyDetection_get_high_severity · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionGetHighSeverity() =>
+        _client.Request("GET", "/api/v1/anomaly-detection/high-severity");
+
+    /// <summary>GET /api/v1/anomaly-detection/statistics · operationId: anomalyDetection_get_statistics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnomalyDetectionGetStatistics() =>
+        _client.Request("GET", "/api/v1/anomaly-detection/statistics");
+
+    /// <summary>GET /api/v1/api-gateways · operationId: apiGateway_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiGatewayGet() =>
+        _client.Request("GET", "/api/v1/api-gateways");
+
+    /// <summary>POST /api/v1/api-gateways · operationId: apiGateway_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiGatewayPost(object? body) =>
+        _client.Request("POST", "/api/v1/api-gateways", body: body);
+
+    /// <summary>GET /api/v1/api-gateways/{id} · operationId: apiGateway_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiGatewayGetId(string id) =>
+        _client.Request("GET", "/api/v1/api-gateways/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/api-gateways/{id} · operationId: apiGateway_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiGatewayPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/api-gateways/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/api-gateways/{id} · operationId: apiGateway_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiGatewayDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/api-gateways/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/api-keys · operationId: apiKey_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiKeyGet() =>
+        _client.Request("GET", "/api/v1/api-keys");
+
+    /// <summary>POST /api/v1/api-keys · operationId: apiKey_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiKeyPost(object? body) =>
+        _client.Request("POST", "/api/v1/api-keys", body: body);
+
+    /// <summary>GET /api/v1/api-keys/{id} · operationId: apiKey_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiKeyGetId(string id) =>
+        _client.Request("GET", "/api/v1/api-keys/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/api-keys/{id} · operationId: apiKey_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiKeyPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/api-keys/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/api-keys/{id} · operationId: apiKey_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiKeyDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/api-keys/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/api-keys/prefix/{keyPrefix} · operationId: apiKey_get_prefix_keyPrefix · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiKeyGetPrefixKeyPrefix(string keyPrefix) =>
+        _client.Request("GET", "/api/v1/api-keys/prefix/{keyPrefix}", new Dictionary<string, object?> { ["keyPrefix"] = keyPrefix });
+
+    /// <summary>GET /api/v1/api-lifecycles · operationId: apiLifecycle_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiLifecycleGet() =>
+        _client.Request("GET", "/api/v1/api-lifecycles");
+
+    /// <summary>POST /api/v1/api-lifecycles · operationId: apiLifecycle_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiLifecyclePost(object? body) =>
+        _client.Request("POST", "/api/v1/api-lifecycles", body: body);
+
+    /// <summary>GET /api/v1/api-lifecycles/{id} · operationId: apiLifecycle_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiLifecycleGetId(string id) =>
+        _client.Request("GET", "/api/v1/api-lifecycles/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/api-lifecycles/{id} · operationId: apiLifecycle_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiLifecyclePatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/api-lifecycles/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/api-lifecycles/{id} · operationId: apiLifecycle_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiLifecycleDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/api-lifecycles/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/api-lifecycles/api/{apiId}/version/{version} · operationId: apiLifecycle_get_api_apiId_version_version · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiLifecycleGetApiApiIdVersionVersion(string apiId, string version) =>
+        _client.Request("GET", "/api/v1/api-lifecycles/api/{apiId}/version/{version}", new Dictionary<string, object?> { ["apiId"] = apiId, ["version"] = version });
+
+    /// <summary>GET /api/v1/api-marketplaces · operationId: apiMarketplace_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMarketplaceGet() =>
+        _client.Request("GET", "/api/v1/api-marketplaces");
+
+    /// <summary>POST /api/v1/api-marketplaces · operationId: apiMarketplace_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMarketplacePost(object? body) =>
+        _client.Request("POST", "/api/v1/api-marketplaces", body: body);
+
+    /// <summary>GET /api/v1/api-marketplaces/{id} · operationId: apiMarketplace_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMarketplaceGetId(string id) =>
+        _client.Request("GET", "/api/v1/api-marketplaces/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/api-marketplaces/{id} · operationId: apiMarketplace_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMarketplacePatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/api-marketplaces/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/api-marketplaces/{id} · operationId: apiMarketplace_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMarketplaceDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/api-marketplaces/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/api-marketplaces/api/{apiId} · operationId: apiMarketplace_get_api_apiId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMarketplaceGetApiApiId(string apiId) =>
+        _client.Request("GET", "/api/v1/api-marketplaces/api/{apiId}", new Dictionary<string, object?> { ["apiId"] = apiId });
+
+    /// <summary>GET /api/v1/api-monetization · operationId: apiMonetization_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMonetizationGet() =>
+        _client.Request("GET", "/api/v1/api-monetization");
+
+    /// <summary>POST /api/v1/api-monetization · operationId: apiMonetization_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMonetizationPost(object? body) =>
+        _client.Request("POST", "/api/v1/api-monetization", body: body);
+
+    /// <summary>GET /api/v1/api-monetization/{id} · operationId: apiMonetization_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMonetizationGetId(string id) =>
+        _client.Request("GET", "/api/v1/api-monetization/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/api-monetization/{id} · operationId: apiMonetization_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMonetizationPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/api-monetization/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/api-monetization/{id} · operationId: apiMonetization_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMonetizationDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/api-monetization/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/api-monetization/api/{apiId} · operationId: apiMonetization_get_api_apiId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApiMonetizationGetApiApiId(string apiId) =>
+        _client.Request("GET", "/api/v1/api-monetization/api/{apiId}", new Dictionary<string, object?> { ["apiId"] = apiId });
+
+    /// <summary>GET /api/v1/app-permissions · operationId: appPermission_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppPermissionGet() =>
+        _client.Request("GET", "/api/v1/app-permissions");
+
+    /// <summary>POST /api/v1/app-permissions · operationId: appPermission_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppPermissionPost(object? body) =>
+        _client.Request("POST", "/api/v1/app-permissions", body: body);
+
+    /// <summary>GET /api/v1/app-permissions/{id} · operationId: appPermission_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppPermissionGetId(string id) =>
+        _client.Request("GET", "/api/v1/app-permissions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/app-permissions/{id} · operationId: appPermission_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppPermissionPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/app-permissions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/app-permissions/{id} · operationId: appPermission_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppPermissionDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/app-permissions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/app-permissions/app/{appId}/permission/{permission} · operationId: appPermission_get_app_appId_permission_permission · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppPermissionGetAppAppIdPermissionPermission(string appId, string permission) =>
+        _client.Request("GET", "/api/v1/app-permissions/app/{appId}/permission/{permission}", new Dictionary<string, object?> { ["appId"] = appId, ["permission"] = permission });
+
+    /// <summary>GET /api/v1/app-reviews · operationId: appReview_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppReviewGet() =>
+        _client.Request("GET", "/api/v1/app-reviews");
+
+    /// <summary>POST /api/v1/app-reviews · operationId: appReview_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppReviewPost(object? body) =>
+        _client.Request("POST", "/api/v1/app-reviews", body: body);
+
+    /// <summary>GET /api/v1/app-reviews/{id} · operationId: appReview_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppReviewGetId(string id) =>
+        _client.Request("GET", "/api/v1/app-reviews/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/app-reviews/{id} · operationId: appReview_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppReviewPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/app-reviews/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/app-reviews/{id} · operationId: appReview_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppReviewDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/app-reviews/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/app-reviews/app/{appId}/average-rating · operationId: appReview_get_app_appId_average_rating · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppReviewGetAppAppIdAverageRating(string appId) =>
+        _client.Request("GET", "/api/v1/app-reviews/app/{appId}/average-rating", new Dictionary<string, object?> { ["appId"] = appId });
+
+    /// <summary>GET /api/v1/app-reviews/app/{appId}/user/{userId} · operationId: appReview_get_app_appId_user_userId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppReviewGetAppAppIdUserUserId(string appId, string userId) =>
+        _client.Request("GET", "/api/v1/app-reviews/app/{appId}/user/{userId}", new Dictionary<string, object?> { ["appId"] = appId, ["userId"] = userId });
+
+    /// <summary>GET /api/v1/app-store-apps · operationId: appStoreApp_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAppGet() =>
+        _client.Request("GET", "/api/v1/app-store-apps");
+
+    /// <summary>POST /api/v1/app-store-apps · operationId: appStoreApp_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAppPost(object? body) =>
+        _client.Request("POST", "/api/v1/app-store-apps", body: body);
+
+    /// <summary>GET /api/v1/app-store-apps/{id} · operationId: appStoreApp_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAppGetId(string id) =>
+        _client.Request("GET", "/api/v1/app-store-apps/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/app-store-apps/{id} · operationId: appStoreApp_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAppPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/app-store-apps/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/app-store-apps/{id} · operationId: appStoreApp_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAppDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/app-store-apps/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/app-store-apps/{id}/increment-installs · operationId: appStoreApp_post_id_increment_installs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAppPostIdIncrementInstalls(string id, object? body) =>
+        _client.Request("POST", "/api/v1/app-store-apps/{id}/increment-installs", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/app-store-apps/slug/{slug} · operationId: appStoreApp_get_slug_slug · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAppGetSlugSlug(string slug) =>
+        _client.Request("GET", "/api/v1/app-store-apps/slug/{slug}", new Dictionary<string, object?> { ["slug"] = slug });
+
+    /// <summary>GET /api/v1/app-store-versions · operationId: appStoreVersion_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreVersionGet() =>
+        _client.Request("GET", "/api/v1/app-store-versions");
+
+    /// <summary>POST /api/v1/app-store-versions · operationId: appStoreVersion_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreVersionPost(object? body) =>
+        _client.Request("POST", "/api/v1/app-store-versions", body: body);
+
+    /// <summary>GET /api/v1/app-store-versions/{id} · operationId: appStoreVersion_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreVersionGetId(string id) =>
+        _client.Request("GET", "/api/v1/app-store-versions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/app-store-versions/{id} · operationId: appStoreVersion_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreVersionPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/app-store-versions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/app-store-versions/{id} · operationId: appStoreVersion_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreVersionDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/app-store-versions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/app-store-versions/app/{appId}/latest · operationId: appStoreVersion_get_app_appId_latest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreVersionGetAppAppIdLatest(string appId) =>
+        _client.Request("GET", "/api/v1/app-store-versions/app/{appId}/latest", new Dictionary<string, object?> { ["appId"] = appId });
+
+    /// <summary>GET /api/v1/app-store-versions/app/{appId}/version/{version} · operationId: appStoreVersion_get_app_appId_version_version · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreVersionGetAppAppIdVersionVersion(string appId, string version) =>
+        _client.Request("GET", "/api/v1/app-store-versions/app/{appId}/version/{version}", new Dictionary<string, object?> { ["appId"] = appId, ["version"] = version });
+
+    /// <summary>GET /api/v1/app-store/apps · operationId: appStore_listApps · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreListApps() =>
+        _client.Request("GET", "/api/v1/app-store/apps");
+
+    /// <summary>POST /api/v1/app-store/apps · operationId: appStore_createApp · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreCreateApp(object? body) =>
+        _client.Request("POST", "/api/v1/app-store/apps", body: body);
+
+    /// <summary>POST /api/v1/app-store/apps/{id}/install · operationId: appStore_installApp · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreInstallApp(string id, object? body) =>
+        _client.Request("POST", "/api/v1/app-store/apps/{id}/install", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/app-store/apps/{id}/reviews · operationId: appStore_addReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreAddReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/app-store/apps/{id}/reviews", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/app-store/apps/{id}/versions · operationId: appStore_createVersion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppStoreCreateVersion(string id, object? body) =>
+        _client.Request("POST", "/api/v1/app-store/apps/{id}/versions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/appointments/{id}/cancel · operationId: appointment_cancel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppointmentCancel(string id, object? body) =>
+        _client.Request("POST", "/api/v1/appointments/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/appointments/{id}/reschedule · operationId: appointment_reschedule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppointmentReschedule(string id, object? body) =>
+        _client.Request("POST", "/api/v1/appointments/{id}/reschedule", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/appointments/{productId}/book · operationId: appointment_book · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppointmentBook(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/appointments/{productId}/book", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/appointments/my/upcoming · operationId: appointment_upcoming · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppointmentUpcoming() =>
+        _client.Request("GET", "/api/v1/appointments/my/upcoming");
+
+    /// <summary>GET /api/v1/appointments/vendor · operationId: appointment_listVendor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppointmentListVendor() =>
+        _client.Request("GET", "/api/v1/appointments/vendor");
+
+    /// <summary>GET /api/v1/appointments/vendor/{productId} · operationId: appointment_listVendor_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AppointmentListVendor_2(string productId) =>
+        _client.Request("GET", "/api/v1/appointments/vendor/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/architecture-decisions · operationId: architectureDecision_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ArchitectureDecisionGet() =>
+        _client.Request("GET", "/api/v1/architecture-decisions");
+
+    /// <summary>POST /api/v1/architecture-decisions · operationId: architectureDecision_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ArchitectureDecisionPost(object? body) =>
+        _client.Request("POST", "/api/v1/architecture-decisions", body: body);
+
+    /// <summary>GET /api/v1/architecture-decisions/{id} · operationId: architectureDecision_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ArchitectureDecisionGetId(string id) =>
+        _client.Request("GET", "/api/v1/architecture-decisions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/architecture-decisions/{id} · operationId: architectureDecision_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ArchitectureDecisionPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/architecture-decisions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/architecture-decisions/{id} · operationId: architectureDecision_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ArchitectureDecisionDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/architecture-decisions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/assessment-results · operationId: assessmentResult_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentResultGet() =>
+        _client.Request("GET", "/api/v1/assessment-results");
+
+    /// <summary>POST /api/v1/assessment-results · operationId: assessmentResult_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentResultPost(object? body) =>
+        _client.Request("POST", "/api/v1/assessment-results", body: body);
+
+    /// <summary>GET /api/v1/assessment-results/{id} · operationId: assessmentResult_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentResultGetId(string id) =>
+        _client.Request("GET", "/api/v1/assessment-results/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/assessment-results/{id} · operationId: assessmentResult_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentResultPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/assessment-results/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/assessment-results/{id} · operationId: assessmentResult_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentResultDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/assessment-results/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/assessment-results/assessment/{assessmentId}/user/{userId} · operationId: assessmentResult_get_assessment_assessmentId_user_userId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentResultGetAssessmentAssessmentIdUserUserId(string assessmentId, string userId) =>
+        _client.Request("GET", "/api/v1/assessment-results/assessment/{assessmentId}/user/{userId}", new Dictionary<string, object?> { ["assessmentId"] = assessmentId, ["userId"] = userId });
+
+    /// <summary>GET /api/v1/assessments · operationId: assessment_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentGet() =>
+        _client.Request("GET", "/api/v1/assessments");
+
+    /// <summary>POST /api/v1/assessments · operationId: assessment_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentPost(object? body) =>
+        _client.Request("POST", "/api/v1/assessments", body: body);
+
+    /// <summary>GET /api/v1/assessments/{id} · operationId: assessment_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentGetId(string id) =>
+        _client.Request("GET", "/api/v1/assessments/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/assessments/{id} · operationId: assessment_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/assessments/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/assessments/{id} · operationId: assessment_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssessmentDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/assessments/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/asset-assignments · operationId: assetAssignment_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAssignmentGet() =>
+        _client.Request("GET", "/api/v1/asset-assignments");
+
+    /// <summary>POST /api/v1/asset-assignments · operationId: assetAssignment_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAssignmentPost(object? body) =>
+        _client.Request("POST", "/api/v1/asset-assignments", body: body);
+
+    /// <summary>GET /api/v1/asset-assignments/{id} · operationId: assetAssignment_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAssignmentGetId(string id) =>
+        _client.Request("GET", "/api/v1/asset-assignments/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/asset-assignments/{id} · operationId: assetAssignment_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAssignmentPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/asset-assignments/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/asset-assignments/{id} · operationId: assetAssignment_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAssignmentDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/asset-assignments/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/asset-assignments/{id}/return · operationId: assetAssignment_post_id_return · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAssignmentPostIdReturn(string id, object? body) =>
+        _client.Request("POST", "/api/v1/asset-assignments/{id}/return", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/asset-assignments/asset/{assetId}/current · operationId: assetAssignment_get_asset_assetId_current · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAssignmentGetAssetAssetIdCurrent(string assetId) =>
+        _client.Request("GET", "/api/v1/asset-assignments/asset/{assetId}/current", new Dictionary<string, object?> { ["assetId"] = assetId });
+
+    /// <summary>GET /api/v1/asset-audits · operationId: assetAudit_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAuditGet() =>
+        _client.Request("GET", "/api/v1/asset-audits");
+
+    /// <summary>POST /api/v1/asset-audits · operationId: assetAudit_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAuditPost(object? body) =>
+        _client.Request("POST", "/api/v1/asset-audits", body: body);
+
+    /// <summary>GET /api/v1/asset-audits/{id} · operationId: assetAudit_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAuditGetId(string id) =>
+        _client.Request("GET", "/api/v1/asset-audits/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/asset-audits/{id} · operationId: assetAudit_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAuditPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/asset-audits/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/asset-audits/{id} · operationId: assetAudit_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAuditDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/asset-audits/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/asset-audits/{id}/close · operationId: assetAudit_post_id_close · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAuditPostIdClose(string id, object? body) =>
+        _client.Request("POST", "/api/v1/asset-audits/{id}/close", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/asset-audits/asset/{assetId}/latest · operationId: assetAudit_get_asset_assetId_latest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetAuditGetAssetAssetIdLatest(string assetId) =>
+        _client.Request("GET", "/api/v1/asset-audits/asset/{assetId}/latest", new Dictionary<string, object?> { ["assetId"] = assetId });
+
+    /// <summary>GET /api/v1/asset-depreciation · operationId: assetDepreciation_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationGet() =>
+        _client.Request("GET", "/api/v1/asset-depreciation");
+
+    /// <summary>POST /api/v1/asset-depreciation · operationId: assetDepreciation_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationPost(object? body) =>
+        _client.Request("POST", "/api/v1/asset-depreciation", body: body);
+
+    /// <summary>GET /api/v1/asset-depreciation/{id} · operationId: assetDepreciation_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationGetId(string id) =>
+        _client.Request("GET", "/api/v1/asset-depreciation/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/asset-depreciation/{id} · operationId: assetDepreciation_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/asset-depreciation/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/asset-depreciation/{id} · operationId: assetDepreciation_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/asset-depreciation/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/asset-depreciation/asset/{assetId}/history · operationId: assetDepreciation_get_asset_assetId_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationGetAssetAssetIdHistory(string assetId) =>
+        _client.Request("GET", "/api/v1/asset-depreciation/asset/{assetId}/history", new Dictionary<string, object?> { ["assetId"] = assetId });
+
+    /// <summary>GET /api/v1/asset-depreciation/asset/{assetId}/period/{period} · operationId: assetDepreciation_get_asset_assetId_period_period · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationGetAssetAssetIdPeriodPeriod(string assetId, string period) =>
+        _client.Request("GET", "/api/v1/asset-depreciation/asset/{assetId}/period/{period}", new Dictionary<string, object?> { ["assetId"] = assetId, ["period"] = period });
+
+    /// <summary>GET /api/v1/asset-depreciation/asset/{assetId}/total · operationId: assetDepreciation_get_asset_assetId_total · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDepreciationGetAssetAssetIdTotal(string assetId) =>
+        _client.Request("GET", "/api/v1/asset-depreciation/asset/{assetId}/total", new Dictionary<string, object?> { ["assetId"] = assetId });
+
+    /// <summary>GET /api/v1/asset-maintenance · operationId: assetMaintenance_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenanceGet() =>
+        _client.Request("GET", "/api/v1/asset-maintenance");
+
+    /// <summary>POST /api/v1/asset-maintenance · operationId: assetMaintenance_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenancePost(object? body) =>
+        _client.Request("POST", "/api/v1/asset-maintenance", body: body);
+
+    /// <summary>GET /api/v1/asset-maintenance/{id} · operationId: assetMaintenance_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenanceGetId(string id) =>
+        _client.Request("GET", "/api/v1/asset-maintenance/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/asset-maintenance/{id} · operationId: assetMaintenance_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenancePatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/asset-maintenance/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/asset-maintenance/{id} · operationId: assetMaintenance_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenanceDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/asset-maintenance/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/asset-maintenance/{id}/complete · operationId: assetMaintenance_post_id_complete · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenancePostIdComplete(string id, object? body) =>
+        _client.Request("POST", "/api/v1/asset-maintenance/{id}/complete", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/asset-maintenance/{id}/start · operationId: assetMaintenance_post_id_start · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenancePostIdStart(string id, object? body) =>
+        _client.Request("POST", "/api/v1/asset-maintenance/{id}/start", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/asset-maintenance/overdue · operationId: assetMaintenance_get_overdue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenanceGetOverdue() =>
+        _client.Request("GET", "/api/v1/asset-maintenance/overdue");
+
+    /// <summary>GET /api/v1/asset-maintenance/upcoming · operationId: assetMaintenance_get_upcoming · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetMaintenanceGetUpcoming() =>
+        _client.Request("GET", "/api/v1/asset-maintenance/upcoming");
+
+    /// <summary>GET /api/v1/assets · operationId: asset_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetGet() =>
+        _client.Request("GET", "/api/v1/assets");
+
+    /// <summary>POST /api/v1/assets · operationId: asset_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetPost(object? body) =>
+        _client.Request("POST", "/api/v1/assets", body: body);
+
+    /// <summary>GET /api/v1/assets/{id} · operationId: asset_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetGetId(string id) =>
+        _client.Request("GET", "/api/v1/assets/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/assets/{id} · operationId: asset_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/assets/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/assets/{id} · operationId: asset_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AssetDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/assets/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/attack-predictions · operationId: attackPrediction_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionGet() =>
+        _client.Request("GET", "/api/v1/attack-predictions");
+
+    /// <summary>POST /api/v1/attack-predictions · operationId: attackPrediction_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionPost(object? body) =>
+        _client.Request("POST", "/api/v1/attack-predictions", body: body);
+
+    /// <summary>GET /api/v1/attack-predictions/{id} · operationId: attackPrediction_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionGetId(string id) =>
+        _client.Request("GET", "/api/v1/attack-predictions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/attack-predictions/{id} · operationId: attackPrediction_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/attack-predictions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/attack-predictions/{id} · operationId: attackPrediction_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/attack-predictions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/attack-predictions/{id}/dismiss · operationId: attackPrediction_post_id_dismiss · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionPostIdDismiss(string id, object? body) =>
+        _client.Request("POST", "/api/v1/attack-predictions/{id}/dismiss", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/attack-predictions/{id}/mitigate · operationId: attackPrediction_post_id_mitigate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionPostIdMitigate(string id, object? body) =>
+        _client.Request("POST", "/api/v1/attack-predictions/{id}/mitigate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/attack-predictions/high-risk · operationId: attackPrediction_get_high_risk · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionGetHighRisk() =>
+        _client.Request("GET", "/api/v1/attack-predictions/high-risk");
+
+    /// <summary>GET /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId} · operationId: attackPrediction_get_target_targetEntityType_targetEntityId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AttackPredictionGetTargetTargetEntityTypeTargetEntityId(string targetEntityType, string targetEntityId) =>
+        _client.Request("GET", "/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}", new Dictionary<string, object?> { ["targetEntityType"] = targetEntityType, ["targetEntityId"] = targetEntityId });
+
+    /// <summary>GET /api/v1/audit-logs · operationId: auditLog_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogGet() =>
+        _client.Request("GET", "/api/v1/audit-logs");
+
+    /// <summary>POST /api/v1/audit-logs · operationId: auditLog_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogPost(object? body) =>
+        _client.Request("POST", "/api/v1/audit-logs", body: body);
+
+    /// <summary>GET /api/v1/audit-logs/{id} · operationId: auditLog_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogGetId(string id) =>
+        _client.Request("GET", "/api/v1/audit-logs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>DELETE /api/v1/audit-logs/{id} · operationId: auditLog_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/audit-logs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/audit-logs/entity/{entityType}/{entityId} · operationId: auditLog_get_entity_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogGetEntityEntityTypeEntityId(string entityType, string entityId) =>
+        _client.Request("GET", "/api/v1/audit-logs/entity/{entityType}/{entityId}", new Dictionary<string, object?> { ["entityType"] = entityType, ["entityId"] = entityId });
+
+    /// <summary>GET /api/v1/audit-logs/recent · operationId: auditLog_get_recent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogGetRecent() =>
+        _client.Request("GET", "/api/v1/audit-logs/recent");
+
+    /// <summary>GET /api/v1/audit-logs/summary/action · operationId: auditLog_get_summary_action · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogGetSummaryAction() =>
+        _client.Request("GET", "/api/v1/audit-logs/summary/action");
+
+    /// <summary>GET /api/v1/audit-logs/summary/entity · operationId: auditLog_get_summary_entity · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogGetSummaryEntity() =>
+        _client.Request("GET", "/api/v1/audit-logs/summary/entity");
+
+    /// <summary>GET /api/v1/audit-logs/user/{userId} · operationId: auditLog_get_user_userId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuditLogGetUserUserId(string userId) =>
+        _client.Request("GET", "/api/v1/audit-logs/user/{userId}", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>POST /api/v1/auth/2fa/verify · operationId: auth_loginWithTwoFactor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthLoginWithTwoFactor(object? body) =>
+        _client.Request("POST", "/api/v1/auth/2fa/verify", body: body);
+
+    /// <summary>POST /api/v1/auth/forgot-password · operationId: auth_requestPasswordReset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthRequestPasswordReset(object? body) =>
+        _client.Request("POST", "/api/v1/auth/forgot-password", body: body);
+
+    /// <summary>POST /api/v1/auth/login · operationId: auth_login · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthLogin(object? body) =>
+        _client.Request("POST", "/api/v1/auth/login", body: body);
+
+    /// <summary>POST /api/v1/auth/logout · operationId: auth_logout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthLogout(object? body) =>
+        _client.Request("POST", "/api/v1/auth/logout", body: body);
+
+    /// <summary>POST /api/v1/auth/refresh-token · operationId: auth_refreshToken · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthRefreshToken(object? body) =>
+        _client.Request("POST", "/api/v1/auth/refresh-token", body: body);
+
+    /// <summary>POST /api/v1/auth/register · operationId: auth_register · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthRegister(object? body) =>
+        _client.Request("POST", "/api/v1/auth/register", body: body);
+
+    /// <summary>POST /api/v1/auth/reset-password · operationId: auth_resetPassword · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthResetPassword(object? body) =>
+        _client.Request("POST", "/api/v1/auth/reset-password", body: body);
+
+    /// <summary>GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountGet() =>
+        _client.Request("GET", "/api/v1/b2b-accounts");
+
+    /// <summary>POST /api/v1/b2b-accounts · operationId: b2bAccount_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountPost(object? body) =>
+        _client.Request("POST", "/api/v1/b2b-accounts", body: body);
+
+    /// <summary>GET /api/v1/b2b-accounts/{id} · operationId: b2bAccount_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountGetId(string id) =>
+        _client.Request("GET", "/api/v1/b2b-accounts/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/b2b-accounts/{id} · operationId: b2bAccount_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountPatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/b2b-accounts/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/b2b-accounts/{id} · operationId: b2bAccount_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/b2b-accounts/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/b2b-accounts/{id}/approve · operationId: b2bAccount_post_id_approve · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountPostIdApprove(string id, object? body) =>
+        _client.Request("POST", "/api/v1/b2b-accounts/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PATCH /api/v1/b2b-accounts/{id}/credit-limit · operationId: b2bAccount_patch_id_credit_limit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountPatchIdCreditLimit(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/b2b-accounts/{id}/credit-limit", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/b2b-accounts/{id}/suspend · operationId: b2bAccount_post_id_suspend · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountPostIdSuspend(string id, object? body) =>
+        _client.Request("POST", "/api/v1/b2b-accounts/{id}/suspend", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/b2b-accounts/owner/{ownerId} · operationId: b2bAccount_get_owner_ownerId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountGetOwnerOwnerId(string ownerId) =>
+        _client.Request("GET", "/api/v1/b2b-accounts/owner/{ownerId}", new Dictionary<string, object?> { ["ownerId"] = ownerId });
+
+    /// <summary>GET /api/v1/b2b-accounts/reg-number/{regNumber} · operationId: b2bAccount_get_reg_number_regNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bAccountGetRegNumberRegNumber(string regNumber) =>
+        _client.Request("GET", "/api/v1/b2b-accounts/reg-number/{regNumber}", new Dictionary<string, object?> { ["regNumber"] = regNumber });
+
+    /// <summary>GET /api/v1/b2b-quotes · operationId: b2bQuote_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteGet() =>
+        _client.Request("GET", "/api/v1/b2b-quotes");
+
+    /// <summary>POST /api/v1/b2b-quotes · operationId: b2bQuote_post_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuotePost(object? body) =>
+        _client.Request("POST", "/api/v1/b2b-quotes", body: body);
+
+    /// <summary>GET /api/v1/b2b-quotes/{id} · operationId: b2bQuote_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteGetId(string id) =>
+        _client.Request("GET", "/api/v1/b2b-quotes/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/b2b-quotes/{id} · operationId: b2bQuote_patch_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuotePatchId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/b2b-quotes/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/b2b-quotes/{id} · operationId: b2bQuote_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteDeleteId(string id) =>
+        _client.Request("DELETE", "/api/v1/b2b-quotes/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/b2b-quotes/{id}/accept · operationId: b2bQuote_post_id_accept · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuotePostIdAccept(string id, object? body) =>
+        _client.Request("POST", "/api/v1/b2b-quotes/{id}/accept", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/b2b-quotes/{id}/reject · operationId: b2bQuote_post_id_reject · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuotePostIdReject(string id, object? body) =>
+        _client.Request("POST", "/api/v1/b2b-quotes/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/b2b-quotes/{id}/send · operationId: b2bQuote_post_id_send · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuotePostIdSend(string id, object? body) =>
+        _client.Request("POST", "/api/v1/b2b-quotes/{id}/send", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/b2b-quotes/account/{accountId} · operationId: b2bQuote_get_account_accountId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteGetAccountAccountId(string accountId) =>
+        _client.Request("GET", "/api/v1/b2b-quotes/account/{accountId}", new Dictionary<string, object?> { ["accountId"] = accountId });
+
+    /// <summary>GET /api/v1/b2b-quotes/expired · operationId: b2bQuote_get_expired · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteGetExpired() =>
+        _client.Request("GET", "/api/v1/b2b-quotes/expired");
+
+    /// <summary>GET /api/v1/b2b-quotes/needing-follow-up · operationId: b2bQuote_get_needing_follow_up · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteGetNeedingFollowUp() =>
+        _client.Request("GET", "/api/v1/b2b-quotes/needing-follow-up");
+
+    /// <summary>GET /api/v1/b2b-quotes/number/{quoteNumber} · operationId: b2bQuote_get_number_quoteNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteGetNumberQuoteNumber(string quoteNumber) =>
+        _client.Request("GET", "/api/v1/b2b-quotes/number/{quoteNumber}", new Dictionary<string, object?> { ["quoteNumber"] = quoteNumber });
+
+    /// <summary>GET /api/v1/b2b-quotes/vendor/{vendorId} · operationId: b2bQuote_get_vendor_vendorId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bQuoteGetVendorVendorId(string vendorId) =>
+        _client.Request("GET", "/api/v1/b2b-quotes/vendor/{vendorId}", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>GET /api/v1/b2b/accounts · operationId: b2b_listAccts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bListAccts() =>
+        _client.Request("GET", "/api/v1/b2b/accounts");
+
+    /// <summary>POST /api/v1/b2b/accounts · operationId: b2b_createAcct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bCreateAcct(object? body) =>
+        _client.Request("POST", "/api/v1/b2b/accounts", body: body);
+
+    /// <summary>POST /api/v1/b2b/accounts/{accountId}/purchase-orders · operationId: b2b_createPO · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bCreatePO(string accountId, object? body) =>
+        _client.Request("POST", "/api/v1/b2b/accounts/{accountId}/purchase-orders", new Dictionary<string, object?> { ["accountId"] = accountId }, body: body);
+
+    /// <summary>PUT /api/v1/b2b/accounts/{id}/approve · operationId: b2b_approveAcct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bApproveAcct(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/b2b/accounts/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/b2b/purchase-orders · operationId: b2b_listPOs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bListPOs() =>
+        _client.Request("GET", "/api/v1/b2b/purchase-orders");
+
+    /// <summary>PUT /api/v1/b2b/purchase-orders/{id} · operationId: b2b_updatePO · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> B2bUpdatePO(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/b2b/purchase-orders/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/backup/dr-plans · operationId: backupRecovery_createDrPlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BackupRecoveryCreateDrPlan(object? body) =>
+        _client.Request("POST", "/api/v1/backup/dr-plans", body: body);
+
+    /// <summary>POST /api/v1/backup/failover · operationId: backupRecovery_failover · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BackupRecoveryFailover(object? body) =>
+        _client.Request("POST", "/api/v1/backup/failover", body: body);
+
+    /// <summary>GET /api/v1/backup/ha-status · operationId: backupRecovery_listHa · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BackupRecoveryListHa() =>
+        _client.Request("GET", "/api/v1/backup/ha-status");
+
+    /// <summary>GET /api/v1/backup/records · operationId: backupRecovery_listBackups · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BackupRecoveryListBackups() =>
+        _client.Request("GET", "/api/v1/backup/records");
+
+    /// <summary>POST /api/v1/backup/records · operationId: backupRecovery_createBackup · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BackupRecoveryCreateBackup(object? body) =>
+        _client.Request("POST", "/api/v1/backup/records", body: body);
+
+    /// <summary>POST /api/v1/backup/records/{id}/test-restore · operationId: backupRecovery_testRestore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BackupRecoveryTestRestore(string id, object? body) =>
+        _client.Request("POST", "/api/v1/backup/records/{id}/test-restore", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/bi/executive-summary · operationId: biReporting_executiveSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BiReportingExecutiveSummary() =>
+        _client.Request("GET", "/api/v1/bi/executive-summary");
+
+    /// <summary>POST /api/v1/bi/marketplace-health · operationId: biReporting_marketplaceHealth · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BiReportingMarketplaceHealth(object? body) =>
+        _client.Request("POST", "/api/v1/bi/marketplace-health", body: body);
+
+    /// <summary>GET /api/v1/bi/reports · operationId: biReporting_listReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BiReportingListReports() =>
+        _client.Request("GET", "/api/v1/bi/reports");
+
+    /// <summary>POST /api/v1/bi/reports · operationId: biReporting_createReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BiReportingCreateReport(object? body) =>
+        _client.Request("POST", "/api/v1/bi/reports", body: body);
+
+    /// <summary>GET /api/v1/bi/revenue-forecast · operationId: biReporting_revenueForecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BiReportingRevenueForecast() =>
+        _client.Request("GET", "/api/v1/bi/revenue-forecast");
+
+    /// <summary>GET /api/v1/bi/scheduled · operationId: biReporting_scheduledReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BiReportingScheduledReports() =>
+        _client.Request("GET", "/api/v1/bi/scheduled");
+
+    /// <summary>POST /api/v1/bi/scheduled · operationId: biReporting_createScheduled · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BiReportingCreateScheduled(object? body) =>
+        _client.Request("POST", "/api/v1/bi/scheduled", body: body);
+
+    /// <summary>GET /api/v1/blog/categories · operationId: blog_listCategories · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogListCategories() =>
+        _client.Request("GET", "/api/v1/blog/categories");
+
+    /// <summary>POST /api/v1/blog/categories · operationId: blog_createCategory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogCreateCategory(object? body) =>
+        _client.Request("POST", "/api/v1/blog/categories", body: body);
+
+    /// <summary>GET /api/v1/blog/posts · operationId: blog_listPosts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogListPosts() =>
+        _client.Request("GET", "/api/v1/blog/posts");
+
+    /// <summary>POST /api/v1/blog/posts · operationId: blog_createPost · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogCreatePost(object? body) =>
+        _client.Request("POST", "/api/v1/blog/posts", body: body);
+
+    /// <summary>GET /api/v1/blog/posts/{slug} · operationId: blog_getPost · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogGetPost(string slug) =>
+        _client.Request("GET", "/api/v1/blog/posts/{slug}", new Dictionary<string, object?> { ["slug"] = slug });
+
+    /// <summary>PUT /api/v1/blog/posts/{slug} · operationId: blog_updatePost · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogUpdatePost(string slug, object? body) =>
+        _client.Request("PUT", "/api/v1/blog/posts/{slug}", new Dictionary<string, object?> { ["slug"] = slug }, body: body);
+
+    /// <summary>GET /api/v1/bundles · operationId: bundle_listBundles · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BundleListBundles() =>
+        _client.Request("GET", "/api/v1/bundles");
+
+    /// <summary>POST /api/v1/bundles · operationId: bundle_createBundle · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BundleCreateBundle(object? body) =>
+        _client.Request("POST", "/api/v1/bundles", body: body);
+
+    /// <summary>GET /api/v1/business-rules/rules · operationId: businessRule_listRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BusinessRuleListRules() =>
+        _client.Request("GET", "/api/v1/business-rules/rules");
+
+    /// <summary>POST /api/v1/business-rules/rules · operationId: businessRule_createRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BusinessRuleCreateRule(object? body) =>
+        _client.Request("POST", "/api/v1/business-rules/rules", body: body);
+
+    /// <summary>POST /api/v1/business-rules/rules/{id}/execute · operationId: businessRule_executeRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BusinessRuleExecuteRule(string id, object? body) =>
+        _client.Request("POST", "/api/v1/business-rules/rules/{id}/execute", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/calendar/availability · operationId: schedulingCalendar_listAvailability · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SchedulingCalendarListAvailability() =>
+        _client.Request("GET", "/api/v1/calendar/availability");
+
+    /// <summary>POST /api/v1/calendar/availability · operationId: schedulingCalendar_createAvailability · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SchedulingCalendarCreateAvailability(object? body) =>
+        _client.Request("POST", "/api/v1/calendar/availability", body: body);
+
+    /// <summary>POST /api/v1/calendar/recurring · operationId: schedulingCalendar_addRecurring · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SchedulingCalendarAddRecurring(object? body) =>
+        _client.Request("POST", "/api/v1/calendar/recurring", body: body);
+
+    /// <summary>GET /api/v1/calendar/resources · operationId: schedulingCalendar_listResources · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SchedulingCalendarListResources() =>
+        _client.Request("GET", "/api/v1/calendar/resources");
+
+    /// <summary>POST /api/v1/calendar/resources · operationId: schedulingCalendar_createResource · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SchedulingCalendarCreateResource(object? body) =>
+        _client.Request("POST", "/api/v1/calendar/resources", body: body);
+
+    /// <summary>GET /api/v1/calendar/syncs · operationId: schedulingCalendar_listSyncs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SchedulingCalendarListSyncs() =>
+        _client.Request("GET", "/api/v1/calendar/syncs");
+
+    /// <summary>POST /api/v1/calendar/syncs · operationId: schedulingCalendar_createSync · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SchedulingCalendarCreateSync(object? body) =>
+        _client.Request("POST", "/api/v1/calendar/syncs", body: body);
+
+    /// <summary>GET /api/v1/campaigns · operationId: campaign_listCampaigns · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CampaignListCampaigns() =>
+        _client.Request("GET", "/api/v1/campaigns");
+
+    /// <summary>POST /api/v1/campaigns · operationId: campaign_createCampaign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CampaignCreateCampaign(object? body) =>
+        _client.Request("POST", "/api/v1/campaigns", body: body);
+
+    /// <summary>GET /api/v1/campaigns/{id}/analytics · operationId: campaign_analytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CampaignAnalytics(string id) =>
+        _client.Request("GET", "/api/v1/campaigns/{id}/analytics", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/campaigns/{id}/send · operationId: campaign_sendCampaign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CampaignSendCampaign(string id, object? body) =>
+        _client.Request("POST", "/api/v1/campaigns/{id}/send", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/catalog/approval/{productId}/admin · operationId: catalog_adminApprove · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogAdminApprove(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/catalog/approval/{productId}/admin", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/catalog/approval/{productId}/history · operationId: catalog_statusHistory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogStatusHistory(string productId) =>
+        _client.Request("GET", "/api/v1/catalog/approval/{productId}/history", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/catalog/approval/{productId}/transition · operationId: catalog_transitionStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogTransitionStatus(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/catalog/approval/{productId}/transition", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/catalog/approval/pending · operationId: catalog_pendingReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogPendingReview() =>
+        _client.Request("GET", "/api/v1/catalog/approval/pending");
+
+    /// <summary>GET /api/v1/catalog/brands · operationId: catalog_listBrands · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogListBrands() =>
+        _client.Request("GET", "/api/v1/catalog/brands");
+
+    /// <summary>POST /api/v1/catalog/brands · operationId: catalog_createBrand · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogCreateBrand(object? body) =>
+        _client.Request("POST", "/api/v1/catalog/brands", body: body);
+
+    /// <summary>GET /api/v1/catalog/brands/{id} · operationId: catalog_getBrand · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogGetBrand(string id) =>
+        _client.Request("GET", "/api/v1/catalog/brands/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/catalog/brands/{id} · operationId: catalog_updateBrand · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogUpdateBrand(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/catalog/brands/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/catalog/brands/{id} · operationId: catalog_deleteBrand · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogDeleteBrand(string id) =>
+        _client.Request("DELETE", "/api/v1/catalog/brands/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/catalog/collections · operationId: catalog_listCollections · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogListCollections() =>
+        _client.Request("GET", "/api/v1/catalog/collections");
+
+    /// <summary>POST /api/v1/catalog/collections · operationId: catalog_createCollection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogCreateCollection(object? body) =>
+        _client.Request("POST", "/api/v1/catalog/collections", body: body);
+
+    /// <summary>GET /api/v1/catalog/inventory/{productId} · operationId: catalog_getInventory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogGetInventory(string productId) =>
+        _client.Request("GET", "/api/v1/catalog/inventory/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/catalog/inventory/{productId}/adjust · operationId: catalog_adjustInventory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogAdjustInventory(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/catalog/inventory/{productId}/adjust", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/catalog/media/{productId} · operationId: catalog_listMedia · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogListMedia(string productId) =>
+        _client.Request("GET", "/api/v1/catalog/media/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/catalog/media/{productId} · operationId: catalog_addMedia · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogAddMedia(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/catalog/media/{productId}", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/catalog/pricing/{productId} · operationId: catalog_listPricingRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogListPricingRules(string productId) =>
+        _client.Request("GET", "/api/v1/catalog/pricing/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/catalog/pricing/{productId}/final · operationId: catalog_finalPrice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogFinalPrice(string productId) =>
+        _client.Request("GET", "/api/v1/catalog/pricing/{productId}/final", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/catalog/pricing/{productId}/rules · operationId: catalog_createPricingRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogCreatePricingRule(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/catalog/pricing/{productId}/rules", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/catalog/seo/{productId} · operationId: catalog_getSeo · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogGetSeo(string productId) =>
+        _client.Request("GET", "/api/v1/catalog/seo/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>PUT /api/v1/catalog/seo/{productId} · operationId: catalog_updateSeo · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogUpdateSeo(string productId, object? body) =>
+        _client.Request("PUT", "/api/v1/catalog/seo/{productId}", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/catalog/tags · operationId: catalog_listTags · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogListTags() =>
+        _client.Request("GET", "/api/v1/catalog/tags");
+
+    /// <summary>POST /api/v1/catalog/tags · operationId: catalog_createTag · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogCreateTag(object? body) =>
+        _client.Request("POST", "/api/v1/catalog/tags", body: body);
+
+    /// <summary>GET /api/v1/catalog/tags/trending · operationId: catalog_trendingTags · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CatalogTrendingTags() =>
+        _client.Request("GET", "/api/v1/catalog/tags/trending");
+
+    /// <summary>GET /api/v1/certifications/certifications · operationId: certificationFramework_listCertifications · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CertificationFrameworkListCertifications() =>
+        _client.Request("GET", "/api/v1/certifications/certifications");
+
+    /// <summary>POST /api/v1/certifications/certifications · operationId: certificationFramework_createCertification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CertificationFrameworkCreateCertification(object? body) =>
+        _client.Request("POST", "/api/v1/certifications/certifications", body: body);
+
+    /// <summary>POST /api/v1/certifications/certifications/{id}/certify · operationId: certificationFramework_certify · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CertificationFrameworkCertify(string id, object? body) =>
+        _client.Request("POST", "/api/v1/certifications/certifications/{id}/certify", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/certifications/certifications/{id}/checklist · operationId: certificationFramework_listChecklist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CertificationFrameworkListChecklist(string id) =>
+        _client.Request("GET", "/api/v1/certifications/certifications/{id}/checklist", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/certifications/checklist-items · operationId: certificationFramework_addChecklistItem · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CertificationFrameworkAddChecklistItem(object? body) =>
+        _client.Request("POST", "/api/v1/certifications/checklist-items", body: body);
+
+    /// <summary>GET /api/v1/chat/admin/flagged · operationId: chat_adminListFlagged · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatAdminListFlagged() =>
+        _client.Request("GET", "/api/v1/chat/admin/flagged");
+
+    /// <summary>POST /api/v1/chat/admin/messages/{id}/hide · operationId: chat_adminHideMessage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatAdminHideMessage(string id, object? body) =>
+        _client.Request("POST", "/api/v1/chat/admin/messages/{id}/hide", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/chat/conversations · operationId: chat_listMyConversations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatListMyConversations() =>
+        _client.Request("GET", "/api/v1/chat/conversations");
+
+    /// <summary>GET /api/v1/chat/conversations/{id} · operationId: chat_getConversation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatGetConversation(string id) =>
+        _client.Request("GET", "/api/v1/chat/conversations/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/chat/conversations/{id}/messages · operationId: chat_listMessages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatListMessages(string id) =>
+        _client.Request("GET", "/api/v1/chat/conversations/{id}/messages", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/chat/conversations/{id}/messages · operationId: chat_sendMessage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatSendMessage(string id, object? body) =>
+        _client.Request("POST", "/api/v1/chat/conversations/{id}/messages", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/chat/conversations/{id}/read · operationId: chat_markRead · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatMarkRead(string id, object? body) =>
+        _client.Request("POST", "/api/v1/chat/conversations/{id}/read", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/chat/conversations/direct · operationId: chat_createDirectConversation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatCreateDirectConversation(object? body) =>
+        _client.Request("POST", "/api/v1/chat/conversations/direct", body: body);
+
+    /// <summary>POST /api/v1/chat/conversations/support · operationId: chat_createSupportConversation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatCreateSupportConversation(object? body) =>
+        _client.Request("POST", "/api/v1/chat/conversations/support", body: body);
+
+    /// <summary>POST /api/v1/chat/messages/{id}/flag · operationId: chat_flagMessage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatFlagMessage(string id, object? body) =>
+        _client.Request("POST", "/api/v1/chat/messages/{id}/flag", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/chat/upload · operationId: chat_uploadAttachment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ChatUploadAttachment(object? body) =>
+        _client.Request("POST", "/api/v1/chat/upload", body: body);
+
+    /// <summary>POST /api/v1/cms/ab-tests · operationId: cms_createAbTest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CmsCreateAbTest(object? body) =>
+        _client.Request("POST", "/api/v1/cms/ab-tests", body: body);
+
+    /// <summary>GET /api/v1/cms/faq · operationId: cms_listFaq · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CmsListFaq() =>
+        _client.Request("GET", "/api/v1/cms/faq");
+
+    /// <summary>POST /api/v1/cms/faq · operationId: cms_createFaq · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CmsCreateFaq(object? body) =>
+        _client.Request("POST", "/api/v1/cms/faq", body: body);
+
+    /// <summary>GET /api/v1/cms/landing-pages · operationId: cms_listLanding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CmsListLanding() =>
+        _client.Request("GET", "/api/v1/cms/landing-pages");
+
+    /// <summary>POST /api/v1/cms/landing-pages · operationId: cms_createLanding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CmsCreateLanding(object? body) =>
+        _client.Request("POST", "/api/v1/cms/landing-pages", body: body);
+
+    /// <summary>POST /api/v1/cms/landing-pages/{id}/publish · operationId: cms_publishLanding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CmsPublishLanding(string id, object? body) =>
+        _client.Request("POST", "/api/v1/cms/landing-pages/{id}/publish", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/collaboration/members · operationId: collaboration_addMember · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationAddMember(object? body) =>
+        _client.Request("POST", "/api/v1/collaboration/members", body: body);
+
+    /// <summary>POST /api/v1/collaboration/messages · operationId: collaboration_sendMessage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationSendMessage(object? body) =>
+        _client.Request("POST", "/api/v1/collaboration/messages", body: body);
+
+    /// <summary>POST /api/v1/collaboration/notes · operationId: collaboration_addNote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationAddNote(object? body) =>
+        _client.Request("POST", "/api/v1/collaboration/notes", body: body);
+
+    /// <summary>POST /api/v1/collaboration/sessions · operationId: collaboration_openSession · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationOpenSession(object? body) =>
+        _client.Request("POST", "/api/v1/collaboration/sessions", body: body);
+
+    /// <summary>GET /api/v1/collaboration/sessions/{sessionId}/messages · operationId: collaboration_listMessages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationListMessages(string sessionId) =>
+        _client.Request("GET", "/api/v1/collaboration/sessions/{sessionId}/messages", new Dictionary<string, object?> { ["sessionId"] = sessionId });
+
+    /// <summary>POST /api/v1/collaboration/whiteboards · operationId: collaboration_createWhiteboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationCreateWhiteboard(object? body) =>
+        _client.Request("POST", "/api/v1/collaboration/whiteboards", body: body);
+
+    /// <summary>GET /api/v1/collaboration/workspaces · operationId: collaboration_listWorkspaces · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationListWorkspaces() =>
+        _client.Request("GET", "/api/v1/collaboration/workspaces");
+
+    /// <summary>POST /api/v1/collaboration/workspaces · operationId: collaboration_createWorkspace · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationCreateWorkspace(object? body) =>
+        _client.Request("POST", "/api/v1/collaboration/workspaces", body: body);
+
+    /// <summary>GET /api/v1/collaboration/workspaces/{workspaceId}/members · operationId: collaboration_listMembers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CollaborationListMembers(string workspaceId) =>
+        _client.Request("GET", "/api/v1/collaboration/workspaces/{workspaceId}/members", new Dictionary<string, object?> { ["workspaceId"] = workspaceId });
+
+    /// <summary>GET /api/v1/command-center/commands · operationId: commandCenter_listExecutions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommandCenterListExecutions() =>
+        _client.Request("GET", "/api/v1/command-center/commands");
+
+    /// <summary>POST /api/v1/command-center/commands · operationId: commandCenter_executeCommand · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommandCenterExecuteCommand(object? body) =>
+        _client.Request("POST", "/api/v1/command-center/commands", body: body);
+
+    /// <summary>GET /api/v1/command-center/dashboards/{dashboardId}/widgets · operationId: commandCenter_listWidgets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommandCenterListWidgets(string dashboardId) =>
+        _client.Request("GET", "/api/v1/command-center/dashboards/{dashboardId}/widgets", new Dictionary<string, object?> { ["dashboardId"] = dashboardId });
+
+    /// <summary>POST /api/v1/command-center/widgets · operationId: commandCenter_addWidget · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommandCenterAddWidget(object? body) =>
+        _client.Request("POST", "/api/v1/command-center/widgets", body: body);
+
+    /// <summary>GET /api/v1/commerce-engine/capabilities · operationId: unifiedCommerceEngine_listCapabilities · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedCommerceEngineListCapabilities() =>
+        _client.Request("GET", "/api/v1/commerce-engine/capabilities");
+
+    /// <summary>GET /api/v1/commerce-engine/capabilities/{type} · operationId: unifiedCommerceEngine_capabilityForType · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedCommerceEngineCapabilityForType(string type) =>
+        _client.Request("GET", "/api/v1/commerce-engine/capabilities/{type}", new Dictionary<string, object?> { ["type"] = type });
+
+    /// <summary>POST /api/v1/commerce-engine/capabilities/seed · operationId: unifiedCommerceEngine_seedCapabilities · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedCommerceEngineSeedCapabilities(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-engine/capabilities/seed", body: body);
+
+    /// <summary>GET /api/v1/commerce-engine/insights · operationId: unifiedCommerceEngine_listInsights · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedCommerceEngineListInsights() =>
+        _client.Request("GET", "/api/v1/commerce-engine/insights");
+
+    /// <summary>POST /api/v1/commerce-engine/insights · operationId: unifiedCommerceEngine_recordInsight · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedCommerceEngineRecordInsight(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-engine/insights", body: body);
+
+    /// <summary>GET /api/v1/commerce-engine/vendor-configs · operationId: unifiedCommerceEngine_listVendorConfigs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedCommerceEngineListVendorConfigs() =>
+        _client.Request("GET", "/api/v1/commerce-engine/vendor-configs");
+
+    /// <summary>POST /api/v1/commerce-engine/vendor-configs · operationId: unifiedCommerceEngine_upsertVendorConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedCommerceEngineUpsertVendorConfig(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-engine/vendor-configs", body: body);
+
+    /// <summary>GET /api/v1/commerce-os/agents · operationId: commerceOS_listAgents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSListAgents() =>
+        _client.Request("GET", "/api/v1/commerce-os/agents");
+
+    /// <summary>POST /api/v1/commerce-os/agents · operationId: commerceOS_registerAgent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSRegisterAgent(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-os/agents", body: body);
+
+    /// <summary>PUT /api/v1/commerce-os/agents/{id}/activate · operationId: commerceOS_activateAgent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSActivateAgent(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/commerce-os/agents/{id}/activate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/commerce-os/agents/tasks · operationId: commerceOS_listTasks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSListTasks() =>
+        _client.Request("GET", "/api/v1/commerce-os/agents/tasks");
+
+    /// <summary>POST /api/v1/commerce-os/agents/tasks · operationId: commerceOS_dispatchTask · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSDispatchTask(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-os/agents/tasks", body: body);
+
+    /// <summary>PUT /api/v1/commerce-os/agents/tasks/{id}/complete · operationId: commerceOS_completeTask · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSCompleteTask(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/commerce-os/agents/tasks/{id}/complete", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/commerce-os/alerts · operationId: commerceOS_listAlerts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSListAlerts() =>
+        _client.Request("GET", "/api/v1/commerce-os/alerts");
+
+    /// <summary>POST /api/v1/commerce-os/alerts · operationId: commerceOS_createAlert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSCreateAlert(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-os/alerts", body: body);
+
+    /// <summary>PUT /api/v1/commerce-os/alerts/{id}/acknowledge · operationId: commerceOS_acknowledgeAlert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSAcknowledgeAlert(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/commerce-os/alerts/{id}/acknowledge", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/commerce-os/alerts/{id}/resolve · operationId: commerceOS_resolveAlert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSResolveAlert(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/commerce-os/alerts/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/commerce-os/contracts · operationId: commerceOS_listContracts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSListContracts() =>
+        _client.Request("GET", "/api/v1/commerce-os/contracts");
+
+    /// <summary>POST /api/v1/commerce-os/contracts · operationId: commerceOS_createContract · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSCreateContract(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-os/contracts", body: body);
+
+    /// <summary>PUT /api/v1/commerce-os/contracts/{id}/execute · operationId: commerceOS_executeContract · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSExecuteContract(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/commerce-os/contracts/{id}/execute", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/commerce-os/dashboards · operationId: commerceOS_listDashboards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSListDashboards() =>
+        _client.Request("GET", "/api/v1/commerce-os/dashboards");
+
+    /// <summary>POST /api/v1/commerce-os/dashboards · operationId: commerceOS_createDashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSCreateDashboard(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-os/dashboards", body: body);
+
+    /// <summary>GET /api/v1/commerce-os/identities · operationId: commerceOS_listIdentities · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSListIdentities() =>
+        _client.Request("GET", "/api/v1/commerce-os/identities");
+
+    /// <summary>POST /api/v1/commerce-os/identities · operationId: commerceOS_createIdentity · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSCreateIdentity(object? body) =>
+        _client.Request("POST", "/api/v1/commerce-os/identities", body: body);
+
+    /// <summary>POST /api/v1/commerce-os/identities/{id}/credentials · operationId: commerceOS_addCredential · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommerceOSAddCredential(string id, object? body) =>
+        _client.Request("POST", "/api/v1/commerce-os/identities/{id}/credentials", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/commissions/admin/records · operationId: commission_adminList · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommissionAdminList() =>
+        _client.Request("GET", "/api/v1/commissions/admin/records");
+
+    /// <summary>POST /api/v1/commissions/resolve · operationId: commission_resolveRate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommissionResolveRate(object? body) =>
+        _client.Request("POST", "/api/v1/commissions/resolve", body: body);
+
+    /// <summary>GET /api/v1/commissions/rules · operationId: commission_listRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommissionListRules() =>
+        _client.Request("GET", "/api/v1/commissions/rules");
+
+    /// <summary>POST /api/v1/commissions/rules · operationId: commission_createRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommissionCreateRule(object? body) =>
+        _client.Request("POST", "/api/v1/commissions/rules", body: body);
+
+    /// <summary>PUT /api/v1/commissions/rules/{id} · operationId: commission_updateRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommissionUpdateRule(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/commissions/rules/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/commissions/vendor/summary · operationId: commission_vendorSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommissionVendorSummary() =>
+        _client.Request("GET", "/api/v1/commissions/vendor/summary");
+
+    /// <summary>POST /api/v1/communities/{productId}/join · operationId: community_join · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommunityJoin(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/communities/{productId}/join", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/communities/{productId}/members · operationId: community_listMembers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommunityListMembers(string productId) =>
+        _client.Request("GET", "/api/v1/communities/{productId}/members", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/communities/{productId}/moderate · operationId: community_moderate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommunityModerate(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/communities/{productId}/moderate", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/communities/{productId}/posts · operationId: community_listPosts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommunityListPosts(string productId) =>
+        _client.Request("GET", "/api/v1/communities/{productId}/posts", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/communities/{productId}/posts · operationId: community_createPost · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommunityCreatePost(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/communities/{productId}/posts", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>POST /api/v1/community-platform/events · operationId: communityPlatform_createEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommunityPlatformCreateEvent(object? body) =>
+        _client.Request("POST", "/api/v1/community-platform/events", body: body);
+
+    /// <summary>POST /api/v1/community-platform/groups · operationId: communityPlatform_createGroup · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CommunityPlatformCreateGroup(object? body) =>
+        _client.Request("POST", "/api/v1/community-platform/groups", body: body);
+
+    /// <summary>POST /api/v1/consent-center/consent-versions · operationId: consentPrivacy_createVersion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ConsentPrivacyCreateVersion(object? body) =>
+        _client.Request("POST", "/api/v1/consent-center/consent-versions", body: body);
+
+    /// <summary>GET /api/v1/consent-center/consents · operationId: consentPrivacy_listConsents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ConsentPrivacyListConsents() =>
+        _client.Request("GET", "/api/v1/consent-center/consents");
+
+    /// <summary>POST /api/v1/consent-center/consents · operationId: consentPrivacy_setConsent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ConsentPrivacySetConsent(object? body) =>
+        _client.Request("POST", "/api/v1/consent-center/consents", body: body);
+
+    /// <summary>GET /api/v1/consent-center/privacy-requests · operationId: consentPrivacy_listRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ConsentPrivacyListRequests() =>
+        _client.Request("GET", "/api/v1/consent-center/privacy-requests");
+
+    /// <summary>POST /api/v1/consent-center/privacy-requests · operationId: consentPrivacy_createRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ConsentPrivacyCreateRequest(object? body) =>
+        _client.Request("POST", "/api/v1/consent-center/privacy-requests", body: body);
+
+    /// <summary>GET /api/v1/content-intelligence/assets · operationId: contentIntelligence_listAssets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContentIntelligenceListAssets() =>
+        _client.Request("GET", "/api/v1/content-intelligence/assets");
+
+    /// <summary>POST /api/v1/content-intelligence/assets · operationId: contentIntelligence_registerAsset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContentIntelligenceRegisterAsset(object? body) =>
+        _client.Request("POST", "/api/v1/content-intelligence/assets", body: body);
+
+    /// <summary>GET /api/v1/content-intelligence/assets/{assetId}/tags · operationId: contentIntelligence_listTags · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContentIntelligenceListTags(string assetId) =>
+        _client.Request("GET", "/api/v1/content-intelligence/assets/{assetId}/tags", new Dictionary<string, object?> { ["assetId"] = assetId });
+
+    /// <summary>POST /api/v1/content-intelligence/classifications · operationId: contentIntelligence_classifyAsset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContentIntelligenceClassifyAsset(object? body) =>
+        _client.Request("POST", "/api/v1/content-intelligence/classifications", body: body);
+
+    /// <summary>POST /api/v1/content-intelligence/tags · operationId: contentIntelligence_tagAsset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContentIntelligenceTagAsset(object? body) =>
+        _client.Request("POST", "/api/v1/content-intelligence/tags", body: body);
+
+    /// <summary>GET /api/v1/content-intelligence/transcode-jobs · operationId: contentIntelligence_listTranscodes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContentIntelligenceListTranscodes() =>
+        _client.Request("GET", "/api/v1/content-intelligence/transcode-jobs");
+
+    /// <summary>POST /api/v1/content-intelligence/transcode-jobs · operationId: contentIntelligence_createTranscode · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContentIntelligenceCreateTranscode(object? body) =>
+        _client.Request("POST", "/api/v1/content-intelligence/transcode-jobs", body: body);
+
+    /// <summary>POST /api/v1/contracts-clm/approvals · operationId: contractLifecycle_addApproval · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleAddApproval(object? body) =>
+        _client.Request("POST", "/api/v1/contracts-clm/approvals", body: body);
+
+    /// <summary>POST /api/v1/contracts-clm/clauses · operationId: contractLifecycle_addClause · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleAddClause(object? body) =>
+        _client.Request("POST", "/api/v1/contracts-clm/clauses", body: body);
+
+    /// <summary>GET /api/v1/contracts-clm/contracts/{contractId}/approvals · operationId: contractLifecycle_listApprovals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleListApprovals(string contractId) =>
+        _client.Request("GET", "/api/v1/contracts-clm/contracts/{contractId}/approvals", new Dictionary<string, object?> { ["contractId"] = contractId });
+
+    /// <summary>GET /api/v1/contracts-clm/contracts/{contractId}/clauses · operationId: contractLifecycle_listClauses · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleListClauses(string contractId) =>
+        _client.Request("GET", "/api/v1/contracts-clm/contracts/{contractId}/clauses", new Dictionary<string, object?> { ["contractId"] = contractId });
+
+    /// <summary>GET /api/v1/contracts-clm/contracts/{contractId}/obligations · operationId: contractLifecycle_listObligations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleListObligations(string contractId) =>
+        _client.Request("GET", "/api/v1/contracts-clm/contracts/{contractId}/obligations", new Dictionary<string, object?> { ["contractId"] = contractId });
+
+    /// <summary>POST /api/v1/contracts-clm/obligations · operationId: contractLifecycle_addObligation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleAddObligation(object? body) =>
+        _client.Request("POST", "/api/v1/contracts-clm/obligations", body: body);
+
+    /// <summary>GET /api/v1/contracts-clm/renewals · operationId: contractLifecycle_listRenewals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleListRenewals() =>
+        _client.Request("GET", "/api/v1/contracts-clm/renewals");
+
+    /// <summary>POST /api/v1/contracts-clm/renewals · operationId: contractLifecycle_scheduleRenewal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleScheduleRenewal(object? body) =>
+        _client.Request("POST", "/api/v1/contracts-clm/renewals", body: body);
+
+    /// <summary>POST /api/v1/contracts-clm/versions · operationId: contractLifecycle_versionContract · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContractLifecycleVersionContract(object? body) =>
+        _client.Request("POST", "/api/v1/contracts-clm/versions", body: body);
+
+    /// <summary>GET /api/v1/coupons · operationId: coupon_listCoupons · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CouponListCoupons() =>
+        _client.Request("GET", "/api/v1/coupons");
+
+    /// <summary>POST /api/v1/coupons · operationId: coupon_createCoupon · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CouponCreateCoupon(object? body) =>
+        _client.Request("POST", "/api/v1/coupons", body: body);
+
+    /// <summary>POST /api/v1/coupons/validate · operationId: coupon_validateCoupon · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CouponValidateCoupon(object? body) =>
+        _client.Request("POST", "/api/v1/coupons/validate", body: body);
+
+    /// <summary>GET /api/v1/courses/{productId}/chapters · operationId: course_listChapters · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CourseListChapters(string productId) =>
+        _client.Request("GET", "/api/v1/courses/{productId}/chapters", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/courses/{productId}/chapters · operationId: course_createChapter · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CourseCreateChapter(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/courses/{productId}/chapters", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>POST /api/v1/courses/{productId}/enroll · operationId: course_enroll · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CourseEnroll(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/courses/{productId}/enroll", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/courses/{productId}/enrollment · operationId: course_getEnrollment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CourseGetEnrollment(string productId) =>
+        _client.Request("GET", "/api/v1/courses/{productId}/enrollment", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/courses/{productId}/lessons · operationId: course_createLesson · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CourseCreateLesson(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/courses/{productId}/lessons", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>POST /api/v1/courses/{productId}/progress · operationId: course_updateProgress · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CourseUpdateProgress(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/courses/{productId}/progress", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/creator/digital · operationId: creator_listMyDigital · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorListMyDigital() =>
+        _client.Request("GET", "/api/v1/creator/digital");
+
+    /// <summary>POST /api/v1/creator/digital · operationId: creator_createDigital · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorCreateDigital(object? body) =>
+        _client.Request("POST", "/api/v1/creator/digital", body: body);
+
+    /// <summary>POST /api/v1/creator/digital/mint-licenses · operationId: creator_mintLicenses · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorMintLicenses(object? body) =>
+        _client.Request("POST", "/api/v1/creator/digital/mint-licenses", body: body);
+
+    /// <summary>GET /api/v1/creator/leaderboard · operationId: creator_leaderboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorLeaderboard() =>
+        _client.Request("GET", "/api/v1/creator/leaderboard");
+
+    /// <summary>GET /api/v1/creator/library · operationId: creator_myLibrary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorMyLibrary() =>
+        _client.Request("GET", "/api/v1/creator/library");
+
+    /// <summary>POST /api/v1/creator/library/{digitalProductId}/download · operationId: creator_download · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorDownload(string digitalProductId, object? body) =>
+        _client.Request("POST", "/api/v1/creator/library/{digitalProductId}/download", new Dictionary<string, object?> { ["digitalProductId"] = digitalProductId }, body: body);
+
+    /// <summary>POST /api/v1/creator/licenses/verify · operationId: creator_verifyLicense · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorVerifyLicense(object? body) =>
+        _client.Request("POST", "/api/v1/creator/licenses/verify", body: body);
+
+    /// <summary>GET /api/v1/creator/onboarding · operationId: creator_getOnboarding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorGetOnboarding() =>
+        _client.Request("GET", "/api/v1/creator/onboarding");
+
+    /// <summary>POST /api/v1/creator/onboarding/complete · operationId: creator_completeStep · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorCompleteStep(object? body) =>
+        _client.Request("POST", "/api/v1/creator/onboarding/complete", body: body);
+
+    /// <summary>POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorUpsertProgress(object? body) =>
+        _client.Request("POST", "/api/v1/creator/progress", body: body);
+
+    /// <summary>GET /api/v1/creator/progress/{digitalProductId} · operationId: creator_getProgress · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorGetProgress(string digitalProductId) =>
+        _client.Request("GET", "/api/v1/creator/progress/{digitalProductId}", new Dictionary<string, object?> { ["digitalProductId"] = digitalProductId });
+
+    /// <summary>GET /api/v1/creator/stats · operationId: creator_myCreatorStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorMyCreatorStats() =>
+        _client.Request("GET", "/api/v1/creator/stats");
+
+    /// <summary>POST /api/v1/crm/churn/{userId} · operationId: customer360_churn · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360Churn(string userId, object? body) =>
+        _client.Request("POST", "/api/v1/crm/churn/{userId}", new Dictionary<string, object?> { ["userId"] = userId }, body: body);
+
+    /// <summary>GET /api/v1/crm/profiles/{userId} · operationId: customer360_getProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360GetProfile(string userId) =>
+        _client.Request("GET", "/api/v1/crm/profiles/{userId}", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>GET /api/v1/crm/profiles/{userId}/timeline · operationId: customer360_timeline · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360Timeline(string userId) =>
+        _client.Request("GET", "/api/v1/crm/profiles/{userId}/timeline", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>POST /api/v1/crm/support-tickets · operationId: customer360_createTicket · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360CreateTicket(object? body) =>
+        _client.Request("POST", "/api/v1/crm/support-tickets", body: body);
+
+    /// <summary>GET /api/v1/currency/convert · operationId: currency_convert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CurrencyConvert() =>
+        _client.Request("GET", "/api/v1/currency/convert");
+
+    /// <summary>GET /api/v1/currency/rates · operationId: currency_rates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CurrencyRates() =>
+        _client.Request("GET", "/api/v1/currency/rates");
+
+    /// <summary>GET /api/v1/customer-care/agents · operationId: customerCareWorkforce_listProfiles · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceListProfiles() =>
+        _client.Request("GET", "/api/v1/customer-care/agents");
+
+    /// <summary>GET /api/v1/customer-care/analytics · operationId: customerCareWorkforce_listAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceListAnalytics() =>
+        _client.Request("GET", "/api/v1/customer-care/analytics");
+
+    /// <summary>POST /api/v1/customer-care/analytics · operationId: customerCareWorkforce_upsertAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceUpsertAnalytics(object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/analytics", body: body);
+
+    /// <summary>GET /api/v1/customer-care/conversations · operationId: customerCareWorkforce_listConversations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceListConversations() =>
+        _client.Request("GET", "/api/v1/customer-care/conversations");
+
+    /// <summary>POST /api/v1/customer-care/conversations · operationId: customerCareWorkforce_createConversation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceCreateConversation(object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/conversations", body: body);
+
+    /// <summary>PATCH /api/v1/customer-care/conversations/{id} · operationId: customerCareWorkforce_updateConversation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceUpdateConversation(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/customer-care/conversations/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/customer-care/conversations/{id}/messages · operationId: customerCareWorkforce_appendMessage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceAppendMessage(string id, object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/conversations/{id}/messages", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/customer-care/escalations · operationId: customerCareWorkforce_listEscalations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceListEscalations() =>
+        _client.Request("GET", "/api/v1/customer-care/escalations");
+
+    /// <summary>POST /api/v1/customer-care/escalations · operationId: customerCareWorkforce_createEscalation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceCreateEscalation(object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/escalations", body: body);
+
+    /// <summary>POST /api/v1/customer-care/escalations/{id}/resolve · operationId: customerCareWorkforce_resolveEscalation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceResolveEscalation(string id, object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/escalations/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/customer-care/identities · operationId: customerCareWorkforce_assignIdentities · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceAssignIdentities(object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/identities", body: body);
+
+    /// <summary>GET /api/v1/customer-care/supervision · operationId: customerCareWorkforce_listSupervisionEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceListSupervisionEvents() =>
+        _client.Request("GET", "/api/v1/customer-care/supervision");
+
+    /// <summary>POST /api/v1/customer-care/supervision · operationId: customerCareWorkforce_createSupervisionEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceCreateSupervisionEvent(object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/supervision", body: body);
+
+    /// <summary>POST /api/v1/customer-care/visual-discovery · operationId: customerCareWorkforce_visualDiscoveryConversational · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerCareWorkforceVisualDiscoveryConversational(object? body) =>
+        _client.Request("POST", "/api/v1/customer-care/visual-discovery", body: body);
+
+    /// <summary>GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataGovernanceListCatalog() =>
+        _client.Request("GET", "/api/v1/data-governance/catalog");
+
+    /// <summary>POST /api/v1/data-governance/catalog · operationId: dataGovernance_createCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataGovernanceCreateCatalog(object? body) =>
+        _client.Request("POST", "/api/v1/data-governance/catalog", body: body);
+
+    /// <summary>GET /api/v1/data-governance/compliance-reports · operationId: dataGovernance_complianceReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataGovernanceComplianceReports() =>
+        _client.Request("GET", "/api/v1/data-governance/compliance-reports");
+
+    /// <summary>GET /api/v1/data-governance/quality-reports · operationId: dataGovernance_qualityReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataGovernanceQualityReports() =>
+        _client.Request("GET", "/api/v1/data-governance/quality-reports");
+
+    /// <summary>GET /api/v1/data-mesh/contracts · operationId: dataMesh_listContracts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataMeshListContracts() =>
+        _client.Request("GET", "/api/v1/data-mesh/contracts");
+
+    /// <summary>POST /api/v1/data-mesh/contracts · operationId: dataMesh_createContract · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataMeshCreateContract(object? body) =>
+        _client.Request("POST", "/api/v1/data-mesh/contracts", body: body);
+
+    /// <summary>GET /api/v1/data-mesh/products · operationId: dataMesh_listProducts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataMeshListProducts() =>
+        _client.Request("GET", "/api/v1/data-mesh/products");
+
+    /// <summary>POST /api/v1/data-mesh/products · operationId: dataMesh_createProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataMeshCreateProduct(object? body) =>
+        _client.Request("POST", "/api/v1/data-mesh/products", body: body);
+
+    /// <summary>POST /api/v1/data-platform/etl-jobs · operationId: dataPlatform_createEtl · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataPlatformCreateEtl(object? body) =>
+        _client.Request("POST", "/api/v1/data-platform/etl-jobs", body: body);
+
+    /// <summary>POST /api/v1/data-platform/lakes · operationId: dataPlatform_createLake · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DataPlatformCreateLake(object? body) =>
+        _client.Request("POST", "/api/v1/data-platform/lakes", body: body);
+
+    /// <summary>GET /api/v1/decision-management/tables · operationId: decisionManagement_listTables · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DecisionManagementListTables() =>
+        _client.Request("GET", "/api/v1/decision-management/tables");
+
+    /// <summary>POST /api/v1/decision-management/tables · operationId: decisionManagement_createTable · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DecisionManagementCreateTable(object? body) =>
+        _client.Request("POST", "/api/v1/decision-management/tables", body: body);
+
+    /// <summary>GET /api/v1/decision-management/trees · operationId: decisionManagement_listTrees · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DecisionManagementListTrees() =>
+        _client.Request("GET", "/api/v1/decision-management/trees");
+
+    /// <summary>POST /api/v1/decision-management/trees · operationId: decisionManagement_createTree · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DecisionManagementCreateTree(object? body) =>
+        _client.Request("POST", "/api/v1/decision-management/trees", body: body);
+
+    /// <summary>GET /api/v1/delivery-framework/evolution-reviews · operationId: deliveryFramework_listEvolutionReviews · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkListEvolutionReviews() =>
+        _client.Request("GET", "/api/v1/delivery-framework/evolution-reviews");
+
+    /// <summary>POST /api/v1/delivery-framework/evolution-reviews · operationId: deliveryFramework_createEvolutionReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkCreateEvolutionReview(object? body) =>
+        _client.Request("POST", "/api/v1/delivery-framework/evolution-reviews", body: body);
+
+    /// <summary>POST /api/v1/delivery-framework/evolution-reviews/{id}/complete · operationId: deliveryFramework_completeEvolutionReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkCompleteEvolutionReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/delivery-framework/evolution-reviews/{id}/complete", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/delivery-framework/pipelines · operationId: deliveryFramework_listPipelines · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkListPipelines() =>
+        _client.Request("GET", "/api/v1/delivery-framework/pipelines");
+
+    /// <summary>POST /api/v1/delivery-framework/pipelines · operationId: deliveryFramework_createPipelineStage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkCreatePipelineStage(object? body) =>
+        _client.Request("POST", "/api/v1/delivery-framework/pipelines", body: body);
+
+    /// <summary>POST /api/v1/delivery-framework/pipelines/{id}/gate · operationId: deliveryFramework_setGatePassed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkSetGatePassed(string id, object? body) =>
+        _client.Request("POST", "/api/v1/delivery-framework/pipelines/{id}/gate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/delivery-framework/reference-implementations · operationId: deliveryFramework_listRefImpls · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkListRefImpls() =>
+        _client.Request("GET", "/api/v1/delivery-framework/reference-implementations");
+
+    /// <summary>POST /api/v1/delivery-framework/reference-implementations · operationId: deliveryFramework_addRefImpl · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkAddRefImpl(object? body) =>
+        _client.Request("POST", "/api/v1/delivery-framework/reference-implementations", body: body);
+
+    /// <summary>GET /api/v1/delivery-framework/repositories · operationId: deliveryFramework_listRepositories · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkListRepositories() =>
+        _client.Request("GET", "/api/v1/delivery-framework/repositories");
+
+    /// <summary>POST /api/v1/delivery-framework/repositories · operationId: deliveryFramework_createRepository · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkCreateRepository(object? body) =>
+        _client.Request("POST", "/api/v1/delivery-framework/repositories", body: body);
+
+    /// <summary>POST /api/v1/delivery-framework/repositories/{id}/populate · operationId: deliveryFramework_markPopulated · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeliveryFrameworkMarkPopulated(string id, object? body) =>
+        _client.Request("POST", "/api/v1/delivery-framework/repositories/{id}/populate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/developer/api-keys · operationId: developerPlatform_listKeys · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeveloperPlatformListKeys() =>
+        _client.Request("GET", "/api/v1/developer/api-keys");
+
+    /// <summary>POST /api/v1/developer/api-keys · operationId: developerPlatform_createKey · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeveloperPlatformCreateKey(object? body) =>
+        _client.Request("POST", "/api/v1/developer/api-keys", body: body);
+
+    /// <summary>DELETE /api/v1/developer/api-keys/{id} · operationId: developerPlatform_revokeKey · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeveloperPlatformRevokeKey(string id) =>
+        _client.Request("DELETE", "/api/v1/developer/api-keys/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/developer/webhooks · operationId: developerPlatform_listHooks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeveloperPlatformListHooks() =>
+        _client.Request("GET", "/api/v1/developer/webhooks");
+
+    /// <summary>POST /api/v1/developer/webhooks · operationId: developerPlatform_createHook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DeveloperPlatformCreateHook(object? body) =>
+        _client.Request("POST", "/api/v1/developer/webhooks", body: body);
+
+    /// <summary>POST /api/v1/digital-identity/credentials · operationId: digitalIdentity_createCredential · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalIdentityCreateCredential(object? body) =>
+        _client.Request("POST", "/api/v1/digital-identity/credentials", body: body);
+
+    /// <summary>GET /api/v1/digital-identity/identities/{identityId}/credentials · operationId: digitalIdentity_listCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalIdentityListCredentials(string identityId) =>
+        _client.Request("GET", "/api/v1/digital-identity/identities/{identityId}/credentials", new Dictionary<string, object?> { ["identityId"] = identityId });
+
+    /// <summary>POST /api/v1/digital-identity/trust-chains · operationId: digitalIdentity_addTrustChain · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalIdentityAddTrustChain(object? body) =>
+        _client.Request("POST", "/api/v1/digital-identity/trust-chains", body: body);
+
+    /// <summary>GET /api/v1/digital-identity/users/{userId}/verifiable-credentials · operationId: digitalIdentity_listVcs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalIdentityListVcs(string userId) =>
+        _client.Request("GET", "/api/v1/digital-identity/users/{userId}/verifiable-credentials", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>POST /api/v1/digital-identity/verifiable-credentials · operationId: digitalIdentity_issueVc · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalIdentityIssueVc(object? body) =>
+        _client.Request("POST", "/api/v1/digital-identity/verifiable-credentials", body: body);
+
+    /// <summary>POST /api/v1/digital-identity/verifiable-credentials/{id}/revoke · operationId: digitalIdentity_revokeVc · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalIdentityRevokeVc(string id, object? body) =>
+        _client.Request("POST", "/api/v1/digital-identity/verifiable-credentials/{id}/revoke", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/digital-identity/wallets · operationId: digitalIdentity_upsertWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalIdentityUpsertWallet(object? body) =>
+        _client.Request("POST", "/api/v1/digital-identity/wallets", body: body);
+
+    /// <summary>GET /api/v1/digital-twin-platform/networks · operationId: digitalTwinPlatform_listNetworks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinPlatformListNetworks() =>
+        _client.Request("GET", "/api/v1/digital-twin-platform/networks");
+
+    /// <summary>POST /api/v1/digital-twin-platform/networks · operationId: digitalTwinPlatform_createNetwork · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinPlatformCreateNetwork(object? body) =>
+        _client.Request("POST", "/api/v1/digital-twin-platform/networks", body: body);
+
+    /// <summary>POST /api/v1/digital-twin-platform/networks/{id}/health · operationId: digitalTwinPlatform_updateHealth · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinPlatformUpdateHealth(string id, object? body) =>
+        _client.Request("POST", "/api/v1/digital-twin-platform/networks/{id}/health", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/digital-twin-platform/replays · operationId: digitalTwinPlatform_listReplays · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinPlatformListReplays() =>
+        _client.Request("GET", "/api/v1/digital-twin-platform/replays");
+
+    /// <summary>POST /api/v1/digital-twin-platform/replays · operationId: digitalTwinPlatform_createReplay · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinPlatformCreateReplay(object? body) =>
+        _client.Request("POST", "/api/v1/digital-twin-platform/replays", body: body);
+
+    /// <summary>GET /api/v1/digital-twin/assets · operationId: digitalTwin_listAssets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinListAssets() =>
+        _client.Request("GET", "/api/v1/digital-twin/assets");
+
+    /// <summary>POST /api/v1/digital-twin/assets · operationId: digitalTwin_createAsset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinCreateAsset(object? body) =>
+        _client.Request("POST", "/api/v1/digital-twin/assets", body: body);
+
+    /// <summary>POST /api/v1/digital-twin/assets/{id}/events · operationId: digitalTwin_recordEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinRecordEvent(string id, object? body) =>
+        _client.Request("POST", "/api/v1/digital-twin/assets/{id}/events", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/digital-twin/assets/{id}/metrics · operationId: digitalTwin_recordMetric · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinRecordMetric(string id, object? body) =>
+        _client.Request("POST", "/api/v1/digital-twin/assets/{id}/metrics", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/digital-twin/assets/{id}/simulate · operationId: digitalTwin_simulate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DigitalTwinSimulate(string id, object? body) =>
+        _client.Request("POST", "/api/v1/digital-twin/assets/{id}/simulate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/discovery/recompute · operationId: discoveryAdmin_recomputeHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DiscoveryAdminRecomputeHandler(object? body) =>
+        _client.Request("POST", "/api/v1/discovery/recompute", body: body);
+
+    /// <summary>GET /api/v1/disputes · operationId: dispute_listDisputes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DisputeListDisputes() =>
+        _client.Request("GET", "/api/v1/disputes");
+
+    /// <summary>POST /api/v1/disputes · operationId: dispute_openDispute · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DisputeOpenDispute(object? body) =>
+        _client.Request("POST", "/api/v1/disputes", body: body);
+
+    /// <summary>PUT /api/v1/disputes/{id}/resolve · operationId: dispute_resolveDispute · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DisputeResolveDispute(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/disputes/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/documentation/pages · operationId: documentationArchitecture_addPage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DocumentationArchitectureAddPage(object? body) =>
+        _client.Request("POST", "/api/v1/documentation/pages", body: body);
+
+    /// <summary>GET /api/v1/documentation/volumes · operationId: documentationArchitecture_listVolumes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DocumentationArchitectureListVolumes() =>
+        _client.Request("GET", "/api/v1/documentation/volumes");
+
+    /// <summary>POST /api/v1/documentation/volumes · operationId: documentationArchitecture_createVolume · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DocumentationArchitectureCreateVolume(object? body) =>
+        _client.Request("POST", "/api/v1/documentation/volumes", body: body);
+
+    /// <summary>GET /api/v1/documentation/volumes/{volumeId}/pages · operationId: documentationArchitecture_listPages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> DocumentationArchitectureListPages(string volumeId) =>
+        _client.Request("GET", "/api/v1/documentation/volumes/{volumeId}/pages", new Dictionary<string, object?> { ["volumeId"] = volumeId });
+
+    /// <summary>GET /api/v1/ecosystem/apps · operationId: ecosystem_listApps · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemListApps() =>
+        _client.Request("GET", "/api/v1/ecosystem/apps");
+
+    /// <summary>POST /api/v1/ecosystem/apps · operationId: ecosystem_createApp · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemCreateApp(object? body) =>
+        _client.Request("POST", "/api/v1/ecosystem/apps", body: body);
+
+    /// <summary>POST /api/v1/ecosystem/apps/{id}/install · operationId: ecosystem_installApp · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemInstallApp(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ecosystem/apps/{id}/install", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ecosystem/rules · operationId: ecosystem_listRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemListRules() =>
+        _client.Request("GET", "/api/v1/ecosystem/rules");
+
+    /// <summary>POST /api/v1/ecosystem/rules · operationId: ecosystem_createRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemCreateRule(object? body) =>
+        _client.Request("POST", "/api/v1/ecosystem/rules", body: body);
+
+    /// <summary>GET /api/v1/ecosystem/tenants · operationId: ecosystem_listTenants · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemListTenants() =>
+        _client.Request("GET", "/api/v1/ecosystem/tenants");
+
+    /// <summary>POST /api/v1/ecosystem/tenants · operationId: ecosystem_createTenant · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemCreateTenant(object? body) =>
+        _client.Request("POST", "/api/v1/ecosystem/tenants", body: body);
+
+    /// <summary>PUT /api/v1/ecosystem/tenants/{id}/plan · operationId: ecosystem_updateTenantPlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemUpdateTenantPlan(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/ecosystem/tenants/{id}/plan", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ecosystem/themes · operationId: ecosystem_listThemes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemListThemes() =>
+        _client.Request("GET", "/api/v1/ecosystem/themes");
+
+    /// <summary>POST /api/v1/ecosystem/themes · operationId: ecosystem_createTheme · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemCreateTheme(object? body) =>
+        _client.Request("POST", "/api/v1/ecosystem/themes", body: body);
+
+    /// <summary>PUT /api/v1/ecosystem/themes/{id}/activate · operationId: ecosystem_activateTheme · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EcosystemActivateTheme(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/ecosystem/themes/{id}/activate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/edge/cache · operationId: edgeOffline_upsertCache · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineUpsertCache(object? body) =>
+        _client.Request("POST", "/api/v1/edge/cache", body: body);
+
+    /// <summary>POST /api/v1/edge/conflicts · operationId: edgeOffline_openConflict · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineOpenConflict(object? body) =>
+        _client.Request("POST", "/api/v1/edge/conflicts", body: body);
+
+    /// <summary>POST /api/v1/edge/conflicts/{id}/resolve · operationId: edgeOffline_resolveConflict · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineResolveConflict(string id, object? body) =>
+        _client.Request("POST", "/api/v1/edge/conflicts/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/edge/devices · operationId: edgeOffline_listDevices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineListDevices() =>
+        _client.Request("GET", "/api/v1/edge/devices");
+
+    /// <summary>POST /api/v1/edge/devices · operationId: edgeOffline_registerDevice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineRegisterDevice(object? body) =>
+        _client.Request("POST", "/api/v1/edge/devices", body: body);
+
+    /// <summary>GET /api/v1/edge/queue · operationId: edgeOffline_listQueue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineListQueue() =>
+        _client.Request("GET", "/api/v1/edge/queue");
+
+    /// <summary>POST /api/v1/edge/queue · operationId: edgeOffline_enqueue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineEnqueue(object? body) =>
+        _client.Request("POST", "/api/v1/edge/queue", body: body);
+
+    /// <summary>POST /api/v1/edge/queue/{id}/synced · operationId: edgeOffline_markSynced · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EdgeOfflineMarkSynced(string id, object? body) =>
+        _client.Request("POST", "/api/v1/edge/queue/{id}/synced", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/engineering-blueprint/standards · operationId: engineeringBlueprint_listStandards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EngineeringBlueprintListStandards() =>
+        _client.Request("GET", "/api/v1/engineering-blueprint/standards");
+
+    /// <summary>POST /api/v1/engineering-blueprint/standards · operationId: engineeringBlueprint_createStandard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EngineeringBlueprintCreateStandard(object? body) =>
+        _client.Request("POST", "/api/v1/engineering-blueprint/standards", body: body);
+
+    /// <summary>GET /api/v1/enterprise-assets/assets · operationId: enterpriseAsset_listAssets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterpriseAssetListAssets() =>
+        _client.Request("GET", "/api/v1/enterprise-assets/assets");
+
+    /// <summary>POST /api/v1/enterprise-assets/assets · operationId: enterpriseAsset_createAsset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterpriseAssetCreateAsset(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise-assets/assets", body: body);
+
+    /// <summary>POST /api/v1/enterprise-assets/assets/{id}/assign · operationId: enterpriseAsset_assignAsset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterpriseAssetAssignAsset(string id, object? body) =>
+        _client.Request("POST", "/api/v1/enterprise-assets/assets/{id}/assign", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/enterprise-assets/audits · operationId: enterpriseAsset_conductAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterpriseAssetConductAudit(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise-assets/audits", body: body);
+
+    /// <summary>POST /api/v1/enterprise-assets/depreciation · operationId: enterpriseAsset_recordDepreciation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterpriseAssetRecordDepreciation(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise-assets/depreciation", body: body);
+
+    /// <summary>GET /api/v1/enterprise-assets/maintenance · operationId: enterpriseAsset_listMaintenance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterpriseAssetListMaintenance() =>
+        _client.Request("GET", "/api/v1/enterprise-assets/maintenance");
+
+    /// <summary>POST /api/v1/enterprise-assets/maintenance · operationId: enterpriseAsset_scheduleMaintenance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterpriseAssetScheduleMaintenance(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise-assets/maintenance", body: body);
+
+    /// <summary>GET /api/v1/enterprise/ai-models · operationId: enterprisePlatform_listModels · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformListModels() =>
+        _client.Request("GET", "/api/v1/enterprise/ai-models");
+
+    /// <summary>POST /api/v1/enterprise/ai-models · operationId: enterprisePlatform_createModel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformCreateModel(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise/ai-models", body: body);
+
+    /// <summary>PUT /api/v1/enterprise/ai-models/{id}/deploy · operationId: enterprisePlatform_deployModel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformDeployModel(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/enterprise/ai-models/{id}/deploy", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/enterprise/ai-models/{id}/retire · operationId: enterprisePlatform_retireModel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformRetireModel(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/enterprise/ai-models/{id}/retire", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/enterprise/ai-models/{modelId}/prompts · operationId: enterprisePlatform_listPrompts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformListPrompts(string modelId) =>
+        _client.Request("GET", "/api/v1/enterprise/ai-models/{modelId}/prompts", new Dictionary<string, object?> { ["modelId"] = modelId });
+
+    /// <summary>POST /api/v1/enterprise/ai-models/{modelId}/prompts · operationId: enterprisePlatform_createPrompt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformCreatePrompt(string modelId, object? body) =>
+        _client.Request("POST", "/api/v1/enterprise/ai-models/{modelId}/prompts", new Dictionary<string, object?> { ["modelId"] = modelId }, body: body);
+
+    /// <summary>GET /api/v1/enterprise/crm/customer-360 · operationId: enterprisePlatform_customer360 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformCustomer360() =>
+        _client.Request("GET", "/api/v1/enterprise/crm/customer-360");
+
+    /// <summary>GET /api/v1/enterprise/crm/customer-360/{userId} · operationId: enterprisePlatform_customer360_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformCustomer360_2(string userId) =>
+        _client.Request("GET", "/api/v1/enterprise/crm/customer-360/{userId}", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>GET /api/v1/enterprise/crm/segments · operationId: enterprisePlatform_listSegments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformListSegments() =>
+        _client.Request("GET", "/api/v1/enterprise/crm/segments");
+
+    /// <summary>POST /api/v1/enterprise/crm/segments · operationId: enterprisePlatform_createSegment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformCreateSegment(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise/crm/segments", body: body);
+
+    /// <summary>GET /api/v1/enterprise/documents · operationId: enterprisePlatform_listDocs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformListDocs() =>
+        _client.Request("GET", "/api/v1/enterprise/documents");
+
+    /// <summary>POST /api/v1/enterprise/documents · operationId: enterprisePlatform_uploadDoc · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformUploadDoc(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise/documents", body: body);
+
+    /// <summary>GET /api/v1/enterprise/documents/{id} · operationId: enterprisePlatform_getDoc · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformGetDoc(string id) =>
+        _client.Request("GET", "/api/v1/enterprise/documents/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/enterprise/elevations · operationId: enterprisePlatform_listElevations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformListElevations() =>
+        _client.Request("GET", "/api/v1/enterprise/elevations");
+
+    /// <summary>POST /api/v1/enterprise/elevations · operationId: enterprisePlatform_requestElevation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformRequestElevation(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise/elevations", body: body);
+
+    /// <summary>PUT /api/v1/enterprise/elevations/{id}/decide · operationId: enterprisePlatform_decideElevation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformDecideElevation(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/enterprise/elevations/{id}/decide", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/enterprise/sso · operationId: enterprisePlatform_listSso · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformListSso() =>
+        _client.Request("GET", "/api/v1/enterprise/sso");
+
+    /// <summary>POST /api/v1/enterprise/sso · operationId: enterprisePlatform_upsertSso · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformUpsertSso(object? body) =>
+        _client.Request("POST", "/api/v1/enterprise/sso", body: body);
+
+    /// <summary>PUT /api/v1/enterprise/sso/{provider} · operationId: enterprisePlatform_toggleSso · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EnterprisePlatformToggleSso(string provider, object? body) =>
+        _client.Request("PUT", "/api/v1/enterprise/sso/{provider}", new Dictionary<string, object?> { ["provider"] = provider }, body: body);
+
+    /// <summary>POST /api/v1/erp/conflicts/{conflictId}/resolve · operationId: erpIntegration_resolveConflict · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ErpIntegrationResolveConflict(string conflictId, object? body) =>
+        _client.Request("POST", "/api/v1/erp/conflicts/{conflictId}/resolve", new Dictionary<string, object?> { ["conflictId"] = conflictId }, body: body);
+
+    /// <summary>GET /api/v1/erp/integrations · operationId: erpIntegration_listIntegrations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ErpIntegrationListIntegrations() =>
+        _client.Request("GET", "/api/v1/erp/integrations");
+
+    /// <summary>POST /api/v1/erp/integrations · operationId: erpIntegration_createIntegration · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ErpIntegrationCreateIntegration(object? body) =>
+        _client.Request("POST", "/api/v1/erp/integrations", body: body);
+
+    /// <summary>GET /api/v1/erp/integrations/{id}/conflicts · operationId: erpIntegration_listConflicts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ErpIntegrationListConflicts(string id) =>
+        _client.Request("GET", "/api/v1/erp/integrations/{id}/conflicts", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/erp/integrations/{id}/mapping-rules · operationId: erpIntegration_createMapping · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ErpIntegrationCreateMapping(string id, object? body) =>
+        _client.Request("POST", "/api/v1/erp/integrations/{id}/mapping-rules", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/erp/integrations/{id}/sync-logs · operationId: erpIntegration_listSyncLogs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ErpIntegrationListSyncLogs(string id) =>
+        _client.Request("GET", "/api/v1/erp/integrations/{id}/sync-logs", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/escrow · operationId: escrow_listEscrow · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EscrowListEscrow() =>
+        _client.Request("GET", "/api/v1/escrow");
+
+    /// <summary>POST /api/v1/escrow/{id}/freeze · operationId: escrow_freezeEscrow · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EscrowFreezeEscrow(string id, object? body) =>
+        _client.Request("POST", "/api/v1/escrow/{id}/freeze", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/escrow/{id}/refund · operationId: escrow_refundEscrow · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EscrowRefundEscrow(string id, object? body) =>
+        _client.Request("POST", "/api/v1/escrow/{id}/refund", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/escrow/{id}/release · operationId: escrow_releaseEscrow · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EscrowReleaseEscrow(string id, object? body) =>
+        _client.Request("POST", "/api/v1/escrow/{id}/release", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/escrow/{id}/unfreeze · operationId: escrow_unfreezeEscrow · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EscrowUnfreezeEscrow(string id, object? body) =>
+        _client.Request("POST", "/api/v1/escrow/{id}/unfreeze", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/escrow/stats · operationId: escrow_getEscrowStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EscrowGetEscrowStats() =>
+        _client.Request("GET", "/api/v1/escrow/stats");
+
+    /// <summary>GET /api/v1/esg/carbon · operationId: esgIntelligence_listCarbon · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EsgIntelligenceListCarbon() =>
+        _client.Request("GET", "/api/v1/esg/carbon");
+
+    /// <summary>POST /api/v1/esg/carbon · operationId: esgIntelligence_recordCarbon · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EsgIntelligenceRecordCarbon(object? body) =>
+        _client.Request("POST", "/api/v1/esg/carbon", body: body);
+
+    /// <summary>POST /api/v1/esg/carbon-goals · operationId: esgIntelligence_createGoal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EsgIntelligenceCreateGoal(object? body) =>
+        _client.Request("POST", "/api/v1/esg/carbon-goals", body: body);
+
+    /// <summary>POST /api/v1/esg/metrics · operationId: esgIntelligence_recordMetric · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EsgIntelligenceRecordMetric(object? body) =>
+        _client.Request("POST", "/api/v1/esg/metrics", body: body);
+
+    /// <summary>GET /api/v1/esg/reports · operationId: esgIntelligence_listReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EsgIntelligenceListReports() =>
+        _client.Request("GET", "/api/v1/esg/reports");
+
+    /// <summary>POST /api/v1/esg/reports · operationId: esgIntelligence_upsertReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EsgIntelligenceUpsertReport(object? body) =>
+        _client.Request("POST", "/api/v1/esg/reports", body: body);
+
+    /// <summary>GET /api/v1/events · operationId: event_listEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventListEvents() =>
+        _client.Request("GET", "/api/v1/events");
+
+    /// <summary>POST /api/v1/events · operationId: event_createEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventCreateEvent(object? body) =>
+        _client.Request("POST", "/api/v1/events", body: body);
+
+    /// <summary>GET /api/v1/events/{id} · operationId: event_getEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventGetEvent(string id) =>
+        _client.Request("GET", "/api/v1/events/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/events/{id} · operationId: event_updateEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventUpdateEvent(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/events/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/events/{id}/publish · operationId: event_publishEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventPublishEvent(string id, object? body) =>
+        _client.Request("POST", "/api/v1/events/{id}/publish", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/events/{id}/purchase · operationId: event_purchaseTickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventPurchaseTickets(string id, object? body) =>
+        _client.Request("POST", "/api/v1/events/{id}/purchase", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/events/{id}/tickets · operationId: event_createTicketType · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventCreateTicketType(string id, object? body) =>
+        _client.Request("POST", "/api/v1/events/{id}/tickets", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/events/{id}/waitlist · operationId: event_joinWaitlist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventJoinWaitlist(string id, object? body) =>
+        _client.Request("POST", "/api/v1/events/{id}/waitlist", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/events/{id}/waitlist · operationId: event_leaveWaitlist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventLeaveWaitlist(string id) =>
+        _client.Request("DELETE", "/api/v1/events/{id}/waitlist", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/events/admin/all · operationId: event_adminListEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventAdminListEvents() =>
+        _client.Request("GET", "/api/v1/events/admin/all");
+
+    /// <summary>POST /api/v1/events/check-in/scan · operationId: event_checkIn · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventCheckIn(object? body) =>
+        _client.Request("POST", "/api/v1/events/check-in/scan", body: body);
+
+    /// <summary>GET /api/v1/events/my/tickets · operationId: event_myTickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventMyTickets() =>
+        _client.Request("GET", "/api/v1/events/my/tickets");
+
+    /// <summary>PUT /api/v1/events/tickets/{id} · operationId: event_updateTicketType · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventUpdateTicketType(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/events/tickets/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/events/vendor/my · operationId: event_vendorEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventVendorEvents() =>
+        _client.Request("GET", "/api/v1/events/vendor/my");
+
+    /// <summary>GET /api/v1/experiments/experiments · operationId: experimentation_listExperiments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExperimentationListExperiments() =>
+        _client.Request("GET", "/api/v1/experiments/experiments");
+
+    /// <summary>POST /api/v1/experiments/experiments · operationId: experimentation_createExperiment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExperimentationCreateExperiment(object? body) =>
+        _client.Request("POST", "/api/v1/experiments/experiments", body: body);
+
+    /// <summary>PATCH /api/v1/experiments/experiments/{id}/status · operationId: experimentation_updateStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExperimentationUpdateStatus(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/experiments/experiments/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/experiments/metrics · operationId: experimentation_recordMetric · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExperimentationRecordMetric(object? body) =>
+        _client.Request("POST", "/api/v1/experiments/metrics", body: body);
+
+    /// <summary>POST /api/v1/experiments/variants · operationId: experimentation_addVariant · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExperimentationAddVariant(object? body) =>
+        _client.Request("POST", "/api/v1/experiments/variants", body: body);
+
+    /// <summary>GET /api/v1/external-gift-card-payments/attempts · operationId: externalGiftCardPayment_listAttempts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentListAttempts() =>
+        _client.Request("GET", "/api/v1/external-gift-card-payments/attempts");
+
+    /// <summary>GET /api/v1/external-gift-card-payments/chargebacks · operationId: externalGiftCardPayment_listChargebacks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentListChargebacks() =>
+        _client.Request("GET", "/api/v1/external-gift-card-payments/chargebacks");
+
+    /// <summary>POST /api/v1/external-gift-card-payments/chargebacks · operationId: externalGiftCardPayment_openChargeback · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentOpenChargeback(object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/chargebacks", body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/chargebacks/{id}/resolve · operationId: externalGiftCardPayment_resolveChargeback · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentResolveChargeback(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/chargebacks/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PATCH /api/v1/external-gift-card-payments/onboarding · operationId: externalGiftCardPayment_updateOnboarding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentUpdateOnboarding(object? body) =>
+        _client.Request("PATCH", "/api/v1/external-gift-card-payments/onboarding", body: body);
+
+    /// <summary>GET /api/v1/external-gift-card-payments/payments · operationId: externalGiftCardPayment_listPayments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentListPayments() =>
+        _client.Request("GET", "/api/v1/external-gift-card-payments/payments");
+
+    /// <summary>POST /api/v1/external-gift-card-payments/payments · operationId: externalGiftCardPayment_createPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentCreatePayment(object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/payments", body: body);
+
+    /// <summary>GET /api/v1/external-gift-card-payments/payments/{id} · operationId: externalGiftCardPayment_getPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentGetPayment(string id) =>
+        _client.Request("GET", "/api/v1/external-gift-card-payments/payments/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/external-gift-card-payments/payments/{id}/authorize · operationId: externalGiftCardPayment_authorizePayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentAuthorizePayment(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/payments/{id}/authorize", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/payments/{id}/cancel · operationId: externalGiftCardPayment_cancelPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentCancelPayment(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/payments/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/payments/{id}/capture · operationId: externalGiftCardPayment_capturePayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentCapturePayment(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/payments/{id}/capture", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/payments/{id}/refunds · operationId: externalGiftCardPayment_refundPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentRefundPayment(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/payments/{id}/refunds", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/payments/{id}/verify · operationId: externalGiftCardPayment_verifyCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentVerifyCard(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/payments/{id}/verify", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/external-gift-card-payments/settlement-schedules · operationId: externalGiftCardPayment_listSchedules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentListSchedules() =>
+        _client.Request("GET", "/api/v1/external-gift-card-payments/settlement-schedules");
+
+    /// <summary>POST /api/v1/external-gift-card-payments/settlement-schedules · operationId: externalGiftCardPayment_upsertSchedule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentUpsertSchedule(object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/settlement-schedules", body: body);
+
+    /// <summary>GET /api/v1/external-gift-card-payments/settlements · operationId: externalGiftCardPayment_listSettlements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentListSettlements() =>
+        _client.Request("GET", "/api/v1/external-gift-card-payments/settlements");
+
+    /// <summary>POST /api/v1/external-gift-card-payments/settlements · operationId: externalGiftCardPayment_createSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentCreateSettlement(object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/settlements", body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/settlements/{id}/hold · operationId: externalGiftCardPayment_holdSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentHoldSettlement(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/settlements/{id}/hold", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/settlements/{id}/release · operationId: externalGiftCardPayment_releaseSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentReleaseSettlement(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/settlements/{id}/release", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-card-payments/settlements/{id}/settle · operationId: externalGiftCardPayment_settleSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardPaymentSettleSettlement(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-card-payments/settlements/{id}/settle", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/external-gift-cards/admin/monitoring · operationId: externalGiftCardMarketplace_adminMonitoring · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminMonitoring() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/admin/monitoring");
+
+    /// <summary>GET /api/v1/external-gift-cards/admin/orders · operationId: externalGiftCardMarketplace_adminOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminOrders() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/admin/orders");
+
+    /// <summary>GET /api/v1/external-gift-cards/admin/pricing · operationId: externalGiftCardMarketplace_adminPricing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminPricing() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/admin/pricing");
+
+    /// <summary>POST /api/v1/external-gift-cards/admin/pricing · operationId: externalGiftCardMarketplace_adminUpsertPricing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminUpsertPricing(object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-cards/admin/pricing", body: body);
+
+    /// <summary>GET /api/v1/external-gift-cards/admin/providers · operationId: externalGiftCardMarketplace_adminProviders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminProviders() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/admin/providers");
+
+    /// <summary>POST /api/v1/external-gift-cards/admin/providers · operationId: externalGiftCardMarketplace_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminUpsertProvider(object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-cards/admin/providers", body: body);
+
+    /// <summary>POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId: externalGiftCardMarketplace_adminProviderCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminProviderCredentials(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-cards/admin/providers/{id}/credentials", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-cards/admin/providers/{id}/sync · operationId: externalGiftCardMarketplace_adminSyncCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminSyncCatalog(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-cards/admin/providers/{id}/sync", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/external-gift-cards/admin/providers/{id}/test-connection · operationId: externalGiftCardMarketplace_adminTestConnection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminTestConnection(string id, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-cards/admin/providers/{id}/test-connection", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/external-gift-cards/admin/syncs · operationId: externalGiftCardMarketplace_adminSyncs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminSyncs() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/admin/syncs");
+
+    /// <summary>GET /api/v1/external-gift-cards/brands · operationId: externalGiftCardMarketplace_listBrands · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceListBrands() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/brands");
+
+    /// <summary>GET /api/v1/external-gift-cards/catalog · operationId: externalGiftCardMarketplace_listCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceListCatalog() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/catalog");
+
+    /// <summary>GET /api/v1/external-gift-cards/facets · operationId: externalGiftCardMarketplace_facets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceFacets() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/facets");
+
+    /// <summary>GET /api/v1/external-gift-cards/my-gift-cards · operationId: externalGiftCardMarketplace_myGiftCards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceMyGiftCards() =>
+        _client.Request("GET", "/api/v1/external-gift-cards/my-gift-cards");
+
+    /// <summary>POST /api/v1/external-gift-cards/orders · operationId: externalGiftCardMarketplace_createOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceCreateOrder(object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-cards/orders", body: body);
+
+    /// <summary>GET /api/v1/external-gift-cards/orders/{orderRef} · operationId: externalGiftCardMarketplace_getOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceGetOrder(string orderRef) =>
+        _client.Request("GET", "/api/v1/external-gift-cards/orders/{orderRef}", new Dictionary<string, object?> { ["orderRef"] = orderRef });
+
+    /// <summary>GET /api/v1/external-gift-cards/products/{id} · operationId: externalGiftCardMarketplace_getProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceGetProduct(string id) =>
+        _client.Request("GET", "/api/v1/external-gift-cards/products/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/external-gift-cards/products/{id}/quote · operationId: externalGiftCardMarketplace_quote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceQuote(string id) =>
+        _client.Request("GET", "/api/v1/external-gift-cards/products/{id}/quote", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/external-gift-cards/webhooks/{provider} · operationId: externalGiftCardMarketplace_webhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceWebhook(string provider, object? body) =>
+        _client.Request("POST", "/api/v1/external-gift-cards/webhooks/{provider}", new Dictionary<string, object?> { ["provider"] = provider }, body: body);
+
+    /// <summary>GET /api/v1/feature-flags · operationId: featureFlag_resolveFlags · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureFlagResolveFlags() =>
+        _client.Request("GET", "/api/v1/feature-flags");
+
+    /// <summary>GET /api/v1/feature-flags/admin · operationId: featureFlag_listFlags · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureFlagListFlags() =>
+        _client.Request("GET", "/api/v1/feature-flags/admin");
+
+    /// <summary>POST /api/v1/feature-flags/admin · operationId: featureFlag_upsertFlag · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureFlagUpsertFlag(object? body) =>
+        _client.Request("POST", "/api/v1/feature-flags/admin", body: body);
+
+    /// <summary>DELETE /api/v1/feature-flags/admin/{key} · operationId: featureFlag_deleteFlag · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureFlagDeleteFlag(string key) =>
+        _client.Request("DELETE", "/api/v1/feature-flags/admin/{key}", new Dictionary<string, object?> { ["key"] = key });
+
+    /// <summary>POST /api/v1/feature-management/accessibility-audits · operationId: featureManagement_createAccessibilityAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementCreateAccessibilityAudit(object? body) =>
+        _client.Request("POST", "/api/v1/feature-management/accessibility-audits", body: body);
+
+    /// <summary>GET /api/v1/feature-management/kill-switches · operationId: featureManagement_listKillSwitches · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementListKillSwitches() =>
+        _client.Request("GET", "/api/v1/feature-management/kill-switches");
+
+    /// <summary>POST /api/v1/feature-management/kill-switches · operationId: featureManagement_killSwitch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementKillSwitch(object? body) =>
+        _client.Request("POST", "/api/v1/feature-management/kill-switches", body: body);
+
+    /// <summary>POST /api/v1/feature-management/rollouts · operationId: featureManagement_createRollout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementCreateRollout(object? body) =>
+        _client.Request("POST", "/api/v1/feature-management/rollouts", body: body);
+
+    /// <summary>POST /api/v1/feature-management/rollouts/{id}/complete · operationId: featureManagement_completeRollout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementCompleteRollout(string id, object? body) =>
+        _client.Request("POST", "/api/v1/feature-management/rollouts/{id}/complete", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/feature-management/rollouts/{id}/start · operationId: featureManagement_startRollout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementStartRollout(string id, object? body) =>
+        _client.Request("POST", "/api/v1/feature-management/rollouts/{id}/start", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/feature-management/sustainability/carbon-footprint · operationId: featureManagement_carbonFootprint · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementCarbonFootprint(object? body) =>
+        _client.Request("POST", "/api/v1/feature-management/sustainability/carbon-footprint", body: body);
+
+    /// <summary>GET /api/v1/feature-management/sustainability/metrics · operationId: featureManagement_sustainabilityMetrics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FeatureManagementSustainabilityMetrics() =>
+        _client.Request("GET", "/api/v1/feature-management/sustainability/metrics");
+
+    /// <summary>POST /api/v1/financial-crime/aml-monitoring · operationId: financialCrime_monitor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialCrimeMonitor(object? body) =>
+        _client.Request("POST", "/api/v1/financial-crime/aml-monitoring", body: body);
+
+    /// <summary>GET /api/v1/financial-crime/checks · operationId: financialCrime_listChecks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialCrimeListChecks() =>
+        _client.Request("GET", "/api/v1/financial-crime/checks");
+
+    /// <summary>POST /api/v1/financial-crime/checks · operationId: financialCrime_createCheck · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialCrimeCreateCheck(object? body) =>
+        _client.Request("POST", "/api/v1/financial-crime/checks", body: body);
+
+    /// <summary>GET /api/v1/financial-events · operationId: financialEvents_listEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialEventsListEvents() =>
+        _client.Request("GET", "/api/v1/financial-events");
+
+    /// <summary>GET /api/v1/financial-events/{id} · operationId: financialEvents_getEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialEventsGetEvent(string id) =>
+        _client.Request("GET", "/api/v1/financial-events/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/financial-events/{id}/replay · operationId: financialEvents_replay · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialEventsReplay(string id, object? body) =>
+        _client.Request("POST", "/api/v1/financial-events/{id}/replay", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/financial-events/consumers · operationId: financialEvents_consumers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialEventsConsumers() =>
+        _client.Request("GET", "/api/v1/financial-events/consumers");
+
+    /// <summary>GET /api/v1/financial-events/dashboard · operationId: financialEvents_dashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinancialEventsDashboard() =>
+        _client.Request("GET", "/api/v1/financial-events/dashboard");
+
+    /// <summary>POST /api/v1/finops/budget-alerts · operationId: finOps_upsertAlert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinOpsUpsertAlert(object? body) =>
+        _client.Request("POST", "/api/v1/finops/budget-alerts", body: body);
+
+    /// <summary>GET /api/v1/finops/costs · operationId: finOps_listCosts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinOpsListCosts() =>
+        _client.Request("GET", "/api/v1/finops/costs");
+
+    /// <summary>POST /api/v1/finops/costs · operationId: finOps_recordCost · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinOpsRecordCost(object? body) =>
+        _client.Request("POST", "/api/v1/finops/costs", body: body);
+
+    /// <summary>POST /api/v1/finops/forecasts · operationId: finOps_upsertForecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FinOpsUpsertForecast(object? body) =>
+        _client.Request("POST", "/api/v1/finops/forecasts", body: body);
+
+    /// <summary>GET /api/v1/flash-sales · operationId: flashSale_listFlashSales · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlashSaleListFlashSales() =>
+        _client.Request("GET", "/api/v1/flash-sales");
+
+    /// <summary>POST /api/v1/flash-sales · operationId: flashSale_createFlashSale · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlashSaleCreateFlashSale(object? body) =>
+        _client.Request("POST", "/api/v1/flash-sales", body: body);
+
+    /// <summary>DELETE /api/v1/flash-sales/{productId} · operationId: flashSale_stopFlashSale · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlashSaleStopFlashSale(string productId) =>
+        _client.Request("DELETE", "/api/v1/flash-sales/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/food/dishes · operationId: food_createDish · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodCreateDish(object? body) =>
+        _client.Request("POST", "/api/v1/food/dishes", body: body);
+
+    /// <summary>GET /api/v1/food/kitchen · operationId: food_listKitchenQueue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodListKitchenQueue() =>
+        _client.Request("GET", "/api/v1/food/kitchen");
+
+    /// <summary>PUT /api/v1/food/kitchen/{orderId}/advance · operationId: food_advanceKitchenOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodAdvanceKitchenOrder(string orderId, object? body) =>
+        _client.Request("PUT", "/api/v1/food/kitchen/{orderId}/advance", new Dictionary<string, object?> { ["orderId"] = orderId }, body: body);
+
+    /// <summary>POST /api/v1/food/menu-categories · operationId: food_createMenuCategory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodCreateMenuCategory(object? body) =>
+        _client.Request("POST", "/api/v1/food/menu-categories", body: body);
+
+    /// <summary>GET /api/v1/food/menus · operationId: food_listMyMenus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodListMyMenus() =>
+        _client.Request("GET", "/api/v1/food/menus");
+
+    /// <summary>POST /api/v1/food/menus · operationId: food_createMenu · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodCreateMenu(object? body) =>
+        _client.Request("POST", "/api/v1/food/menus", body: body);
+
+    /// <summary>GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodGetVendorMenu(string vendorId) =>
+        _client.Request("GET", "/api/v1/food/vendors/{vendorId}/menu", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>POST /api/v1/forms-builder/forms/from-template · operationId: formsBuilder_createFromTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FormsBuilderCreateFromTemplate(object? body) =>
+        _client.Request("POST", "/api/v1/forms-builder/forms/from-template", body: body);
+
+    /// <summary>GET /api/v1/forms-builder/templates · operationId: formsBuilder_listTemplates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FormsBuilderListTemplates() =>
+        _client.Request("GET", "/api/v1/forms-builder/templates");
+
+    /// <summary>POST /api/v1/forms-builder/templates · operationId: formsBuilder_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FormsBuilderCreateTemplate(object? body) =>
+        _client.Request("POST", "/api/v1/forms-builder/templates", body: body);
+
+    /// <summary>GET /api/v1/forum/categories · operationId: forum_listCategories · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ForumListCategories() =>
+        _client.Request("GET", "/api/v1/forum/categories");
+
+    /// <summary>POST /api/v1/forum/categories · operationId: forum_createCategory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ForumCreateCategory(object? body) =>
+        _client.Request("POST", "/api/v1/forum/categories", body: body);
+
+    /// <summary>GET /api/v1/forum/topics · operationId: forum_listTopics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ForumListTopics() =>
+        _client.Request("GET", "/api/v1/forum/topics");
+
+    /// <summary>POST /api/v1/forum/topics · operationId: forum_createTopic · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ForumCreateTopic(object? body) =>
+        _client.Request("POST", "/api/v1/forum/topics", body: body);
+
+    /// <summary>GET /api/v1/forum/topics/{id} · operationId: forum_getTopic · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ForumGetTopic(string id) =>
+        _client.Request("GET", "/api/v1/forum/topics/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/forum/topics/{topicId}/posts · operationId: forum_listPosts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ForumListPosts(string topicId) =>
+        _client.Request("GET", "/api/v1/forum/topics/{topicId}/posts", new Dictionary<string, object?> { ["topicId"] = topicId });
+
+    /// <summary>POST /api/v1/forum/topics/{topicId}/posts · operationId: forum_createPost · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ForumCreatePost(string topicId, object? body) =>
+        _client.Request("POST", "/api/v1/forum/topics/{topicId}/posts", new Dictionary<string, object?> { ["topicId"] = topicId }, body: body);
+
+    /// <summary>GET /api/v1/fraud · operationId: fraud_listFraudAlerts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudListFraudAlerts() =>
+        _client.Request("GET", "/api/v1/fraud");
+
+    /// <summary>POST /api/v1/fraud/{id}/resolve · operationId: fraud_resolveFraudAlert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudResolveFraudAlert(string id, object? body) =>
+        _client.Request("POST", "/api/v1/fraud/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/fraud/dashboard/at-risk · operationId: fraud_getAtRiskUsers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudGetAtRiskUsers() =>
+        _client.Request("GET", "/api/v1/fraud/dashboard/at-risk");
+
+    /// <summary>GET /api/v1/fraud/dashboard/breakdown · operationId: fraud_getFraudBreakdown · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudGetFraudBreakdown() =>
+        _client.Request("GET", "/api/v1/fraud/dashboard/breakdown");
+
+    /// <summary>GET /api/v1/fraud/dashboard/trend · operationId: fraud_getFraudTrend · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudGetFraudTrend() =>
+        _client.Request("GET", "/api/v1/fraud/dashboard/trend");
+
+    /// <summary>PUT /api/v1/fraud/rules/{id} · operationId: fraud_updateFraudRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudUpdateFraudRule(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/fraud/rules/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/fraud/score · operationId: fraud_scoreFraud · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudScoreFraud(object? body) =>
+        _client.Request("POST", "/api/v1/fraud/score", body: body);
+
+    /// <summary>GET /api/v1/fraud/stats · operationId: fraud_getFraudStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FraudGetFraudStats() =>
+        _client.Request("GET", "/api/v1/fraud/stats");
+
+    /// <summary>GET /api/v1/fulfillment/pick-lists · operationId: warehouse_listPicks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WarehouseListPicks() =>
+        _client.Request("GET", "/api/v1/fulfillment/pick-lists");
+
+    /// <summary>POST /api/v1/fulfillment/pick-lists · operationId: warehouse_createPick · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WarehouseCreatePick(object? body) =>
+        _client.Request("POST", "/api/v1/fulfillment/pick-lists", body: body);
+
+    /// <summary>PUT /api/v1/fulfillment/pick-lists/{id} · operationId: warehouse_advancePick · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WarehouseAdvancePick(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/fulfillment/pick-lists/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/fulfillment/stock · operationId: warehouse_listStock · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WarehouseListStock() =>
+        _client.Request("GET", "/api/v1/fulfillment/stock");
+
+    /// <summary>PUT /api/v1/fulfillment/stock · operationId: warehouse_upsertStock · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WarehouseUpsertStock(object? body) =>
+        _client.Request("PUT", "/api/v1/fulfillment/stock", body: body);
+
+    /// <summary>GET /api/v1/fulfillment/warehouses · operationId: warehouse_listWH · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WarehouseListWH() =>
+        _client.Request("GET", "/api/v1/fulfillment/warehouses");
+
+    /// <summary>POST /api/v1/fulfillment/warehouses · operationId: warehouse_createWH · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WarehouseCreateWH(object? body) =>
+        _client.Request("POST", "/api/v1/fulfillment/warehouses", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/attempts · operationId: giftCardAdmin_listAttemptsAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListAttemptsAdmin() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/attempts");
+
+    /// <summary>GET /api/v1/gift-cards/admin/batches · operationId: giftCardAdmin_listBatches · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListBatches() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/batches");
+
+    /// <summary>POST /api/v1/gift-cards/admin/batches · operationId: giftCardAdmin_createBatch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminCreateBatch(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/batches", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/breakage/forecast · operationId: giftCardAdmin_forecastBreakage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminForecastBreakage(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/breakage/forecast", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/breakage/forecasts · operationId: giftCardAdmin_listBreakageForecasts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListBreakageForecasts() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/breakage/forecasts");
+
+    /// <summary>GET /api/v1/gift-cards/admin/cards · operationId: giftCardAdmin_listCards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListCards() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/cards");
+
+    /// <summary>POST /api/v1/gift-cards/admin/cards/{id}/cancel · operationId: giftCardAdmin_cancelCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminCancelCard(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/cards/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/cards/{id}/lock · operationId: giftCardAdmin_lockCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminLockCard(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/cards/{id}/lock", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/cards/{id}/pin/reset · operationId: giftCardAdmin_resetCardPinAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminResetCardPinAdmin(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/cards/{id}/pin/reset", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/cards/{id}/pin/unlock · operationId: giftCardAdmin_unlockCardPinAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminUnlockCardPinAdmin(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/cards/{id}/pin/unlock", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/cards/{id}/unlock · operationId: giftCardAdmin_unlockCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminUnlockCard(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/cards/{id}/unlock", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/corporate-issuances · operationId: giftCardAdmin_listCorporateIssuances · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListCorporateIssuances() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/corporate-issuances");
+
+    /// <summary>POST /api/v1/gift-cards/admin/corporate-issuances · operationId: giftCardAdmin_requestCorporateIssuance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminRequestCorporateIssuance(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/corporate-issuances", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/corporate-issuances/{id}/approve · operationId: giftCardAdmin_approveCorporateIssuance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminApproveCorporateIssuance(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/corporate-issuances/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/corporate-issuances/{id}/reject · operationId: giftCardAdmin_rejectCorporateIssuance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminRejectCorporateIssuance(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/corporate-issuances/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/corporate-programs/{id}/kyc · operationId: giftCardAdmin_setProgramKyc · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminSetProgramKyc(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/corporate-programs/{id}/kyc", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/distributions · operationId: giftCardAdmin_listDistributions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListDistributions() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/distributions");
+
+    /// <summary>POST /api/v1/gift-cards/admin/distributions/process · operationId: giftCardAdmin_processQueuedDistributions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminProcessQueuedDistributions(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/distributions/process", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId} · operationId: giftCardMerchantNetworkAdmin_issueCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminIssueCredentials(string onboardingId, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId}", new Dictionary<string, object?> { ["onboardingId"] = onboardingId }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/merchant-network/intents · operationId: giftCardMerchantNetworkAdmin_adminListIntents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminAdminListIntents() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/merchant-network/intents");
+
+    /// <summary>GET /api/v1/gift-cards/admin/merchant-network/ledger · operationId: giftCardMerchantNetworkAdmin_adminListLedger · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminAdminListLedger() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/merchant-network/ledger");
+
+    /// <summary>GET /api/v1/gift-cards/admin/merchant-network/payments · operationId: giftCardMerchantNetworkAdmin_adminListPayments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminAdminListPayments() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/merchant-network/payments");
+
+    /// <summary>GET /api/v1/gift-cards/admin/merchant-network/reconcile · operationId: giftCardMerchantNetworkAdmin_reconcile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminReconcile() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/merchant-network/reconcile");
+
+    /// <summary>GET /api/v1/gift-cards/admin/merchant-network/refunds · operationId: giftCardMerchantNetworkAdmin_adminListRefunds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminAdminListRefunds() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/merchant-network/refunds");
+
+    /// <summary>GET /api/v1/gift-cards/admin/merchant-network/settlements · operationId: giftCardMerchantNetworkAdmin_adminListSettlements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminAdminListSettlements() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/merchant-network/settlements");
+
+    /// <summary>POST /api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle · operationId: giftCardMerchantNetworkAdmin_settleMerchantSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminSettleMerchantSettlement(string settlementId, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle", new Dictionary<string, object?> { ["settlementId"] = settlementId }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/merchant-network/webhook-events · operationId: giftCardMerchantNetworkAdmin_adminListWebhookEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminAdminListWebhookEvents() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/merchant-network/webhook-events");
+
+    /// <summary>POST /api/v1/gift-cards/admin/merchant-network/webhooks/process · operationId: giftCardMerchantNetworkAdmin_processWebhookQueue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantNetworkAdminProcessWebhookQueue(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/merchant-network/webhooks/process", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/policy · operationId: giftCardAdmin_getGiftCardPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminGetGiftCardPolicy() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/policy");
+
+    /// <summary>POST /api/v1/gift-cards/admin/policy · operationId: giftCardAdmin_updateGiftCardPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminUpdateGiftCardPolicy(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/policy", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/redemptions · operationId: giftCardAdmin_listRedemptions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListRedemptions() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/redemptions");
+
+    /// <summary>GET /api/v1/gift-cards/admin/security-checks · operationId: giftCardAdmin_listSecurityChecks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListSecurityChecks() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/security-checks");
+
+    /// <summary>GET /api/v1/gift-cards/admin/summary · operationId: giftCardAdmin_adminSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminAdminSummary() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/summary");
+
+    /// <summary>GET /api/v1/gift-cards/admin/templates · operationId: giftCardAdmin_listTemplates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListTemplates() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/templates");
+
+    /// <summary>POST /api/v1/gift-cards/admin/templates · operationId: giftCardAdmin_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminCreateTemplate(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/templates", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/transfers · operationId: giftCardAdmin_listTransfersAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListTransfersAdmin() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/transfers");
+
+    /// <summary>GET /api/v1/gift-cards/admin/wallet-redemptions · operationId: giftCardAdmin_listWalletRedemptionsAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminListWalletRedemptionsAdmin() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/wallet-redemptions");
+
+    /// <summary>POST /api/v1/gift-cards/admin/wallet-redemptions/{id}/reverse · operationId: giftCardAdmin_reverseWalletRedemptionAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminReverseWalletRedemptionAdmin(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/admin/wallet-redemptions/{id}/reverse", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/admin/wallet-redemptions/reconcile · operationId: giftCardAdmin_reconcileWalletRedemptionsAdmin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardAdminReconcileWalletRedemptionsAdmin() =>
+        _client.Request("GET", "/api/v1/gift-cards/admin/wallet-redemptions/reconcile");
+
+    /// <summary>POST /api/v1/gift-cards/ai-recommendations · operationId: giftCardPlatform_createAiRecommendation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateAiRecommendation(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/ai-recommendations", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/analytics · operationId: giftCardPlatform_listAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListAnalytics() =>
+        _client.Request("GET", "/api/v1/gift-cards/analytics");
+
+    /// <summary>POST /api/v1/gift-cards/analytics · operationId: giftCardPlatform_upsertAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformUpsertAnalytics(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/analytics", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/batches · operationId: giftCardPlatform_listBatches · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListBatches() =>
+        _client.Request("GET", "/api/v1/gift-cards/batches");
+
+    /// <summary>POST /api/v1/gift-cards/batches · operationId: giftCardPlatform_createBatch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateBatch(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/batches", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/cards · operationId: giftCardPlatform_listCards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListCards() =>
+        _client.Request("GET", "/api/v1/gift-cards/cards");
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/activate · operationId: giftCardPlatform_activateCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformActivateCard(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/activate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/cards/{id}/balance · operationId: giftCardPlatform_getCardBalance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformGetCardBalance(string id) =>
+        _client.Request("GET", "/api/v1/gift-cards/cards/{id}/balance", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/gift-cards/cards/{id}/barcode.png · operationId: giftCardPlatform_getCardBarcodePng · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformGetCardBarcodePng(string id) =>
+        _client.Request("GET", "/api/v1/gift-cards/cards/{id}/barcode.png", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/events · operationId: giftCardPlatform_addLifecycleEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformAddLifecycleEvent(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/events", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/cards/{id}/info · operationId: giftCardPlatform_getCardInfo · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformGetCardInfo(string id) =>
+        _client.Request("GET", "/api/v1/gift-cards/cards/{id}/info", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/issue · operationId: giftCardPlatform_issueAndDeliver · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformIssueAndDeliver(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/issue", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/pin · operationId: giftCardPlatform_setCardPin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformSetCardPin(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/pin", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/pin/change · operationId: giftCardPlatform_changeCardPin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformChangeCardPin(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/pin/change", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/cards/{id}/qr.png · operationId: giftCardPlatform_getCardQrPng · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformGetCardQrPng(string id) =>
+        _client.Request("GET", "/api/v1/gift-cards/cards/{id}/qr.png", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/redeem-to-wallet · operationId: giftCardPlatform_redeemToWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformRedeemToWallet(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/redeem-to-wallet", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/reload · operationId: giftCardPlatform_reloadCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformReloadCard(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/reload", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/cards/{id}/reloads · operationId: giftCardPlatform_listReloads · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListReloads(string id) =>
+        _client.Request("GET", "/api/v1/gift-cards/cards/{id}/reloads", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/gift-cards/cards/{id}/transactions · operationId: giftCardPlatform_getCardTransactions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformGetCardTransactions(string id) =>
+        _client.Request("GET", "/api/v1/gift-cards/cards/{id}/transactions", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/gift-cards/cards/{id}/transfer · operationId: giftCardPlatform_transferGiftCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformTransferGiftCard(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/{id}/transfer", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/cards/scan · operationId: giftCardPlatform_resolveScannedCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformResolveScannedCard(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/cards/scan", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/corporate-programs · operationId: giftCardPlatform_listCorporatePrograms · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListCorporatePrograms() =>
+        _client.Request("GET", "/api/v1/gift-cards/corporate-programs");
+
+    /// <summary>POST /api/v1/gift-cards/corporate-programs · operationId: giftCardPlatform_createCorporateProgram · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateCorporateProgram(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/corporate-programs", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/distributions · operationId: giftCardPlatform_createDistribution · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateDistribution(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/distributions", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/distributions/{id}/deliver · operationId: giftCardPlatform_deliverDistribution · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformDeliverDistribution(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/distributions/{id}/deliver", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/distributions/process · operationId: giftCardPlatform_processQueuedDistributions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformProcessQueuedDistributions(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/distributions/process", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/external-orders · operationId: giftCardPlatform_listExternalOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListExternalOrders() =>
+        _client.Request("GET", "/api/v1/gift-cards/external-orders");
+
+    /// <summary>POST /api/v1/gift-cards/external-orders · operationId: giftCardPlatform_createExternalOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateExternalOrder(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/external-orders", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/external-orders/{id}/settle · operationId: giftCardPlatform_settleExternalOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformSettleExternalOrder(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/external-orders/{id}/settle", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/listings · operationId: giftCardPlatform_listListings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListListings() =>
+        _client.Request("GET", "/api/v1/gift-cards/listings");
+
+    /// <summary>POST /api/v1/gift-cards/listings · operationId: giftCardPlatform_createListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateListing(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/listings", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/mine · operationId: giftCardPlatform_listMyCards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListMyCards() =>
+        _client.Request("GET", "/api/v1/gift-cards/mine");
+
+    /// <summary>GET /api/v1/gift-cards/onboardings · operationId: giftCardPlatform_listOnboardings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListOnboardings() =>
+        _client.Request("GET", "/api/v1/gift-cards/onboardings");
+
+    /// <summary>POST /api/v1/gift-cards/onboardings · operationId: giftCardPlatform_createOnboarding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateOnboarding(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/onboardings", body: body);
+
+    /// <summary>PATCH /api/v1/gift-cards/onboardings/{id}/status · operationId: giftCardPlatform_updateOnboarding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformUpdateOnboarding(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/gift-cards/onboardings/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/payments/{intentId} · operationId: giftCardMerchantPayments_getPaymentStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsGetPaymentStatus(string intentId) =>
+        _client.Request("GET", "/api/v1/gift-cards/payments/{intentId}", new Dictionary<string, object?> { ["intentId"] = intentId });
+
+    /// <summary>POST /api/v1/gift-cards/payments/{intentId}/capture · operationId: giftCardMerchantPayments_capturePayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsCapturePayment(string intentId, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/payments/{intentId}/capture", new Dictionary<string, object?> { ["intentId"] = intentId }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/payments/{intentId}/void · operationId: giftCardMerchantPayments_voidAuthorization · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsVoidAuthorization(string intentId, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/payments/{intentId}/void", new Dictionary<string, object?> { ["intentId"] = intentId }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/payments/authorize · operationId: giftCardMerchantPayments_authorizePayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsAuthorizePayment(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/payments/authorize", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/payments/intents · operationId: giftCardMerchantPayments_listMyIntents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsListMyIntents() =>
+        _client.Request("GET", "/api/v1/gift-cards/payments/intents");
+
+    /// <summary>POST /api/v1/gift-cards/payments/intents · operationId: giftCardMerchantPayments_createIntent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsCreateIntent(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/payments/intents", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/payments/payments · operationId: giftCardMerchantPayments_listMyPayments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsListMyPayments() =>
+        _client.Request("GET", "/api/v1/gift-cards/payments/payments");
+
+    /// <summary>POST /api/v1/gift-cards/payments/payments/{paymentId}/refund · operationId: giftCardMerchantPayments_refundPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsRefundPayment(string paymentId, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/payments/payments/{paymentId}/refund", new Dictionary<string, object?> { ["paymentId"] = paymentId }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/payments/webhook-events · operationId: giftCardMerchantPayments_listMyWebhookEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardMerchantPaymentsListMyWebhookEvents() =>
+        _client.Request("GET", "/api/v1/gift-cards/payments/webhook-events");
+
+    /// <summary>GET /api/v1/gift-cards/policy · operationId: giftCardPlatform_getGiftCardPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformGetGiftCardPolicy() =>
+        _client.Request("GET", "/api/v1/gift-cards/policy");
+
+    /// <summary>GET /api/v1/gift-cards/providers · operationId: giftCardPlatform_listProviders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListProviders() =>
+        _client.Request("GET", "/api/v1/gift-cards/providers");
+
+    /// <summary>POST /api/v1/gift-cards/providers · operationId: giftCardPlatform_registerProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformRegisterProvider(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/providers", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/redemptions · operationId: giftCardPlatform_redeem · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformRedeem(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/redemptions", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/security-checks · operationId: giftCardPlatform_runSecurityCheck · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformRunSecurityCheck(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/security-checks", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/templates · operationId: giftCardPlatform_listTemplates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListTemplates() =>
+        _client.Request("GET", "/api/v1/gift-cards/templates");
+
+    /// <summary>POST /api/v1/gift-cards/templates · operationId: giftCardPlatform_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformCreateTemplate(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/templates", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/transfers/{id}/accept · operationId: giftCardPlatform_acceptTransfer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformAcceptTransfer(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/transfers/{id}/accept", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/gift-cards/transfers/{id}/decline · operationId: giftCardPlatform_declineTransfer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformDeclineTransfer(string id, object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/transfers/{id}/decline", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/gift-cards/transfers/mine · operationId: giftCardPlatform_listMyTransfers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardPlatformListMyTransfers() =>
+        _client.Request("GET", "/api/v1/gift-cards/transfers/mine");
+
+    /// <summary>GET /api/v1/global-readiness/scores · operationId: globalReadiness_listScores · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GlobalReadinessListScores() =>
+        _client.Request("GET", "/api/v1/global-readiness/scores");
+
+    /// <summary>POST /api/v1/global-readiness/scores · operationId: globalReadiness_upsertScore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GlobalReadinessUpsertScore(object? body) =>
+        _client.Request("POST", "/api/v1/global-readiness/scores", body: body);
+
+    /// <summary>GET /api/v1/governance-charter/bodies · operationId: governanceCharter_listBodies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceCharterListBodies() =>
+        _client.Request("GET", "/api/v1/governance-charter/bodies");
+
+    /// <summary>POST /api/v1/governance-charter/bodies · operationId: governanceCharter_createBody · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceCharterCreateBody(object? body) =>
+        _client.Request("POST", "/api/v1/governance-charter/bodies", body: body);
+
+    /// <summary>GET /api/v1/governance-charter/bodies/{bodyId}/members · operationId: governanceCharter_listMembers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceCharterListMembers(string bodyId) =>
+        _client.Request("GET", "/api/v1/governance-charter/bodies/{bodyId}/members", new Dictionary<string, object?> { ["bodyId"] = bodyId });
+
+    /// <summary>POST /api/v1/governance-charter/members · operationId: governanceCharter_addMember · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceCharterAddMember(object? body) =>
+        _client.Request("POST", "/api/v1/governance-charter/members", body: body);
+
+    /// <summary>GET /api/v1/governance-repository/checklists · operationId: governanceRepository_listChecklists · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryListChecklists() =>
+        _client.Request("GET", "/api/v1/governance-repository/checklists");
+
+    /// <summary>POST /api/v1/governance-repository/checklists · operationId: governanceRepository_createChecklist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryCreateChecklist(object? body) =>
+        _client.Request("POST", "/api/v1/governance-repository/checklists", body: body);
+
+    /// <summary>GET /api/v1/governance-repository/metadata-schemas · operationId: governanceRepository_listSchemas · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryListSchemas() =>
+        _client.Request("GET", "/api/v1/governance-repository/metadata-schemas");
+
+    /// <summary>POST /api/v1/governance-repository/metadata-schemas · operationId: governanceRepository_createSchema · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryCreateSchema(object? body) =>
+        _client.Request("POST", "/api/v1/governance-repository/metadata-schemas", body: body);
+
+    /// <summary>GET /api/v1/governance-repository/policies · operationId: governanceRepository_listPolicies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryListPolicies() =>
+        _client.Request("GET", "/api/v1/governance-repository/policies");
+
+    /// <summary>POST /api/v1/governance-repository/policies · operationId: governanceRepository_createPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryCreatePolicy(object? body) =>
+        _client.Request("POST", "/api/v1/governance-repository/policies", body: body);
+
+    /// <summary>GET /api/v1/governance-repository/risks · operationId: governanceRepository_listRisks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryListRisks() =>
+        _client.Request("GET", "/api/v1/governance-repository/risks");
+
+    /// <summary>POST /api/v1/governance-repository/risks · operationId: governanceRepository_createRisk · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryCreateRisk(object? body) =>
+        _client.Request("POST", "/api/v1/governance-repository/risks", body: body);
+
+    /// <summary>GET /api/v1/governance-repository/sops · operationId: governanceRepository_listSops · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryListSops() =>
+        _client.Request("GET", "/api/v1/governance-repository/sops");
+
+    /// <summary>POST /api/v1/governance-repository/sops · operationId: governanceRepository_createSop · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryCreateSop(object? body) =>
+        _client.Request("POST", "/api/v1/governance-repository/sops", body: body);
+
+    /// <summary>GET /api/v1/governance-repository/technology-radar · operationId: governanceRepository_listRadar · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryListRadar() =>
+        _client.Request("GET", "/api/v1/governance-repository/technology-radar");
+
+    /// <summary>POST /api/v1/governance-repository/technology-radar · operationId: governanceRepository_addRadar · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernanceRepositoryAddRadar(object? body) =>
+        _client.Request("POST", "/api/v1/governance-repository/technology-radar", body: body);
+
+    /// <summary>POST /api/v1/government/procurement · operationId: governmentEdition_createProcurement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentEditionCreateProcurement(object? body) =>
+        _client.Request("POST", "/api/v1/government/procurement", body: body);
+
+    /// <summary>POST /api/v1/government/public-tenders · operationId: governmentEdition_createPublicTender · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentEditionCreatePublicTender(object? body) =>
+        _client.Request("POST", "/api/v1/government/public-tenders", body: body);
+
+    /// <summary>GET /api/v1/i18n/translation-jobs · operationId: i18nPlatform_listJobs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> I18nPlatformListJobs() =>
+        _client.Request("GET", "/api/v1/i18n/translation-jobs");
+
+    /// <summary>POST /api/v1/i18n/translation-jobs · operationId: i18nPlatform_createJob · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> I18nPlatformCreateJob(object? body) =>
+        _client.Request("POST", "/api/v1/i18n/translation-jobs", body: body);
+
+    /// <summary>GET /api/v1/i18n/translation-memories · operationId: i18nPlatform_listMemories · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> I18nPlatformListMemories() =>
+        _client.Request("GET", "/api/v1/i18n/translation-memories");
+
+    /// <summary>POST /api/v1/i18n/translation-memories · operationId: i18nPlatform_storeMemory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> I18nPlatformStoreMemory(object? body) =>
+        _client.Request("POST", "/api/v1/i18n/translation-memories", body: body);
+
+    /// <summary>GET /api/v1/identity-verification/attempts · operationId: identityVerification_listAttempts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IdentityVerificationListAttempts() =>
+        _client.Request("GET", "/api/v1/identity-verification/attempts");
+
+    /// <summary>POST /api/v1/identity-verification/attempts · operationId: identityVerification_createAttempt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IdentityVerificationCreateAttempt(object? body) =>
+        _client.Request("POST", "/api/v1/identity-verification/attempts", body: body);
+
+    /// <summary>POST /api/v1/identity-verification/documents · operationId: identityVerification_attachDocument · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IdentityVerificationAttachDocument(object? body) =>
+        _client.Request("POST", "/api/v1/identity-verification/documents", body: body);
+
+    /// <summary>GET /api/v1/identity-verification/providers · operationId: identityVerification_listProviders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IdentityVerificationListProviders() =>
+        _client.Request("GET", "/api/v1/identity-verification/providers");
+
+    /// <summary>POST /api/v1/identity-verification/providers · operationId: identityVerification_registerProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IdentityVerificationRegisterProvider(object? body) =>
+        _client.Request("POST", "/api/v1/identity-verification/providers", body: body);
+
+    /// <summary>POST /api/v1/innovation-lab/betas · operationId: innovationLab_createBeta · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InnovationLabCreateBeta(object? body) =>
+        _client.Request("POST", "/api/v1/innovation-lab/betas", body: body);
+
+    /// <summary>POST /api/v1/innovation-lab/betas/{id}/join · operationId: innovationLab_joinBeta · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InnovationLabJoinBeta(string id, object? body) =>
+        _client.Request("POST", "/api/v1/innovation-lab/betas/{id}/join", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/innovation-lab/projects · operationId: innovationLab_listProjects · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InnovationLabListProjects() =>
+        _client.Request("GET", "/api/v1/innovation-lab/projects");
+
+    /// <summary>POST /api/v1/innovation-lab/projects · operationId: innovationLab_createProject · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InnovationLabCreateProject(object? body) =>
+        _client.Request("POST", "/api/v1/innovation-lab/projects", body: body);
+
+    /// <summary>POST /api/v1/innovation-lab/projects/{id}/stage · operationId: innovationLab_advanceStage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InnovationLabAdvanceStage(string id, object? body) =>
+        _client.Request("POST", "/api/v1/innovation-lab/projects/{id}/stage", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/installments/{productId}/plans · operationId: installment_createPlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InstallmentCreatePlan(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/installments/{productId}/plans", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/installments/my/plans · operationId: installment_listPlans · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InstallmentListPlans() =>
+        _client.Request("GET", "/api/v1/installments/my/plans");
+
+    /// <summary>POST /api/v1/installments/plans/{planId}/payoff · operationId: installment_payoff · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InstallmentPayoff(string planId, object? body) =>
+        _client.Request("POST", "/api/v1/installments/plans/{planId}/payoff", new Dictionary<string, object?> { ["planId"] = planId }, body: body);
+
+    /// <summary>POST /api/v1/installments/schedules/{scheduleId}/pay · operationId: installment_pay · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InstallmentPay(string scheduleId, object? body) =>
+        _client.Request("POST", "/api/v1/installments/schedules/{scheduleId}/pay", new Dictionary<string, object?> { ["scheduleId"] = scheduleId }, body: body);
+
+    /// <summary>POST /api/v1/integration-gateway/adrs · operationId: integrationGateway_createAdr · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntegrationGatewayCreateAdr(object? body) =>
+        _client.Request("POST", "/api/v1/integration-gateway/adrs", body: body);
+
+    /// <summary>POST /api/v1/integration-gateway/gateways · operationId: integrationGateway_createGateway · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntegrationGatewayCreateGateway(object? body) =>
+        _client.Request("POST", "/api/v1/integration-gateway/gateways", body: body);
+
+    /// <summary>GET /api/v1/integration-marketplace/connectors · operationId: integrationMarketplace_listConnectors · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntegrationMarketplaceListConnectors() =>
+        _client.Request("GET", "/api/v1/integration-marketplace/connectors");
+
+    /// <summary>POST /api/v1/integration-marketplace/connectors · operationId: integrationMarketplace_registerConnector · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntegrationMarketplaceRegisterConnector(object? body) =>
+        _client.Request("POST", "/api/v1/integration-marketplace/connectors", body: body);
+
+    /// <summary>GET /api/v1/integration-marketplace/installations · operationId: integrationMarketplace_listInstallations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntegrationMarketplaceListInstallations() =>
+        _client.Request("GET", "/api/v1/integration-marketplace/installations");
+
+    /// <summary>POST /api/v1/integration-marketplace/installations · operationId: integrationMarketplace_installConnector · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntegrationMarketplaceInstallConnector(object? body) =>
+        _client.Request("POST", "/api/v1/integration-marketplace/installations", body: body);
+
+    /// <summary>POST /api/v1/integrations/telegram/account/link · operationId: telegram_completeAccountLink · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramCompleteAccountLink(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/account/link", body: body);
+
+    /// <summary>GET /api/v1/integrations/telegram/admin/analytics · operationId: telegram_analytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramAnalytics() =>
+        _client.Request("GET", "/api/v1/integrations/telegram/admin/analytics");
+
+    /// <summary>GET /api/v1/integrations/telegram/admin/config · operationId: telegram_getConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramGetConfig() =>
+        _client.Request("GET", "/api/v1/integrations/telegram/admin/config");
+
+    /// <summary>POST /api/v1/integrations/telegram/admin/config · operationId: telegram_updateConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramUpdateConfig(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/admin/config", body: body);
+
+    /// <summary>POST /api/v1/integrations/telegram/admin/disconnect · operationId: telegram_disconnect · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramDisconnect(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/admin/disconnect", body: body);
+
+    /// <summary>GET /api/v1/integrations/telegram/admin/health · operationId: telegram_health · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramHealth() =>
+        _client.Request("GET", "/api/v1/integrations/telegram/admin/health");
+
+    /// <summary>POST /api/v1/integrations/telegram/admin/set-webhook · operationId: telegram_setWebhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramSetWebhook(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/admin/set-webhook", body: body);
+
+    /// <summary>POST /api/v1/integrations/telegram/admin/test-connection · operationId: telegram_testConnection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramTestConnection(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/admin/test-connection", body: body);
+
+    /// <summary>GET /api/v1/integrations/telegram/admin/usage · operationId: telegram_usage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramUsage() =>
+        _client.Request("GET", "/api/v1/integrations/telegram/admin/usage");
+
+    /// <summary>POST /api/v1/integrations/telegram/checkout/resume · operationId: telegram_resumeCheckout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramResumeCheckout(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/checkout/resume", body: body);
+
+    /// <summary>POST /api/v1/integrations/telegram/mini-app/session · operationId: telegram_miniAppSession · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramMiniAppSession(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/mini-app/session", body: body);
+
+    /// <summary>GET /api/v1/integrations/telegram/vendor/config · operationId: telegram_vendorTelegramConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramVendorTelegramConfig() =>
+        _client.Request("GET", "/api/v1/integrations/telegram/vendor/config");
+
+    /// <summary>POST /api/v1/integrations/telegram/webhook · operationId: telegram_webhookEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramWebhookEvent(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/telegram/webhook", body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/admin/health · operationId: windels_health · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsHealth() =>
+        _client.Request("GET", "/api/v1/integrations/windels/admin/health");
+
+    /// <summary>GET /api/v1/integrations/windels/admin/profile · operationId: windels_profile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsProfile() =>
+        _client.Request("GET", "/api/v1/integrations/windels/admin/profile");
+
+    /// <summary>POST /api/v1/integrations/windels/admin/register · operationId: windels_registerService · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsRegisterService(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/admin/register", body: body);
+
+    /// <summary>POST /api/v1/integrations/windels/admin/replay · operationId: windels_replayEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsReplayEvents(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/admin/replay", body: body);
+
+    /// <summary>POST /api/v1/integrations/windels/admin/webhook · operationId: windels_configureWebhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsConfigureWebhook(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/admin/webhook", body: body);
+
+    /// <summary>POST /api/v1/integrations/windels/auth/token · operationId: windels_serviceToken · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsServiceToken(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/auth/token", body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/cart · operationId: windels_cart · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCart() =>
+        _client.Request("GET", "/api/v1/integrations/windels/cart");
+
+    /// <summary>DELETE /api/v1/integrations/windels/cart · operationId: windels_cartClear · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCartClear() =>
+        _client.Request("DELETE", "/api/v1/integrations/windels/cart");
+
+    /// <summary>POST /api/v1/integrations/windels/cart/items · operationId: windels_cartAdd · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCartAdd(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/cart/items", body: body);
+
+    /// <summary>PATCH /api/v1/integrations/windels/cart/items/{productId} · operationId: windels_cartUpdate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCartUpdate(string productId, object? body) =>
+        _client.Request("PATCH", "/api/v1/integrations/windels/cart/items/{productId}", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>DELETE /api/v1/integrations/windels/cart/items/{productId} · operationId: windels_cartRemove · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCartRemove(string productId) =>
+        _client.Request("DELETE", "/api/v1/integrations/windels/cart/items/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/integrations/windels/catalog/products/{id} · operationId: windels_productDetail · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsProductDetail(string id) =>
+        _client.Request("GET", "/api/v1/integrations/windels/catalog/products/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/integrations/windels/catalog/products/{id}/inventory · operationId: windels_inventory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsInventory(string id) =>
+        _client.Request("GET", "/api/v1/integrations/windels/catalog/products/{id}/inventory", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/integrations/windels/catalog/search · operationId: windels_search · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsSearch() =>
+        _client.Request("GET", "/api/v1/integrations/windels/catalog/search");
+
+    /// <summary>POST /api/v1/integrations/windels/checkout · operationId: windels_checkoutCreate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCheckoutCreate(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/checkout", body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/checkout/{orderId} · operationId: windels_checkoutGet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCheckoutGet(string orderId) =>
+        _client.Request("GET", "/api/v1/integrations/windels/checkout/{orderId}", new Dictionary<string, object?> { ["orderId"] = orderId });
+
+    /// <summary>POST /api/v1/integrations/windels/checkout/{orderId}/refresh · operationId: windels_checkoutRefresh · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCheckoutRefresh(string orderId, object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/checkout/{orderId}/refresh", new Dictionary<string, object?> { ["orderId"] = orderId }, body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/customer/context · operationId: windels_customerContext · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsCustomerContext() =>
+        _client.Request("GET", "/api/v1/integrations/windels/customer/context");
+
+    /// <summary>POST /api/v1/integrations/windels/gift-cards/apply · operationId: windels_giftApply · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsGiftApply(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/gift-cards/apply", body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/gift-cards/transactions · operationId: windels_giftTransactions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsGiftTransactions() =>
+        _client.Request("GET", "/api/v1/integrations/windels/gift-cards/transactions");
+
+    /// <summary>GET /api/v1/integrations/windels/gift-cards/validate · operationId: windels_giftValidate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsGiftValidate() =>
+        _client.Request("GET", "/api/v1/integrations/windels/gift-cards/validate");
+
+    /// <summary>GET /api/v1/integrations/windels/orders · operationId: windels_orders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsOrders() =>
+        _client.Request("GET", "/api/v1/integrations/windels/orders");
+
+    /// <summary>GET /api/v1/integrations/windels/orders/{orderId} · operationId: windels_orderDetail · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsOrderDetail(string orderId) =>
+        _client.Request("GET", "/api/v1/integrations/windels/orders/{orderId}", new Dictionary<string, object?> { ["orderId"] = orderId });
+
+    /// <summary>POST /api/v1/integrations/windels/orders/{orderId}/cancel · operationId: windels_orderCancel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsOrderCancel(string orderId, object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/orders/{orderId}/cancel", new Dictionary<string, object?> { ["orderId"] = orderId }, body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/orders/{orderId}/items · operationId: windels_orderItems · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsOrderItems(string orderId) =>
+        _client.Request("GET", "/api/v1/integrations/windels/orders/{orderId}/items", new Dictionary<string, object?> { ["orderId"] = orderId });
+
+    /// <summary>GET /api/v1/integrations/windels/orders/{orderId}/status · operationId: windels_orderStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsOrderStatus(string orderId) =>
+        _client.Request("GET", "/api/v1/integrations/windels/orders/{orderId}/status", new Dictionary<string, object?> { ["orderId"] = orderId });
+
+    /// <summary>GET /api/v1/integrations/windels/orders/{orderId}/tracking · operationId: windels_tracking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsTracking(string orderId) =>
+        _client.Request("GET", "/api/v1/integrations/windels/orders/{orderId}/tracking", new Dictionary<string, object?> { ["orderId"] = orderId });
+
+    /// <summary>POST /api/v1/integrations/windels/payment/initiate · operationId: windels_paymentInitiate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsPaymentInitiate(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/payment/initiate", body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/payment/methods · operationId: windels_paymentMethods · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsPaymentMethods() =>
+        _client.Request("GET", "/api/v1/integrations/windels/payment/methods");
+
+    /// <summary>GET /api/v1/integrations/windels/payment/status · operationId: windels_paymentStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsPaymentStatus() =>
+        _client.Request("GET", "/api/v1/integrations/windels/payment/status");
+
+    /// <summary>POST /api/v1/integrations/windels/refunds · operationId: windels_refundRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsRefundRequest(object? body) =>
+        _client.Request("POST", "/api/v1/integrations/windels/refunds", body: body);
+
+    /// <summary>GET /api/v1/integrations/windels/refunds/{orderId} · operationId: windels_refundStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WindelsRefundStatus(string orderId) =>
+        _client.Request("GET", "/api/v1/integrations/windels/refunds/{orderId}", new Dictionary<string, object?> { ["orderId"] = orderId });
+
+    /// <summary>GET /api/v1/intelligence/adr · operationId: intelligence_listAdrs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceListAdrs() =>
+        _client.Request("GET", "/api/v1/intelligence/adr");
+
+    /// <summary>POST /api/v1/intelligence/adr · operationId: intelligence_createAdr · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceCreateAdr(object? body) =>
+        _client.Request("POST", "/api/v1/intelligence/adr", body: body);
+
+    /// <summary>GET /api/v1/intelligence/calendar/events · operationId: intelligence_listEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceListEvents() =>
+        _client.Request("GET", "/api/v1/intelligence/calendar/events");
+
+    /// <summary>POST /api/v1/intelligence/calendar/events · operationId: intelligence_createEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceCreateEvent(object? body) =>
+        _client.Request("POST", "/api/v1/intelligence/calendar/events", body: body);
+
+    /// <summary>GET /api/v1/intelligence/forms · operationId: intelligence_listForms · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceListForms() =>
+        _client.Request("GET", "/api/v1/intelligence/forms");
+
+    /// <summary>POST /api/v1/intelligence/forms · operationId: intelligence_createForm · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceCreateForm(object? body) =>
+        _client.Request("POST", "/api/v1/intelligence/forms", body: body);
+
+    /// <summary>POST /api/v1/intelligence/forms/{formId}/submit · operationId: intelligence_submitForm · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceSubmitForm(string formId, object? body) =>
+        _client.Request("POST", "/api/v1/intelligence/forms/{formId}/submit", new Dictionary<string, object?> { ["formId"] = formId }, body: body);
+
+    /// <summary>GET /api/v1/intelligence/secrets · operationId: intelligence_listSecrets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceListSecrets() =>
+        _client.Request("GET", "/api/v1/intelligence/secrets");
+
+    /// <summary>POST /api/v1/intelligence/secrets · operationId: intelligence_storeSecret · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> IntelligenceStoreSecret(object? body) =>
+        _client.Request("POST", "/api/v1/intelligence/secrets", body: body);
+
+    /// <summary>POST /api/v1/knowledge-graph/edges · operationId: knowledgeGraph_createEdge · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeGraphCreateEdge(object? body) =>
+        _client.Request("POST", "/api/v1/knowledge-graph/edges", body: body);
+
+    /// <summary>GET /api/v1/knowledge-graph/nodes · operationId: knowledgeGraph_listNodes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeGraphListNodes() =>
+        _client.Request("GET", "/api/v1/knowledge-graph/nodes");
+
+    /// <summary>POST /api/v1/knowledge-graph/nodes · operationId: knowledgeGraph_createNode · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeGraphCreateNode(object? body) =>
+        _client.Request("POST", "/api/v1/knowledge-graph/nodes", body: body);
+
+    /// <summary>GET /api/v1/knowledge-graph/search · operationId: knowledgeGraph_search · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeGraphSearch() =>
+        _client.Request("GET", "/api/v1/knowledge-graph/search");
+
+    /// <summary>GET /api/v1/learning-kb/assessments · operationId: knowledgeLearning_listAssessments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeLearningListAssessments() =>
+        _client.Request("GET", "/api/v1/learning-kb/assessments");
+
+    /// <summary>POST /api/v1/learning-kb/assessments · operationId: knowledgeLearning_createAssessment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeLearningCreateAssessment(object? body) =>
+        _client.Request("POST", "/api/v1/learning-kb/assessments", body: body);
+
+    /// <summary>POST /api/v1/learning-kb/assessments/{id}/attempt · operationId: knowledgeLearning_recordAttempt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeLearningRecordAttempt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/learning-kb/assessments/{id}/attempt", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/learning-kb/tutorials · operationId: knowledgeLearning_listTutorials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeLearningListTutorials() =>
+        _client.Request("GET", "/api/v1/learning-kb/tutorials");
+
+    /// <summary>POST /api/v1/learning-kb/tutorials · operationId: knowledgeLearning_createTutorial · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> KnowledgeLearningCreateTutorial(object? body) =>
+        _client.Request("POST", "/api/v1/learning-kb/tutorials", body: body);
+
+    /// <summary>POST /api/v1/learning/assessments · operationId: learningPlatform_createAssessment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LearningPlatformCreateAssessment(object? body) =>
+        _client.Request("POST", "/api/v1/learning/assessments", body: body);
+
+    /// <summary>POST /api/v1/learning/paths · operationId: learningPlatform_createPath · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LearningPlatformCreatePath(object? body) =>
+        _client.Request("POST", "/api/v1/learning/paths", body: body);
+
+    /// <summary>POST /api/v1/legal/accept/{documentId} · operationId: legal_acceptDocument · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalAcceptDocument(string documentId, object? body) =>
+        _client.Request("POST", "/api/v1/legal/accept/{documentId}", new Dictionary<string, object?> { ["documentId"] = documentId }, body: body);
+
+    /// <summary>GET /api/v1/legal/acceptance · operationId: legal_getAcceptanceStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalGetAcceptanceStatus() =>
+        _client.Request("GET", "/api/v1/legal/acceptance");
+
+    /// <summary>GET /api/v1/legal/admin/data-requests · operationId: legal_listAllDataRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalListAllDataRequests() =>
+        _client.Request("GET", "/api/v1/legal/admin/data-requests");
+
+    /// <summary>PUT /api/v1/legal/admin/data-requests/{id}/fulfill · operationId: legal_fulfillDataRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalFulfillDataRequest(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/legal/admin/data-requests/{id}/fulfill", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/legal/admin/documents · operationId: legal_listAllDocuments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalListAllDocuments() =>
+        _client.Request("GET", "/api/v1/legal/admin/documents");
+
+    /// <summary>POST /api/v1/legal/admin/documents · operationId: legal_publishDocument · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalPublishDocument(object? body) =>
+        _client.Request("POST", "/api/v1/legal/admin/documents", body: body);
+
+    /// <summary>GET /api/v1/legal/data-requests · operationId: legal_listMyDataRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalListMyDataRequests() =>
+        _client.Request("GET", "/api/v1/legal/data-requests");
+
+    /// <summary>POST /api/v1/legal/data-requests · operationId: legal_createDataRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalCreateDataRequest(object? body) =>
+        _client.Request("POST", "/api/v1/legal/data-requests", body: body);
+
+    /// <summary>GET /api/v1/legal/documents · operationId: legal_listPublicDocuments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalListPublicDocuments() =>
+        _client.Request("GET", "/api/v1/legal/documents");
+
+    /// <summary>GET /api/v1/legal/documents/{type} · operationId: legal_getActiveDocument · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalGetActiveDocument(string type) =>
+        _client.Request("GET", "/api/v1/legal/documents/{type}", new Dictionary<string, object?> { ["type"] = type });
+
+    /// <summary>GET /api/v1/legal/export-my-data · operationId: legal_exportMyData · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LegalExportMyData() =>
+        _client.Request("GET", "/api/v1/legal/export-my-data");
+
+    /// <summary>GET /api/v1/livestreams · operationId: livestream_listStreams · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamListStreams() =>
+        _client.Request("GET", "/api/v1/livestreams");
+
+    /// <summary>POST /api/v1/livestreams · operationId: livestream_createStream · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamCreateStream(object? body) =>
+        _client.Request("POST", "/api/v1/livestreams", body: body);
+
+    /// <summary>GET /api/v1/livestreams/{id} · operationId: livestream_getStream · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamGetStream(string id) =>
+        _client.Request("GET", "/api/v1/livestreams/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/livestreams/{id} · operationId: livestream_updateStream · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamUpdateStream(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/livestreams/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/livestreams/{id}/chat · operationId: livestream_getStreamChat · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamGetStreamChat(string id) =>
+        _client.Request("GET", "/api/v1/livestreams/{id}/chat", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/livestreams/{id}/chat/join · operationId: livestream_joinStreamChat · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamJoinStreamChat(string id, object? body) =>
+        _client.Request("POST", "/api/v1/livestreams/{id}/chat/join", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/livestreams/{id}/end · operationId: livestream_endStream · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamEndStream(string id, object? body) =>
+        _client.Request("POST", "/api/v1/livestreams/{id}/end", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/livestreams/{id}/ingest · operationId: livestream_getStreamIngest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamGetStreamIngest(string id) =>
+        _client.Request("GET", "/api/v1/livestreams/{id}/ingest", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/livestreams/{id}/start · operationId: livestream_startStream · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamStartStream(string id, object? body) =>
+        _client.Request("POST", "/api/v1/livestreams/{id}/start", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/livestreams/{id}/view · operationId: livestream_recordStreamView · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamRecordStreamView(string id, object? body) =>
+        _client.Request("POST", "/api/v1/livestreams/{id}/view", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/livestreams/vendor/my · operationId: livestream_vendorStreams · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LivestreamVendorStreams() =>
+        _client.Request("GET", "/api/v1/livestreams/vendor/my");
+
+    /// <summary>GET /api/v1/localization/currencies · operationId: localization_listCurrencies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocalizationListCurrencies() =>
+        _client.Request("GET", "/api/v1/localization/currencies");
+
+    /// <summary>POST /api/v1/localization/fx · operationId: localization_upsertFx · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocalizationUpsertFx(object? body) =>
+        _client.Request("POST", "/api/v1/localization/fx", body: body);
+
+    /// <summary>GET /api/v1/localization/fx/convert · operationId: localization_convert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocalizationConvert() =>
+        _client.Request("GET", "/api/v1/localization/fx/convert");
+
+    /// <summary>GET /api/v1/localization/holidays · operationId: localization_holidays · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocalizationHolidays() =>
+        _client.Request("GET", "/api/v1/localization/holidays");
+
+    /// <summary>GET /api/v1/localization/languages · operationId: localization_listLanguages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocalizationListLanguages() =>
+        _client.Request("GET", "/api/v1/localization/languages");
+
+    /// <summary>POST /api/v1/localization/languages · operationId: localization_createLanguage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocalizationCreateLanguage(object? body) =>
+        _client.Request("POST", "/api/v1/localization/languages", body: body);
+
+    /// <summary>GET /api/v1/localization/restrictions/{country}/{type} · operationId: localization_checkRestriction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocalizationCheckRestriction(string country, string type) =>
+        _client.Request("GET", "/api/v1/localization/restrictions/{country}/{type}", new Dictionary<string, object?> { ["country"] = country, ["type"] = type });
+
+    /// <summary>GET /api/v1/locations/admin/analytics · operationId: location_analytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationAnalytics() =>
+        _client.Request("GET", "/api/v1/locations/admin/analytics");
+
+    /// <summary>POST /api/v1/locations/admin/countries · operationId: location_adminUpsertCountry · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationAdminUpsertCountry(object? body) =>
+        _client.Request("POST", "/api/v1/locations/admin/countries", body: body);
+
+    /// <summary>PUT /api/v1/locations/admin/countries/{iso2}/{field} · operationId: location_adminToggleCountry · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationAdminToggleCountry(string iso2, string field, object? body) =>
+        _client.Request("PUT", "/api/v1/locations/admin/countries/{iso2}/{field}", new Dictionary<string, object?> { ["iso2"] = iso2, ["field"] = field }, body: body);
+
+    /// <summary>GET /api/v1/locations/countries · operationId: location_listCountries · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationListCountries() =>
+        _client.Request("GET", "/api/v1/locations/countries");
+
+    /// <summary>GET /api/v1/locations/countries/{countryId}/states · operationId: location_listStates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationListStates(string countryId) =>
+        _client.Request("GET", "/api/v1/locations/countries/{countryId}/states", new Dictionary<string, object?> { ["countryId"] = countryId });
+
+    /// <summary>GET /api/v1/locations/defaults · operationId: location_getMyDefaults · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationGetMyDefaults() =>
+        _client.Request("GET", "/api/v1/locations/defaults");
+
+    /// <summary>PUT /api/v1/locations/defaults · operationId: location_updateMyDefaults · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationUpdateMyDefaults(object? body) =>
+        _client.Request("PUT", "/api/v1/locations/defaults", body: body);
+
+    /// <summary>GET /api/v1/locations/detect · operationId: location_detect · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationDetect() =>
+        _client.Request("GET", "/api/v1/locations/detect");
+
+    /// <summary>GET /api/v1/locations/geo/status · operationId: location_geoStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationGeoStatus() =>
+        _client.Request("GET", "/api/v1/locations/geo/status");
+
+    /// <summary>GET /api/v1/locations/products/{productId}/display · operationId: location_getDisplayLocations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationGetDisplayLocations(string productId) =>
+        _client.Request("GET", "/api/v1/locations/products/{productId}/display", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>PUT /api/v1/locations/products/{productId}/display · operationId: location_setDisplayLocations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationSetDisplayLocations(string productId, object? body) =>
+        _client.Request("PUT", "/api/v1/locations/products/{productId}/display", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/locations/products/{productId}/region-pricing · operationId: location_getRegionPricing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationGetRegionPricing(string productId) =>
+        _client.Request("GET", "/api/v1/locations/products/{productId}/region-pricing", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>PUT /api/v1/locations/products/{productId}/shipping · operationId: location_setShippingLocations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationSetShippingLocations(string productId, object? body) =>
+        _client.Request("PUT", "/api/v1/locations/products/{productId}/shipping", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>POST /api/v1/locations/region-pricing · operationId: location_setRegionPricing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationSetRegionPricing(object? body) =>
+        _client.Request("POST", "/api/v1/locations/region-pricing", body: body);
+
+    /// <summary>GET /api/v1/locations/resolve · operationId: location_resolve · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationResolve() =>
+        _client.Request("GET", "/api/v1/locations/resolve");
+
+    /// <summary>GET /api/v1/locations/reverse · operationId: location_reverse · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationReverse() =>
+        _client.Request("GET", "/api/v1/locations/reverse");
+
+    /// <summary>GET /api/v1/locations/search · operationId: location_search · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationSearch() =>
+        _client.Request("GET", "/api/v1/locations/search");
+
+    /// <summary>GET /api/v1/locations/states/{stateId}/cities · operationId: location_listCities · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LocationListCities(string stateId) =>
+        _client.Request("GET", "/api/v1/locations/states/{stateId}/cities", new Dictionary<string, object?> { ["stateId"] = stateId });
+
+    /// <summary>GET /api/v1/logistics/couriers · operationId: logisticsNetwork_listCouriers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LogisticsNetworkListCouriers() =>
+        _client.Request("GET", "/api/v1/logistics/couriers");
+
+    /// <summary>POST /api/v1/logistics/couriers · operationId: logisticsNetwork_createCourier · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LogisticsNetworkCreateCourier(object? body) =>
+        _client.Request("POST", "/api/v1/logistics/couriers", body: body);
+
+    /// <summary>POST /api/v1/logistics/routes · operationId: logisticsNetwork_createRoute · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LogisticsNetworkCreateRoute(object? body) =>
+        _client.Request("POST", "/api/v1/logistics/routes", body: body);
+
+    /// <summary>GET /api/v1/low-code/apps · operationId: lowCode_listApps · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LowCodeListApps() =>
+        _client.Request("GET", "/api/v1/low-code/apps");
+
+    /// <summary>POST /api/v1/low-code/apps · operationId: lowCode_createApp · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LowCodeCreateApp(object? body) =>
+        _client.Request("POST", "/api/v1/low-code/apps", body: body);
+
+    /// <summary>POST /api/v1/low-code/endpoints · operationId: lowCode_addEndpoint · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LowCodeAddEndpoint(object? body) =>
+        _client.Request("POST", "/api/v1/low-code/endpoints", body: body);
+
+    /// <summary>POST /api/v1/low-code/objects · operationId: lowCode_addObject · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LowCodeAddObject(object? body) =>
+        _client.Request("POST", "/api/v1/low-code/objects", body: body);
+
+    /// <summary>POST /api/v1/low-code/pages · operationId: lowCode_addPage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LowCodeAddPage(object? body) =>
+        _client.Request("POST", "/api/v1/low-code/pages", body: body);
+
+    /// <summary>GET /api/v1/loyalty/account · operationId: loyalty_getAccount · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LoyaltyGetAccount() =>
+        _client.Request("GET", "/api/v1/loyalty/account");
+
+    /// <summary>POST /api/v1/loyalty/redeem · operationId: loyalty_redeem · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LoyaltyRedeem(object? body) =>
+        _client.Request("POST", "/api/v1/loyalty/redeem", body: body);
+
+    /// <summary>GET /api/v1/loyalty/transactions · operationId: loyalty_listTransactions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LoyaltyListTransactions() =>
+        _client.Request("GET", "/api/v1/loyalty/transactions");
+
+    /// <summary>GET /api/v1/marketplace-governance/review-cases · operationId: marketplaceGovernance_listReviewCases · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceGovernanceListReviewCases() =>
+        _client.Request("GET", "/api/v1/marketplace-governance/review-cases");
+
+    /// <summary>POST /api/v1/marketplace-governance/review-cases · operationId: marketplaceGovernance_createReviewCase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceGovernanceCreateReviewCase(object? body) =>
+        _client.Request("POST", "/api/v1/marketplace-governance/review-cases", body: body);
+
+    /// <summary>POST /api/v1/marketplace-governance/review-cases/{id}/resolve · operationId: marketplaceGovernance_resolveReviewCase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceGovernanceResolveReviewCase(string id, object? body) =>
+        _client.Request("POST", "/api/v1/marketplace-governance/review-cases/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/marketplace/rfq · operationId: marketplaceRfq_adminListRfqs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqAdminListRfqs() =>
+        _client.Request("GET", "/api/v1/marketplace/rfq");
+
+    /// <summary>POST /api/v1/marketplace/rfq · operationId: marketplaceRfq_createRfq · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqCreateRfq(object? body) =>
+        _client.Request("POST", "/api/v1/marketplace/rfq", body: body);
+
+    /// <summary>GET /api/v1/marketplace/rfq/{id} · operationId: marketplaceRfq_getRfq · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqGetRfq(string id) =>
+        _client.Request("GET", "/api/v1/marketplace/rfq/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/marketplace/rfq/{id}/close · operationId: marketplaceRfq_closeRfq · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqCloseRfq(string id, object? body) =>
+        _client.Request("POST", "/api/v1/marketplace/rfq/{id}/close", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/marketplace/rfq/{id}/quotes · operationId: marketplaceRfq_submitQuote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqSubmitQuote(string id, object? body) =>
+        _client.Request("POST", "/api/v1/marketplace/rfq/{id}/quotes", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/marketplace/rfq/mine · operationId: marketplaceRfq_myRfqs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqMyRfqs() =>
+        _client.Request("GET", "/api/v1/marketplace/rfq/mine");
+
+    /// <summary>POST /api/v1/marketplace/rfq/quotes/{quoteId}/accept · operationId: marketplaceRfq_acceptQuote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqAcceptQuote(string quoteId, object? body) =>
+        _client.Request("POST", "/api/v1/marketplace/rfq/quotes/{quoteId}/accept", new Dictionary<string, object?> { ["quoteId"] = quoteId }, body: body);
+
+    /// <summary>GET /api/v1/marketplace/rfq/quotes/mine · operationId: marketplaceRfq_myQuotes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceRfqMyQuotes() =>
+        _client.Request("GET", "/api/v1/marketplace/rfq/quotes/mine");
+
+    /// <summary>GET /api/v1/marketplaces/marketplaces · operationId: marketplaceFederation_listMarketplaces · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceFederationListMarketplaces() =>
+        _client.Request("GET", "/api/v1/marketplaces/marketplaces");
+
+    /// <summary>POST /api/v1/marketplaces/marketplaces · operationId: marketplaceFederation_createMarketplace · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceFederationCreateMarketplace(object? body) =>
+        _client.Request("POST", "/api/v1/marketplaces/marketplaces", body: body);
+
+    /// <summary>POST /api/v1/marketplaces/marketplaces/{id}/regions · operationId: marketplaceFederation_addRegion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MarketplaceFederationAddRegion(string id, object? body) =>
+        _client.Request("POST", "/api/v1/marketplaces/marketplaces/{id}/regions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/master-data/duplicates · operationId: masterData_listDuplicates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MasterDataListDuplicates() =>
+        _client.Request("GET", "/api/v1/master-data/duplicates");
+
+    /// <summary>POST /api/v1/master-data/duplicates · operationId: masterData_recordDuplicate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MasterDataRecordDuplicate(object? body) =>
+        _client.Request("POST", "/api/v1/master-data/duplicates", body: body);
+
+    /// <summary>POST /api/v1/master-data/merge-requests · operationId: masterData_createMerge · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MasterDataCreateMerge(object? body) =>
+        _client.Request("POST", "/api/v1/master-data/merge-requests", body: body);
+
+    /// <summary>POST /api/v1/master-data/merge-requests/{id}/approve · operationId: masterData_approveMerge · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MasterDataApproveMerge(string id, object? body) =>
+        _client.Request("POST", "/api/v1/master-data/merge-requests/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/master-data/quality · operationId: masterData_updateQuality · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MasterDataUpdateQuality(object? body) =>
+        _client.Request("POST", "/api/v1/master-data/quality", body: body);
+
+    /// <summary>GET /api/v1/master-data/records · operationId: masterData_listRecords · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MasterDataListRecords() =>
+        _client.Request("GET", "/api/v1/master-data/records");
+
+    /// <summary>POST /api/v1/master-data/records · operationId: masterData_createRecord · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MasterDataCreateRecord(object? body) =>
+        _client.Request("POST", "/api/v1/master-data/records", body: body);
+
+    /// <summary>GET /api/v1/maturity/assessments · operationId: maturityModel_listAssessments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MaturityModelListAssessments() =>
+        _client.Request("GET", "/api/v1/maturity/assessments");
+
+    /// <summary>POST /api/v1/maturity/assessments · operationId: maturityModel_createAssessment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MaturityModelCreateAssessment(object? body) =>
+        _client.Request("POST", "/api/v1/maturity/assessments", body: body);
+
+    /// <summary>GET /api/v1/maturity/dimensions · operationId: maturityModel_listDimensions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MaturityModelListDimensions() =>
+        _client.Request("GET", "/api/v1/maturity/dimensions");
+
+    /// <summary>POST /api/v1/maturity/dimensions · operationId: maturityModel_upsertDimension · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MaturityModelUpsertDimension(object? body) =>
+        _client.Request("POST", "/api/v1/maturity/dimensions", body: body);
+
+    /// <summary>GET /api/v1/monetization/admin/banners · operationId: monetization_adminListBanners · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationAdminListBanners() =>
+        _client.Request("GET", "/api/v1/monetization/admin/banners");
+
+    /// <summary>POST /api/v1/monetization/admin/banners · operationId: monetization_createBanner · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationCreateBanner(object? body) =>
+        _client.Request("POST", "/api/v1/monetization/admin/banners", body: body);
+
+    /// <summary>DELETE /api/v1/monetization/admin/banners/{id} · operationId: monetization_deleteBanner · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationDeleteBanner(string id) =>
+        _client.Request("DELETE", "/api/v1/monetization/admin/banners/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/monetization/banners · operationId: monetization_listBanners · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationListBanners() =>
+        _client.Request("GET", "/api/v1/monetization/banners");
+
+    /// <summary>GET /api/v1/monetization/featured · operationId: monetization_listFeatured · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationListFeatured() =>
+        _client.Request("GET", "/api/v1/monetization/featured");
+
+    /// <summary>POST /api/v1/monetization/featured · operationId: monetization_createFeatured · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationCreateFeatured(object? body) =>
+        _client.Request("POST", "/api/v1/monetization/featured", body: body);
+
+    /// <summary>POST /api/v1/monetization/featured/quote · operationId: monetization_quoteFeatured · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationQuoteFeatured(object? body) =>
+        _client.Request("POST", "/api/v1/monetization/featured/quote", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/airalo · operationId: nigerianService_adminGetAiraloConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetAiraloConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/airalo");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/airalo · operationId: nigerianService_adminSaveAiraloConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveAiraloConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/airalo", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/airalo/test · operationId: nigerianService_adminTestAiralo · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestAiralo(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/airalo/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/gds · operationId: nigerianService_adminGetGdsConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetGdsConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/gds");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/gds · operationId: nigerianService_adminSaveGdsConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveGdsConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/gds", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/gds/test · operationId: nigerianService_adminTestGds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestGds(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/gds/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetReloadlyConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/reloadly");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminSaveReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveReloadlyConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/reloadly", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/reloadly/test · operationId: nigerianService_adminTestReloadly · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestReloadly(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/reloadly/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/truphone · operationId: nigerianService_adminGetTruphoneConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetTruphoneConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/truphone");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/truphone · operationId: nigerianService_adminSaveTruphoneConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveTruphoneConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/truphone", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/truphone/test · operationId: nigerianService_adminTestTruphone · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestTruphone(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/truphone/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/twilio · operationId: nigerianService_adminGetTwilioConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetTwilioConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/twilio");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/twilio · operationId: nigerianService_adminSaveTwilioConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveTwilioConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/twilio", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/twilio/test · operationId: nigerianService_adminTestTwilio · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestTwilio(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/twilio/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/vonage · operationId: nigerianService_adminGetVonageConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetVonageConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/vonage");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/vonage · operationId: nigerianService_adminSaveVonageConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveVonageConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/vonage", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/vonage/test · operationId: nigerianService_adminTestVonage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestVonage(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/vonage/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/vtpass · operationId: nigerianService_adminGetVtpassConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetVtpassConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/vtpass");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/vtpass · operationId: nigerianService_adminSaveVtpassConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveVtpassConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/vtpass", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/vtpass/test · operationId: nigerianService_adminTestVtpass · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestVtpass(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/vtpass/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/vtpass/variations · operationId: nigerianService_adminVtpassVariations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminVtpassVariations() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/vtpass/variations");
+
+    /// <summary>GET /api/v1/ng/admin/reconciliation · operationId: nigerianService_adminReconciliationDashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminReconciliationDashboard() =>
+        _client.Request("GET", "/api/v1/ng/admin/reconciliation");
+
+    /// <summary>POST /api/v1/ng/admin/reconciliation/run · operationId: nigerianService_adminRunReconciliation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminRunReconciliation(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/reconciliation/run", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/services · operationId: nigerianService_adminListCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminListCatalog() =>
+        _client.Request("GET", "/api/v1/ng/admin/services");
+
+    /// <summary>PUT /api/v1/ng/admin/services · operationId: nigerianService_adminUpsertCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminUpsertCatalog(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/services", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/usage · operationId: nigerianService_adminUsage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminUsage() =>
+        _client.Request("GET", "/api/v1/ng/admin/usage");
+
+    /// <summary>GET /api/v1/ng/flights/admin/bookings · operationId: flightBooking_adminListBookings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingAdminListBookings() =>
+        _client.Request("GET", "/api/v1/ng/flights/admin/bookings");
+
+    /// <summary>GET /api/v1/ng/flights/airlines · operationId: flightBooking_listAirlines · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingListAirlines() =>
+        _client.Request("GET", "/api/v1/ng/flights/airlines");
+
+    /// <summary>GET /api/v1/ng/flights/bookings · operationId: flightBooking_listMyBookings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingListMyBookings() =>
+        _client.Request("GET", "/api/v1/ng/flights/bookings");
+
+    /// <summary>POST /api/v1/ng/flights/bookings · operationId: flightBooking_createBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingCreateBooking(object? body) =>
+        _client.Request("POST", "/api/v1/ng/flights/bookings", body: body);
+
+    /// <summary>GET /api/v1/ng/flights/bookings/{id} · operationId: flightBooking_getBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingGetBooking(string id) =>
+        _client.Request("GET", "/api/v1/ng/flights/bookings/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/ng/flights/bookings/{id}/cancel · operationId: flightBooking_cancelBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingCancelBooking(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/flights/bookings/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/flights/bookings/{id}/confirm · operationId: flightBooking_confirmBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingConfirmBooking(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/flights/bookings/{id}/confirm", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/flights/bookings/{id}/pay · operationId: flightBooking_payBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingPayBooking(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/flights/bookings/{id}/pay", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ng/flights/search · operationId: flightBooking_searchFlights · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightBookingSearchFlights() =>
+        _client.Request("GET", "/api/v1/ng/flights/search");
+
+    /// <summary>GET /api/v1/ng/orders · operationId: nigerianService_listMyOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceListMyOrders() =>
+        _client.Request("GET", "/api/v1/ng/orders");
+
+    /// <summary>POST /api/v1/ng/orders/{id}/assign-number · operationId: nigerianService_assignNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAssignNumber(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/assign-number", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ng/orders/{id}/esim/instructions · operationId: nigerianService_esimInstructions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceEsimInstructions(string id) =>
+        _client.Request("GET", "/api/v1/ng/orders/{id}/esim/instructions", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/ng/orders/{id}/esim/usage · operationId: nigerianService_esimUsage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceEsimUsage(string id) =>
+        _client.Request("GET", "/api/v1/ng/orders/{id}/esim/usage", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/ng/orders/{id}/logs · operationId: nigerianService_orderLogs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceOrderLogs(string id) =>
+        _client.Request("GET", "/api/v1/ng/orders/{id}/logs", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/ng/orders/{id}/payment/confirm · operationId: nigerianService_confirmGatewayPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceConfirmGatewayPayment(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/payment/confirm", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/payment/resume · operationId: nigerianService_resumeGatewayService · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceResumeGatewayService(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/payment/resume", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/poll · operationId: nigerianService_pollStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServicePollStatus(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/poll", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/release-number · operationId: nigerianService_releaseNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceReleaseNumber(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/release-number", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/renew-number · operationId: nigerianService_renewNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceRenewNumber(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/renew-number", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/resume-number · operationId: nigerianService_resumeNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceResumeNumber(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/resume-number", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/suspend-number · operationId: nigerianService_suspendNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceSuspendNumber(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/suspend-number", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/verify-otp · operationId: nigerianService_verifyOtp · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceVerifyOtp(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/verify-otp", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ng/services · operationId: nigerianService_listCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceListCatalog() =>
+        _client.Request("GET", "/api/v1/ng/services");
+
+    /// <summary>GET /api/v1/ng/services/esim/packages · operationId: nigerianService_listEsimPackages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceListEsimPackages() =>
+        _client.Request("GET", "/api/v1/ng/services/esim/packages");
+
+    /// <summary>POST /api/v1/ng/services/gateway-checkout · operationId: nigerianService_gatewayCheckout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceGatewayCheckout(object? body) =>
+        _client.Request("POST", "/api/v1/ng/services/gateway-checkout", body: body);
+
+    /// <summary>GET /api/v1/ng/services/phone-numbers/search · operationId: nigerianService_searchPhoneNumbers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceSearchPhoneNumbers() =>
+        _client.Request("GET", "/api/v1/ng/services/phone-numbers/search");
+
+    /// <summary>POST /api/v1/ng/services/purchase · operationId: nigerianService_purchase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServicePurchase(object? body) =>
+        _client.Request("POST", "/api/v1/ng/services/purchase", body: body);
+
+    /// <summary>POST /api/v1/ng/services/quote · operationId: nigerianService_quote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceQuote(object? body) =>
+        _client.Request("POST", "/api/v1/ng/services/quote", body: body);
+
+    /// <summary>POST /api/v1/ng/services/vtpass/verify · operationId: nigerianService_verifyVtpassDestination · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceVerifyVtpassDestination(object? body) =>
+        _client.Request("POST", "/api/v1/ng/services/vtpass/verify", body: body);
+
+    /// <summary>POST /api/v1/ng/webhooks/{provider} · operationId: nigerianService_providerWebhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceProviderWebhook(string provider, object? body) =>
+        _client.Request("POST", "/api/v1/ng/webhooks/{provider}", new Dictionary<string, object?> { ["provider"] = provider }, body: body);
+
+    /// <summary>GET /api/v1/notification-center/inbox · operationId: notificationCenter_inbox · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationCenterInbox() =>
+        _client.Request("GET", "/api/v1/notification-center/inbox");
+
+    /// <summary>POST /api/v1/notification-center/inbox/{notificationId}/read · operationId: notificationCenter_markRead · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationCenterMarkRead(string notificationId, object? body) =>
+        _client.Request("POST", "/api/v1/notification-center/inbox/{notificationId}/read", new Dictionary<string, object?> { ["notificationId"] = notificationId }, body: body);
+
+    /// <summary>GET /api/v1/notification-center/templates · operationId: notificationCenter_listTemplates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationCenterListTemplates() =>
+        _client.Request("GET", "/api/v1/notification-center/templates");
+
+    /// <summary>POST /api/v1/notification-center/templates · operationId: notificationCenter_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationCenterCreateTemplate(object? body) =>
+        _client.Request("POST", "/api/v1/notification-center/templates", body: body);
+
+    /// <summary>GET /api/v1/notification-center/timeline/{entityType}/{entityId} · operationId: notificationCenter_timeline · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationCenterTimeline(string entityType, string entityId) =>
+        _client.Request("GET", "/api/v1/notification-center/timeline/{entityType}/{entityId}", new Dictionary<string, object?> { ["entityType"] = entityType, ["entityId"] = entityId });
+
+    /// <summary>POST /api/v1/notification-center/timeline/{entityType}/{entityId} · operationId: notificationCenter_appendTimeline · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationCenterAppendTimeline(string entityType, string entityId, object? body) =>
+        _client.Request("POST", "/api/v1/notification-center/timeline/{entityType}/{entityId}", new Dictionary<string, object?> { ["entityType"] = entityType, ["entityId"] = entityId }, body: body);
+
+    /// <summary>GET /api/v1/notifications · operationId: notification_getMyNotifications · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationGetMyNotifications() =>
+        _client.Request("GET", "/api/v1/notifications");
+
+    /// <summary>DELETE /api/v1/notifications/{id} · operationId: notification_deleteNotification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationDeleteNotification(string id) =>
+        _client.Request("DELETE", "/api/v1/notifications/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/notifications/{id}/archive · operationId: notification_archive · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationArchive(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/notifications/{id}/archive", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/notifications/{id}/read · operationId: notification_markRead · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationMarkRead(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/notifications/{id}/read", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/notifications/{id}/unarchive · operationId: notification_unarchive · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationUnarchive(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/notifications/{id}/unarchive", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/notifications/archive-all · operationId: notification_archiveAll · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationArchiveAll(object? body) =>
+        _client.Request("POST", "/api/v1/notifications/archive-all", body: body);
+
+    /// <summary>GET /api/v1/notifications/history · operationId: notification_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationHistory() =>
+        _client.Request("GET", "/api/v1/notifications/history");
+
+    /// <summary>GET /api/v1/notifications/preferences · operationId: notification_getPreferences · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationGetPreferences() =>
+        _client.Request("GET", "/api/v1/notifications/preferences");
+
+    /// <summary>PUT /api/v1/notifications/preferences · operationId: notification_updatePreference · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationUpdatePreference(object? body) =>
+        _client.Request("PUT", "/api/v1/notifications/preferences", body: body);
+
+    /// <summary>GET /api/v1/observability/anomalies · operationId: observability_anomalies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ObservabilityAnomalies() =>
+        _client.Request("GET", "/api/v1/observability/anomalies");
+
+    /// <summary>POST /api/v1/observability/health · operationId: observability_health · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ObservabilityHealth(object? body) =>
+        _client.Request("POST", "/api/v1/observability/health", body: body);
+
+    /// <summary>POST /api/v1/observability/logs · operationId: observability_createLog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ObservabilityCreateLog(object? body) =>
+        _client.Request("POST", "/api/v1/observability/logs", body: body);
+
+    /// <summary>GET /api/v1/observability/metrics · operationId: observability_get_metrics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ObservabilityGetMetrics() =>
+        _client.Request("GET", "/api/v1/observability/metrics");
+
+    /// <summary>POST /api/v1/observability/metrics · operationId: observability_createMetric · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ObservabilityCreateMetric(object? body) =>
+        _client.Request("POST", "/api/v1/observability/metrics", body: body);
+
+    /// <summary>GET /api/v1/omnichannel/channels · operationId: omnichannel_listChannels · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OmnichannelListChannels() =>
+        _client.Request("GET", "/api/v1/omnichannel/channels");
+
+    /// <summary>POST /api/v1/omnichannel/channels · operationId: omnichannel_createChannel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OmnichannelCreateChannel(object? body) =>
+        _client.Request("POST", "/api/v1/omnichannel/channels", body: body);
+
+    /// <summary>POST /api/v1/omnichannel/channels/{channelId}/inventory-sync · operationId: omnichannel_syncInventory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OmnichannelSyncInventory(string channelId, object? body) =>
+        _client.Request("POST", "/api/v1/omnichannel/channels/{channelId}/inventory-sync", new Dictionary<string, object?> { ["channelId"] = channelId }, body: body);
+
+    /// <summary>GET /api/v1/omnichannel/channels/{channelId}/orders · operationId: omnichannel_channelOrders_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OmnichannelChannelOrders_2(string channelId) =>
+        _client.Request("GET", "/api/v1/omnichannel/channels/{channelId}/orders", new Dictionary<string, object?> { ["channelId"] = channelId });
+
+    /// <summary>GET /api/v1/omnichannel/orders · operationId: omnichannel_channelOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OmnichannelChannelOrders() =>
+        _client.Request("GET", "/api/v1/omnichannel/orders");
+
+    /// <summary>POST /api/v1/operations/certification/issue · operationId: operations_issueCert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsIssueCert(object? body) =>
+        _client.Request("POST", "/api/v1/operations/certification/issue", body: body);
+
+    /// <summary>GET /api/v1/operations/certification/mine · operationId: operations_myCerts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsMyCerts() =>
+        _client.Request("GET", "/api/v1/operations/certification/mine");
+
+    /// <summary>GET /api/v1/operations/certification/programs · operationId: operations_listPrograms · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsListPrograms() =>
+        _client.Request("GET", "/api/v1/operations/certification/programs");
+
+    /// <summary>POST /api/v1/operations/certification/programs · operationId: operations_createProgram · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsCreateProgram(object? body) =>
+        _client.Request("POST", "/api/v1/operations/certification/programs", body: body);
+
+    /// <summary>GET /api/v1/operations/compliance/checks · operationId: operations_listChecks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsListChecks() =>
+        _client.Request("GET", "/api/v1/operations/compliance/checks");
+
+    /// <summary>POST /api/v1/operations/compliance/checks · operationId: operations_createCheck · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsCreateCheck(object? body) =>
+        _client.Request("POST", "/api/v1/operations/compliance/checks", body: body);
+
+    /// <summary>PUT /api/v1/operations/compliance/checks/{id}/resolve · operationId: operations_resolveCheck · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsResolveCheck(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/operations/compliance/checks/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/operations/procurement · operationId: operations_listProcurement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsListProcurement() =>
+        _client.Request("GET", "/api/v1/operations/procurement");
+
+    /// <summary>POST /api/v1/operations/procurement · operationId: operations_createProcurement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsCreateProcurement(object? body) =>
+        _client.Request("POST", "/api/v1/operations/procurement", body: body);
+
+    /// <summary>GET /api/v1/operations/suppliers · operationId: operations_listSuppliers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsListSuppliers() =>
+        _client.Request("GET", "/api/v1/operations/suppliers");
+
+    /// <summary>POST /api/v1/operations/suppliers · operationId: operations_createSupplier · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsCreateSupplier(object? body) =>
+        _client.Request("POST", "/api/v1/operations/suppliers", body: body);
+
+    /// <summary>GET /api/v1/operations/tax/rules · operationId: operations_listTax · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsListTax() =>
+        _client.Request("GET", "/api/v1/operations/tax/rules");
+
+    /// <summary>POST /api/v1/operations/tax/rules · operationId: operations_upsertTax · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OperationsUpsertTax(object? body) =>
+        _client.Request("POST", "/api/v1/operations/tax/rules", body: body);
+
+    /// <summary>GET /api/v1/orders · operationId: order_listOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrderListOrders() =>
+        _client.Request("GET", "/api/v1/orders");
+
+    /// <summary>POST /api/v1/orders · operationId: order_createOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrderCreateOrder(object? body) =>
+        _client.Request("POST", "/api/v1/orders", body: body);
+
+    /// <summary>GET /api/v1/orders/{id} · operationId: order_getOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrderGetOrder(string id) =>
+        _client.Request("GET", "/api/v1/orders/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/orders/{id}/status · operationId: order_updateOrderStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrderUpdateOrderStatus(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/orders/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/organizations/members · operationId: organizationBuilder_addMember · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrganizationBuilderAddMember(object? body) =>
+        _client.Request("POST", "/api/v1/organizations/members", body: body);
+
+    /// <summary>GET /api/v1/organizations/organizations · operationId: organizationBuilder_listOrgs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrganizationBuilderListOrgs() =>
+        _client.Request("GET", "/api/v1/organizations/organizations");
+
+    /// <summary>POST /api/v1/organizations/organizations · operationId: organizationBuilder_createOrg · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrganizationBuilderCreateOrg(object? body) =>
+        _client.Request("POST", "/api/v1/organizations/organizations", body: body);
+
+    /// <summary>GET /api/v1/organizations/organizations/{orgId}/members · operationId: organizationBuilder_listMembers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrganizationBuilderListMembers(string orgId) =>
+        _client.Request("GET", "/api/v1/organizations/organizations/{orgId}/members", new Dictionary<string, object?> { ["orgId"] = orgId });
+
+    /// <summary>POST /api/v1/organizations/units · operationId: organizationBuilder_addUnit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrganizationBuilderAddUnit(object? body) =>
+        _client.Request("POST", "/api/v1/organizations/units", body: body);
+
+    /// <summary>GET /api/v1/pages · operationId: pageBuilder_listPages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PageBuilderListPages() =>
+        _client.Request("GET", "/api/v1/pages");
+
+    /// <summary>POST /api/v1/pages · operationId: pageBuilder_createPage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PageBuilderCreatePage(object? body) =>
+        _client.Request("POST", "/api/v1/pages", body: body);
+
+    /// <summary>PUT /api/v1/pages/{id}/blocks · operationId: pageBuilder_setBlocks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PageBuilderSetBlocks(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/pages/{id}/blocks", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/pages/{id}/publish · operationId: pageBuilder_publishPage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PageBuilderPublishPage(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/pages/{id}/publish", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/pages/{slug} · operationId: pageBuilder_getPage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PageBuilderGetPage(string slug) =>
+        _client.Request("GET", "/api/v1/pages/{slug}", new Dictionary<string, object?> { ["slug"] = slug });
+
+    /// <summary>GET /api/v1/partners/certifications · operationId: partnerEcosystem_listCertifications · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PartnerEcosystemListCertifications() =>
+        _client.Request("GET", "/api/v1/partners/certifications");
+
+    /// <summary>POST /api/v1/partners/certifications · operationId: partnerEcosystem_certifyPartner · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PartnerEcosystemCertifyPartner(object? body) =>
+        _client.Request("POST", "/api/v1/partners/certifications", body: body);
+
+    /// <summary>GET /api/v1/partners/partners · operationId: partnerEcosystem_listPartners · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PartnerEcosystemListPartners() =>
+        _client.Request("GET", "/api/v1/partners/partners");
+
+    /// <summary>POST /api/v1/partners/partners · operationId: partnerEcosystem_createPartner · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PartnerEcosystemCreatePartner(object? body) =>
+        _client.Request("POST", "/api/v1/partners/partners", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/attempts · operationId: paymentIntentEngine_listAttempts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListAttempts() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/attempts");
+
+    /// <summary>POST /api/v1/payment-intent-engine/attempts · operationId: paymentIntentEngine_recordAttempt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineRecordAttempt(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/attempts", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/currencies · operationId: paymentIntentEngine_listCurrencies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListCurrencies() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/currencies");
+
+    /// <summary>POST /api/v1/payment-intent-engine/currencies · operationId: paymentIntentEngine_upsertCurrency · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineUpsertCurrency(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/currencies", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/disputes · operationId: paymentIntentEngine_listDisputes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListDisputes() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/disputes");
+
+    /// <summary>POST /api/v1/payment-intent-engine/disputes · operationId: paymentIntentEngine_createDispute · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineCreateDispute(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/disputes", body: body);
+
+    /// <summary>POST /api/v1/payment-intent-engine/disputes/{id}/resolve · operationId: paymentIntentEngine_resolveDispute · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineResolveDispute(string id, object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/disputes/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/geo-rules · operationId: paymentIntentEngine_listGeoRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListGeoRules() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/geo-rules");
+
+    /// <summary>POST /api/v1/payment-intent-engine/geo-rules · operationId: paymentIntentEngine_createGeoRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineCreateGeoRule(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/geo-rules", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/health · operationId: paymentIntentEngine_listHealth · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListHealth() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/health");
+
+    /// <summary>POST /api/v1/payment-intent-engine/health · operationId: paymentIntentEngine_recordHealth · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineRecordHealth(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/health", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/intents · operationId: paymentIntentEngine_listIntents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListIntents() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/intents");
+
+    /// <summary>POST /api/v1/payment-intent-engine/intents · operationId: paymentIntentEngine_createIntent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineCreateIntent(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/intents", body: body);
+
+    /// <summary>POST /api/v1/payment-intent-engine/intents/{id}/confirm · operationId: paymentExecution_confirmIntent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentExecutionConfirmIntent(string id, object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/intents/{id}/confirm", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/payment-intent-engine/intents/{id}/execute · operationId: paymentExecution_executeIntent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentExecutionExecuteIntent(string id, object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/intents/{id}/execute", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/payment-intent-engine/intents/{id}/provider · operationId: paymentIntentEngine_selectProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineSelectProvider(string id, object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/intents/{id}/provider", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PATCH /api/v1/payment-intent-engine/intents/{id}/status · operationId: paymentIntentEngine_updateStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineUpdateStatus(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/payment-intent-engine/intents/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/providers · operationId: paymentIntentEngine_listProviders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListProviders() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/providers");
+
+    /// <summary>POST /api/v1/payment-intent-engine/providers · operationId: paymentIntentEngine_upsertProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineUpsertProvider(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/providers", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/providers/execution · operationId: paymentExecution_executionModes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentExecutionExecutionModes() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/providers/execution");
+
+    /// <summary>POST /api/v1/payment-intent-engine/providers/sync · operationId: paymentExecution_syncProviders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentExecutionSyncProviders(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/providers/sync", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/reconciliation · operationId: paymentIntentEngine_listReconciliations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListReconciliations() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/reconciliation");
+
+    /// <summary>POST /api/v1/payment-intent-engine/reconciliation · operationId: paymentIntentEngine_createReconciliation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineCreateReconciliation(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/reconciliation", body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/reconciliation-cases · operationId: paymentIntentEngine_listReconCases · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListReconCases() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/reconciliation-cases");
+
+    /// <summary>POST /api/v1/payment-intent-engine/reconciliation-cases · operationId: paymentIntentEngine_createReconCase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineCreateReconCase(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/reconciliation-cases", body: body);
+
+    /// <summary>POST /api/v1/payment-intent-engine/reconciliation-cases/{id}/resolve · operationId: paymentIntentEngine_resolveReconCase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineResolveReconCase(string id, object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/reconciliation-cases/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/payment-intent-engine/webhooks · operationId: paymentIntentEngine_listWebhooks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineListWebhooks() =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/webhooks");
+
+    /// <summary>POST /api/v1/payment-intent-engine/webhooks · operationId: paymentIntentEngine_ingestWebhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineIngestWebhook(object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/webhooks", body: body);
+
+    /// <summary>POST /api/v1/payment-intent-engine/webhooks/{id}/processed · operationId: paymentIntentEngine_markWebhookProcessed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentIntentEngineMarkWebhookProcessed(string id, object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/webhooks/{id}/processed", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentExecutionEngineWebhook(string provider, object? body) =>
+        _client.Request("POST", "/api/v1/payment-intent-engine/webhooks/{provider}", new Dictionary<string, object?> { ["provider"] = provider }, body: body);
+
+    /// <summary>GET /api/v1/payments/gateways · operationId: payment_listConfiguredGateways · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentListConfiguredGateways() =>
+        _client.Request("GET", "/api/v1/payments/gateways");
+
+    /// <summary>POST /api/v1/payments/initialize · operationId: payment_initializePayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentInitializePayment(object? body) =>
+        _client.Request("POST", "/api/v1/payments/initialize", body: body);
+
+    /// <summary>GET /api/v1/payments/transactions · operationId: payment_myTransactions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentMyTransactions() =>
+        _client.Request("GET", "/api/v1/payments/transactions");
+
+    /// <summary>GET /api/v1/payments/verify · operationId: payment_verifyPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentVerifyPayment() =>
+        _client.Request("GET", "/api/v1/payments/verify");
+
+    /// <summary>POST /api/v1/payments/webhook/{gateway} · operationId: payment_webhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentWebhook(string gateway, object? body) =>
+        _client.Request("POST", "/api/v1/payments/webhook/{gateway}", new Dictionary<string, object?> { ["gateway"] = gateway }, body: body);
+
+    /// <summary>POST /api/v1/policies/approvals · operationId: policyManagement_addApproval · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementAddApproval(object? body) =>
+        _client.Request("POST", "/api/v1/policies/approvals", body: body);
+
+    /// <summary>POST /api/v1/policies/compliance-dashboard · operationId: policyManagement_upsertDashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementUpsertDashboard(object? body) =>
+        _client.Request("POST", "/api/v1/policies/compliance-dashboard", body: body);
+
+    /// <summary>GET /api/v1/policies/enforcements · operationId: policyManagement_listEnforcements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementListEnforcements() =>
+        _client.Request("GET", "/api/v1/policies/enforcements");
+
+    /// <summary>POST /api/v1/policies/enforcements · operationId: policyManagement_recordEnforcement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementRecordEnforcement(object? body) =>
+        _client.Request("POST", "/api/v1/policies/enforcements", body: body);
+
+    /// <summary>POST /api/v1/policies/evidence · operationId: policyManagement_attachEvidence · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementAttachEvidence(object? body) =>
+        _client.Request("POST", "/api/v1/policies/evidence", body: body);
+
+    /// <summary>GET /api/v1/policies/policies/{policyId}/approvals · operationId: policyManagement_listApprovals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementListApprovals(string policyId) =>
+        _client.Request("GET", "/api/v1/policies/policies/{policyId}/approvals", new Dictionary<string, object?> { ["policyId"] = policyId });
+
+    /// <summary>GET /api/v1/policies/policies/{policyId}/evidence · operationId: policyManagement_listEvidence · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementListEvidence(string policyId) =>
+        _client.Request("GET", "/api/v1/policies/policies/{policyId}/evidence", new Dictionary<string, object?> { ["policyId"] = policyId });
+
+    /// <summary>GET /api/v1/policies/policies/{policyId}/versions · operationId: policyManagement_listVersions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementListVersions(string policyId) =>
+        _client.Request("GET", "/api/v1/policies/policies/{policyId}/versions", new Dictionary<string, object?> { ["policyId"] = policyId });
+
+    /// <summary>POST /api/v1/policies/versions · operationId: policyManagement_createVersion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PolicyManagementCreateVersion(object? body) =>
+        _client.Request("POST", "/api/v1/policies/versions", body: body);
+
+    /// <summary>POST /api/v1/procurement/approvals · operationId: procurement_approvePurchase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementApprovePurchase(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/approvals", body: body);
+
+    /// <summary>POST /api/v1/procurement/bid-evaluations · operationId: procurement_evaluateBid · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementEvaluateBid(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/bid-evaluations", body: body);
+
+    /// <summary>GET /api/v1/procurement/bids · operationId: procurement_listBids · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementListBids() =>
+        _client.Request("GET", "/api/v1/procurement/bids");
+
+    /// <summary>POST /api/v1/procurement/bids · operationId: procurement_submitBid · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementSubmitBid(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/bids", body: body);
+
+    /// <summary>GET /api/v1/procurement/contracts · operationId: procurement_listContracts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementListContracts() =>
+        _client.Request("GET", "/api/v1/procurement/contracts");
+
+    /// <summary>POST /api/v1/procurement/contracts · operationId: procurement_createContract · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementCreateContract(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/contracts", body: body);
+
+    /// <summary>POST /api/v1/procurement/dashboard · operationId: procurement_dashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementDashboard(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/dashboard", body: body);
+
+    /// <summary>POST /api/v1/procurement/supplier-performance · operationId: procurement_recordSupplierPerformance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementRecordSupplierPerformance(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/supplier-performance", body: body);
+
+    /// <summary>GET /api/v1/procurement/suppliers · operationId: procurement_listSuppliers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementListSuppliers() =>
+        _client.Request("GET", "/api/v1/procurement/suppliers");
+
+    /// <summary>POST /api/v1/procurement/suppliers · operationId: procurement_registerSupplier · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementRegisterSupplier(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/suppliers", body: body);
+
+    /// <summary>GET /api/v1/procurement/tenders · operationId: procurement_listTenders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementListTenders() =>
+        _client.Request("GET", "/api/v1/procurement/tenders");
+
+    /// <summary>POST /api/v1/procurement/tenders · operationId: procurement_createTender · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProcurementCreateTender(object? body) =>
+        _client.Request("POST", "/api/v1/procurement/tenders", body: body);
+
+    /// <summary>GET /api/v1/product-types · operationId: productTypeEngine_listTypes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductTypeEngineListTypes() =>
+        _client.Request("GET", "/api/v1/product-types");
+
+    /// <summary>GET /api/v1/product-types/{type} · operationId: productTypeEngine_typeSchema · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductTypeEngineTypeSchema(string type) =>
+        _client.Request("GET", "/api/v1/product-types/{type}", new Dictionary<string, object?> { ["type"] = type });
+
+    /// <summary>PATCH /api/v1/product-types/{type}/availability · operationId: productTypeEngine_setAvailability · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductTypeEngineSetAvailability(string type, object? body) =>
+        _client.Request("PATCH", "/api/v1/product-types/{type}/availability", new Dictionary<string, object?> { ["type"] = type }, body: body);
+
+    /// <summary>POST /api/v1/product-types/{type}/products · operationId: productTypeEngine_createTypedProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductTypeEngineCreateTypedProduct(string type, object? body) =>
+        _client.Request("POST", "/api/v1/product-types/{type}/products", new Dictionary<string, object?> { ["type"] = type }, body: body);
+
+    /// <summary>POST /api/v1/product-types/{type}/validate · operationId: productTypeEngine_validateType · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductTypeEngineValidateType(string type, object? body) =>
+        _client.Request("POST", "/api/v1/product-types/{type}/validate", new Dictionary<string, object?> { ["type"] = type }, body: body);
+
+    /// <summary>GET /api/v1/products · operationId: product_listProducts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductListProducts() =>
+        _client.Request("GET", "/api/v1/products");
+
+    /// <summary>POST /api/v1/products · operationId: product_createProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductCreateProduct(object? body) =>
+        _client.Request("POST", "/api/v1/products", body: body);
+
+    /// <summary>GET /api/v1/products/{id} · operationId: product_getProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductGetProduct(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/products/{id} · operationId: product_updateProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductUpdateProduct(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/products/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/products/{id} · operationId: product_deleteProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductDeleteProduct(string id) =>
+        _client.Request("DELETE", "/api/v1/products/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductDiscoveryFrequentlyPurchasedHandler(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/frequently-bought-with", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductDiscoverySimilarHandler(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/similar", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/products/bulk-csv · operationId: product_bulkUploadCsv · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductBulkUploadCsv(object? body) =>
+        _client.Request("POST", "/api/v1/products/bulk-csv", body: body);
+
+    /// <summary>GET /api/v1/products/categories · operationId: product_listCategories · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductListCategories() =>
+        _client.Request("GET", "/api/v1/products/categories");
+
+    /// <summary>POST /api/v1/products/categories · operationId: product_createCategory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductCreateCategory(object? body) =>
+        _client.Request("POST", "/api/v1/products/categories", body: body);
+
+    /// <summary>GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PromotionListPromotions() =>
+        _client.Request("GET", "/api/v1/promotions");
+
+    /// <summary>POST /api/v1/promotions · operationId: promotion_createPromotion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PromotionCreatePromotion(object? body) =>
+        _client.Request("POST", "/api/v1/promotions", body: body);
+
+    /// <summary>POST /api/v1/promotions/{id}/apply · operationId: promotion_validateAndApply_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PromotionValidateAndApply_2(string id, object? body) =>
+        _client.Request("POST", "/api/v1/promotions/{id}/apply", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/promotions/{id}/validate · operationId: promotion_validateAndApply · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PromotionValidateAndApply(string id) =>
+        _client.Request("GET", "/api/v1/promotions/{id}/validate", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiRecommendationAssistant(object? body) =>
+        _client.Request("POST", "/api/v1/recommendations/assistant", body: body);
+
+    /// <summary>GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiRecommendationForYou(string userId) =>
+        _client.Request("GET", "/api/v1/recommendations/for-you/{userId}", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>GET /api/v1/recommendations/frequently-bought/{productId} · operationId: aiRecommendation_frequentlyBought · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiRecommendationFrequentlyBought(string productId) =>
+        _client.Request("GET", "/api/v1/recommendations/frequently-bought/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/recommendations/similar/{productId} · operationId: aiRecommendation_similar · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiRecommendationSimilar(string productId) =>
+        _client.Request("GET", "/api/v1/recommendations/similar/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/refunds · operationId: refund_listRefunds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RefundListRefunds() =>
+        _client.Request("GET", "/api/v1/refunds");
+
+    /// <summary>POST /api/v1/refunds · operationId: refund_requestRefund · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RefundRequestRefund(object? body) =>
+        _client.Request("POST", "/api/v1/refunds", body: body);
+
+    /// <summary>PUT /api/v1/refunds/{id}/approve · operationId: refund_approveRefund · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RefundApproveRefund(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/refunds/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/refunds/{id}/reject · operationId: refund_rejectRefund · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RefundRejectRefund(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/refunds/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/reliability/error-budgets · operationId: reliabilityPlatform_listBudgets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReliabilityPlatformListBudgets() =>
+        _client.Request("GET", "/api/v1/reliability/error-budgets");
+
+    /// <summary>POST /api/v1/reliability/error-budgets · operationId: reliabilityPlatform_upsertBudget · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReliabilityPlatformUpsertBudget(object? body) =>
+        _client.Request("POST", "/api/v1/reliability/error-budgets", body: body);
+
+    /// <summary>GET /api/v1/reliability/rcas · operationId: reliabilityPlatform_listRcas · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReliabilityPlatformListRcas() =>
+        _client.Request("GET", "/api/v1/reliability/rcas");
+
+    /// <summary>POST /api/v1/reliability/rcas · operationId: reliabilityPlatform_createRca · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReliabilityPlatformCreateRca(object? body) =>
+        _client.Request("POST", "/api/v1/reliability/rcas", body: body);
+
+    /// <summary>GET /api/v1/reserved-standards · operationId: futureReadyStandards_listStandards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FutureReadyStandardsListStandards() =>
+        _client.Request("GET", "/api/v1/reserved-standards");
+
+    /// <summary>PATCH /api/v1/reserved-standards/{id}/notes · operationId: futureReadyStandards_updateNotes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FutureReadyStandardsUpdateNotes(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/reserved-standards/{id}/notes", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PATCH /api/v1/reserved-standards/{id}/status · operationId: futureReadyStandards_updateStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FutureReadyStandardsUpdateStatus(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/reserved-standards/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/reserved-standards/seed · operationId: futureReadyStandards_seedStandards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FutureReadyStandardsSeedStandards(object? body) =>
+        _client.Request("POST", "/api/v1/reserved-standards/seed", body: body);
+
+    /// <summary>GET /api/v1/returns · operationId: returnRequest_listReturns · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReturnRequestListReturns() =>
+        _client.Request("GET", "/api/v1/returns");
+
+    /// <summary>POST /api/v1/returns · operationId: returnRequest_createReturn · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReturnRequestCreateReturn(object? body) =>
+        _client.Request("POST", "/api/v1/returns", body: body);
+
+    /// <summary>POST /api/v1/returns/{id}/inspect · operationId: returnRequest_inspect · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReturnRequestInspect(string id, object? body) =>
+        _client.Request("POST", "/api/v1/returns/{id}/inspect", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/returns/{id}/label · operationId: returnRequest_label · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReturnRequestLabel(string id, object? body) =>
+        _client.Request("POST", "/api/v1/returns/{id}/label", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/returns/{id}/transition · operationId: returnRequest_transition · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReturnRequestTransition(string id, object? body) =>
+        _client.Request("POST", "/api/v1/returns/{id}/transition", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/activities · operationId: revenueGuardian_listActivities · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListActivities() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/activities");
+
+    /// <summary>POST /api/v1/revenue-guardian/activities · operationId: revenueGuardian_recordActivity · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianRecordActivity(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/activities", body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/aging · operationId: revenueGuardian_listAging · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListAging() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/aging");
+
+    /// <summary>POST /api/v1/revenue-guardian/aging · operationId: revenueGuardian_recordAging · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianRecordAging(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/aging", body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/cases · operationId: revenueGuardian_listCases · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListCases() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/cases");
+
+    /// <summary>POST /api/v1/revenue-guardian/cases · operationId: revenueGuardian_createCase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianCreateCase(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/cases", body: body);
+
+    /// <summary>PATCH /api/v1/revenue-guardian/cases/{id} · operationId: revenueGuardian_updateCase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianUpdateCase(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/revenue-guardian/cases/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/config · operationId: revenueGuardian_getConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianGetConfig() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/config");
+
+    /// <summary>POST /api/v1/revenue-guardian/config · operationId: revenueGuardian_upsertConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianUpsertConfig(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/config", body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/dashboard · operationId: revenueGuardian_dashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianDashboard() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/dashboard");
+
+    /// <summary>GET /api/v1/revenue-guardian/executive-summaries · operationId: revenueGuardian_listSummaries · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListSummaries() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/executive-summaries");
+
+    /// <summary>POST /api/v1/revenue-guardian/executive-summaries · operationId: revenueGuardian_createSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianCreateSummary(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/executive-summaries", body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/forecasts · operationId: revenueGuardian_listForecasts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListForecasts() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/forecasts");
+
+    /// <summary>POST /api/v1/revenue-guardian/forecasts · operationId: revenueGuardian_upsertForecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianUpsertForecast(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/forecasts", body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/leakage · operationId: revenueGuardian_listLeakage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListLeakage() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/leakage");
+
+    /// <summary>POST /api/v1/revenue-guardian/leakage · operationId: revenueGuardian_createLeakage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianCreateLeakage(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/leakage", body: body);
+
+    /// <summary>POST /api/v1/revenue-guardian/leakage/{id}/resolve · operationId: revenueGuardian_resolveLeakage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianResolveLeakage(string id, object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/leakage/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/profiles · operationId: revenueGuardian_listProfiles · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListProfiles() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/profiles");
+
+    /// <summary>POST /api/v1/revenue-guardian/profiles · operationId: revenueGuardian_upsertProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianUpsertProfile(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/profiles", body: body);
+
+    /// <summary>POST /api/v1/revenue-guardian/profiles/{customerId}/risk · operationId: revenueGuardian_updateRisk · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianUpdateRisk(string customerId, object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/profiles/{customerId}/risk", new Dictionary<string, object?> { ["customerId"] = customerId }, body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/promises · operationId: revenueGuardian_listPromises · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListPromises() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/promises");
+
+    /// <summary>POST /api/v1/revenue-guardian/promises · operationId: revenueGuardian_createPromise · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianCreatePromise(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/promises", body: body);
+
+    /// <summary>POST /api/v1/revenue-guardian/promises/monitor · operationId: revenueGuardian_monitorPromises · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianMonitorPromises(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/promises/monitor", body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/recommendations · operationId: revenueGuardian_listRecommendations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListRecommendations() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/recommendations");
+
+    /// <summary>POST /api/v1/revenue-guardian/recommendations · operationId: revenueGuardian_createRecommendation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianCreateRecommendation(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/recommendations", body: body);
+
+    /// <summary>GET /api/v1/revenue-guardian/workforce · operationId: revenueGuardian_listWorkforce · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianListWorkforce() =>
+        _client.Request("GET", "/api/v1/revenue-guardian/workforce");
+
+    /// <summary>POST /api/v1/revenue-guardian/workforce · operationId: revenueGuardian_registerWorkforce · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RevenueGuardianRegisterWorkforce(object? body) =>
+        _client.Request("POST", "/api/v1/revenue-guardian/workforce", body: body);
+
+    /// <summary>POST /api/v1/reviews · operationId: review_createReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewCreateReview(object? body) =>
+        _client.Request("POST", "/api/v1/reviews", body: body);
+
+    /// <summary>PUT /api/v1/reviews/{id} · operationId: review_updateReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewUpdateReview(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/reviews/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/reviews/{id} · operationId: review_deleteReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewDeleteReview(string id) =>
+        _client.Request("DELETE", "/api/v1/reviews/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/reviews/{id}/helpful · operationId: review_toggleHelpful · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewToggleHelpful(string id, object? body) =>
+        _client.Request("POST", "/api/v1/reviews/{id}/helpful", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/reviews/{id}/reply · operationId: review_replyToReview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewReplyToReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/reviews/{id}/reply", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/reviews/admin/{id}/status · operationId: review_adminSetReviewStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewAdminSetReviewStatus(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/reviews/admin/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/reviews/admin/all · operationId: review_adminListReviews · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewAdminListReviews() =>
+        _client.Request("GET", "/api/v1/reviews/admin/all");
+
+    /// <summary>GET /api/v1/reviews/me · operationId: review_listMyReviews · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewListMyReviews() =>
+        _client.Request("GET", "/api/v1/reviews/me");
+
+    /// <summary>GET /api/v1/reviews/product/{productId} · operationId: review_listProductReviews · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewListProductReviews(string productId) =>
+        _client.Request("GET", "/api/v1/reviews/product/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/search · operationId: search_search · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchSearch() =>
+        _client.Request("GET", "/api/v1/search");
+
+    /// <summary>POST /api/v1/search-intelligence/analytics · operationId: searchIntelligence_recordAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchIntelligenceRecordAnalytics(object? body) =>
+        _client.Request("POST", "/api/v1/search-intelligence/analytics", body: body);
+
+    /// <summary>GET /api/v1/search-intelligence/index · operationId: searchIntelligence_listIndexes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchIntelligenceListIndexes() =>
+        _client.Request("GET", "/api/v1/search-intelligence/index");
+
+    /// <summary>POST /api/v1/search-intelligence/index · operationId: searchIntelligence_createIndex · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchIntelligenceCreateIndex(object? body) =>
+        _client.Request("POST", "/api/v1/search-intelligence/index", body: body);
+
+    /// <summary>POST /api/v1/search-intelligence/saved · operationId: searchIntelligence_saveSearch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchIntelligenceSaveSearch(object? body) =>
+        _client.Request("POST", "/api/v1/search-intelligence/saved", body: body);
+
+    /// <summary>POST /api/v1/search-intelligence/suggestions · operationId: searchIntelligence_createSuggestion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchIntelligenceCreateSuggestion(object? body) =>
+        _client.Request("POST", "/api/v1/search-intelligence/suggestions", body: body);
+
+    /// <summary>POST /api/v1/search-intelligence/synonyms · operationId: searchIntelligence_createSynonym · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchIntelligenceCreateSynonym(object? body) =>
+        _client.Request("POST", "/api/v1/search-intelligence/synonyms", body: body);
+
+    /// <summary>GET /api/v1/search/autocomplete · operationId: search_autocomplete · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchAutocomplete() =>
+        _client.Request("GET", "/api/v1/search/autocomplete");
+
+    /// <summary>GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchRecentSearches() =>
+        _client.Request("GET", "/api/v1/search/history");
+
+    /// <summary>DELETE /api/v1/search/history · operationId: search_clearSearchHistory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchClearSearchHistory() =>
+        _client.Request("DELETE", "/api/v1/search/history");
+
+    /// <summary>POST /api/v1/search/image · operationId: search_imageSearch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchImageSearch(object? body) =>
+        _client.Request("POST", "/api/v1/search/image", body: body);
+
+    /// <summary>POST /api/v1/search/image/index · operationId: search_indexProductImage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchIndexProductImage(object? body) =>
+        _client.Request("POST", "/api/v1/search/image/index", body: body);
+
+    /// <summary>POST /api/v1/search/image/reindex · operationId: search_reindexAllImages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchReindexAllImages(object? body) =>
+        _client.Request("POST", "/api/v1/search/image/reindex", body: body);
+
+    /// <summary>GET /api/v1/search/trending · operationId: search_trending · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchTrending() =>
+        _client.Request("GET", "/api/v1/search/trending");
+
+    /// <summary>POST /api/v1/search/voice · operationId: search_voiceSearch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchVoiceSearch(object? body) =>
+        _client.Request("POST", "/api/v1/search/voice", body: body);
+
+    /// <summary>GET /api/v1/secrets/certificates · operationId: secretsKeyManagement_listCertificates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementListCertificates() =>
+        _client.Request("GET", "/api/v1/secrets/certificates");
+
+    /// <summary>POST /api/v1/secrets/certificates · operationId: secretsKeyManagement_createCertificate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementCreateCertificate(object? body) =>
+        _client.Request("POST", "/api/v1/secrets/certificates", body: body);
+
+    /// <summary>GET /api/v1/secrets/keys · operationId: secretsKeyManagement_listKeys · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementListKeys() =>
+        _client.Request("GET", "/api/v1/secrets/keys");
+
+    /// <summary>POST /api/v1/secrets/keys · operationId: secretsKeyManagement_createKey · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementCreateKey(object? body) =>
+        _client.Request("POST", "/api/v1/secrets/keys", body: body);
+
+    /// <summary>GET /api/v1/secrets/rotation-policies · operationId: secretsKeyManagement_listRotationPolicies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementListRotationPolicies() =>
+        _client.Request("GET", "/api/v1/secrets/rotation-policies");
+
+    /// <summary>POST /api/v1/secrets/rotation-policies · operationId: secretsKeyManagement_createRotationPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementCreateRotationPolicy(object? body) =>
+        _client.Request("POST", "/api/v1/secrets/rotation-policies", body: body);
+
+    /// <summary>GET /api/v1/secrets/secrets · operationId: secretsKeyManagement_listSecrets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementListSecrets() =>
+        _client.Request("GET", "/api/v1/secrets/secrets");
+
+    /// <summary>POST /api/v1/secrets/secrets · operationId: secretsKeyManagement_storeSecret · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecretsKeyManagementStoreSecret(object? body) =>
+        _client.Request("POST", "/api/v1/secrets/secrets", body: body);
+
+    /// <summary>POST /api/v1/security-comm/actions · operationId: securityComm_moderatorAction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommModeratorAction(object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/actions", body: body);
+
+    /// <summary>POST /api/v1/security-comm/attachments · operationId: securityComm_addAttachment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommAddAttachment(object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/attachments", body: body);
+
+    /// <summary>POST /api/v1/security-comm/calls/{id}/recordings · operationId: securityComm_addRecording · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommAddRecording(string id, object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/calls/{id}/recordings", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/security-comm/calls/video · operationId: securityComm_startVideo · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommStartVideo(object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/calls/video", body: body);
+
+    /// <summary>PUT /api/v1/security-comm/calls/video/{id}/end · operationId: securityComm_endVideo · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommEndVideo(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/security-comm/calls/video/{id}/end", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/security-comm/calls/voice · operationId: securityComm_startVoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommStartVoice(object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/calls/voice", body: body);
+
+    /// <summary>PUT /api/v1/security-comm/calls/voice/{id}/end · operationId: securityComm_endVoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommEndVoice(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/security-comm/calls/voice/{id}/end", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/security-comm/investigations · operationId: securityComm_createInvestigation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommCreateInvestigation(object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/investigations", body: body);
+
+    /// <summary>GET /api/v1/security-comm/reports · operationId: securityComm_listReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommListReports() =>
+        _client.Request("GET", "/api/v1/security-comm/reports");
+
+    /// <summary>POST /api/v1/security-comm/reports · operationId: securityComm_report · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommReport(object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/reports", body: body);
+
+    /// <summary>PUT /api/v1/security-comm/reports/{id}/resolve · operationId: securityComm_resolveReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommResolveReport(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/security-comm/reports/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/security-comm/scan · operationId: securityComm_scanContent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityCommScanContent(object? body) =>
+        _client.Request("POST", "/api/v1/security-comm/scan", body: body);
+
+    /// <summary>POST /api/v1/security/2fa/confirm · operationId: security_confirmTwoFactorSetup · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityConfirmTwoFactorSetup(object? body) =>
+        _client.Request("POST", "/api/v1/security/2fa/confirm", body: body);
+
+    /// <summary>POST /api/v1/security/2fa/disable · operationId: security_disableTwoFactor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityDisableTwoFactor(object? body) =>
+        _client.Request("POST", "/api/v1/security/2fa/disable", body: body);
+
+    /// <summary>POST /api/v1/security/2fa/setup · operationId: security_startTwoFactorSetup · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityStartTwoFactorSetup(object? body) =>
+        _client.Request("POST", "/api/v1/security/2fa/setup", body: body);
+
+    /// <summary>GET /api/v1/security/2fa/status · operationId: security_getTwoFactorStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityGetTwoFactorStatus() =>
+        _client.Request("GET", "/api/v1/security/2fa/status");
+
+    /// <summary>GET /api/v1/security/admin/ip-overview · operationId: security_adminIpOverview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityAdminIpOverview() =>
+        _client.Request("GET", "/api/v1/security/admin/ip-overview");
+
+    /// <summary>GET /api/v1/security/devices · operationId: security_getDevices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityGetDevices() =>
+        _client.Request("GET", "/api/v1/security/devices");
+
+    /// <summary>DELETE /api/v1/security/devices/{id} · operationId: security_revokeDevice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityRevokeDevice(string id) =>
+        _client.Request("DELETE", "/api/v1/security/devices/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/security/login-activity · operationId: security_getLoginActivity · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityGetLoginActivity() =>
+        _client.Request("GET", "/api/v1/security/login-activity");
+
+    /// <summary>GET /api/v1/seo-intelligence/products/{productId} · operationId: seoIntelligence_getProductSeo · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SeoIntelligenceGetProductSeo(string productId) =>
+        _client.Request("GET", "/api/v1/seo-intelligence/products/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/seo-intelligence/security-config · operationId: seoIntelligence_getSecurityConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SeoIntelligenceGetSecurityConfig() =>
+        _client.Request("GET", "/api/v1/seo-intelligence/security-config");
+
+    /// <summary>PUT /api/v1/seo-intelligence/security-config · operationId: seoIntelligence_updateSecurityConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SeoIntelligenceUpdateSecurityConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/seo-intelligence/security-config", body: body);
+
+    /// <summary>GET /api/v1/seo-intelligence/sitemap · operationId: seoIntelligence_sitemap · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SeoIntelligenceSitemap() =>
+        _client.Request("GET", "/api/v1/seo-intelligence/sitemap");
+
+    /// <summary>POST /api/v1/shipments · operationId: shipment_createShipment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentCreateShipment(object? body) =>
+        _client.Request("POST", "/api/v1/shipments", body: body);
+
+    /// <summary>GET /api/v1/shipments/{id} · operationId: shipment_getShipment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentGetShipment(string id) =>
+        _client.Request("GET", "/api/v1/shipments/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/shipments/{id}/assign · operationId: shipment_assignDriver · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentAssignDriver(string id, object? body) =>
+        _client.Request("POST", "/api/v1/shipments/{id}/assign", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/shipments/{id}/proof · operationId: shipment_uploadProof · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentUploadProof(string id, object? body) =>
+        _client.Request("POST", "/api/v1/shipments/{id}/proof", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/shipments/{id}/status · operationId: shipment_updateStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentUpdateStatus(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/shipments/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/shipments/driver/jobs · operationId: shipment_deliveryJobs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentDeliveryJobs() =>
+        _client.Request("GET", "/api/v1/shipments/driver/jobs");
+
+    /// <summary>GET /api/v1/shipments/order/{orderId} · operationId: shipment_getByOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentGetByOrder(string orderId) =>
+        _client.Request("GET", "/api/v1/shipments/order/{orderId}", new Dictionary<string, object?> { ["orderId"] = orderId });
+
+    /// <summary>GET /api/v1/shipments/track/{trackingNumber} · operationId: shipment_track · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentTrack(string trackingNumber) =>
+        _client.Request("GET", "/api/v1/shipments/track/{trackingNumber}", new Dictionary<string, object?> { ["trackingNumber"] = trackingNumber });
+
+    /// <summary>GET /api/v1/shipments/vendor/all · operationId: shipment_vendorShipments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShipmentVendorShipments() =>
+        _client.Request("GET", "/api/v1/shipments/vendor/all");
+
+    /// <summary>POST /api/v1/show-love/gift · operationId: showLove_sendLove · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShowLoveSendLove(object? body) =>
+        _client.Request("POST", "/api/v1/show-love/gift", body: body);
+
+    /// <summary>POST /api/v1/show-love/products/{productId}/like · operationId: showLove_likeProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShowLoveLikeProduct(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/show-love/products/{productId}/like", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>DELETE /api/v1/show-love/products/{productId}/like · operationId: showLove_unlikeProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShowLoveUnlikeProduct(string productId) =>
+        _client.Request("DELETE", "/api/v1/show-love/products/{productId}/like", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/show-love/received · operationId: showLove_loveReceived · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShowLoveLoveReceived() =>
+        _client.Request("GET", "/api/v1/show-love/received");
+
+    /// <summary>POST /api/v1/show-love/vendors/{vendorId}/follow · operationId: showLove_followVendor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShowLoveFollowVendor(string vendorId, object? body) =>
+        _client.Request("POST", "/api/v1/show-love/vendors/{vendorId}/follow", new Dictionary<string, object?> { ["vendorId"] = vendorId }, body: body);
+
+    /// <summary>DELETE /api/v1/show-love/vendors/{vendorId}/follow · operationId: showLove_unfollowVendor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ShowLoveUnfollowVendor(string vendorId) =>
+        _client.Request("DELETE", "/api/v1/show-love/vendors/{vendorId}/follow", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>POST /api/v1/simulation/runs · operationId: businessSimulation_runScenario · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BusinessSimulationRunScenario(object? body) =>
+        _client.Request("POST", "/api/v1/simulation/runs", body: body);
+
+    /// <summary>GET /api/v1/simulation/scenarios · operationId: businessSimulation_listScenarios · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BusinessSimulationListScenarios() =>
+        _client.Request("GET", "/api/v1/simulation/scenarios");
+
+    /// <summary>POST /api/v1/simulation/scenarios · operationId: businessSimulation_createScenario · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BusinessSimulationCreateScenario(object? body) =>
+        _client.Request("POST", "/api/v1/simulation/scenarios", body: body);
+
+    /// <summary>GET /api/v1/simulation/scenarios/{scenarioId}/runs · operationId: businessSimulation_listRuns · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BusinessSimulationListRuns(string scenarioId) =>
+        _client.Request("GET", "/api/v1/simulation/scenarios/{scenarioId}/runs", new Dictionary<string, object?> { ["scenarioId"] = scenarioId });
+
+    /// <summary>GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StoreGetStoreSettings() =>
+        _client.Request("GET", "/api/v1/store/settings");
+
+    /// <summary>PUT /api/v1/store/settings · operationId: store_updateStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StoreUpdateStoreSettings(object? body) =>
+        _client.Request("PUT", "/api/v1/store/settings", body: body);
+
+    /// <summary>GET /api/v1/store/settings/{category} · operationId: store_getStoreSettingsCategory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StoreGetStoreSettingsCategory(string category) =>
+        _client.Request("GET", "/api/v1/store/settings/{category}", new Dictionary<string, object?> { ["category"] = category });
+
+    /// <summary>PUT /api/v1/store/settings/{category} · operationId: store_updateStoreSettingsCategory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StoreUpdateStoreSettingsCategory(string category, object? body) =>
+        _client.Request("PUT", "/api/v1/store/settings/{category}", new Dictionary<string, object?> { ["category"] = category }, body: body);
+
+    /// <summary>GET /api/v1/storefront/feed · operationId: storefront_getStorefrontFeed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontGetStorefrontFeed() =>
+        _client.Request("GET", "/api/v1/storefront/feed");
+
+    /// <summary>GET /api/v1/storefront/homepage · operationId: storefront_getActiveHomepage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontGetActiveHomepage() =>
+        _client.Request("GET", "/api/v1/storefront/homepage");
+
+    /// <summary>GET /api/v1/storefront/homepages · operationId: storefront_listHomepages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontListHomepages() =>
+        _client.Request("GET", "/api/v1/storefront/homepages");
+
+    /// <summary>PUT /api/v1/storefront/homepages/{id}/activate · operationId: storefront_activateHomepage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontActivateHomepage(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/storefront/homepages/{id}/activate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/storefront/homepages/{id}/config · operationId: storefront_updateHomepageConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontUpdateHomepageConfig(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/storefront/homepages/{id}/config", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/storefront/products/{id}/also-viewed · operationId: storefront_getAlsoViewed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontGetAlsoViewed(string id) =>
+        _client.Request("GET", "/api/v1/storefront/products/{id}/also-viewed", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/storefront/products/{id}/frequently-bought · operationId: storefront_getFrequentlyBought · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontGetFrequentlyBought(string id) =>
+        _client.Request("GET", "/api/v1/storefront/products/{id}/frequently-bought", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/storefront/products/{id}/recommendations · operationId: storefront_getRecommendations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontGetRecommendations(string id) =>
+        _client.Request("GET", "/api/v1/storefront/products/{id}/recommendations", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/storefront/products/{id}/view · operationId: storefront_recordView · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontRecordView(string id, object? body) =>
+        _client.Request("POST", "/api/v1/storefront/products/{id}/view", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/storefront/recently-viewed · operationId: storefront_getRecentlyViewed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontGetRecentlyViewed() =>
+        _client.Request("GET", "/api/v1/storefront/recently-viewed");
+
+    /// <summary>POST /api/v1/storefront/recommendations/feedback · operationId: storefront_recordFeedback · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontRecordFeedback(object? body) =>
+        _client.Request("POST", "/api/v1/storefront/recommendations/feedback", body: body);
+
+    /// <summary>GET /api/v1/storefront/recommendations/personalized · operationId: storefront_getPersonalized · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontGetPersonalized() =>
+        _client.Request("GET", "/api/v1/storefront/recommendations/personalized");
+
+    /// <summary>POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StreamTrack(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/stream-products/{productId}/playback", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/stream-products/{productId}/playback/summary · operationId: stream_summary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StreamSummary(string productId) =>
+        _client.Request("GET", "/api/v1/stream-products/{productId}/playback/summary", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/stream-products/{productId}/sessions · operationId: stream_listSessions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StreamListSessions(string productId) =>
+        _client.Request("GET", "/api/v1/stream-products/{productId}/sessions", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/stream-products/{productId}/sessions · operationId: stream_createSession · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StreamCreateSession(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/stream-products/{productId}/sessions", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/subscription-commerce/boxes · operationId: subscriptionCommerce_get_boxes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionCommerceGetBoxes() =>
+        _client.Request("GET", "/api/v1/subscription-commerce/boxes");
+
+    /// <summary>POST /api/v1/subscription-commerce/boxes · operationId: subscriptionCommerce_post_boxes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionCommercePostBoxes(object? body) =>
+        _client.Request("POST", "/api/v1/subscription-commerce/boxes", body: body);
+
+    /// <summary>POST /api/v1/subscription-commerce/usage · operationId: subscriptionCommerce_post_usage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionCommercePostUsage(object? body) =>
+        _client.Request("POST", "/api/v1/subscription-commerce/usage", body: body);
+
+    /// <summary>GET /api/v1/subscription-commerce/usage/{subscriptionId} · operationId: subscriptionCommerce_get_usage_subscriptionId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionCommerceGetUsageSubscriptionId(string subscriptionId) =>
+        _client.Request("GET", "/api/v1/subscription-commerce/usage/{subscriptionId}", new Dictionary<string, object?> { ["subscriptionId"] = subscriptionId });
+
+    /// <summary>GET /api/v1/subscriptions/admin/all · operationId: subscription_adminListSubscriptions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionAdminListSubscriptions() =>
+        _client.Request("GET", "/api/v1/subscriptions/admin/all");
+
+    /// <summary>POST /api/v1/subscriptions/cancel · operationId: subscription_cancelSubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionCancelSubscription(object? body) =>
+        _client.Request("POST", "/api/v1/subscriptions/cancel", body: body);
+
+    /// <summary>POST /api/v1/subscriptions/change-plan · operationId: subscription_upgradeDowngrade · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionUpgradeDowngrade(object? body) =>
+        _client.Request("POST", "/api/v1/subscriptions/change-plan", body: body);
+
+    /// <summary>GET /api/v1/subscriptions/me · operationId: subscription_getMySubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionGetMySubscription() =>
+        _client.Request("GET", "/api/v1/subscriptions/me");
+
+    /// <summary>GET /api/v1/subscriptions/me/invoices · operationId: subscription_myInvoices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionMyInvoices() =>
+        _client.Request("GET", "/api/v1/subscriptions/me/invoices");
+
+    /// <summary>POST /api/v1/subscriptions/pause · operationId: subscription_pauseSubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionPauseSubscription(object? body) =>
+        _client.Request("POST", "/api/v1/subscriptions/pause", body: body);
+
+    /// <summary>GET /api/v1/subscriptions/plans · operationId: subscription_listPlans · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionListPlans() =>
+        _client.Request("GET", "/api/v1/subscriptions/plans");
+
+    /// <summary>POST /api/v1/subscriptions/plans · operationId: subscription_createPlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionCreatePlan(object? body) =>
+        _client.Request("POST", "/api/v1/subscriptions/plans", body: body);
+
+    /// <summary>PUT /api/v1/subscriptions/plans/{id} · operationId: subscription_updatePlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionUpdatePlan(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/subscriptions/plans/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/subscriptions/resume · operationId: subscription_resumeSubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionResumeSubscription(object? body) =>
+        _client.Request("POST", "/api/v1/subscriptions/resume", body: body);
+
+    /// <summary>POST /api/v1/subscriptions/subscribe · operationId: subscription_subscribe · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionSubscribe(object? body) =>
+        _client.Request("POST", "/api/v1/subscriptions/subscribe", body: body);
+
+    /// <summary>POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplyChainForecast(object? body) =>
+        _client.Request("POST", "/api/v1/supply-chain/forecasts", body: body);
+
+    /// <summary>POST /api/v1/supply-chain/optimization · operationId: supplyChain_optimization · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplyChainOptimization(object? body) =>
+        _client.Request("POST", "/api/v1/supply-chain/optimization", body: body);
+
+    /// <summary>POST /api/v1/tax/invoices · operationId: taxIntelligence_createInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TaxIntelligenceCreateInvoice(object? body) =>
+        _client.Request("POST", "/api/v1/tax/invoices", body: body);
+
+    /// <summary>GET /api/v1/tax/rules · operationId: taxIntelligence_listRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TaxIntelligenceListRules() =>
+        _client.Request("GET", "/api/v1/tax/rules");
+
+    /// <summary>POST /api/v1/tax/rules · operationId: taxIntelligence_createRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TaxIntelligenceCreateRule(object? body) =>
+        _client.Request("POST", "/api/v1/tax/rules", body: body);
+
+    /// <summary>POST /api/v1/telegram/account/link · operationId: telegram_completeAccountLink_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramCompleteAccountLink_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/account/link", body: body);
+
+    /// <summary>GET /api/v1/telegram/admin/analytics · operationId: telegram_analytics_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramAnalytics_2() =>
+        _client.Request("GET", "/api/v1/telegram/admin/analytics");
+
+    /// <summary>GET /api/v1/telegram/admin/config · operationId: telegram_getConfig_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramGetConfig_2() =>
+        _client.Request("GET", "/api/v1/telegram/admin/config");
+
+    /// <summary>POST /api/v1/telegram/admin/config · operationId: telegram_updateConfig_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramUpdateConfig_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/admin/config", body: body);
+
+    /// <summary>POST /api/v1/telegram/admin/disconnect · operationId: telegram_disconnect_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramDisconnect_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/admin/disconnect", body: body);
+
+    /// <summary>GET /api/v1/telegram/admin/health · operationId: telegram_health_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramHealth_2() =>
+        _client.Request("GET", "/api/v1/telegram/admin/health");
+
+    /// <summary>POST /api/v1/telegram/admin/set-webhook · operationId: telegram_setWebhook_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramSetWebhook_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/admin/set-webhook", body: body);
+
+    /// <summary>POST /api/v1/telegram/admin/test-connection · operationId: telegram_testConnection_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramTestConnection_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/admin/test-connection", body: body);
+
+    /// <summary>GET /api/v1/telegram/admin/usage · operationId: telegram_usage_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramUsage_2() =>
+        _client.Request("GET", "/api/v1/telegram/admin/usage");
+
+    /// <summary>POST /api/v1/telegram/checkout/resume · operationId: telegram_resumeCheckout_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramResumeCheckout_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/checkout/resume", body: body);
+
+    /// <summary>POST /api/v1/telegram/mini-app/session · operationId: telegram_miniAppSession_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramMiniAppSession_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/mini-app/session", body: body);
+
+    /// <summary>GET /api/v1/telegram/vendor/config · operationId: telegram_vendorTelegramConfig_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramVendorTelegramConfig_2() =>
+        _client.Request("GET", "/api/v1/telegram/vendor/config");
+
+    /// <summary>POST /api/v1/telegram/webhook · operationId: telegram_webhookEvent_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TelegramWebhookEvent_2(object? body) =>
+        _client.Request("POST", "/api/v1/telegram/webhook", body: body);
+
+    /// <summary>GET /api/v1/tenants/tenants · operationId: saasTenant_listTenants · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SaasTenantListTenants() =>
+        _client.Request("GET", "/api/v1/tenants/tenants");
+
+    /// <summary>POST /api/v1/tenants/tenants · operationId: saasTenant_createTenant · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SaasTenantCreateTenant(object? body) =>
+        _client.Request("POST", "/api/v1/tenants/tenants", body: body);
+
+    /// <summary>POST /api/v1/tenants/tenants/{id}/subscriptions · operationId: saasTenant_createSubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SaasTenantCreateSubscription(string id, object? body) =>
+        _client.Request("POST", "/api/v1/tenants/tenants/{id}/subscriptions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/tenants/tenants/{id}/usage · operationId: saasTenant_recordUsage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SaasTenantRecordUsage(string id, object? body) =>
+        _client.Request("POST", "/api/v1/tenants/tenants/{id}/usage", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/themes/branding-footer · operationId: themeStudio_brandingFooter · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ThemeStudioBrandingFooter() =>
+        _client.Request("GET", "/api/v1/themes/branding-footer");
+
+    /// <summary>POST /api/v1/themes/branding-footer · operationId: themeStudio_upsertBrandingFooter · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ThemeStudioUpsertBrandingFooter(object? body) =>
+        _client.Request("POST", "/api/v1/themes/branding-footer", body: body);
+
+    /// <summary>GET /api/v1/themes/packages · operationId: themeStudio_listPackages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ThemeStudioListPackages() =>
+        _client.Request("GET", "/api/v1/themes/packages");
+
+    /// <summary>POST /api/v1/themes/packages · operationId: themeStudio_createPackage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ThemeStudioCreatePackage(object? body) =>
+        _client.Request("POST", "/api/v1/themes/packages", body: body);
+
+    /// <summary>POST /api/v1/trust-reputation/adjustments · operationId: trustReputation_recordAdjustment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TrustReputationRecordAdjustment(object? body) =>
+        _client.Request("POST", "/api/v1/trust-reputation/adjustments", body: body);
+
+    /// <summary>POST /api/v1/trust-reputation/audit · operationId: trustReputation_logAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TrustReputationLogAudit(object? body) =>
+        _client.Request("POST", "/api/v1/trust-reputation/audit", body: body);
+
+    /// <summary>POST /api/v1/trust-reputation/factors · operationId: trustReputation_addFactor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TrustReputationAddFactor(object? body) =>
+        _client.Request("POST", "/api/v1/trust-reputation/factors", body: body);
+
+    /// <summary>GET /api/v1/trust-reputation/scores · operationId: trustReputation_listScores · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TrustReputationListScores() =>
+        _client.Request("GET", "/api/v1/trust-reputation/scores");
+
+    /// <summary>POST /api/v1/trust-reputation/scores · operationId: trustReputation_upsertScore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> TrustReputationUpsertScore(object? body) =>
+        _client.Request("POST", "/api/v1/trust-reputation/scores", body: body);
+
+    /// <summary>GET /api/v1/unified-products/{id} · operationId: unifiedProduct_getProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductGetProduct(string id) =>
+        _client.Request("GET", "/api/v1/unified-products/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/unified-products/{id}/attributes · operationId: unifiedProduct_createAttribute · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateAttribute(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/attributes", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/extension/animal · operationId: unifiedProduct_createAnimalExt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateAnimalExt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/extension/animal", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/extension/booking · operationId: unifiedProduct_createBookingExt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateBookingExt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/extension/booking", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/extension/community · operationId: unifiedProduct_createCommunityExt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateCommunityExt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/extension/community", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/extension/course · operationId: unifiedProduct_createCourseExt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateCourseExt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/extension/course", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/extension/membership · operationId: unifiedProduct_createMembershipExt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateMembershipExt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/extension/membership", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/extension/service · operationId: unifiedProduct_createServiceExt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateServiceExt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/extension/service", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/extension/stream · operationId: unifiedProduct_createStreamExt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateStreamExt(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/extension/stream", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/unified-products/{id}/type · operationId: unifiedProduct_setType · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductSetType(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/unified-products/{id}/type", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/unified-products/{id}/variations · operationId: unifiedProduct_createVariation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UnifiedProductCreateVariation(string id, object? body) =>
+        _client.Request("POST", "/api/v1/unified-products/{id}/variations", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/users · operationId: user_listUsers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UserListUsers() =>
+        _client.Request("GET", "/api/v1/users");
+
+    /// <summary>GET /api/v1/users/{id} · operationId: user_getUserById · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UserGetUserById(string id) =>
+        _client.Request("GET", "/api/v1/users/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/users/{id}/role · operationId: user_updateUserRole · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UserUpdateUserRole(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/users/{id}/role", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/users/{id}/status · operationId: user_updateUserStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UserUpdateUserStatus(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/users/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/users/change-password · operationId: user_changePassword · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UserChangePassword(object? body) =>
+        _client.Request("PUT", "/api/v1/users/change-password", body: body);
+
+    /// <summary>GET /api/v1/users/profile · operationId: user_getProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UserGetProfile() =>
+        _client.Request("GET", "/api/v1/users/profile");
+
+    /// <summary>PUT /api/v1/users/profile · operationId: user_updateProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> UserUpdateProfile(object? body) =>
+        _client.Request("PUT", "/api/v1/users/profile", body: body);
+
+    /// <summary>GET /api/v1/vendor-settlements/accounts · operationId: vendorSettlement_listAccounts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListAccounts() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/accounts");
+
+    /// <summary>POST /api/v1/vendor-settlements/accounts · operationId: vendorSettlement_upsertAccount · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementUpsertAccount(object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/accounts", body: body);
+
+    /// <summary>GET /api/v1/vendor-settlements/audit · operationId: vendorSettlement_listAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListAudit() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/audit");
+
+    /// <summary>GET /api/v1/vendor-settlements/batches · operationId: vendorSettlement_listBatches · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListBatches() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/batches");
+
+    /// <summary>POST /api/v1/vendor-settlements/batches · operationId: vendorSettlement_createBatch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementCreateBatch(object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/batches", body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/batches/{id}/submit · operationId: vendorSettlement_submitBatch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementSubmitBatch(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/batches/{id}/submit", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/daily-job · operationId: vendorSettlement_runDailyJob · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementRunDailyJob(object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/daily-job", body: body);
+
+    /// <summary>GET /api/v1/vendor-settlements/dashboard · operationId: vendorSettlement_dashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementDashboard() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/dashboard");
+
+    /// <summary>GET /api/v1/vendor-settlements/funds-checks · operationId: vendorSettlement_listFunds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListFunds() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/funds-checks");
+
+    /// <summary>POST /api/v1/vendor-settlements/funds-checks · operationId: vendorSettlement_recordFunds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementRecordFunds(object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/funds-checks", body: body);
+
+    /// <summary>GET /api/v1/vendor-settlements/rules · operationId: vendorSettlement_listRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListRules() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/rules");
+
+    /// <summary>POST /api/v1/vendor-settlements/rules · operationId: vendorSettlement_upsertRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementUpsertRule(object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/rules", body: body);
+
+    /// <summary>GET /api/v1/vendor-settlements/settlements · operationId: vendorSettlement_listSettlements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListSettlements() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/settlements");
+
+    /// <summary>POST /api/v1/vendor-settlements/settlements · operationId: vendorSettlement_createSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementCreateSettlement(object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/settlements", body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/settlements/{id}/approve · operationId: vendorSettlement_approveSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementApproveSettlement(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/settlements/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/settlements/{id}/eligibility · operationId: vendorSettlement_checkEligibility · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementCheckEligibility(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/settlements/{id}/eligibility", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/settlements/{id}/hold · operationId: vendorSettlement_holdSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementHoldSettlement(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/settlements/{id}/hold", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/settlements/{id}/release · operationId: vendorSettlement_releaseSettlement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementReleaseSettlement(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/settlements/{id}/release", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/settlements/{id}/transfer · operationId: vendorSettlement_createTransfer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementCreateTransfer(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/settlements/{id}/transfer", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/vendor-settlements/transfers · operationId: vendorSettlement_listTransfers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListTransfers() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/transfers");
+
+    /// <summary>POST /api/v1/vendor-settlements/transfers/{id}/complete · operationId: vendorSettlement_completeTransfer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementCompleteTransfer(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/transfers/{id}/complete", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/transfers/{id}/fail · operationId: vendorSettlement_failTransfer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementFailTransfer(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/transfers/{id}/fail", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/vendor-settlements/transfers/{id}/submit · operationId: vendorSettlement_submitTransfer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementSubmitTransfer(string id, object? body) =>
+        _client.Request("POST", "/api/v1/vendor-settlements/transfers/{id}/submit", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/vendor-sla/me · operationId: vendorSla_getMySlaScore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSlaGetMySlaScore() =>
+        _client.Request("GET", "/api/v1/vendor-sla/me");
+
+    /// <summary>PUT /api/v1/vendor-sla/me/config · operationId: vendorSla_updateMySlaConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSlaUpdateMySlaConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/vendor-sla/me/config", body: body);
+
+    /// <summary>GET /api/v1/vendor-sla/vendors/{vendorId} · operationId: vendorSla_getVendorSlaScore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSlaGetVendorSlaScore(string vendorId) =>
+        _client.Request("GET", "/api/v1/vendor-sla/vendors/{vendorId}", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>GET /api/v1/vendor-success/benchmark · operationId: vendorSuccess_benchmark · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSuccessBenchmark() =>
+        _client.Request("GET", "/api/v1/vendor-success/benchmark");
+
+    /// <summary>GET /api/v1/vendor-success/coach · operationId: vendorSuccess_coach · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSuccessCoach() =>
+        _client.Request("GET", "/api/v1/vendor-success/coach");
+
+    /// <summary>GET /api/v1/vendor-success/health-score · operationId: vendorSuccess_healthScore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSuccessHealthScore() =>
+        _client.Request("GET", "/api/v1/vendor-success/health-score");
+
+    /// <summary>GET /api/v1/vendor-success/performance · operationId: vendorSuccess_performance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSuccessPerformance() =>
+        _client.Request("GET", "/api/v1/vendor-success/performance");
+
+    /// <summary>POST /api/v1/vendor-success/performance · operationId: vendorSuccess_record · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSuccessRecord(object? body) =>
+        _client.Request("POST", "/api/v1/vendor-success/performance", body: body);
+
+    /// <summary>GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallListMyCalls() =>
+        _client.Request("GET", "/api/v1/voice/calls");
+
+    /// <summary>POST /api/v1/voice/calls · operationId: voiceCall_initiateCall · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallInitiateCall(object? body) =>
+        _client.Request("POST", "/api/v1/voice/calls", body: body);
+
+    /// <summary>GET /api/v1/voice/calls/{id} · operationId: voiceCall_getCall · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallGetCall(string id) =>
+        _client.Request("GET", "/api/v1/voice/calls/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/voice/calls/{id}/accept · operationId: voiceCall_acceptCall · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallAcceptCall(string id, object? body) =>
+        _client.Request("POST", "/api/v1/voice/calls/{id}/accept", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/voice/calls/{id}/answer · operationId: voiceCall_relaySignal_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallRelaySignal_2(string id, object? body) =>
+        _client.Request("POST", "/api/v1/voice/calls/{id}/answer", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/voice/calls/{id}/end · operationId: voiceCall_endCall · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallEndCall(string id, object? body) =>
+        _client.Request("POST", "/api/v1/voice/calls/{id}/end", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/voice/calls/{id}/ice · operationId: voiceCall_relaySignal_3 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallRelaySignal_3(string id, object? body) =>
+        _client.Request("POST", "/api/v1/voice/calls/{id}/ice", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/voice/calls/{id}/offer · operationId: voiceCall_relaySignal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallRelaySignal(string id, object? body) =>
+        _client.Request("POST", "/api/v1/voice/calls/{id}/offer", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/voice/calls/{id}/reject · operationId: voiceCall_rejectCall · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VoiceCallRejectCall(string id, object? body) =>
+        _client.Request("POST", "/api/v1/voice/calls/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/wallet · operationId: wallet_getMyWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletGetMyWallet() =>
+        _client.Request("GET", "/api/v1/wallet");
+
+    /// <summary>GET /api/v1/wallet/{userId} · operationId: wallet_getUserWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletGetUserWallet(string userId) =>
+        _client.Request("GET", "/api/v1/wallet/{userId}", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>POST /api/v1/wallet/{userId}/freeze · operationId: wallet_freezeWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletFreezeWallet(string userId, object? body) =>
+        _client.Request("POST", "/api/v1/wallet/{userId}/freeze", new Dictionary<string, object?> { ["userId"] = userId }, body: body);
+
+    /// <summary>GET /api/v1/wallet/{userId}/reconcile · operationId: wallet_reconcileUserWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletReconcileUserWallet(string userId) =>
+        _client.Request("GET", "/api/v1/wallet/{userId}/reconcile", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>POST /api/v1/wallet/{userId}/unfreeze · operationId: wallet_unfreezeWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletUnfreezeWallet(string userId, object? body) =>
+        _client.Request("POST", "/api/v1/wallet/{userId}/unfreeze", new Dictionary<string, object?> { ["userId"] = userId }, body: body);
+
+    /// <summary>POST /api/v1/wallet/fund · operationId: wallet_fundMyWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletFundMyWallet(object? body) =>
+        _client.Request("POST", "/api/v1/wallet/fund", body: body);
+
+    /// <summary>GET /api/v1/wallet/stats · operationId: wallet_getWalletStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletGetWalletStats() =>
+        _client.Request("GET", "/api/v1/wallet/stats");
+
+    /// <summary>GET /api/v1/wallet/transactions · operationId: wallet_getTransactions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletGetTransactions() =>
+        _client.Request("GET", "/api/v1/wallet/transactions");
+
+    /// <summary>POST /api/v1/wallet/withdraw · operationId: wallet_withdraw · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletWithdraw(object? body) =>
+        _client.Request("POST", "/api/v1/wallet/withdraw", body: body);
+
+    /// <summary>GET /api/v1/whatsapp/admin/analytics · operationId: whatsApp_analytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppAnalytics() =>
+        _client.Request("GET", "/api/v1/whatsapp/admin/analytics");
+
+    /// <summary>GET /api/v1/whatsapp/admin/config · operationId: whatsApp_getConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppGetConfig() =>
+        _client.Request("GET", "/api/v1/whatsapp/admin/config");
+
+    /// <summary>POST /api/v1/whatsapp/admin/config · operationId: whatsApp_updateConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppUpdateConfig(object? body) =>
+        _client.Request("POST", "/api/v1/whatsapp/admin/config", body: body);
+
+    /// <summary>GET /api/v1/whatsapp/admin/health · operationId: whatsApp_health · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppHealth() =>
+        _client.Request("GET", "/api/v1/whatsapp/admin/health");
+
+    /// <summary>GET /api/v1/whatsapp/admin/usage · operationId: whatsApp_usage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppUsage() =>
+        _client.Request("GET", "/api/v1/whatsapp/admin/usage");
+
+    /// <summary>POST /api/v1/whatsapp/checkout/resume · operationId: whatsApp_resumeCheckout · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppResumeCheckout(object? body) =>
+        _client.Request("POST", "/api/v1/whatsapp/checkout/resume", body: body);
+
+    /// <summary>GET /api/v1/whatsapp/webhook · operationId: whatsApp_webhookVerify · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppWebhookVerify() =>
+        _client.Request("GET", "/api/v1/whatsapp/webhook");
+
+    /// <summary>POST /api/v1/whatsapp/webhook · operationId: whatsApp_webhookEvent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WhatsAppWebhookEvent(object? body) =>
+        _client.Request("POST", "/api/v1/whatsapp/webhook", body: body);
+
+    /// <summary>GET /api/v1/wishlist · operationId: wishlist_getMyWishlist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistGetMyWishlist() =>
+        _client.Request("GET", "/api/v1/wishlist");
+
+    /// <summary>POST /api/v1/wishlist · operationId: wishlist_addToWishlist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistAddToWishlist(object? body) =>
+        _client.Request("POST", "/api/v1/wishlist", body: body);
+
+    /// <summary>DELETE /api/v1/wishlist/{productId} · operationId: wishlist_removeFromWishlist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistRemoveFromWishlist(string productId) =>
+        _client.Request("DELETE", "/api/v1/wishlist/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/wishlist/{productId}/status · operationId: wishlist_isInWishlist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistIsInWishlist(string productId) =>
+        _client.Request("GET", "/api/v1/wishlist/{productId}/status", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/wishlist/items/move · operationId: wishlist_moveItem · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistMoveItem(object? body) =>
+        _client.Request("POST", "/api/v1/wishlist/items/move", body: body);
+
+    /// <summary>POST /api/v1/wishlist/lists · operationId: wishlist_createList · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistCreateList(object? body) =>
+        _client.Request("POST", "/api/v1/wishlist/lists", body: body);
+
+    /// <summary>PATCH /api/v1/wishlist/lists/{listId} · operationId: wishlist_renameList · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistRenameList(string listId, object? body) =>
+        _client.Request("PATCH", "/api/v1/wishlist/lists/{listId}", new Dictionary<string, object?> { ["listId"] = listId }, body: body);
+
+    /// <summary>DELETE /api/v1/wishlist/lists/{listId} · operationId: wishlist_deleteList · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistDeleteList(string listId) =>
+        _client.Request("DELETE", "/api/v1/wishlist/lists/{listId}", new Dictionary<string, object?> { ["listId"] = listId });
+
+    /// <summary>POST /api/v1/wishlist/lists/{listId}/share · operationId: wishlist_shareList · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistShareList(string listId, object? body) =>
+        _client.Request("POST", "/api/v1/wishlist/lists/{listId}/share", new Dictionary<string, object?> { ["listId"] = listId }, body: body);
+
+    /// <summary>GET /api/v1/wishlist/lists/mine · operationId: wishlist_myLists · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistMyLists() =>
+        _client.Request("GET", "/api/v1/wishlist/lists/mine");
+
+    /// <summary>GET /api/v1/wishlist/price-drops · operationId: wishlist_priceDrops · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistPriceDrops() =>
+        _client.Request("GET", "/api/v1/wishlist/price-drops");
+
+    /// <summary>GET /api/v1/wishlist/shared/{token} · operationId: wishlist_getSharedList · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistGetSharedList(string token) =>
+        _client.Request("GET", "/api/v1/wishlist/shared/{token}", new Dictionary<string, object?> { ["token"] = token });
+
+    /// <summary>GET /api/v1/workflows · operationId: workflow_list · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WorkflowList() =>
+        _client.Request("GET", "/api/v1/workflows");
+
+    /// <summary>POST /api/v1/workflows · operationId: workflow_create · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WorkflowCreate(object? body) =>
+        _client.Request("POST", "/api/v1/workflows", body: body);
+
+    /// <summary>GET /api/v1/workflows/runs · operationId: workflow_runs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WorkflowRuns() =>
+        _client.Request("GET", "/api/v1/workflows/runs");
+
+}

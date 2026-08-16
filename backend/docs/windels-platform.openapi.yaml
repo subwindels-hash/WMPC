@@ -152,6 +152,8 @@ tags:
     description: Operations mounted at /api/v1/collaboration
   - name: Command Center
     description: Operations mounted at /api/v1/command-center
+  - name: Commerce Assistant
+    description: Operations mounted at /api/v1/ai-commerce-assistant
   - name: Commerce OS
     description: Operations mounted at /api/v1/commerce-os
   - name: Commission
@@ -196,6 +198,8 @@ tags:
     description: Operations mounted at /api/v1/digital-twin
   - name: Digital Twin Platform
     description: Operations mounted at /api/v1/digital-twin-platform
+  - name: Discovery Admin
+    description: Operations mounted at /api/v1/discovery
   - name: Dispute
     description: Operations mounted at /api/v1/disputes
   - name: Documentation Architecture
@@ -343,6 +347,8 @@ tags:
   - name: Procurement
     description: Operations mounted at /api/v1/procurement
   - name: Product
+    description: Operations mounted at /api/v1/products
+  - name: Product Discovery
     description: Operations mounted at /api/v1/products
   - name: Product Type Engine
     description: Operations mounted at /api/v1/product-types
@@ -2220,6 +2226,139 @@ paths:
       x-schema-derived: false
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-commerce-assistant/messages/{messageId}/feedback:
+    parameters:
+      - name: messageId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: commerceAssistant_feedbackHandler
+      summary: Feedback handler
+      tags: [Commerce Assistant]
+      description: Handled by commerceAssistant.controller.feedbackHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-commerce-assistant/sessions:
+    post:
+      operationId: commerceAssistant_createSessionHandler
+      summary: Create session handler
+      tags: [Commerce Assistant]
+      description: Handled by commerceAssistant.controller.createSessionHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: commerceAssistant_listSessionsHandler
+      summary: List sessions handler
+      tags: [Commerce Assistant]
+      description: Handled by commerceAssistant.controller.listSessionsHandler
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-commerce-assistant/sessions/{sessionKey}:
+    parameters:
+      - name: sessionKey
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: commerceAssistant_getSessionHandler
+      summary: Get session handler
+      tags: [Commerce Assistant]
+      description: Handled by commerceAssistant.controller.getSessionHandler
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-commerce-assistant/sessions/{sessionKey}/escalate:
+    parameters:
+      - name: sessionKey
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: commerceAssistant_escalateHandler
+      summary: Escalate handler
+      tags: [Commerce Assistant]
+      description: Handled by commerceAssistant.controller.escalateHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-commerce-assistant/sessions/{sessionKey}/messages:
+    parameters:
+      - name: sessionKey
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: commerceAssistant_sendMessageHandler
+      summary: Send message handler
+      tags: [Commerce Assistant]
+      description: Handled by commerceAssistant.controller.sendMessageHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:
@@ -12007,6 +12146,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/discovery/recompute:
+    post:
+      operationId: discoveryAdmin_recomputeHandler
+      summary: Recompute handler
+      tags: [Discovery Admin]
+      description: Handled by discoveryAdmin.controller.recomputeHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/disputes:
     get:
@@ -25132,6 +25291,48 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/{id}/frequently-bought-with:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: productDiscovery_frequentlyPurchasedHandler
+      summary: Frequently purchased handler
+      tags: [Product Discovery]
+      description: Handled by productDiscovery.controller.frequentlyPurchasedHandler
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/{id}/similar:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: productDiscovery_similarHandler
+      summary: Similar handler
+      tags: [Product Discovery]
+      description: Handled by productDiscovery.controller.similarHandler
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/promotions:

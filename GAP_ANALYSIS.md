@@ -188,14 +188,21 @@ the specification, not skipped implementation work.
 
 | Steps | Part | Spec status | Build status | Action |
 |---|---|---|---|---|
-| **191–200** | Part XVI | ⬛ Never provided | ⬛ N/A — nothing to build | Confirm scope with product owner before scheduling |
-| **271–280** | Part XXI | ⬛ Never provided | ⬛ N/A — nothing to build | Same gap-handling rule as Part XVI |
+| **191–200** | Part XVI | ✅ Provided 2026-08-15 (`docs/part-xvi/`) | ✅ **Implemented 2026-08-15 (session 42)** | Covered — see `docs/part-xvi-xxi-coverage.md` |
+| **271–280** | Part XXI | ✅ Provided 2026-08-15 (`docs/part-xxi/`) | ✅ **Implemented 2026-08-15 (session 42)** | Covered — see `docs/part-xvi-xxi-coverage.md` |
 
-**Why these are recorded rather than closed.** A missing spec range cannot be
-marked complete — there is no acceptance criterion to satisfy. Inventing
-requirements to fill the numbering would produce unreviewable features nobody
-asked for. Both ranges therefore stay ⬛ N/A in `SESSION_TRACKER.md` until the
-product owner supplies the text or formally descopes them.
+**Why the rows flipped.** The spec text for both ranges arrived on
+2026-08-15 (`docs/part-xvi/` + `docs/part-xxi/`, 21 step files). An initial
+placeholder batch was reverted (session 37) because it shipped models
+without migrations and code that did not compile; session 42 implemented
+the ranges properly following AUDIT → MAP → REUSE → EXTEND: 18 of 20 steps
+map to existing modules (evidence in `docs/part-xvi-xxi-coverage.md`), and
+the genuine gaps — Step 191 AI Commerce Assistant and Step 192 Advanced
+Product Discovery — were built end-to-end (migration
+`20260815100000_parts_xvi_xxi_commerce`, 4 tenant-bound RLS tables,
+services, routes, 23 tests). The session-37 note about "no content invented
+for them" is superseded: the owner supplied the text, so nothing was
+invented — the requirements were implemented.
 
 **Adjacent ranges are unaffected and complete:** Part XV (181–190),
 Part XVII (201–220), Part XX (261–270) and Part XXII (281–290) all shipped.

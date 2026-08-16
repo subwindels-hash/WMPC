@@ -324,7 +324,7 @@ ALTER TABLE "wishlist_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlists" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 09-long-tail-platform (381 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (385 tables) ----------
 BEGIN;
 ALTER TABLE "ab_tests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "abac_policies" FORCE ROW LEVEL SECURITY;
@@ -406,6 +406,8 @@ ALTER TABLE "collaboration_sessions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "command_center_dashboards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "command_center_widgets" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "command_executions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "commerce_assistant_messages" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "commerce_assistant_sessions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "commerce_engine_insights" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "communication_timelines" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "compliance_checklists" FORCE ROW LEVEL SECURITY;
@@ -529,6 +531,7 @@ ALTER TABLE "form_templates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_alerts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_ring_detections" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "fraud_rules" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "frequently_purchased_withs" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "future_cryptographies" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "future_ready_standards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "global_readiness_scores" FORCE ROW LEVEL SECURITY;
@@ -654,6 +657,7 @@ ALTER TABLE "service_products" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shared_documents" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_labels" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipping_zone_rates" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "similar_products" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "simulation_runs" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "simulation_scenarios" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "skill_assessments" FORCE ROW LEVEL SECURITY;

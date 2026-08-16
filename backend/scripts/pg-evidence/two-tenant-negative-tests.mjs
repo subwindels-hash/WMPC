@@ -223,6 +223,8 @@ const KNOWN_PLATFORM_NULL_TENANT = new Map([
   // read/write paths run under the explicit homepagePlatformContext()
   // (SUPER_ADMIN GUC) — see test 12 below + storefront.service.ts.
   ['homepages', 'platform seed row (premium marketplace homepage) — RESOLVED 2026-08-12: platform-global classification, storefront read/write paths platform-scoped (homepagePlatformContext)'],
+  ['flight_airlines', 'deterministic platform reference inventory (Nigerian airline seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
+  ['flight_routes', 'deterministic platform reference inventory (Nigerian route seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
 ]);
 const { rows: rlsTables } = await admin.query(
   `SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

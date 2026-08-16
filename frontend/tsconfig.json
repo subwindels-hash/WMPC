@@ -14,9 +14,10 @@
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@wmpc/ui": ["../packages/wmpc-ui/src/index.ts"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "../packages/wmpc-ui/src/**/*.ts", "../packages/wmpc-ui/src/**/*.tsx"],
   "exclude": ["node_modules"]
 }

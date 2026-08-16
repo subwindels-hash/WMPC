@@ -589,6 +589,8 @@ erDiagram
     EXTERNALGIFTCARDDELIVERY ||--|| EXTERNALGIFTCARDMARKETPLACEORDER : "order"
     EXTERNALGIFTCARDWEBHOOKEVENT ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
     EXTERNALGIFTCARDCATALOGSYNC ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
+    COMMERCEASSISTANTSESSION ||--o{ COMMERCEASSISTANTMESSAGE : "messages"
+    COMMERCEASSISTANTMESSAGE ||--|| COMMERCEASSISTANTSESSION : "session"
     ROLE {
         Int id
         RoleName name
@@ -8761,4 +8763,42 @@ erDiagram
         Int triggered_by
         DateTime started_at
         DateTime finished_at
+    }
+    COMMERCEASSISTANTSESSION {
+        Int id
+        Int tenant_id
+        Int user_id
+        String session_key
+        String title
+        String status
+        DateTime created_at
+        DateTime updated_at
+    }
+    COMMERCEASSISTANTMESSAGE {
+        Int id
+        Int tenant_id
+        Int session_id
+        String role
+        String content
+        String intent
+        Boolean grounded
+        Int feedback_rating
+        String feedback_comment
+        DateTime created_at
+    }
+    SIMILARPRODUCT {
+        Int id
+        Int tenant_id
+        Int product_id
+        Int similar_product_id
+        Float score
+        DateTime created_at
+    }
+    FREQUENTLYPURCHASEDWITH {
+        Int id
+        Int tenant_id
+        Int product_id
+        Int paired_product_id
+        Int frequency
+        DateTime created_at
     }

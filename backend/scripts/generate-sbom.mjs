@@ -26,6 +26,7 @@ const WORKSPACES = [
   { name: 'wmpc-backend', lock: path.join(BACKEND, 'package-lock.json') },
   { name: 'wmpc-frontend', lock: path.join(REPO, 'frontend', 'package-lock.json') },
   { name: 'wmpc-mobile', lock: path.join(REPO, 'mobile', 'package-lock.json') },
+  { name: 'wmpc-ui', lock: path.join(REPO, 'packages', 'wmpc-ui', 'package-lock.json') },
 ];
 
 function npmPurl(name, version) {

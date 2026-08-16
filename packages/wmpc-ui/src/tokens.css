@@ -1,0 +1,10 @@
+/* WMPC component library — runtime CSS the components depend on.
+   Design tokens themselves live in frontend/tokens/design-tokens.css
+   (derived; regenerate with scripts/generate-tokens.mjs). This file only
+   adds the keyframes the Spinner references. */
+
+@keyframes wmpc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

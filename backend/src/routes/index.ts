@@ -32,7 +32,6 @@ import { subscriptionRoutes } from './subscription.routes.js';
 import { reviewRoutes } from './review.routes.js';
 import { wishlistRoutes } from './wishlist.routes.js';
 import { affiliateRoutes } from './affiliate.routes.js';
-import { affiliateGrowthRoutes } from './affiliateGrowth.routes.js';
 import { eventRoutes } from './event.routes.js';
 import { notificationRoutes } from './notification.routes.js';
 import { analyticsRoutes } from './analytics.routes.js';
@@ -54,7 +53,6 @@ import { couponRoutes } from './coupon.routes.js';
 import { flashSaleRoutes } from './flashSale.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
 import { loyaltyRoutes } from './loyalty.routes.js';
-import { loyaltyRewardsRoutes } from './loyaltyRewards.routes.js';
 import { legalRoutes } from './legal.routes.js';
 import { blogRoutes } from './blog.routes.js';
 import { disputeRoutes } from './dispute.routes.js';
@@ -82,29 +80,22 @@ import { streamRoutes } from './stream.routes.js';
 import { warehouseRoutes } from './warehouse.routes.js';
 import { b2bRoutes } from './b2b.routes.js';
 import { workflowRoutes } from './workflow.routes.js';
-import { commerceAutomationRoutes } from './commerceAutomation.routes.js';
 import { developerPlatformRoutes } from './developerPlatform.routes.js';
-import { enterprisePlatformRoutes as session16Routes } from './enterprisePlatform.routes.js';
-import { webhookPlatformRoutes } from './webhookPlatform.routes.js';
+import { enterprisePlatformRoutes } from './enterprisePlatform.routes.js';
 import { ecosystemRoutes } from './ecosystem.routes.js';
 import { operationsRoutes } from './operations.routes.js';
 import { intelligenceRoutes } from './intelligence.routes.js';
 import { commerceOSRoutes } from './commerceOS.routes.js';
-import { omnichannelExtendedRoutes } from './omnichannelExtended.routes.js';
-import { publicApiPlatformRoutes } from './publicApiPlatform.routes.js';
-import { developerPortalRoutes } from './developerPortal.routes.js';
 import { promotionRoutes } from './promotion.routes.js';
 import { aiRecommendationRoutes } from './aiRecommendation.routes.js';
 import { returnRequestRoutes } from './returnRequest.routes.js';
 import { vendorSuccessRoutes } from './vendorSuccess.routes.js';
-import { vendorIntelligenceRoutes } from './vendorIntelligence.routes.js';
 import { aiCopilotRoutes } from './aiCopilot.routes.js';
 import { biReportingRoutes } from './biReporting.routes.js';
 import { omnichannelRoutes } from './omnichannel.routes.js';
 import { cmsRoutes } from './cms.routes.js';
 import { localizationRoutes } from './localization.routes.js';
 import { subscriptionCommerceRoutes } from './subscriptionCommerce.routes.js';
-import { recurringCommerceRoutes } from './recurringCommerce.routes.js';
 import { erpIntegrationRoutes } from './erpIntegration.routes.js';
 import { customer360Routes } from './customer360.routes.js';
 import { dataGovernanceRoutes } from './dataGovernance.routes.js';
@@ -129,7 +120,6 @@ import { dataPlatformRoutes } from './dataPlatform.routes.js';
 import { integrationGatewayRoutes } from './integrationGateway.routes.js';
 import { procurementRoutes } from './procurement.routes.js';
 import { searchIntelligenceRoutes } from './searchIntelligence.routes.js';
-import { advancedSearchRoutes } from './advancedSearch.routes.js';
 import { consentPrivacyRoutes } from './consentPrivacy.routes.js';
 import { schedulingCalendarRoutes } from './schedulingCalendar.routes.js';
 import { formsBuilderRoutes } from './formsBuilder.routes.js';
@@ -166,7 +156,6 @@ import { accessibilityFrameworkRoutes } from './accessibilityFramework.routes.js
 import { adrRoutes } from './adr.routes.js';
 import { aiAuditLogRoutes } from './aiAuditLog.routes.js';
 import { aiCommunityAssistantRoutes } from './aiCommunityAssistant.routes.js';
-import { aiCommerceAssistantRoutes, aiCommerceAssistantAdminRoutes } from './aiCommerceAssistant.routes.js';
 import { aiLearningAssistantRoutes } from './aiLearningAssistant.routes.js';
 import { aiModelVersionRoutes } from './aiModelVersion.routes.js';
 import { amlTransactionMonitoringRoutes } from './amlTransactionMonitoring.routes.js';
@@ -177,6 +166,9 @@ import { i18nPlatformRoutes } from './i18nPlatform.routes.js';
 import { esgIntelligenceRoutes } from './esgIntelligence.routes.js';
 import { decisionManagementRoutes } from './decisionManagement.routes.js';
 import { documentationArchitectureRoutes } from './documentationArchitecture.routes.js';
+import { commerceAssistantRoutes } from './commerceAssistant.routes.js';
+import { productDiscoveryRoutes } from './productDiscovery.routes.js';
+import { discoveryAdminRoutes } from './discoveryAdmin.routes.js';
 import { certificationFrameworkRoutes } from './certificationFramework.routes.js';
 import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
@@ -189,7 +181,6 @@ import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
 import { externalGiftCardMarketplaceRoutes } from './externalGiftCardMarketplace.routes.js';
-import { egcFraudRoutes } from './egcFraud.routes.js';
 import { customerCareWorkforceRoutes } from './customerCareWorkforce.routes.js';
 import { unifiedCommerceEngineRoutes } from './unifiedCommerceEngine.routes.js';
 import { productTypeEngineRoutes } from './productTypeEngine.routes.js';
@@ -204,7 +195,6 @@ import { windelsRoutes } from './windels.routes.js';
 import { marketplaceRfqRoutes } from './marketplaceRfq.routes.js';
 import { currencyRoutes } from './currency.routes.js';
 import { observabilityRoutes } from './observability.routes.js';
-import { dynamicPricingRoutes } from './dynamicPricing.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
 import { announcementRoutes } from './announcement.routes.js';
 
@@ -238,9 +228,6 @@ router.use('/b2b-quotes', b2bQuoteRoutes);
 router.use('/adrs', adrRoutes);
 router.use('/ai-audit-logs', aiAuditLogRoutes);
 router.use('/ai-community-assistants', aiCommunityAssistantRoutes);
-// Step 191 — AI Commerce Assistant
-router.use('/ai-commerce-assistant', aiCommerceAssistantRoutes);
-router.use('/admin/ai-commerce-assistant', aiCommerceAssistantAdminRoutes);
 router.use('/ai-learning-assistants', aiLearningAssistantRoutes);
 router.use('/ai-model-versions', aiModelVersionRoutes);
 router.use('/ai-training-datasets', aiTrainingDatasetRoutes);
@@ -261,8 +248,6 @@ router.use('/subscriptions', subscriptionRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/affiliate', affiliateRoutes);
-// Step 195 — Affiliate & Referral Commerce (registration, marketplace programs, lifecycle, fraud, dashboard)
-router.use('/affiliate-growth', affiliateGrowthRoutes);
 router.use('/events', eventRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/analytics', analyticsRoutes);
@@ -291,8 +276,6 @@ router.use('/coupons', couponRoutes);
 router.use('/flash-sales', flashSaleRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
-// Step 194 — Loyalty & Rewards Engine (rewards catalog, cashback, referral/promo rewards, expiration, analytics)
-router.use('/loyalty/rewards-engine', loyaltyRewardsRoutes);
 // Session 7 routes — governance, content, compliance
 router.use('/legal', legalRoutes);
 router.use('/blog', blogRoutes);
@@ -329,21 +312,15 @@ router.use('/promotions', promotionRoutes);
 router.use('/recommendations', aiRecommendationRoutes);
 router.use('/returns', returnRequestRoutes);
 router.use('/vendor-success', vendorSuccessRoutes);
-// Step 196 — Vendor Growth & Intelligence (analytics, AI recommendations, data isolation)
-router.use('/vendor-intelligence', vendorIntelligenceRoutes);
 router.use('/ai-copilot', aiCopilotRoutes);
 router.use('/bi', biReportingRoutes);
 router.use('/omnichannel', omnichannelRoutes);
 router.use('/cms', cmsRoutes);
 router.use('/localization', localizationRoutes);
 router.use('/subscription-commerce', subscriptionCommerceRoutes);
-// Step 198 — Subscription & Recurring Commerce (dunning, refunds, analytics, dashboard)
-router.use('/recurring-commerce', recurringCommerceRoutes);
 router.use('/fulfillment', warehouseRoutes);
 router.use('/b2b', b2bRoutes);
 router.use('/workflows', workflowRoutes);
-// Step 197 — Commerce Automation Engine (rule builder on top of existing workflow system)
-router.use('/commerce-automation', commerceAutomationRoutes);
 router.use('/developer', developerPlatformRoutes);
 // Session 16 — Enterprise Platform Services (Steps 144–153)
 router.use('/erp', erpIntegrationRoutes);
@@ -415,6 +392,9 @@ router.use('/i18n', i18nPlatformRoutes);
 router.use('/esg', esgIntelligenceRoutes);
 router.use('/decision-management', decisionManagementRoutes);
 router.use('/documentation', documentationArchitectureRoutes);
+router.use('/ai-commerce-assistant', commerceAssistantRoutes);
+router.use('/products', productDiscoveryRoutes);
+router.use('/discovery', discoveryAdminRoutes);
 router.use('/certifications', certificationFrameworkRoutes);
 router.use('/maturity', maturityModelRoutes);
 router.use('/governance-charter', governanceCharterRoutes);
@@ -429,8 +409,6 @@ router.use('/global-readiness', globalReadinessRoutes);
 // Session 26 — External Gift Card Payment Integration & Settlement Platform (v4.8 Step 290 expansion)
 router.use('/external-gift-card-payments', externalGiftCardPaymentRoutes);
 router.use('/external-gift-cards', externalGiftCardMarketplaceRoutes);
-// Step 199 — External Gift Card expansion: balance inquiry, redemption status, fraud controls, reconciliation
-router.use('/external-gift-card-services', egcFraudRoutes);
 // Session 27 — 200 AI Customer Care Agent Workforce & Visual Product Recommendation System (v4.8 Step 181)
 router.use('/customer-care', customerCareWorkforceRoutes);
 // Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
@@ -461,22 +439,7 @@ router.use('/marketplace', marketplaceRfqRoutes);
 router.use('/currency', currencyRoutes);
 router.use('/observability', observabilityRoutes);
 router.use('/operations', operationsRoutes);
-// Step 192 — Advanced Product Discovery (semantic, similar, related, personalized search)
-router.use('/search/advanced', advancedSearchRoutes);
-// Step 193 — Dynamic Pricing & Promotions Engine
-router.use('/pricing', dynamicPricingRoutes);
 // Session 19 — Intelligence, Governance & Experience
 router.use('/intelligence', intelligenceRoutes);
 // Session 20 — Commerce OS & Enterprise Intelligence
 router.use('/commerce-os', commerceOSRoutes);
-// Step 200 — Omnichannel Commerce (cross-channel cart, unified profile, channel health, analytics)
-router.use('/omnichannel-ext', omnichannelExtendedRoutes);
-// Part XXI — Steps 271-280: Enterprise Commerce Platform & Developer Ecosystem
-// Step 271 — WMPC Public API Platform (external developer API with OAuth, scopes, rates, docs)
-router.use('/public-api', publicApiPlatformRoutes);
-// Step 272 — Developer Portal & App Marketplace
-router.use('/developer-portal', developerPortalRoutes);
-// Step 273 — Webhooks & Event Platform
-router.use('/webhook-platform', webhookPlatformRoutes);
-// Steps 274-280 — Enterprise Platform Extensions
-router.use('/enterprise-ext', enterprisePlatformRoutes);

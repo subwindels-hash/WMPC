@@ -10496,6 +10496,56 @@ CREATE TABLE "external_gift_card_catalog_syncs" (
   CONSTRAINT "external_gift_card_catalog_syncs_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: CommerceAssistantSession
+CREATE TABLE "commerce_assistant_sessions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "session_key" TEXT NOT NULL,
+  "title" TEXT NOT NULL DEFAULT 'New conversation',
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "commerce_assistant_sessions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: CommerceAssistantMessage
+CREATE TABLE "commerce_assistant_messages" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "session_id" INTEGER NOT NULL,
+  "role" TEXT NOT NULL,
+  "content" TEXT NOT NULL,
+  "intent" TEXT,
+  "grounded" BOOLEAN NOT NULL DEFAULT false,
+  "feedback_rating" INTEGER,
+  "feedback_comment" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "commerce_assistant_messages_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SimilarProduct
+CREATE TABLE "similar_products" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "similar_product_id" INTEGER NOT NULL,
+  "score" DOUBLE PRECISION NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "similar_products_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: FrequentlyPurchasedWith
+CREATE TABLE "frequently_purchased_withs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "paired_product_id" INTEGER NOT NULL,
+  "frequency" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "frequently_purchased_withs_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -13998,6 +14048,28 @@ CREATE INDEX "external_gift_card_catalog_syncs_tenant_id_idx" ON "external_gift_
 
 CREATE INDEX "external_gift_card_catalog_syncs_provider_id_status_idx" ON "external_gift_card_catalog_syncs" ("provider_id", "status");
 
+CREATE UNIQUE INDEX "commerce_assistant_sessions_session_key_key" ON "commerce_assistant_sessions" ("session_key");
+
+CREATE INDEX "commerce_assistant_sessions_user_id_idx" ON "commerce_assistant_sessions" ("user_id");
+
+CREATE INDEX "commerce_assistant_sessions_tenant_id_idx" ON "commerce_assistant_sessions" ("tenant_id");
+
+CREATE INDEX "commerce_assistant_messages_session_id_idx" ON "commerce_assistant_messages" ("session_id");
+
+CREATE INDEX "commerce_assistant_messages_tenant_id_idx" ON "commerce_assistant_messages" ("tenant_id");
+
+CREATE UNIQUE INDEX "similar_products_product_id_similar_product_id_key" ON "similar_products" ("product_id", "similar_product_id");
+
+CREATE INDEX "similar_products_similar_product_id_idx" ON "similar_products" ("similar_product_id");
+
+CREATE INDEX "similar_products_tenant_id_idx" ON "similar_products" ("tenant_id");
+
+CREATE UNIQUE INDEX "frequently_purchased_withs_product_id_paired_product_id_key" ON "frequently_purchased_withs" ("product_id", "paired_product_id");
+
+CREATE INDEX "frequently_purchased_withs_paired_product_id_idx" ON "frequently_purchased_withs" ("paired_product_id");
+
+CREATE INDEX "frequently_purchased_withs_tenant_id_idx" ON "frequently_purchased_withs" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -14587,3 +14659,5 @@ ALTER TABLE "external_gift_card_deliveries" ADD CONSTRAINT "external_gift_card_d
 ALTER TABLE "external_gift_card_webhook_events" ADD CONSTRAINT "external_gift_card_webhook_events_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "external_gift_card_catalog_syncs" ADD CONSTRAINT "external_gift_card_catalog_syncs_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "commerce_assistant_messages" ADD CONSTRAINT "commerce_assistant_messages_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "commerce_assistant_sessions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
