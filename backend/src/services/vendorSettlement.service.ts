@@ -479,7 +479,7 @@ export async function submitTransfer(transferId: number, providerTransferId: str
   }
   await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id, status: 'TRANSFER_CREATED' }, data: { status: 'PROCESSING' } });
   const u = await prisma.bankTransferInstruction.findUniqueOrThrow({ where: { id: transferId } });
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'TRANSFER_SUBMITTED', detail: `provider tx ${providerTransferId}` } });
+  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, tenant_id: t.tenant_id, actor_type: 'SYSTEM', action: 'TRANSFER_SUBMITTED', detail: `provider tx ${providerTransferId}` } });
   await emitSettlementEvent({
     eventKey: `trf:${t.transfer_ref}:submitted`,
     eventType: 'transfer.submitted',
@@ -535,7 +535,7 @@ export async function completeTransfer(transferId: number) {
       relatedEntityId: t.settlement_id,
       metadata: { settlement_id: t.settlement_id, transfer_ref: t.transfer_ref, contra: 'bank_transfer_payout' },
     });
-    await tx.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted (wallet ${wallet.id})` } });
+    await tx.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, tenant_id: t.tenant_id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted (wallet ${wallet.id})` } });
   })(dbtx);
 
   const settlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
@@ -588,7 +588,7 @@ export async function failTransfer(transferId: number, error: string) {
   // the prior failure count (a failed transfer never marks the vendor paid).
   const priorFailures = await prisma.bankTransferInstruction.count({ where: { settlement_id: t.settlement_id, status: 'FAILED' } });
   const policy = retryPolicy(priorFailures);
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'FAILED', detail: `${error} — retry policy: ${policy.reason}` } });
+  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, tenant_id: t.tenant_id, actor_type: 'SYSTEM', action: 'FAILED', detail: `${error} — retry policy: ${policy.reason}` } });
   const failedSettlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
   await emitSettlementEvent({
     eventKey: `trf:${t.transfer_ref}:failed`,
