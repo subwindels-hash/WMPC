@@ -491,6 +491,12 @@
    - **Spec-gap registry**: `GAP_ANALYSIS.md` §7a rows for Parts XVI/XXI flip ⬛ → ✅ (spec provided 2026-08-15; implemented this session) — nothing was invented; owner-supplied requirements were implemented
    - **Verification**: backend typecheck 0 · lint 0 · all drift checks green
 
+61. **Frontend wiring for Steps 191/192** (2026-08-15, session 43)
+   - **AI Commerce Assistant UI** (`/ai-commerce-assistant`): `CommerceAssistantChat.tsx` — session sidebar (create/list/select), message thread with user/assistant/system bubbles, typing indicator, suggested-reply chips, 1–5 star per-message feedback, escalate-to-human; consumes `/api/v1/ai-commerce-assistant/*`
+   - **Product Discovery rails**: `DiscoveryRail.tsx` on the product detail page — "Similar products" + "Frequently bought with" grids from `/api/v1/products/:id/similar` + `/frequently-bought-with` (pair ids resolved via `GET /products/:id`); best-effort, never blocks the page
+   - **Verification**: frontend typecheck 0 · `next build` green — **254 static pages, shared First Load 87.5 kB** · backend suite 2,116 passing / 0 failing (frontend-wiring guards added to `tests/partsXviXxiCommerce.test.ts`, 13 tests)
+   - **PR #30** opened (`arena/01a00751-shop` → `main`) covering sessions 37–43
+
 ## Remaining (as of 2026-08-15, after session 35)
 
 - **19 platform-global tables intentionally without tenant binding** (by design, super-admin only): `certificate_entries`, `cities`, `countries`, `currencies`, `currency_rules`, `encryption_keys`, `feature_flags`, `feature_rollouts`, `fx_rates`, `permissions`, `platform_features`, `platform_feature_audits`, `platform_feature_states`, `platform_settings`, `roles`, `rotation_policies`, `secret_entries`, `states`, `tenants`

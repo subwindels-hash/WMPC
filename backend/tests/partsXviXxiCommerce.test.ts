@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   classifyIntent,
   buildGroundedReply,
@@ -148,5 +150,45 @@ describe('Step 192 — product discovery core', () => {
     const p13 = pairs.find((p) => p.product_id === 1 && p.paired_product_id === 3);
     expect(p13?.frequency).toBe(2);
     expect(pairs[0].frequency).toBeGreaterThanOrEqual(pairs[1].frequency);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * Frontend wiring (Step 191 chat UI + Step 192 discovery rails)
+ * ------------------------------------------------------------------ */
+const root = path.resolve(__dirname, '..', '..');
+
+describe('Step 191/192 — frontend wiring', () => {
+  const fe = (rel: string) => path.join(root, 'frontend', rel);
+
+  it('ships the commerce assistant chat page + widget referencing the real endpoints', () => {
+    const page = fs.readFileSync(fe('src/app/ai-commerce-assistant/page.tsx'), 'utf8');
+    expect(page).toContain('CommerceAssistantChat');
+    expect(page).toContain('Step 191');
+    const widget = fs.readFileSync(fe('src/components/aiCommerceAssistant/CommerceAssistantChat.tsx'), 'utf8');
+    for (const endpoint of [
+      '/ai-commerce-assistant/sessions',
+      '/ai-commerce-assistant/sessions/${activeKey}/messages',
+      '/ai-commerce-assistant/sessions/${activeKey}/escalate',
+      '/ai-commerce-assistant/messages/${messageId}/feedback',
+    ]) {
+      expect(widget, endpoint).toContain(endpoint);
+    }
+    // UI affordances required by the spec: typing indicator, suggested
+    // replies, escalation, feedback
+    expect(widget).toMatch(/animate-bounce/); // typing indicator
+    expect(widget).toContain('SUGGESTED_REPLIES');
+    expect(widget).toContain('Escalate');
+    expect(widget).toContain('Was this helpful?');
+  });
+
+  it('ships the discovery rail wired into the product detail page', () => {
+    const rail = fs.readFileSync(fe('src/components/products/DiscoveryRail.tsx'), 'utf8');
+    for (const endpoint of ['/products/${productId}/similar', '/products/${productId}/frequently-bought-with']) {
+      expect(rail, endpoint).toContain(endpoint);
+    }
+    const page = fs.readFileSync(fe('src/app/products/[id]/page.tsx'), 'utf8');
+    expect(page).toContain("import DiscoveryRail from '@/components/products/DiscoveryRail'");
+    expect(page).toContain('<DiscoveryRail productId={productId} />');
   });
 });

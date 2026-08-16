@@ -3,10 +3,10 @@
 Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Today's Focus** at the start and end of every session.
 
-**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–42 shipped all five 🔴/🟡/⬜ engineering artifacts (GraphQL, IaC, SDKs, docs portal, component library) + the proper implementation of Parts XVI & XXI (Steps 191–200/271–280), and repaired a catastrophic schema corruption on main**: `docs/windels-platform.graphql`; `infra/` Dockerfiles + Terraform + Helm; `sdk/` five clients × 1,557 operations; `docs/portal/` single-file portal (74 docs); `packages/wmpc-ui` (13 primitives); **Part XVI/XXI proper implementation** (migration `20260815100000_parts_xvi_xxi_commerce`: 4 new tenant-bound RLS tables; `commerceAssistant.service` grounded Step-191 assistant; `productDiscovery.service` Step-192 similar/frequently-purchased; 20-step coverage map in `docs/part-xvi-xxi-coverage.md`; censuses re-pinned 681→685 / 942→946). Repo-health repair (prerequisite): main's `prisma/schema.prisma` had been overwritten by a 24-line routes file — restored from `2f82bf6`, client regenerated, the 74-file broken placeholder batch reverted, 21 step-spec docs kept and now implemented. Backend: typecheck 0 · lint 0 · offline suite 2,111 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green; all drift checks green.
+**Current Status:** 🟢 ✅ **COMPLETE — Sessions 37–43**: all five engineering artifacts (GraphQL, IaC, SDKs, docs portal, component library) + Parts XVI & XXI proper implementation + **frontend wiring for Steps 191/192** (AI Commerce Assistant chat UI + product-discovery rails) + schema-corruption repair. PR **#30** opened (`arena/01a00751-shop` → `main`). Backend: typecheck 0 · lint 0 · offline suite 2,116 passing / 176 gated-skipped / 0 failing; frontend typecheck + build green (254 static pages, First Load 87.5 kB); all drift checks green.
 **Last Updated:** 2026-08-15
-**Today's Focus:** Continue completing the unfinished modules one by one. **Session 42 — Parts XVI & XXI proper implementation (Steps 191–200, 271–280)**: AUDIT → MAP → REUSE → EXTEND per the platform doctrine. 18 of 20 steps were already implemented by existing modules (mapping with evidence in `docs/part-xvi-xxi-coverage.md`). Genuine gaps implemented end-to-end: **Step 191 AI Commerce Assistant** (`commerceAssistant.service.ts` — intent classification, GROUNDED replies from verified data only, escalation, feedback, `CommerceAssistantSession`/`Message` models) and **Step 192 Advanced Product Discovery** (`productDiscovery.service.ts` — `SimilarProduct`/`FrequentlyPurchasedWith` models, deterministic fallback ranking, `recomputeDiscovery` from real order history, routes `/api/v1/products/:id/similar` + `/frequently-bought-with` + `/discovery/recompute`). Full discipline: additive migration + baseline regen (704 models) + RLS policies + rollback + backfill audit + FORCE cutover regen (685 tables / 656 candidates) + census re-pins (migration integrity, backfill coverage, adoption 942→946/224→225) + 23 new tests + derived artifacts regenerated (OpenAPI 1,192/1,557; SDKs; GraphQL 704 models; diagrams; portal).
-**Last Completed Step:** Parts XVI & XXI proper implementation — Session 42
+**Today's Focus:** Continue completing the unfinished modules one by one. **Session 43 — Frontend wiring for Steps 191/192** (spec frontend requirements): `frontend/src/app/ai-commerce-assistant/page.tsx` + `frontend/src/components/aiCommerceAssistant/CommerceAssistantChat.tsx` — session list, message thread, typing indicator, suggested replies, per-message star feedback, escalation; `frontend/src/components/products/DiscoveryRail.tsx` wired into the product detail page (`/products/:id/similar` + `/frequently-bought-with`, best-effort, ProductCard grid). `next build`-verified (254 static pages, First Load 87.5 kB); frontend-wiring guard tests added to `tests/partsXviXxiCommerce.test.ts` (13 tests total). PR #30 opened for the whole session-37–43 work.
+**Last Completed Step:** Frontend wiring for Steps 191/192 (chat UI + discovery rails) — Session 43
 **Next Step:** Honest-remaining list is now down to: SBOM artifact signing (needs org key), CI activation (externally blocked on `workflows: write`), and operational evidence (staging PG re-run, backfill execution, provider credentials, observability, DR, accessibility audit, compliance sign-offs, production certification).
 
 ### External Gift Card Marketplace (2026-08-15 addendum — SEPARATE system)
@@ -99,6 +99,31 @@ AUDIT → MAP → REUSE → EXTEND:
   green.
 - **Spec-gap registry**: GAP_ANALYSIS §7a rows for Parts XVI/XXI flip from
   ⬛ N/A to ✅ (spec text provided 2026-08-15, implementation this session). ~~GraphQL schema (201/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 37). ~~IaC (206/226 🔴)~~ → ✅ **DONE 2026-08-15** (session 38; structure-guarded — real `terraform validate`/`helm template`/`docker build` remains operational evidence). ~~SDKs (217/222 🔴)~~ → ✅ **DONE 2026-08-15** (session 39; TS typechecked + Python AST-verified — Java/PHP/.NET builds + live integration remain operational evidence). ~~Documentation portal (212/233 🟡)~~ → ✅ **DONE 2026-08-15** (session 40; frontend pages typechecked + built; DB seed DB-gated).
+
+### Session 43 — Frontend wiring for Steps 191/192 (2026-08-15)
+
+The spec docs for Part XVI require frontend surfaces (Step 191 §4: chat
+widget with typing indicators, suggested replies, quick actions; Step 192
+§4: discovery display). With the backend services live (session 42), the
+frontend was wired:
+
+- **AI Commerce Assistant** (`/ai-commerce-assistant`):
+  `CommerceAssistantChat.tsx` — session sidebar (create/list/select),
+  message thread (user bubbles / assistant bubbles with **verified data**
+  badge / system notes), typing indicator, suggested-reply chips, 1–5 star
+  per-message feedback, escalate-to-human button; reads/writes
+  `/api/v1/ai-commerce-assistant/*` through the existing axios client.
+- **Product Discovery rails**: `DiscoveryRail.tsx` on the product detail
+  page — "Similar products" + "Frequently bought with" grids from
+  `/api/v1/products/:id/similar` and `/frequently-bought-with`, resolving
+  pair ids via `GET /products/:id`; best-effort (renders nothing on
+  failure, never blocks the page).
+- **Verification**: frontend typecheck 0 · `next build` green — **254
+  static pages, shared First Load 87.5 kB** · frontend-wiring guards added
+  to `tests/partsXviXxiCommerce.test.ts` (now 13 tests: endpoints
+  referenced, UI affordances, page wiring).
+- **PR #30** opened: `arena/01a00751-shop` → `main` (full session-37–43
+  work, reviewable on GitHub).
 
 ### Session 41 — Component-library package (2026-08-15)
 
