@@ -1,9 +1,11 @@
 import rateLimit from 'express-rate-limit';
 
 // General API rate limiter
+// RATE_LIMIT_MAX allows environments (CI, sandboxes, load tests) to raise the
+// per-window cap without code changes; defaults to 200 req / 15 min.
 export const rateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200, // 200 requests per window
+  max: Number(process.env.RATE_LIMIT_MAX) || 200, // 200 requests per window
   standardHeaders: true,
   legacyHeaders: false,
   message: {
