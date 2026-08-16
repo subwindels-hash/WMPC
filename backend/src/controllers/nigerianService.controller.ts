@@ -139,7 +139,9 @@ export async function searchPhoneNumbers(req: Request, res: Response, next: Next
 export async function listEsimPackages(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const query = z.object({ provider: z.enum(['AIRALO', 'TRUPHONE']), country: z.string().trim().length(2).optional(), limit: z.coerce.number().int().min(1).max(500).optional() }).parse(req.query);
+    // SANDBOX accepted because the catalog seeds a SANDBOX ESIM product; a
+    // service-layer branch is unreachable if the enum rejects the value first.
+    const query = z.object({ provider: z.enum(['AIRALO', 'TRUPHONE', 'SANDBOX']), country: z.string().trim().length(2).optional(), limit: z.coerce.number().int().min(1).max(500).optional() }).parse(req.query);
     successResponse(res, await ng.listEsimPackages(query));
   } catch (error) { next(error); }
 }

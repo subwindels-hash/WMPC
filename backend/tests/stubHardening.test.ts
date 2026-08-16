@@ -13,6 +13,8 @@ import {
   getSandboxEsimUsage,
   releaseSandboxNumber,
   searchSandboxNumbers,
+  listSandboxEsimPackages,
+  sandboxProvider,
   SANDBOX_OTP_CODE,
 } from '../src/services/nigeria-providers/sandbox.provider.js';
 import {
@@ -635,5 +637,113 @@ describe('sandbox virtual-number search', () => {
       expect(row.provider).toBe('SANDBOX');
       expect(String(row.phone_number)).toMatch(/^\+1555/);
     }
+  });
+});
+
+describe('sandbox eSIM journey — fulfilment credentials + package discovery', () => {
+  const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+  const purchase = (serviceType: string, requestId = 'REQ-ESIM-1') =>
+    sandboxProvider.purchase({
+      orderId: 1,
+      requestId,
+      requestedAt: new Date('2026-08-15T00:00:00Z'),
+      serviceType,
+      destination: 'buyer@example.com',
+      amount: 1500,
+      currency: 'NGN',
+    });
+
+  // --- The defect: a SUCCESS order with no credentials ------------------
+  // `processPaidServiceOrder` only writes `fulfillment_data` when the adapter
+  // returns a `fulfillment`, and `ownedEsimOrder` throws 409
+  // ESIM_CREDENTIALS_UNAVAILABLE without it. The sandbox adapter returned
+  // none, so a SANDBOX ESIM order (purchasable — the catalog seeds the row)
+  // completed successfully yet could never be installed, and the
+  // `getSandboxEsimUsage` branch below it was dead code.
+  it('returns eSIM credentials so a paid SANDBOX eSIM order is installable', async () => {
+    const result = await purchase('ESIM');
+    expect(result.status).toBe('SUCCESS');
+    expect(result.fulfillment).toBeDefined();
+    // These are the exact keys ownedEsimOrder/getEsimUsage read back.
+    expect(result.fulfillment).toMatchObject({ simulated: true });
+    expect(result.fulfillment!.iccid).toBeTruthy();
+    expect(result.fulfillment!.matchingId).toBeTruthy();
+    expect(result.fulfillment!.lpa).toBeTruthy();
+  });
+
+  it('mints an ICCID in the same shape the real Airalo validator enforces', async () => {
+    const result = await purchase('ESIM');
+    // airalo.provider.ts guards usage/instructions with /^\d{18,22}$/.
+    expect(String(result.fulfillment!.iccid)).toMatch(/^\d{18,22}$/);
+  });
+
+  it('makes the previously dead eSIM usage branch reachable', async () => {
+    const result = await purchase('ESIM');
+    const usage = await getSandboxEsimUsage(String(result.fulfillment!.iccid));
+    expect(usage.usedMb + usage.remainingMb).toBe(usage.totalMb);
+    expect(usage.status).toBe('ACTIVE');
+  });
+
+  it('returns virtual-number credentials in the Twilio fulfilment shape', async () => {
+    const result = await purchase('VIRTUAL_NUMBER', 'REQ-VN-1');
+    // twilio.provider.ts: { providerResourceId, phoneNumber, status }
+    expect(result.fulfillment).toMatchObject({ simulated: true, status: 'in-use' });
+    expect(String(result.fulfillment!.phoneNumber)).toMatch(/^\+1555\d{7}$/);
+  });
+
+  it('does not invent credentials for service types that have no resource', async () => {
+    // Airtime hands over no token, so fabricating one would be a lie in the
+    // encrypted fulfilment blob.
+    expect((await purchase('AIRTIME')).fulfillment).toBeUndefined();
+    expect((await purchase('DATA')).fulfillment).toBeUndefined();
+  });
+
+  it('stays deterministic across retries (idempotency contract)', async () => {
+    const a = await purchase('ESIM', 'REQ-SAME');
+    const b = await purchase('ESIM', 'REQ-SAME');
+    expect(a.fulfillment).toEqual(b.fulfillment);
+    const c = await purchase('ESIM', 'REQ-OTHER');
+    expect(c.fulfillment!.iccid).not.toBe(a.fulfillment!.iccid);
+  });
+
+  it('never returns credentials for an order still PROCESSING', async () => {
+    const queued = await sandboxProvider.purchase({
+      orderId: 9, requestId: 'REQ-BIG', requestedAt: new Date(), serviceType: 'ESIM',
+      destination: 'buyer@example.com', amount: 9000, currency: 'NGN',
+    });
+    expect(queued.status).toBe('PROCESSING');
+    expect(queued.fulfillment).toBeUndefined();
+  });
+
+  // --- The second hole: discovery ---------------------------------------
+  it('exposes a SANDBOX eSIM package catalogue (the purchase precondition)', async () => {
+    const packages = await listSandboxEsimPackages({ country: 'NG', limit: 2 });
+    expect(packages).toHaveLength(2);
+    // Same ProviderQuote shape the Airalo/1GLOBAL adapters return.
+    expect(packages[0]).toMatchObject({ currency: 'NGN' });
+    expect(packages[0].faceValue).toBeGreaterThan(0);
+    expect(packages[0].productCode).toContain('NG');
+  });
+
+  it('returns a deterministic catalogue and normalises the country code', async () => {
+    const a = await listSandboxEsimPackages({ country: 'ng' });
+    const b = await listSandboxEsimPackages({ country: 'NG' });
+    expect(a).toEqual(b);
+  });
+
+  it('rejects a malformed country rather than guessing', async () => {
+    await expect(listSandboxEsimPackages({ country: 'NGA' })).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('is reachable through the service and the HTTP enum', () => {
+    // A provider branch is unreachable if the controller rejects the value.
+    expect(read('src/services/nigerianService.service.ts')).toContain('listSandboxEsimPackages');
+    expect(read('src/controllers/nigerianService.controller.ts')).toContain(
+      "z.enum(['AIRALO', 'TRUPHONE', 'SANDBOX'])"
+    );
+    // And the catalog really does seed the row that makes it reachable.
+    expect(read('src/services/nigerianService.service.ts')).toContain(
+      "service_type: 'ESIM', provider: 'SANDBOX'"
+    );
   });
 });
