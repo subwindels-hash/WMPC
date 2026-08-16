@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 // Step 180 pure helpers (mirror of backend/src/services/governanceRepository.service.ts)
 function riskScore(likelihood: number, impact: number) { return Math.max(1, Math.min(25, likelihood * impact)); }

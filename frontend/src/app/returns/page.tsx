@@ -7,12 +7,12 @@ export default function ReturnsPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/returns`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setReturns(d.data??[]));
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/returns`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setReturns(d.data??[]));
   }, []);
 
   const onTransition = async (id:number, to:string) => {
     const token = localStorage.getItem('wmpc_access_token');
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/returns/${id}/transition`, { method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body: JSON.stringify({ toStatus: to }) });
+    await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/returns/${id}/transition`, { method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body: JSON.stringify({ toStatus: to }) });
     alert(`Transitioned to ${to} — via RETURN_TRANSITIONS + auditEntry + label generation + inspection workflow + refund via escrow wallet path`);
   };
 

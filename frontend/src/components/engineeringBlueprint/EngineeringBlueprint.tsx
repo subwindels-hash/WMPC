@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 // Steps 201–240 pure helpers (mirror of engineeringBlueprint.service.ts)
 function qualityGateCheck(gates: Array<{ name: string; passed: boolean }>) {

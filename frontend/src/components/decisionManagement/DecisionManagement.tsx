@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 function evaluateDecisionTable(rows: Array<{ conditions: Array<{ field: string; op: string; value: unknown }>; action: Record<string, unknown> }>, input: Record<string, unknown>) {
   for (let i = 0; i < rows.length; i++) {

@@ -7,7 +7,7 @@ export default function VendorProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/products?vendorId=me&limit=50`, { headers: { Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}` } })
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/products?vendorId=me&limit=50`, { headers: { Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}` } })
       .then(r => r.json()).then(d => setProducts(d.data?.items ?? d.data ?? []))
       .catch(() => setProducts([]));
   }, []);

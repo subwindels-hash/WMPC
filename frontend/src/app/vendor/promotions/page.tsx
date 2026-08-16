@@ -7,7 +7,7 @@ export default function VendorPromotionsPage() {
   const [promos, setPromos] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/promotions`).then(r=>r.json()).then(d=>setPromos(d.data??[]));
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/promotions`).then(r=>r.json()).then(d=>setPromos(d.data??[]));
   }, []);
 
   return (

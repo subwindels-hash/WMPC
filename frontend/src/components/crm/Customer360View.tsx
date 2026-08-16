@@ -8,7 +8,7 @@ export default function Customer360View() {
 
   const load = async () => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
     const p = await fetch(`${apiUrl}/api/v1/crm/profiles/${userId}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => d.data).catch(() => null);
     setProfile(p);
     const t = await fetch(`${apiUrl}/api/v1/crm/profiles/${userId}/timeline?limit=20`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => d.data).catch(() => []);

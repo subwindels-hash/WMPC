@@ -7,7 +7,7 @@ export default function EnterpriseIamManager() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/iam/abac-policies`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setAbac(d.data ?? [])).catch(() => {});
     // Device trust via existing DeviceFingerprint
     fetch(`${apiUrl}/api/v1/security/device-fingerprints`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setDevices(d.data ?? [])).catch(() => {});

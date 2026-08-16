@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 const VOLUMES = [
   { volume: 1, title: 'Core Platform' }, { volume: 2, title: 'Marketplace & Commerce' }, { volume: 3, title: 'Product Catalog & Inventory' },

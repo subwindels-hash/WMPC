@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 function rtlSupported(locale: string) {
   return ['ar', 'he', 'fa', 'ur', 'ps'].includes(locale.toLowerCase().split('-')[0]);

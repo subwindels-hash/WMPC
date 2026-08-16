@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 const TAX_TYPES = ['VAT','GST','SALES','DIGITAL','EXCISE','CUSTOMS','IMPORT','EXPORT','WITHHOLDING','MARKETPLACE_FACILITATOR'];
 
 // Step 161 pure helpers (mirror of backend/src/services/taxIntelligence.service.ts — client-side preview)

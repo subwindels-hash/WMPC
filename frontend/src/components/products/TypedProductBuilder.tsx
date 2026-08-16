@@ -27,7 +27,7 @@ interface Props {
   onCreated?: (result: { product: { id: number; name: string; status: string } }) => void;
 }
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 function parseJson(text: string): { ok: boolean; value?: unknown; error?: string } {
   try {
