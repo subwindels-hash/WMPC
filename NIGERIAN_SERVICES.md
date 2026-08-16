@@ -357,3 +357,17 @@ orphaned at module scope. That is precisely how this survived. **4 of the 5 new
 tests fail against the pre-fix code** (verified by reverting). Suite
 **179 files · 2,136 tests · 0 failures**; typecheck, lint, baseline:check,
 openapi:check and docs-portal:check green.
+
+### Follow-on findings in the same file (session 46)
+
+Auditing the rest of the job layer with the same "does anything actually reach
+this?" question surfaced two more:
+
+| Finding | Detail |
+|---|---|
+| **`campaignDispatcher.job.ts` was entirely dead** | It exported `runCampaignDispatcher` + `startCampaignDispatcher`, but **nothing in `src/`, `tests/` or `scripts/` ever called either**. Its body duplicated the sweep block above, so the platform carried two definitions of "activate campaigns and promotions" with only one reachable. Fixed by having the sweep delegate to `runCampaignDispatcher()` — one definition, no drift. No functional gap existed (the sweep already did the work), so this is dead-code removal, not a restored feature. |
+| **`subscriptionRenewal.job.ts` never `unref()`d its timer** | Its 24-hour `setInterval` was the **only** scheduler across `src/jobs` and `src/queue` missing `.unref()` (15 of 16 complied). A referenced timer keeps Node's event loop alive — verified: `hasRef()` is `true` before `unref()`, `false` after — so it blocked graceful shutdown. |
+
+Both are pinned by the same suite, which now also enforces the `unref()`
+convention across every file in `src/jobs` and `src/queue` so a future outlier
+fails immediately. Suite **179 files · 2,138 tests · 0 failures**.

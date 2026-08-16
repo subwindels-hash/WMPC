@@ -87,13 +87,15 @@ export function startSweepSchedulers(): void {
   // background work out of the test process. Keep them inside the function.
 
   // Campaign and promotion scheduler — every 5 minutes.
+  // Delegates to runCampaignDispatcher() rather than re-implementing the pair.
+  // campaignDispatcher.job.ts existed with an identical body but nothing ever
+  // called its startCampaignDispatcher(), so it was dead code shadowing this
+  // block. Routing through it keeps one definition of "activate campaigns and
+  // promotions" instead of two that can drift apart.
   setInterval(() => {
-    import('../services/campaign.service.js')
-      .then(({ activateScheduledCampaigns }) => activateScheduledCampaigns())
-      .catch((err: Error) => console.error('[sweep] campaign dispatch failed:', err.message));
-    import('../services/promotion.service.js')
-      .then(({ activateScheduledPromotions }) => activateScheduledPromotions())
-      .catch((err: Error) => console.error('[sweep] promotion lifecycle failed:', err.message));
+    import('./campaignDispatcher.job.js')
+      .then(({ runCampaignDispatcher }) => runCampaignDispatcher())
+      .catch((err: Error) => console.error('[sweep] campaign/promotion dispatch failed:', err.message));
   }, 5 * 60 * 1000).unref();
 
   // Session 35 — WMPC Gift Card expiry reminders: one notification per card

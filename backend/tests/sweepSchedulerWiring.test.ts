@@ -100,8 +100,9 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     const stranded = after.slice(closingBraces[0].index);
 
     for (const sweep of [
-      'activateScheduledCampaigns',
-      'activateScheduledPromotions',
+      // Campaign/promotion activation now delegates to runCampaignDispatcher
+      // (see the dispatcher test below) rather than inlining the two calls.
+      'runCampaignDispatcher',
       'sendExpiryReminders',
       'expireAuthorizationsSweep',
       'processWebhookQueue',
@@ -119,5 +120,39 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     const unrefs = (src.match(/\.unref\(\)/g) ?? []).length;
     expect(intervals).toBeGreaterThan(0);
     expect(unrefs).toBe(intervals);
+  });
+
+  it('unref()s EVERY scheduler across jobs and queue, with no outlier', () => {
+    // subscriptionRenewal.job.ts scheduled a 24h sweep without unref(), so a
+    // referenced timer kept the event loop alive and blocked graceful
+    // shutdown. It was the only file breaking the convention.
+    const dirs = ['src/jobs', 'src/queue'];
+    const offenders: string[] = [];
+    for (const dir of dirs) {
+      for (const file of fs.readdirSync(path.resolve(dir))) {
+        if (!file.endsWith('.ts')) continue;
+        const rel = `${dir}/${file}`;
+        const src = fs.readFileSync(path.resolve(rel), 'utf8');
+        const intervals = (src.match(/setInterval\(/g) ?? []).length;
+        const unrefs = (src.match(/\.unref\(\)/g) ?? []).length;
+        if (intervals > 0 && unrefs !== intervals) offenders.push(`${rel} (${intervals} setInterval, ${unrefs} unref)`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('routes campaign/promotion activation through the dispatcher, not a copy', () => {
+    // campaignDispatcher.job.ts had an identical body but nothing ever called
+    // its startCampaignDispatcher() — dead code shadowing the sweep. The sweep
+    // now delegates to it so there is one definition, not two that can drift.
+    const sweeps = fs.readFileSync(path.resolve(SWEEPS), 'utf8');
+    expect(sweeps).toContain('runCampaignDispatcher');
+    // The sweep must not re-implement the pair inline any more.
+    expect(sweeps).not.toContain('activateScheduledCampaigns');
+    expect(sweeps).not.toContain('activateScheduledPromotions');
+
+    const dispatcher = fs.readFileSync(path.resolve('src/jobs/campaignDispatcher.job.ts'), 'utf8');
+    expect(dispatcher).toContain('activateScheduledCampaigns');
+    expect(dispatcher).toContain('activateScheduledPromotions');
   });
 });
