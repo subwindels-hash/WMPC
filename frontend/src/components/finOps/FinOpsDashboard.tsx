@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 const CATEGORIES = ['cloud','ai_model','storage','api','database','network','infra','support'];
 
 // Step 176 pure helpers (mirror of backend/src/services/finOps.service.ts)

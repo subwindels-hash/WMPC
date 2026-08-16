@@ -8,7 +8,7 @@ export default function ExecutiveDashboard() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/bi/executive-summary`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setSummary(d.data));
     fetch(`${apiUrl}/api/v1/bi/reports`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setReports(d.data??[]));
     fetch(`${apiUrl}/api/v1/bi/scheduled`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setScheduled(d.data??[]));

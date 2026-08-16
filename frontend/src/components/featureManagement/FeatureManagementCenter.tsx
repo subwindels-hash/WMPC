@@ -7,7 +7,7 @@ export default function FeatureManagementCenter() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/feature-flags`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setFlags(d.data ?? [])).catch(() => {});
     fetch(`${apiUrl}/api/v1/feature-management/kill-switches`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setKillSwitches(d.data ?? [])).catch(() => {});
   }, []);

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 function reviewVerdict(findings: Array<{ severity: string }>) {
   const critical = findings.filter(f => f.severity === 'critical').length;

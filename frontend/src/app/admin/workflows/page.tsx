@@ -6,7 +6,7 @@ export default function WorkflowsPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/workflows`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setWorkflows(d.data??[]));
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/workflows`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setWorkflows(d.data??[]));
   }, []);
 
   return (

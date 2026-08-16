@@ -8,7 +8,7 @@ export default function ReturnManager({ returns = [] as any[], onTransition }: {
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = localStorage.getItem('wmpc_access_token');
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/returns`, {
+    await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/returns`, {
       method: 'POST', headers: { 'Content-Type':'application/json', Authorization:`Bearer ${token}` },
       body: JSON.stringify({ orderId: Number(orderId), reason, items: [{ productId: 1, quantity: 1 }] }),
     });

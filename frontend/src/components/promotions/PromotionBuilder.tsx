@@ -23,7 +23,7 @@ export default function PromotionBuilder({ onCreated }: { onCreated?: (p:any)=>v
     const token = localStorage.getItem('wmpc_access_token');
     const condObj: any = {};
     conditions.forEach(c => condObj[c.key] = { operator: c.operator, value: c.value });
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/promotions`, {
+    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/promotions`, {
       method: 'POST',
       headers: { 'Content-Type':'application/json', Authorization:`Bearer ${token}` },
       body: JSON.stringify({ name, type, discountType, discountValue: Number(value), scope, conditions: condObj, startsAt: startsAt||undefined, endsAt: endsAt||undefined, usageLimit: Number(usageLimit) }),

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 function dataProductQuality(checks: Array<{ name: string; passed: boolean }>) {
   const failed = checks.filter(c => !c.passed).map(c => c.name);

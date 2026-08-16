@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 const SLOTS = [
   { step: 251, name: 'Quantum-Ready Cryptography Integration', domain: 'quantum_crypto', bodies: ['security_review_board', 'platform_engineering_council'] },

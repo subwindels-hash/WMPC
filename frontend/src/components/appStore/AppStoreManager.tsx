@@ -9,14 +9,14 @@ export default function AppStoreManager() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/app-store/apps`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/app-store/apps`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => setApps(d.data ?? [])).catch(() => {});
   }, []);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = localStorage.getItem('wmpc_access_token');
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/app-store/apps`, {
+    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/app-store/apps`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ name, slug, appType: type, developer: 'WMPC Team', permissions: ['products:read'] }),
     });

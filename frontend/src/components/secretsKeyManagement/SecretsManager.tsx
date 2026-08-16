@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 // Step 175 pure helpers (mirror of backend/src/services/secretsKeyManagement.service.ts)
 function rotationDue(lastRotated: string | null, rotationDays: number) {

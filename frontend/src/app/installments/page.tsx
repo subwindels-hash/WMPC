@@ -6,13 +6,13 @@ export default function InstallmentsPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/installments/my/plans`, { headers: { Authorization: `Bearer ${token}` } }).then(r=>r.json()).then(d=>setPlans(d.data ?? []));
   }, []);
 
   const pay = async (scheduleId: number) => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
     await fetch(`${apiUrl}/api/v1/installments/schedules/${scheduleId}/pay`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     alert('Installment paid — double-entry ledger entry (existing Wallet/Ledger), no new payments engine');
     location.reload();

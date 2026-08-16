@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
 
 // Step 174 pure helpers (mirror of backend/src/services/formsBuilder.service.ts)
 function validateSubmission(fields: Array<{ name: string; required?: boolean }>, data: Record<string, unknown>) {

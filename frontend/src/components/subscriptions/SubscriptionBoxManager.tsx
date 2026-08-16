@@ -6,7 +6,7 @@ export default function SubscriptionBoxManager() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/subscription-commerce/boxes`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setBoxes(d.data??[]));
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/subscription-commerce/boxes`, { headers: { Authorization:`Bearer ${token}` } }).then(r=>r.json()).then(d=>setBoxes(d.data??[]));
   }, []);
 
   return (
