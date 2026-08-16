@@ -1,6 +1,55 @@
 import { createError } from '../../middleware/errorHandler.js';
 import type { Provider, ProviderResult, PurchaseInput } from './types.js';
 
+/** Stable non-negative hash. Same input always yields the same digits. */
+function sandboxSeed(value: string, modulo: number): number {
+  return String(value)
+    .split('')
+    .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % modulo, 7);
+}
+
+/**
+ * Deterministic sandbox fulfilment credentials for the resource-bearing
+ * service types.
+ *
+ * `processPaidServiceOrder` only encrypts a `fulfillment_data` blob when the
+ * adapter returns one, and `ownedEsimOrder` refuses to serve an eSIM whose
+ * credentials are missing. The sandbox adapter returned none, so a SANDBOX
+ * ESIM order — which the seeded catalog makes purchasable — completed as
+ * SUCCESS but could never be installed or inspected.
+ *
+ * Shapes mirror the real adapters exactly (Airalo: iccid/lpa/matchingId/qrCode;
+ * Twilio: providerResourceId/phoneNumber) so the sandbox exercises the same
+ * downstream code paths rather than a parallel one. Values are simulated and
+ * flagged as such; the ICCID uses the 18–22 digit form the Airalo validator
+ * enforces, and numbers come from the reserved +1 555 test range.
+ */
+function sandboxFulfillment(serviceType: string, externalRef: string): Record<string, unknown> | undefined {
+  const type = String(serviceType ?? '').toUpperCase();
+  if (type === 'ESIM') {
+    const iccid = `8991${String(sandboxSeed(externalRef, 10 ** 8)).padStart(8, '0')}${String(sandboxSeed(`${externalRef}#b`, 10 ** 7)).padStart(7, '0')}`;
+    const matchingId = `SBX-${String(sandboxSeed(`${externalRef}#m`, 10 ** 6)).padStart(6, '0')}`;
+    return {
+      simulated: true,
+      providerOrderId: externalRef,
+      iccid,
+      matchingId,
+      lpa: 'LPA:1$sandbox.wmpc.invalid$' + matchingId,
+      qrCode: `LPA:1$sandbox.wmpc.invalid$${matchingId}`,
+      activationCode: matchingId,
+    };
+  }
+  if (type === 'VIRTUAL_NUMBER') {
+    return {
+      simulated: true,
+      providerResourceId: externalRef,
+      phoneNumber: `+1555${String(sandboxSeed(externalRef, 10 ** 7)).padStart(7, '0')}`,
+      status: 'in-use',
+    };
+  }
+  return undefined;
+}
+
 // Deterministic sandbox: no external calls. The same WMPC request id always
 // produces the same provider reference, which makes crash/retry tests faithful
 // to the production adapter idempotency contract.
@@ -19,11 +68,18 @@ export const sandboxProvider: Provider = {
         raw: { simulated: true, requestId: input.requestId },
       };
     }
+    // Resource-bearing service types must hand back the credentials the rest of
+    // the platform reads back later. Without this a SANDBOX ESIM order reached
+    // SUCCESS with `fulfillment_data` NULL, so `ownedEsimOrder` threw
+    // 409 ESIM_CREDENTIALS_UNAVAILABLE and every downstream eSIM branch
+    // (usage, instructions) was unreachable dead code.
+    const fulfillment = sandboxFulfillment(input.serviceType, externalRef);
     return {
       status: 'SUCCESS',
       externalRef,
       message: 'Sandbox: fulfilled',
       raw: { simulated: true, requestId: input.requestId, destination: input.destination },
+      ...(fulfillment ? { fulfillment } : {}),
     };
   },
 
@@ -142,4 +198,49 @@ export async function searchSandboxNumbers(input: {
       currency: 'USD',
     };
   });
+}
+
+/**
+ * Sandbox eSIM package catalogue.
+ *
+ * Same defect class as `searchSandboxNumbers`: the catalog seeds an `ESIM` row
+ * for SANDBOX and both fulfilment and usage now have SANDBOX branches, but
+ * package *discovery* — the step that supplies the `productCode` a purchase
+ * needs — accepted only AIRALO/TRUPHONE and rejected SANDBOX with HTTP 400.
+ * The sandbox eSIM journey therefore had a hole in the middle and could not be
+ * exercised end to end without live Airalo/1GLOBAL credentials.
+ *
+ * Returns the same `ProviderQuote` shape the real adapters return, so callers
+ * need no sandbox-specific handling. Deterministic: identical queries yield
+ * byte-identical catalogues.
+ */
+const SANDBOX_ESIM_PLANS = [
+  { code: 'SBX-1GB-7D', label: 'Sandbox 1 GB · 7 days', data: '1 GB', validity: '7 days', price: 1500 },
+  { code: 'SBX-3GB-30D', label: 'Sandbox 3 GB · 30 days', data: '3 GB', validity: '30 days', price: 3500 },
+  { code: 'SBX-5GB-30D', label: 'Sandbox 5 GB · 30 days', data: '5 GB', validity: '30 days', price: 4800 },
+  { code: 'SBX-10GB-30D', label: 'Sandbox 10 GB · 30 days', data: '10 GB', validity: '30 days', price: 9000 },
+] as const;
+
+export async function listSandboxEsimPackages(input: { country?: string; limit?: number } = {}) {
+  const country = String(input.country ?? 'NG').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(country)) {
+    throw createError(400, 'INVALID_COUNTRY', 'Country must be a two-letter ISO code');
+  }
+  const limit = Math.max(1, Math.min(500, input.limit ?? SANDBOX_ESIM_PLANS.length));
+  return SANDBOX_ESIM_PLANS.slice(0, limit).map(plan => ({
+    faceValue: plan.price,
+    currency: 'NGN',
+    productCode: `${plan.code}-${country}`,
+    label: `${plan.label} (${country})`,
+    details: {
+      simulated: true,
+      id: `${plan.code}-${country}`,
+      title: plan.label,
+      price: plan.price,
+      currency: 'NGN',
+      data: plan.data,
+      validity: plan.validity,
+      country,
+    },
+  }));
 }

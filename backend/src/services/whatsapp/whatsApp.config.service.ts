@@ -192,7 +192,7 @@ export async function saveWhatsAppConfig(input: SaveWhatsAppConfigInput, actorId
 
   const channel = existing
     ? await prisma.omnichannelChannel.update({ where: { id: existing.id }, data: { config: next as never, is_active: input.enabled ?? existing.is_active } })
-    : await prisma.omnichannelChannel.create({ data: { name: WHATSAPP_CHANNEL_NAME, display_name: 'WhatsApp', config: next as never, is_active: input.enabled ?? false } });
+    : await prisma.omnichannelChannel.create({ data: withTenantId({ name: WHATSAPP_CHANNEL_NAME, display_name: 'WhatsApp', config: next as never, is_active: input.enabled ?? false }) });
 
   // Audit every configuration change.
   await writeAuditLog({

@@ -139,7 +139,7 @@ export async function setProductDisplayLocations(vendorId: number, productId: nu
 
   await assertOwnsProduct(vendorId, productId);
   await prisma.productDisplayLocation.deleteMany({ where: { product_id: productId } });
-  if (input.worldwide) return prisma.productDisplayLocation.create({ data: { product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId } });
+  if (input.worldwide) return prisma.productDisplayLocation.create({ data: withTenantId({ product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId }) });
   const rules = input.rules ?? [];
   if (rules.length === 0) return { cleared: true };
   return prisma.productDisplayLocation.createMany({ data: rules.map((r) => ({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, created_by: vendorId })) });
@@ -152,7 +152,7 @@ export async function setProductShippingLocations(vendorId: number, productId: n
 
   await assertOwnsProduct(vendorId, productId);
   await prisma.productShippingLocation.deleteMany({ where: { product_id: productId } });
-  if (input.worldwide) return prisma.productShippingLocation.create({ data: { product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId } });
+  if (input.worldwide) return prisma.productShippingLocation.create({ data: withTenantId({ product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId }) });
   const rules = input.rules ?? [];
   if (rules.length === 0) return { cleared: true };
   return prisma.productShippingLocation.createMany({ data: rules.map((r) => ({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, shipping_rate: r.shippingRate ?? null, delivery_days_min: r.deliveryDaysMin ?? null, delivery_days_max: r.deliveryDaysMax ?? null, created_by: vendorId })) as never });
@@ -165,7 +165,7 @@ export async function getVendorDefaults(vendorId: number) {
   const prisma = dbtx;
 
   let row = await prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } });
-  if (!row) row = await prisma.vendorDefaultLocation.create({ data: { vendor_id: vendorId } });
+  if (!row) row = await prisma.vendorDefaultLocation.create({ data: withTenantId({ vendor_id: vendorId }) });
   return row;
   });}
 export async function updateVendorDefaults(vendorId: number, data: Partial<Prisma.VendorDefaultLocationUpdateInput>) {
@@ -184,7 +184,7 @@ export async function setRegionPricing(vendorId: number, productId: number, inpu
   const prisma = dbtx;
 
   await assertOwnsProduct(vendorId, productId);
-  return prisma.productRegionPricing.create({ data: { product_id: productId, country_id: input.countryId, state_id: input.stateId, city_id: input.cityId, price: input.price, compare_price: input.comparePrice, currency_code: input.currencyCode ?? 'NGN', valid_until: input.validUntil } });
+  return prisma.productRegionPricing.create({ data: withTenantId({ product_id: productId, country_id: input.countryId, state_id: input.stateId, city_id: input.cityId, price: input.price, compare_price: input.comparePrice, currency_code: input.currencyCode ?? 'NGN', valid_until: input.validUntil }) });
   });}
 export async function getRegionPricing(productId: number) {
   // Module 14 — cross-tenant product-location read.

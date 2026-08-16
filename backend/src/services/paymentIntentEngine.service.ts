@@ -230,7 +230,7 @@ export async function createPaymentIntent(input: { intentKey: string; tenantId?:
   const existing = await prisma.paymentIntent.findUnique({ where: { intent_key: input.intentKey } });
   if (existing) throw createError(409, 'DUPLICATE_INTENT', `intent ${input.intentKey} already exists (${existing.status})`);
   return prisma.paymentIntent.create({
-    data: { intent_key: input.intentKey, tenant_id: input.tenantId, customer_id: input.customerId, merchant_id: input.merchantId, order_id: input.orderId, product_type: input.productType, amount: input.amount, currency: input.currency ?? 'NGN', payment_method: input.paymentMethod ?? 'card', customer_country: input.customerCountry, merchant_country: input.merchantCountry, risk_level: input.riskLevel ?? 'LOW', metadata: (input.metadata ?? {}) as Prisma.InputJsonValue },
+    data: withTenantId({ intent_key: input.intentKey, tenant_id: input.tenantId, customer_id: input.customerId, merchant_id: input.merchantId, order_id: input.orderId, product_type: input.productType, amount: input.amount, currency: input.currency ?? 'NGN', payment_method: input.paymentMethod ?? 'card', customer_country: input.customerCountry, merchant_country: input.merchantCountry, risk_level: input.riskLevel ?? 'LOW', metadata: (input.metadata ?? {}) as Prisma.InputJsonValue }),
   });
   });}
 
@@ -300,7 +300,7 @@ export async function recordAttempt(input: { intentId: number; attemptNumber: nu
   const existing = await prisma.paymentAttempt.findUnique({ where: { idempotency_key: input.idempotencyKey } });
   const guard = attemptIdempotency(existing, input.idempotencyKey);
   if (!guard.ok) throw createError(409, 'DUPLICATE_ATTEMPT', guard.reason);
-  return prisma.paymentAttempt.create({ data: { intent_id: input.intentId, attempt_number: input.attemptNumber, provider: input.provider, idempotency_key: input.idempotencyKey, status: input.status ?? 'CREATED', error: input.error } });
+  return prisma.paymentAttempt.create({ data: withTenantId({ intent_id: input.intentId, attempt_number: input.attemptNumber, provider: input.provider, idempotency_key: input.idempotencyKey, status: input.status ?? 'CREATED', error: input.error }) });
   });}
 
 export async function listAttempts(intentId?: number, provider?: string) {
@@ -319,7 +319,7 @@ export async function upsertProviderAccount(input: { tenantId?: number; provider
 
   const existing = await prisma.providerAccount.findFirst({ where: { tenant_id: input.tenantId ?? 0, provider: input.provider } });
   if (existing) return prisma.providerAccount.update({ where: { id: existing.id }, data: { is_active: input.isActive ?? existing.is_active, countries: input.countries ?? existing.countries, currencies: input.currencies ?? existing.currencies, methods: input.methods ?? existing.methods, fee_percent: input.feePercent ?? existing.fee_percent, fixed_fee: input.fixedFee ?? existing.fixed_fee, settlement_supported: input.settlementSupported ?? existing.settlement_supported, ...(input.config ? { config: input.config as Prisma.InputJsonValue } : {}) } });
-  return prisma.providerAccount.create({ data: { tenant_id: input.tenantId ?? 0, provider: input.provider, is_active: input.isActive ?? true, countries: input.countries ?? ['*'], currencies: input.currencies ?? ['*'], methods: input.methods ?? ['*'], fee_percent: input.feePercent ?? 2, fixed_fee: input.fixedFee ?? 0, settlement_supported: input.settlementSupported ?? true, config: (input.config ?? {}) as Prisma.InputJsonValue } });
+  return prisma.providerAccount.create({ data: withTenantId({ tenant_id: input.tenantId ?? 0, provider: input.provider, is_active: input.isActive ?? true, countries: input.countries ?? ['*'], currencies: input.currencies ?? ['*'], methods: input.methods ?? ['*'], fee_percent: input.feePercent ?? 2, fixed_fee: input.fixedFee ?? 0, settlement_supported: input.settlementSupported ?? true, config: (input.config ?? {}) as Prisma.InputJsonValue }) });
   });}
 
 export async function listProviderAccounts(tenantId?: number, provider?: string) {
@@ -342,7 +342,7 @@ export async function recordHealth(input: { provider: string; period: string; su
   return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.providerHealthMetric.create({ data: { provider: input.provider, period: input.period, success_rate: input.successRate, failure_rate: input.failureRate, avg_latency_ms: input.avgLatencyMs, error_types: (input.errorTypes ?? []) as Prisma.InputJsonValue, availability: input.availability ?? 100 } });
+  return prisma.providerHealthMetric.create({ data: withTenantId({ provider: input.provider, period: input.period, success_rate: input.successRate, failure_rate: input.failureRate, avg_latency_ms: input.avgLatencyMs, error_types: (input.errorTypes ?? []) as Prisma.InputJsonValue, availability: input.availability ?? 100 }) });
   });}
 
 export async function listHealth(provider?: string) {
@@ -359,7 +359,7 @@ export async function createGeoRule(input: { tenantId?: number; country?: string
   return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.geoBillingRule.create({ data: { tenant_id: input.tenantId, country: input.country, currency: input.currency, payment_method: input.paymentMethod, product_type: input.productType, transaction_type: input.transactionType, preferred_provider: input.preferredProvider, priority: input.priority ?? 100 } });
+  return prisma.geoBillingRule.create({ data: withTenantId({ tenant_id: input.tenantId, country: input.country, currency: input.currency, payment_method: input.paymentMethod, product_type: input.productType, transaction_type: input.transactionType, preferred_provider: input.preferredProvider, priority: input.priority ?? 100 }) });
   });}
 
 export async function listGeoRules(tenantId?: number) {
@@ -410,7 +410,7 @@ export async function createReconciliationCase(input: { recordId?: number; tenan
   return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
   const prisma = dbtx;
 
-  const c = await prisma.reconciliationCase.create({ data: { record_id: input.recordId, tenant_id: input.tenantId, case_type: input.caseType, detail: input.detail } });
+  const c = await prisma.reconciliationCase.create({ data: withTenantId({ record_id: input.recordId, tenant_id: input.tenantId, case_type: input.caseType, detail: input.detail }) });
   if (input.recordId) await prisma.reconciliationRecord.update({ where: { id: input.recordId }, data: { status: 'FAILED' } });
   return c;
   });}
@@ -438,7 +438,7 @@ export async function createDispute(input: { tenantId?: number; intentId?: numbe
   return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
   const prisma = dbtx;
 
-  const dispute = await prisma.paymentDispute.create({ data: { tenant_id: input.tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) } });
+  const dispute = await prisma.paymentDispute.create({ data: withTenantId({ tenant_id: input.tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) }) });
   // Session 32 — dispute = revenue at risk. Key matches the status-transition
   // emission (pi:<intent_key>:disputed) so API- and status-driven paths dedupe.
   const intent = input.intentId ? await prisma.paymentIntent.findUnique({ where: { id: input.intentId } }) : null;

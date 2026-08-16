@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -56,7 +57,12 @@ export async function createBundle(
   return withTenantContext(getServiceContext('bundle.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const vendor = await prisma.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } }),
+  );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create bundles');
   if (!input.items?.length) throw createError(400, 'INVALID_INPUT', 'A bundle needs at least one item');
   if (!Number.isFinite(input.bundlePrice) || input.bundlePrice <= 0) throw createError(400, 'INVALID_PRICE', 'Bundle price must be positive');

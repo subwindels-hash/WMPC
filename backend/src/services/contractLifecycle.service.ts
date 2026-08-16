@@ -58,7 +58,7 @@ export async function addClause(contractId: number, clauseNumber: number, title:
 
   const contract = await prisma.contract.findUnique({ where: { id: contractId } });
   if (!contract) throw createError(404, 'NOT_FOUND', 'Contract not found');
-  return prisma.contractClause.create({ data: { contract_id: contractId, clause_number: clauseNumber, title, content, category, is_standard: isStandard } });
+  return prisma.contractClause.create({ data: withTenantId({ contract_id: contractId, clause_number: clauseNumber, title, content, category, is_standard: isStandard }) });
   });}
 
 export async function listClauses(contractId: number) {
@@ -71,7 +71,7 @@ export async function versionContract(contractId: number, version: number, chang
   return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.contractVersion.create({ data: { contract_id: contractId, version, change_summary: changeSummary, created_by: createdBy, content_url: contentUrl } });
+  return prisma.contractVersion.create({ data: withTenantId({ contract_id: contractId, version, change_summary: changeSummary, created_by: createdBy, content_url: contentUrl }) });
   });}
 
 export async function listVersions(contractId: number) {
@@ -84,7 +84,7 @@ export async function addApproval(contractId: number, approverId: number, level 
   return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.contractApproval.create({ data: { contract_id: contractId, approver_id: approverId, level, comments } });
+  return prisma.contractApproval.create({ data: withTenantId({ contract_id: contractId, approver_id: approverId, level, comments }) });
   });}
 
 export async function listApprovals(contractId: number) {
@@ -97,7 +97,7 @@ export async function addObligation(contractId: number, obligationType: string, 
   return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.contractObligation.create({ data: { contract_id: contractId, obligation_type: obligationType, description, due_date: dueDate, assignee_id: assigneeId } });
+  return prisma.contractObligation.create({ data: withTenantId({ contract_id: contractId, obligation_type: obligationType, description, due_date: dueDate, assignee_id: assigneeId }) });
   });}
 
 export async function listObligations(contractId: number, status?: string) {
@@ -110,7 +110,7 @@ export async function scheduleRenewal(contractId: number, renewalType = 'MANUAL'
   return withTenantContext(getServiceContext('contractLifecycle.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.contractRenewal.create({ data: { contract_id: contractId, renewal_type: renewalType, notice_days: noticeDays } });
+  return prisma.contractRenewal.create({ data: withTenantId({ contract_id: contractId, renewal_type: renewalType, notice_days: noticeDays }) });
   });}
 
 export async function listRenewals(contractId?: number, status?: string) {

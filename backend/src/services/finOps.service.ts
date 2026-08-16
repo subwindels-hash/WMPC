@@ -71,7 +71,7 @@ export async function recordCost(category: string, service: string, amount: numb
   const prisma = dbtx;
 
   if (!COST_CATEGORIES.includes(category as any)) throw createError(400, 'INVALID_CATEGORY', `category must be one of ${COST_CATEGORIES.join(', ')}`);
-  return prisma.costItem.create({ data: { category, service, amount, currency, period } });
+  return prisma.costItem.create({ data: withTenantId({ category, service, amount, currency, period }) });
   });}
 
 export async function listCosts(period?: string, category?: string) {
@@ -98,5 +98,5 @@ export async function upsertBudgetAlert(category: string, budgetAmount: number, 
   if (existing) {
     return prisma.budgetAlert.update({ where: { id: existing.id }, data: { budget_amount: budgetAmount, spent_amount: spentAmount, threshold_pct: thresholdPct, triggered: st.alerted } });
   }
-  return prisma.budgetAlert.create({ data: { category, budget_amount: budgetAmount, spent_amount: spentAmount, threshold_pct: thresholdPct, triggered: st.alerted } });
+  return prisma.budgetAlert.create({ data: withTenantId({ category, budget_amount: budgetAmount, spent_amount: spentAmount, threshold_pct: thresholdPct, triggered: st.alerted }) });
   });}

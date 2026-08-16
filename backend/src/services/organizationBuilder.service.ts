@@ -45,7 +45,7 @@ export async function createOrganization(name: string, orgType = 'COMPANY', pare
   const prisma = dbtx;
 
   if (!ORG_TYPES.includes(orgType as any)) throw createError(400, 'INVALID_ORG_TYPE', `org_type must be one of ${ORG_TYPES.join(', ')}`);
-  return prisma.organization.create({ data: { name, org_type: orgType, parent_id: parentId, country, is_multi_brand: isMultiBrand } });
+  return prisma.organization.create({ data: withTenantId({ name, org_type: orgType, parent_id: parentId, country, is_multi_brand: isMultiBrand }) });
   });}
 
 export async function listOrganizations(orgType?: string) {
@@ -59,7 +59,7 @@ export async function addUnit(orgId: number, name: string, unitType = 'departmen
   const prisma = dbtx;
 
   if (!UNIT_TYPES.includes(unitType as any)) throw createError(400, 'INVALID_UNIT_TYPE', `unit_type must be one of ${UNIT_TYPES.join(', ')}`);
-  return prisma.organizationUnit.create({ data: { org_id: orgId, name, unit_type: unitType, parent_id: parentId, manager_id: managerId } });
+  return prisma.organizationUnit.create({ data: withTenantId({ org_id: orgId, name, unit_type: unitType, parent_id: parentId, manager_id: managerId }) });
   });}
 
 export async function addMember(orgId: number, userId: number, role = 'MEMBER', unitId?: number) {
@@ -68,7 +68,7 @@ export async function addMember(orgId: number, userId: number, role = 'MEMBER', 
   return withTenantContext(getServiceContext('organizationBuilder.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.organizationMember.create({ data: { org_id: orgId, unit_id: unitId, user_id: userId, role } }).catch(() => prisma.organizationMember.update({ where: { org_id_user_id: { org_id: orgId, user_id: userId } }, data: { role, unit_id: unitId } }));
+  return prisma.organizationMember.create({ data: withTenantId({ org_id: orgId, unit_id: unitId, user_id: userId, role }) }).catch(() => prisma.organizationMember.update({ where: { org_id_user_id: { org_id: orgId, user_id: userId } }, data: { role, unit_id: unitId } }));
   });}
 
 export async function listMembers(orgId: number) {

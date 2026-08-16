@@ -21,7 +21,7 @@ export async function getOnboarding(vendorId: number) {
   const prisma = dbtx;
 
   let row = await prisma.creatorOnboarding.findUnique({ where: { vendor_id: vendorId } });
-  if (!row) row = await prisma.creatorOnboarding.create({ data: { vendor_id: vendorId } });
+  if (!row) row = await prisma.creatorOnboarding.create({ data: withTenantId({ vendor_id: vendorId }) });
   return row;
   });}
 

@@ -189,14 +189,14 @@ export async function sendLove(input: {
       metadata: { contra: 'show_love_receivable' },
     });
     const created = await tx.showLovePayment.create({
-      data: {
+      data: withTenantId({
         from_user_id: input.fromUserId,
         to_user_id: input.toUserId,
         product_id: input.productId,
         amount: input.amount,
         message: input.message,
         wallet_ref: reference,
-      },
+      }),
     });
     return { payment: created };
   })(dbtx);

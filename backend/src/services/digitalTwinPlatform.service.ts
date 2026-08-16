@@ -98,7 +98,7 @@ export async function createReplay(networkId: number | undefined, replayType: st
 
   const w = replayWindow(fromTime, toTime);
   if (!w.ok) throw createError(400, 'INVALID_WINDOW', w.error!);
-  return prisma.twinReplay.create({ data: { network_id: networkId, replay_type: replayType, from_time: fromTime, to_time: toTime, events: (events ?? []) as Prisma.InputJsonValue } });
+  return prisma.twinReplay.create({ data: withTenantId({ network_id: networkId, replay_type: replayType, from_time: fromTime, to_time: toTime, events: (events ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function listReplays(networkId?: number) {

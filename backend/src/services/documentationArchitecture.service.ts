@@ -72,7 +72,7 @@ export async function createVolume(volume: number, title: string, description?: 
   const prisma = dbtx;
 
   if (volume < 1 || volume > 16) throw createError(400, 'INVALID_VOLUME', 'volume must be 1-16');
-  return prisma.documentationVolume.create({ data: { volume, title, description } });
+  return prisma.documentationVolume.create({ data: withTenantId({ volume, title, description }) });
   });}
 
 export async function listVolumes() {
@@ -86,7 +86,7 @@ export async function addDocPage(volumeId: number, title: string, slug: string, 
   const prisma = dbtx;
 
   if (!/^[a-z0-9-]+$/.test(slug)) throw createError(400, 'INVALID_SLUG', 'slug must be kebab-case');
-  return prisma.documentationPage.create({ data: { volume_id: volumeId, title, slug, content } });
+  return prisma.documentationPage.create({ data: withTenantId({ volume_id: volumeId, title, slug, content }) });
   });}
 
 export async function listDocPages(volumeId: number) {

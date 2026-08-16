@@ -58,8 +58,8 @@ export async function createWorkspace(name: string, workspaceType = 'TEAM', owne
   const prisma = dbtx;
 
   if (!WORKSPACE_TYPES.includes(workspaceType as any)) throw createError(400, 'INVALID_WORKSPACE_TYPE', `workspace_type must be one of ${WORKSPACE_TYPES.join(', ')}`);
-  const ws = await prisma.workspace.create({ data: { name, workspace_type: workspaceType, owner_id: ownerId } });
-  await prisma.workspaceMember.create({ data: { workspace_id: ws.id, user_id: ownerId, role: 'OWNER' } });
+  const ws = await prisma.workspace.create({ data: withTenantId({ name, workspace_type: workspaceType, owner_id: ownerId }) });
+  await prisma.workspaceMember.create({ data: withTenantId({ workspace_id: ws.id, user_id: ownerId, role: 'OWNER' }) });
   return ws;
   });}
 
@@ -74,7 +74,7 @@ export async function addWorkspaceMember(workspaceId: number, userId: number, ro
   return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.workspaceMember.create({ data: { workspace_id: workspaceId, user_id: userId, role } }).catch(() => prisma.workspaceMember.update({ where: { workspace_id_user_id: { workspace_id: workspaceId, user_id: userId } }, data: { role } }));
+  return prisma.workspaceMember.create({ data: withTenantId({ workspace_id: workspaceId, user_id: userId, role }) }).catch(() => prisma.workspaceMember.update({ where: { workspace_id_user_id: { workspace_id: workspaceId, user_id: userId } }, data: { role } }));
   });}
 
 export async function listWorkspaceMembers(workspaceId: number) {
@@ -88,7 +88,7 @@ export async function openSession(workspaceId: number, sessionType: string, reco
   const prisma = dbtx;
 
   if (!sessionTypeValid(sessionType)) throw createError(400, 'INVALID_SESSION_TYPE', `session_type must be one of ${SESSION_TYPES.join(', ')}`);
-  return prisma.collaborationSession.create({ data: { workspace_id: workspaceId, session_type: sessionType, recording_url: recordingUrl } });
+  return prisma.collaborationSession.create({ data: withTenantId({ workspace_id: workspaceId, session_type: sessionType, recording_url: recordingUrl }) });
   });}
 
 export async function sendMessage(sessionId: number, userId: number, content: string, messageType = 'TEXT', metadata?: Record<string, unknown>) {
@@ -99,7 +99,7 @@ export async function sendMessage(sessionId: number, userId: number, content: st
 
   const clean = messageSanitize(content);
   if (!clean.ok) throw createError(400, 'INVALID_MESSAGE', clean.error!);
-  return prisma.collaborationMessage.create({ data: { session_id: sessionId, user_id: userId, content: clean.trimmed!, message_type: messageType, metadata: metadata as Prisma.InputJsonValue } });
+  return prisma.collaborationMessage.create({ data: withTenantId({ session_id: sessionId, user_id: userId, content: clean.trimmed!, message_type: messageType, metadata: metadata as Prisma.InputJsonValue }) });
   });}
 
 export async function listMessages(sessionId: number, limit = 100) {
@@ -112,7 +112,7 @@ export async function createWhiteboard(sessionId: number, name: string, createdB
   return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.whiteboard.create({ data: { session_id: sessionId, name, created_by: createdBy, board_data: (boardData ?? {}) as Prisma.InputJsonValue } });
+  return prisma.whiteboard.create({ data: withTenantId({ session_id: sessionId, name, created_by: createdBy, board_data: (boardData ?? {}) as Prisma.InputJsonValue }) });
   });}
 
 export async function listWhiteboards(sessionId: number) {
@@ -125,7 +125,7 @@ export async function addMeetingNote(sessionId: number, noteType: string, conten
   return withTenantContext(getServiceContext('collaboration.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.meetingNote.create({ data: { session_id: sessionId, note_type: noteType, content, created_by: createdBy } });
+  return prisma.meetingNote.create({ data: withTenantId({ session_id: sessionId, note_type: noteType, content, created_by: createdBy }) });
   });}
 
 export async function listMeetingNotes(sessionId: number) {

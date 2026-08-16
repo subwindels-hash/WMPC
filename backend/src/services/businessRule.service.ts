@@ -91,7 +91,7 @@ export async function createRule(input: { name: string; domain?: string; conditi
   if (input.domain && !RULE_CATEGORIES.includes(input.domain as any)) throw createError(400, 'INVALID_CATEGORY', `Category must be ${RULE_CATEGORIES.join(', ')}`);
   const existing = await prisma.businessRule.findUnique({ where: { name: input.name } });
   if (existing) throw createError(409, 'EXISTS', 'Rule name exists');
-  return prisma.businessRule.create({ data: { name: input.name, domain: input.domain ?? 'general', condition: input.condition as any, action: input.action as any, priority: input.priority ?? 10, is_active: true, version: 1 } });
+  return prisma.businessRule.create({ data: withTenantId({ name: input.name, domain: input.domain ?? 'general', condition: input.condition as any, action: input.action as any, priority: input.priority ?? 10, is_active: true, version: 1 }) });
   });}
 
 export async function listRules(domain?: string) {
@@ -108,7 +108,7 @@ export async function createVersion(ruleId: number, condition: Record<string, un
   if (!rule) throw createError(404, 'NOT_FOUND', 'Rule not found');
   const nextVersion = versionRule(rule.version);
   const [version] = await Promise.all([
-    prisma.businessRuleVersion.create({ data: { rule_id: ruleId, version: nextVersion, condition: condition as any, action: action as any, changelog, created_by: createdBy } }),
+    prisma.businessRuleVersion.create({ data: withTenantId({ rule_id: ruleId, version: nextVersion, condition: condition as any, action: action as any, changelog, created_by: createdBy }) }),
     prisma.businessRule.update({ where: { id: ruleId }, data: { condition: condition as any, action: action as any, version: nextVersion } }),
   ]);
   return version;

@@ -223,7 +223,7 @@ export async function createTaxInvoice(orderId: number, taxType: string, amount:
   const prisma = dbtx;
 
   const invoiceNumber = `TAX-${orderId}-${Date.now().toString(36).toUpperCase()}`;
-  return prisma.taxInvoice.create({ data: { order_id: orderId, invoice_number: invoiceNumber, tax_type: taxType, amount, rate, jurisdiction_id: jurisdictionId, status: 'ISSUED', issued_at: new Date() } });
+  return prisma.taxInvoice.create({ data: withTenantId({ order_id: orderId, invoice_number: invoiceNumber, tax_type: taxType, amount, rate, jurisdiction_id: jurisdictionId, status: 'ISSUED', issued_at: new Date() }) });
   });}
 
 export async function createExemption(userId: number | undefined, vendorId: number | undefined, exemptionType: string, certificateNumber: string, validFrom: Date, validUntil?: Date) {
@@ -232,7 +232,7 @@ export async function createExemption(userId: number | undefined, vendorId: numb
   return withTenantContext(getServiceContext('taxIntelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.taxExemption.create({ data: { user_id: userId, vendor_id: vendorId, exemption_type: exemptionType, certificate_number: certificateNumber, valid_from: validFrom, valid_until: validUntil, is_active: true } });
+  return prisma.taxExemption.create({ data: withTenantId({ user_id: userId, vendor_id: vendorId, exemption_type: exemptionType, certificate_number: certificateNumber, valid_from: validFrom, valid_until: validUntil, is_active: true }) });
   });}
 
 export async function aiTaxRecommendation(jurisdiction: string, currentRate: number): Promise<{ suggested_rate: number; reason: string; confidence: number }> {

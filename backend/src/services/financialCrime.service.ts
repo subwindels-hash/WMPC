@@ -97,7 +97,7 @@ export async function createComplianceCheck(userId: number, checkType: string, p
   return withTenantContext(getServiceContext('financialCrime.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.complianceCheck.create({ data: { user_id: userId, check_type: checkType, status: 'PENDING', provider, risk_level: 'LOW' } });
+  return prisma.complianceCheck.create({ data: withTenantId({ user_id: userId, check_type: checkType, status: 'PENDING', provider, risk_level: 'LOW' }) });
   });}
 
 export async function updateComplianceCheck(checkId: number, status: string, result?: Record<string, unknown>, riskLevel?: string) {
@@ -116,7 +116,7 @@ export async function monitorTransaction(userId: number, amount: number, currenc
   const prisma = dbtx;
 
   const score = transactionRiskScore(amount, currency, 1, false, amount % 100000 === 0);
-  return prisma.amlTransactionMonitoring.create({ data: { user_id: userId, amount, currency: currency as any, risk_score: score.score, status: score.score > 60 ? 'FLAGGED' : 'CLEARED' } });
+  return prisma.amlTransactionMonitoring.create({ data: withTenantId({ user_id: userId, amount, currency: currency as any, risk_score: score.score, status: score.score > 60 ? 'FLAGGED' : 'CLEARED' }) });
   });}
 
 export async function createCase(checkId: number | undefined, priority = 'MEDIUM') {
@@ -126,5 +126,5 @@ export async function createCase(checkId: number | undefined, priority = 'MEDIUM
   const prisma = dbtx;
 
   const caseNumber = `FC-${Date.now().toString(36).toUpperCase()}`;
-  return prisma.financialCrimeCase.create({ data: { case_number: caseNumber, check_id: checkId, status: 'OPEN', priority } });
+  return prisma.financialCrimeCase.create({ data: withTenantId({ case_number: caseNumber, check_id: checkId, status: 'OPEN', priority }) });
   });}

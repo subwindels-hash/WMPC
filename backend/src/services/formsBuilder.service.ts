@@ -72,7 +72,7 @@ export async function createTemplate(name: string, slug: string, category: strin
   const prisma = dbtx;
 
   if (!slug.match(/^[a-z0-9-]+$/)) throw createError(400, 'INVALID_SLUG', 'slug must be kebab-case');
-  return prisma.formTemplate.create({ data: { name, slug, category, fields: fields as any, version: 1, created_by: createdBy } });
+  return prisma.formTemplate.create({ data: withTenantId({ name, slug, category, fields: fields as any, version: 1, created_by: createdBy }) });
   });}
 
 export async function listTemplates(category?: string) {
@@ -87,5 +87,5 @@ export async function createFormFromTemplate(templateId: number, name: string, s
 
   const template = await prisma.formTemplate.findUnique({ where: { id: templateId } });
   if (!template) throw createError(404, 'NOT_FOUND', 'Template not found');
-  return prisma.dynamicForm.create({ data: { name, slug, description: `From template ${template.name}`, fields: template.fields as any } });
+  return prisma.dynamicForm.create({ data: withTenantId({ name, slug, description: `From template ${template.name}`, fields: template.fields as any }) });
   });}

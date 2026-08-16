@@ -108,7 +108,7 @@ export async function createAccessibilityAudit(url: string, wcagVersion = '2.2',
   const prisma = dbtx;
 
   const evalResult = evaluateAccessibility(issues);
-  return prisma.accessibilityAudit.create({ data: { url, wcag_version: wcagVersion, level, status: evalResult.status, issues: issues as any, score: evalResult.score } });
+  return prisma.accessibilityAudit.create({ data: withTenantId({ url, wcag_version: wcagVersion, level, status: evalResult.status, issues: issues as any, score: evalResult.score }) });
   });}
 
 export async function createSustainabilityMetric(metricType: string, value: number, unit: string, period: string, region?: string) {
@@ -117,7 +117,7 @@ export async function createSustainabilityMetric(metricType: string, value: numb
   return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.sustainabilityMetric.create({ data: { metric_type: metricType, value, unit, period, region } });
+  return prisma.sustainabilityMetric.create({ data: withTenantId({ metric_type: metricType, value, unit, period, region }) });
   });}
 
 export async function recordCarbonFootprint(scope: string, source: string, co2eKg: number, period: string) {
@@ -126,7 +126,7 @@ export async function recordCarbonFootprint(scope: string, source: string, co2eK
   return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.carbonFootprint.create({ data: { scope, source, co2e_kg: co2eKg, period } });
+  return prisma.carbonFootprint.create({ data: withTenantId({ scope, source, co2e_kg: co2eKg, period }) });
   });}
 
 export async function createEsgReport(period: string, environmental: number, social: number, governance: number, data?: Record<string, unknown>) {
@@ -136,7 +136,7 @@ export async function createEsgReport(period: string, environmental: number, soc
   const prisma = dbtx;
 
   const overall = esgScore(environmental, social, governance).overall;
-  return prisma.esgReport.create({ data: { period, environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as any } });
+  return prisma.esgReport.create({ data: withTenantId({ period, environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as any }) });
   });}
 
 export async function recordSustainablePackaging(orderId: number, material: string, isRecyclable = true, carbonSavedKg = 0) {
@@ -145,5 +145,5 @@ export async function recordSustainablePackaging(orderId: number, material: stri
   return withTenantContext(getServiceContext('featureManagement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.sustainablePackaging.create({ data: { order_id: orderId, material, is_recyclable: isRecyclable, carbon_saved_kg: carbonSavedKg } });
+  return prisma.sustainablePackaging.create({ data: withTenantId({ order_id: orderId, material, is_recyclable: isRecyclable, carbon_saved_kg: carbonSavedKg }) });
   });}

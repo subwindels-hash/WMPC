@@ -80,12 +80,12 @@ export async function createChapter(vendorId: number, productId: number, input: 
   if (product.product_type !== 'COURSE') throw createError(400, 'TYPE_MISMATCH', 'Product must be COURSE type');
   const count = await prisma.courseChapter.count({ where: { product_id: productId } });
   return prisma.courseChapter.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       title: input.title,
       description: input.description,
       position: input.position ?? count,
-    },
+    }),
   });
   });}
 

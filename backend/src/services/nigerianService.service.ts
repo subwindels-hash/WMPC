@@ -1206,7 +1206,15 @@ export async function listEsimPackages(input: { provider: string; country?: stri
     const { listTruphonePackages } = await import('./nigeria-providers/truphone.provider.js');
     return listTruphonePackages({ limit: input.limit });
   }
-  throw createError(400, 'ESIM_PROVIDER_UNSUPPORTED', 'eSIM provider must be AIRALO or TRUPHONE');
+  if (input.provider === 'SANDBOX') {
+    // The catalog seeds a SANDBOX ESIM row and both fulfilment and usage have
+    // SANDBOX branches, but discovery — which supplies the productCode a
+    // purchase requires — used to 400 here, leaving the sandbox eSIM journey
+    // unreachable in the middle without live Airalo/1GLOBAL credentials.
+    const { listSandboxEsimPackages } = await import('./nigeria-providers/sandbox.provider.js');
+    return listSandboxEsimPackages({ country: input.country, limit: input.limit });
+  }
+  throw createError(400, 'ESIM_PROVIDER_UNSUPPORTED', 'eSIM provider must be AIRALO, TRUPHONE or SANDBOX');
 }
 
 async function ownedEsimOrder(userId: number, orderId: number) {

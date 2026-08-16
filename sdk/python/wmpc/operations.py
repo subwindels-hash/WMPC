@@ -4665,6 +4665,10 @@ class WmpcOperations:
         """PUT /api/v1/notifications/preferences · operationId: notification_updatePreference · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/notifications/preferences", body=body)
 
+    def notification_markAllRead(self, body: object) -> object:
+        """POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/notifications/read-all", body=body)
+
     def observability_anomalies(self) -> object:
         """GET /api/v1/observability/anomalies · operationId: observability_anomalies · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/observability/anomalies")
@@ -5072,6 +5076,10 @@ class WmpcOperations:
     def productTypeEngine_validateType(self, type: str, body: object) -> object:
         """POST /api/v1/product-types/{type}/validate · operationId: productTypeEngine_validateType · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/product-types/{type}/validate", path_params={"type": type}, body=body)
+
+    def productTypeEngine_getTypedProduct(self, productId: str) -> object:
+        """GET /api/v1/product-types/products/{productId} · operationId: productTypeEngine_getTypedProduct · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/product-types/products/{productId}", path_params={"productId": productId})
 
     def product_listProducts(self) -> object:
         """GET /api/v1/products · operationId: product_listProducts · requires bearer JWT (tenant scoping server-side via RLS)"""

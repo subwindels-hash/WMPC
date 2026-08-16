@@ -1,9 +1,39 @@
 import { PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 
-const prisma = new PrismaClient();
+// Prisma 6 with engineType="client" makes a driver adapter MANDATORY — the
+// WASM query compiler builds SQL but cannot open a socket on its own. This
+// file was the only `new PrismaClient()` in the repo that skipped
+// `prismaClientOptions()`, so `npm run db:seed` (a documented Quick Start
+// step in README.md) failed immediately with
+// "Missing configured driver adapter" on a fresh database.
+const prisma = new PrismaClient(prismaClientOptions());
 
 async function main() {
   console.log('🌱 Seeding database...');
+
+  // ---- Create the default Tenant ----
+  // 685 tables carry a `tenant_isolation` RLS policy whose WITH CHECK is
+  //   tenant_id::text = NULLIF(current_setting('app.tenant_id', true), '')
+  //   OR app_is_super_admin()
+  // The seed created NO tenant and left every `users.tenant_id` NULL, so
+  // `withTenantId()` stamped NULL on inserts and the check evaluated to
+  // NULL — which is not TRUE, so PostgreSQL rejected the row. A freshly
+  // seeded database therefore failed authenticated writes across the whole
+  // schema, e.g. a vendor creating an event got
+  //   "new row violates row-level security policy for table \"events\"".
+  // The test harness (tests/dbGate.ts) already assumes tenantId 1 exists;
+  // the seed simply never produced it.
+  const defaultTenant = await prisma.tenant.upsert({
+    where: { slug: 'wmpc' },
+    update: {},
+    create: {
+      name: 'WINDELS MarketPlace Community',
+      slug: 'wmpc',
+      plan: 'ENTERPRISE',
+      status: 'ACTIVE',
+    },
+  });
 
   // ---- Create Roles ----
   const superAdminRole = await prisma.role.upsert({
@@ -82,6 +112,27 @@ async function main() {
     // Location
     { resource: 'locations', action: 'read' },
     { resource: 'locations', action: 'manage' },
+    // Platform feature control console. FEATURE_CONTROL_SYSTEM.md documents an
+    // ADMIN console at /dashboard/admin/platform-features, but no role held
+    // ANY platform_features permission, so the whole surface 403'd for
+    // everyone except SUPER_ADMIN and the console rendered empty.
+    //
+    // Read + the reversible lifecycle actions are granted here. `override`
+    // (restore, scheduler run, registry sync) is deliberately NOT granted:
+    // `productionOverrideRequired` also demands it for any production change,
+    // so withholding it keeps production mutations SUPER_ADMIN-only, which is
+    // the posture that section documents.
+    { resource: 'platform_features', action: 'view' },
+    { resource: 'platform_features', action: 'audit' },
+    { resource: 'platform_features', action: 'enable' },
+    { resource: 'platform_features', action: 'disable' },
+    { resource: 'platform_features', action: 'schedule' },
+    // Admin moderation of reviews (review.routes admin endpoints use
+    // admin:manage, but replying/moderating status also needs reviews:update).
+    { resource: 'reviews', action: 'update' },
+    // Admin oversight of events (admin/all uses admin:manage; read for parity
+    // with the vendor-facing listing).
+    { resource: 'events', action: 'read' },
   ];
 
   const vendorPermissions = [
@@ -104,6 +155,19 @@ async function main() {
     // Vendor dashboard
     { resource: 'vendor', action: 'read' },
     { resource: 'vendor', action: 'manage' },
+    // Own events + ticketing (event.routes). These are vendor-scoped: the
+    // controller stamps vendorId from the caller and the service enforces
+    // ownership. They were required by the routes but granted to no role at
+    // all, so a VENDOR got a hard 403 on create/update/publish/tickets/
+    // check-in and on their own event list — only SUPER_ADMIN could pass.
+    { resource: 'events', action: 'create' },
+    { resource: 'events', action: 'read' },
+    { resource: 'events', action: 'update' },
+    // Reply to reviews left on the vendor's own products (ownership checked
+    // in reviewService.replyToReview). Same missing-grant 403.
+    { resource: 'reviews', action: 'update' },
+    // Own affiliate program (getOrCreateProgram is keyed on the caller).
+    { resource: 'affiliate', action: 'manage' },
   ];
 
   const customerPermissions = [
@@ -212,7 +276,13 @@ async function main() {
   }
 
   // ---- Create Default Super Admin ----
-  const bcrypt = await import('bcryptjs');
+  // bcryptjs is CommonJS, so `await import()` yields a namespace object whose
+  // callables hang off `.default` — `bcrypt.hash` was undefined and the seed
+  // died with "bcrypt.hash is not a function" the moment it reached the super
+  // admin. Everything in src/ uses `import bcrypt from 'bcryptjs'`, which
+  // interops correctly; unwrap `.default` here to match.
+  const bcryptModule = await import('bcryptjs');
+  const bcrypt = bcryptModule.default ?? bcryptModule;
   const passwordHash = await bcrypt.hash('SuperAdmin@2024', 12);
 
   await prisma.user.upsert({
@@ -226,6 +296,9 @@ async function main() {
       role_id: superAdminRole.id,
       account_status: 'ACTIVE',
       email_verified: true,
+      // Without a tenant every RLS WITH CHECK on this user's writes
+      // evaluates to NULL and the insert is rejected.
+      tenant_id: defaultTenant.id,
     },
   });
 
@@ -291,6 +364,7 @@ async function main() {
         account_status: 'ACTIVE',
         email_verified: true,
         phone: u.role === 'DELIVERY' ? '+2348012345678' : undefined,
+        tenant_id: defaultTenant.id,
       },
     });
     if ('vendor' in u && u.vendor) {
@@ -715,19 +789,19 @@ async function main() {
 
   // ---- Session 10: Location database (subset; full GeoNames in production) ----
   const countries = [
-    { iso2: 'NG', iso3: 'NGA', name: 'Nigeria', phoneCode: '+234', currency: 'NGN', region: 'Africa', subregion: 'Western Africa' },
-    { iso2: 'GH', iso3: 'GHA', name: 'Ghana', phoneCode: '+233', currency: 'GHS', region: 'Africa', subregion: 'Western Africa' },
-    { iso2: 'KE', iso3: 'KEN', name: 'Kenya', phoneCode: '+254', currency: 'KES', region: 'Africa', subregion: 'Eastern Africa' },
-    { iso2: 'ZA', iso3: 'ZAF', name: 'South Africa', phoneCode: '+27', currency: 'ZAR', region: 'Africa', subregion: 'Southern Africa' },
-    { iso2: 'US', iso3: 'USA', name: 'United States', phoneCode: '+1', currency: 'USD', region: 'Americas', subregion: 'Northern America' },
-    { iso2: 'GB', iso3: 'GBR', name: 'United Kingdom', phoneCode: '+44', currency: 'GBP', region: 'Europe', subregion: 'Northern Europe' },
-    { iso2: 'CA', iso3: 'CAN', name: 'Canada', phoneCode: '+1', currency: 'CAD', region: 'Americas', subregion: 'Northern America' },
+    { iso2: 'NG', iso3: 'NGA', name: 'Nigeria', phone_code: '+234', currency: 'NGN', region: 'Africa', subregion: 'Western Africa' },
+    { iso2: 'GH', iso3: 'GHA', name: 'Ghana', phone_code: '+233', currency: 'GHS', region: 'Africa', subregion: 'Western Africa' },
+    { iso2: 'KE', iso3: 'KEN', name: 'Kenya', phone_code: '+254', currency: 'KES', region: 'Africa', subregion: 'Eastern Africa' },
+    { iso2: 'ZA', iso3: 'ZAF', name: 'South Africa', phone_code: '+27', currency: 'ZAR', region: 'Africa', subregion: 'Southern Africa' },
+    { iso2: 'US', iso3: 'USA', name: 'United States', phone_code: '+1', currency: 'USD', region: 'Americas', subregion: 'Northern America' },
+    { iso2: 'GB', iso3: 'GBR', name: 'United Kingdom', phone_code: '+44', currency: 'GBP', region: 'Europe', subregion: 'Northern Europe' },
+    { iso2: 'CA', iso3: 'CAN', name: 'Canada', phone_code: '+1', currency: 'CAD', region: 'Americas', subregion: 'Northern America' },
   ];
   const countryMap: Record<string, number> = {};
   for (const c of countries) {
     const existing = await prisma.country.findUnique({ where: { iso2: c.iso2 } });
     if (existing) { countryMap[c.iso2] = existing.id; continue; }
-    const created = await prisma.country.create({ data: c as never });
+    const created = await prisma.country.create({ data: c });
     countryMap[c.iso2] = created.id;
   }
   // Nigerian states (subset) + a few cities

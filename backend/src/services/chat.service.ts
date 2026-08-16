@@ -1,6 +1,6 @@
 import { PrismaClient, ChatMessageType, ModerationStatus } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -136,7 +136,7 @@ export async function joinStreamChat(streamId: number, viewerId: number) {
     if (!conversation) {
       try {
         conversation = await prisma.conversation.create({
-          data: { type: 'GROUP', title: streamChatTitle(streamId, stream.title), stream_id: streamId },
+          data: withTenantId({ type: 'GROUP', title: streamChatTitle(streamId, stream.title), stream_id: streamId }),
         });
       } catch (error) {
         // Concurrent first-join created it — fall through to the find path.
@@ -162,11 +162,11 @@ export async function createSupportConversation(userId: number, title?: string) 
   const prisma = dbtx;
 
   const conversation = await prisma.conversation.create({
-    data: {
+    data: withTenantId({
       type: 'SUPPORT',
       title: title ?? 'Support request',
       participants: { create: { user_id: userId } },
-    },
+    }),
   });
   return getConversationForUser(conversation.id, userId);
   });}
@@ -179,7 +179,12 @@ export async function addParticipant(conversationId: number, adminId: number, ne
 
   const conv = await prisma.conversation.findUnique({ where: { id: conversationId }, include: { participants: true } });
   if (!conv) throw createError(404, 'NOT_FOUND', 'Conversation not found');
-  const isAdmin = await prisma.user.findFirst({ where: { id: adminId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } });
+  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
+  // service context there is no tenant GUC, so RLS hides the caller's own
+  // user row and a valid user is rejected as though unauthorised.
+  const isAdmin = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findFirst({ where: { id: adminId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
+  );
   if (!isAdmin && !conv.participants.some((p) => p.user_id === adminId)) {
     throw createError(403, 'FORBIDDEN', 'Not a participant');
   }

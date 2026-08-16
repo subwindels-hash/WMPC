@@ -46,7 +46,7 @@ export async function recordSustainabilityMetric(metricType: string, value: numb
   return withTenantContext(getServiceContext('esgIntelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.sustainabilityMetric.create({ data: { metric_type: metricType, value, unit, period, region } });
+  return prisma.sustainabilityMetric.create({ data: withTenantId({ metric_type: metricType, value, unit, period, region }) });
   });}
 
 export async function recordCarbonFootprint(scope: string, source: string, co2eKg: number, period: string) {
@@ -55,7 +55,7 @@ export async function recordCarbonFootprint(scope: string, source: string, co2eK
   return withTenantContext(getServiceContext('esgIntelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.carbonFootprint.create({ data: { scope, source, co2e_kg: co2eKg, period } });
+  return prisma.carbonFootprint.create({ data: withTenantId({ scope, source, co2e_kg: co2eKg, period }) });
   });}
 
 export async function listCarbonFootprints(period?: string) {
@@ -68,7 +68,7 @@ export async function createCarbonGoal(year: number, targetTons: number, baselin
   return withTenantContext(getServiceContext('esgIntelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.carbonGoal.create({ data: { year, target_tons: targetTons, baseline_tons: baselineTons } });
+  return prisma.carbonGoal.create({ data: withTenantId({ year, target_tons: targetTons, baseline_tons: baselineTons }) });
   });}
 
 export async function upsertEsgReport(period: string, environmental: number, social: number, governance: number, data?: Record<string, unknown>) {
@@ -80,7 +80,7 @@ export async function upsertEsgReport(period: string, environmental: number, soc
   const overall = esgScore(environmental, social, governance);
   const existing = await prisma.esgReport.findUnique({ where: { period } });
   if (existing) return prisma.esgReport.update({ where: { id: existing.id }, data: { environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as Prisma.InputJsonValue } });
-  return prisma.esgReport.create({ data: { period, environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as Prisma.InputJsonValue } });
+  return prisma.esgReport.create({ data: withTenantId({ period, environmental_score: environmental, social_score: social, governance_score: governance, overall_score: overall, data: data as Prisma.InputJsonValue }) });
   });}
 
 export async function listEsgReports() {

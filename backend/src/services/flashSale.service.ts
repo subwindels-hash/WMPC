@@ -1,4 +1,4 @@
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -219,14 +219,14 @@ export async function createFlashSale(
   }
 
   return prisma.flashSale.create({
-    data: {
+    data: withTenantId({
       product_id: input.productId,
       sale_price: input.salePrice,
       original_price: Number(product.price),
       starts_at: startsAt,
       ends_at: input.endsAt,
       stock_limit: input.stockLimit,
-    },
+    }),
   });
   });}
 

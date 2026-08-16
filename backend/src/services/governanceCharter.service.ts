@@ -88,7 +88,7 @@ export async function addCharterMember(bodyId: number, userId: number, role = 'M
   return withTenantContext(getServiceContext('governanceCharter.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.charterMember.create({ data: { body_id: bodyId, user_id: userId, role } }).catch(() => prisma.charterMember.update({ where: { body_id_user_id: { body_id: bodyId, user_id: userId } }, data: { role } }));
+  return prisma.charterMember.create({ data: withTenantId({ body_id: bodyId, user_id: userId, role }) }).catch(() => prisma.charterMember.update({ where: { body_id_user_id: { body_id: bodyId, user_id: userId } }, data: { role } }));
   });}
 
 export async function listCharterMembers(bodyId: number) {

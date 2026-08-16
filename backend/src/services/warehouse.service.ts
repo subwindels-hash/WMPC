@@ -52,7 +52,7 @@ export async function createWarehouse(vendorId: number, input: { name: string; c
   return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.warehouse.create({ data: { vendor_id: vendorId, name: input.name, code: input.code.toUpperCase(), address: input.address, region: input.region } });
+  return prisma.warehouse.create({ data: withTenantId({ vendor_id: vendorId, name: input.name, code: input.code.toUpperCase(), address: input.address, region: input.region }) });
   });}
 export async function listWarehouses(vendorId: number) {
   // Module 37 — the vendor's OWN warehouses under the vendor's OWN tenant.
@@ -94,7 +94,7 @@ export async function createPickList(vendorId: number, input: { warehouseId: num
 
   const wh = await prisma.warehouse.findUnique({ where: { id: input.warehouseId } });
   if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
-  return prisma.pickList.create({ data: { warehouse_id: input.warehouseId, order_id: input.orderId, items: input.items as never } });
+  return prisma.pickList.create({ data: withTenantId({ warehouse_id: input.warehouseId, order_id: input.orderId, items: input.items as never }) });
   });}
 export async function listPickLists(vendorId: number, status?: string) {
   // Module 37 — the vendor's OWN pick lists under the vendor's OWN tenant.
@@ -125,7 +125,7 @@ export async function createTransfer(vendorId: number, input: { fromWarehouseId:
   const from = await prisma.warehouse.findUnique({ where: { id: input.fromWarehouseId } });
   const to = await prisma.warehouse.findUnique({ where: { id: input.toWarehouseId } });
   if (!from || from.vendor_id !== vendorId || !to || to.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
-  return prisma.warehouseTransfer.create({ data: { from_warehouse_id: input.fromWarehouseId, to_warehouse_id: input.toWarehouseId, items: input.items as any, status: 'PENDING', created_by: vendorId } });
+  return prisma.warehouseTransfer.create({ data: withTenantId({ from_warehouse_id: input.fromWarehouseId, to_warehouse_id: input.toWarehouseId, items: input.items as any, status: 'PENDING', created_by: vendorId }) });
   });}
 
 export async function listTransfers(vendorId: number) {
@@ -155,7 +155,7 @@ export async function createBin(vendorId: number, warehouseId: number, input: { 
 
   const wh = await prisma.warehouse.findUnique({ where: { id: warehouseId } });
   if (!wh || wh.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your warehouse');
-  return prisma.warehouseBin.create({ data: { warehouse_id: warehouseId, aisle: input.aisle, shelf: input.shelf, bin: input.bin, capacity: input.capacity ?? 100, product_id: input.productId } });
+  return prisma.warehouseBin.create({ data: withTenantId({ warehouse_id: warehouseId, aisle: input.aisle, shelf: input.shelf, bin: input.bin, capacity: input.capacity ?? 100, product_id: input.productId }) });
   });}
 
 export async function listBins(warehouseId: number) {
@@ -175,7 +175,7 @@ export async function createShippingLabel(vendorId: number, orderId: number, car
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order || order.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your order');
   const tracking = `WMPC-${orderId}-${Date.now().toString(36).toUpperCase()}`;
-  return prisma.shippingLabel.create({ data: { order_id: orderId, carrier, tracking_number: tracking, label_url: `/labels/${tracking}.pdf` } });
+  return prisma.shippingLabel.create({ data: withTenantId({ order_id: orderId, carrier, tracking_number: tracking, label_url: `/labels/${tracking}.pdf` }) });
   });}
 
 export function forecastStock(currentStock: number, avgDailySales: number, leadTimeDays: number): { reorderPoint: number; needReorder: boolean; daysUntilOut: number } {

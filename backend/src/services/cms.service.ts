@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -50,7 +50,7 @@ export async function createLandingPage(input: { slug: string; title: string; bl
   const existing = await prisma.landingPage.findUnique({ where: { slug: input.slug } });
   if (existing) throw createError(409, 'EXISTS', 'Slug already exists');
   return prisma.landingPage.create({
-    data: {
+    data: withTenantId({
       slug: input.slug,
       title: input.title,
       blocks: (input.blocks ?? []) as any,
@@ -59,7 +59,7 @@ export async function createLandingPage(input: { slug: string; title: string; bl
       ab_test_id: input.abTestId,
       created_by: input.createdBy,
       status: 'DRAFT',
-    },
+    }),
   });
   });}
 
@@ -86,7 +86,7 @@ export async function createHelpArticle(input: { slug: string; title: string; bo
   return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.helpArticle.create({ data: { slug: input.slug, title: input.title, body: input.body, category: input.category, order: input.order ?? 0, is_published: false } });
+  return prisma.helpArticle.create({ data: withTenantId({ slug: input.slug, title: input.title, body: input.body, category: input.category, order: input.order ?? 0, is_published: false }) });
   });}
 
 export async function createFaq(input: { question: string; answer: string; category?: string; order?: number }) {
@@ -95,7 +95,7 @@ export async function createFaq(input: { question: string; answer: string; categ
   return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.faqItem.create({ data: { question: input.question, answer: input.answer, category: input.category, order: input.order ?? 0, is_published: true } });
+  return prisma.faqItem.create({ data: withTenantId({ question: input.question, answer: input.answer, category: input.category, order: input.order ?? 0, is_published: true }) });
   });}
 
 export async function listFaq(category?: string) {
@@ -113,13 +113,13 @@ export async function createAbTest(input: { name: string; pageId?: number; varia
   const prisma = dbtx;
 
   return prisma.abTest.create({
-    data: {
+    data: withTenantId({
       name: input.name,
       page_id: input.pageId,
       variants: input.variants as any,
       traffic_split: input.trafficSplit as any,
       status: 'DRAFT',
-    },
+    }),
   });
   });}
 

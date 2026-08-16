@@ -52,7 +52,7 @@ export async function registerSupplier(companyName: string, contactEmail: string
   return withTenantContext(getServiceContext('procurement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.supplierRegistration.create({ data: { company_name: companyName, contact_email: contactEmail, category, status: 'PENDING', documents: [] } });
+  return prisma.supplierRegistration.create({ data: withTenantId({ company_name: companyName, contact_email: contactEmail, category, status: 'PENDING', documents: [] }) });
   });}
 
 export async function createTender(title: string, description: string, type: string, deadline?: Date, createdBy?: number) {
@@ -61,7 +61,7 @@ export async function createTender(title: string, description: string, type: str
   return withTenantContext(getServiceContext('procurement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.tender.create({ data: { title, description, type, status: 'DRAFT', deadline, created_by: createdBy } });
+  return prisma.tender.create({ data: withTenantId({ title, description, type, status: 'DRAFT', deadline, created_by: createdBy }) });
   });}
 
 export async function submitBid(tenderId: number, supplierId: number, amount: number, proposal?: Record<string, unknown>) {
@@ -73,7 +73,7 @@ export async function submitBid(tenderId: number, supplierId: number, amount: nu
   const tender = await prisma.tender.findUnique({ where: { id: tenderId } });
   if (!tender) throw createError(404, 'NOT_FOUND', 'Tender not found');
   if (tender.status !== 'PUBLISHED' && tender.status !== 'OPEN') throw createError(400, 'INVALID_STATUS', 'Tender not open for bids');
-  return prisma.bid.create({ data: { tender_id: tenderId, supplier_id: supplierId, amount, proposal: proposal as any, status: 'SUBMITTED' } });
+  return prisma.bid.create({ data: withTenantId({ tender_id: tenderId, supplier_id: supplierId, amount, proposal: proposal as any, status: 'SUBMITTED' }) });
   });}
 
 export async function evaluateBidRecord(bidId: number, evaluatorId: number, score: number, criteria?: Record<string, unknown>, comments?: string) {
@@ -83,7 +83,7 @@ export async function evaluateBidRecord(bidId: number, evaluatorId: number, scor
   const prisma = dbtx;
 
   if (score < 0 || score > 100) throw createError(400, 'INVALID_SCORE', 'Score 0-100');
-  return prisma.bidEvaluation.create({ data: { bid_id: bidId, evaluator_id: evaluatorId, score, criteria: criteria as any, comments } });
+  return prisma.bidEvaluation.create({ data: withTenantId({ bid_id: bidId, evaluator_id: evaluatorId, score, criteria: criteria as any, comments }) });
   });}
 
 export async function approvePurchase(purchaseOrderId: number | undefined, requestId: number | undefined, approverId: number, level = 1, status = 'APPROVED', comments?: string) {
@@ -92,7 +92,7 @@ export async function approvePurchase(purchaseOrderId: number | undefined, reque
   return withTenantContext(getServiceContext('procurement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.purchaseApproval.create({ data: { purchase_order_id: purchaseOrderId, request_id: requestId, approver_id: approverId, level, status, comments } });
+  return prisma.purchaseApproval.create({ data: withTenantId({ purchase_order_id: purchaseOrderId, request_id: requestId, approver_id: approverId, level, status, comments }) });
   });}
 
 export async function createContract(supplierId: number, contractNumber: string, title: string, type: string, startDate: Date, endDate?: Date, value?: number, fileUrl?: string) {
@@ -101,7 +101,7 @@ export async function createContract(supplierId: number, contractNumber: string,
   return withTenantContext(getServiceContext('procurement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.contractManagement.create({ data: { supplier_id: supplierId, contract_number: contractNumber, title, type, start_date: startDate, end_date: endDate, value, status: 'DRAFT', file_url: fileUrl } });
+  return prisma.contractManagement.create({ data: withTenantId({ supplier_id: supplierId, contract_number: contractNumber, title, type, start_date: startDate, end_date: endDate, value, status: 'DRAFT', file_url: fileUrl }) });
   });}
 
 export async function supplierPerformance(supplierId: number, period: string, quality: number, delivery: number, cost: number, responsiveness = 80) {
@@ -111,7 +111,7 @@ export async function supplierPerformance(supplierId: number, period: string, qu
   const prisma = dbtx;
 
   const overall = Math.round((quality * 0.3 + delivery * 0.3 + cost * 0.2 + responsiveness * 0.2));
-  return prisma.supplierPerformance.create({ data: { supplier_id: supplierId, period, quality, delivery, cost, responsiveness, overall } });
+  return prisma.supplierPerformance.create({ data: withTenantId({ supplier_id: supplierId, period, quality, delivery, cost, responsiveness, overall }) });
   });}
 
 export async function listSuppliers() {

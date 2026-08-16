@@ -22,7 +22,7 @@ export async function createEvent(ownerId: number, input: { title: string; descr
 
   const start = new Date(input.startTime), end = new Date(input.endTime);
   if (end <= start) throw createError(400, 'INVALID_TIME', 'end must be after start');
-  return prisma.calendarEvent.create({ data: { owner_id: ownerId, title: input.title, description: input.description, event_type: input.eventType ?? 'MEETING', start_time: start, end_time: end, timezone: input.timezone ?? 'Africa/Lagos', attendees: (input.attendees ?? []) as Prisma.InputJsonValue } });
+  return prisma.calendarEvent.create({ data: withTenantId({ owner_id: ownerId, title: input.title, description: input.description, event_type: input.eventType ?? 'MEETING', start_time: start, end_time: end, timezone: input.timezone ?? 'Africa/Lagos', attendees: (input.attendees ?? []) as Prisma.InputJsonValue }) });
   });}
 export async function listEvents(ownerId: number, from?: Date, to?: Date) {
   return prisma.calendarEvent.findMany({ where: { owner_id: ownerId, ...(from || to ? { start_time: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}) }, orderBy: { start_time: 'asc' }, take: 100 });
@@ -40,7 +40,7 @@ export async function createForm(input: { name: string; slug?: string; descripti
   const prisma = dbtx;
 
   const slug = input.slug || input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  return prisma.dynamicForm.create({ data: { name: input.name, slug, description: input.description, fields: (input.fields ?? []) as Prisma.InputJsonValue } });
+  return prisma.dynamicForm.create({ data: withTenantId({ name: input.name, slug, description: input.description, fields: (input.fields ?? []) as Prisma.InputJsonValue }) });
   });}
 export async function listForms() { return prisma.dynamicForm.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } }); }
 export async function submitForm(formId: number, userId: number | null, data: Record<string, unknown>) {
@@ -49,7 +49,7 @@ export async function submitForm(formId: number, userId: number | null, data: Re
   return withTenantContext(getServiceContext('intelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.formSubmission.create({ data: { form_id: formId, user_id: userId, data: data as Prisma.InputJsonValue } });
+  return prisma.formSubmission.create({ data: withTenantId({ form_id: formId, user_id: userId, data: data as Prisma.InputJsonValue }) });
   });}
 /** Validate submission data against required fields. Pure (unit-tested). */
 export function validateSubmission(fields: Array<{ name: string; required?: boolean }>, data: Record<string, unknown>): { ok: boolean; missing: string[] } {
@@ -86,6 +86,6 @@ export async function createAdr(creatorId: number, input: { title: string; conte
   return withTenantContext(getServiceContext('intelligence.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.architectureDecision.create({ data: { title: input.title, context: input.context, decision: input.decision, consequences: input.consequences, tags: input.tags ?? [], created_by: creatorId } });
+  return prisma.architectureDecision.create({ data: withTenantId({ title: input.title, context: input.context, decision: input.decision, consequences: input.consequences, tags: input.tags ?? [], created_by: creatorId }) });
   });}
 export async function listAdrs(status?: string) { return prisma.architectureDecision.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } }); }

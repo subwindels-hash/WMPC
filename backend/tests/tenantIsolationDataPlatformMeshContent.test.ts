@@ -164,8 +164,12 @@ describe('P2 data platform / mesh / content intelligence - service withTenantId 
     expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
     const wraps = (src.match(/withTenantId\(\{/g) || []).length;
     expect(wraps).toBeGreaterThanOrEqual(3);
-    // semanticSearchIndex.create is not in P2-7 scope and should NOT be wrapped
-    expect(src).not.toMatch(/prisma\.semanticSearchIndex\.create\(\{\s*data:\s*withTenantId\(/);
+    // UPDATED 2026-08-16 (session 52): semanticSearchIndex was out of P2-7
+    // scope when this was written, but a later batch bound `semantic_search_index`
+    // with a tenant_id column AND a tenant_isolation policy. Leaving it
+    // unstamped now writes NULL-tenant rows and breaks under FORCE RLS, so the
+    // create MUST be wrapped. Assertion inverted to match the schema.
+    expect(src).toMatch(/prisma\.semanticSearchIndex\.create\(\{\s*data:\s*withTenantId\(/);
   });
 
   it('contentIntelligence.service stamps tenant_id on contentAsset/contentTag/contentClassification (transcodeJob out of scope)', () => {

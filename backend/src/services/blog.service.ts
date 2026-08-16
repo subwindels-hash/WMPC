@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -67,7 +67,7 @@ export async function createCategory(name: string) {
   const prisma = dbtx;
 
   const slug = slugify(name) || `cat-${Date.now()}`;
-  return prisma.blogCategory.create({ data: { name, slug } });
+  return prisma.blogCategory.create({ data: withTenantId({ name, slug }) });
   });}
 
 export async function listPosts(opts: { publishedOnly?: boolean; categoryId?: number; page?: number; limit?: number; q?: string } = {}) {
@@ -127,7 +127,7 @@ export async function createPost(
 
   if (!input.title.trim() || !input.body.trim()) throw createError(400, 'INVALID_INPUT', 'Title and body are required');
   return prisma.blogPost.create({
-    data: {
+    data: withTenantId({
       author_id: authorId,
       category_id: input.categoryId,
       title: input.title.trim(),
@@ -140,7 +140,7 @@ export async function createPost(
       is_featured: input.isFeatured ?? false,
       seo_title: input.seoTitle,
       seo_description: input.seoDescription,
-    },
+    }),
   });
   });}
 

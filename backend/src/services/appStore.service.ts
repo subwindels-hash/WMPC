@@ -75,7 +75,7 @@ export async function createApp(input: { name: string; slug: string; appType?: s
   if (input.appType && !validateAppType(input.appType)) throw createError(400,'INVALID_TYPE',`App type must be ${APP_TYPES.join(', ')}`);
   const existing = await prisma.appStoreApp.findUnique({ where: { slug: input.slug } });
   if (existing) throw createError(409,'EXISTS','Slug exists');
-  return prisma.appStoreApp.create({ data: { name: input.name, slug: input.slug, app_type: input.appType ?? 'marketplace', developer: input.developer, description: input.description, permissions: input.permissions??[] } });
+  return prisma.appStoreApp.create({ data: withTenantId({ name: input.name, slug: input.slug, app_type: input.appType ?? 'marketplace', developer: input.developer, description: input.description, permissions: input.permissions??[] }) });
   });}
 
 export async function listApps(appType?: string, verifiedOnly=false) {
@@ -92,7 +92,7 @@ export async function createVersion(appId: number, version: string, changelog?: 
   return withTenantContext(getServiceContext('appStore.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.appStoreVersion.create({ data: { app_id: appId, version, changelog, file_url: fileUrl, is_active:true } });
+  return prisma.appStoreVersion.create({ data: withTenantId({ app_id: appId, version, changelog, file_url: fileUrl, is_active:true }) });
   });}
 
 export async function installApp(appId: number, userId: number, tenantId?: number, config?: Record<string, unknown>) {
@@ -101,7 +101,7 @@ export async function installApp(appId: number, userId: number, tenantId?: numbe
   return withTenantContext(getServiceContext('appStore.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.appInstallation.create({ data: { app_id: appId, user_id: userId, tenant_id: tenantId, installed_by: userId, status:'INSTALLED', config: config as any } });
+  return prisma.appInstallation.create({ data: withTenantId({ app_id: appId, user_id: userId, tenant_id: tenantId, installed_by: userId, status:'INSTALLED', config: config as any }) });
   });}
 
 export async function addReview(appId: number, userId: number, rating: number, review?: string) {
@@ -111,7 +111,7 @@ export async function addReview(appId: number, userId: number, rating: number, r
   const prisma = dbtx;
 
   if (rating<1||rating>5) throw createError(400,'INVALID_RATING','Rating 1-5');
-  const rev = await prisma.appReview.create({ data: { app_id: appId, user_id: userId, rating, review } });
+  const rev = await prisma.appReview.create({ data: withTenantId({ app_id: appId, user_id: userId, rating, review }) });
   const allReviews = await prisma.appReview.findMany({ where:{app_id:appId} });
   const avg = calculateAppRating(allReviews as any);
   await prisma.appStoreApp.update({ where:{id:appId}, data:{ rating: avg, install_count:{ increment:0 } } });

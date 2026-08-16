@@ -141,7 +141,7 @@ export async function attachEvidence(policyId: number, evidenceType: string, fil
   return withTenantContext(getServiceContext('policyManagement.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.evidenceItem.create({ data: { policy_id: policyId, evidence_type: evidenceType, file_url: fileUrl, description, attached_by: attachedBy } });
+  return prisma.evidenceItem.create({ data: withTenantId({ policy_id: policyId, evidence_type: evidenceType, file_url: fileUrl, description, attached_by: attachedBy }) });
   });}
 
 export async function listEvidence(policyId: number) {

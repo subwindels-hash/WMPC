@@ -177,7 +177,7 @@ export async function createRetentionPolicy(entityType: string, retentionDays: n
   return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.retentionPolicy.create({ data: { entity_type: entityType, retention_days: retentionDays, action, is_active: true } });
+  return prisma.retentionPolicy.create({ data: withTenantId({ entity_type: entityType, retention_days: retentionDays, action, is_active: true }) });
   });}
 
 export async function createQualityReport(entityType: string, metric: string, score: number, issues?: Record<string, unknown>[]) {
@@ -186,7 +186,7 @@ export async function createQualityReport(entityType: string, metric: string, sc
   return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.dataQualityReport.create({ data: { entity_type: entityType, metric, score, issues: issues as any } });
+  return prisma.dataQualityReport.create({ data: withTenantId({ entity_type: entityType, metric, score, issues: issues as any }) });
   });}
 
 export async function createComplianceReport(regulation: string, status: string, findings?: Record<string, unknown>[], createdBy?: number) {
@@ -195,7 +195,7 @@ export async function createComplianceReport(regulation: string, status: string,
   return withTenantContext(getServiceContext('dataGovernance.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.complianceReport.create({ data: { regulation, status, findings: findings as any, created_by: createdBy } });
+  return prisma.complianceReport.create({ data: withTenantId({ regulation, status, findings: findings as any, created_by: createdBy }) });
   });}
 
 /**

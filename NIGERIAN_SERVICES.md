@@ -246,3 +246,128 @@ New suites: `flightBooking.test.ts` (10), `virtualNumberLifecycle.test.ts` (5),
 
 **Tests:** GDS fallback test in `flightBooking.test.ts` (11 total) + REST
 signal-relay test in `webrtcCall.test.ts` (6 total).
+
+## Update 2026-08-15 (session 45) — SANDBOX eSIM journey made reachable
+
+Continuation of the unfinished-module pass. The previous session closed the
+`searchCommunicationNumbers` 501 by observing that SANDBOX advertises every
+service type (`supportedServices: '*'`) and the catalog seeds SANDBOX rows, so
+those paths are genuinely reachable. **The same defect class was still open on
+the eSIM leg, in two places.**
+
+### The defect
+
+`sandboxProvider.purchase()` returned no `fulfillment` payload for any service
+type. `processPaidServiceOrder` only encrypts a `fulfillment_data` blob when the
+adapter supplies one, and `ownedEsimOrder` refuses to serve an eSIM whose
+credentials are missing. So a SANDBOX **ESIM** order — purchasable, because
+`defaultCatalog()` seeds `{ service_type: 'ESIM', provider: 'SANDBOX' }` —
+completed as `SUCCESS`, took the customer's money path, and then failed every
+read with `409 ESIM_CREDENTIALS_UNAVAILABLE`. The `getSandboxEsimUsage` branch
+added earlier to fix the 501 was therefore **dead code**: nothing could ever
+reach it, because the order it served never had credentials to decrypt.
+
+Reproduced before the fix:
+
+```
+SANDBOX ESIM purchase result: { status: 'SUCCESS', externalRef: 'SBX-REQ-1', ... }
+fulfillment present? false
+=> ownedEsimOrder would throw 409 ESIM_CREDENTIALS_UNAVAILABLE: true
+```
+
+Second hole, identical in shape to the number-search bug: `listEsimPackages`
+accepted only `AIRALO`/`TRUPHONE` and rejected SANDBOX with HTTP 400. Package
+discovery is what supplies the `productCode` a purchase requires, so the sandbox
+eSIM journey could not be walked end to end without live Airalo/1GLOBAL
+credentials.
+
+### The fix
+
+| Concern | Behaviour |
+|---|---|
+| Fulfilment shapes | Mirror the real adapters exactly — Airalo (`iccid`/`lpa`/`matchingId`/`qrCode`), Twilio (`providerResourceId`/`phoneNumber`) — so sandbox exercises the same downstream code, not a parallel path |
+| ICCID validity | 18–22 digits, satisfying the `/^\d{18,22}$/` guard the real Airalo usage/instructions calls enforce |
+| Honest scope | Only resource-bearing types (`ESIM`, `VIRTUAL_NUMBER`) get credentials; airtime/data return none rather than fabricating a token in the encrypted blob |
+| No premature credentials | A `PROCESSING` order (amount ≥ 5000) still returns none |
+| Determinism | Derived from the WMPC request id, so retries are byte-identical — faithful to the adapter idempotency contract |
+| Never real | Every payload is flagged `simulated: true`; numbers use the reserved `+1 555` range and the LPA host is `sandbox.wmpc.invalid` |
+| Reachability | `listSandboxEsimPackages` (deterministic `ProviderQuote` catalogue) + service branch + controller enum widened to `['AIRALO','TRUPHONE','SANDBOX']` |
+
+Full journey after the fix — discover → purchase → install → usage:
+
+```
+1. DISCOVER  : SBX-1GB-7D-NG, SBX-3GB-30D-NG
+2. PURCHASE  : status=SUCCESS fulfillment=true
+   iccid=8991102629352681718  (matches Airalo validator)
+3. USAGE     : used=997 remaining=4003 total=5000  (previously UNREACHABLE)
+4. DETERMIN. : identical on retry = true
+5. NUMBER    : +15550262936 (reserved test range)
+6. NON-RESRC : AIRTIME carries no fulfillment = true
+```
+
+**The four HTTP 501s are retained deliberately.** Every provider that declares
+`OTP`, `VIRTUAL_NUMBER` or `ESIM` in the capability map now has a handled
+branch; the 501 remains the fail-closed guard for a provider with no adapter,
+which is correct behaviour rather than an unfinished path.
+
+**Verification:** 12 new regression tests in `tests/stubHardening.test.ts` —
+**8 of them fail against the pre-fix code** (verified by reverting the fix, not
+assumed). Full backend suite **178 files · 2,131 tests · 0 failures**;
+`typecheck`, `lint`, `baseline:check` and `openapi:check` (1,192 paths) green.
+
+## Update 2026-08-16 (session 46) — sweep schedulers were half-dead
+
+Not a Nigerian-services defect, but it disabled the Nigerian-service
+reconciliation sweep's siblings and is recorded here because that sweep lives
+in the same file.
+
+`src/jobs/sweeps.job.ts` had a **stray `}` that closed `startSweepSchedulers()`
+early**. The last five scheduler blocks therefore sat at module top level, with
+two consequences, both measured before the fix:
+
+1. **Importing the module started 5 `setInterval` loops** — on any import, and
+   crucially *including under `NODE_ENV=test`*, defeating the
+   `NODE_ENV !== 'test'` guard in `src/index.ts` that is supposed to keep
+   background work out of the test process.
+2. **Those five sweeps never started through the intended entry point.**
+   `startSweepSchedulers()` registered 6 loops where it should have registered
+   11.
+
+Measured with `setInterval` stubbed:
+
+```
+BEFORE  timers-on-import: 5   timers-on-call: 6
+AFTER   timers-on-import: 0   timers-on-call: 11
+```
+
+The five that had escaped the function: campaign activation, promotion
+lifecycle, gift-card expiry reminders, gift-card merchant authorization expiry,
+gift-card merchant webhook delivery, and the gift-card expiration sweep.
+
+In production these still ran (the module is imported by `queue.ts`), so this
+was not a total outage — but they ran *unconditionally on import* rather than
+under the worker guard, and any process that touched the module for any reason
+inherited six background loops it never asked for.
+
+**Verification:** `tests/sweepSchedulerWiring.test.ts` (5 tests) asserts timer
+registration *behaviour*, not the presence of a substring — the pre-existing
+assertion in `nigerianServiceWebhook.test.ts` only grepped for
+`runServiceReconciliationSweep`, which passes happily while the code is
+orphaned at module scope. That is precisely how this survived. **4 of the 5 new
+tests fail against the pre-fix code** (verified by reverting). Suite
+**179 files · 2,136 tests · 0 failures**; typecheck, lint, baseline:check,
+openapi:check and docs-portal:check green.
+
+### Follow-on findings in the same file (session 46)
+
+Auditing the rest of the job layer with the same "does anything actually reach
+this?" question surfaced two more:
+
+| Finding | Detail |
+|---|---|
+| **`campaignDispatcher.job.ts` was entirely dead** | It exported `runCampaignDispatcher` + `startCampaignDispatcher`, but **nothing in `src/`, `tests/` or `scripts/` ever called either**. Its body duplicated the sweep block above, so the platform carried two definitions of "activate campaigns and promotions" with only one reachable. Fixed by having the sweep delegate to `runCampaignDispatcher()` — one definition, no drift. No functional gap existed (the sweep already did the work), so this is dead-code removal, not a restored feature. |
+| **`subscriptionRenewal.job.ts` never `unref()`d its timer** | Its 24-hour `setInterval` was the **only** scheduler across `src/jobs` and `src/queue` missing `.unref()` (15 of 16 complied). A referenced timer keeps Node's event loop alive — verified: `hasRef()` is `true` before `unref()`, `false` after — so it blocked graceful shutdown. |
+
+Both are pinned by the same suite, which now also enforces the `unref()`
+convention across every file in `src/jobs` and `src/queue` so a future outlier
+fails immediately. Suite **179 files · 2,138 tests · 0 failures**.

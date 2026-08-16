@@ -50,7 +50,7 @@ export async function createListing(input: { agentId?: number; name: string; slu
 
   if (!LISTING_TYPES.includes(input.listingType as any)) throw createError(400, 'INVALID_LISTING_TYPE', `listing_type must be one of ${LISTING_TYPES.join(', ')}`);
   return prisma.agentListing.create({
-    data: { agent_id: input.agentId, name: input.name, slug: input.slug, listing_type: input.listingType, description: input.description, price: input.price ?? 0, license: input.license ?? 'proprietary', permissions: (input.permissions ?? []) as Prisma.InputJsonValue, publisher_id: input.publisherId, status: 'PENDING_REVIEW' },
+    data: withTenantId({ agent_id: input.agentId, name: input.name, slug: input.slug, listing_type: input.listingType, description: input.description, price: input.price ?? 0, license: input.license ?? 'proprietary', permissions: (input.permissions ?? []) as Prisma.InputJsonValue, publisher_id: input.publisherId, status: 'PENDING_REVIEW' }),
   });
   });}
 
@@ -78,7 +78,7 @@ export async function installListing(listingId: number, tenantId: number | undef
   const app = listingApproval({ status: listing.status, permissions: (listing.permissions as string[]) ?? [], price: Number(listing.price) });
   if (!app.approved) throw createError(400, 'NOT_APPROVED', app.reasons.join('; '));
   await prisma.agentListing.update({ where: { id: listingId }, data: { installs: { increment: 1 } } });
-  return prisma.agentInstallation.create({ data: { listing_id: listingId, tenant_id: tenantId, user_id: userId, granted_permissions: (grantedPermissions ?? (listing.permissions as string[]) ?? []) as Prisma.InputJsonValue } });
+  return prisma.agentInstallation.create({ data: withTenantId({ listing_id: listingId, tenant_id: tenantId, user_id: userId, granted_permissions: (grantedPermissions ?? (listing.permissions as string[]) ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function listInstallations(status?: string) {

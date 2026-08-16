@@ -100,7 +100,7 @@ export async function createLog(service: string, level: string, message: string,
   return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.logEntry.create({ data: { service, level, message, metadata: metadata as any, trace_id: traceId, span_id: spanId } });
+  return prisma.logEntry.create({ data: withTenantId({ service, level, message, metadata: metadata as any, trace_id: traceId, span_id: spanId }) });
   });}
 
 export async function createMetric(service: string, metricName: string, value: number, labels?: Record<string, unknown>) {
@@ -109,7 +109,7 @@ export async function createMetric(service: string, metricName: string, value: n
   return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.metricEntry.create({ data: { service, metric_name: metricName, value, labels: labels as any } });
+  return prisma.metricEntry.create({ data: withTenantId({ service, metric_name: metricName, value, labels: labels as any }) });
   });}
 
 export async function createTrace(traceId: string, spanId: string, service: string, operation: string, durationMs: number, parentSpanId?: string, status = 'OK', tags?: Record<string, unknown>) {
@@ -118,7 +118,7 @@ export async function createTrace(traceId: string, spanId: string, service: stri
   return withTenantContext(getServiceContext('observability.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.traceEntry.create({ data: { trace_id: traceId, span_id: spanId, parent_span_id: parentSpanId, service, operation, duration_ms: durationMs, status, tags: tags as any } });
+  return prisma.traceEntry.create({ data: withTenantId({ trace_id: traceId, span_id: spanId, parent_span_id: parentSpanId, service, operation, duration_ms: durationMs, status, tags: tags as any }) });
   });}
 
 export async function recordHealth(service: string, endpoint: string, latencyMs: number, errorRate: number, details?: Record<string, unknown>) {
@@ -141,7 +141,7 @@ export async function recordPerformance(endpoint: string, latencies: number[], r
   const p95 = performanceP95(latencies);
   const p99 = performanceP95(latencies.slice().sort((a, b) => b - a).slice(0, Math.ceil(latencies.length * 0.01)));
   const avg = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
-  return prisma.performanceMetric.create({ data: { endpoint, p50, p95, p99, avg, rps, error_rate: errorRate } });
+  return prisma.performanceMetric.create({ data: withTenantId({ endpoint, p50, p95, p99, avg, rps, error_rate: errorRate }) });
   });}
 
 export async function detectAndRecordAnomaly(metricName: string, expected: number, actual: number) {
@@ -152,7 +152,7 @@ export async function detectAndRecordAnomaly(metricName: string, expected: numbe
 
   const detection = detectAnomaly(expected, actual);
   if (detection.isAnomaly) {
-    return prisma.anomalyDetection.create({ data: { metric_name: metricName, expected_value: expected, actual_value: actual, deviation_pct: detection.deviationPct, severity: detection.severity } });
+    return prisma.anomalyDetection.create({ data: withTenantId({ metric_name: metricName, expected_value: expected, actual_value: actual, deviation_pct: detection.deviationPct, severity: detection.severity }) });
   }
   return null;
   });}

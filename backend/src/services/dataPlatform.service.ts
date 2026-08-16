@@ -41,7 +41,7 @@ export async function createDataLake(name: string, type: string, location: strin
   return withTenantContext(getServiceContext('dataPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.dataLake.create({ data: { name, type, location, config: config as any ?? {}, is_active:true } });
+  return prisma.dataLake.create({ data: withTenantId({ name, type, location, config: config as any ?? {}, is_active:true }) });
   });}
 export async function createEtlJob(name: string, type: string, source: string, destination: string, schedule?: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -49,5 +49,5 @@ export async function createEtlJob(name: string, type: string, source: string, d
   return withTenantContext(getServiceContext('dataPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.etlJob.create({ data: { name, type, source, destination, schedule, status:'IDLE' } });
+  return prisma.etlJob.create({ data: withTenantId({ name, type, source, destination, schedule, status:'IDLE' }) });
   });}

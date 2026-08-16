@@ -114,5 +114,8 @@ export function startSubscriptionWorker(): void {
   };
 
   sweep();
-  setInterval(sweep, 24 * 60 * 60 * 1000);
+  // unref() so a 24h timer cannot hold the event loop open and block a
+  // graceful shutdown — every other scheduler in src/jobs and src/queue does
+  // this; this one was the sole outlier.
+  setInterval(sweep, 24 * 60 * 60 * 1000).unref();
 }

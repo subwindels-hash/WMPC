@@ -67,7 +67,7 @@ export async function createExperiment(name: string, description: string | undef
   return withTenantContext(getServiceContext('experimentation.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.experiment.create({ data: { name, description, hypothesis, traffic_pct: trafficPct, created_by: createdBy } });
+  return prisma.experiment.create({ data: withTenantId({ name, description, hypothesis, traffic_pct: trafficPct, created_by: createdBy }) });
   });}
 
 export async function listExperiments(status?: string) {
@@ -82,7 +82,7 @@ export async function addVariant(experimentId: number, name: string, config?: Re
 
   const exp = await prisma.experiment.findUnique({ where: { id: experimentId } });
   if (!exp) throw createError(404, 'NOT_FOUND', 'Experiment not found');
-  return prisma.experimentVariant.create({ data: { experiment_id: experimentId, name, config: (config ?? {}) as any, weight } });
+  return prisma.experimentVariant.create({ data: withTenantId({ experiment_id: experimentId, name, config: (config ?? {}) as any, weight }) });
   });}
 
 export async function recordMetric(experimentId: number, metric: string, controlValue: number, variantValue: number, pValue: number) {
@@ -91,7 +91,7 @@ export async function recordMetric(experimentId: number, metric: string, control
   return withTenantContext(getServiceContext('experimentation.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.experimentMetric.create({ data: { experiment_id: experimentId, metric, control_value: controlValue, variant_value: variantValue, p_value: pValue, significant: significant(pValue) } });
+  return prisma.experimentMetric.create({ data: withTenantId({ experiment_id: experimentId, metric, control_value: controlValue, variant_value: variantValue, p_value: pValue, significant: significant(pValue) }) });
   });}
 
 export async function updateExperimentStatus(experimentId: number, status: string) {

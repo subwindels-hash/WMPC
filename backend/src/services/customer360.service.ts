@@ -105,7 +105,7 @@ export async function getOrCreate360Profile(userId: number) {
 
   let profile = await prisma.customer360Profile.findUnique({ where: { user_id: userId } });
   if (!profile) {
-    profile = await prisma.customer360Profile.create({ data: { user_id: userId, purchase_history: [], browsing_history: [], wishlist: [], cart: {}, communication_timeline: [], support_tickets_count: 0, refunds_returns_count: 0, loyalty_points: 0, rewards: [], ltv: 0, churn_risk: 0, churn_level: 'LOW', segments: [], campaign_history: [], preferred_channels: ['email'], ai_customer_score: 0 } });
+    profile = await prisma.customer360Profile.create({ data: withTenantId({ user_id: userId, purchase_history: [], browsing_history: [], wishlist: [], cart: {}, communication_timeline: [], support_tickets_count: 0, refunds_returns_count: 0, loyalty_points: 0, rewards: [], ltv: 0, churn_risk: 0, churn_level: 'LOW', segments: [], campaign_history: [], preferred_channels: ['email'], ai_customer_score: 0 }) });
   }
   return profile;
   });}
@@ -116,7 +116,7 @@ export async function recordInteraction(userId: number, interactionType: string,
   return withTenantContext(getServiceContext('customer360.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const interaction = await prisma.customerInteraction.create({ data: { user_id: userId, interaction_type: interactionType, entity_type: entityType, entity_id: entityId, metadata: metadata as any } });
+  const interaction = await prisma.customerInteraction.create({ data: withTenantId({ user_id: userId, interaction_type: interactionType, entity_type: entityType, entity_id: entityId, metadata: metadata as any }) });
   // Update 360 profile communication timeline
   const profile = await getOrCreate360Profile(userId);
   const timeline = (profile.communication_timeline as Array<Record<string, unknown>>) ?? [];

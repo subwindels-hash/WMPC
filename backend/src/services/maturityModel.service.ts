@@ -56,7 +56,7 @@ export async function upsertDimension(dimension: string, level: number, criteria
   if (!MATURITY_DIMENSIONS.includes(dimension as any)) throw createError(400, 'INVALID_DIMENSION', `dimension must be one of ${MATURITY_DIMENSIONS.join(', ')}`);
   const existing = await prisma.maturityDimension.findUnique({ where: { dimension } });
   if (existing) return prisma.maturityDimension.update({ where: { id: existing.id }, data: { level, criteria: (criteria ?? []) as Prisma.InputJsonValue } });
-  return prisma.maturityDimension.create({ data: { dimension, level, criteria: (criteria ?? []) as Prisma.InputJsonValue } });
+  return prisma.maturityDimension.create({ data: withTenantId({ dimension, level, criteria: (criteria ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function listDimensions() {
@@ -72,7 +72,7 @@ export async function createAssessment(period: string, levels: Record<string, nu
   const overall = overallMaturity(levels);
   const existing = await prisma.maturityAssessment.findUnique({ where: { period } });
   if (existing) return prisma.maturityAssessment.update({ where: { id: existing.id }, data: { dimensions: levels as Prisma.InputJsonValue, overall } });
-  return prisma.maturityAssessment.create({ data: { period, dimensions: levels as Prisma.InputJsonValue, overall } });
+  return prisma.maturityAssessment.create({ data: withTenantId({ period, dimensions: levels as Prisma.InputJsonValue, overall }) });
   });}
 
 export async function listAssessments() {

@@ -4670,6 +4670,10 @@ public sealed class WmpcOperations
     public Task<object?> NotificationUpdatePreference(object? body) =>
         _client.Request("PUT", "/api/v1/notifications/preferences", body: body);
 
+    /// <summary>POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationMarkAllRead(object? body) =>
+        _client.Request("POST", "/api/v1/notifications/read-all", body: body);
+
     /// <summary>GET /api/v1/observability/anomalies · operationId: observability_anomalies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ObservabilityAnomalies() =>
         _client.Request("GET", "/api/v1/observability/anomalies");
@@ -5077,6 +5081,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/product-types/{type}/validate · operationId: productTypeEngine_validateType · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductTypeEngineValidateType(string type, object? body) =>
         _client.Request("POST", "/api/v1/product-types/{type}/validate", new Dictionary<string, object?> { ["type"] = type }, body: body);
+
+    /// <summary>GET /api/v1/product-types/products/{productId} · operationId: productTypeEngine_getTypedProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductTypeEngineGetTypedProduct(string productId) =>
+        _client.Request("GET", "/api/v1/product-types/products/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
 
     /// <summary>GET /api/v1/products · operationId: product_listProducts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductListProducts() =>

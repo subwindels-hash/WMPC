@@ -25,7 +25,7 @@ export async function createTag(name: string) {
   const slug = slugifyTag(name);
   const existing = await prisma.productTag.findFirst({ where: { OR: [{ slug }, { name: name.trim() }] } });
   if (existing) return existing;
-  return prisma.productTag.create({ data: { name: name.trim(), slug } });
+  return prisma.productTag.create({ data: withTenantId({ name: name.trim(), slug }) });
   });}
 
 export async function listTags(search?: string) {
@@ -87,7 +87,7 @@ export async function createCollection(input: { name: string; description?: stri
 
   const slug = slugifyTag(input.name);
   return prisma.productCollection.create({
-    data: { name: input.name.trim(), slug: `${slug}-${Date.now().toString(36)}`, description: input.description, is_featured: input.isFeatured ?? false },
+    data: withTenantId({ name: input.name.trim(), slug: `${slug}-${Date.now().toString(36)}`, description: input.description, is_featured: input.isFeatured ?? false }),
   });
   });}
 

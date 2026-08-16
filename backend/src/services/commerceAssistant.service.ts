@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -220,7 +220,7 @@ export async function createSession(userId: number, title?: string) {
   const tenantId = await resolveAssistantUserTenant(userId);
   return withTenantContext(getServiceContext('commerceAssistant.service', { tenantId }), async (dbtx) => {
     return dbtx.commerceAssistantSession.create({
-      data: { tenant_id: tenantId, user_id: userId, session_key: `cas_${randomUUID().slice(0, 16)}`, title: title ?? 'New conversation' },
+      data: withTenantId({ tenant_id: tenantId, user_id: userId, session_key: `cas_${randomUUID().slice(0, 16)}`, title: title ?? 'New conversation' }),
     });
   });
 }
@@ -330,10 +330,10 @@ export async function sendMessage(userId: number, sessionKey: string, content: s
     const reply = await buildGroundedReply(intent, entity, entity2, { userId, provider: liveProviderFor(userId), history });
 
     const userMsg = await dbtx.commerceAssistantMessage.create({
-      data: { tenant_id: tenantId, session_id: session.id, role: 'USER', content, intent },
+      data: withTenantId({ tenant_id: tenantId, session_id: session.id, role: 'USER', content, intent }),
     });
     const asstMsg = await dbtx.commerceAssistantMessage.create({
-      data: { tenant_id: tenantId, session_id: session.id, role: 'ASSISTANT', content: reply.content, intent, grounded: reply.grounded },
+      data: withTenantId({ tenant_id: tenantId, session_id: session.id, role: 'ASSISTANT', content: reply.content, intent, grounded: reply.grounded }),
     });
     await dbtx.commerceAssistantSession.update({
       where: { id: session.id },
@@ -363,7 +363,7 @@ export async function escalateSession(userId: number, sessionKey: string) {
     const session = await dbtx.commerceAssistantSession.findFirst({ where: { session_key: sessionKey, user_id: userId } });
     if (!session) throw createError(404, 'SESSION_NOT_FOUND', 'Conversation not found');
     await dbtx.commerceAssistantMessage.create({
-      data: { tenant_id: tenantId, session_id: session.id, role: 'SYSTEM', content: 'Escalated to a human agent with full conversation context.', intent: 'FALLBACK', grounded: false },
+      data: withTenantId({ tenant_id: tenantId, session_id: session.id, role: 'SYSTEM', content: 'Escalated to a human agent with full conversation context.', intent: 'FALLBACK', grounded: false }),
     });
     return dbtx.commerceAssistantSession.update({ where: { id: session.id }, data: { status: 'ESCALATED', updated_at: new Date() } });
   });

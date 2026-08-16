@@ -35,7 +35,7 @@ export async function createApiGateway(name: string, endpoint: string, targetSer
   return withTenantContext(getServiceContext('integrationGateway.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.apiGateway.create({ data: { name, endpoint, target_service: targetService, config: config as any ?? {}, is_active:true } });
+  return prisma.apiGateway.create({ data: withTenantId({ name, endpoint, target_service: targetService, config: config as any ?? {}, is_active:true }) });
   });}
 export async function createAdr(title: string, context: string, decision: string, consequences?: string, status='PROPOSED', tags: string[]=[], createdBy?: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -43,5 +43,5 @@ export async function createAdr(title: string, context: string, decision: string
   return withTenantContext(getServiceContext('integrationGateway.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.adr.create({ data: { title, context, decision, consequences, status, tags, created_by: createdBy } });
+  return prisma.adr.create({ data: withTenantId({ title, context, decision, consequences, status, tags, created_by: createdBy }) });
   });}

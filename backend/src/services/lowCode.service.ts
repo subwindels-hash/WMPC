@@ -49,7 +49,7 @@ export async function createApp(input: { name: string; slug: string; description
 
   const v = validateLowCodeApp(input);
   if (!v.ok) throw createError(400, 'INVALID_APP', v.error!);
-  return prisma.lowCodeApp.create({ data: { name: input.name, slug: input.slug, description: input.description, app_type: input.appType ?? 'WEB', owner_id: input.ownerId } });
+  return prisma.lowCodeApp.create({ data: withTenantId({ name: input.name, slug: input.slug, description: input.description, app_type: input.appType ?? 'WEB', owner_id: input.ownerId }) });
   });}
 
 export async function listApps(ownerId?: number) {
@@ -64,7 +64,7 @@ export async function addObject(appId: number, name: string, fields: Array<Recor
 
   const app = await prisma.lowCodeApp.findUnique({ where: { id: appId } });
   if (!app) throw createError(404, 'NOT_FOUND', 'App not found');
-  return prisma.lowCodeObject.create({ data: { app_id: appId, name, fields: fields as Prisma.InputJsonValue } });
+  return prisma.lowCodeObject.create({ data: withTenantId({ app_id: appId, name, fields: fields as Prisma.InputJsonValue }) });
   });}
 
 export async function addPage(appId: number, route: string, blocks: Array<Record<string, unknown>>, isHome = false) {
@@ -74,7 +74,7 @@ export async function addPage(appId: number, route: string, blocks: Array<Record
   const prisma = dbtx;
 
   if (!route.startsWith('/')) throw createError(400, 'INVALID_ROUTE', 'route must start with /');
-  return prisma.lowCodePage.create({ data: { app_id: appId, route, blocks: blocks as Prisma.InputJsonValue, is_home: isHome } });
+  return prisma.lowCodePage.create({ data: withTenantId({ app_id: appId, route, blocks: blocks as Prisma.InputJsonValue, is_home: isHome }) });
   });}
 
 export async function addEndpoint(appId: number, method: string, path: string, logic?: Record<string, unknown>) {
@@ -84,5 +84,5 @@ export async function addEndpoint(appId: number, method: string, path: string, l
   const prisma = dbtx;
 
   if (!endpointMethodValid(method)) throw createError(400, 'INVALID_METHOD', 'method must be GET/POST/PUT/PATCH/DELETE');
-  return prisma.lowCodeEndpoint.create({ data: { app_id: appId, method: method.toUpperCase(), path, logic: (logic ?? {}) as Prisma.InputJsonValue } });
+  return prisma.lowCodeEndpoint.create({ data: withTenantId({ app_id: appId, method: method.toUpperCase(), path, logic: (logic ?? {}) as Prisma.InputJsonValue }) });
   });}

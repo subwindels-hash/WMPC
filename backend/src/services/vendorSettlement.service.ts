@@ -190,7 +190,7 @@ export async function upsertSettlementAccount(input: { vendorId: number; tenantI
 
   const existing = await prisma.vendorSettlementAccount.findUnique({ where: { vendor_id: input.vendorId } });
   if (existing) return prisma.vendorSettlementAccount.update({ where: { id: existing.id }, data: { legal_business_name: input.legalBusinessName, settlement_currency: input.settlementCurrency ?? existing.settlement_currency, bank_country: input.bankCountry ?? existing.bank_country, bank_name: input.bankName ?? existing.bank_name, bank_account_identifier: input.bankAccountIdentifier ?? existing.bank_account_identifier, account_holder_name: input.accountHolderName ?? existing.account_holder_name, provider_connection: input.providerConnection ?? existing.provider_connection, verification_status: input.verificationStatus ?? existing.verification_status } });
-  return prisma.vendorSettlementAccount.create({ data: { vendor_id: input.vendorId, tenant_id: input.tenantId, legal_business_name: input.legalBusinessName, settlement_currency: input.settlementCurrency ?? 'NGN', bank_country: input.bankCountry, bank_name: input.bankName, bank_account_identifier: input.bankAccountIdentifier, account_holder_name: input.accountHolderName, provider_connection: input.providerConnection, verification_status: input.verificationStatus ?? 'PENDING' } });
+  return prisma.vendorSettlementAccount.create({ data: withTenantId({ vendor_id: input.vendorId, tenant_id: input.tenantId, legal_business_name: input.legalBusinessName, settlement_currency: input.settlementCurrency ?? 'NGN', bank_country: input.bankCountry, bank_name: input.bankName, bank_account_identifier: input.bankAccountIdentifier, account_holder_name: input.accountHolderName, provider_connection: input.providerConnection, verification_status: input.verificationStatus ?? 'PENDING' }) });
   });}
 
 export async function listSettlementAccounts(tenantId?: number, verificationStatus?: string) {
@@ -205,7 +205,7 @@ export async function upsertSettlementRule(input: { tenantId?: number; vendorCat
 
   const existing = await prisma.vendorSettlementRule.findUnique({ where: { tenant_id_vendor_category_product_type: { tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL' } } });
   if (existing) return prisma.vendorSettlementRule.update({ where: { id: existing.id }, data: { settlement_delay_days: input.settlementDelayDays ?? existing.settlement_delay_days, settlement_trigger: input.settlementTrigger ?? existing.settlement_trigger, min_settlement_amount: input.minSettlementAmount ?? existing.min_settlement_amount, max_settlement_amount: input.maxSettlementAmount ?? existing.max_settlement_amount, settlement_frequency: input.settlementFrequency ?? existing.settlement_frequency, holding_period_days: input.holdingPeriodDays ?? existing.holding_period_days, risk_based_hold: input.riskBasedHold ?? existing.risk_based_hold, dispute_hold: input.disputeHold ?? existing.dispute_hold, refund_hold: input.refundHold ?? existing.refund_hold, manual_review_required: input.manualReviewRequired ?? existing.manual_review_required } });
-  return prisma.vendorSettlementRule.create({ data: { tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL', settlement_delay_days: input.settlementDelayDays ?? settlementDelayFor(input.vendorCategory, input.productType), settlement_trigger: input.settlementTrigger ?? 'ORDER_COMPLETED', min_settlement_amount: input.minSettlementAmount ?? 0, max_settlement_amount: input.maxSettlementAmount, settlement_frequency: input.settlementFrequency ?? 'DAILY', holding_period_days: input.holdingPeriodDays ?? 0, risk_based_hold: input.riskBasedHold ?? false, dispute_hold: input.disputeHold ?? true, refund_hold: input.refundHold ?? true, manual_review_required: input.manualReviewRequired ?? false } });
+  return prisma.vendorSettlementRule.create({ data: withTenantId({ tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL', settlement_delay_days: input.settlementDelayDays ?? settlementDelayFor(input.vendorCategory, input.productType), settlement_trigger: input.settlementTrigger ?? 'ORDER_COMPLETED', min_settlement_amount: input.minSettlementAmount ?? 0, max_settlement_amount: input.maxSettlementAmount, settlement_frequency: input.settlementFrequency ?? 'DAILY', holding_period_days: input.holdingPeriodDays ?? 0, risk_based_hold: input.riskBasedHold ?? false, dispute_hold: input.disputeHold ?? true, refund_hold: input.refundHold ?? true, manual_review_required: input.manualReviewRequired ?? false }) });
   });}
 
 export async function listSettlementRules(tenantId?: number) {
@@ -239,7 +239,7 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
     data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' }),
   });
   const fxNote = input.settlementCurrency && input.settlementCurrency !== 'NGN' ? ` — ${netAmount} ${input.settlementCurrency} @ ${exchangeRate}` : '';
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` }) });
   await emitSettlementEvent({
     eventKey: `stl:${ref}:created`,
     eventType: 'settlement.created',
@@ -334,7 +334,7 @@ export async function checkEligibility(settlementId: number, flags: Record<strin
 
   await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { eligibility_checks: { ...merged, eligible, failed } as Prisma.InputJsonValue } });
   const auto = flags && Object.keys(flags).length === 0 ? ' — auto-derived gates (unconfirmed gates fail closed)' : '';
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: eligible ? 'ELIGIBILITY_PASSED' : 'ELIGIBILITY_FAILED', detail: `failed: ${failed.join(', ') || 'none'}${transitionNote ? ` — ${transitionNote}` : ''}${auto}` } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: eligible ? 'ELIGIBILITY_PASSED' : 'ELIGIBILITY_FAILED', detail: `failed: ${failed.join(', ') || 'none'}${transitionNote ? ` — ${transitionNote}` : ''}${auto}` }) });
   if (eligible) {
     await emitSettlementEvent({
       eventKey: `stl:${s.settlement_ref}:eligible`,
@@ -357,7 +357,7 @@ export async function approveSettlement(settlementId: number, approverId?: numbe
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   const t = settlementState(s.status, 'APPROVED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'ADMIN', actor_id: approverId, action: 'APPROVED', detail: `approved ₦${s.net_amount}` } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: 'ADMIN', actor_id: approverId, action: 'APPROVED', detail: `approved ₦${s.net_amount}` }) });
   const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'APPROVED' } });
   await emitSettlementEvent({
     eventKey: `stl:${s.settlement_ref}:approved`,
@@ -456,7 +456,7 @@ export async function createTransferInstruction(settlementId: number, provider?:
   if (claimed.count === 0) {
     throw createError(409, 'SETTLEMENT_STATE_CHANGED', `settlement ${settlementId} no longer APPROVED — concurrent transfer creation or state change`);
   }
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, transfer_id: t.id, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: 'TRANSFER_CREATED', detail: `${ref} → ${chosenProvider}${routingReasons.length ? ` (routed: ${routingReasons.join('; ')})` : ''}` } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: settlementId, transfer_id: t.id, tenant_id: s.tenant_id, actor_type: 'SYSTEM', action: 'TRANSFER_CREATED', detail: `${ref} → ${chosenProvider}${routingReasons.length ? ` (routed: ${routingReasons.join('; ')})` : ''}` }) });
   return t;
   });}
 
@@ -479,7 +479,7 @@ export async function submitTransfer(transferId: number, providerTransferId: str
   }
   await prisma.vendorSettlement.updateMany({ where: { id: t.settlement_id, status: 'TRANSFER_CREATED' }, data: { status: 'PROCESSING' } });
   const u = await prisma.bankTransferInstruction.findUniqueOrThrow({ where: { id: transferId } });
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'TRANSFER_SUBMITTED', detail: `provider tx ${providerTransferId}` } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: t.settlement_id, transfer_id: t.id, tenant_id: t.tenant_id, actor_type: 'SYSTEM', action: 'TRANSFER_SUBMITTED', detail: `provider tx ${providerTransferId}` }) });
   await emitSettlementEvent({
     eventKey: `trf:${t.transfer_ref}:submitted`,
     eventType: 'transfer.submitted',
@@ -535,7 +535,7 @@ export async function completeTransfer(transferId: number) {
       relatedEntityId: t.settlement_id,
       metadata: { settlement_id: t.settlement_id, transfer_ref: t.transfer_ref, contra: 'bank_transfer_payout' },
     });
-    await tx.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted (wallet ${wallet.id})` } });
+    await tx.settlementAuditEntry.create({ data: withTenantId({ settlement_id: t.settlement_id, transfer_id: t.id, tenant_id: t.tenant_id, actor_type: 'SYSTEM', action: 'COMPLETED', detail: `${t.transfer_ref} completed — ledger payout posted (wallet ${wallet.id})` }) });
   })(dbtx);
 
   const settlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
@@ -588,7 +588,7 @@ export async function failTransfer(transferId: number, error: string) {
   // the prior failure count (a failed transfer never marks the vendor paid).
   const priorFailures = await prisma.bankTransferInstruction.count({ where: { settlement_id: t.settlement_id, status: 'FAILED' } });
   const policy = retryPolicy(priorFailures);
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: t.settlement_id, transfer_id: t.id, actor_type: 'SYSTEM', action: 'FAILED', detail: `${error} — retry policy: ${policy.reason}` } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: t.settlement_id, transfer_id: t.id, tenant_id: t.tenant_id, actor_type: 'SYSTEM', action: 'FAILED', detail: `${error} — retry policy: ${policy.reason}` }) });
   const failedSettlement = await prisma.vendorSettlement.findUnique({ where: { id: t.settlement_id } });
   await emitSettlementEvent({
     eventKey: `trf:${t.transfer_ref}:failed`,
@@ -629,7 +629,7 @@ export async function holdSettlement(settlementId: number, reason: string, actor
   const fullReason = risk.length ? `${reason} [${risk.join(', ')}]` : reason;
   // Session 32 — cycle-aware deterministic key (a re-hold after release emits again)
   const holdCycle = (await prisma.settlementAuditEntry.count({ where: { settlement_id: settlementId, action: 'HELD' } })) + 1;
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'HELD', detail: `${risk.length ? `risk: ${risk.join(', ')} — ` : ''}${reason}` } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'HELD', detail: `${risk.length ? `risk: ${risk.join(', ')} — ` : ''}${reason}` }) });
   const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'ON_HOLD', hold_reason: fullReason } });
   await emitSettlementEvent({
     eventKey: `stl:${s.settlement_ref}:held:${holdCycle}`,
@@ -652,7 +652,7 @@ export async function releaseSettlement(settlementId: number, actorType = 'ADMIN
   const t = settlementState(s.status, 'PENDING');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   const releaseCycle = (await prisma.settlementAuditEntry.count({ where: { settlement_id: settlementId, action: 'RELEASED' } })) + 1;
-  await prisma.settlementAuditEntry.create({ data: { settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'RELEASED', detail: 'hold released' } });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: settlementId, tenant_id: s.tenant_id, actor_type: actorType, actor_id: actorId, action: 'RELEASED', detail: 'hold released' }) });
   const updated = await prisma.vendorSettlement.update({ where: { id: settlementId }, data: { status: 'PENDING', hold_reason: null } });
   await emitSettlementEvent({
     eventKey: `stl:${s.settlement_ref}:released:${releaseCycle}`,
@@ -682,8 +682,8 @@ export async function createBatch(input: { tenantId?: number; provider?: string;
     throw createError(400, 'UNKNOWN_SETTLEMENT', 'one or more settlement ids do not exist');
   }
   const groups = batchGroup(settlements.map((s) => ({ id: s.id, currency: s.settlement_currency ?? s.currency, provider: input.provider ?? null, bank_country: null })));
-  const batch = await prisma.settlementBatch.create({ data: { batch_ref: `BATCH-${Date.now().toString(36).toUpperCase()}`, tenant_id: input.tenantId, provider: input.provider, currency: input.currency ?? 'NGN', settlement_ids: input.settlementIds as Prisma.InputJsonValue, total_amount: input.totalAmount, status: 'BUILDING' } });
-  await prisma.settlementAuditEntry.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'BATCH_CREATED', detail: `${input.settlementIds.length} settlements — ₦${input.totalAmount} — ${groups.length} payout group(s): ${groups.map((g) => `${g.currency}/${g.provider}(${g.ids.length})`).join(', ')}` } });
+  const batch = await prisma.settlementBatch.create({ data: withTenantId({ batch_ref: `BATCH-${Date.now().toString(36).toUpperCase()}`, tenant_id: input.tenantId, provider: input.provider, currency: input.currency ?? 'NGN', settlement_ids: input.settlementIds as Prisma.InputJsonValue, total_amount: input.totalAmount, status: 'BUILDING' }) });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'BATCH_CREATED', detail: `${input.settlementIds.length} settlements — ₦${input.totalAmount} — ${groups.length} payout group(s): ${groups.map((g) => `${g.currency}/${g.provider}(${g.ids.length})`).join(', ')}` }) });
   return batch;
   });}
 
@@ -707,8 +707,8 @@ export async function recordFundsCheck(input: { tenantId?: number; provider?: st
   const prisma = dbtx;
 
   const check = fundsSufficient(input.availableBalance, input.requiredAmount);
-  const r = await prisma.settlementFundsCheck.create({ data: { tenant_id: input.tenantId, provider: input.provider, available_balance: input.availableBalance, required_amount: input.requiredAmount, sufficient: check.sufficient } });
-  if (!check.sufficient) await prisma.settlementAuditEntry.create({ data: { tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'FUNDS_INSUFFICIENT', detail: `shortfall ₦${check.shortfall} — settlements placed on controlled hold, admins alerted` } });
+  const r = await prisma.settlementFundsCheck.create({ data: withTenantId({ tenant_id: input.tenantId, provider: input.provider, available_balance: input.availableBalance, required_amount: input.requiredAmount, sufficient: check.sufficient }) });
+  if (!check.sufficient) await prisma.settlementAuditEntry.create({ data: withTenantId({ tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'FUNDS_INSUFFICIENT', detail: `shortfall ₦${check.shortfall} — settlements placed on controlled hold, admins alerted` }) });
   return r;
   });}
 

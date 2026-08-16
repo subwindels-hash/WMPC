@@ -121,7 +121,7 @@ export async function createVariation(vendorId: number, productId: number, input
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   return prisma.productVariation.create({
-    data: {
+    data: withTenantId({
       product_id: productId,
       sku: input.sku,
       name: input.name,
@@ -129,7 +129,7 @@ export async function createVariation(vendorId: number, productId: number, input
       price_adjustment: input.priceAdjustment ?? 0,
       stock: input.stock ?? 0,
       weight_grams: input.weightGrams,
-    },
+    }),
   });
   });}
 
@@ -147,7 +147,7 @@ export async function createAttribute(vendorId: number, productId: number, input
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
-  return prisma.productAttribute.create({ data: { product_id: productId, name: input.name, value: input.value, is_filterable: input.isFilterable ?? true } });
+  return prisma.productAttribute.create({ data: withTenantId({ product_id: productId, name: input.name, value: input.value, is_filterable: input.isFilterable ?? true }) });
   });}
 
 export async function listFilterableAttributes(productId?: number) {
@@ -166,7 +166,7 @@ export async function createServiceExtension(vendorId: number, productId: number
   const prisma = dbtx;
 
   await assertOwnsAndType(vendorId, productId, 'SERVICE');
-  return prisma.serviceProduct.create({ data: { product_id: productId, intake_form: (input.intakeForm ?? {}) as Prisma.InputJsonValue, milestones: (input.milestones ?? []) as Prisma.InputJsonValue } });
+  return prisma.serviceProduct.create({ data: withTenantId({ product_id: productId, intake_form: (input.intakeForm ?? {}) as Prisma.InputJsonValue, milestones: (input.milestones ?? []) as Prisma.InputJsonValue }) });
   });}
 
 export async function createCourseExtension(vendorId: number, productId: number, input: { lessons?: Array<Record<string, unknown>>; certificateTemplate?: string }) {
@@ -178,7 +178,7 @@ export async function createCourseExtension(vendorId: number, productId: number,
   await assertOwnsAndType(vendorId, productId, 'COURSE');
   const lessons = input.lessons ?? [];
   const totalMin = lessons.reduce((sum, l) => sum + Number((l as { duration_min?: number }).duration_min ?? 0), 0);
-  return prisma.courseProduct.create({ data: { product_id: productId, lessons: lessons as Prisma.InputJsonValue, certificate_template: input.certificateTemplate, total_duration_min: totalMin } });
+  return prisma.courseProduct.create({ data: withTenantId({ product_id: productId, lessons: lessons as Prisma.InputJsonValue, certificate_template: input.certificateTemplate, total_duration_min: totalMin }) });
   });}
 
 export async function createBookingExtension(vendorId: number, productId: number, input: { availability?: Record<string, unknown>; timezone?: string; maxPerSlot?: number }) {
@@ -188,7 +188,7 @@ export async function createBookingExtension(vendorId: number, productId: number
   const prisma = dbtx;
 
   await assertOwnsAndType(vendorId, productId, 'BOOKING');
-  return prisma.bookingProduct.create({ data: { product_id: productId, availability: (input.availability ?? {}) as Prisma.InputJsonValue, timezone: input.timezone ?? 'Africa/Lagos', max_per_slot: input.maxPerSlot ?? 1 } });
+  return prisma.bookingProduct.create({ data: withTenantId({ product_id: productId, availability: (input.availability ?? {}) as Prisma.InputJsonValue, timezone: input.timezone ?? 'Africa/Lagos', max_per_slot: input.maxPerSlot ?? 1 }) });
   });}
 
 export async function createMembershipExtension(vendorId: number, productId: number, input: { tierName: string; benefits?: string[]; billingPlanId?: number }) {
@@ -198,7 +198,7 @@ export async function createMembershipExtension(vendorId: number, productId: num
   const prisma = dbtx;
 
   await assertOwnsAndType(vendorId, productId, 'MEMBERSHIP');
-  return prisma.membershipProduct.create({ data: { product_id: productId, tier_name: input.tierName, benefits: (input.benefits ?? []) as Prisma.InputJsonValue, billing_plan_id: input.billingPlanId } });
+  return prisma.membershipProduct.create({ data: withTenantId({ product_id: productId, tier_name: input.tierName, benefits: (input.benefits ?? []) as Prisma.InputJsonValue, billing_plan_id: input.billingPlanId }) });
   });}
 
 export async function createStreamExtension(vendorId: number, productId: number, input: { streamId?: number; drmEnabled?: boolean; replayUrl?: string }) {
@@ -208,7 +208,7 @@ export async function createStreamExtension(vendorId: number, productId: number,
   const prisma = dbtx;
 
   await assertOwnsAndType(vendorId, productId, 'STREAM');
-  return prisma.streamProduct.create({ data: { product_id: productId, stream_id: input.streamId, drm_enabled: input.drmEnabled ?? false, replay_url: input.replayUrl } });
+  return prisma.streamProduct.create({ data: withTenantId({ product_id: productId, stream_id: input.streamId, drm_enabled: input.drmEnabled ?? false, replay_url: input.replayUrl }) });
   });}
 
 export async function createCommunityExtension(vendorId: number, productId: number, input: { description?: string; accessType?: string }) {
@@ -218,7 +218,7 @@ export async function createCommunityExtension(vendorId: number, productId: numb
   const prisma = dbtx;
 
   await assertOwnsAndType(vendorId, productId, 'COMMUNITY');
-  return prisma.communityProduct.create({ data: { product_id: productId, description: input.description, access_type: input.accessType ?? 'PAID' } });
+  return prisma.communityProduct.create({ data: withTenantId({ product_id: productId, description: input.description, access_type: input.accessType ?? 'PAID' }) });
   });}
 
 export async function createAnimalExtension(vendorId: number, productId: number, input: Record<string, unknown>) {

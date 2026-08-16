@@ -38,7 +38,7 @@ export async function createMarketplace(input: { name:string; slug:string; type?
   if (input.type && !validateMarketplaceType(input.type)) throw createError(400,'INVALID_TYPE',`Type must be ${MARKETPLACE_TYPES.join(', ')}`);
   const existing = await prisma.marketplace.findFirst({ where:{ OR:[{ slug:input.slug }, { name:input.name }] } });
   if (existing) throw createError(409,'EXISTS','Marketplace exists');
-  return prisma.marketplace.create({ data: { name:input.name, slug:input.slug, type:input.type??'global', description:input.description, settings: input.settings as any ?? {} } });
+  return prisma.marketplace.create({ data: withTenantId({ name:input.name, slug:input.slug, type:input.type??'global', description:input.description, settings: input.settings as any ?? {} }) });
   });}
 
 export async function listMarketplaces(type?:string) {
@@ -53,7 +53,7 @@ export async function addRegion(marketplaceId:number, regionCode:string, country
 
   const mp = await prisma.marketplace.findUnique({ where:{ id:marketplaceId } });
   if (!mp) throw createError(404,'NOT_FOUND','Marketplace not found');
-  return prisma.marketplaceRegion.create({ data: { marketplace_id:marketplaceId, region_code:regionCode, country_code:countryCode?.toUpperCase() as any, config: config as any ?? {} } });
+  return prisma.marketplaceRegion.create({ data: withTenantId({ marketplace_id:marketplaceId, region_code:regionCode, country_code:countryCode?.toUpperCase() as any, config: config as any ?? {} }) });
   });}
 
 export async function setMarketplaceSetting(marketplaceId:number, key:string, value:Record<string,unknown>, category='general') {

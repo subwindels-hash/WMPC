@@ -75,7 +75,7 @@ export async function createResource(name: string, resourceType = 'ROOM', capaci
   return withTenantContext(getServiceContext('schedulingCalendar.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.calendarResource.create({ data: { name, resource_type: resourceType, capacity, timezone } });
+  return prisma.calendarResource.create({ data: withTenantId({ name, resource_type: resourceType, capacity, timezone }) });
   });}
 
 export async function listResources(resourceType?: string) {
@@ -90,7 +90,7 @@ export async function upsertAvailability(resourceId: number | undefined, ownerId
 
   if (dayOfWeek < 0 || dayOfWeek > 6) throw createError(400, 'INVALID_DAY', 'dayOfWeek 0-6');
   if (startTime >= endTime) throw createError(400, 'INVALID_WINDOW', 'start_time must be < end_time');
-  return prisma.calendarAvailability.create({ data: { resource_id: resourceId, owner_id: ownerId, day_of_week: dayOfWeek, start_time: startTime, end_time: endTime, timezone } });
+  return prisma.calendarAvailability.create({ data: withTenantId({ resource_id: resourceId, owner_id: ownerId, day_of_week: dayOfWeek, start_time: startTime, end_time: endTime, timezone }) });
   });}
 
 export async function listAvailability(resourceId?: number) {
@@ -103,7 +103,7 @@ export async function addRecurringRule(eventId: number, frequency: string, inter
   return withTenantContext(getServiceContext('schedulingCalendar.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.recurringRule.create({ data: { event_id: eventId, frequency, interval, count, until } });
+  return prisma.recurringRule.create({ data: withTenantId({ event_id: eventId, frequency, interval, count, until }) });
   });}
 
 export async function createCalendarSync(userId: number, provider: string) {
@@ -112,7 +112,7 @@ export async function createCalendarSync(userId: number, provider: string) {
   return withTenantContext(getServiceContext('schedulingCalendar.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.calendarSync.create({ data: { user_id: userId, provider } });
+  return prisma.calendarSync.create({ data: withTenantId({ user_id: userId, provider }) });
   });}
 
 export async function listCalendarSyncs(userId: number) {

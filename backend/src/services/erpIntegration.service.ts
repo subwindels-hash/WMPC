@@ -75,7 +75,7 @@ export async function createIntegration(input: { name: string; type: string; con
   if (input.connectionType && !CONNECTION_TYPES.includes(input.connectionType as any)) throw createError(400, 'INVALID_CONNECTION', `Connection must be ${CONNECTION_TYPES.join(', ')}`);
   const validation = validateErpConfig(input.config as any);
   if (!validation.ok) throw createError(400, 'INVALID_CONFIG', validation.error!);
-  return prisma.erpIntegration.create({ data: { name: input.name, type: input.type, connection_type: input.connectionType ?? 'REST', config: input.config as any, status: 'ACTIVE' } });
+  return prisma.erpIntegration.create({ data: withTenantId({ name: input.name, type: input.type, connection_type: input.connectionType ?? 'REST', config: input.config as any, status: 'ACTIVE' }) });
   });}
 
 export async function listIntegrations() {
@@ -88,7 +88,7 @@ export async function logSync(integrationId: number, entityType: string, entityI
   return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.erpSyncLog.create({ data: { integration_id: integrationId, entity_type: entityType, entity_id: entityId, direction, status, payload: payload as any, error } });
+  return prisma.erpSyncLog.create({ data: withTenantId({ integration_id: integrationId, entity_type: entityType, entity_id: entityId, direction, status, payload: payload as any, error }) });
   });}
 
 export async function createMappingRule(integrationId: number, sourceField: string, targetField: string, transformation?: Record<string, unknown>, validation?: Record<string, unknown>) {
@@ -97,7 +97,7 @@ export async function createMappingRule(integrationId: number, sourceField: stri
   return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.erpMappingRule.create({ data: { integration_id: integrationId, source_field: sourceField, target_field: targetField, transformation: transformation as any, validation: validation as any } });
+  return prisma.erpMappingRule.create({ data: withTenantId({ integration_id: integrationId, source_field: sourceField, target_field: targetField, transformation: transformation as any, validation: validation as any }) });
   });}
 
 export async function listMappingRules(integrationId: number) {
@@ -110,7 +110,7 @@ export async function createConflict(integrationId: number, entityType: string, 
   return withTenantContext(getServiceContext('erpIntegration.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.erpConflict.create({ data: { integration_id: integrationId, entity_type: entityType, entity_id: entityId, local_data: localData as any, remote_data: remoteData as any, resolution_strategy: strategy, status: 'PENDING' } });
+  return prisma.erpConflict.create({ data: withTenantId({ integration_id: integrationId, entity_type: entityType, entity_id: entityId, local_data: localData as any, remote_data: remoteData as any, resolution_strategy: strategy, status: 'PENDING' }) });
   });}
 
 export async function resolveConflictRecord(conflictId: number, resolvedBy: number, strategy: string, resolvedData?: Record<string, unknown>) {

@@ -46,7 +46,7 @@ export async function createStandard(step: number, category: string, title: stri
   const prisma = dbtx;
 
   if (!STANDARD_CATEGORIES.includes(category as any)) throw createError(400, 'INVALID_CATEGORY', `category must be one of ${STANDARD_CATEGORIES.join(', ')}`);
-  return prisma.engineeringStandard.create({ data: { step, category, title, description, doc_url: docUrl } });
+  return prisma.engineeringStandard.create({ data: withTenantId({ step, category, title, description, doc_url: docUrl }) });
   });}
 
 export async function listStandards(category?: string) {

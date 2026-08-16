@@ -248,12 +248,12 @@ export async function saveTelegramConfig(input: SaveTelegramConfigInput, actorId
           data: { config: next as never, is_active: input.enabled ?? existing.is_active },
         })
       : await prisma.omnichannelChannel.create({
-          data: {
+          data: withTenantId({
             name: TELEGRAM_CHANNEL_NAME,
             display_name: 'Telegram',
             config: next as never,
             is_active: input.enabled ?? false,
-          },
+          }),
         });
 
     await writeAuditLog({

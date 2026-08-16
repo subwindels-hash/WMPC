@@ -50,8 +50,15 @@ export const loadPlatformFeatures = createAsyncThunk('features/load', async () =
   }
 
   try {
-    // Public-ish feature snapshot — falls back gracefully if endpoint requires auth
-    const res = await api.get('/platform-features/public').catch(() => api.get('/platform-features'));
+    // `/platform-features` and `/platform-features/public` do not exist on
+    // this API — both 404'd behind the .catch below, so every launch silently
+    // fell through to DEFAULT_FEATURES and no server-side flag ever reached
+    // the app. The real public surface is GET /feature-flags (unauthenticated;
+    // `resolveFlags` returns a resolved Record<string, boolean> honouring
+    // rollout percentages), which the `Object.assign` branch below already
+    // handles. Admin listing lives at /feature-flags/admin and needs
+    // ADMIN/SUPER_ADMIN, so it is deliberately not used here.
+    const res = await api.get('/feature-flags');
     const data = unwrap<any>(res);
     const map: PlatformFeatures = { ...DEFAULT_FEATURES };
     const list = Array.isArray(data) ? data : data?.features ?? data?.items ?? [];

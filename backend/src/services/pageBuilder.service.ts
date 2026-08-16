@@ -1,4 +1,4 @@
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -62,7 +62,7 @@ export async function createPage(authorId: number, input: { title: string; slug?
   const prisma = dbtx;
 
   const slug = input.slug?.trim() ? slugify(input.slug) : `${slugify(input.title) || 'page'}-${Date.now().toString(36)}`;
-  return prisma.page.create({ data: { title: input.title, slug, template: input.template ?? 'DEFAULT', created_by: authorId } });
+  return prisma.page.create({ data: withTenantId({ title: input.title, slug, template: input.template ?? 'DEFAULT', created_by: authorId }) });
   });}
 
 export async function setBlocks(pageId: number, blocks: Array<{ type: string; config: Record<string, unknown>; position: number }>) {

@@ -5822,6 +5822,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/notifications/preferences', { method: 'PUT', body });
   }
 
+  /** POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS) */
+  async notification_markAllRead(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/notifications/read-all', { method: 'POST', body });
+  }
+
   /** GET /api/v1/observability/anomalies · operationId: observability_anomalies · requires bearer JWT (tenant scoping server-side via RLS) */
   async observability_anomalies(): Promise<unknown> {
     return this.client.request('/api/v1/observability/anomalies', { method: 'GET' });
@@ -6330,6 +6335,11 @@ export class WmpcOperations {
   /** POST /api/v1/product-types/{type}/validate · operationId: productTypeEngine_validateType · requires bearer JWT (tenant scoping server-side via RLS) */
   async productTypeEngine_validateType(type: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/product-types/{type}/validate', { method: 'POST', pathParams: { type }, body });
+  }
+
+  /** GET /api/v1/product-types/products/{productId} · operationId: productTypeEngine_getTypedProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+  async productTypeEngine_getTypedProduct(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/product-types/products/{productId}', { method: 'GET', pathParams: { productId } });
   }
 
   /** GET /api/v1/products · operationId: product_listProducts · requires bearer JWT (tenant scoping server-side via RLS) */

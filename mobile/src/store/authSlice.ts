@@ -23,7 +23,13 @@ export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async (_, { reje
   try {
     const token = await getAccessToken();
     if (!token) return null;
-    const res = await api.get('/auth/me');
+    // `/auth/me` does not exist (auth exposes only register, login,
+    // 2fa/verify, refresh-token, forgot/reset-password and logout). The
+    // own-profile read is GET /users/profile. Unlike the other broken calls
+    // this one had no fallback, so bootstrap always threw, hit the catch
+    // below and cleared the stored tokens — logging the user out on every
+    // single app launch even with a perfectly valid session.
+    const res = await api.get('/users/profile');
     return unwrap<User>(res);
   } catch (e) {
     await clearTokens();

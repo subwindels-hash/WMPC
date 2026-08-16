@@ -186,9 +186,9 @@ export async function createPaymentSession(input: { merchantId: number; merchant
   const env = environmentSeparation(onboarding.status, input.environment ?? 'SANDBOX', !!onboarding.production_key);
   if (!env.valid) throw createError(403, 'ENV_FORBIDDEN', env.reason);
   const session = await prisma.externalPaymentSession.create({
-    data: { merchant_id: input.merchantId, merchant_reference: input.merchantReference, idempotency_key: input.idempotencyKey, amount: input.amount, currency: input.currency ?? 'NGN', environment: (input.environment ?? 'SANDBOX') as string, hosted_page_token: crypto.randomBytes(16).toString('hex') },
+    data: withTenantId({ merchant_id: input.merchantId, merchant_reference: input.merchantReference, idempotency_key: input.idempotencyKey, amount: input.amount, currency: input.currency ?? 'NGN', environment: (input.environment ?? 'SANDBOX') as string, hosted_page_token: crypto.randomBytes(16).toString('hex') }),
   });
-  await prisma.externalPaymentAttempt.create({ data: { session_id: session.id, event: 'VERIFY', result: 'OK', detail: 'payment session created (idempotency guarded)' } });
+  await prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: session.id, event: 'VERIFY', result: 'OK', detail: 'payment session created (idempotency guarded)' }) });
   return session;
   });}
 
@@ -218,7 +218,7 @@ export async function verifyGiftCardForPayment(sessionId: number, giftCardId: nu
   const t = paymentSessionState(session.status, 'PENDING');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   const updated = await prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'PENDING', gift_card_id: giftCardId } });
-  await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: giftCardId, event: 'BALANCE', result: 'OK', detail: `balance ${bal.balance} verified` } });
+  await prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: sessionId, gift_card_id: giftCardId, event: 'BALANCE', result: 'OK', detail: `balance ${bal.balance} verified` }) });
   return updated;
   });}
 
@@ -238,13 +238,13 @@ export async function authorizePayment(sessionId: number, riskScore = 0) {
   const t = paymentSessionState(session.status, 'AUTHORIZED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
   if (riskScore >= 70) {
-    await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'RISK', result: 'BLOCKED', detail: `risk score ${riskScore} >= 70` } });
+    await prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: sessionId, gift_card_id: session.gift_card_id, event: 'RISK', result: 'BLOCKED', detail: `risk score ${riskScore} >= 70` }) });
     throw createError(400, 'RISK_DECLINED', 'Transaction declined by risk screening');
   }
   const auth = await prisma.externalPaymentAuthorization.create({
-    data: { session_id: sessionId, auth_code: `AUTH-${crypto.randomBytes(8).toString('hex').toUpperCase()}`, idempotency_key: `auth-${session.idempotency_key}`, authorized_amount: session.amount, status: 'AUTHORIZED', authorized_at: new Date() },
+    data: withTenantId({ session_id: sessionId, auth_code: `AUTH-${crypto.randomBytes(8).toString('hex').toUpperCase()}`, idempotency_key: `auth-${session.idempotency_key}`, authorized_amount: session.amount, status: 'AUTHORIZED', authorized_at: new Date() }),
   });
-  await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'AUTHORIZE', result: 'OK', detail: `authorized ${session.amount} risk ${riskScore}` } });
+  await prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: sessionId, gift_card_id: session.gift_card_id, event: 'AUTHORIZE', result: 'OK', detail: `authorized ${session.amount} risk ${riskScore}` }) });
   return prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'AUTHORIZED', risk_score: riskScore } }).then(() => auth);
   });}
 
@@ -310,16 +310,16 @@ export async function capturePayment(sessionId: number, wmpcFeePct = 2, platform
       const before = Number(pool.balance);
       const after = legs[i].type === 'CREDIT' ? before + legs[i].amount : before - legs[i].amount;
       await tx.walletLedger.create({
-        data: {
+        data: withTenantId({
           wallet_id: pool.id, type: legs[i].type as any, category: legs[i].category as any,
           amount: legs[i].amount, balance_before: before, balance_after: after,
           reference: `${reference}-L${i}`, description: legs[i].description,
           metadata: { external_session_id: sessionId } as any,
-        },
+        }),
       });
       await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
     }
-    await tx.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: cardId, event: 'CAPTURE', result: 'OK', detail: `captured ${amount} + ledger ${legs.length} legs` } });
+    await tx.externalPaymentAttempt.create({ data: withTenantId({ session_id: sessionId, gift_card_id: cardId, event: 'CAPTURE', result: 'OK', detail: `captured ${amount} + ledger ${legs.length} legs` }) });
     return r;
   })(dbtx);
 
@@ -337,7 +337,7 @@ export async function cancelPayment(sessionId: number, reason: string) {
   if (!session) throw createError(404, 'NOT_FOUND', 'Session not found');
   const t = paymentSessionState(session.status, 'CANCELLED');
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'FAIL', result: 'OK', detail: `cancelled: ${reason}` } });
+  await prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: sessionId, gift_card_id: session.gift_card_id, event: 'FAIL', result: 'OK', detail: `cancelled: ${reason}` }) });
   return prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: 'CANCELLED', cancelled_at: new Date(), cancel_reason: reason } });
   });}
 
@@ -370,7 +370,7 @@ export async function requestRefund(sessionId: number, amount: number, restoreBa
       const before = Number(pool.balance);
       const after = before - amount; // reversal: the captured credit is returned to the pool
       await tx.walletLedger.create({
-        data: { wallet_id: pool.id, type: 'DEBIT', category: 'GIFT_CARD_REDEMPTION', amount, balance_before: before, balance_after: after, reference: ref, description: `gift card ${session.gift_card_id} balance restoration reversal (external refund)`, metadata: { external_session_id: sessionId } as any },
+        data: withTenantId({ wallet_id: pool.id, type: 'DEBIT', category: 'GIFT_CARD_REDEMPTION', amount, balance_before: before, balance_after: after, reference: ref, description: `gift card ${session.gift_card_id} balance restoration reversal (external refund)`, metadata: { external_session_id: sessionId } as any }),
       });
       await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
       await tx.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: session.gift_card_id!, event: 'RELOADED', actor: 'external-refund', metadata: { session_id: sessionId, amount } }) });
@@ -379,7 +379,7 @@ export async function requestRefund(sessionId: number, amount: number, restoreBa
   const newStatus = elig.type === 'FULL' ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
   const t = paymentSessionState(session.status, newStatus);
   if (!t.allowed) throw createError(400, 'INVALID_STATE', t.reason);
-  await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, gift_card_id: session.gift_card_id, event: 'REFUND', result: 'OK', detail: `${elig.type} refund ${amount}` } });
+  await prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: sessionId, gift_card_id: session.gift_card_id, event: 'REFUND', result: 'OK', detail: `${elig.type} refund ${amount}` }) });
   return prisma.externalPaymentSession.update({ where: { id: sessionId }, data: { status: newStatus } });
   });}
 
@@ -479,12 +479,12 @@ export async function settleBatch(settlementId: number) {
     const before = Number(pool.balance);
     const after = before + net;
     await tx.walletLedger.create({
-      data: {
+      data: withTenantId({
         wallet_id: pool.id, type: 'CREDIT', category: 'MERCHANT_SETTLEMENT', amount: net,
         balance_before: before, balance_after: after, reference,
         description: `merchant ${settlement.merchant_id} settlement ${settlement.reference}`,
         metadata: { settlement_id: settlementId } as any,
-      },
+      }),
     });
     await tx.wallet.update({ where: { id: pool.id }, data: { balance: after } });
     return tx.merchantSettlement.findUniqueOrThrow({ where: { id: settlementId } });
@@ -537,7 +537,7 @@ export async function openChargeback(sessionId: number, reason: string, amount: 
       });
     }
   }
-  await prisma.externalPaymentAttempt.create({ data: { session_id: sessionId, event: 'CHARGEBACK', result: 'BLOCKED', detail: reason } });
+  await prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: sessionId, event: 'CHARGEBACK', result: 'BLOCKED', detail: reason }) });
   return cb;
   });}
 
@@ -589,7 +589,7 @@ export async function logAttempt(input: { sessionId?: number; giftCardId?: numbe
   return withTenantContext(getServiceContext('externalGiftCardPayment.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.externalPaymentAttempt.create({ data: { session_id: input.sessionId, gift_card_id: input.giftCardId, event: input.event, result: input.result, detail: input.detail, ip: input.ip, device_fingerprint: input.fingerprint } });
+  return prisma.externalPaymentAttempt.create({ data: withTenantId({ session_id: input.sessionId, gift_card_id: input.giftCardId, event: input.event, result: input.result, detail: input.detail, ip: input.ip, device_fingerprint: input.fingerprint }) });
   });}
 
 export async function listAttempts(sessionId?: number, giftCardId?: number) {

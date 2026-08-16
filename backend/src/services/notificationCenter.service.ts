@@ -79,7 +79,7 @@ export async function recordDelivery(notificationId: number, channel: string, st
   return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.notificationDelivery.create({ data: { notification_id: notificationId, channel, status } });
+  return prisma.notificationDelivery.create({ data: withTenantId({ notification_id: notificationId, channel, status }) });
   });}
 
 export async function updateDeliveryStatus(deliveryId: number, status: string, delivered = false) {
@@ -97,7 +97,7 @@ export async function createTemplate(name: string, channel: string, subject: str
   return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.notificationTemplate.create({ data: { name, channel, subject, body, variables, is_active: true } });
+  return prisma.notificationTemplate.create({ data: withTenantId({ name, channel, subject, body, variables, is_active: true }) });
   });}
 
 export async function listTemplates(channel?: string) {
@@ -123,7 +123,7 @@ export async function scheduleNotification(notificationId: number, scheduledAt: 
   return withTenantContext(getServiceContext('notificationCenter.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.notificationScheduling.create({ data: { notification_id: notificationId, scheduled_at: scheduledAt, status: 'PENDING' } });
+  return prisma.notificationScheduling.create({ data: withTenantId({ notification_id: notificationId, scheduled_at: scheduledAt, status: 'PENDING' }) });
   });}
 
 export async function getCommunicationTimeline(entityType: string, entityId: number) {
