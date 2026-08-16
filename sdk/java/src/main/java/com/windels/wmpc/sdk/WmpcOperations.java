@@ -6992,6 +6992,12 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/notifications/preferences", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object notification_markAllRead(String body)
+    {
+        return client.request("POST", "/api/v1/notifications/read-all", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/observability/anomalies · operationId: observability_anomalies · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object observability_anomalies()
     {
@@ -7602,6 +7608,12 @@ public final class WmpcOperations
     public Object productTypeEngine_validateType(String type, String body)
     {
         return client.request("POST", "/api/v1/product-types/{type}/validate", WmpcClient.of("type", type), Map.of(), body);
+    }
+
+    /** GET /api/v1/product-types/products/{productId} · operationId: productTypeEngine_getTypedProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object productTypeEngine_getTypedProduct(String productId)
+    {
+        return client.request("GET", "/api/v1/product-types/products/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
     }
 
     /** GET /api/v1/products · operationId: product_listProducts · requires bearer JWT (tenant scoping server-side via RLS) */

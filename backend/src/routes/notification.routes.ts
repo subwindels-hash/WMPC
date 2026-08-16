@@ -13,6 +13,11 @@ router.put('/:id/archive', notificationController.archive);
 router.put('/:id/unarchive', notificationController.unarchive);
 router.get('/preferences', notificationController.getPreferences);
 router.put('/preferences', notificationController.updatePreference);
+// Mark-all-read had a controller and a working service method
+// (`markAllNotificationsRead`) but no route, so the bulk action was
+// unreachable over HTTP while its single-notification sibling below worked.
+// Mirrors the existing POST /archive-all bulk convention.
+router.post('/read-all', notificationController.markAllRead);
 router.put('/:id/read', notificationController.markRead);
 router.delete('/:id', notificationController.deleteNotification);
 

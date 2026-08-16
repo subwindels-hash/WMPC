@@ -6985,6 +6985,12 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/notifications/preferences', body: $body);
     }
 
+    /** POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function notification_markAllRead(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/notifications/read-all', body: $body);
+    }
+
     /** GET /api/v1/observability/anomalies · operationId: observability_anomalies · requires bearer JWT (tenant scoping server-side via RLS) */
     public function observability_anomalies(): mixed
     {
@@ -7595,6 +7601,12 @@ final class WmpcOperations
     public function productTypeEngine_validateType(string $type, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/product-types/{type}/validate', ['type' => $type], body: $body);
+    }
+
+    /** GET /api/v1/product-types/products/{productId} · operationId: productTypeEngine_getTypedProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function productTypeEngine_getTypedProduct(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/product-types/products/{productId}', ['productId' => $productId]);
     }
 
     /** GET /api/v1/products · operationId: product_listProducts · requires bearer JWT (tenant scoping server-side via RLS) */
