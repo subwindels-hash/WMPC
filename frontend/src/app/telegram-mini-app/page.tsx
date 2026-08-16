@@ -11,7 +11,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useDispatch } from 'react-redux';
 import api from '@/lib/api';
+import { addToCart as addItemToCart } from '@/store/cartSlice';
 
 declare global {
   interface Window {
@@ -46,7 +48,9 @@ interface ProductCard {
   price: number;
   currency?: string;
   images?: unknown;
+  vendorId?: number;
   vendorName?: string;
+  slug?: string;
   stock?: number;
 }
 
@@ -60,6 +64,7 @@ function coverImage(images: unknown): string | null {
 }
 
 export default function TelegramMiniAppPage() {
+  const dispatch = useDispatch();
   const [session, setSession] = useState<MiniSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -124,7 +129,9 @@ export default function TelegramMiniAppPage() {
           price: Number(p.price ?? p.sale_price ?? 0),
           currency: p.currency ?? 'NGN',
           images: p.images,
+          vendorId: p.vendor_id ?? p.vendorId ?? p.vendor?.id,
           vendorName: p.vendor?.vendor_profile?.business_name ?? p.vendorName,
+          slug: p.slug,
           stock: p.stock,
         }))
       );
@@ -134,16 +141,37 @@ export default function TelegramMiniAppPage() {
     }
   }
 
-  async function addToCart(productId: number) {
-    try {
-      await api.post('/cart/items', { productId, quantity: 1 }).catch(() =>
-        api.post('/cart', { productId, quantity: 1 })
-      );
-      setCartNote(`Added product #${productId} to your WMPC cart (shared with web/mobile).`);
+  function addToCart(product: ProductCard) {
+    // There is no customer-facing cart REST API: `/cart` and `/cart/items` do
+    // not exist (the only cart endpoints are the service-credentialed WINDELS
+    // M2M gateway, which a browser cannot call). This used to POST to both,
+    // swallow the 404s, and show "Sign in / link account to sync cart" — a
+    // misleading message for a bug that had nothing to do with sign-in, and
+    // the item was never added anywhere.
+    //
+    // The real WMPC cart is the Redux slice persisted to localStorage, which
+    // is exactly what the web storefront uses, so dispatching to it genuinely
+    // shares the cart with the web app on this device.
+    if (!product.vendorId) {
+      setCartNote('This product is missing vendor information and cannot be added.');
       setTimeout(() => setCartNote(null), 3000);
-    } catch {
-      setCartNote('Sign in / link account to sync cart. Use the bot /link command.');
+      return;
     }
+    dispatch(
+      addItemToCart({
+        productId: product.id,
+        vendorId: product.vendorId,
+        vendorName: product.vendorName ?? 'Vendor',
+        name: product.name,
+        slug: product.slug,
+        price: product.price,
+        image: coverImage(product.images) ?? undefined,
+        maxStock: product.stock,
+        quantity: 1,
+      })
+    );
+    setCartNote(`Added ${product.name} to your WMPC cart.`);
+    setTimeout(() => setCartNote(null), 3000);
   }
 
   if (loading) {
@@ -262,7 +290,7 @@ export default function TelegramMiniAppPage() {
                       <div className="mt-1 flex gap-2">
                         <button
                           type="button"
-                          onClick={() => addToCart(p.id)}
+                          onClick={() => addToCart(p)}
                           className="text-[11px] px-2 py-1 rounded bg-sky-50 text-sky-800 border border-sky-100"
                         >
                           Add to cart

@@ -48,7 +48,12 @@ function VoicePage() {
     try {
       const res = await api.get('/voice/calls');
       setLogs(res.data?.data ?? []);
-      const me = await api.get('/auth/me').catch(() => null);
+      // `/auth/me` does not exist on this API (auth exposes only register,
+      // login, 2fa/verify, refresh-token, forgot/reset-password and logout).
+      // The own-profile read is GET /users/profile. The .catch below meant the
+      // 404 was swallowed silently and myUserId stayed null, so the caller
+      // could never be identified in the signalling flow.
+      const me = await api.get('/users/profile').catch(() => null);
       const meData = me?.data?.data ?? me?.data?.user;
       myUserId.current = meData?.id ?? meData?.userId ?? null;
     } catch { setLogs([]); }
