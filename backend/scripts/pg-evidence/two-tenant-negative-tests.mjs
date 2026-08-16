@@ -225,6 +225,11 @@ const KNOWN_PLATFORM_NULL_TENANT = new Map([
   ['homepages', 'platform seed row (premium marketplace homepage) — RESOLVED 2026-08-12: platform-global classification, storefront read/write paths platform-scoped (homepagePlatformContext)'],
   ['flight_airlines', 'deterministic platform reference inventory (Nigerian airline seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
   ['flight_routes', 'deterministic platform reference inventory (Nigerian route seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
+  // Documentation portal seed (2026-08-16): platform-admin-managed content library.
+  // Populated by seed-documentation-portal.ts under SUPER_ADMIN platform context.
+  // Platform-wide reference data, no tenant binding — documented in PRODUCTION_READINESS.md §2.
+  ['documentation_volumes', 'platform-admin-managed content library — documentation portal seed (16 volumes, platform-global reference data)'],
+  ['documentation_pages', 'platform-admin-managed content library — documentation portal seed (77 documentation pages, platform-global reference data)'],
 ]);
 const { rows: rlsTables } = await admin.query(
   `SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
