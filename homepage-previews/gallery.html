@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WMPC — All 11 Homepages (captured live)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0e1116; color: #e6e9ef; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 32px 20px 80px; }
+  header { max-width: 1200px; margin: 0 auto 28px; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; }
+  p.sub { color: #9aa4b2; margin-top: 8px; font-size: 14px; line-height: 1.5; }
+  .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px; }
+  .card { background: #161b22; border: 1px solid #242b36; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .card .imgwrap { flex: 1; background: #0b0e13; overflow: hidden; position: relative; }
+  .card img { width: 100%; display: block; }
+  .card .label { padding: 14px 16px 16px; }
+  .card h2 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .card .tag { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: #9ecbff; background: #12283f; border: 1px solid #1e3a5c; padding: 2px 8px; border-radius: 999px; }
+  .card p { color: #9aa4b2; font-size: 13px; line-height: 1.5; margin-top: 8px; }
+  .card .meta { color: #6b7684; font-size: 12px; margin-top: 8px; }
+  .note { max-width: 1200px; margin: 26px auto 0; background: #161b22; border: 1px solid #242b36; border-radius: 12px; padding: 16px 18px; font-size: 13px; color: #9aa4b2; line-height: 1.6; }
+  .note b { color: #e6e9ef; }
+  a { color: #9ecbff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WMPC — All 11 Homepages</h1>
+  <p class="sub">Captured live from the running server with headless Chromium 149 (each template rendered through the built-in <code>?preview=TEMPLATE</code> mechanism). The 6 flagship variants have their own design docs in the repo (<code>*_HOMEPAGE.md</code>); the other 5 are the base storefront themes.</p>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <div class="imgwrap"><img src="classic.png" alt="Classic Storefront" loading="lazy" /></div>
+    <div class="label">
+      <h2>Classic Storefront <span class="tag">CLASSIC · default &amp; active</span></h2>
+      <p>Hero + category rail storefront — the current live homepage (is_default = true).</p>
+      <div class="meta">1,529 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="minimal.png" alt="Minimal" loading="lazy" /></div>
+    <div class="label">
+      <h2>Minimal <span class="tag">MINIMAL</span></h2>
+      <p>No hero, no category rail — clean single-column product focus.</p>
+      <div class="meta">1,576 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="bold.png" alt="Bold Promo" loading="lazy" /></div>
+    <div class="label">
+      <h2>Bold Promo <span class="tag">BOLD</span></h2>
+      <p>High-contrast promo tiles — “Up to 70% off on best deals” hero treatment.</p>
+      <div class="meta">1,385 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="editorial.png" alt="Editorial" loading="lazy" /></div>
+    <div class="label">
+      <h2>Editorial <span class="tag">EDITORIAL</span></h2>
+      <p>Magazine layout with collections.</p>
+      <div class="meta">1,527 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="deals.png" alt="Deals First" loading="lazy" /></div>
+    <div class="label">
+      <h2>Deals First <span class="tag">DEALS</span></h2>
+      <p>Flash-deals + countdown-first presentation — “Deals too good to wait for”.</p>
+      <div class="meta">1,407 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="marketplace.png" alt="WMPC Premium Marketplace" loading="lazy" /></div>
+    <div class="label">
+      <h2>WMPC Premium Marketplace <span class="tag">MARKETPLACE</span></h2>
+      <p>Premium marketplace: hero → trust → popular categories → featured products → promotions → top vendors → announcements. Fallback template when the API is unreachable.</p>
+      <div class="meta">1,473 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="b2b.png" alt="WMPC Global B2B Marketplace" loading="lazy" /></div>
+    <div class="label">
+      <h2>WMPC Global B2B Marketplace <span class="tag">B2B</span></h2>
+      <p>Alibaba-inspired flagship: utility bar, search-first header, dense category navigation, promotional carousel, flash deals, vendor/manufacturer discovery, wholesale, RFQ sourcing, local marketplace — 25 sections.</p>
+      <div class="meta">8,852 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="sourcing.png" alt="WMPC Sourcing Marketplace" loading="lazy" /></div>
+    <div class="label">
+      <h2>WMPC Sourcing Marketplace <span class="tag">SOURCING</span></h2>
+      <p>Sourcing-focused marketplace: RFQ, wholesale sourcing, supplier discovery.</p>
+      <div class="meta">6,013 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="commerce.png" alt="WMPC Marketplace Commerce" loading="lazy" /></div>
+    <div class="label">
+      <h2>WMPC Marketplace Commerce <span class="tag">COMMERCE</span></h2>
+      <p>Commerce-led variant — “Save More. Shop More.” with deals, fashion and local sections.</p>
+      <div class="meta">7,671 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="enterprise.png" alt="WMPC Enterprise Marketplace" loading="lazy" /></div>
+    <div class="label">
+      <h2>WMPC Enterprise Marketplace <span class="tag">ENTERPRISE</span></h2>
+      <p>Enterprise marketplace: mega menus, flash deals, livestream commerce, stores / services / creators / digital / AI.</p>
+      <div class="meta">7,590 px tall</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="imgwrap"><img src="christmas.png" alt="WMPC Merry Christmas Marketplace" loading="lazy" /></div>
+    <div class="label">
+      <h2>WMPC Merry Christmas Marketplace <span class="tag">CHRISTMAS</span></h2>
+      <p>Seasonal variant: snow/lights/sparkles, 23 sections, hero slides, countdown to Christmas, campaign announcement banner. Rendered with the seeded campaign window temporarily widened to today.</p>
+      <div class="meta">10,156 px tall</div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <b>Notes:</b>
+  <br />• Product photos come from external image hosts (Unsplash) which this sandbox cannot reach, so product imagery may appear as blank/placeholder in some screenshots — they load normally in a real browser (see the live previews: the storefront at <code>/?preview=TEMPLATE</code>).
+  <br />• One homepage is active at a time; admins switch via <code>PUT /api/v1/storefront/homepages/:id/activate</code>. Preview mode (<code>?preview=</code>) renders any template without activating it.
+  <br />• Full-size PNGs are in <code>homepage-previews/</code> next to this file.
+</div>
+</body>
+</html>
