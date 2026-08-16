@@ -90,7 +90,12 @@ export async function addToWishlist(
 
   return prisma.wishlistItem.create({
     // Capture the price at save time so price-drop tracking has a baseline.
-    data: { user_id: userId, product_id: productId, list_id: listId, saved_price: product.price },
+    // `withTenantId` is required: `wishlist_items` carries a `tenant_isolation`
+    // RLS policy, so an unstamped insert leaves tenant_id NULL and the WITH
+    // CHECK evaluates to NULL (not TRUE) — PostgreSQL then rejects the row with
+    // "new row violates row-level security policy". The sibling
+    // `prisma.wishlist.create` above already stamps it; this call was missed.
+    data: withTenantId({ user_id: userId, product_id: productId, list_id: listId, saved_price: product.price }),
     include: { product: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } } },
   });
   });}

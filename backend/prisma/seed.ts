@@ -320,7 +320,7 @@ async function main() {
     await prisma.fraudRule.upsert({
       where: { name: rule.name },
       update: {},
-      create: rule as never,
+      create: { ...rule, tenant_id: defaultTenant.id } as never,
     });
   }
 
@@ -370,6 +370,7 @@ async function main() {
     if ('vendor' in u && u.vendor) {
       await prisma.vendorProfile.create({
         data: {
+          tenant_id: defaultTenant.id,
           user_id: user.id,
           vendor_type: u.vendor.vendor_type as never,
           business_name: u.vendor.business_name,
@@ -397,7 +398,7 @@ async function main() {
     { name: 'Home & Living', slug: 'home-living' },
   ];
   for (const c of categories) {
-    await prisma.productCategory.upsert({ where: { slug: c.slug }, update: {}, create: c });
+    await prisma.productCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, tenant_id: defaultTenant.id } });
   }
   const fashionCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'fashion' } });
   const foodCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'food-drinks' } });
@@ -417,7 +418,7 @@ async function main() {
     const exists = await prisma.product.findUnique({ where: { slug } });
     if (exists) continue;
     await prisma.product.create({
-      data: { ...p, slug, status: 'ACTIVE', average_rating: 4.5, rating_count: 12, sales_count: 8, images: { images: p.images } },
+      data: { ...p, slug, tenant_id: defaultTenant.id, status: 'ACTIVE', average_rating: 4.5, rating_count: 12, sales_count: 8, images: { images: p.images } },
     });
   }
   console.log('  → Demo products: 5');
@@ -432,7 +433,7 @@ async function main() {
     await prisma.subscriptionPlan.upsert({
       where: { slug: plan.slug },
       update: {},
-      create: { ...plan, billing_cycle: plan.billing_cycle as never },
+      create: { ...plan, tenant_id: defaultTenant.id, billing_cycle: plan.billing_cycle as never },
     });
   }
   console.log('  → Subscription plans: 3');
@@ -441,7 +442,7 @@ async function main() {
   await prisma.affiliateProgram.upsert({
     where: { vendor_id: vendorId },
     update: {},
-    create: { vendor_id: vendorId, commission_rate: 8, min_payout: 2000, description: 'Earn 8% commission promoting Ada Fashion Hub products' },
+    create: { tenant_id: defaultTenant.id, vendor_id: vendorId, commission_rate: 8, min_payout: 2000, description: 'Earn 8% commission promoting Ada Fashion Hub products' },
   });
   console.log('  → Affiliate program: Ada Fashion Hub (8%)');
 
@@ -456,6 +457,7 @@ async function main() {
     end.setHours(end.getHours() + 3);
     const event = await prisma.event.create({
       data: {
+        tenant_id: defaultTenant.id,
         vendor_id: vendorId,
         title: 'Lagos Fashion Week Live',
         slug: eventSlug,
@@ -471,13 +473,13 @@ async function main() {
         cover_image_url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800',
         tickets: {
           create: [
-            { name: 'General Admission', price: 5000, quantity_total: 300, description: 'Stream access + chat' },
-            { name: 'VIP + Gift Box', price: 15000, quantity_total: 200, description: 'Front-row virtual seat, Q&A priority, gift box' },
+            { tenant_id: defaultTenant.id, name: 'General Admission', price: 5000, quantity_total: 300, description: 'Stream access + chat' },
+            { tenant_id: defaultTenant.id, name: 'VIP + Gift Box', price: 15000, quantity_total: 200, description: 'Front-row virtual seat, Q&A priority, gift box' },
           ],
         },
       },
     });
-    await prisma.eventWaitlist.create({ data: { event_id: event.id, user_id: customer2Id } });
+    await prisma.eventWaitlist.create({ data: { tenant_id: defaultTenant.id, event_id: event.id, user_id: customer2Id } });
   }
   console.log('  → Demo event: Lagos Fashion Week Live');
 
@@ -490,7 +492,7 @@ async function main() {
   for (const rule of rules) {
     const existing = await prisma.commissionRule.findFirst({ where: { name: rule.name } });
     if (existing) continue;
-    await prisma.commissionRule.create({ data: { ...rule, is_active: true } as never });
+    await prisma.commissionRule.create({ data: { ...rule, tenant_id: defaultTenant.id, is_active: true } as never });
   }
   console.log('  → Commission rules: 3');
 
@@ -500,7 +502,7 @@ async function main() {
       await prisma.notificationPreference.upsert({
         where: { user_id_channel: { user_id: uid, channel } },
         update: {},
-        create: { user_id: uid, channel, in_app_enabled: true, email_enabled: true, sms_enabled: false },
+        create: { tenant_id: defaultTenant.id, user_id: uid, channel, in_app_enabled: true, email_enabled: true, sms_enabled: false },
       });
     }
   }
@@ -771,6 +773,7 @@ async function main() {
     }
     await prisma.homepage.create({
       data: {
+        tenant_id: defaultTenant.id,
         name: hp.name,
         template: hp.template as never,
         config: hp.config as never,
@@ -844,6 +847,27 @@ async function main() {
     await prisma.featureFlag.create({ data: { key: f.key, label: f.label, description: f.description, enabled: f.enabled, rollout_percentage: f.rolloutPercentage } } as never);
   }
   console.log('  → Location feature flags: 4 (all enabled, 100% rollout)');
+
+  // ---- Tenant backfill for migration-seeded reference data ----
+  // Some reference inventory is inserted by SQL migrations (e.g. the flight
+  // airline/route network in 20260815040000_ng_services_completion), which run
+  // before any tenant exists and therefore leave `tenant_id` NULL. Those rows
+  // are invisible once a request carries tenant context, because the
+  // `tenant_isolation` RLS policy matches on `tenant_id`. Attribute them to the
+  // default tenant so a freshly seeded database is actually usable.
+  const backfilled: string[] = [];
+  for (const table of ['flight_airlines', 'flight_routes', 'homepages'] as const) {
+    const updated = await prisma.$executeRawUnsafe(
+      `UPDATE ${table} SET tenant_id = $1 WHERE tenant_id IS NULL`,
+      defaultTenant.id,
+    );
+    if (updated > 0) backfilled.push(`${table}: ${updated}`);
+  }
+  console.log(
+    backfilled.length
+      ? `  → Tenant backfill for migration-seeded rows — ${backfilled.join(', ')}`
+      : '  → Tenant backfill: nothing to do',
+  );
 
   console.log('✅ Session 3 seed complete!');
   console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');

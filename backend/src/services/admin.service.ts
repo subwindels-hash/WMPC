@@ -14,7 +14,11 @@ interface CreateAdminInput {
   password: string;
   firstName: string;
   lastName: string;
-  roleName: 'ADMIN' | 'SUPER_ADMIN';
+  // CONTROL_ADMIN was introduced by migration
+  // `20260816150000_add_control_admin_role` and is already accepted by
+  // `createAdminSchema` and `rbac.middleware`'s RoleName union; this type was
+  // the last place still on the two-role list, which broke `npm run typecheck`.
+  roleName: 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN';
 }
 
 export async function createAdminAccount(creatorId: number, input: CreateAdminInput) {

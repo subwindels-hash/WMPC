@@ -1,697 +1,1261 @@
 #!/usr/bin/env node
 /**
- * WMPC — Full Redis-compatible server (RESP protocol + Lua EVALSHA)
- * 
- * Uses fengari (Lua VM in JS) to run BullMQ's Lua scripts, providing
- * full EVAL/EVALSHA support for BullMQ queue operations.
- * 
+ * WMPC — Redis-compatible dev server (RESP2 + Lua scripting)
+ *
+ * Purpose: run the full WMPC stack (API + BullMQ background workers) in
+ * sandboxes/CI where neither a Redis binary nor Docker is available. This is
+ * the queue-side sibling of `scripts/pg-evidence/start-embedded-pg.mjs`.
+ *
+ * It is a DEVELOPMENT/EVIDENCE tool: everything is in-memory, single-process
+ * and non-persistent. Production must use a real Redis/Valkey server.
+ *
+ * What it implements (driven by what BullMQ v6 + ioredis actually send):
+ *   • RESP2 protocol, binary-safe end to end (payloads are msgpack, NOT text —
+ *     the previous implementation round-tripped every value through
+ *     `toString('utf8')`, which silently corrupted every job payload).
+ *   • Typed keyspace: string / list / hash / set / zset / stream.
+ *   • Lua via fengari with the libraries Redis exposes to scripts:
+ *     `redis.call|pcall|error_reply|status_reply|sha1hex|log|breakpoint|setresp`,
+ *     `cjson` and `cmsgpack`. BullMQ's scripts call `cmsgpack.unpack(ARGV[1])`
+ *     for job options — without it EVERY queue operation fails with
+ *     "attempt to index a nil value (global 'cmsgpack')".
+ *   • Faithful Lua↔RESP conversion (missing key → `false`, status replies →
+ *     `{ok=...}`, errors → `{err=...}`, arrays truncated at the first nil).
+ *   • Blocking commands used by workers: BZPOPMIN, BRPOPLPUSH, XREAD BLOCK,
+ *     served without blocking the event loop, with per-connection ordering.
+ *
  * Run:  REDIS_PORT=6379 node scripts/miniredis.mjs
  */
 import net from 'node:net';
 import crypto from 'node:crypto';
 import fengari from 'fengari';
-const { lua, lauxlib, lualib, to_luastring, to_jsstring } = fengari;
+import { Unpackr } from 'msgpackr';
 
+const { lua, lauxlib, lualib, to_luastring } = fengari;
 
+const unpackr = new Unpackr({ useRecords: false, mapsAsObjects: true, int64AsNumber: true });
 
-// ---- In-memory store ----
-const store = new Map();
+// ------------------------------------------------------------------
+// Binary-safe helpers.
+// Keys/fields/members are held as latin1 strings: latin1 round-trips
+// arbitrary bytes 1:1, so binary keys survive Map lookups. Values stay
+// Buffers so msgpack payloads are never mangled.
+// ------------------------------------------------------------------
+
+const toBuf = (v) => {
+  if (Buffer.isBuffer(v)) return v;
+  if (v === null || v === undefined) return Buffer.alloc(0);
+  if (v instanceof Uint8Array) return Buffer.from(v);
+  return Buffer.from(String(v), 'binary');
+};
+const toKey = (v) => (Buffer.isBuffer(v) ? v.toString('latin1') : String(v));
+const keyBuf = (k) => Buffer.from(k, 'latin1');
+const num = (v) => Number(Buffer.isBuffer(v) ? v.toString('latin1') : v);
+const str = (v) => (Buffer.isBuffer(v) ? v.toString('latin1') : String(v));
+
+// ---- Keyspace ----------------------------------------------------
+
+const store = new Map(); // key -> { type, value, expiry }
+const scripts = new Map(); // sha1 -> Buffer(source)
 const pubsub = new Map();
 const psubPatterns = new Map();
-const scripts = new Map(); // sha1 -> lua source
-let nextId = 1;
 
-function get(key) {
-  const entry = store.get(String(key));
+function lookup(key) {
+  const k = toKey(key);
+  const entry = store.get(k);
   if (!entry) return null;
   if (entry.expiry && Date.now() >= entry.expiry) {
-    store.delete(String(key));
+    store.delete(k);
     return null;
   }
-  return entry.value;
+  return entry;
 }
 
-function set(key, value, opts = {}) {
-  const k = String(key);
-  store.set(k, { value, expiry: opts.ttl ? Date.now() + opts.ttl * 1000 : undefined });
-  return true;
+function typedLookup(key, type) {
+  const entry = lookup(key);
+  if (!entry) return null;
+  if (entry.type !== type) throw new Error('WRONGTYPE Operation against a key holding the wrong kind of value');
+  return entry;
 }
 
-function del(key) { return store.delete(String(key)); }
-function exists(key) { return store.has(String(key)) ? 1 : 0; }
-
-function hset(key, field, value) {
-  const k = String(key);
-  let entry = get(k);
-  if (!entry || typeof entry !== 'object' || Buffer.isBuffer(entry)) {
-    entry = {};
-    set(k, entry);
-  }
-  const isNew = !(field in entry);
-  entry[field] = value;
-  return isNew ? 1 : 0;
+function ensure(key, type, make) {
+  const existing = typedLookup(key, type);
+  if (existing) return existing;
+  const entry = { type, value: make(), expiry: undefined };
+  store.set(toKey(key), entry);
+  return entry;
 }
 
-function hget(key, field) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object') return null;
-  return entry[field] ?? null;
+function removeKey(key) {
+  return store.delete(toKey(key));
 }
 
-function hgetall(key) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object') return null;
-  return { ...entry };
+function dropIfEmpty(key, entry) {
+  const v = entry.value;
+  const empty =
+    (entry.type === 'list' && v.length === 0) ||
+    (entry.type === 'hash' && v.size === 0) ||
+    (entry.type === 'set' && v.size === 0) ||
+    (entry.type === 'zset' && v.size === 0);
+  if (empty) removeKey(key);
 }
 
-function hdel(key, ...fields) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object') return 0;
-  let count = 0;
-  for (const f of fields) { if (f in entry) { delete entry[f]; count++; } }
-  return count;
+// ---- Blocking-command wakeups -------------------------------------
+
+const waiters = new Map(); // key -> Set<fn>
+
+function notify(key) {
+  const k = toKey(key);
+  const set = waiters.get(k);
+  if (!set) return;
+  waiters.delete(k);
+  for (const fn of set) fn();
 }
 
-function hexists(key, field) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object') return 0;
-  return field in entry ? 1 : 0;
-}
-
-function lpush(key, ...values) {
-  const k = String(key);
-  let entry = get(k);
-  if (!Array.isArray(entry)) { entry = []; set(k, entry); }
-  entry.unshift(...values);
-  return entry.length;
-}
-
-function rpush(key, ...values) {
-  const k = String(key);
-  let entry = get(k);
-  if (!Array.isArray(entry)) { entry = []; set(k, entry); }
-  entry.push(...values);
-  return entry.length;
-}
-
-function lrange(key, start, stop) {
-  const entry = get(String(key));
-  if (!Array.isArray(entry)) return [];
-  const len = entry.length;
-  let s = start < 0 ? Math.max(len + start, 0) : start;
-  let e = stop < 0 ? len + stop : stop;
-  if (s < 0) s = 0;
-  if (e >= len) e = len - 1;
-  if (s > e) return [];
-  return entry.slice(s, e + 1);
-}
-
-function ltrim(key, start, stop) {
-  const entry = get(String(key));
-  if (!Array.isArray(entry)) return 'OK';
-  const len = entry.length;
-  let s = start < 0 ? Math.max(len + start, 0) : start;
-  let e = stop < 0 ? len + stop : stop;
-  if (s < 0) s = 0;
-  if (e >= len) e = len - 1;
-  if (s > e) { store.set(String(key), { value: [] }); return 'OK'; }
-  store.set(String(key), { value: entry.slice(s, e + 1) });
-  return 'OK';
-}
-
-function llen(key) {
-  const entry = get(String(key));
-  if (!Array.isArray(entry)) return 0;
-  return entry.length;
-}
-
-function lpop(key) {
-  const entry = get(String(key));
-  if (!Array.isArray(entry) || entry.length === 0) return null;
-  return entry.shift();
-}
-
-function rpop(key) {
-  const entry = get(String(key));
-  if (!Array.isArray(entry) || entry.length === 0) return null;
-  return entry.pop();
-}
-
-function zadd(key, ...args) {
-  const k = String(key);
-  let entry = get(k);
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { entry = {}; set(k, entry); }
-  let offset = 0;
-  const flags = { nx: false, xx: false, ch: false, incr: false };
-  while (offset < args.length && typeof args[offset] === 'string' && ['NX','XX','CH','INCR'].includes(args[offset].toUpperCase())) {
-    flags[args[offset].toLowerCase()] = true;
-    offset++;
-  }
-  let added = 0;
-  for (let i = offset; i < args.length; i += 2) {
-    const score = parseFloat(args[i]);
-    const member = String(args[i + 1]);
-    if (flags.incr) {
-      const existing = entry[member];
-      const newScore = (existing !== undefined ? parseFloat(existing) : 0) + score;
-      entry[member] = newScore;
-      added = newScore;
-    } else if (flags.nx && member in entry) { continue; }
-    else if (flags.xx && !(member in entry)) { continue; }
-    else {
-      const existed = member in entry;
-      entry[member] = score;
-      if (!existed) added++;
-      else if (flags.ch) added++;
+function waitForKeys(keys, timeoutMs) {
+  return new Promise((resolve) => {
+    let done = false;
+    const fire = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      for (const k of keys) waiters.get(toKey(k))?.delete(fire);
+      resolve();
+    };
+    const timer = setTimeout(fire, timeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    for (const k of keys) {
+      const kk = toKey(k);
+      if (!waiters.has(kk)) waiters.set(kk, new Set());
+      waiters.get(kk).add(fire);
     }
-  }
-  return added;
-}
-
-function zrem(key, ...members) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return 0;
-  let count = 0;
-  for (const m of members) { if (m in entry) { delete entry[m]; count++; } }
-  return count;
-}
-
-function zrange(key, start, stop, ...opts) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return [];
-  const sorted = Object.entries(entry).sort((a, b) => a[1] - b[1] || String(a[0]).localeCompare(String(b[0])));
-  const len = sorted.length;
-  let s = start < 0 ? Math.max(len + start, 0) : start;
-  let e = stop < 0 ? len + stop : stop;
-  if (s < 0) s = 0;
-  if (e >= len) e = len - 1;
-  if (s > e) return [];
-  const slice = sorted.slice(s, e + 1);
-  const withScores = opts.includes('WITHSCORES');
-  const result = [];
-  for (const [member, score] of slice) {
-    result.push(member);
-    if (withScores) result.push(String(score));
-  }
-  return result;
-}
-
-function zrangebyscore(key, min, max, ...opts) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return [];
-  const minScore = min === '-inf' ? -Infinity : parseFloat(min);
-  const maxScore = max === '+inf' ? Infinity : parseFloat(max);
-  const filtered = Object.entries(entry).filter(([, s]) => s >= minScore && s <= maxScore)
-    .sort((a, b) => a[1] - b[1] || String(a[0]).localeCompare(String(b[0])));
-  const withScores = opts.includes('WITHSCORES');
-  const limitIdx = opts.indexOf('LIMIT');
-  let offset = 0, count = filtered.length;
-  if (limitIdx >= 0 && limitIdx + 2 < opts.length) {
-    offset = parseInt(opts[limitIdx + 1]) || 0;
-    count = parseInt(opts[limitIdx + 2]) || 0;
-  }
-  const slice = filtered.slice(offset, count > 0 ? offset + count : undefined);
-  const result = [];
-  for (const [member, score] of slice) {
-    result.push(member);
-    if (withScores) result.push(String(score));
-  }
-  return result;
-}
-
-function zremrangebyscore(key, min, max) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return 0;
-  const minScore = min === '-inf' ? -Infinity : parseFloat(min);
-  const maxScore = max === '+inf' ? Infinity : parseFloat(max);
-  const toRemove = Object.entries(entry).filter(([, s]) => s >= minScore && s <= maxScore);
-  for (const [m] of toRemove) delete entry[m];
-  return toRemove.length;
-}
-
-function zcard(key) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return 0;
-  return Object.keys(entry).length;
-}
-
-function zcount(key, min, max) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return 0;
-  const minScore = min === '-inf' ? -Infinity : parseFloat(min);
-  const maxScore = max === '+inf' ? Infinity : parseFloat(max);
-  return Object.values(entry).filter(s => s >= minScore && s <= maxScore).length;
-}
-
-function zscore(key, member) {
-  const entry = get(String(key));
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
-  return entry[member] !== undefined ? String(entry[member]) : null;
-}
-
-function zincrby(key, increment, member) {
-  const k = String(key);
-  let entry = get(k);
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { entry = {}; set(k, entry); }
-  const cur = entry[member] !== undefined ? parseFloat(entry[member]) : 0;
-  entry[member] = cur + parseFloat(increment);
-  return String(entry[member]);
-}
-
-function incr(key) {
-  const k = String(key);
-  const entry = get(k);
-  const val = entry === null ? 0 : Number(entry);
-  if (isNaN(val)) throw new Error('ERR value is not an integer or out of range');
-  const newVal = val + 1;
-  set(k, newVal);
-  return newVal;
-}
-
-function expire(key, seconds) {
-  const k = String(key);
-  const entry = store.get(k);
-  if (!entry) return 0;
-  entry.expiry = Date.now() + seconds * 1000;
-  return 1;
-}
-
-function ttl(key) {
-  const k = String(key);
-  const entry = store.get(k);
-  if (!entry) return -2;
-  if (!entry.expiry) return -1;
-  const remaining = Math.floor((entry.expiry - Date.now()) / 1000);
-  return Math.max(remaining, -2);
-}
-
-function keys(pattern) {
-  const regex = new RegExp('^' + pattern.replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
-  const results = [];
-  for (const k of store.keys()) {
-    if (regex.test(k)) results.push(k);
-  }
-  return results;
-}
-
-// ---- Lua EVAL support via fengari ----
-
-function luaTableToArray(L) {
-  const result = [];
-  // Try as array first (integer keys)
-  lua.lua_len(L, -1);
-  const len = lua.lua_tointeger(L, -1);
-  lua.lua_pop(L, 1);
-  if (len > 0) {
-    for (let i = 1; i <= len; i++) {
-      lua.lua_rawgeti(L, -1, i);
-      const t = lua.lua_type(L, -1);
-      if (t === lua.LUA_TNIL) { result.push(null); }
-      else if (t === lua.LUA_TSTRING) { result.push(to_jsstring(lua.lua_tostring(L, -1))); }
-      else if (t === lua.LUA_TNUMBER) { result.push(lua.lua_tonumber(L, -1)); }
-      else if (t === lua.LUA_TBOOLEAN) { result.push(lua.lua_toboolean(L, -1) ? 1 : 0); }
-      else { result.push(to_jsstring(lua.lua_tostring(L, -1))); }
-      lua.lua_pop(L, 1);
-    }
-    return result;
-  }
-  // Try as map (string keys)
-  lua.lua_pushnil(L);
-  while (lua.lua_next(L, -2) !== 0) {
-    const keyType = lua.lua_type(L, -2);
-    const valType = lua.lua_type(L, -1);
-    let key, val;
-    if (keyType === lua.LUA_TSTRING) key = to_jsstring(lua.lua_tostring(L, -2));
-    else key = String(lua.lua_tonumber(L, -2));
-    if (valType === lua.LUA_TSTRING) val = to_jsstring(lua.lua_tostring(L, -1));
-    else if (valType === lua.LUA_TNUMBER) val = lua.lua_tonumber(L, -1);
-    else val = String(lua.lua_tostring(L, -1));
-    result.push(key);
-    result.push(val);
-    lua.lua_pop(L, 1);
-  }
-  return result;
-}
-
-// Create a Lua execution context with redis.* API
-function runLuaScript(luaSource, keys, argv) {
-  const L = lua.lua_newstate();
-  lualib.luaL_openlibs(L);
-
-  // Expose redis global table with call/pcall
-  // Register the redis table
-  lua.lua_newtable(L);
-
-  // redis.call(command, ...)
-  lua.lua_pushcfunction(L, (ls) => {
-    const nargs = lua.lua_gettop(ls);
-    if (nargs < 1) {
-      lua.lua_pushstring(ls, to_luastring('ERR wrong number of arguments for redis.call'));
-      lua.lua_error(ls);
-      return 0;
-    }
-    const cmd = to_jsstring(lua.lua_tostring(ls, 1));
-    const args = [];
-    for (let i = 2; i <= nargs; i++) {
-      const t = lua.lua_type(ls, i);
-      if (t === lua.LUA_TSTRING) {
-        args.push(to_jsstring(lua.lua_tostring(ls, i)));
-      } else if (t === lua.LUA_TNUMBER) {
-        args.push(String(lua.lua_tonumber(ls, i)));
-      } else if (t === lua.LUA_TBOOLEAN) {
-        args.push(lua.lua_toboolean(ls, i) ? '1' : '0');
-      } else if (t === lua.LUA_TNIL) {
-        args.push(null);
-      } else {
-        args.push(to_jsstring(lua.lua_tostring(ls, i)));
-      }
-    }
-    try {
-      const result = executeRedisCommand(cmd.toUpperCase(), args.map(a => a === null ? '' : a));
-      pushLuaValue(ls, result);
-    } catch (e) {
-      lua.lua_pushstring(ls, to_luastring(String(e)));
-      lua.lua_error(ls);
-    }
-    return 1;
   });
-  lua.lua_setfield(L, -2, to_luastring('call'));
-
-  // redis.pcall(command, ...) — same as call but catches errors
-  lua.lua_pushcfunction(L, (ls) => {
-    const nargs = lua.lua_gettop(ls);
-    if (nargs < 1) {
-      lua.lua_pushnil(ls);
-      lua.lua_pushstring(ls, to_luastring('ERR wrong number of arguments'));
-      return 2;
-    }
-    try {
-      const cmd = to_jsstring(lua.lua_tostring(ls, 1));
-      const args = [];
-      for (let i = 2; i <= nargs; i++) {
-        args.push(to_jsstring(lua.lua_tostring(ls, i)));
-      }
-      const result = executeRedisCommand(cmd.toUpperCase(), args);
-      pushLuaValue(ls, result);
-    } catch (e) {
-      lua.lua_pushnil(ls);
-      lua.lua_pushstring(ls, to_luastring(String(e)));
-      return 2;
-    }
-    return 1;
-  });
-  lua.lua_setfield(L, -2, to_luastring('pcall'));
-
-  // redis.status_reply
-  lua.lua_pushcfunction(L, (ls) => {
-    const msg = lua.lua_tostring(ls, 1);
-    lua.lua_pushstring(ls, msg || to_luastring('OK'));
-    return 1;
-  });
-  lua.lua_setfield(L, -2, to_luastring('status_reply'));
-
-  // Set redis global
-  lua.lua_setglobal(L, to_luastring('redis'));
-
-  // Pass KEYS and ARGV
-  lua.lua_newtable(L);
-  for (let i = 0; i < keys.length; i++) {
-    lua.lua_pushstring(L, to_luastring(String(keys[i])));
-    lua.lua_rawseti(L, -2, i + 1);
-  }
-  lua.lua_setglobal(L, to_luastring('KEYS'));
-
-  lua.lua_newtable(L);
-  for (let i = 0; i < argv.length; i++) {
-    lua.lua_pushstring(L, to_luastring(String(argv[i])));
-    lua.lua_rawseti(L, -2, i + 1);
-  }
-  lua.lua_setglobal(L, to_luastring('ARGV'));
-
-  // Load and execute the script
-  const luaStr = to_luastring(luaSource);
-  const loadResult = lauxlib.luaL_loadbuffer(L, luaStr, luaStr.length, to_luastring('eval'));
-  if (loadResult !== 0) {
-    const err = to_jsstring(lua.lua_tostring(L, -1));
-    lua.lua_close(L);
-    throw new Error(`Lua load error: ${err}`);
-  }
-
-  const pcallResult = lua.lua_pcall(L, 0, -1, 0);
-  if (pcallResult !== 0) {
-    const err = to_jsstring(lua.lua_tostring(L, -1));
-    lua.lua_close(L);
-    throw new Error(`Lua error: ${err}`);
-  }
-
-  const topType = lua.lua_type(L, -1);
-  let result;
-  if (topType === lua.LUA_TNIL) {
-    result = null;
-  } else if (topType === lua.LUA_TBOOLEAN) {
-    result = lua.lua_toboolean(L, -1) ? 1 : 0;
-  } else if (topType === lua.LUA_TNUMBER) {
-    result = lua.lua_tonumber(L, -1);
-  } else if (topType === lua.LUA_TSTRING) {
-    result = to_jsstring(lua.lua_tostring(L, -1));
-  } else if (topType === lua.LUA_TTABLE) {
-    result = luaTableToArray(L);
-  } else {
-    result = null;
-  }
-  lua.lua_close(L);
-  return result;
 }
 
-function pushLuaValue(L, value) {
-  if (value === null || value === undefined) {
-    lua.lua_pushnil(L);
-  } else if (Array.isArray(value)) {
-    lua.lua_newtable(L);
-    for (let i = 0; i < value.length; i++) {
-      pushLuaValue(L, value[i]);
-      lua.lua_rawseti(L, -2, i + 1);
-    }
-  } else if (typeof value === 'number') {
-    lua.lua_pushnumber(L, value);
-  } else if (typeof value === 'boolean') {
-    lua.lua_pushboolean(L, value);
-  } else {
-    lua.lua_pushstring(L, to_luastring(String(value)));
+// ---- Sorted-set helpers -------------------------------------------
+
+const parseScoreBound = (raw) => {
+  let s = str(raw);
+  let exclusive = false;
+  if (s.startsWith('(')) {
+    exclusive = true;
+    s = s.slice(1);
   }
+  if (s === '-inf' || s === '-Inf') return { value: -Infinity, exclusive };
+  if (s === '+inf' || s === 'inf' || s === '+Inf') return { value: Infinity, exclusive };
+  return { value: parseFloat(s), exclusive };
+};
+
+const sortedMembers = (map) =>
+  [...map.entries()].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+function zrangeByScoreMembers(entry, minRaw, maxRaw, reverse) {
+  const min = parseScoreBound(reverse ? maxRaw : minRaw);
+  const max = parseScoreBound(reverse ? minRaw : maxRaw);
+  let list = sortedMembers(entry.value).filter(([, s]) => {
+    const lo = min.exclusive ? s > min.value : s >= min.value;
+    const hi = max.exclusive ? s < max.value : s <= max.value;
+    return lo && hi;
+  });
+  if (reverse) list.reverse();
+  return list;
 }
 
-// Execute a Redis command and return result in a Lua-friendly format
-function executeRedisCommand(command, args) {
+function sliceRange(len, startRaw, stopRaw) {
+  let start = Math.trunc(num(startRaw));
+  let stop = Math.trunc(num(stopRaw));
+  if (start < 0) start = Math.max(len + start, 0);
+  if (stop < 0) stop = len + stop;
+  if (stop >= len) stop = len - 1;
+  return [start, stop];
+}
+
+// ---- Streams -------------------------------------------------------
+
+function nextStreamId(entry, requested) {
+  const now = Date.now();
+  const req = str(requested);
+  if (req === '*') {
+    const [lastMs, lastSeq] = entry.value.lastId;
+    if (now > lastMs) return [now, 0];
+    return [lastMs, lastSeq + 1];
+  }
+  const [msPart, seqPart] = req.split('-');
+  const ms = Number(msPart);
+  if (seqPart === undefined || seqPart === '*') {
+    const [lastMs, lastSeq] = entry.value.lastId;
+    return ms === lastMs ? [ms, lastSeq + 1] : [ms, 0];
+  }
+  return [ms, Number(seqPart)];
+}
+
+const idToString = ([ms, seq]) => `${ms}-${seq}`;
+
+function parseStreamId(raw, defaultSeq) {
+  const s = str(raw);
+  if (s === '-') return [0, 0];
+  if (s === '+') return [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+  const [ms, seq] = s.split('-');
+  return [Number(ms), seq === undefined ? defaultSeq : Number(seq)];
+}
+
+const idGreater = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+
+function trimStream(entry, args, startIdx) {
+  // MAXLEN [~|=] count   — approximate trimming is exact here (small datasets).
+  let i = startIdx;
+  const strategy = str(args[i++]).toUpperCase();
+  if (strategy !== 'MAXLEN') return 0;
+  let count = str(args[i]);
+  if (count === '~' || count === '=') {
+    i++;
+    count = str(args[i]);
+  }
+  const maxLen = Number(count);
+  const entries = entry.value.entries;
+  if (entries.length <= maxLen) return 0;
+  const removed = entries.length - maxLen;
+  entry.value.entries = entries.slice(removed);
+  return removed;
+}
+
+// ------------------------------------------------------------------
+// Command execution. Returns JS values in a canonical shape:
+//   null | number | Buffer | Array | {status:'OK'} | {error:'msg'}
+// Both the RESP layer and the Lua layer convert from this shape, so
+// scripts and clients always observe identical semantics.
+// ------------------------------------------------------------------
+
+const STATUS_OK = { status: 'OK' };
+
+function executeCommand(command, args) {
   switch (command) {
-    case 'PING': return 'PONG';
-    case 'SET': {
-      const key = args[0];
-      const value = args[1];
-      const opts = {};
-      for (let i = 2; i < args.length; i++) {
-        const opt = args[i].toUpperCase();
-        if (opt === 'EX' && i + 1 < args.length) { opts.ttl = parseInt(args[++i]); }
-        else if (opt === 'PX' && i + 1 < args.length) { opts.ttl = parseInt(args[++i]) / 1000; }
-        else if (opt === 'NX') { opts.nx = true; }
-        else if (opt === 'XX') { opts.xx = true; }
-        else if (opt === 'KEEPTTL') { opts.keepttl = true; }
+    // ---- connection / server ----
+    case 'PING':
+      return args.length ? toBuf(args[0]) : { status: 'PONG' };
+    case 'ECHO':
+      return toBuf(args[0]);
+    case 'AUTH':
+    case 'SELECT':
+    case 'BGREWRITEAOF':
+    case 'BGSAVE':
+    case 'SAVE':
+    case 'READONLY':
+      return STATUS_OK;
+    case 'CLIENT': {
+      const sub = str(args[0]).toUpperCase();
+      if (sub === 'ID') return 1;
+      if (sub === 'GETNAME') return null;
+      if (sub === 'INFO') return toBuf('id=1 name= addr=127.0.0.1:0');
+      return STATUS_OK;
+    }
+    case 'COMMAND':
+      return [];
+    case 'CONFIG': {
+      const sub = str(args[0]).toUpperCase();
+      if (sub === 'GET') {
+        const param = str(args[1]).toLowerCase();
+        // BullMQ refuses to run against an evicting Redis; report noeviction.
+        if (param === 'maxmemory-policy') return [toBuf('maxmemory-policy'), toBuf('noeviction')];
+        if (param === 'maxmemory') return [toBuf('maxmemory'), toBuf('0')];
+        return [];
       }
-      if (opts.nx && store.has(key)) return null;
-      if (opts.xx && !store.has(key)) return null;
-      set(key, value, opts);
-      return 'OK';
+      return STATUS_OK;
     }
-    case 'GET': {
-      const v = get(args[0]);
-      return v !== null ? String(v) : null;
-    }
-    case 'DEL': {
-      let count = 0;
-      for (const key of args) if (del(key)) count++;
-      return count;
-    }
-    case 'EXISTS': {
-      let count = 0;
-      for (const key of args) count += exists(key);
-      return count;
-    }
-    case 'EXPIRE': return expire(args[0], parseInt(args[1]));
-    case 'TTL': return ttl(args[0]);
-    case 'INCR': return incr(args[0]);
-    case 'DECR': return incr(args[0]) - 2;
-    case 'TYPE': {
-      const v = get(args[0]);
-      if (v === null) return 'none';
-      if (Array.isArray(v)) return 'list';
-      if (typeof v === 'object' && !Buffer.isBuffer(v)) return 'hash';
-      return 'string';
-    }
-    case 'KEYS': return keys(args[0] || '*');
-    case 'RENAME': {
-      const v = get(args[0]);
-      if (v === null) throw new Error('ERR no such key');
-      del(args[1]);
-      store.set(args[1], store.get(args[0]));
-      del(args[0]);
-      return 'OK';
-    }
-    case 'HSET': return hset(args[0], args[1], args[2]);
-    case 'HGET': {
-      const v = hget(args[0], args[1]);
-      return v !== null ? String(v) : null;
-    }
-    case 'HGETALL': {
-      const v = hgetall(args[0]);
-      if (!v) return [];
-      const result = {};
-      for (const [field, value] of Object.entries(v)) {
-        result[field] = String(value);
-      }
-      return result;
-    }
-    case 'HDEL': return hdel(args[0], ...args.slice(1));
-    case 'HEXISTS': return hexists(args[0], args[1]);
-    case 'HLEN': {
-      const v = hgetall(args[0]);
-      return v ? Object.keys(v).length : 0;
-    }
-    case 'HINCRBY': {
-      const entry = hget(args[0], args[1]);
-      const cur = entry === null ? 0 : parseInt(String(entry));
-      if (isNaN(cur)) throw new Error('ERR hash value is not an integer');
-      const incrBy = parseInt(args[2]);
-      hset(args[0], args[1], String(cur + incrBy));
-      return cur + incrBy;
-    }
-    case 'HMSET': {
-      for (let i = 1; i < args.length; i += 2) {
-        hset(args[0], args[i], args[i + 1]);
-      }
-      return 'OK';
-    }
-    case 'LPUSH': return lpush(args[0], ...args.slice(1));
-    case 'RPUSH': return rpush(args[0], ...args.slice(1));
-    case 'LPOP': return lpop(args[0]);
-    case 'RPOP': return rpop(args[0]);
-    case 'LRANGE': return lrange(args[0], parseInt(args[1]), parseInt(args[2]));
-    case 'LTRIM': return ltrim(args[0], parseInt(args[1]), parseInt(args[2]));
-    case 'LLEN': return llen(args[0]);
-    case 'LREM': {
-      const entry = get(args[0]);
-      if (!Array.isArray(entry)) return 0;
-      const count = parseInt(args[1]);
-      const value = args[2];
-      let removed = 0;
-      if (count >= 0) {
-        for (let i = 0; i < entry.length && removed < (count || Infinity);) {
-          if (String(entry[i]) === value) { entry.splice(i, 1); removed++; } else { i++; }
-        }
-      }
-      return removed;
-    }
-    case 'SADD': {
-      let entry = get(args[0]);
-      if (!Array.isArray(entry)) { entry = []; set(args[0], entry); }
-      let added = 0;
-      for (let i = 1; i < args.length; i++) {
-        if (!entry.includes(args[i])) { entry.push(args[i]); added++; }
-      }
-      return added;
-    }
-    case 'SREM': {
-      const entry = get(args[0]);
-      if (!Array.isArray(entry)) return 0;
-      let removed = 0;
-      for (let i = 1; i < args.length; i++) {
-        const idx = entry.indexOf(args[i]);
-        if (idx >= 0) { entry.splice(idx, 1); removed++; }
-      }
-      return removed;
-    }
-    case 'SMEMBERS': {
-      const entry = get(args[0]);
-      return Array.isArray(entry) ? entry : [];
-    }
-    case 'SISMEMBER': {
-      const entry = get(args[0]);
-      return Array.isArray(entry) && entry.includes(args[1]) ? 1 : 0;
-    }
-    case 'SCARD': {
-      const entry = get(args[0]);
-      return Array.isArray(entry) ? entry.length : 0;
-    }
-    case 'ZADD': return zadd(args[0], ...args.slice(1));
-    case 'ZREM': return zrem(args[0], ...args.slice(1));
-    case 'ZRANGE': return zrange(args[0], parseInt(args[1]), parseInt(args[2]), ...args.slice(3));
-    case 'ZRANGEBYSCORE': return zrangebyscore(args[0], args[1], args[2], ...args.slice(3));
-    case 'ZREMRANGEBYSCORE': return zremrangebyscore(args[0], args[1], args[2]);
-    case 'ZCARD': return zcard(args[0]);
-    case 'ZCOUNT': return zcount(args[0], args[1], args[2]);
-    case 'ZSCORE': return zscore(args[0], args[1]);
-    case 'ZINCRBY': return zincrby(args[0], args[1], args[2]);
-    case 'ZRANK': {
-      const entry = get(args[0]);
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
-      const sorted = Object.entries(entry).sort((a, b) => a[1] - b[1] || String(a[0]).localeCompare(String(b[0])));
-      const idx = sorted.findIndex(([m]) => m === args[1]);
-      return idx >= 0 ? idx : null;
-    }
-    case 'SETEX': {
-      set(args[0], args[2], { ttl: parseInt(args[1]) });
-      return 'OK';
-    }
-    case 'PUBLISH': {
-      const channel = args[0];
-      const message = args[1];
-      const subs = pubsub.get(channel);
-      if (subs) {
-        const payload = encodeRESP(['message', channel, message]);
-        for (const sub of subs) sub.write(payload);
-      }
-      for (const [pattern, subSockets] of psubPatterns) {
-        const regex = new RegExp('^' + pattern.replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
-        if (regex.test(channel)) {
-          const payload = encodeRESP(['pmessage', pattern, channel, message]);
-          for (const sub of subSockets) sub.write(payload);
-        }
-      }
-      return 1;
-    }
+    case 'INFO':
+      return toBuf(
+        [
+          '# Server',
+          'redis_version:7.2.0',
+          'redis_mode:standalone',
+          'os:linux',
+          '',
+          '# Clients',
+          'connected_clients:1',
+          '',
+          '# Memory',
+          'used_memory:1048576',
+          'maxmemory:0',
+          'maxmemory_policy:noeviction',
+          '',
+          '# Keyspace',
+          `db0:keys=${store.size},expires=0,avg_ttl=0`,
+          '',
+        ].join('\r\n'),
+      );
+    case 'DBSIZE':
+      return store.size;
+    case 'FLUSHDB':
+    case 'FLUSHALL':
+      store.clear();
+      return STATUS_OK;
     case 'TIME': {
       const now = Date.now();
-      return [String(Math.floor(now / 1000)), String((now % 1000) * 1000)];
+      return [toBuf(String(Math.floor(now / 1000))), toBuf(String((now % 1000) * 1000))];
     }
+    case 'MULTI':
+    case 'DISCARD':
+    case 'WATCH':
+    case 'UNWATCH':
+      return STATUS_OK;
+
+    // ---- generic ----
+    case 'DEL':
+    case 'UNLINK': {
+      let n = 0;
+      for (const k of args) if (removeKey(k)) n++;
+      return n;
+    }
+    case 'EXISTS': {
+      let n = 0;
+      for (const k of args) if (lookup(k)) n++;
+      return n;
+    }
+    case 'TYPE': {
+      const e = lookup(args[0]);
+      return { status: e ? e.type : 'none' };
+    }
+    case 'KEYS': {
+      const re = globToRegExp(str(args[0] || '*'));
+      const out = [];
+      for (const k of [...store.keys()]) if (lookup(k) && re.test(k)) out.push(keyBuf(k));
+      return out;
+    }
+    case 'SCAN': {
+      const re = args.length > 1 && str(args[1]).toUpperCase() === 'MATCH' ? globToRegExp(str(args[2])) : /.*/;
+      const out = [];
+      for (const k of [...store.keys()]) if (lookup(k) && re.test(k)) out.push(keyBuf(k));
+      return [toBuf('0'), out];
+    }
+    case 'RENAME': {
+      const e = lookup(args[0]);
+      if (!e) return { error: 'ERR no such key' };
+      store.set(toKey(args[1]), e);
+      removeKey(args[0]);
+      return STATUS_OK;
+    }
+    case 'EXPIRE':
+    case 'PEXPIRE': {
+      const e = lookup(args[0]);
+      if (!e) return 0;
+      const ms = command === 'EXPIRE' ? num(args[1]) * 1000 : num(args[1]);
+      e.expiry = Date.now() + ms;
+      return 1;
+    }
+    case 'PEXPIREAT': {
+      const e = lookup(args[0]);
+      if (!e) return 0;
+      e.expiry = num(args[1]);
+      return 1;
+    }
+    case 'PERSIST': {
+      const e = lookup(args[0]);
+      if (!e || !e.expiry) return 0;
+      e.expiry = undefined;
+      return 1;
+    }
+    case 'TTL':
+    case 'PTTL': {
+      const e = lookup(args[0]);
+      if (!e) return -2;
+      if (!e.expiry) return -1;
+      const remaining = e.expiry - Date.now();
+      return command === 'TTL' ? Math.ceil(remaining / 1000) : remaining;
+    }
+
+    // ---- strings ----
+    case 'SET': {
+      const opts = {};
+      for (let i = 2; i < args.length; i++) {
+        const o = str(args[i]).toUpperCase();
+        if (o === 'EX') opts.ttl = num(args[++i]) * 1000;
+        else if (o === 'PX') opts.ttl = num(args[++i]);
+        else if (o === 'NX') opts.nx = true;
+        else if (o === 'XX') opts.xx = true;
+        else if (o === 'KEEPTTL') opts.keepttl = true;
+      }
+      const existing = lookup(args[0]);
+      if (opts.nx && existing) return null;
+      if (opts.xx && !existing) return null;
+      const expiry = opts.ttl ? Date.now() + opts.ttl : opts.keepttl ? existing?.expiry : undefined;
+      store.set(toKey(args[0]), { type: 'string', value: toBuf(args[1]), expiry });
+      notify(args[0]);
+      return STATUS_OK;
+    }
+    case 'SETNX': {
+      if (lookup(args[0])) return 0;
+      store.set(toKey(args[0]), { type: 'string', value: toBuf(args[1]) });
+      return 1;
+    }
+    case 'SETEX':
+    case 'PSETEX': {
+      const ms = command === 'SETEX' ? num(args[1]) * 1000 : num(args[1]);
+      store.set(toKey(args[0]), { type: 'string', value: toBuf(args[2]), expiry: Date.now() + ms });
+      return STATUS_OK;
+    }
+    case 'GET': {
+      const e = typedLookup(args[0], 'string');
+      return e ? e.value : null;
+    }
+    case 'GETRANGE': {
+      const e = typedLookup(args[0], 'string');
+      if (!e) return toBuf('');
+      const [s, t] = sliceRange(e.value.length, args[1], args[2]);
+      return s > t ? toBuf('') : e.value.subarray(s, t + 1);
+    }
+    case 'STRLEN': {
+      const e = typedLookup(args[0], 'string');
+      return e ? e.value.length : 0;
+    }
+    case 'MGET':
+      return args.map((k) => {
+        const e = lookup(k);
+        return e && e.type === 'string' ? e.value : null;
+      });
+    case 'INCR':
+    case 'DECR':
+    case 'INCRBY':
+    case 'DECRBY': {
+      const by =
+        command === 'INCR' ? 1 : command === 'DECR' ? -1 : command === 'INCRBY' ? num(args[1]) : -num(args[1]);
+      const e = typedLookup(args[0], 'string');
+      const cur = e ? Number(e.value.toString('latin1')) : 0;
+      if (Number.isNaN(cur)) return { error: 'ERR value is not an integer or out of range' };
+      const next = cur + by;
+      store.set(toKey(args[0]), { type: 'string', value: toBuf(String(next)), expiry: e?.expiry });
+      return next;
+    }
+
+    // ---- hashes ----
+    case 'HSET':
+    case 'HMSET': {
+      const e = ensure(args[0], 'hash', () => new Map());
+      let added = 0;
+      for (let i = 1; i + 1 < args.length; i += 2) {
+        const f = toKey(args[i]);
+        if (!e.value.has(f)) added++;
+        e.value.set(f, toBuf(args[i + 1]));
+      }
+      return command === 'HMSET' ? STATUS_OK : added;
+    }
+    case 'HSETNX': {
+      const e = ensure(args[0], 'hash', () => new Map());
+      const f = toKey(args[1]);
+      if (e.value.has(f)) return 0;
+      e.value.set(f, toBuf(args[2]));
+      return 1;
+    }
+    case 'HGET': {
+      const e = typedLookup(args[0], 'hash');
+      return e?.value.get(toKey(args[1])) ?? null;
+    }
+    case 'HMGET': {
+      const e = typedLookup(args[0], 'hash');
+      return args.slice(1).map((f) => e?.value.get(toKey(f)) ?? null);
+    }
+    case 'HGETALL': {
+      const e = typedLookup(args[0], 'hash');
+      const out = [];
+      if (e) for (const [f, v] of e.value) out.push(keyBuf(f), v);
+      return out;
+    }
+    case 'HKEYS': {
+      const e = typedLookup(args[0], 'hash');
+      return e ? [...e.value.keys()].map(keyBuf) : [];
+    }
+    case 'HVALS': {
+      const e = typedLookup(args[0], 'hash');
+      return e ? [...e.value.values()] : [];
+    }
+    case 'HDEL': {
+      const e = typedLookup(args[0], 'hash');
+      if (!e) return 0;
+      let n = 0;
+      for (const f of args.slice(1)) if (e.value.delete(toKey(f))) n++;
+      dropIfEmpty(args[0], e);
+      return n;
+    }
+    case 'HEXISTS': {
+      const e = typedLookup(args[0], 'hash');
+      return e && e.value.has(toKey(args[1])) ? 1 : 0;
+    }
+    case 'HLEN': {
+      const e = typedLookup(args[0], 'hash');
+      return e ? e.value.size : 0;
+    }
+    case 'HINCRBY': {
+      const e = ensure(args[0], 'hash', () => new Map());
+      const f = toKey(args[1]);
+      const cur = e.value.has(f) ? Number(e.value.get(f).toString('latin1')) : 0;
+      if (Number.isNaN(cur)) return { error: 'ERR hash value is not an integer' };
+      const next = cur + num(args[2]);
+      e.value.set(f, toBuf(String(next)));
+      return next;
+    }
+    case 'HINCRBYFLOAT': {
+      const e = ensure(args[0], 'hash', () => new Map());
+      const f = toKey(args[1]);
+      const cur = e.value.has(f) ? parseFloat(e.value.get(f).toString('latin1')) : 0;
+      const next = cur + parseFloat(str(args[2]));
+      e.value.set(f, toBuf(String(next)));
+      return toBuf(String(next));
+    }
+
+    // ---- lists ----
+    case 'LPUSH':
+    case 'RPUSH': {
+      const e = ensure(args[0], 'list', () => []);
+      const values = args.slice(1).map(toBuf);
+      if (command === 'LPUSH') e.value.unshift(...values.reverse());
+      else e.value.push(...values);
+      notify(args[0]);
+      return e.value.length;
+    }
+    case 'LPOP':
+    case 'RPOP': {
+      const e = typedLookup(args[0], 'list');
+      if (!e || e.value.length === 0) return null;
+      const v = command === 'LPOP' ? e.value.shift() : e.value.pop();
+      dropIfEmpty(args[0], e);
+      return v;
+    }
+    case 'LLEN': {
+      const e = typedLookup(args[0], 'list');
+      return e ? e.value.length : 0;
+    }
+    case 'LRANGE': {
+      const e = typedLookup(args[0], 'list');
+      if (!e) return [];
+      const [s, t] = sliceRange(e.value.length, args[1], args[2]);
+      return s > t ? [] : e.value.slice(s, t + 1);
+    }
+    case 'LTRIM': {
+      const e = typedLookup(args[0], 'list');
+      if (!e) return STATUS_OK;
+      const [s, t] = sliceRange(e.value.length, args[1], args[2]);
+      e.value = s > t ? [] : e.value.slice(s, t + 1);
+      dropIfEmpty(args[0], e);
+      return STATUS_OK;
+    }
+    case 'LINDEX': {
+      const e = typedLookup(args[0], 'list');
+      if (!e) return null;
+      const i = Math.trunc(num(args[1]));
+      const idx = i < 0 ? e.value.length + i : i;
+      return e.value[idx] ?? null;
+    }
+    case 'LSET': {
+      const e = typedLookup(args[0], 'list');
+      if (!e) return { error: 'ERR no such key' };
+      const i = Math.trunc(num(args[1]));
+      const idx = i < 0 ? e.value.length + i : i;
+      if (idx < 0 || idx >= e.value.length) return { error: 'ERR index out of range' };
+      e.value[idx] = toBuf(args[2]);
+      return STATUS_OK;
+    }
+    case 'LREM': {
+      const e = typedLookup(args[0], 'list');
+      if (!e) return 0;
+      const count = Math.trunc(num(args[1]));
+      const target = toBuf(args[2]);
+      const matches = (b) => b.equals(target);
+      let removed = 0;
+      if (count >= 0) {
+        const limit = count === 0 ? Infinity : count;
+        e.value = e.value.filter((b) => (matches(b) && removed < limit ? (removed++, false) : true));
+      } else {
+        const limit = -count;
+        for (let i = e.value.length - 1; i >= 0 && removed < limit; i--) {
+          if (matches(e.value[i])) {
+            e.value.splice(i, 1);
+            removed++;
+          }
+        }
+      }
+      dropIfEmpty(args[0], e);
+      return removed;
+    }
+    case 'LPOS': {
+      const e = typedLookup(args[0], 'list');
+      if (!e) return null;
+      const target = toBuf(args[1]);
+      for (let i = 0; i < e.value.length; i++) if (e.value[i].equals(target)) return i;
+      return null;
+    }
+    case 'RPOPLPUSH':
+    case 'LMOVE': {
+      const src = typedLookup(args[0], 'list');
+      if (!src || src.value.length === 0) return null;
+      const v = src.value.pop();
+      dropIfEmpty(args[0], src);
+      const dst = ensure(args[1], 'list', () => []);
+      dst.value.unshift(v);
+      notify(args[1]);
+      return v;
+    }
+
+    // ---- sets ----
+    case 'SADD': {
+      const e = ensure(args[0], 'set', () => new Set());
+      let n = 0;
+      for (const m of args.slice(1)) {
+        const k = toKey(m);
+        if (!e.value.has(k)) {
+          e.value.add(k);
+          n++;
+        }
+      }
+      return n;
+    }
+    case 'SREM': {
+      const e = typedLookup(args[0], 'set');
+      if (!e) return 0;
+      let n = 0;
+      for (const m of args.slice(1)) if (e.value.delete(toKey(m))) n++;
+      dropIfEmpty(args[0], e);
+      return n;
+    }
+    case 'SMEMBERS': {
+      const e = typedLookup(args[0], 'set');
+      return e ? [...e.value].map(keyBuf) : [];
+    }
+    case 'SISMEMBER': {
+      const e = typedLookup(args[0], 'set');
+      return e && e.value.has(toKey(args[1])) ? 1 : 0;
+    }
+    case 'SCARD': {
+      const e = typedLookup(args[0], 'set');
+      return e ? e.value.size : 0;
+    }
+    case 'SPOP': {
+      const e = typedLookup(args[0], 'set');
+      if (!e || e.value.size === 0) return null;
+      const first = e.value.values().next().value;
+      e.value.delete(first);
+      dropIfEmpty(args[0], e);
+      return keyBuf(first);
+    }
+
+    // ---- sorted sets ----
+    case 'ZADD': {
+      const e = ensure(args[0], 'zset', () => new Map());
+      let i = 1;
+      const flags = { nx: false, xx: false, ch: false, incr: false, gt: false, lt: false };
+      while (i < args.length) {
+        const f = str(args[i]).toUpperCase();
+        if (['NX', 'XX', 'CH', 'INCR', 'GT', 'LT'].includes(f)) {
+          flags[f.toLowerCase()] = true;
+          i++;
+        } else break;
+      }
+      let changed = 0;
+      let incrResult = null;
+      for (; i + 1 < args.length; i += 2) {
+        const score = parseFloat(str(args[i]));
+        const member = toKey(args[i + 1]);
+        const exists = e.value.has(member);
+        if (flags.nx && exists) continue;
+        if (flags.xx && !exists) continue;
+        if (flags.incr) {
+          const next = (exists ? e.value.get(member) : 0) + score;
+          e.value.set(member, next);
+          incrResult = next;
+          continue;
+        }
+        const prev = exists ? e.value.get(member) : undefined;
+        if (flags.gt && exists && score <= prev) continue;
+        if (flags.lt && exists && score >= prev) continue;
+        e.value.set(member, score);
+        if (!exists) changed++;
+        else if (flags.ch && prev !== score) changed++;
+      }
+      notify(args[0]);
+      if (flags.incr) return incrResult === null ? null : toBuf(String(incrResult));
+      return changed;
+    }
+    case 'ZREM': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e) return 0;
+      let n = 0;
+      for (const m of args.slice(1)) if (e.value.delete(toKey(m))) n++;
+      dropIfEmpty(args[0], e);
+      return n;
+    }
+    case 'ZSCORE': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e || !e.value.has(toKey(args[1]))) return null;
+      return toBuf(String(e.value.get(toKey(args[1]))));
+    }
+    case 'ZCARD': {
+      const e = typedLookup(args[0], 'zset');
+      return e ? e.value.size : 0;
+    }
+    case 'ZCOUNT': {
+      const e = typedLookup(args[0], 'zset');
+      return e ? zrangeByScoreMembers(e, args[1], args[2], false).length : 0;
+    }
+    case 'ZINCRBY': {
+      const e = ensure(args[0], 'zset', () => new Map());
+      const m = toKey(args[2]);
+      const next = (e.value.get(m) ?? 0) + parseFloat(str(args[1]));
+      e.value.set(m, next);
+      notify(args[0]);
+      return toBuf(String(next));
+    }
+    case 'ZRANK':
+    case 'ZREVRANK': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e) return null;
+      let list = sortedMembers(e.value);
+      if (command === 'ZREVRANK') list.reverse();
+      const idx = list.findIndex(([m]) => m === toKey(args[1]));
+      return idx === -1 ? null : idx;
+    }
+    case 'ZRANGE':
+    case 'ZREVRANGE': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e) return [];
+      let list = sortedMembers(e.value);
+      if (command === 'ZREVRANGE') list.reverse();
+      const [s, t] = sliceRange(list.length, args[1], args[2]);
+      const slice = s > t ? [] : list.slice(s, t + 1);
+      const withScores = args.slice(3).some((a) => str(a).toUpperCase() === 'WITHSCORES');
+      const out = [];
+      for (const [m, sc] of slice) {
+        out.push(keyBuf(m));
+        if (withScores) out.push(toBuf(String(sc)));
+      }
+      return out;
+    }
+    case 'ZRANGEBYSCORE':
+    case 'ZREVRANGEBYSCORE': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e) return [];
+      const reverse = command === 'ZREVRANGEBYSCORE';
+      let list = zrangeByScoreMembers(e, args[1], args[2], reverse);
+      const rest = args.slice(3).map((a) => str(a).toUpperCase());
+      const limitIdx = rest.indexOf('LIMIT');
+      if (limitIdx !== -1) {
+        const offset = Number(rest[limitIdx + 1]);
+        const count = Number(rest[limitIdx + 2]);
+        list = list.slice(offset, count < 0 ? undefined : offset + count);
+      }
+      const withScores = rest.includes('WITHSCORES');
+      const out = [];
+      for (const [m, sc] of list) {
+        out.push(keyBuf(m));
+        if (withScores) out.push(toBuf(String(sc)));
+      }
+      return out;
+    }
+    case 'ZPOPMIN':
+    case 'ZPOPMAX': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e || e.value.size === 0) return [];
+      const count = args.length > 1 ? num(args[1]) : 1;
+      let list = sortedMembers(e.value);
+      if (command === 'ZPOPMAX') list.reverse();
+      const out = [];
+      for (const [m, sc] of list.slice(0, count)) {
+        e.value.delete(m);
+        out.push(keyBuf(m), toBuf(String(sc)));
+      }
+      dropIfEmpty(args[0], e);
+      return out;
+    }
+    case 'ZREMRANGEBYSCORE': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e) return 0;
+      const doomed = zrangeByScoreMembers(e, args[1], args[2], false);
+      for (const [m] of doomed) e.value.delete(m);
+      dropIfEmpty(args[0], e);
+      return doomed.length;
+    }
+    case 'ZREMRANGEBYRANK': {
+      const e = typedLookup(args[0], 'zset');
+      if (!e) return 0;
+      const list = sortedMembers(e.value);
+      const [s, t] = sliceRange(list.length, args[1], args[2]);
+      if (s > t) return 0;
+      const doomed = list.slice(s, t + 1);
+      for (const [m] of doomed) e.value.delete(m);
+      dropIfEmpty(args[0], e);
+      return doomed.length;
+    }
+
+    // ---- streams ----
+    case 'XADD': {
+      const e = ensure(args[0], 'stream', () => ({ entries: [], lastId: [0, 0] }));
+      let i = 1;
+      let trimArgs = null;
+      if (str(args[i]).toUpperCase() === 'MAXLEN') {
+        trimArgs = i;
+        i++;
+        if (['~', '='].includes(str(args[i]))) i++;
+        i++; // count
+      }
+      const id = nextStreamId(e, args[i++]);
+      const fields = [];
+      for (; i + 1 < args.length; i += 2) fields.push(toBuf(args[i]), toBuf(args[i + 1]));
+      e.value.entries.push([idToString(id), fields]);
+      e.value.lastId = id;
+      if (trimArgs !== null) trimStream(e, args, trimArgs);
+      notify(args[0]);
+      return toBuf(idToString(id));
+    }
+    case 'XLEN': {
+      const e = typedLookup(args[0], 'stream');
+      return e ? e.value.entries.length : 0;
+    }
+    case 'XTRIM': {
+      const e = typedLookup(args[0], 'stream');
+      return e ? trimStream(e, args, 1) : 0;
+    }
+    case 'XRANGE':
+    case 'XREVRANGE': {
+      const e = typedLookup(args[0], 'stream');
+      if (!e) return [];
+      const from = parseStreamId(args[1], 0);
+      const to = parseStreamId(args[2], Number.MAX_SAFE_INTEGER);
+      let rows = e.value.entries.filter(([id]) => {
+        const parsed = parseStreamId(id, 0);
+        return !idGreater(from, parsed) && !idGreater(parsed, to);
+      });
+      if (command === 'XREVRANGE') rows.reverse();
+      return rows.map(([id, fields]) => [toBuf(id), fields]);
+    }
+    case 'XINFO':
+      return [];
+    case 'XDEL': {
+      const e = typedLookup(args[0], 'stream');
+      if (!e) return 0;
+      const before = e.value.entries.length;
+      const ids = new Set(args.slice(1).map(str));
+      e.value.entries = e.value.entries.filter(([id]) => !ids.has(id));
+      return before - e.value.entries.length;
+    }
+
+    // ---- pubsub (publish only; subscribe handled per-connection) ----
+    case 'PUBLISH': {
+      const channel = toKey(args[0]);
+      const payload = toBuf(args[1]);
+      let n = 0;
+      for (const sock of pubsub.get(channel) ?? []) {
+        sock.write(encodeRESP([toBuf('message'), keyBuf(channel), payload]));
+        n++;
+      }
+      for (const [pattern, socks] of psubPatterns) {
+        if (!globToRegExp(pattern).test(channel)) continue;
+        for (const sock of socks) {
+          sock.write(encodeRESP([toBuf('pmessage'), toBuf(pattern), keyBuf(channel), payload]));
+          n++;
+        }
+      }
+      return n;
+    }
+
     default:
       throw new Error(`ERR unknown command '${command}'`);
   }
 }
 
-// ---- RESP parsing and response ----
+function globToRegExp(pattern) {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return new RegExp(`^${escaped}$`);
+}
 
+// ------------------------------------------------------------------
+// Lua scripting (fengari) — redis.*, cjson, cmsgpack
+// ------------------------------------------------------------------
+
+const luaStr = (L, idx) => {
+  const s = lua.lua_tolstring(L, idx);
+  return s === null ? Buffer.alloc(0) : Buffer.from(s);
+};
+
+/** JS command result → Lua value, using real Redis conversion rules. */
+function pushCommandResult(L, value) {
+  if (value === null || value === undefined) {
+    lua.lua_pushboolean(L, false); // nil bulk reply becomes `false` in Lua
+  } else if (typeof value === 'number') {
+    lua.lua_pushinteger(L, Math.trunc(value));
+  } else if (Buffer.isBuffer(value)) {
+    lua.lua_pushlstring(L, value, value.length);
+  } else if (Array.isArray(value)) {
+    lua.lua_createtable(L, value.length, 0);
+    value.forEach((item, i) => {
+      pushCommandResult(L, item);
+      lua.lua_rawseti(L, -2, i + 1);
+    });
+  } else if (value && value.status !== undefined) {
+    lua.lua_createtable(L, 0, 1);
+    lua.lua_pushlstring(L, toBuf(value.status), toBuf(value.status).length);
+    lua.lua_setfield(L, -2, to_luastring('ok'));
+  } else if (value && value.error !== undefined) {
+    lua.lua_createtable(L, 0, 1);
+    lua.lua_pushlstring(L, toBuf(value.error), toBuf(value.error).length);
+    lua.lua_setfield(L, -2, to_luastring('err'));
+  } else {
+    lua.lua_pushboolean(L, false);
+  }
+}
+
+/** Lua value at `idx` → JS command result (for the script's return value). */
+function luaToResult(L, idx) {
+  const type = lua.lua_type(L, idx);
+  switch (type) {
+    case lua.LUA_TNIL:
+    case lua.LUA_TNONE:
+      return null;
+    case lua.LUA_TBOOLEAN:
+      return lua.lua_toboolean(L, idx) ? 1 : null; // false → nil bulk reply
+    case lua.LUA_TNUMBER:
+      return Math.trunc(lua.lua_tonumber(L, idx));
+    case lua.LUA_TSTRING:
+      return luaStr(L, idx);
+    case lua.LUA_TTABLE: {
+      const abs = lua.lua_absindex(L, idx);
+      lua.lua_getfield(L, abs, to_luastring('err'));
+      if (lua.lua_type(L, -1) === lua.LUA_TSTRING) {
+        const err = luaStr(L, -1).toString('latin1');
+        lua.lua_pop(L, 1);
+        return { error: err };
+      }
+      lua.lua_pop(L, 1);
+      lua.lua_getfield(L, abs, to_luastring('ok'));
+      if (lua.lua_type(L, -1) === lua.LUA_TSTRING) {
+        const ok = luaStr(L, -1).toString('latin1');
+        lua.lua_pop(L, 1);
+        return { status: ok };
+      }
+      lua.lua_pop(L, 1);
+      const out = [];
+      for (let i = 1; ; i++) {
+        lua.lua_rawgeti(L, abs, i);
+        if (lua.lua_type(L, -1) === lua.LUA_TNIL) {
+          lua.lua_pop(L, 1);
+          break; // arrays terminate at the first nil, as in Redis
+        }
+        out.push(luaToResult(L, -1));
+        lua.lua_pop(L, 1);
+      }
+      return out;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Lua value → plain JS (for cjson.encode). */
+function luaToPlain(L, idx) {
+  const type = lua.lua_type(L, idx);
+  switch (type) {
+    case lua.LUA_TNIL:
+    case lua.LUA_TNONE:
+      return null;
+    case lua.LUA_TBOOLEAN:
+      return lua.lua_toboolean(L, idx);
+    case lua.LUA_TNUMBER:
+      return lua.lua_tonumber(L, idx);
+    case lua.LUA_TSTRING:
+      return luaStr(L, idx).toString('utf8');
+    case lua.LUA_TTABLE: {
+      const abs = lua.lua_absindex(L, idx);
+      const arr = [];
+      let n = 0;
+      for (let i = 1; ; i++) {
+        lua.lua_rawgeti(L, abs, i);
+        if (lua.lua_type(L, -1) === lua.LUA_TNIL) {
+          lua.lua_pop(L, 1);
+          break;
+        }
+        arr.push(luaToPlain(L, -1));
+        lua.lua_pop(L, 1);
+        n++;
+      }
+      let total = 0;
+      lua.lua_pushnil(L);
+      while (lua.lua_next(L, abs) !== 0) {
+        total++;
+        lua.lua_pop(L, 1);
+      }
+      if (total === n) return arr;
+      const obj = {};
+      lua.lua_pushnil(L);
+      while (lua.lua_next(L, abs) !== 0) {
+        const key = luaToPlain(L, -2);
+        obj[String(key)] = luaToPlain(L, -1);
+        lua.lua_pop(L, 1);
+      }
+      return obj;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Plain JS → Lua value (for cjson.decode / cmsgpack.unpack). */
+function pushPlain(L, value) {
+  if (value === null || value === undefined) {
+    lua.lua_pushnil(L);
+  } else if (typeof value === 'boolean') {
+    lua.lua_pushboolean(L, value);
+  } else if (typeof value === 'number') {
+    lua.lua_pushnumber(L, value);
+  } else if (typeof value === 'string') {
+    const b = Buffer.from(value, 'utf8');
+    lua.lua_pushlstring(L, b, b.length);
+  } else if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
+    const b = toBuf(value);
+    lua.lua_pushlstring(L, b, b.length);
+  } else if (Array.isArray(value)) {
+    lua.lua_createtable(L, value.length, 0);
+    value.forEach((item, i) => {
+      pushPlain(L, item);
+      lua.lua_rawseti(L, -2, i + 1);
+    });
+  } else if (value instanceof Map) {
+    lua.lua_createtable(L, 0, value.size);
+    for (const [k, v] of value) {
+      pushPlain(L, v);
+      lua.lua_setfield(L, -2, to_luastring(String(k)));
+    }
+  } else if (typeof value === 'object') {
+    const keys = Object.keys(value);
+    lua.lua_createtable(L, 0, keys.length);
+    for (const k of keys) {
+      pushPlain(L, value[k]);
+      lua.lua_setfield(L, -2, to_luastring(k));
+    }
+  } else {
+    lua.lua_pushnil(L);
+  }
+}
+
+function collectCallArgs(L, from) {
+  const top = lua.lua_gettop(L);
+  const out = [];
+  for (let i = from; i <= top; i++) {
+    const t = lua.lua_type(L, i);
+    if (t === lua.LUA_TNUMBER) out.push(toBuf(String(lua.lua_tonumber(L, i))));
+    else out.push(luaStr(L, i));
+  }
+  return out;
+}
+
+function registerRedisTable(L) {
+  lua.lua_createtable(L, 0, 8);
+
+  lua.lua_pushcfunction(L, (ls) => {
+    const argv = collectCallArgs(ls, 1);
+    if (argv.length === 0) return lauxlib.luaL_error(ls, to_luastring('wrong number of args'));
+    const cmd = argv[0].toString('latin1').toUpperCase();
+    let result;
+    try {
+      result = executeCommand(cmd, argv.slice(1));
+    } catch (e) {
+      return lauxlib.luaL_error(ls, to_luastring(String(e.message ?? e)));
+    }
+    if (result && result.error !== undefined) {
+      return lauxlib.luaL_error(ls, to_luastring(result.error));
+    }
+    pushCommandResult(ls, result);
+    return 1;
+  });
+  lua.lua_setfield(L, -2, to_luastring('call'));
+
+  lua.lua_pushcfunction(L, (ls) => {
+    const argv = collectCallArgs(ls, 1);
+    const cmd = argv[0]?.toString('latin1').toUpperCase();
+    try {
+      pushCommandResult(ls, executeCommand(cmd, argv.slice(1)));
+    } catch (e) {
+      lua.lua_createtable(ls, 0, 1);
+      const msg = toBuf(String(e.message ?? e));
+      lua.lua_pushlstring(ls, msg, msg.length);
+      lua.lua_setfield(ls, -2, to_luastring('err'));
+    }
+    return 1;
+  });
+  lua.lua_setfield(L, -2, to_luastring('pcall'));
+
+  const replyBuilder = (field) => (ls) => {
+    const msg = luaStr(ls, 1);
+    lua.lua_createtable(ls, 0, 1);
+    lua.lua_pushlstring(ls, msg, msg.length);
+    lua.lua_setfield(ls, -2, to_luastring(field));
+    return 1;
+  };
+  lua.lua_pushcfunction(L, replyBuilder('ok'));
+  lua.lua_setfield(L, -2, to_luastring('status_reply'));
+  lua.lua_pushcfunction(L, replyBuilder('err'));
+  lua.lua_setfield(L, -2, to_luastring('error_reply'));
+
+  lua.lua_pushcfunction(L, (ls) => {
+    const hex = crypto.createHash('sha1').update(luaStr(ls, 1)).digest('hex');
+    lua.lua_pushstring(ls, to_luastring(hex));
+    return 1;
+  });
+  lua.lua_setfield(L, -2, to_luastring('sha1hex'));
+
+  for (const noop of ['log', 'breakpoint', 'debug', 'replicate_commands', 'setresp']) {
+    lua.lua_pushcfunction(L, () => 0);
+    lua.lua_setfield(L, -2, to_luastring(noop));
+  }
+
+  lua.lua_setglobal(L, to_luastring('redis'));
+}
+
+function registerCjson(L) {
+  lua.lua_createtable(L, 0, 2);
+  lua.lua_pushcfunction(L, (ls) => {
+    const json = JSON.stringify(luaToPlain(ls, 1));
+    const b = Buffer.from(json ?? 'null', 'utf8');
+    lua.lua_pushlstring(ls, b, b.length);
+    return 1;
+  });
+  lua.lua_setfield(L, -2, to_luastring('encode'));
+  lua.lua_pushcfunction(L, (ls) => {
+    try {
+      pushPlain(ls, JSON.parse(luaStr(ls, 1).toString('utf8')));
+    } catch {
+      return lauxlib.luaL_error(ls, to_luastring('Expected value but found invalid token'));
+    }
+    return 1;
+  });
+  lua.lua_setfield(L, -2, to_luastring('decode'));
+  lua.lua_setglobal(L, to_luastring('cjson'));
+}
+
+function registerCmsgpack(L) {
+  lua.lua_createtable(L, 0, 2);
+  // BullMQ packs job options/args with msgpackr and unpacks them in Lua.
+  lua.lua_pushcfunction(L, (ls) => {
+    const payload = luaStr(ls, 1);
+    let decoded;
+    try {
+      decoded = unpackr.unpackMultiple(payload);
+    } catch (e) {
+      return lauxlib.luaL_error(ls, to_luastring(`cmsgpack.unpack: ${String(e.message ?? e)}`));
+    }
+    for (const value of decoded) pushPlain(ls, value);
+    return decoded.length;
+  });
+  lua.lua_setfield(L, -2, to_luastring('unpack'));
+  lua.lua_pushcfunction(L, (ls) => {
+    const top = lua.lua_gettop(ls);
+    const parts = [];
+    for (let i = 1; i <= top; i++) parts.push(unpackr.pack ? unpackr.pack(luaToPlain(ls, i)) : null);
+    const buf = Buffer.concat(parts.filter(Boolean));
+    lua.lua_pushlstring(ls, buf, buf.length);
+    return 1;
+  });
+  lua.lua_setfield(L, -2, to_luastring('pack'));
+  lua.lua_setglobal(L, to_luastring('cmsgpack'));
+}
+
+// Redis runs scripts on Lua 5.1; fengari implements 5.3. BullMQ's scripts use
+// the 5.1 globals (`unpack` above all — it appears 55 times), which 5.3 moved
+// onto `table`. This prelude restores the 5.1 surface they rely on.
+const LUA_51_COMPAT = `
+unpack = unpack or table.unpack
+loadstring = loadstring or load
+table.getn = table.getn or function(t) return #t end
+math.mod = math.mod or math.fmod
+string.gfind = string.gfind or string.gmatch
+`;
+
+function runLuaScript(source, keys, argv) {
+  const L = lua.lua_newstate();
+  lualib.luaL_openlibs(L);
+  registerRedisTable(L);
+  registerCjson(L);
+  registerCmsgpack(L);
+
+  const prelude = Buffer.from(LUA_51_COMPAT, 'utf8');
+  if (
+    lauxlib.luaL_loadbuffer(L, prelude, prelude.length, to_luastring('compat')) !== lua.LUA_OK ||
+    lua.lua_pcall(L, 0, 0, 0) !== lua.LUA_OK
+  ) {
+    const err = luaStr(L, -1).toString('latin1');
+    lua.lua_close(L);
+    throw new Error(`ERR Lua 5.1 compat prelude failed: ${err}`);
+  }
+
+  const pushArray = (values, name) => {
+    lua.lua_createtable(L, values.length, 0);
+    values.forEach((v, i) => {
+      const b = toBuf(v);
+      lua.lua_pushlstring(L, b, b.length);
+      lua.lua_rawseti(L, -2, i + 1);
+    });
+    lua.lua_setglobal(L, to_luastring(name));
+  };
+  pushArray(keys, 'KEYS');
+  pushArray(argv, 'ARGV');
+
+  const src = toBuf(source);
+  if (lauxlib.luaL_loadbuffer(L, src, src.length, to_luastring('eval')) !== lua.LUA_OK) {
+    const err = luaStr(L, -1).toString('latin1');
+    lua.lua_close(L);
+    throw new Error(`ERR Error compiling script: ${err}`);
+  }
+  if (lua.lua_pcall(L, 0, 1, 0) !== lua.LUA_OK) {
+    const err = luaStr(L, -1).toString('latin1');
+    lua.lua_close(L);
+    throw new Error(`ERR Error running script: ${err}`);
+  }
+  const result = luaToResult(L, -1);
+  lua.lua_close(L);
+  return result;
+}
+
+// ------------------------------------------------------------------
+// RESP2 encoding / decoding (binary-safe: everything is Buffers)
+// ------------------------------------------------------------------
+
+const CRLF = Buffer.from('\r\n');
+
+function encodeRESP(value) {
+  if (value === null || value === undefined) return Buffer.from('$-1\r\n');
+  if (typeof value === 'number') return Buffer.from(`:${Math.trunc(value)}\r\n`);
+  if (typeof value === 'boolean') return value ? Buffer.from(':1\r\n') : Buffer.from('$-1\r\n');
+  if (Buffer.isBuffer(value)) return Buffer.concat([Buffer.from(`$${value.length}\r\n`), value, CRLF]);
+  if (Array.isArray(value)) {
+    return Buffer.concat([Buffer.from(`*${value.length}\r\n`), ...value.map(encodeRESP)]);
+  }
+  if (value.status !== undefined) return Buffer.from(`+${value.status}\r\n`);
+  if (value.error !== undefined) return Buffer.from(`-${value.error}\r\n`);
+  const b = toBuf(value);
+  return Buffer.concat([Buffer.from(`$${b.length}\r\n`), b, CRLF]);
+}
+
+/** Parse one RESP frame. Returns {value, rest} or null when incomplete. */
 function parseRESP(data) {
   if (data.length === 0) return null;
+  const idx = data.indexOf('\r\n');
+  if (idx === -1) return null;
   const type = data[0];
+  const header = data.toString('latin1', 1, idx);
   switch (type) {
-    case 43:
-      const end2 = data.indexOf('\r\n');
-      return { value: data.toString('utf8', 1, end2), rest: data.slice(end2 + 2) };
-    case 45:
-      const end3 = data.indexOf('\r\n');
-      return { value: data.toString('utf8', 1, end3), rest: data.slice(end3 + 2), error: true };
-    case 58:
-      const end4 = data.indexOf('\r\n');
-      return { value: parseInt(data.toString('utf8', 1, end4)), rest: data.slice(end4 + 2) };
-    case 36:
-      const end5 = data.indexOf('\r\n');
-      const len = parseInt(data.toString('utf8', 1, end5));
-      if (len === -1) return { value: null, rest: data.slice(end5 + 2) };
-      const start = end5 + 2;
-      return { value: data.slice(start, start + len), rest: data.slice(start + len + 2) };
-    case 42:
-      const end6 = data.indexOf('\r\n');
-      const count = parseInt(data.toString('utf8', 1, end6));
-      let rest = data.slice(end6 + 2);
+    case 0x2b: // +
+      return { value: header, rest: data.subarray(idx + 2) };
+    case 0x2d: // -
+      return { value: header, rest: data.subarray(idx + 2) };
+    case 0x3a: // :
+      return { value: parseInt(header, 10), rest: data.subarray(idx + 2) };
+    case 0x24: {
+      // $ bulk string
+      const len = parseInt(header, 10);
+      if (len === -1) return { value: null, rest: data.subarray(idx + 2) };
+      const start = idx + 2;
+      if (data.length < start + len + 2) return null;
+      return { value: data.subarray(start, start + len), rest: data.subarray(start + len + 2) };
+    }
+    case 0x2a: {
+      // * array
+      const count = parseInt(header, 10);
+      let rest = data.subarray(idx + 2);
       const items = [];
       for (let i = 0; i < count; i++) {
         const parsed = parseRESP(rest);
@@ -700,361 +1264,255 @@ function parseRESP(data) {
         rest = parsed.rest;
       }
       return { value: items, rest };
-    default:
+    }
+    default: {
+      // Inline command (redis-cli style), e.g. "PING\r\n"
+      const parts = header.split(/\s+/).filter(Boolean).map((p) => Buffer.from(p, 'latin1'));
+      return { value: parts, rest: data.subarray(idx + 2) };
+    }
+  }
+}
+
+// ------------------------------------------------------------------
+// Command dispatch (incl. scripting, pubsub and blocking commands)
+// ------------------------------------------------------------------
+
+async function dispatch(command, args, socket) {
+  switch (command) {
+    case 'SUBSCRIBE':
+    case 'UNSUBSCRIBE':
+    case 'PSUBSCRIBE':
+    case 'PUNSUBSCRIBE':
+      return handlePubSub(command, args, socket);
+
+    case 'HELLO': {
+      // RESP3 handshake is declined (we speak RESP2); ioredis falls back.
+      return encodeRESP([
+        toBuf('server'), toBuf('redis'),
+        toBuf('version'), toBuf('7.2.0'),
+        toBuf('proto'), 2,
+        toBuf('id'), 1,
+        toBuf('mode'), toBuf('standalone'),
+        toBuf('role'), toBuf('master'),
+        toBuf('modules'), [],
+      ]);
+    }
+
+    case 'QUIT':
+      socket.write(Buffer.from('+OK\r\n'));
+      socket.end();
       return null;
+
+    case 'EVAL':
+    case 'EVALSHA': {
+      const numKeys = num(args[1]);
+      const keys = args.slice(2, 2 + numKeys);
+      const argv = args.slice(2 + numKeys);
+      let source;
+      if (command === 'EVAL') {
+        source = toBuf(args[0]);
+        scripts.set(crypto.createHash('sha1').update(source).digest('hex'), source);
+      } else {
+        source = scripts.get(str(args[0]).toLowerCase());
+        if (!source) return encodeRESP({ error: 'NOSCRIPT No matching script. Please use EVAL.' });
+      }
+      try {
+        return encodeRESP(runLuaScript(source, keys, argv));
+      } catch (e) {
+        return encodeRESP({ error: String(e.message ?? e) });
+      }
+    }
+
+    case 'SCRIPT': {
+      const sub = str(args[0]).toUpperCase();
+      if (sub === 'LOAD') {
+        const source = toBuf(args[1]);
+        const sha = crypto.createHash('sha1').update(source).digest('hex');
+        scripts.set(sha, source);
+        return encodeRESP(toBuf(sha));
+      }
+      if (sub === 'EXISTS') return encodeRESP(args.slice(1).map((s) => (scripts.has(str(s).toLowerCase()) ? 1 : 0)));
+      if (sub === 'FLUSH') {
+        scripts.clear();
+        return encodeRESP(STATUS_OK);
+      }
+      return encodeRESP(STATUS_OK);
+    }
+
+    case 'EXEC':
+      return encodeRESP([]);
+
+    // ---- blocking commands (workers park here waiting for jobs) ----
+    case 'BZPOPMIN':
+    case 'BZPOPMAX': {
+      const timeoutSec = parseFloat(str(args[args.length - 1]));
+      const keys = args.slice(0, -1);
+      const deadline = timeoutSec > 0 ? Date.now() + timeoutSec * 1000 : Infinity;
+      const popCmd = command === 'BZPOPMIN' ? 'ZPOPMIN' : 'ZPOPMAX';
+      for (;;) {
+        for (const key of keys) {
+          const popped = executeCommand(popCmd, [key]);
+          if (Array.isArray(popped) && popped.length) {
+            return encodeRESP([toBuf(toKey(key)), popped[0], popped[1]]);
+          }
+        }
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return encodeRESP(null);
+        await waitForKeys(keys, Math.min(remaining, 1000));
+      }
+    }
+
+    case 'BRPOPLPUSH':
+    case 'BLMOVE': {
+      const timeoutSec = parseFloat(str(args[args.length - 1]));
+      const deadline = timeoutSec > 0 ? Date.now() + timeoutSec * 1000 : Infinity;
+      for (;;) {
+        const moved = executeCommand('RPOPLPUSH', [args[0], args[1]]);
+        if (moved !== null) return encodeRESP(moved);
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return encodeRESP(null);
+        await waitForKeys([args[0]], Math.min(remaining, 1000));
+      }
+    }
+
+    case 'BRPOP':
+    case 'BLPOP': {
+      const timeoutSec = parseFloat(str(args[args.length - 1]));
+      const keys = args.slice(0, -1);
+      const deadline = timeoutSec > 0 ? Date.now() + timeoutSec * 1000 : Infinity;
+      const popCmd = command === 'BRPOP' ? 'RPOP' : 'LPOP';
+      for (;;) {
+        for (const key of keys) {
+          const popped = executeCommand(popCmd, [key]);
+          if (popped !== null) return encodeRESP([toBuf(toKey(key)), popped]);
+        }
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return encodeRESP(null);
+        await waitForKeys(keys, Math.min(remaining, 1000));
+      }
+    }
+
+    case 'XREAD': {
+      const upper = args.map((a) => str(a).toUpperCase());
+      const blockIdx = upper.indexOf('BLOCK');
+      const streamsIdx = upper.indexOf('STREAMS');
+      const blockMs = blockIdx === -1 ? 0 : num(args[blockIdx + 1]);
+      const rest = args.slice(streamsIdx + 1);
+      const half = rest.length / 2;
+      const keys = rest.slice(0, half);
+      const ids = rest.slice(half).map((id, i) => {
+        if (str(id) === '$') {
+          const e = typedLookup(keys[i], 'stream');
+          return e ? e.value.lastId : [0, 0];
+        }
+        return parseStreamId(id, 0);
+      });
+      const deadline = blockIdx === -1 ? 0 : blockMs === 0 ? Infinity : Date.now() + blockMs;
+      for (;;) {
+        const out = [];
+        keys.forEach((key, i) => {
+          const e = typedLookup(key, 'stream');
+          if (!e) return;
+          const rows = e.value.entries.filter(([id]) => idGreater(parseStreamId(id, 0), ids[i]));
+          if (rows.length) out.push([toBuf(toKey(key)), rows.map(([id, fields]) => [toBuf(id), fields])]);
+        });
+        if (out.length) return encodeRESP(out);
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return encodeRESP(null);
+        await waitForKeys(keys, Math.min(remaining, 1000));
+      }
+    }
+
+    default: {
+      try {
+        return encodeRESP(executeCommand(command, args));
+      } catch (e) {
+        return encodeRESP({ error: String(e.message ?? e) });
+      }
+    }
   }
 }
 
-function encodeRESP(value) {
-  if (value === null) return '$-1\r\n';
-  if (typeof value === 'string') return `$${Buffer.byteLength(value)}\r\n${value}\r\n`;
-  if (typeof value === 'number') return `:${value}\r\n`;
-  if (Buffer.isBuffer(value)) return `$${value.length}\r\n${value.toString('utf8')}\r\n`;
-  if (Array.isArray(value)) {
-    let result = `*${value.length}\r\n`;
-    for (const item of value) result += encodeRESP(item);
-    return result;
+function handlePubSub(command, args, socket) {
+  const responses = [];
+  const registry = command.startsWith('P') ? psubPatterns : pubsub;
+  const kind = command.toLowerCase();
+  if (command === 'SUBSCRIBE' || command === 'PSUBSCRIBE') {
+    for (const raw of args) {
+      const name = toKey(raw);
+      if (!registry.has(name)) registry.set(name, new Set());
+      registry.get(name).add(socket);
+      socket.subscriptions.add(name);
+      responses.push(encodeRESP([toBuf(kind), keyBuf(name), socket.subscriptions.size]));
+    }
+  } else {
+    const names = args.length ? args.map(toKey) : [...socket.subscriptions];
+    for (const name of names) {
+      registry.get(name)?.delete(socket);
+      socket.subscriptions.delete(name);
+      responses.push(encodeRESP([toBuf(kind), keyBuf(name), socket.subscriptions.size]));
+    }
+    if (!responses.length) responses.push(encodeRESP([toBuf(kind), null, 0]));
   }
-  return `$${Buffer.byteLength(String(value))}\r\n${value}\r\n`;
+  return Buffer.concat(responses);
 }
 
-function encodeError(msg) { return `-${msg}\r\n`; }
-function encodeOK() { return '+OK\r\n'; }
+// ------------------------------------------------------------------
+// Server
+// ------------------------------------------------------------------
 
-// Calculate SHA1
-function sha1hex(str) {
-  return crypto.createHash('sha1').update(str).digest('hex');
-}
-
-// ---- Server ----
 const PORT = parseInt(process.env.REDIS_PORT || process.env.PORT || '6379', 10);
+const HOST = process.env.REDIS_HOST || '0.0.0.0';
 
-const server = net.createServer(socket => {
+const server = net.createServer((socket) => {
+  socket.subscriptions = new Set();
+  socket.setNoDelay(true);
   let buffer = Buffer.alloc(0);
+  // Commands are processed strictly in order: a blocking command holds the
+  // connection (as real Redis does) instead of letting later replies overtake it.
+  let chain = Promise.resolve();
 
-  socket.on('data', chunk => {
+  socket.on('data', (chunk) => {
     buffer = Buffer.concat([buffer, chunk]);
-    while (buffer.length > 0) {
+    for (;;) {
       const parsed = parseRESP(buffer);
       if (!parsed) break;
       buffer = parsed.rest;
-      const cmd = parsed.value;
-      if (!Array.isArray(cmd) || cmd.length === 0) continue;
-      
-      const command = String(cmd[0]).toUpperCase();
-      const args = cmd.slice(1).map(a => Buffer.isBuffer(a) ? a.toString('utf8') : String(a));
-
-      try {
-        const result = handleCommand(command, args, socket);
-        if (result instanceof Promise) {
-          result.then(r => { if (r !== undefined) socket.write(r); }).catch(e => socket.write(encodeError(e.message)));
-        } else if (result !== undefined) {
-          socket.write(result);
-        }
-      } catch (err) {
-        socket.write(encodeError(err.message));
-      }
+      const frame = parsed.value;
+      if (!Array.isArray(frame) || frame.length === 0) continue;
+      const command = str(frame[0]).toUpperCase();
+      const args = frame.slice(1);
+      chain = chain
+        .then(() => dispatch(command, args, socket))
+        .then((reply) => {
+          if (reply && !socket.destroyed) socket.write(reply);
+        })
+        .catch((err) => {
+          if (!socket.destroyed) socket.write(encodeRESP({ error: `ERR ${err.message ?? err}` }));
+        });
     }
   });
 
   socket.on('close', () => {
-    for (const [channel, subs] of pubsub) {
-      subs.delete(socket);
-      if (subs.size === 0) pubsub.delete(channel);
-    }
-    for (const [pattern, subs] of psubPatterns) {
-      subs.delete(socket);
-      if (subs.size === 0) psubPatterns.delete(pattern);
+    for (const registry of [pubsub, psubPatterns]) {
+      for (const [name, socks] of registry) {
+        socks.delete(socket);
+        if (socks.size === 0) registry.delete(name);
+      }
     }
   });
   socket.on('error', () => {});
 });
 
-function handleCommand(command, args, socket) {
-  const lower = command.toLowerCase();
-  
-  // Pub/Sub commands
-  if (lower === 'subscribe' || lower === 'psubscribe' || lower === 'unsubscribe' || lower === 'punsubscribe') {
-    return handlePubSub(command, args, socket);
-  }
+process.on('SIGINT', () => {
+  console.log('\n[miniredis] shutting down');
+  process.exit(0);
+});
+process.on('SIGTERM', () => {
+  console.log('[miniredis] shutting down');
+  process.exit(0);
+});
 
-  // Scripting commands
-  if (lower === 'eval') {
-    const script = args[0];
-    const numKeys = parseInt(args[1]);
-    const keys = args.slice(2, 2 + numKeys);
-    const argv = args.slice(2 + numKeys);
-    const sha = sha1hex(script);
-    scripts.set(sha, script);
-    try {
-      const result = runLuaScript(script, keys, argv);
-      return encodeRESP(result);
-    } catch (e) {
-      return encodeError(e.message);
-    }
-  }
-
-  if (lower === 'evalsha') {
-    const sha = args[0];
-    const numKeys = parseInt(args[1]);
-    const keys = args.slice(2, 2 + numKeys);
-    const argv = args.slice(2 + numKeys);
-    const script = scripts.get(sha);
-    if (!script) {
-      return encodeError(`NOSCRIPT No matching script. Please use EVAL.`);
-    }
-    try {
-      const result = runLuaScript(script, keys, argv);
-      return encodeRESP(result);
-    } catch (e) {
-      return encodeError(e.message);
-    }
-  }
-
-  if (lower === 'script') {
-    if (args[0].toUpperCase() === 'LOAD') {
-      const script = args.slice(1).join(' ');
-      const sha = sha1hex(script);
-      scripts.set(sha, script);
-      return encodeRESP(sha);
-    }
-    if (args[0].toUpperCase() === 'EXISTS') {
-      const results = args.slice(1).map(s => scripts.has(s) ? 1 : 0);
-      return encodeRESP(results);
-    }
-    if (args[0].toUpperCase() === 'FLUSH') {
-      scripts.clear();
-      return encodeOK();
-    }
-    return encodeOK();
-  }
-
-  // Regular commands (switch for all)
-  switch (command) {
-    case 'PING': return encodeRESP('PONG');
-    case 'ECHO': return encodeRESP(args[0] || '');
-    case 'QUIT': socket.end(); return undefined;
-    case 'AUTH': return encodeOK();
-    case 'SELECT': return encodeOK();
-    case 'CLIENT': return encodeOK();
-    case 'SET': {
-      const key = args[0], value = args[1], opts = {};
-      for (let i = 2; i < args.length; i++) {
-        const opt = args[i].toUpperCase();
-        if (opt === 'EX' && i + 1 < args.length) opts.ttl = parseInt(args[++i]);
-        else if (opt === 'PX' && i + 1 < args.length) opts.ttl = parseInt(args[++i]) / 1000;
-        else if (opt === 'NX') opts.nx = true;
-        else if (opt === 'XX') opts.xx = true;
-      }
-      if (opts.nx && store.has(key)) return encodeRESP(null);
-      if (opts.xx && !store.has(key)) return encodeRESP(null);
-      set(key, value, opts);
-      return encodeOK();
-    }
-    case 'SETEX': set(args[0], args[2], { ttl: parseInt(args[1]) }); return encodeOK();
-    case 'GET': {
-      const v = get(args[0]);
-      return v !== null && v !== undefined ? encodeRESP(v) : encodeRESP(null);
-    }
-    case 'DEL': {
-      let count = 0;
-      for (const key of args) if (del(key)) count++;
-      return encodeRESP(count);
-    }
-    case 'EXISTS': {
-      let count = 0;
-      for (const key of args) count += exists(key);
-      return encodeRESP(count);
-    }
-    case 'EXPIRE': return encodeRESP(expire(args[0], parseInt(args[1])));
-    case 'TTL': return encodeRESP(ttl(args[0]));
-    case 'TYPE': {
-      const v = get(args[0]);
-      if (v === null || v === undefined) return encodeRESP('none');
-      if (Array.isArray(v)) return encodeRESP('list');
-      if (typeof v === 'object') return encodeRESP('hash');
-      return encodeRESP('string');
-    }
-    case 'KEYS': return encodeRESP(keys(args[0] || '*'));
-    case 'RENAME': {
-      const v = get(args[0]);
-      if (v === null) return encodeError('ERR no such key');
-      store.set(args[1], store.get(args[0]));
-      del(args[0]);
-      return encodeOK();
-    }
-    case 'INCR': return encodeRESP(incr(args[0]));
-    case 'DECR': return encodeRESP(incr(args[0]) - 2);
-    case 'HSET': return encodeRESP(hset(args[0], args[1], args[2]));
-    case 'HGET': return encodeRESP(hget(args[0], args[1]));
-    case 'HGETALL': {
-      const v = hgetall(args[0]);
-      if (!v) return encodeRESP([]);
-      const result = [];
-      for (const [field, value] of Object.entries(v)) result.push(field, String(value));
-      return encodeRESP(result);
-    }
-    case 'HDEL': return encodeRESP(hdel(args[0], ...args.slice(1)));
-    case 'HEXISTS': return encodeRESP(hexists(args[0], args[1]));
-    case 'HINCRBY': {
-      const entry = hget(args[0], args[1]);
-      const cur = entry === null ? 0 : parseInt(String(entry));
-      if (isNaN(cur)) return encodeError('ERR value is not an integer');
-      const newVal = cur + parseInt(args[2]);
-      hset(args[0], args[1], String(newVal));
-      return encodeRESP(newVal);
-    }
-    case 'HLEN': return encodeRESP(hgetall(args[0]) ? Object.keys(hgetall(args[0])).length : 0);
-    case 'LPUSH': return encodeRESP(lpush(args[0], ...args.slice(1)));
-    case 'RPUSH': return encodeRESP(rpush(args[0], ...args.slice(1)));
-    case 'LPOP': return encodeRESP(lpop(args[0]));
-    case 'RPOP': return encodeRESP(rpop(args[0]));
-    case 'LRANGE': return encodeRESP(lrange(args[0], parseInt(args[1]), parseInt(args[2])));
-    case 'LTRIM': return encodeRESP(ltrim(args[0], parseInt(args[1]), parseInt(args[2])));
-    case 'LLEN': return encodeRESP(llen(args[0]));
-    case 'BRPOP': {
-      const keys2 = args.slice(0, -1);
-      const timeout = parseFloat(args[args.length - 1]);
-      const start = Date.now();
-      const deadline = timeout > 0 ? start + timeout * 1000 : Infinity;
-      return new Promise(resolve => {
-        const tryPop = () => {
-          if (socket.destroyed) return resolve(encodeRESP(null));
-          for (const key of keys2) {
-            const entry = get(key);
-            if (Array.isArray(entry) && entry.length > 0) {
-              const value = entry.pop();
-              return resolve(encodeRESP([key, String(value)]));
-            }
-          }
-          if (Date.now() >= deadline) return resolve(encodeRESP(null));
-          setTimeout(tryPop, 200);
-        };
-        tryPop();
-      });
-    }
-    case 'SADD': {
-      let entry = get(args[0]);
-      if (!Array.isArray(entry)) { entry = []; set(args[0], entry); }
-      let added = 0;
-      for (let i = 1; i < args.length; i++) if (!entry.includes(args[i])) { entry.push(args[i]); added++; }
-      return encodeRESP(added);
-    }
-    case 'SREM': {
-      const entry = get(args[0]);
-      if (!Array.isArray(entry)) return encodeRESP(0);
-      let removed = 0;
-      for (let i = 1; i < args.length; i++) {
-        const idx = entry.indexOf(args[i]);
-        if (idx >= 0) { entry.splice(idx, 1); removed++; }
-      }
-      return encodeRESP(removed);
-    }
-    case 'SMEMBERS': return encodeRESP(Array.isArray(get(args[0])) ? [...get(args[0])] : []);
-    case 'SISMEMBER': {
-      const entry = get(args[0]);
-      return encodeRESP(Array.isArray(entry) && entry.includes(args[1]) ? 1 : 0);
-    }
-    case 'SCARD': return encodeRESP(Array.isArray(get(args[0])) ? get(args[0]).length : 0);
-    case 'ZADD': return encodeRESP(zadd(args[0], ...args.slice(1)));
-    case 'ZREM': return encodeRESP(zrem(args[0], ...args.slice(1)));
-    case 'ZRANGE': return encodeRESP(zrange(args[0], parseInt(args[1]), parseInt(args[2]), ...args.slice(3)));
-    case 'ZRANGEBYSCORE': return encodeRESP(zrangebyscore(args[0], args[1], args[2], ...args.slice(3)));
-    case 'ZREMRANGEBYSCORE': return encodeRESP(zremrangebyscore(args[0], args[1], args[2]));
-    case 'ZCARD': return encodeRESP(zcard(args[0]));
-    case 'ZCOUNT': return encodeRESP(zcount(args[0], args[1], args[2]));
-    case 'ZSCORE': return encodeRESP(zscore(args[0], args[1]));
-    case 'ZINCRBY': return encodeRESP(zincrby(args[0], args[1], args[2]));
-    case 'PUBLISH': {
-      const channel = args[0], message = args[1];
-      const subs = pubsub.get(channel);
-      if (subs) {
-        const payload = encodeRESP(['message', channel, message]);
-        for (const sub of subs) sub.write(payload);
-      }
-      for (const [pattern, subSockets] of psubPatterns) {
-        const regex = new RegExp('^' + pattern.replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
-        if (regex.test(channel)) {
-          const payload = encodeRESP(['pmessage', pattern, channel, message]);
-          for (const sub of subSockets) sub.write(payload);
-        }
-      }
-      return encodeRESP(1);
-    }
-    case 'INFO': {
-      const info = `# Server\nredis_version:7.2.0\nredis_mode:standalone\nos:Linux\narch:64\ntcp_port:${PORT}\n\n# Keyspace\ndb0:keys=${store.size},expires=${[...store.values()].filter(e => e.expiry).length}\n`;
-      return encodeRESP(info);
-    }
-    case 'DBSIZE': return encodeRESP(store.size);
-    case 'FLUSHDB': store.clear(); return encodeOK();
-    case 'FLUSHALL': store.clear(); return encodeOK();
-    case 'TIME': {
-      const now = Date.now();
-      return encodeRESP([String(Math.floor(now / 1000)), String((now % 1000) * 1000)]);
-    }
-    case 'BGREWRITEAOF': return encodeOK();
-    case 'HELLO': return encodeRESP(['server','redis','version','7.2.0','proto','2','id','1','mode','standalone']);
-    case 'MULTI': return encodeOK();
-    case 'EXEC': return encodeRESP([]);
-    case 'DISCARD': return encodeOK();
-    case 'WATCH': return encodeOK();
-    case 'UNWATCH': return encodeOK();
-    default:
-      console.warn(`[miniredis] Unhandled command: ${command} ${args.join(' ')}`);
-      return encodeError(`ERR unknown command '${command}'`);
-  }
-}
-
-function handlePubSub(command, args, socket) {
-  switch (command) {
-    case 'SUBSCRIBE': {
-      for (const channel of args) {
-        if (!pubsub.has(channel)) pubsub.set(channel, new Set());
-        pubsub.get(channel).add(socket);
-        socket.write(encodeRESP(['subscribe', channel, pubsub.get(channel).size]));
-      }
-      return undefined;
-    }
-    case 'PSUBSCRIBE': {
-      for (const pattern of args) {
-        if (!psubPatterns.has(pattern)) psubPatterns.set(pattern, new Set());
-        psubPatterns.get(pattern).add(socket);
-        socket.write(encodeRESP(['psubscribe', pattern, psubPatterns.get(pattern).size]));
-      }
-      return undefined;
-    }
-    case 'UNSUBSCRIBE': {
-      if (args.length === 0) {
-        for (const [channel, subs] of pubsub) subs.delete(socket);
-        socket.write(encodeRESP(['unsubscribe', '', 0]));
-      } else {
-        for (const channel of args) {
-          const subs = pubsub.get(channel);
-          if (subs) subs.delete(socket);
-          socket.write(encodeRESP(['unsubscribe', channel, subs?.size ?? 0]));
-        }
-      }
-      return undefined;
-    }
-    case 'PUNSUBSCRIBE': {
-      if (args.length === 0) {
-        for (const [pattern, subs] of psubPatterns) subs.delete(socket);
-        socket.write(encodeRESP(['punsubscribe', '', 0]));
-      } else {
-        for (const pattern of args) {
-          const subs = psubPatterns.get(pattern);
-          if (subs) subs.delete(socket);
-          socket.write(encodeRESP(['punsubscribe', pattern, subs?.size ?? 0]));
-        }
-      }
-      return undefined;
-    }
-  }
-}
-
-process.on('SIGINT', () => { console.log('\n[miniredis] shutting down'); process.exit(0); });
-process.on('SIGTERM', () => { console.log('[miniredis] shutting down'); process.exit(0); });
-
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[miniredis] Full Redis-compatible server (with Lua EVAL) listening on 0.0.0.0:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`[miniredis] Redis-compatible dev server (RESP2 + Lua/cjson/cmsgpack) listening on ${HOST}:${PORT}`);
 });
