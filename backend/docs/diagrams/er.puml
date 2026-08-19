@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (704 models).
+' Machine-derived from prisma/schema.prisma (708 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -1303,6 +1303,98 @@ entity "nigerian_service_logs" as NigerianServiceLog {
   * tenant_id : Int
   * order_id : Int
   * level : String
+  * message : String
+  * created_at : DateTime
+}
+entity "smm_providers" as SmmProvider {
+  * id : Int
+  * tenant_id : Int
+  * code : String
+  * name : String
+  * api_url : String
+  * secret_key_ref : String
+  * is_active : Boolean
+  * is_sandbox : Boolean
+  * balance : Decimal
+  * balance_currency : String
+  * default_markup_pct : Decimal
+  * timeout_ms : Int
+  * service_count : Int
+  * last_synced_at : DateTime
+  * last_error : String
+  * description : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_services" as SmmService {
+  * id : Int
+  * tenant_id : Int
+  * provider_id : Int
+  * provider_service_id : String
+  * name : String
+  * category : String
+  * platform : String
+  * kind : SmmServiceKind
+  * provider_rate : Decimal
+  * provider_currency : String
+  * rate : Decimal
+  * currency : String
+  * markup_pct : Decimal
+  * min_quantity : Int
+  * max_quantity : Int
+  * dripfeed : Boolean
+  * refill : Boolean
+  * cancelable : Boolean
+  * deny_duplicates : Boolean
+  * avg_time_seconds : Int
+  * description : String
+  * is_enabled : Boolean
+  * sort_order : Int
+  * last_synced_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_orders" as SmmOrder {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * provider_id : Int
+  * link : String
+  * quantity : Int
+  * charge : Decimal
+  * currency : String
+  * provider_cost : Decimal
+  * rate_per_thousand : Decimal
+  * status : SmmOrderStatus
+  * provider_order_id : String
+  * start_count : Int
+  * remains : Int
+  * comments : String
+  * dripfeed : Boolean
+  * dripfeed_runs : Int
+  * dripfeed_interval : Int
+  * refill_id : String
+  * refill_status : String
+  * idempotency_key : String
+  * error : String
+  * next_sync_at : DateTime
+  * sync_attempts : Int
+  * last_synced_at : DateTime
+  * charged_at : DateTime
+  * completed_at : DateTime
+  * refunded_at : DateTime
+  * refunded_amount : Decimal
+  * metadata : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_order_events" as SmmOrderEvent {
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * level : String
+  * status : SmmOrderStatus
   * message : String
   * created_at : DateTime
 }
@@ -8280,6 +8372,7 @@ User ||--o{ Page : "pages_authored"
 User ||--o{ CartSession : "cart_sessions"
 User ||--o{ Refund : "refunds_handled"
 User ||--o{ NigerianServiceOrder : "nigerian_service_orders"
+User ||--o{ SmmOrder : "smm_orders"
 User ||--o{ DigitalAccess : "digital_access"
 User ||--o| CreatorOnboarding : "creator_onboarding"
 User ||--o{ DigitalCourseProgress : "course_progress"
@@ -8513,6 +8606,15 @@ PageBlock ||--|| Page : "page"
 NigerianServiceOrder ||--|| User : "user"
 NigerianServiceOrder ||--o{ NigerianServiceLog : "logs"
 NigerianServiceLog ||--|| NigerianServiceOrder : "order"
+SmmProvider ||--o{ SmmService : "services"
+SmmProvider ||--o{ SmmOrder : "orders"
+SmmService ||--|| SmmProvider : "provider"
+SmmService ||--o{ SmmOrder : "orders"
+SmmOrder ||--|| User : "user"
+SmmOrder ||--|| SmmService : "service"
+SmmOrder ||--|| SmmProvider : "provider"
+SmmOrder ||--o{ SmmOrderEvent : "events"
+SmmOrderEvent ||--|| SmmOrder : "order"
 DigitalProduct ||--|| Product : "product"
 DigitalProduct ||--o{ DigitalAccess : "access"
 DigitalProduct ||--o{ LicenseKey : "license_keys"

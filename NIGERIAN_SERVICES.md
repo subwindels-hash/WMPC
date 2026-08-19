@@ -396,3 +396,12 @@ also the only SMM action with no quantity semantics.
 **Verification:** `tests/nigerianService.test.ts` — four new cases cover the
 catalog shape, a live `FOLLOW` quote plus rejection of every retired code, the
 legacy-row fail-closed path, and the admin re-introduction guard.
+
+## Update 2026-08-19 — SMM moved onto a real panel engine
+
+The `SMM` catalog entry stays for simple one-shot purchases, but the actual
+reseller engine — external SMM providers, a synced service catalog priced per
+1,000 units, wallet-funded orders with drip-feed/refill/cancel and a background
+status machine — now lives in its own module. It is a native
+Prisma/Express/Next.js rebuild of the legacy SmartPanel PHP script (no PHP,
+CodeIgniter or MySQL anywhere in it). See **`SMM_PANEL.md`**.

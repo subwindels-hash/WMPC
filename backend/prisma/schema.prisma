@@ -261,6 +261,7 @@ model User {
 
   // Session 8 batch 2 — Nigerian services
   nigerian_service_orders NigerianServiceOrder[]
+  smm_orders              SmmOrder[]
 
   // Session 9 — Creator economy
   digital_access          DigitalAccess[]
@@ -3203,6 +3204,180 @@ model NigerianServiceLog {
   @@index([order_id, created_at])
   @@index([tenant_id])
   @@map("nigerian_service_logs")
+
+}
+
+// ============================================================
+// SMM Panel engine (2026-08-19) — the reseller/aggregator model the legacy
+// SmartPanel PHP script implemented, rebuilt natively on the WMPC stack
+// (Prisma + Express + Next.js) instead of PHP/CodeIgniter/MySQL.
+//
+//   customer -> wallet -> smm_services (internal catalog, own rate)
+//            -> smm_orders -> external provider API (standard SMM contract)
+//            -> provider order id -> status sweep -> COMPLETED/PARTIAL/…
+//
+// The SMM catalog is deliberately SEPARATE from nigerian_service_catalog:
+// SMM services are quantity-priced (rate per 1000) against a link, mapped
+// 1:1 onto an external provider's service id — a shape the flat
+// service_type/product_code catalog cannot express.
+// ============================================================
+
+enum SmmOrderStatus {
+  PENDING       // accepted, wallet not yet charged
+  CHARGED       // wallet debited, not yet sent to the provider
+  PROCESSING    // provider accepted, awaiting delivery
+  IN_PROGRESS   // provider reports active delivery
+  PARTIAL       // provider delivered part of the quantity
+  COMPLETED
+  CANCELED
+  REFUNDED
+  FAILED
+}
+
+enum SmmServiceKind {
+  DEFAULT
+  CUSTOM_COMMENTS
+  PACKAGE
+  DRIP_FEED
+  SUBSCRIPTIONS
+  MENTIONS
+  POLL
+}
+
+model SmmProvider {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  code               String   // stable slug used in references/secret keys
+  name               String
+  api_url            String   @map("api_url")
+  secret_key_ref     String?  @map("secret_key_ref") // SecretEntry.key holding the encrypted API key
+  is_active          Boolean  @default(true) @map("is_active")
+  is_sandbox         Boolean  @default(true) @map("is_sandbox") // deterministic local provider, no egress
+  balance            Decimal  @default("0.00") @db.Decimal(14, 2)
+  balance_currency   String   @default("USD") @map("balance_currency") @db.Char(3)
+  default_markup_pct Decimal  @default("0.00") @db.Decimal(6, 2) @map("default_markup_pct")
+  timeout_ms         Int      @default(20000) @map("timeout_ms")
+  service_count      Int      @default(0) @map("service_count")
+  last_synced_at     DateTime? @map("last_synced_at")
+  last_error         String?  @map("last_error")
+  description        String?
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  services           SmmService[]
+  orders             SmmOrder[]
+
+  @@unique([code])
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("smm_providers")
+
+}
+
+model SmmService {
+
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  provider_id          Int      @map("provider_id")
+  provider_service_id  String   @map("provider_service_id") // the id the PROVIDER knows (never shown to customers)
+  name                 String
+  category             String   @default("General")
+  platform             String?  // INSTAGRAM | TIKTOK | YOUTUBE | …
+  kind                 SmmServiceKind @default(DEFAULT)
+  provider_rate        Decimal  @db.Decimal(14, 4) @map("provider_rate") // provider cost per 1000, provider currency
+  provider_currency    String   @default("USD") @map("provider_currency") @db.Char(3)
+  rate                 Decimal  @db.Decimal(14, 4) // customer price per 1000, billing currency
+  currency             String   @default("NGN") @db.Char(3)
+  markup_pct           Decimal  @default("0.00") @db.Decimal(6, 2) @map("markup_pct")
+  min_quantity         Int      @default(1) @map("min_quantity")
+  max_quantity         Int      @default(100000) @map("max_quantity")
+  dripfeed             Boolean  @default(false)
+  refill               Boolean  @default(false)
+  cancelable           Boolean  @default(false)
+  deny_duplicates      Boolean  @default(false) @map("deny_duplicates")
+  avg_time_seconds     Int?     @map("avg_time_seconds")
+  description          String?
+  is_enabled           Boolean  @default(true) @map("is_enabled")
+  sort_order           Int      @default(0) @map("sort_order")
+  last_synced_at       DateTime? @map("last_synced_at")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  provider             SmmProvider @relation(fields: [provider_id], references: [id], onDelete: Cascade)
+  orders               SmmOrder[]
+
+  @@unique([provider_id, provider_service_id])
+  @@index([tenant_id])
+  @@index([is_enabled, category])
+  @@map("smm_services")
+
+}
+
+model SmmOrder {
+
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  user_id             Int      @map("user_id")
+  service_id          Int      @map("service_id")
+  provider_id         Int      @map("provider_id")
+  link                String
+  quantity            Int
+  charge              Decimal  @db.Decimal(14, 2) // authoritative customer charge
+  currency            String   @default("NGN") @db.Char(3)
+  provider_cost       Decimal? @db.Decimal(14, 4) @map("provider_cost")
+  rate_per_thousand   Decimal  @db.Decimal(14, 4) @map("rate_per_thousand") // rate snapshot at order time
+  status              SmmOrderStatus @default(PENDING)
+  provider_order_id   String?  @map("provider_order_id")
+  start_count         Int?     @map("start_count")
+  remains             Int?
+  comments            String?  @db.Text // custom-comments payload (one per line)
+  dripfeed            Boolean  @default(false)
+  dripfeed_runs       Int?     @map("dripfeed_runs")
+  dripfeed_interval   Int?     @map("dripfeed_interval") // minutes between runs
+  refill_id           String?  @map("refill_id")
+  refill_status       String?  @map("refill_status")
+  idempotency_key     String   @map("idempotency_key")
+  error               String?
+  next_sync_at        DateTime? @map("next_sync_at")
+  sync_attempts       Int      @default(0) @map("sync_attempts")
+  last_synced_at      DateTime? @map("last_synced_at")
+  charged_at          DateTime? @map("charged_at")
+  completed_at        DateTime? @map("completed_at")
+  refunded_at         DateTime? @map("refunded_at")
+  refunded_amount     Decimal? @db.Decimal(14, 2) @map("refunded_amount")
+  metadata            Json?
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  user                User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service             SmmService  @relation(fields: [service_id], references: [id])
+  provider            SmmProvider @relation(fields: [provider_id], references: [id])
+  events              SmmOrderEvent[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([status, next_sync_at])
+  @@map("smm_orders")
+
+}
+
+model SmmOrderEvent {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  order_id   Int      @map("order_id")
+  level      String   @default("info") // info | warn | error
+  status     SmmOrderStatus?
+  message    String
+  created_at DateTime @default(now()) @map("created_at")
+
+  order      SmmOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id, created_at])
+  @@index([tenant_id])
+  @@map("smm_order_events")
 
 }
 // ============================================================

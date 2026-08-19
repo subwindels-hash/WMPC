@@ -613,6 +613,28 @@ enum ShippingZoneType {
   INTERNATIONAL
 }
 
+enum SmmOrderStatus {
+  PENDING
+  CHARGED
+  PROCESSING
+  IN_PROGRESS
+  PARTIAL
+  COMPLETED
+  CANCELED
+  REFUNDED
+  FAILED
+}
+
+enum SmmServiceKind {
+  DEFAULT
+  CUSTOM_COMMENTS
+  PACKAGE
+  DRIP_FEED
+  SUBSCRIPTIONS
+  MENTIONS
+  POLL
+}
+
 enum StoreSettingCategory {
   CUSTOM_DOMAIN
   GENERAL
@@ -10072,6 +10094,119 @@ type SloSliSla {
   status: String!
   created_at: DateTime!
 }
+"""Prisma model `SmmOrder` — see prisma/schema.prisma for constraints.
+Maps to table `smm_orders`.
+"""
+type SmmOrder {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  service_id: Int!
+  provider_id: Int!
+  link: String!
+  quantity: Int!
+  charge: Decimal!
+  currency: String!
+  provider_cost: Decimal
+  rate_per_thousand: Decimal!
+  status: SmmOrderStatus!
+  provider_order_id: String
+  start_count: Int
+  remains: Int
+  comments: String
+  dripfeed: Boolean!
+  dripfeed_runs: Int
+  dripfeed_interval: Int
+  refill_id: String
+  refill_status: String
+  idempotency_key: String!
+  error: String
+  next_sync_at: DateTime
+  sync_attempts: Int!
+  last_synced_at: DateTime
+  charged_at: DateTime
+  completed_at: DateTime
+  refunded_at: DateTime
+  refunded_amount: Decimal
+  metadata: JSON
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+  service: SmmService!
+  provider: SmmProvider!
+  events: [SmmOrderEvent!]!
+}
+"""Prisma model `SmmOrderEvent` — see prisma/schema.prisma for constraints.
+Maps to table `smm_order_events`.
+"""
+type SmmOrderEvent {
+  id: Int!
+  tenant_id: Int
+  order_id: Int!
+  level: String!
+  status: SmmOrderStatus
+  message: String!
+  created_at: DateTime!
+  order: SmmOrder!
+}
+"""Prisma model `SmmProvider` — see prisma/schema.prisma for constraints.
+Maps to table `smm_providers`.
+"""
+type SmmProvider {
+  id: Int!
+  tenant_id: Int
+  code: String!
+  name: String!
+  api_url: String!
+  secret_key_ref: String
+  is_active: Boolean!
+  is_sandbox: Boolean!
+  balance: Decimal!
+  balance_currency: String!
+  default_markup_pct: Decimal!
+  timeout_ms: Int!
+  service_count: Int!
+  last_synced_at: DateTime
+  last_error: String
+  description: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  services: [SmmService!]!
+  orders: [SmmOrder!]!
+}
+"""Prisma model `SmmService` — see prisma/schema.prisma for constraints.
+Maps to table `smm_services`.
+"""
+type SmmService {
+  id: Int!
+  tenant_id: Int
+  provider_id: Int!
+  provider_service_id: String!
+  name: String!
+  category: String!
+  platform: String
+  kind: SmmServiceKind!
+  provider_rate: Decimal!
+  provider_currency: String!
+  rate: Decimal!
+  currency: String!
+  markup_pct: Decimal!
+  min_quantity: Int!
+  max_quantity: Int!
+  dripfeed: Boolean!
+  refill: Boolean!
+  cancelable: Boolean!
+  deny_duplicates: Boolean!
+  avg_time_seconds: Int
+  description: String
+  is_enabled: Boolean!
+  sort_order: Int!
+  last_synced_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  provider: SmmProvider!
+  orders: [SmmOrder!]!
+}
 """Prisma model `Sop` — see prisma/schema.prisma for constraints.
 Maps to table `sops`.
 """
@@ -10966,6 +11101,7 @@ type User {
   cart_sessions: [CartSession!]!
   refunds_handled: [Refund!]!
   nigerian_service_orders: [NigerianServiceOrder!]!
+  smm_orders: [SmmOrder!]!
   digital_access: [DigitalAccess!]!
   creator_onboarding: CreatorOnboarding
   course_progress: [DigitalCourseProgress!]!
@@ -12866,6 +13002,18 @@ type Query {
   businessSimulation_listScenarios: JSON
   """GET /api/v1/simulation/scenarios/{scenarioId}/runs · operationId `businessSimulation_listRuns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   businessSimulation_listRuns(scenarioId: String!): JSON
+  """GET /api/v1/smm/admin/orders · operationId `smmPanel_adminListOrders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminListOrders: JSON
+  """GET /api/v1/smm/admin/providers · operationId `smmPanel_adminListProviders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminListProviders: JSON
+  """GET /api/v1/smm/admin/services · operationId `smmPanel_adminListServices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminListServices: JSON
+  """GET /api/v1/smm/admin/stats · operationId `smmPanel_adminStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminStats: JSON
+  """GET /api/v1/smm/orders · operationId `smmPanel_listMyOrders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_listMyOrders: JSON
+  """GET /api/v1/smm/services · operationId `smmPanel_listServices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_listServices: JSON
   """GET /api/v1/store/settings · operationId `store_getStoreSettings` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   store_getStoreSettings: JSON
   """GET /api/v1/store/settings/{category} · operationId `store_getStoreSettingsCategory` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -14573,6 +14721,26 @@ type Mutation {
   businessSimulation_runScenario(input: JSON!): JSON
   """POST /api/v1/simulation/scenarios · operationId `businessSimulation_createScenario` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   businessSimulation_createScenario(input: JSON!): JSON
+  """PUT /api/v1/smm/admin/providers · operationId `smmPanel_adminUpsertProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminUpsertProvider(input: JSON!): JSON
+  """POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId `smmPanel_adminSyncProviderBalance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminSyncProviderBalance(id: String!, input: JSON!): JSON
+  """POST /api/v1/smm/admin/providers/{id}/sync-services · operationId `smmPanel_adminSyncProviderServices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminSyncProviderServices(id: String!, input: JSON!): JSON
+  """PATCH /api/v1/smm/admin/services/{id} · operationId `smmPanel_adminUpdateService` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminUpdateService(id: String!, input: JSON!): JSON
+  """POST /api/v1/smm/admin/sweep · operationId `smmPanel_adminRunSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminRunSweep(input: JSON!): JSON
+  """POST /api/v1/smm/orders · operationId `smmPanel_placeOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_placeOrder(input: JSON!): JSON
+  """POST /api/v1/smm/orders/{id}/cancel · operationId `smmPanel_cancelOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_cancelOrder(id: String!, input: JSON!): JSON
+  """POST /api/v1/smm/orders/{id}/refill · operationId `smmPanel_refillOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_refillOrder(id: String!, input: JSON!): JSON
+  """POST /api/v1/smm/orders/{id}/sync · operationId `smmPanel_syncMyOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_syncMyOrder(id: String!, input: JSON!): JSON
+  """POST /api/v1/smm/services/quote · operationId `smmPanel_quote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_quote(input: JSON!): JSON
   """PUT /api/v1/store/settings · operationId `store_updateStoreSettings` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   store_updateStoreSettings(input: JSON!): JSON
   """PUT /api/v1/store/settings/{category} · operationId `store_updateStoreSettingsCategory` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

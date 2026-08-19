@@ -80,6 +80,22 @@ export function startSweepSchedulers(): void {
 
   console.log('[SweepSchedulers] provider-health-rollup (15m) + Nigerian-service reconciliation (5m) added');
 
+  // SMM panel order-status sweep — every 2 minutes. This is the WMPC
+  // replacement for the legacy SmartPanel `cron/status` job: only due,
+  // non-terminal orders with a provider order id are polled, and the
+  // per-order exponential backoff (next_sync_at) is persisted so restarts and
+  // multiple workers stay safe. Provider cancellations refund the wallet and
+  // partial deliveries issue a pro-rata credit inside the sync.
+  setInterval(() => {
+    import('../services/smmPanel.service.js')
+      .then(({ runSmmStatusSweep }) =>
+        runSmmStatusSweep({ limit: 100 })
+          .then((result) => { if (result.synced > 0) console.log(`[sweep] SMM status: ${result.synced} order(s) synced`); })
+          .catch((err: Error) => console.error('[sweep] SMM status sync failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 2 * 60 * 1000).unref();
+
   // NOTE: everything below this point used to sit OUTSIDE this function. A
   // stray `}` closed startSweepSchedulers() early, so these five schedulers
   // ran at module-import time instead — starting on any import, and bypassing

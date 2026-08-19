@@ -5629,6 +5629,70 @@ class WmpcOperations:
         """GET /api/v1/simulation/scenarios/{scenarioId}/runs · operationId: businessSimulation_listRuns · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/simulation/scenarios/{scenarioId}/runs", path_params={"scenarioId": scenarioId})
 
+    def smmPanel_adminListOrders(self) -> object:
+        """GET /api/v1/smm/admin/orders · operationId: smmPanel_adminListOrders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/smm/admin/orders")
+
+    def smmPanel_adminListProviders(self) -> object:
+        """GET /api/v1/smm/admin/providers · operationId: smmPanel_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/smm/admin/providers")
+
+    def smmPanel_adminUpsertProvider(self, body: object) -> object:
+        """PUT /api/v1/smm/admin/providers · operationId: smmPanel_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/smm/admin/providers", body=body)
+
+    def smmPanel_adminSyncProviderBalance(self, id: str, body: object) -> object:
+        """POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/admin/providers/{id}/sync-balance", path_params={"id": id}, body=body)
+
+    def smmPanel_adminSyncProviderServices(self, id: str, body: object) -> object:
+        """POST /api/v1/smm/admin/providers/{id}/sync-services · operationId: smmPanel_adminSyncProviderServices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/admin/providers/{id}/sync-services", path_params={"id": id}, body=body)
+
+    def smmPanel_adminListServices(self) -> object:
+        """GET /api/v1/smm/admin/services · operationId: smmPanel_adminListServices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/smm/admin/services")
+
+    def smmPanel_adminUpdateService(self, id: str, body: object) -> object:
+        """PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/smm/admin/services/{id}", path_params={"id": id}, body=body)
+
+    def smmPanel_adminStats(self) -> object:
+        """GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/smm/admin/stats")
+
+    def smmPanel_adminRunSweep(self, body: object) -> object:
+        """POST /api/v1/smm/admin/sweep · operationId: smmPanel_adminRunSweep · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/admin/sweep", body=body)
+
+    def smmPanel_listMyOrders(self) -> object:
+        """GET /api/v1/smm/orders · operationId: smmPanel_listMyOrders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/smm/orders")
+
+    def smmPanel_placeOrder(self, body: object) -> object:
+        """POST /api/v1/smm/orders · operationId: smmPanel_placeOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/orders", body=body)
+
+    def smmPanel_cancelOrder(self, id: str, body: object) -> object:
+        """POST /api/v1/smm/orders/{id}/cancel · operationId: smmPanel_cancelOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/orders/{id}/cancel", path_params={"id": id}, body=body)
+
+    def smmPanel_refillOrder(self, id: str, body: object) -> object:
+        """POST /api/v1/smm/orders/{id}/refill · operationId: smmPanel_refillOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/orders/{id}/refill", path_params={"id": id}, body=body)
+
+    def smmPanel_syncMyOrder(self, id: str, body: object) -> object:
+        """POST /api/v1/smm/orders/{id}/sync · operationId: smmPanel_syncMyOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/orders/{id}/sync", path_params={"id": id}, body=body)
+
+    def smmPanel_listServices(self) -> object:
+        """GET /api/v1/smm/services · operationId: smmPanel_listServices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/smm/services")
+
+    def smmPanel_quote(self, body: object) -> object:
+        """POST /api/v1/smm/services/quote · operationId: smmPanel_quote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/smm/services/quote", body=body)
+
     def store_getStoreSettings(self) -> object:
         """GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/store/settings")

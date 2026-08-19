@@ -8431,6 +8431,102 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/simulation/scenarios/{scenarioId}/runs', ['scenarioId' => $scenarioId]);
     }
 
+    /** GET /api/v1/smm/admin/orders · operationId: smmPanel_adminListOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminListOrders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/admin/orders');
+    }
+
+    /** GET /api/v1/smm/admin/providers · operationId: smmPanel_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminListProviders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/admin/providers');
+    }
+
+    /** PUT /api/v1/smm/admin/providers · operationId: smmPanel_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminUpsertProvider(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/smm/admin/providers', body: $body);
+    }
+
+    /** POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminSyncProviderBalance(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/admin/providers/{id}/sync-balance', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/smm/admin/providers/{id}/sync-services · operationId: smmPanel_adminSyncProviderServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminSyncProviderServices(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/admin/providers/{id}/sync-services', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/smm/admin/services · operationId: smmPanel_adminListServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminListServices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/admin/services');
+    }
+
+    /** PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminUpdateService(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/smm/admin/services/{id}', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminStats(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/admin/stats');
+    }
+
+    /** POST /api/v1/smm/admin/sweep · operationId: smmPanel_adminRunSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminRunSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/admin/sweep', body: $body);
+    }
+
+    /** GET /api/v1/smm/orders · operationId: smmPanel_listMyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_listMyOrders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/orders');
+    }
+
+    /** POST /api/v1/smm/orders · operationId: smmPanel_placeOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_placeOrder(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/orders', body: $body);
+    }
+
+    /** POST /api/v1/smm/orders/{id}/cancel · operationId: smmPanel_cancelOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_cancelOrder(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/orders/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/smm/orders/{id}/refill · operationId: smmPanel_refillOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_refillOrder(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/orders/{id}/refill', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/smm/orders/{id}/sync · operationId: smmPanel_syncMyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_syncMyOrder(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/orders/{id}/sync', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/smm/services · operationId: smmPanel_listServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_listServices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/services');
+    }
+
+    /** POST /api/v1/smm/services/quote · operationId: smmPanel_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_quote(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/services/quote', body: $body);
+    }
+
     /** GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS) */
     public function store_getStoreSettings(): mixed
     {

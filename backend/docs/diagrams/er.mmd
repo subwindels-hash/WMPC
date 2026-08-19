@@ -64,6 +64,7 @@ erDiagram
     USER ||--o{ CARTSESSION : "cart_sessions"
     USER ||--o{ REFUND : "refunds_handled"
     USER ||--o{ NIGERIANSERVICEORDER : "nigerian_service_orders"
+    USER ||--o{ SMMORDER : "smm_orders"
     USER ||--o{ DIGITALACCESS : "digital_access"
     USER ||--o| CREATORONBOARDING : "creator_onboarding"
     USER ||--o{ DIGITALCOURSEPROGRESS : "course_progress"
@@ -297,6 +298,15 @@ erDiagram
     NIGERIANSERVICEORDER ||--|| USER : "user"
     NIGERIANSERVICEORDER ||--o{ NIGERIANSERVICELOG : "logs"
     NIGERIANSERVICELOG ||--|| NIGERIANSERVICEORDER : "order"
+    SMMPROVIDER ||--o{ SMMSERVICE : "services"
+    SMMPROVIDER ||--o{ SMMORDER : "orders"
+    SMMSERVICE ||--|| SMMPROVIDER : "provider"
+    SMMSERVICE ||--o{ SMMORDER : "orders"
+    SMMORDER ||--|| USER : "user"
+    SMMORDER ||--|| SMMSERVICE : "service"
+    SMMORDER ||--|| SMMPROVIDER : "provider"
+    SMMORDER ||--o{ SMMORDEREVENT : "events"
+    SMMORDEREVENT ||--|| SMMORDER : "order"
     DIGITALPRODUCT ||--|| PRODUCT : "product"
     DIGITALPRODUCT ||--o{ DIGITALACCESS : "access"
     DIGITALPRODUCT ||--o{ LICENSEKEY : "license_keys"
@@ -1890,6 +1900,98 @@ erDiagram
         Int tenant_id
         Int order_id
         String level
+        String message
+        DateTime created_at
+    }
+    SMMPROVIDER {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String api_url
+        String secret_key_ref
+        Boolean is_active
+        Boolean is_sandbox
+        Decimal balance
+        String balance_currency
+        Decimal default_markup_pct
+        Int timeout_ms
+        Int service_count
+        DateTime last_synced_at
+        String last_error
+        String description
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMSERVICE {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String provider_service_id
+        String name
+        String category
+        String platform
+        SmmServiceKind kind
+        Decimal provider_rate
+        String provider_currency
+        Decimal rate
+        String currency
+        Decimal markup_pct
+        Int min_quantity
+        Int max_quantity
+        Boolean dripfeed
+        Boolean refill
+        Boolean cancelable
+        Boolean deny_duplicates
+        Int avg_time_seconds
+        String description
+        Boolean is_enabled
+        Int sort_order
+        DateTime last_synced_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMORDER {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        Int provider_id
+        String link
+        Int quantity
+        Decimal charge
+        String currency
+        Decimal provider_cost
+        Decimal rate_per_thousand
+        SmmOrderStatus status
+        String provider_order_id
+        Int start_count
+        Int remains
+        String comments
+        Boolean dripfeed
+        Int dripfeed_runs
+        Int dripfeed_interval
+        String refill_id
+        String refill_status
+        String idempotency_key
+        String error
+        DateTime next_sync_at
+        Int sync_attempts
+        DateTime last_synced_at
+        DateTime charged_at
+        DateTime completed_at
+        DateTime refunded_at
+        Decimal refunded_amount
+        Json metadata
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMORDEREVENT {
+        Int id
+        Int tenant_id
+        Int order_id
+        String level
+        SmmOrderStatus status
         String message
         DateTime created_at
     }

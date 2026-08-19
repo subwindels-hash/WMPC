@@ -384,8 +384,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // in commerceAssistant.service.ts (createSession/sendMessage/
     // submitFeedback/escalateSession); productDiscovery.service.ts uses the
     // explicit discoveryPlatformContext() factory (not counted here).
-    expect(spans).toBe(946);   // 942 + 4 commerceAssistant wrappers
-    expect(files).toBe(225);   // 224 + commerceAssistant.service.ts
+    // Re-pinned 2026-08-19 (SMM panel engine): 946 -> 967 spans, 225 -> 226
+    // files. smmPanel.service.ts adds 21 getServiceContext wrappers (provider
+    // upsert/sync, service updates, order create/charge/dispatch, refunds,
+    // status sync, customer reads); its public catalog reads use the explicit
+    // smmPlatformContext() factory instead (not counted here).
+    expect(spans).toBe(967);   // 946 + 21 smmPanel wrappers
+    expect(files).toBe(226);   // 225 + smmPanel.service.ts
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

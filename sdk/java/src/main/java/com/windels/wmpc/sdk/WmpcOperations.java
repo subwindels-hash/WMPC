@@ -8438,6 +8438,102 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/simulation/scenarios/{scenarioId}/runs", WmpcClient.of("scenarioId", scenarioId), Map.of(), null);
     }
 
+    /** GET /api/v1/smm/admin/orders · operationId: smmPanel_adminListOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminListOrders()
+    {
+        return client.request("GET", "/api/v1/smm/admin/orders", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/smm/admin/providers · operationId: smmPanel_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminListProviders()
+    {
+        return client.request("GET", "/api/v1/smm/admin/providers", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/smm/admin/providers · operationId: smmPanel_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminUpsertProvider(String body)
+    {
+        return client.request("PUT", "/api/v1/smm/admin/providers", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminSyncProviderBalance(String id, String body)
+    {
+        return client.request("POST", "/api/v1/smm/admin/providers/{id}/sync-balance", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/smm/admin/providers/{id}/sync-services · operationId: smmPanel_adminSyncProviderServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminSyncProviderServices(String id, String body)
+    {
+        return client.request("POST", "/api/v1/smm/admin/providers/{id}/sync-services", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/admin/services · operationId: smmPanel_adminListServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminListServices()
+    {
+        return client.request("GET", "/api/v1/smm/admin/services", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminUpdateService(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/smm/admin/services/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminStats()
+    {
+        return client.request("GET", "/api/v1/smm/admin/stats", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/smm/admin/sweep · operationId: smmPanel_adminRunSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminRunSweep(String body)
+    {
+        return client.request("POST", "/api/v1/smm/admin/sweep", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/orders · operationId: smmPanel_listMyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_listMyOrders()
+    {
+        return client.request("GET", "/api/v1/smm/orders", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/smm/orders · operationId: smmPanel_placeOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_placeOrder(String body)
+    {
+        return client.request("POST", "/api/v1/smm/orders", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/smm/orders/{id}/cancel · operationId: smmPanel_cancelOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_cancelOrder(String id, String body)
+    {
+        return client.request("POST", "/api/v1/smm/orders/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/smm/orders/{id}/refill · operationId: smmPanel_refillOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_refillOrder(String id, String body)
+    {
+        return client.request("POST", "/api/v1/smm/orders/{id}/refill", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/smm/orders/{id}/sync · operationId: smmPanel_syncMyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_syncMyOrder(String id, String body)
+    {
+        return client.request("POST", "/api/v1/smm/orders/{id}/sync", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/services · operationId: smmPanel_listServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_listServices()
+    {
+        return client.request("GET", "/api/v1/smm/services", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/smm/services/quote · operationId: smmPanel_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_quote(String body)
+    {
+        return client.request("POST", "/api/v1/smm/services/quote", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object store_getStoreSettings()
     {

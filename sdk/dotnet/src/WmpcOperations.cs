@@ -5634,6 +5634,70 @@ public sealed class WmpcOperations
     public Task<object?> BusinessSimulationListRuns(string scenarioId) =>
         _client.Request("GET", "/api/v1/simulation/scenarios/{scenarioId}/runs", new Dictionary<string, object?> { ["scenarioId"] = scenarioId });
 
+    /// <summary>GET /api/v1/smm/admin/orders · operationId: smmPanel_adminListOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminListOrders() =>
+        _client.Request("GET", "/api/v1/smm/admin/orders");
+
+    /// <summary>GET /api/v1/smm/admin/providers · operationId: smmPanel_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminListProviders() =>
+        _client.Request("GET", "/api/v1/smm/admin/providers");
+
+    /// <summary>PUT /api/v1/smm/admin/providers · operationId: smmPanel_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminUpsertProvider(object? body) =>
+        _client.Request("PUT", "/api/v1/smm/admin/providers", body: body);
+
+    /// <summary>POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminSyncProviderBalance(string id, object? body) =>
+        _client.Request("POST", "/api/v1/smm/admin/providers/{id}/sync-balance", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/smm/admin/providers/{id}/sync-services · operationId: smmPanel_adminSyncProviderServices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminSyncProviderServices(string id, object? body) =>
+        _client.Request("POST", "/api/v1/smm/admin/providers/{id}/sync-services", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/smm/admin/services · operationId: smmPanel_adminListServices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminListServices() =>
+        _client.Request("GET", "/api/v1/smm/admin/services");
+
+    /// <summary>PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminUpdateService(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/smm/admin/services/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminStats() =>
+        _client.Request("GET", "/api/v1/smm/admin/stats");
+
+    /// <summary>POST /api/v1/smm/admin/sweep · operationId: smmPanel_adminRunSweep · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminRunSweep(object? body) =>
+        _client.Request("POST", "/api/v1/smm/admin/sweep", body: body);
+
+    /// <summary>GET /api/v1/smm/orders · operationId: smmPanel_listMyOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelListMyOrders() =>
+        _client.Request("GET", "/api/v1/smm/orders");
+
+    /// <summary>POST /api/v1/smm/orders · operationId: smmPanel_placeOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelPlaceOrder(object? body) =>
+        _client.Request("POST", "/api/v1/smm/orders", body: body);
+
+    /// <summary>POST /api/v1/smm/orders/{id}/cancel · operationId: smmPanel_cancelOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelCancelOrder(string id, object? body) =>
+        _client.Request("POST", "/api/v1/smm/orders/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/smm/orders/{id}/refill · operationId: smmPanel_refillOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelRefillOrder(string id, object? body) =>
+        _client.Request("POST", "/api/v1/smm/orders/{id}/refill", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/smm/orders/{id}/sync · operationId: smmPanel_syncMyOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelSyncMyOrder(string id, object? body) =>
+        _client.Request("POST", "/api/v1/smm/orders/{id}/sync", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/smm/services · operationId: smmPanel_listServices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelListServices() =>
+        _client.Request("GET", "/api/v1/smm/services");
+
+    /// <summary>POST /api/v1/smm/services/quote · operationId: smmPanel_quote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelQuote(object? body) =>
+        _client.Request("POST", "/api/v1/smm/services/quote", body: body);
+
     /// <summary>GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> StoreGetStoreSettings() =>
         _client.Request("GET", "/api/v1/store/settings");

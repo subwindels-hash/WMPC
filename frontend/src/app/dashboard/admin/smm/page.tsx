@@ -1,0 +1,332 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import api from '@/lib/api';
+import toast from 'react-hot-toast';
+import { formatNaira, formatDate } from '@/lib/constants';
+
+// ============================================================
+// SMM Service Management (admin)
+//
+// The WMPC replacement for the legacy SmartPanel PHP admin screens
+// (admin/provider.php + admin/services.php + admin/order.php), rebuilt as a
+// Next.js client page talking to /api/v1/smm/admin/*. Provider API keys are
+// write-only: the API never returns them, only whether one is stored.
+// ============================================================
+
+interface Provider {
+  id: number; code: string; name: string; apiUrl: string; isActive: boolean; isSandbox: boolean;
+  balance: number; balanceCurrency: string; defaultMarkupPct: number; timeoutMs: number;
+  serviceCount: number; lastSyncedAt: string | null; lastError: string | null; hasApiKey: boolean;
+  description: string | null;
+}
+interface Service {
+  id: number; providerId: number; name: string; category: string; platform: string | null;
+  kind: string; rate: number; currency: string; minQuantity: number; maxQuantity: number;
+  dripfeed: boolean; refill: boolean; cancelable: boolean; isEnabled: boolean;
+}
+interface AdminOrder {
+  id: number; userId: number; serviceName?: string; link: string; quantity: number;
+  charge: number; currency: string; status: string; providerOrderId: string | null;
+  remains: number | null; error: string | null; createdAt: string;
+}
+interface Stats {
+  byStatus: Array<{ status: string; count: number; volume: number }>;
+  activeProviders: number; enabledServices: number; deliveredRevenue: number;
+}
+
+const STATUS_STYLE: Record<string, string> = {
+  COMPLETED: 'bg-green-100 text-green-800',
+  PARTIAL: 'bg-amber-100 text-amber-800',
+  IN_PROGRESS: 'bg-blue-100 text-blue-800',
+  PROCESSING: 'bg-blue-50 text-blue-700',
+  CHARGED: 'bg-indigo-50 text-indigo-700',
+  PENDING: 'bg-gray-100 text-gray-700',
+  CANCELED: 'bg-red-100 text-red-800',
+  REFUNDED: 'bg-purple-100 text-purple-800',
+  FAILED: 'bg-red-100 text-red-800',
+};
+
+const emptyDraft = {
+  id: undefined as number | undefined,
+  code: '',
+  name: '',
+  apiUrl: 'https://provider.example.com/api/v2',
+  apiKey: '',
+  isSandbox: true,
+  isActive: true,
+  defaultMarkupPct: '20',
+  timeoutMs: '20000',
+  description: '',
+};
+
+function SmmServiceManagement() {
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [draft, setDraft] = useState({ ...emptyDraft });
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const [p, s, o, st] = await Promise.all([
+      api.get('/smm/admin/providers').catch(() => null),
+      api.get('/smm/admin/services').catch(() => null),
+      api.get('/smm/admin/orders').catch(() => null),
+      api.get('/smm/admin/stats').catch(() => null),
+    ]);
+    if (p?.data?.data) setProviders(p.data.data);
+    if (s?.data?.data) setServices(s.data.data);
+    if (o?.data?.data) setOrders(o.data.data);
+    if (st?.data?.data) setStats(st.data.data);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  function failure(err: unknown, fallback: string) {
+    const message = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+    toast.error(message || fallback);
+  }
+
+  async function saveProvider() {
+    if (draft.name.trim().length < 2) { toast.error('Provider name is required'); return; }
+    setBusy('provider');
+    try {
+      await api.put('/smm/admin/providers', {
+        ...(draft.id ? { id: draft.id } : {}),
+        ...(draft.code.trim() ? { code: draft.code.trim() } : {}),
+        name: draft.name.trim(),
+        apiUrl: draft.apiUrl.trim(),
+        ...(draft.apiKey.trim() ? { apiKey: draft.apiKey.trim() } : {}),
+        isSandbox: draft.isSandbox,
+        isActive: draft.isActive,
+        defaultMarkupPct: Number(draft.defaultMarkupPct) || 0,
+        timeoutMs: Number(draft.timeoutMs) || 20000,
+        description: draft.description.trim(),
+      });
+      toast.success('Provider saved');
+      setDraft({ ...emptyDraft });
+      load();
+    } catch (err) { failure(err, 'Failed to save provider'); } finally { setBusy(null); }
+  }
+
+  async function syncServices(id: number) {
+    setBusy(`sync-${id}`);
+    try {
+      const res = await api.post(`/smm/admin/providers/${id}/sync-services`);
+      const data = res.data?.data;
+      toast.success(`Synced ${data?.fetched ?? 0} services (${data?.created ?? 0} new, ${data?.updated ?? 0} updated, ${data?.disabled ?? 0} disabled)`);
+      load();
+    } catch (err) { failure(err, 'Service sync failed'); } finally { setBusy(null); }
+  }
+
+  async function syncBalance(id: number) {
+    setBusy(`balance-${id}`);
+    try {
+      const res = await api.post(`/smm/admin/providers/${id}/sync-balance`);
+      toast.success(`Balance: ${res.data?.data?.balanceCurrency} ${res.data?.data?.balance}`);
+      load();
+    } catch (err) { failure(err, 'Balance refresh failed'); } finally { setBusy(null); }
+  }
+
+  async function patchService(id: number, patch: Record<string, unknown>) {
+    try {
+      await api.patch(`/smm/admin/services/${id}`, patch);
+      toast.success('Service updated');
+      load();
+    } catch (err) { failure(err, 'Failed to update service'); }
+  }
+
+  async function runSweep() {
+    setBusy('sweep');
+    try {
+      const res = await api.post('/smm/admin/sweep', { limit: 100 });
+      const data = res.data?.data;
+      toast.success(`Sweep complete: ${data?.synced ?? 0}/${data?.considered ?? 0} orders synced`);
+      load();
+    } catch (err) { failure(err, 'Status sweep failed'); } finally { setBusy(null); }
+  }
+
+  const visibleServices = services.filter((service) =>
+    !search.trim() || `${service.name} ${service.category}`.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
+  return (
+    <DashboardLayout>
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">SMM Service Management</h1>
+            <p className="text-sm text-gray-600">
+              External SMM providers, the synced service catalog (priced per 1,000 units) and wallet-funded orders.
+            </p>
+          </div>
+          <Button onClick={runSweep} disabled={busy === 'sweep'}>
+            {busy === 'sweep' ? 'Syncing…' : 'Run status sweep'}
+          </Button>
+        </div>
+
+        {stats && (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <Card><p className="text-xs uppercase text-gray-500">Active providers</p><p className="text-2xl font-bold">{stats.activeProviders}</p></Card>
+            <Card><p className="text-xs uppercase text-gray-500">Enabled services</p><p className="text-2xl font-bold">{stats.enabledServices}</p></Card>
+            <Card><p className="text-xs uppercase text-gray-500">Delivered revenue</p><p className="text-2xl font-bold">{formatNaira(stats.deliveredRevenue)}</p></Card>
+            <Card><p className="text-xs uppercase text-gray-500">Orders</p><p className="text-2xl font-bold">{stats.byStatus.reduce((sum, row) => sum + row.count, 0)}</p></Card>
+          </div>
+        )}
+
+        <Card>
+          <h2 className="mb-1 text-lg font-semibold text-gray-900">{draft.id ? 'Edit provider' : 'Add provider'}</h2>
+          <p className="mb-4 text-xs text-gray-500">
+            Sandbox providers run in-process with no network egress. A live provider needs an https API URL and an API key,
+            which is encrypted at rest and never returned by the API.
+          </p>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Input label="Name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Peak SMM" />
+            <Input label="Code (optional)" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} placeholder="PEAK_SMM" />
+            <Input label="API URL" value={draft.apiUrl} onChange={(e) => setDraft({ ...draft, apiUrl: e.target.value })} placeholder="https://panel.example.com/api/v2" />
+            <Input label="API key" type="password" value={draft.apiKey} onChange={(e) => setDraft({ ...draft, apiKey: e.target.value })} placeholder={draft.id ? 'unchanged' : 'provider API key'} />
+            <Input label="Default markup %" value={draft.defaultMarkupPct} onChange={(e) => setDraft({ ...draft, defaultMarkupPct: e.target.value })} />
+            <Input label="Timeout (ms)" value={draft.timeoutMs} onChange={(e) => setDraft({ ...draft, timeoutMs: e.target.value })} />
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-6">
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" checked={draft.isSandbox} onChange={(e) => setDraft({ ...draft, isSandbox: e.target.checked })} />
+              Sandbox provider
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
+              Active
+            </label>
+            <Button onClick={saveProvider} disabled={busy === 'provider'}>{busy === 'provider' ? 'Saving…' : 'Save provider'}</Button>
+            {draft.id && <Button variant="secondary" onClick={() => setDraft({ ...emptyDraft })}>Cancel</Button>}
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 text-lg font-semibold text-gray-900">Providers</h2>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="text-left text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="py-2">Provider</th><th>Mode</th><th>Balance</th><th>Services</th><th>Markup</th><th>Last sync</th><th></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {providers.map((provider) => (
+                  <tr key={provider.id}>
+                    <td className="py-2">
+                      <p className="font-medium text-gray-900">{provider.name}</p>
+                      <p className="text-xs text-gray-500">{provider.code} · {provider.apiUrl}</p>
+                      {provider.lastError && <p className="text-xs text-red-600">{provider.lastError}</p>}
+                    </td>
+                    <td>
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${provider.isSandbox ? 'bg-gray-100 text-gray-700' : 'bg-green-100 text-green-800'}`}>
+                        {provider.isSandbox ? 'Sandbox' : 'Live'}
+                      </span>
+                      {!provider.isActive && <span className="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700">disabled</span>}
+                      {!provider.isSandbox && !provider.hasApiKey && <span className="ml-1 text-xs text-red-600">no key</span>}
+                    </td>
+                    <td>{provider.balanceCurrency} {provider.balance.toFixed(2)}</td>
+                    <td>{provider.serviceCount}</td>
+                    <td>{provider.defaultMarkupPct}%</td>
+                    <td className="text-xs text-gray-500">{provider.lastSyncedAt ? formatDate(provider.lastSyncedAt) : 'never'}</td>
+                    <td className="space-x-2 whitespace-nowrap py-2 text-right">
+                      <Button size="sm" variant="secondary" onClick={() => syncServices(provider.id)} disabled={busy === `sync-${provider.id}`}>Sync services</Button>
+                      <Button size="sm" variant="secondary" onClick={() => syncBalance(provider.id)} disabled={busy === `balance-${provider.id}`}>Balance</Button>
+                      <Button size="sm" variant="secondary" onClick={() => setDraft({
+                        id: provider.id, code: provider.code, name: provider.name, apiUrl: provider.apiUrl, apiKey: '',
+                        isSandbox: provider.isSandbox, isActive: provider.isActive,
+                        defaultMarkupPct: String(provider.defaultMarkupPct), timeoutMs: String(provider.timeoutMs),
+                        description: provider.description ?? '',
+                      })}>Edit</Button>
+                    </td>
+                  </tr>
+                ))}
+                {providers.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-gray-500">No providers yet — add a sandbox provider to try the full order flow.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-gray-900">Service catalog ({visibleServices.length})</h2>
+            <Input label="" placeholder="Search services…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <div className="max-h-[28rem] overflow-auto">
+            <table className="min-w-full text-sm">
+              <thead className="sticky top-0 bg-white text-left text-xs uppercase text-gray-500">
+                <tr><th className="py-2">Service</th><th>Category</th><th>Type</th><th>Rate / 1k</th><th>Min–Max</th><th>Features</th><th></th></tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {visibleServices.map((service) => (
+                  <tr key={service.id} className={service.isEnabled ? '' : 'opacity-50'}>
+                    <td className="py-2 font-medium text-gray-900">{service.name}</td>
+                    <td>{service.category}</td>
+                    <td className="text-xs">{service.kind.replace(/_/g, ' ').toLowerCase()}</td>
+                    <td>{formatNaira(service.rate)}</td>
+                    <td className="text-xs">{service.minQuantity.toLocaleString()}–{service.maxQuantity.toLocaleString()}</td>
+                    <td className="space-x-1 text-xs">
+                      {service.dripfeed && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-blue-700">drip</span>}
+                      {service.refill && <span className="rounded bg-green-50 px-1.5 py-0.5 text-green-700">refill</span>}
+                      {service.cancelable && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-700">cancel</span>}
+                    </td>
+                    <td className="whitespace-nowrap py-2 text-right">
+                      <Button size="sm" variant="secondary" onClick={() => patchService(service.id, { isEnabled: !service.isEnabled })}>
+                        {service.isEnabled ? 'Disable' : 'Enable'}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+                {visibleServices.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-gray-500">No services — run “Sync services” on a provider.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 text-lg font-semibold text-gray-900">Recent orders</h2>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="text-left text-xs uppercase text-gray-500">
+                <tr><th className="py-2">#</th><th>Service</th><th>Link</th><th>Qty</th><th>Charge</th><th>Status</th><th>Placed</th></tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {orders.map((order) => (
+                  <tr key={order.id}>
+                    <td className="py-2">{order.id}</td>
+                    <td>{order.serviceName ?? `#${order.id}`}</td>
+                    <td className="max-w-[16rem] truncate text-xs text-blue-700">{order.link}</td>
+                    <td>{order.quantity.toLocaleString()}</td>
+                    <td>{formatNaira(order.charge)}</td>
+                    <td>
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[order.status] ?? 'bg-gray-100 text-gray-700'}`}>{order.status}</span>
+                      {order.remains ? <span className="ml-1 text-xs text-gray-500">{order.remains} left</span> : null}
+                    </td>
+                    <td className="text-xs text-gray-500">{formatDate(order.createdAt)}</td>
+                  </tr>
+                ))}
+                {orders.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-gray-500">No SMM orders yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+export default function SmmServiceManagementPage() {
+  return (
+    <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+      <SmmServiceManagement />
+    </ProtectedRoute>
+  );
+}
