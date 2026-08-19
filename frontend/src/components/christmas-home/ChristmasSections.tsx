@@ -462,7 +462,7 @@ export function ChristmasAIGiftFinder({ products }: { products: Product[] }) {
           ) : (
             <p className="mt-4 rounded-xl bg-white/8 py-10 text-center text-[11px] text-emerald-100/80">Set a budget and Windels AI will suggest festive gifts.</p>
           )}
-          <p className="mt-3 text-[9px] text-emerald-200/60">Recommendations come from the live WMPC catalog and the `/ai-copilot` assistant.</p>
+          <p className="mt-3 text-[9px] text-emerald-200/60">Recommendations come from the live WMPC catalog and the `/ai-agent` native agent.</p>
         </div>
       </div>
     </section>

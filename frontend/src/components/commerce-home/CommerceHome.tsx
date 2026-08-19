@@ -21,7 +21,6 @@ import { CommerceDelivery, CommercePayments, CommerceTrust } from './CommerceTru
 import { CreatorSection } from '@/components/enterprise-home/CommunitySections';
 import { GiftCardSection } from '@/components/enterprise-home/CommunitySections';
 import CommerceFooter from './CommerceFooter';
-import AIShoppingAssistant from '@/components/enterprise-home/AIShoppingAssistant';
 import { useCommerceHome } from './useCommerceHome';
 import type { CommerceHomepageConfig } from './types';
 
@@ -79,7 +78,6 @@ export default function CommerceHome() {
       </main>
       <CommerceFooter />
       <MobileCommerceNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
-      <AIShoppingAssistant />
       <CartDrawer />
     </div>
   );

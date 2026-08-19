@@ -12078,6 +12078,14 @@ type Query {
   aiAgentMarketplace_listInstallations: JSON
   """GET /api/v1/agent-marketplace/listings · operationId `aiAgentMarketplace_listListings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAgentMarketplace_listListings: JSON
+  """GET /api/v1/ai-agent/runtime/health · operationId `aiAgent_health` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_health: JSON
+  """GET /api/v1/ai-agent/sessions · operationId `aiAgent_listSessions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_listSessions: JSON
+  """GET /api/v1/ai-agent/sessions/{sessionId}/messages · operationId `aiAgent_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_history(sessionId: String!): JSON
+  """GET /api/v1/ai-agent/tools · operationId `aiAgent_tools` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_tools: JSON
   """GET /api/v1/ai-agents/agents/{agentId}/memories · operationId `aiAgentOs_listMemories` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAgentOs_listMemories(agentId: String!): JSON
   """GET /api/v1/ai-agents/departments · operationId `aiAgentOs_listDepartments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -12098,10 +12106,6 @@ type Query {
   aiCommunityAssistant_get_: JSON
   """GET /api/v1/ai-community-assistants/{id} · operationId `aiCommunityAssistant_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiCommunityAssistant_get_id(id: String!): JSON
-  """GET /api/v1/ai-copilot/sessions · operationId `aiCopilot_listSessions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  aiCopilot_listSessions: JSON
-  """GET /api/v1/ai-copilot/sessions/{sessionId}/messages · operationId `aiCopilot_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  aiCopilot_history(sessionId: String!): JSON
   """GET /api/v1/ai-learning-assistants · operationId `aiLearningAssistant_get_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiLearningAssistant_get_: JSON
   """GET /api/v1/ai-learning-assistants/{id} · operationId `aiLearningAssistant_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13004,6 +13008,12 @@ type Query {
   monetization_listBanners: JSON
   """GET /api/v1/monetization/featured · operationId `monetization_listFeatured` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   monetization_listFeatured: JSON
+  """GET /api/v1/newsletters/subscribers · operationId `newsletter_subscribers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_subscribers: JSON
+  """GET /api/v1/newsletters/subscription · operationId `newsletter_getSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_getSubscription: JSON
+  """GET /api/v1/newsletters/templates · operationId `newsletter_listTemplates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_listTemplates: JSON
   """GET /api/v1/ng/admin/certification · operationId `nigerianService_adminCertificationReport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   nigerianService_adminCertificationReport: JSON
   """GET /api/v1/ng/admin/provider-health · operationId `nigerianService_adminProviderHealth` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13070,6 +13080,8 @@ type Query {
   observability_anomalies: JSON
   """GET /api/v1/observability/metrics · operationId `observability_get_metrics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   observability_get_metrics: JSON
+  """GET /api/v1/observability/summary · operationId `observability_summary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  observability_summary: JSON
   """GET /api/v1/omnichannel/channels · operationId `omnichannel_listChannels` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   omnichannel_listChannels: JSON
   """GET /api/v1/omnichannel/channels/{channelId}/orders · operationId `omnichannel_channelOrders_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13246,6 +13258,8 @@ type Query {
   seoIntelligence_getProductSeo(productId: String!): JSON
   """GET /api/v1/seo-intelligence/security-config · operationId `seoIntelligence_getSecurityConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   seoIntelligence_getSecurityConfig: JSON
+  """GET /api/v1/seo-intelligence/settings · operationId `seoIntelligence_getSeoSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  seoIntelligence_getSeoSettings: JSON
   """GET /api/v1/seo-intelligence/sitemap · operationId `seoIntelligence_sitemap` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   seoIntelligence_sitemap: JSON
   """GET /api/v1/shipments/{id} · operationId `shipment_getShipment` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -13485,6 +13499,14 @@ type Mutation {
   aiAgentMarketplace_createListing(input: JSON!): JSON
   """POST /api/v1/agent-marketplace/listings/{id}/approve · operationId `aiAgentMarketplace_approveListing` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAgentMarketplace_approveListing(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-agent/public/messages · operationId `aiAgent_publicMessage` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_publicMessage(input: JSON!): JSON
+  """POST /api/v1/ai-agent/sessions · operationId `aiAgent_createSession` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_createSession(input: JSON!): JSON
+  """POST /api/v1/ai-agent/sessions/{sessionId}/messages · operationId `aiAgent_sendMessage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_sendMessage(sessionId: String!, input: JSON!): JSON
+  """POST /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve · operationId `aiAgent_approve` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAgent_approve(sessionId: String!, messageId: String!, input: JSON!): JSON
   """POST /api/v1/ai-agents/customer-care-workforce · operationId `aiAgentOs_registerWorkforce` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAgentOs_registerWorkforce(input: JSON!): JSON
   """POST /api/v1/ai-agents/departments · operationId `aiAgentOs_createDepartment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13525,10 +13547,6 @@ type Mutation {
   aiCommunityAssistant_delete_id(id: String!): JSON
   """PATCH /api/v1/ai-community-assistants/{id}/toggle · operationId `aiCommunityAssistant_patch_id_toggle` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiCommunityAssistant_patch_id_toggle(id: String!, input: JSON!): JSON
-  """POST /api/v1/ai-copilot/sessions · operationId `aiCopilot_createSession` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  aiCopilot_createSession(input: JSON!): JSON
-  """POST /api/v1/ai-copilot/sessions/{sessionId}/messages · operationId `aiCopilot_sendMessage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  aiCopilot_sendMessage(sessionId: String!, input: JSON!): JSON
   """POST /api/v1/ai-learning-assistants · operationId `aiLearningAssistant_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiLearningAssistant_post_(input: JSON!): JSON
   """PATCH /api/v1/ai-learning-assistants/{id} · operationId `aiLearningAssistant_patch_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14653,6 +14671,20 @@ type Mutation {
   monetization_createFeatured(input: JSON!): JSON
   """POST /api/v1/monetization/featured/quote · operationId `monetization_quoteFeatured` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   monetization_quoteFeatured(input: JSON!): JSON
+  """POST /api/v1/newsletters/campaigns · operationId `newsletter_createCampaign` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_createCampaign(input: JSON!): JSON
+  """POST /api/v1/newsletters/campaigns/{id}/send · operationId `newsletter_sendCampaign` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_sendCampaign(id: String!, input: JSON!): JSON
+  """POST /api/v1/newsletters/preview · operationId `newsletter_preview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_preview(input: JSON!): JSON
+  """PUT /api/v1/newsletters/subscription · operationId `newsletter_setSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_setSubscription(input: JSON!): JSON
+  """POST /api/v1/newsletters/templates · operationId `newsletter_saveTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_saveTemplate(input: JSON!): JSON
+  """PUT /api/v1/newsletters/templates/{name} · operationId `newsletter_saveTemplate_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_saveTemplate_2(name: String!, input: JSON!): JSON
+  """DELETE /api/v1/newsletters/templates/{name} · operationId `newsletter_deleteTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  newsletter_deleteTemplate(name: String!): JSON
   """POST /api/v1/ng/admin/orders/{id}/provider-refund · operationId `nigerianService_adminProviderRefund` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   nigerianService_adminProviderRefund(id: String!, input: JSON!): JSON
   """POST /api/v1/ng/admin/provider-health/rollup · operationId `nigerianService_adminRunHealthRollup` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15007,6 +15039,8 @@ type Mutation {
   security_revokeDevice(id: String!): JSON
   """PUT /api/v1/seo-intelligence/security-config · operationId `seoIntelligence_updateSecurityConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   seoIntelligence_updateSecurityConfig(input: JSON!): JSON
+  """PUT /api/v1/seo-intelligence/settings · operationId `seoIntelligence_updateSeoSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  seoIntelligence_updateSeoSetting(input: JSON!): JSON
   """POST /api/v1/shipments · operationId `shipment_createShipment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   shipment_createShipment(input: JSON!): JSON
   """POST /api/v1/shipments/{id}/assign · operationId `shipment_assignDriver` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

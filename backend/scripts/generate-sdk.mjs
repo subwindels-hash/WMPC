@@ -74,6 +74,7 @@ function collectOperations(openapi) {
         pathParams: [...params.values()].map((p) => p.name),
         queryParams,
         hasBody,
+        requiresAuth: !(Array.isArray(op.security) && op.security.length === 0),
       });
     }
   }
@@ -165,7 +166,7 @@ function headerComment(lang) {
 }
 
 function docLines(op) {
-  const auth = 'requires bearer JWT (tenant scoping server-side via RLS)';
+  const auth = op.requiresAuth ? 'requires bearer JWT (tenant scoping server-side via RLS)' : 'public endpoint (no bearer token required)';
   return `${op.method} ${op.route} · operationId: ${op.id} · ${auth}`;
 }
 

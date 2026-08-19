@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { prometheusMetricsText } from '../src/services/observability.service.js';
+import { metricsTokenValid } from '../src/routes/observability.routes.js';
 
 vi.mock('../src/utils/apiUsage.js', () => ({
   snapshotApiUsage: () => [
@@ -21,6 +24,7 @@ describe('observability — Prometheus scrape endpoint (Session 7 seam)', () => 
     expect(text).toContain('wmpc_error_rate 0.04');
     expect(text).toContain('wmpc_avg_latency_ms 23.5');
     expect(text).toContain('wmpc_route_requests_total{route="/products/:id",method="GET"} 42');
+    expect(text).toContain('wmpc_route_responses_total{route="/products/:id",method="GET",status_class="unknown"} 42');
     expect(text).toContain('wmpc_process_uptime_seconds');
     expect(text).toContain('wmpc_process_heap_bytes');
   });
@@ -38,11 +42,46 @@ describe('observability — Prometheus scrape endpoint (Session 7 seam)', () => 
     });
   });
 
-  it('registers the public /metrics route on the observability mount', () => {
+  it('registers the optionally token-protected /metrics route', () => {
     const routes = fs.readFileSync(path.resolve(__dirname, '../src/routes/observability.routes.ts'), 'utf8');
     expect(routes).toContain("router.get('/metrics'");
     expect(routes).toContain('text/plain; version=0.0.4');
+    expect(routes).toContain('metricsTokenValid');
     const index = fs.readFileSync(path.resolve(__dirname, '../src/routes/index.ts'), 'utf8');
     expect(index).toContain("router.use('/observability', observabilityRoutes)");
+  });
+
+  it('uses constant-time bearer-token validation when a scrape secret is configured', () => {
+    const secret = 'metrics-secret-at-least-24-characters';
+    expect(metricsTokenValid(undefined, undefined)).toBe(true);
+    expect(metricsTokenValid(undefined, secret)).toBe(false);
+    expect(metricsTokenValid('Bearer wrong', secret)).toBe(false);
+    expect(metricsTokenValid(`Bearer ${secret}`, secret)).toBe(true);
+  });
+});
+
+describe('production observability deployment', () => {
+  it('validates Prometheus, Grafana, Alertmanager, exporters, dashboard and alert rules', () => {
+    expect(() => execFileSync(process.execPath, ['scripts/validate-observability.mjs'], { cwd: path.resolve(__dirname, '..'), stdio: 'pipe' })).not.toThrow();
+  });
+
+  it('provisions at least ten dashboard panels and ten actionable alerts', () => {
+    const root = path.resolve(__dirname, '../..');
+    const dashboard = JSON.parse(fs.readFileSync(path.join(root, 'infra/observability/grafana/dashboards/wmpc-overview.json'), 'utf8'));
+    const rules = fs.readFileSync(path.join(root, 'infra/observability/prometheus/rules/wmpc-alerts.yml'), 'utf8');
+    expect(dashboard.panels.length).toBeGreaterThanOrEqual(10);
+    expect((rules.match(/- alert:/g) ?? []).length).toBeGreaterThanOrEqual(10);
+    for (const dependency of ['WmpcApiDown', 'WmpcPostgresDown', 'WmpcRedisDown', 'WmpcDiskSpaceLow']) expect(rules).toContain(dependency);
+  });
+
+  it('executes the isolated incident lifecycle and preserves evidence', () => {
+    const output = path.join(os.tmpdir(), `wmpc-observability-drill-${process.pid}.json`);
+    try {
+      execFileSync(process.execPath, ['scripts/observability-incident-drill.mjs', `--output=${output}`], { cwd: path.resolve(__dirname, '..'), stdio: 'pipe' });
+      const report = JSON.parse(fs.readFileSync(output, 'utf8'));
+      expect(report.passed).toBe(true);
+      expect(report.productionTrafficTouched).toBe(false);
+      expect(report.stages.map((stage: { stage: string }) => stage.stage)).toEqual(['BASELINE', 'FAULT_INJECTION', 'DETECTION', 'ALERT', 'INVESTIGATION', 'RECOVERY', 'VERIFICATION']);
+    } finally { fs.rmSync(output, { force: true }); }
   });
 });

@@ -42,7 +42,8 @@ describe('WMPC B2B/B2C global marketplace homepage variant (HOMEPAGE 5)', () => 
     expect(home).toContain('style={{ order: order(');
     expect(home).toContain('AnnouncementBar');
     expect(home).toContain('CartDrawer');
-    expect(home).toContain('AIShoppingAssistant');
+    expect(home).not.toContain('AIShoppingAssistant');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('GlobalAiAgentChat');
   });
 
   it('builds the utility bar and multimodal search with tabs, image, voice and AI', () => {

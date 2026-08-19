@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as seo from '../services/seoIntelligence.service.js';
+import * as seoSettings from '../services/seoSettings.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { PrismaClient } from '@prisma/client';
@@ -25,6 +26,18 @@ export async function updateSecurityConfig(req: Request, res: Response, next: Ne
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const { key, value } = z.object({ key: z.string(), value: z.unknown() }).parse(req.body);
     successResponse(res, await seo.updateSecurityConfig(req.user.userId, key, value));
+  } catch (e) { next(e); }
+}
+
+export async function getSeoSettings(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await seoSettings.getSeoSettings()); } catch (e) { next(e); }
+}
+
+export async function updateSeoSetting(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { key, value } = z.object({ key: z.string(), value: z.unknown() }).parse(req.body);
+    successResponse(res, await seoSettings.updateSeoSetting(req.user.userId, key, value));
   } catch (e) { next(e); }
 }
 

@@ -42,7 +42,8 @@ describe('WMPC commerce marketplace homepage variant (HOMEPAGE 3)', () => {
     expect(home).toContain('style={{ order: order(');
     expect(home).toContain('AnnouncementBar');
     expect(home).toContain('CartDrawer');
-    expect(home).toContain('AIShoppingAssistant');
+    expect(home).not.toContain('AIShoppingAssistant');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('GlobalAiAgentChat');
   });
 
   it('wires the required flagship features to real WMPC services', () => {

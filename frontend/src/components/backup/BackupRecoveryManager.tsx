@@ -7,7 +7,7 @@ export default function BackupRecoveryManager() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/backup/records`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setBackups(d.data ?? [])).catch(() => {});
     fetch(`${apiUrl}/api/v1/backup/ha-status`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setHa(d.data ?? [])).catch(() => {});
   }, []);

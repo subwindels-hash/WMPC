@@ -16,7 +16,6 @@ import { BestSellers, HighlyRated, NewArrivals, RecommendedSection } from './Pro
 import { LiveShopping, NearbyMarketplace, PopularCategoryGrid, PopularStores, VideoShopping } from './DiscoverySections';
 import { CreatorSection, DigitalMarketplace, FeaturedVendors, GiftCardSection, ServicesSection } from './CommunitySections';
 import { DiscoverSection, PaymentOptions, ReviewsSection, ShopSafely, ShopWithConfidence } from './TrustSections';
-import AIShoppingAssistant from './AIShoppingAssistant';
 import EnterpriseFooter from './EnterpriseFooter';
 import { useEnterpriseHome } from './useEnterpriseHome';
 import type { EnterpriseHomepageConfig } from './types';
@@ -72,7 +71,6 @@ export default function EnterpriseHome() {
       </main>
       <EnterpriseFooter />
       <MobileEnterpriseNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
-      <AIShoppingAssistant />
       <CartDrawer />
     </div>
   );

@@ -8,7 +8,7 @@ export default function DataGovernanceDashboard() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/data-governance/catalog`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setCatalog(d.data ?? [])).catch(() => {});
     fetch(`${apiUrl}/api/v1/data-governance/quality-reports`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setQuality(d.data ?? [])).catch(() => {});
     fetch(`${apiUrl}/api/v1/data-governance/compliance-reports`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setCompliance(d.data ?? [])).catch(() => {});

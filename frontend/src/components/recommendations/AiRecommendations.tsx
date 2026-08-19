@@ -6,7 +6,7 @@ export default function AiRecommendations() {
   const [similar, setSimilar] = useState<any[]>([]);
 
   useEffect(() => {
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/recommendations/for-you/1?limit=6`).then(r=>r.json()).then(d=>setForYou(d.data??[])).catch(()=>{});
     fetch(`${apiUrl}/api/v1/recommendations/similar/1?limit=6`).then(r=>r.json()).then(d=>setSimilar(d.data??[])).catch(()=>{});
   }, []);

@@ -1,0 +1,25 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: wmpc-operations
+  group_by: [alertname, service, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: wmpc-critical
+      repeat_interval: 30m
+
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname, service]
+
+# Safe defaults retain alerts in Alertmanager without sending them outside WMPC.
+# Operations can add an approved internal webhook/email receiver in a deployment
+# overlay; secrets must be mounted, never committed here.
+receivers:
+  - name: wmpc-operations
+  - name: wmpc-critical

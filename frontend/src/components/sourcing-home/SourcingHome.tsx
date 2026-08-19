@@ -7,7 +7,6 @@ import { fetchProfile } from '@/store/authSlice';
 import { getAccessToken } from '@/lib/api';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import CartDrawer from '@/components/cart/CartDrawer';
-import AIShoppingAssistant from '@/components/enterprise-home/AIShoppingAssistant';
 import { LiveTabsSection } from '@/components/commerce-home/LiveAndStories';
 import { FlashDeals, RecommendedSection, CommerceTrending, CommerceNewArrivals } from '@/components/commerce-home/CommerceRails';
 import { ShopLocal } from '@/components/commerce-home/LocalAndVendors';
@@ -70,7 +69,6 @@ export default function SourcingHome() {
       </main>
       <SourcingFooter />
       <MobileSourcingNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
-      <AIShoppingAssistant />
       <CartDrawer />
     </div>
   );

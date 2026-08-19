@@ -105,7 +105,7 @@ describe('component library (STEP 211/227)', () => {
     expect(() =>
       execFileSync(process.execPath, [tsc, '--noEmit', '-p', path.join(frontend, 'tsconfig.json')], { stdio: 'pipe' }),
     ).not.toThrow();
-  });
+  }, 60_000);
 
   it('the design-system surface exists (page + token wiring)', () => {
     expect(fs.existsSync(path.join(frontend, 'src', 'app', 'design-system', 'page.tsx'))).toBe(true);

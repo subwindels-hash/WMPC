@@ -157,6 +157,22 @@ export async function detectAndRecordAnomaly(metricName: string, expected: numbe
   return null;
   });}
 
+export function observabilitySummary(now = Date.now()) {
+  const snapshot = snapshotApiUsage(now, 100);
+  const rollup = rollupApiUsage(snapshot);
+  const heap = process.memoryUsage();
+  return {
+    status: rollup.errorRate > 5 || rollup.avgLatencyMs > 750 ? 'DEGRADED' : 'HEALTHY',
+    requests: rollup.totalRequests,
+    errorPercentage: rollup.errorRate,
+    averageLatencyMs: rollup.avgLatencyMs,
+    uptimeSeconds: Math.round(process.uptime()),
+    heapUsedBytes: heap.heapUsed,
+    routes: snapshot.slice(0, 10),
+    generatedAt: new Date(now).toISOString(),
+  };
+}
+
 /**
  * Prometheus scrape exposition (Session 7 seam — completed 2026-08-12).
  * Emits Prometheus text format from the EXISTING in-memory API usage monitor
@@ -170,7 +186,7 @@ export function prometheusMetricsText(now = Date.now()): string {
     '# HELP wmpc_requests_total Total API requests observed (in-memory window).',
     '# TYPE wmpc_requests_total counter',
     `wmpc_requests_total ${rollup.totalRequests}`,
-    '# HELP wmpc_error_rate Error rate observed in the window (0-1).',
+    '# HELP wmpc_error_rate Error percentage observed in the window (0-100).',
     '# TYPE wmpc_error_rate gauge',
     `wmpc_error_rate ${rollup.errorRate}`,
     '# HELP wmpc_avg_latency_ms Average request latency in the window.',
@@ -182,6 +198,15 @@ export function prometheusMetricsText(now = Date.now()): string {
   for (const bucket of snapshot.slice(0, 50)) {
     const label = bucket.route.replace(/"/g, '\\"').replace(/\n/g, '');
     lines.push(`wmpc_route_requests_total{route="${label}",method="${bucket.method}"} ${bucket.count}`);
+  }
+  lines.push(
+    '# HELP wmpc_route_responses_total Responses by normalized route and status class.',
+    '# TYPE wmpc_route_responses_total counter',
+  );
+  for (const bucket of snapshot.slice(0, 50)) {
+    const label = bucket.route.replace(/"/g, '\\"').replace(/\n/g, '');
+    const statusClass = (bucket as { statusClass?: string }).statusClass ?? 'unknown';
+    lines.push(`wmpc_route_responses_total{route="${label}",method="${bucket.method}",status_class="${statusClass}"} ${bucket.count}`);
   }
   const heap = process.memoryUsage();
   lines.push(

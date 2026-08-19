@@ -6,7 +6,7 @@ export default function BookingsPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/appointments/my/upcoming`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setUpcoming(d.data ?? []));
   }, []);
 

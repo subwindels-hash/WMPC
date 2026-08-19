@@ -1,0 +1,67 @@
+groups:
+  - name: wmpc-availability
+    rules:
+      - alert: WmpcApiDown
+        expr: up{job="wmpc-api"} == 0
+        for: 2m
+        labels: { severity: critical, team: platform }
+        annotations:
+          summary: WMPC API scrape target is down
+          runbook_url: https://www.windelslife.com/docs/observability-runbook
+      - alert: WmpcHighErrorRate
+        expr: wmpc_error_rate > 5
+        for: 5m
+        labels: { severity: critical, team: engineering }
+        annotations:
+          summary: WMPC API error rate is above 5 percent
+      - alert: WmpcHighLatency
+        expr: wmpc_avg_latency_ms > 750
+        for: 10m
+        labels: { severity: warning, team: engineering }
+        annotations:
+          summary: WMPC average API latency is above 750 ms
+      - alert: WmpcNoTraffic
+        expr: wmpc_requests_total == 0
+        for: 15m
+        labels: { severity: warning, team: platform }
+        annotations:
+          summary: WMPC API reports no traffic
+      - alert: WmpcHeapPressure
+        expr: wmpc_process_heap_bytes > 1.5e+09
+        for: 10m
+        labels: { severity: warning, team: platform }
+        annotations:
+          summary: WMPC backend heap use exceeds 1.5 GB
+
+  - name: wmpc-dependencies
+    rules:
+      - alert: WmpcPostgresDown
+        expr: pg_up == 0
+        for: 2m
+        labels: { severity: critical, team: database }
+        annotations:
+          summary: WMPC PostgreSQL exporter cannot reach PostgreSQL
+      - alert: WmpcPostgresConnectionsHigh
+        expr: sum(pg_stat_activity_count) > 150
+        for: 10m
+        labels: { severity: warning, team: database }
+        annotations:
+          summary: WMPC PostgreSQL connection count is high
+      - alert: WmpcRedisDown
+        expr: redis_up == 0
+        for: 2m
+        labels: { severity: critical, team: platform }
+        annotations:
+          summary: WMPC Redis exporter cannot reach Redis
+      - alert: WmpcRedisMemoryHigh
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.85
+        for: 10m
+        labels: { severity: warning, team: platform }
+        annotations:
+          summary: WMPC Redis memory use is above 85 percent
+      - alert: WmpcDiskSpaceLow
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) < 0.15
+        for: 15m
+        labels: { severity: critical, team: platform }
+        annotations:
+          summary: WMPC host disk has less than 15 percent free space

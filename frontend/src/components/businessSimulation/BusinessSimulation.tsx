@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
 function priceElasticity(priceChangePct: number, demandChangePct: number) {
   const e = priceChangePct !== 0 ? Math.round((demandChangePct / priceChangePct) * 100) / 100 : 0;

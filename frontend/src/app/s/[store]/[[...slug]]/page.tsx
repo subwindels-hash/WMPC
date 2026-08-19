@@ -17,7 +17,7 @@ import type { RenderedDocument } from '@/lib/builder/types';
 export const revalidate = 60; // ISR: fast pages, fresh within a minute (§39)
 
 function apiBase(): string {
-  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1').replace(/\/$/, '');
+  return (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/$/, '');
 }
 
 async function getJson<T>(path: string): Promise<T | null> {

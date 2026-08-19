@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
 // Step 182 pure helpers (mirror of backend/src/services/digitalIdentity.service.ts)
 function credentialStatus(status: string, expiresAt: string | null) {

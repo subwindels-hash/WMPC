@@ -18,10 +18,23 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '' });
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [newsletterBusy, setNewsletterBusy] = useState(false);
 
   useEffect(() => {
     fetchProfile();
+    api.get('/newsletters/subscription').then(response => setNewsletterSubscribed(response.data?.data?.subscribed === true)).catch(() => undefined);
   }, []);
+
+  async function toggleNewsletter() {
+    setNewsletterBusy(true);
+    try {
+      const response = await api.put('/newsletters/subscription', { subscribed: !newsletterSubscribed });
+      setNewsletterSubscribed(response.data?.data?.subscribed === true);
+      setMessage({ type: 'success', text: response.data?.data?.subscribed ? 'You are subscribed to WMPC newsletters.' : 'You have unsubscribed from WMPC newsletters.' });
+    } catch (err: any) { setMessage({ type: 'error', text: err.response?.data?.error?.message || 'Could not update newsletter preference' }); }
+    finally { setNewsletterBusy(false); }
+  }
 
   async function fetchProfile() {
     setIsLoading(true);
@@ -137,6 +150,13 @@ export default function ProfilePage() {
                     </div>
                   </div>
                 )}
+              </Card>
+
+              <Card title="WMPC Newsletter" subtitle="Marketplace news, offers, product updates and vendor opportunities">
+                <div id="newsletter" className="flex flex-wrap items-center justify-between gap-4">
+                  <div><p className="text-sm font-medium text-gray-900">{newsletterSubscribed ? 'Subscribed' : 'Not subscribed'}</p><p className="text-xs text-gray-500">Available to every WMPC customer, user and vendor. You control this preference.</p></div>
+                  <Button variant={newsletterSubscribed ? 'secondary' : 'primary'} disabled={newsletterBusy} onClick={toggleNewsletter}>{newsletterBusy ? 'Updating…' : newsletterSubscribed ? 'Unsubscribe' : 'Subscribe by email'}</Button>
+                </div>
               </Card>
 
               {user.vendorProfile && (

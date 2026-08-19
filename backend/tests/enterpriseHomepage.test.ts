@@ -40,13 +40,12 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     expect(home).toContain('style={{ order: order(');
     expect(home).toContain('AnnouncementBar');
     expect(home).toContain('CartDrawer');
-    expect(home).toContain('AIShoppingAssistant');
+    // The Agent is mounted once in root Providers, not duplicated per homepage.
   });
 
   it('wires the five flagship features to real WMPC services', () => {
     const header = read('frontend/src/components/enterprise-home/EnterpriseHeader.tsx');
     const hook = read('frontend/src/components/enterprise-home/useEnterpriseHome.ts');
-    const assistant = read('frontend/src/components/enterprise-home/AIShoppingAssistant.tsx');
     // Announcement bar (existing system)
     expect(home_contract('EnterpriseHome.tsx')).toContain('AnnouncementBar');
     // Image search
@@ -88,12 +87,14 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     for (const section of ['ServicesSection', 'CreatorSection', 'DigitalMarketplace', 'FeaturedVendors', 'GiftCardSection', 'Give Something They']) expect(community).toContain(section);
   });
 
-  it('includes the AI shopping assistant connected to the copilot backend', () => {
-    const assistant = read('frontend/src/components/enterprise-home/AIShoppingAssistant.tsx');
-    expect(assistant).toContain('Ask Windels AI');
-    expect(assistant).toContain('/ai-copilot/sessions');
-    expect(assistant).toContain('/ai-copilot/sessions/${sessionId}/messages');
-    expect(assistant).toContain('aria-modal="true"');
+  it('mounts one website-wide AI chat connected only to the native WMPC Agent backend', () => {
+    const providers = read('frontend/src/app/Providers.tsx');
+    const assistant = read('frontend/src/components/aiAgent/GlobalAiAgentChat.tsx');
+    expect(providers).toContain('GlobalAiAgentChat');
+    expect(assistant).toContain('/ai-agent/public/messages');
+    expect(assistant).toContain('/ai-agent/sessions/${id}/messages');
+    expect(assistant).toContain('Private local intelligence · inside WMPC');
+    expect(assistant).toContain('role="dialog"');
   });
 
   it('ships a dedicated mobile experience: search-first, sticky bottom nav, category sheet', () => {

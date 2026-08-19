@@ -12,15 +12,9 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from './MarketplaceIcon';
 import type { HomeCategory } from './types';
 import { formatNaira } from '@/lib/constants';
+import BrandLogo from '@/components/brand/BrandLogo';
 
-function Brand() {
-  return <Link href="/" className="group flex items-center gap-2" aria-label="Windels Marketplace Community home">
-    <span className="relative flex h-9 w-12 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 text-lg font-black text-white shadow-sm">
-      <span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span>
-    </span>
-    <span className="min-w-0"><strong className="block truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Windels<span className="text-violet-700"> Marketplace</span></strong><span className="block text-[10px] font-medium tracking-wide text-slate-500">Shop. Sell. Succeed.</span></span>
-  </Link>;
-}
+function Brand() { return <BrandLogo />; }
 
 function LocationControl() {
   const stored = typeof window !== 'undefined' ? loadCustomerLocation() : null;

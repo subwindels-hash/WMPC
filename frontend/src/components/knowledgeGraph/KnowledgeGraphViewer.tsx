@@ -8,13 +8,13 @@ export default function KnowledgeGraphViewer() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/knowledge-graph/nodes`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/knowledge-graph/nodes`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => setNodes(d.data ?? [])).catch(() => {});
   }, []);
 
   const doSearch = async () => {
     const token = localStorage.getItem('wmpc_access_token');
-    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/knowledge-graph/search?q=${encodeURIComponent(search)}`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/knowledge-graph/search?q=${encodeURIComponent(search)}`, { headers: { Authorization: `Bearer ${token}` } });
     const data = await res.json();
     setResults(data.data ?? []);
   };

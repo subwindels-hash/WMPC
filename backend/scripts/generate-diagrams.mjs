@@ -228,7 +228,7 @@ function buildContext() {
     ['MEILISEARCH_URL', 'Meilisearch (search)'],
     ['SMTP_HOST', 'SMTP (email)'],
     ['SMS_API_URL', 'SMS provider'],
-    ['COPILOT_LLM_API_KEY', 'LLM provider (copilot)'],
+    ['WMPC_AI_BASE_URL', 'Native AI inference runtime'],
     ['AI_STT_API_URL', 'STT provider (voice search)'],
     ['STREAM_PLAYBACK_BASE_URL', 'Streaming provider'],
   ];

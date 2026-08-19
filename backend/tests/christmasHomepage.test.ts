@@ -61,7 +61,8 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     expect(home).toContain("sections.get(key)?.enabled !== false");
     expect(home).toContain('ChristmasAnnouncementBar');
     expect(home).toContain('CartDrawer');
-    expect(home).toContain('AIShoppingAssistant');
+    expect(home).not.toContain('AIShoppingAssistant');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('GlobalAiAgentChat');
   });
 
   it('ships the Christmas announcement bar with full admin control (§3)', () => {

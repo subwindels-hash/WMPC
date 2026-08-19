@@ -1,47 +1,36 @@
 import type { Metadata, Viewport } from 'next';
 import Providers from './Providers';
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: {
-    default: 'WINDELS MarketPlace Community',
-    template: '%s · WINDELS MarketPlace Community',
-  },
-  description:
-    'WINDELS MarketPlace Community — the Enterprise Commerce Operating System: marketplace, fintech, AI, and governance.',
-  applicationName: 'WINDELS MarketPlace Community',
-  keywords: ['marketplace', 'Nigeria', 'fintech', 'wallet', 'escrow', 'e-commerce', 'WMPC'],
-  authors: [{ name: 'WINDELS Group' }],
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  alternates: { canonical: '/' },
+  metadataBase: new URL(SITE_URL),
+  title: { default: DEFAULT_TITLE, template: `%s · ${SITE_NAME}` },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: ['WINDELS', 'WMPC', 'marketplace', 'Nigeria', 'shopping', 'vendors', 'services', 'secure commerce'],
+  authors: [{ name: 'WINDELS Group', url: SITE_URL }],
+  creator: 'WINDELS Group',
+  publisher: 'WINDELS Group',
+  category: 'marketplace',
+  referrer: 'origin-when-cross-origin',
+  formatDetection: { email: false, address: false, telephone: false },
   openGraph: {
-    type: 'website',
-    siteName: 'WINDELS MarketPlace Community',
-    title: 'WINDELS MarketPlace Community',
-    description: 'Enterprise Commerce Operating System — marketplace, fintech, AI.',
+    type: 'website', locale: 'en_NG', url: SITE_URL, siteName: SITE_NAME,
+    title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION,
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME }],
   },
-  twitter: { card: 'summary_large_image', title: 'WINDELS MarketPlace Community' },
+  twitter: { card: 'summary_large_image', title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
+  icons: { icon: [{ url: '/icon.png', sizes: '32x32', type: 'image/png' }], apple: [{ url: '/apple-icon.png', sizes: '180x180' }] },
   manifest: '/manifest.webmanifest',
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined,
+  },
 };
 
-export const viewport: Viewport = {
-  themeColor: '#4f46e5',
-  width: 'device-width',
-  initialScale: 1,
-};
+export const viewport: Viewport = { themeColor: '#5b21b6', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="font-sans antialiased bg-gray-50 text-gray-900">
-        <Providers>{children}</Providers>
-      </body>
-    </html>
-  );
+  return <html lang="en-NG"><body className="font-sans antialiased bg-gray-50 text-gray-900"><Providers>{children}</Providers></body></html>;
 }

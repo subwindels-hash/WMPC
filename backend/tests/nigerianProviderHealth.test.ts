@@ -133,14 +133,14 @@ describe('nigerian providers: go-live certification', () => {
 
   it('derives platform readiness from real configuration, not a document', () => {
     const blocked = certifyPlatform({
-      copilotLlmConfigured: false, streamIngestConfigured: false, objectStorageConfigured: false,
+      nativeAiConfigured: false, streamIngestConfigured: false, objectStorageConfigured: false,
       tenantBackfillExecuted: false, stagingMigrationsVerified: false,
     });
     expect(certificationSummary(blocked).blocked).toBe(5);
     expect(blocked.every((check) => check.action)).toBe(true);
 
     const ready = certifyPlatform({
-      copilotLlmConfigured: true, streamIngestConfigured: true, objectStorageConfigured: true,
+      nativeAiConfigured: true, streamIngestConfigured: true, objectStorageConfigured: true,
       tenantBackfillExecuted: true, stagingMigrationsVerified: true,
     });
     expect(certificationSummary(ready).status).toBe('READY');

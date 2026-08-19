@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -17,11 +17,6 @@ import {
   sandboxProvider,
   SANDBOX_OTP_CODE,
 } from '../src/services/nigeria-providers/sandbox.provider.js';
-import {
-  generateCopilotReply,
-  deterministicCopilotReply,
-  setCopilotProvider,
-} from '../src/services/aiCopilot.service.js';
 import {
   predictPerformance,
   predictPerformanceFromHistory,
@@ -406,87 +401,6 @@ describe('resolveStreamEndpoints', () => {
       expect(pub.playbackUrl).toBe(full.playbackUrl);
       expect(pub.provider).toBe(full.provider);
     });
-  });
-});
-
-// ==================================================================
-// AI Copilot — honest provider seam.
-// A real LLM is an external dependency (open blocker). The copilot must
-// never present a canned string as if a model had produced it.
-// ==================================================================
-
-describe('AI copilot reply generation', () => {
-  const prompt = {
-    contextType: 'vendor',
-    message: 'why is my order late',
-    intent: { intent: 'order_help', confidence: 82 },
-    tools: ['order', 'shipment'],
-  };
-
-  afterEach(() => setCopilotProvider(null));
-
-  it('labels a rules-based reply as not model-generated', async () => {
-    const r = await generateCopilotReply(prompt);
-    expect(r.generated).toBe(false);
-    expect(r.provider).toBe('deterministic');
-    expect(r.text).toContain('not an AI language model');
-  });
-
-  it('grounds the deterministic reply in the detected intent', () => {
-    const text = deterministicCopilotReply(prompt);
-    expect(text).toContain('order_help');
-    expect(text).toContain('82%');
-    expect(text).toContain('order, shipment');
-  });
-
-  it('gives intent-specific guidance, not one generic sentence', () => {
-    const search = deterministicCopilotReply({ ...prompt, intent: { intent: 'product_search', confidence: 90 } });
-    const fraud = deterministicCopilotReply({ ...prompt, intent: { intent: 'fraud_summary', confidence: 90 } });
-    expect(search).not.toBe(fraud);
-    expect(search).toContain('catalog');
-    expect(fraud).toContain('fraud alerts');
-  });
-
-  it('falls back safely for an unknown intent', () => {
-    const text = deterministicCopilotReply({ ...prompt, intent: { intent: 'nonsense', confidence: 10 } });
-    expect(text).toContain('nonsense');
-    expect(text.length).toBeGreaterThan(0);
-  });
-
-  it('uses a wired provider and reports the reply as generated', async () => {
-    setCopilotProvider(async () => 'A real model answer.');
-    const r = await generateCopilotReply(prompt);
-    expect(r.generated).toBe(true);
-    expect(r.provider).toBe('configured');
-    expect(r.text).toBe('A real model answer.');
-  });
-
-  it('passes the full prompt to the provider', async () => {
-    let received: unknown = null;
-    setCopilotProvider(async (p) => { received = p; return 'ok'; });
-    await generateCopilotReply(prompt);
-    expect(received).toMatchObject({ contextType: 'vendor', message: 'why is my order late' });
-  });
-
-  it('degrades to the deterministic reply when the provider throws', async () => {
-    setCopilotProvider(async () => { throw new Error('model down'); });
-    const r = await generateCopilotReply(prompt);
-    // A provider outage must never break the conversation.
-    expect(r.generated).toBe(false);
-    expect(r.text).toContain('not an AI language model');
-  });
-
-  it('degrades when the provider returns empty text', async () => {
-    setCopilotProvider(async () => '   ');
-    const r = await generateCopilotReply(prompt);
-    expect(r.generated).toBe(false);
-  });
-
-  it('setCopilotProvider returns the previous provider', () => {
-    const a: typeof deterministicCopilotReply extends never ? never : any = async () => 'a';
-    setCopilotProvider(a);
-    const prev = setCopilotProvider(null);
-    expect(prev).toBe(a);
   });
 });
 

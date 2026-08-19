@@ -9,21 +9,21 @@ export default function CommunityDetailPage() {
   const [body, setBody] = useState('');
 
   useEffect(() => {
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/communities/${id}/members`).then(r=>r.json()).then(d=>setMembers(d.data ?? []));
     fetch(`${apiUrl}/api/v1/communities/${id}/posts`).then(r=>r.json()).then(d=>setPosts(d.data ?? []));
   }, [id]);
 
   const join = async () => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     await fetch(`${apiUrl}/api/v1/communities/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     alert('Joined community — paid gate reuses Membership + Wallet, space reuses Step 173 collaboration + Step 126 chat');
   };
 
   const createPost = async () => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     const res = await fetch(`${apiUrl}/api/v1/communities/${id}/posts`, { method: 'POST', headers: { 'Content-Type':'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ body }) });
     if (res.ok) { setBody(''); const d = await res.json(); setPosts([d.data, ...posts]); }
   };

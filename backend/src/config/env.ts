@@ -1,11 +1,20 @@
 import { z, ZodError } from 'zod';
 
+export function isPrivateAiRuntimeUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === 'ollama' || host.endsWith('.internal') || host.startsWith('10.') || host.startsWith('192.168.') || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+  } catch { return false; }
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   APP_PORT: z.coerce.number().default(5000),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),
+  // Optional bearer token protecting the Prometheus scrape endpoint.
+  OBSERVABILITY_METRICS_TOKEN: z.string().min(24).optional(),
   // Session 32 — financial event bus: 'true' = dispatch via BullMQ worker, 'false' = inline dispatch (dev/test default)
   FINANCIAL_EVENTS_ASYNC: z.enum(['true', 'false']).default('false'),
   JWT_ACCESS_SECRET: z.string().min(32),
@@ -25,15 +34,13 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().email().optional(),
 
-  // AI Commerce Copilot (Step 137/149) — LLM provider seam.
-  // OPENAI-compatible chat-completions endpoint. All optional: when
-  // COPILOT_LLM_API_KEY is unset the copilot serves its deterministic,
-  // clearly-labelled rule-based reply instead of pretending to be a model.
-  COPILOT_LLM_API_KEY: z.string().optional(),
-  COPILOT_LLM_BASE_URL: z.string().default('https://api.openai.com/v1'),
-  COPILOT_LLM_MODEL: z.string().default('gpt-4o-mini'),
-  COPILOT_LLM_TIMEOUT_MS: z.coerce.number().default(12_000),
-  COPILOT_LLM_MAX_TOKENS: z.coerce.number().default(400),
+  // WMPC Native AI Agent — private Ollama inference only. There is no
+  // external-provider mode or third-party AI credential.
+  WMPC_AI_PROVIDER: z.literal('LOCAL').default('LOCAL'),
+  WMPC_AI_BASE_URL: z.string().url().refine(isPrivateAiRuntimeUrl, 'WMPC AI runtime must use localhost, Docker service DNS, .internal DNS, or a private network address').default('http://localhost:11434'),
+  WMPC_AI_MODEL: z.string().default('qwen2.5:7b-instruct'),
+  WMPC_AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  WMPC_AI_MAX_TOKENS: z.coerce.number().int().positive().default(800),
 
   // Session 3 — Payment gateways (all optional; sandbox keys in dev)
   PAYSTACK_SECRET_KEY: z.string().optional(),

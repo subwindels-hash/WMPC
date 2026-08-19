@@ -9,7 +9,7 @@ export default function CourseDetailPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/courses/${id}/chapters`).then(r => r.json()).then(d => setChapters(d.data ?? []));
     if (token) {
       fetch(`${apiUrl}/api/v1/courses/${id}/enrollment`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setEnrollment(d.data ?? null)).catch(()=>{});
@@ -18,7 +18,7 @@ export default function CourseDetailPage() {
 
   const enroll = async () => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     const res = await fetch(`${apiUrl}/api/v1/courses/${id}/enroll`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     const data = await res.json();
     setEnrollment(data.data);

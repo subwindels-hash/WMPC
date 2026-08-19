@@ -1,12 +1,24 @@
 
+import { timingSafeEqual } from 'node:crypto';
 import { Router, Request, Response, NextFunction } from 'express';
 import * as c from '../controllers/observability.controller.js';
 import { prometheusMetricsText } from '../services/observability.service.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { env } from '../config/env.js';
 const router = Router();
-// Prometheus scrape endpoint (public) — feeds the hosted Grafana stack.
-router.get('/metrics', (_req: Request, res: Response, next: NextFunction) => { try { res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8'); res.send(prometheusMetricsText()); } catch (error) { next(error); } });
+
+export function metricsTokenValid(authorization: string | undefined, configuredToken = env.OBSERVABILITY_METRICS_TOKEN): boolean {
+  if (!configuredToken) return true; // local/development scrape
+  if (!authorization?.startsWith('Bearer ')) return false;
+  const supplied = Buffer.from(authorization.slice(7));
+  const expected = Buffer.from(configuredToken);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+// Prometheus scrape endpoint. Production can require a dedicated bearer token.
+router.get('/metrics', (req: Request, res: Response, next: NextFunction) => { try { if (!metricsTokenValid(req.headers.authorization)) return res.status(401).json({ success: false, error: { code: 'METRICS_UNAUTHORIZED', message: 'Valid metrics scrape token required' } }); res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8'); return res.send(prometheusMetricsText()); } catch (error) { return next(error); } });
 router.use(authenticate);
+router.get('/summary', c.summary);
 router.post('/logs', c.createLog);
 router.post('/metrics', c.createMetric);
 router.post('/health', c.health);

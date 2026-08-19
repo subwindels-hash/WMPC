@@ -3,7 +3,7 @@
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/store';
 import { logout } from '@/store/authSlice';
-import { ROLE_LABELS, APP_NAME } from '@/lib/constants';
+import { ROLE_LABELS } from '@/lib/constants';
 import { useRouter } from 'next/navigation';
 import { getAccessToken } from '@/lib/api';
 import SearchBar from '@/components/search/SearchBar';
@@ -13,6 +13,7 @@ import CartDrawer from '@/components/cart/CartDrawer';
 import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
 import Link from 'next/link';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 export default function Navbar() {
   const dispatch = useDispatch();
@@ -29,12 +30,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 bg-primary-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">W</span>
-            </div>
-            <span className="font-bold text-lg text-gray-900">{APP_NAME}</span>
-          </div>
+          <BrandLogo compact />
 
           {/* Search (center) */}
           <div className="flex-1 flex justify-center px-4">

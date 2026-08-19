@@ -6,7 +6,7 @@ export default function LocalizationManager() {
   const [currs, setCurrs] = useState<any[]>([]);
   const [fx, setFx] = useState<any>(null);
 
-  useEffect(()=>{ fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/localization/languages`).then(r=>r.json()).then(d=>setLangs(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/localization/currencies`).then(r=>r.json()).then(d=>setCurrs(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/localization/fx/convert?amount=1000&from=NGN&to=USD`).then(r=>r.json()).then(d=>setFx(d.data)).catch(()=>{}); },[]);
+  useEffect(()=>{ fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/localization/languages`).then(r=>r.json()).then(d=>setLangs(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/localization/currencies`).then(r=>r.json()).then(d=>setCurrs(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/localization/fx/convert?amount=1000&from=NGN&to=USD`).then(r=>r.json()).then(d=>setFx(d.data)).catch(()=>{}); },[]);
 
   return (
     <div className="space-y-4">

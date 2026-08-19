@@ -323,7 +323,7 @@ Release gate: `scripts/release-gate.mjs`, 12 criteria.
 | 3 | Legacy `tenant_id` backfill | ✅ tooling done + proven (`4733430`); execution on prod copy + sign-off pending |
 | 4 | Hosted CI | ⚠️ workflow complete (`819f005`); activation needs `workflows: write` |
 | 5 | Nigerian-services provider seams | ✅ DONE (`99650b5`); go-live needs vendor credentials |
-| 6 | AI Copilot live LLM | ✅ DONE (`c4cfdad`) — OpenAI-compatible provider wired at boot; go-live needs an LLM key |
+| 6 | AI Copilot live LLM | ⚪ SUPERSEDED 2026-08-19 — replaced by the keyless, WMPC-private Ollama Agent runtime |
 | 7 | Live streaming ingest | ✅ DONE (`c4cfdad`) — fixed a guessable RTMP publish key; go-live needs a real ingest provider |
 | 8 | `FEATURE_CONTROL_SYSTEM.md` + census pins | ✅ DONE (`81ec6c9`) |
 | 9 | `SESSION_<N>_AUDIT.md` records | ✅ resolved by this file (§0–§1) |

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { Review } from '@/types/session3.types';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
@@ -66,7 +67,7 @@ export default function ReviewList({ productId, reviews, onChanged }: { productI
 
       {/* Review list */}
       <div className="space-y-3">
-        {reviews.length === 0 && <p className="text-gray-500 text-sm">No reviews yet — be the first!</p>}
+        {reviews.length === 0 && <div className="overflow-hidden rounded-xl border bg-white"><Image src="/images/review-community.png" alt="WINDELS marketplace customers and business owners" width={1000} height={600} className="h-44 w-full object-cover"/><p className="p-4 text-sm text-gray-600">No reviews yet — be the first to help the WMPC community shop with confidence.</p></div>}
         {reviews.map((review) => (
           <div key={review.id} className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex items-center justify-between">

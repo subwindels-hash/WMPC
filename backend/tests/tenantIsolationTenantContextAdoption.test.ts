@@ -403,8 +403,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // experiments) plus the popup/chrome read paths in visualBuilder.
     // Re-pinned 2026-08-19 (provider health feed + top-up/refund): 1010 ->
     // 1014 spans, files unchanged — all inside nigerianService.service.ts.
-    expect(spans).toBe(1014);  // 1010 + 4 provider-health/refund wrappers
-    expect(files).toBe(228);   // unchanged
+    // Re-pinned 2026-08-19 (WMPC native AI Agent): 1014 -> 1018 spans.
+    // Session persistence, runtime tools, approvals and audit execute under
+    // tenant context. SEO settings added two wrappers; the newsletter builder
+    // adds seven scoped operations and campaign audience/preference reads add two.
+    expect(spans).toBe(1029);
+    expect(files).toBe(231);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
