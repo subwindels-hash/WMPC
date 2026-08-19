@@ -1565,6 +1565,82 @@ class WmpcOperations:
         """PUT /api/v1/blog/posts/{slug} · operationId: blog_updatePost · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/blog/posts/{slug}", path_params={"slug": slug}, body=body)
 
+    def visualBuilder_listComponents(self) -> object:
+        """GET /api/v1/builder/components · operationId: visualBuilder_listComponents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/components")
+
+    def visualBuilder_saveComponent(self, body: object) -> object:
+        """PUT /api/v1/builder/components · operationId: visualBuilder_saveComponent · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/builder/components", body=body)
+
+    def visualBuilder_listDocuments(self) -> object:
+        """GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/documents")
+
+    def visualBuilder_createDocument(self, body: object) -> object:
+        """POST /api/v1/builder/documents · operationId: visualBuilder_createDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/documents", body=body)
+
+    def visualBuilder_getDocument(self, id: str) -> object:
+        """GET /api/v1/builder/documents/{id} · operationId: visualBuilder_getDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/documents/{id}", path_params={"id": id})
+
+    def visualBuilder_saveDraft(self, id: str, body: object) -> object:
+        """PUT /api/v1/builder/documents/{id} · operationId: visualBuilder_saveDraft · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/builder/documents/{id}", path_params={"id": id}, body=body)
+
+    def visualBuilder_deleteDocument(self, id: str) -> object:
+        """DELETE /api/v1/builder/documents/{id} · operationId: visualBuilder_deleteDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/builder/documents/{id}", path_params={"id": id})
+
+    def visualBuilder_exportDocument(self, id: str) -> object:
+        """GET /api/v1/builder/documents/{id}/export · operationId: visualBuilder_exportDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/documents/{id}/export", path_params={"id": id})
+
+    def visualBuilder_previewDocument(self, id: str) -> object:
+        """GET /api/v1/builder/documents/{id}/preview · operationId: visualBuilder_previewDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/documents/{id}/preview", path_params={"id": id})
+
+    def visualBuilder_publishDocument(self, id: str, body: object) -> object:
+        """POST /api/v1/builder/documents/{id}/publish · operationId: visualBuilder_publishDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/documents/{id}/publish", path_params={"id": id}, body=body)
+
+    def visualBuilder_unpublishDocument(self, id: str, body: object) -> object:
+        """POST /api/v1/builder/documents/{id}/unpublish · operationId: visualBuilder_unpublishDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/documents/{id}/unpublish", path_params={"id": id}, body=body)
+
+    def visualBuilder_validateDraft(self, id: str, body: object) -> object:
+        """POST /api/v1/builder/documents/{id}/validate · operationId: visualBuilder_validateDraft · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/documents/{id}/validate", path_params={"id": id}, body=body)
+
+    def visualBuilder_listVersions(self, id: str) -> object:
+        """GET /api/v1/builder/documents/{id}/versions · operationId: visualBuilder_listVersions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/documents/{id}/versions", path_params={"id": id})
+
+    def visualBuilder_restoreVersion(self, id: str, versionId: str, body: object) -> object:
+        """POST /api/v1/builder/documents/{id}/versions/{versionId}/restore · operationId: visualBuilder_restoreVersion · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/documents/{id}/versions/{versionId}/restore", path_params={"id": id, "versionId": versionId}, body=body)
+
+    def visualBuilder_importDocument(self, body: object) -> object:
+        """POST /api/v1/builder/documents/import · operationId: visualBuilder_importDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/documents/import", body=body)
+
+    def visualBuilder_renderPublished(self) -> object:
+        """GET /api/v1/builder/render · operationId: visualBuilder_renderPublished · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/render")
+
+    def visualBuilder_getTheme(self) -> object:
+        """GET /api/v1/builder/theme · operationId: visualBuilder_getTheme · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/theme")
+
+    def visualBuilder_saveTheme(self, body: object) -> object:
+        """PUT /api/v1/builder/theme · operationId: visualBuilder_saveTheme · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/builder/theme", body=body)
+
+    def visualBuilder_widgetCatalog(self) -> object:
+        """GET /api/v1/builder/widgets · operationId: visualBuilder_widgetCatalog · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/widgets")
+
     def bundle_listBundles(self) -> object:
         """GET /api/v1/bundles · operationId: bundle_listBundles · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/bundles")

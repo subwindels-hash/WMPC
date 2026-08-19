@@ -25,7 +25,7 @@ services). Verify currency with `node scripts/generate-diagrams.mjs --check`.
 | Governance & Compliance | 27 |
 | Identity & Access | 24 |
 | Media & Assets | 26 |
-| Platform Core | 355 |
+| Platform Core | 359 |
 | Recurring & Subscriptions | 4 |
 
 Rendering: PlantUML (https://plantuml.com) or Mermaid Live for er.mmd.

@@ -2335,6 +2335,120 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/blog/posts/{slug}', ['slug' => $slug], body: $body);
     }
 
+    /** GET /api/v1/builder/components · operationId: visualBuilder_listComponents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listComponents(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/components');
+    }
+
+    /** PUT /api/v1/builder/components · operationId: visualBuilder_saveComponent · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_saveComponent(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/builder/components', body: $body);
+    }
+
+    /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listDocuments(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/documents');
+    }
+
+    /** POST /api/v1/builder/documents · operationId: visualBuilder_createDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_createDocument(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/documents', body: $body);
+    }
+
+    /** GET /api/v1/builder/documents/{id} · operationId: visualBuilder_getDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_getDocument(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/documents/{id}', ['id' => $id]);
+    }
+
+    /** PUT /api/v1/builder/documents/{id} · operationId: visualBuilder_saveDraft · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_saveDraft(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/builder/documents/{id}', ['id' => $id], body: $body);
+    }
+
+    /** DELETE /api/v1/builder/documents/{id} · operationId: visualBuilder_deleteDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_deleteDocument(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/builder/documents/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/builder/documents/{id}/export · operationId: visualBuilder_exportDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_exportDocument(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/documents/{id}/export', ['id' => $id]);
+    }
+
+    /** GET /api/v1/builder/documents/{id}/preview · operationId: visualBuilder_previewDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_previewDocument(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/documents/{id}/preview', ['id' => $id]);
+    }
+
+    /** POST /api/v1/builder/documents/{id}/publish · operationId: visualBuilder_publishDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_publishDocument(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/documents/{id}/publish', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/builder/documents/{id}/unpublish · operationId: visualBuilder_unpublishDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_unpublishDocument(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/documents/{id}/unpublish', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/builder/documents/{id}/validate · operationId: visualBuilder_validateDraft · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_validateDraft(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/documents/{id}/validate', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/builder/documents/{id}/versions · operationId: visualBuilder_listVersions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listVersions(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/documents/{id}/versions', ['id' => $id]);
+    }
+
+    /** POST /api/v1/builder/documents/{id}/versions/{versionId}/restore · operationId: visualBuilder_restoreVersion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_restoreVersion(string $id, string $versionId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/documents/{id}/versions/{versionId}/restore', ['id' => $id, 'versionId' => $versionId], body: $body);
+    }
+
+    /** POST /api/v1/builder/documents/import · operationId: visualBuilder_importDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_importDocument(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/documents/import', body: $body);
+    }
+
+    /** GET /api/v1/builder/render · operationId: visualBuilder_renderPublished · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_renderPublished(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/render');
+    }
+
+    /** GET /api/v1/builder/theme · operationId: visualBuilder_getTheme · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_getTheme(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/theme');
+    }
+
+    /** PUT /api/v1/builder/theme · operationId: visualBuilder_saveTheme · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_saveTheme(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/builder/theme', body: $body);
+    }
+
+    /** GET /api/v1/builder/widgets · operationId: visualBuilder_widgetCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_widgetCatalog(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/widgets');
+    }
+
     /** GET /api/v1/bundles · operationId: bundle_listBundles · requires bearer JWT (tenant scoping server-side via RLS) */
     public function bundle_listBundles(): mixed
     {

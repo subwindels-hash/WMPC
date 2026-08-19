@@ -418,6 +418,8 @@ tags:
     description: Operations mounted at /api/v1/vendor-sla
   - name: Vendor Success
     description: Operations mounted at /api/v1/vendor-success
+  - name: Visual Builder
+    description: Operations mounted at /api/v1/builder
   - name: Voice Call
     description: Operations mounted at /api/v1/voice
   - name: Wallet
@@ -7766,6 +7768,385 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/components:
+    get:
+      operationId: visualBuilder_listComponents
+      summary: List components
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.listComponents
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: visualBuilder_saveComponent
+      summary: Save component
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.saveComponent
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents:
+    get:
+      operationId: visualBuilder_listDocuments
+      summary: List documents
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.listDocuments
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: visualBuilder_createDocument
+      summary: Create document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.createDocument
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/import:
+    post:
+      operationId: visualBuilder_importDocument
+      summary: Import document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.importDocument
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: visualBuilder_getDocument
+      summary: Get document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.getDocument
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: visualBuilder_saveDraft
+      summary: Save draft
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.saveDraft
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: visualBuilder_deleteDocument
+      summary: Delete document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.deleteDocument
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}/export:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: visualBuilder_exportDocument
+      summary: Export document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.exportDocument
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}/preview:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: visualBuilder_previewDocument
+      summary: Preview document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.previewDocument
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: visualBuilder_publishDocument
+      summary: Publish document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.publishDocument
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}/unpublish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: visualBuilder_unpublishDocument
+      summary: Unpublish document
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.unpublishDocument
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}/validate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: visualBuilder_validateDraft
+      summary: Validate draft
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.validateDraft
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}/versions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: visualBuilder_listVersions
+      summary: List versions
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.listVersions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/documents/{id}/versions/{versionId}/restore:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: versionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: visualBuilder_restoreVersion
+      summary: Restore version
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.restoreVersion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/render:
+    get:
+      operationId: visualBuilder_renderPublished
+      summary: Render published
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.renderPublished
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/theme:
+    get:
+      operationId: visualBuilder_getTheme
+      summary: Get theme
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.getTheme
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: visualBuilder_saveTheme
+      summary: Save theme
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.saveTheme
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/widgets:
+    get:
+      operationId: visualBuilder_widgetCatalog
+      summary: Widget catalog
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.widgetCatalog
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/bundles:
     get:

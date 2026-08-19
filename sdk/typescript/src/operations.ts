@@ -1947,6 +1947,101 @@ export class WmpcOperations {
     return this.client.request('/api/v1/blog/posts/{slug}', { method: 'PUT', pathParams: { slug }, body });
   }
 
+  /** GET /api/v1/builder/components · operationId: visualBuilder_listComponents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_listComponents(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/components', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/builder/components · operationId: visualBuilder_saveComponent · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_saveComponent(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/components', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_listDocuments(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents', { method: 'GET' });
+  }
+
+  /** POST /api/v1/builder/documents · operationId: visualBuilder_createDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_createDocument(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/builder/documents/{id} · operationId: visualBuilder_getDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_getDocument(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** PUT /api/v1/builder/documents/{id} · operationId: visualBuilder_saveDraft · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_saveDraft(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}', { method: 'PUT', pathParams: { id }, body });
+  }
+
+  /** DELETE /api/v1/builder/documents/{id} · operationId: visualBuilder_deleteDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_deleteDocument(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** GET /api/v1/builder/documents/{id}/export · operationId: visualBuilder_exportDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_exportDocument(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}/export', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/builder/documents/{id}/preview · operationId: visualBuilder_previewDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_previewDocument(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}/preview', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/builder/documents/{id}/publish · operationId: visualBuilder_publishDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_publishDocument(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}/publish', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/builder/documents/{id}/unpublish · operationId: visualBuilder_unpublishDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_unpublishDocument(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}/unpublish', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/builder/documents/{id}/validate · operationId: visualBuilder_validateDraft · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_validateDraft(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}/validate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/builder/documents/{id}/versions · operationId: visualBuilder_listVersions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_listVersions(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}/versions', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/builder/documents/{id}/versions/{versionId}/restore · operationId: visualBuilder_restoreVersion · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_restoreVersion(id: string, versionId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/{id}/versions/{versionId}/restore', { method: 'POST', pathParams: { id, versionId }, body });
+  }
+
+  /** POST /api/v1/builder/documents/import · operationId: visualBuilder_importDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_importDocument(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/documents/import', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/builder/render · operationId: visualBuilder_renderPublished · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_renderPublished(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/render', { method: 'GET' });
+  }
+
+  /** GET /api/v1/builder/theme · operationId: visualBuilder_getTheme · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_getTheme(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/theme', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/builder/theme · operationId: visualBuilder_saveTheme · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_saveTheme(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/theme', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/builder/widgets · operationId: visualBuilder_widgetCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_widgetCatalog(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/widgets', { method: 'GET' });
+  }
+
   /** GET /api/v1/bundles · operationId: bundle_listBundles · requires bearer JWT (tenant scoping server-side via RLS) */
   async bundle_listBundles(): Promise<unknown> {
     return this.client.request('/api/v1/bundles', { method: 'GET' });

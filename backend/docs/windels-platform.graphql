@@ -107,6 +107,27 @@ enum BlogPostStatus {
   ARCHIVED
 }
 
+enum BuilderDocumentKind {
+  PAGE
+  HOME
+  PRODUCT_TEMPLATE
+  CATEGORY_TEMPLATE
+  COLLECTION_TEMPLATE
+  LANDING
+  HEADER
+  FOOTER
+  POPUP
+  MENU
+  SECTION
+}
+
+enum BuilderDocumentStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
 enum CallStatus {
   RINGING
   ACTIVE
@@ -2148,6 +2169,83 @@ type BudgetAlert {
   threshold_pct: Int!
   triggered: Boolean!
   created_at: DateTime!
+}
+"""Prisma model `BuilderComponent` — see prisma/schema.prisma for constraints.
+Maps to table `builder_components`.
+"""
+type BuilderComponent {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int
+  name: String!
+  slug: String!
+  description: String
+  tree: JSON!
+  category: String!
+  is_shared: Boolean!
+  usage_count: Int!
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `BuilderDocument` — see prisma/schema.prisma for constraints.
+Maps to table `builder_documents`.
+"""
+type BuilderDocument {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int
+  kind: BuilderDocumentKind!
+  status: BuilderDocumentStatus!
+  slug: String!
+  title: String!
+  draft_tree: JSON!
+  published_tree: JSON
+  seo: JSON!
+  settings: JSON!
+  conditions: JSON!
+  is_template: Boolean!
+  is_shared: Boolean!
+  draft_revision: Int!
+  created_by: Int
+  published_by: Int
+  published_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  versions: [BuilderDocumentVersion!]!
+}
+"""Prisma model `BuilderDocumentVersion` — see prisma/schema.prisma for constraints.
+Maps to table `builder_document_versions`.
+"""
+type BuilderDocumentVersion {
+  id: Int!
+  tenant_id: Int
+  document_id: Int!
+  version: Int!
+  label: String
+  tree: JSON!
+  seo: JSON!
+  settings: JSON!
+  reason: String!
+  restored_from: Int
+  created_by: Int
+  created_at: DateTime!
+  document: BuilderDocument!
+}
+"""Prisma model `BuilderTheme` — see prisma/schema.prisma for constraints.
+Maps to table `builder_themes`.
+"""
+type BuilderTheme {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int
+  name: String!
+  colors: JSON!
+  typography: JSON!
+  breakpoints: JSON!
+  custom_css: String
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `BundleItem` — see prisma/schema.prisma for constraints.
 Maps to table `bundle_items`.
@@ -12130,6 +12228,24 @@ type Query {
   blog_listPosts: JSON
   """GET /api/v1/blog/posts/{slug} · operationId `blog_getPost` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   blog_getPost(slug: String!): JSON
+  """GET /api/v1/builder/components · operationId `visualBuilder_listComponents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listComponents: JSON
+  """GET /api/v1/builder/documents · operationId `visualBuilder_listDocuments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listDocuments: JSON
+  """GET /api/v1/builder/documents/{id} · operationId `visualBuilder_getDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_getDocument(id: String!): JSON
+  """GET /api/v1/builder/documents/{id}/export · operationId `visualBuilder_exportDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_exportDocument(id: String!): JSON
+  """GET /api/v1/builder/documents/{id}/preview · operationId `visualBuilder_previewDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_previewDocument(id: String!): JSON
+  """GET /api/v1/builder/documents/{id}/versions · operationId `visualBuilder_listVersions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listVersions(id: String!): JSON
+  """GET /api/v1/builder/render · operationId `visualBuilder_renderPublished` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_renderPublished: JSON
+  """GET /api/v1/builder/theme · operationId `visualBuilder_getTheme` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_getTheme: JSON
+  """GET /api/v1/builder/widgets · operationId `visualBuilder_widgetCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_widgetCatalog: JSON
   """GET /api/v1/bundles · operationId `bundle_listBundles` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   bundle_listBundles: JSON
   """GET /api/v1/business-rules/rules · operationId `businessRule_listRules` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13561,6 +13677,26 @@ type Mutation {
   blog_createPost(input: JSON!): JSON
   """PUT /api/v1/blog/posts/{slug} · operationId `blog_updatePost` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   blog_updatePost(slug: String!, input: JSON!): JSON
+  """PUT /api/v1/builder/components · operationId `visualBuilder_saveComponent` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_saveComponent(input: JSON!): JSON
+  """POST /api/v1/builder/documents · operationId `visualBuilder_createDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_createDocument(input: JSON!): JSON
+  """PUT /api/v1/builder/documents/{id} · operationId `visualBuilder_saveDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_saveDraft(id: String!, input: JSON!): JSON
+  """DELETE /api/v1/builder/documents/{id} · operationId `visualBuilder_deleteDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_deleteDocument(id: String!): JSON
+  """POST /api/v1/builder/documents/{id}/publish · operationId `visualBuilder_publishDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_publishDocument(id: String!, input: JSON!): JSON
+  """POST /api/v1/builder/documents/{id}/unpublish · operationId `visualBuilder_unpublishDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_unpublishDocument(id: String!, input: JSON!): JSON
+  """POST /api/v1/builder/documents/{id}/validate · operationId `visualBuilder_validateDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_validateDraft(id: String!, input: JSON!): JSON
+  """POST /api/v1/builder/documents/{id}/versions/{versionId}/restore · operationId `visualBuilder_restoreVersion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_restoreVersion(id: String!, versionId: String!, input: JSON!): JSON
+  """POST /api/v1/builder/documents/import · operationId `visualBuilder_importDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_importDocument(input: JSON!): JSON
+  """PUT /api/v1/builder/theme · operationId `visualBuilder_saveTheme` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_saveTheme(input: JSON!): JSON
   """POST /api/v1/bundles · operationId `bundle_createBundle` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   bundle_createBundle(input: JSON!): JSON
   """POST /api/v1/business-rules/rules · operationId `businessRule_createRule` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (708 models).
+' Machine-derived from prisma/schema.prisma (712 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -1239,6 +1239,69 @@ entity "page_blocks" as PageBlock {
   * type : PageBlockType
   * config : Json
   * position : Int
+}
+entity "builder_documents" as BuilderDocument {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * kind : BuilderDocumentKind
+  * status : BuilderDocumentStatus
+  * slug : String
+  * title : String
+  * draft_tree : Json
+  * published_tree : Json
+  * seo : Json
+  * settings : Json
+  * conditions : Json
+  * is_template : Boolean
+  * is_shared : Boolean
+  * draft_revision : Int
+  * created_by : Int
+  * published_by : Int
+  * published_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_document_versions" as BuilderDocumentVersion {
+  * id : Int
+  * tenant_id : Int
+  * document_id : Int
+  * version : Int
+  * label : String
+  * tree : Json
+  * seo : Json
+  * settings : Json
+  * reason : String
+  * restored_from : Int
+  * created_by : Int
+  * created_at : DateTime
+}
+entity "builder_components" as BuilderComponent {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * name : String
+  * slug : String
+  * description : String
+  * tree : Json
+  * category : String
+  * is_shared : Boolean
+  * usage_count : Int
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_themes" as BuilderTheme {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * name : String
+  * colors : Json
+  * typography : Json
+  * breakpoints : Json
+  * custom_css : String
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 entity "nigerian_service_catalog" as NigerianServiceCatalog {
   * id : Int
@@ -8603,6 +8666,8 @@ Refund ||--o| User : "handler"
 Page ||--o| User : "author"
 Page ||--o{ PageBlock : "blocks"
 PageBlock ||--|| Page : "page"
+BuilderDocument ||--o{ BuilderDocumentVersion : "versions"
+BuilderDocumentVersion ||--|| BuilderDocument : "document"
 NigerianServiceOrder ||--|| User : "user"
 NigerianServiceOrder ||--o{ NigerianServiceLog : "logs"
 NigerianServiceLog ||--|| NigerianServiceOrder : "order"

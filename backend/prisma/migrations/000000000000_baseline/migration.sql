@@ -166,6 +166,12 @@ CREATE TYPE "CartSessionStatus" AS ENUM ('ACTIVE', 'CONVERTED', 'ABANDONED');
 -- Enum: RefundStatus
 CREATE TYPE "RefundStatus" AS ENUM ('PENDING', 'APPROVED', 'PROCESSING', 'REJECTED', 'COMPLETED');
 
+-- Enum: BuilderDocumentKind
+CREATE TYPE "BuilderDocumentKind" AS ENUM ('PAGE', 'HOME', 'PRODUCT_TEMPLATE', 'CATEGORY_TEMPLATE', 'COLLECTION_TEMPLATE', 'LANDING', 'HEADER', 'FOOTER', 'POPUP', 'MENU', 'SECTION');
+
+-- Enum: BuilderDocumentStatus
+CREATE TYPE "BuilderDocumentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED');
+
 -- Enum: NigerianServiceType
 CREATE TYPE "NigerianServiceType" AS ENUM ('AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET', 'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING', 'INTERNATIONAL_AIRTIME');
 
@@ -1757,6 +1763,81 @@ CREATE TABLE "page_blocks" (
   "config" JSONB NOT NULL DEFAULT '{}',
   "position" INTEGER NOT NULL DEFAULT 0,
   CONSTRAINT "page_blocks_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderDocument
+CREATE TABLE "builder_documents" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "kind" "BuilderDocumentKind" NOT NULL DEFAULT 'PAGE',
+  "status" "BuilderDocumentStatus" NOT NULL DEFAULT 'DRAFT',
+  "slug" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "draft_tree" JSONB NOT NULL DEFAULT '{}',
+  "published_tree" JSONB,
+  "seo" JSONB NOT NULL DEFAULT '{}',
+  "settings" JSONB NOT NULL DEFAULT '{}',
+  "conditions" JSONB NOT NULL DEFAULT '[]',
+  "is_template" BOOLEAN NOT NULL DEFAULT false,
+  "is_shared" BOOLEAN NOT NULL DEFAULT false,
+  "draft_revision" INTEGER NOT NULL DEFAULT 0,
+  "created_by" INTEGER,
+  "published_by" INTEGER,
+  "published_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_documents_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderDocumentVersion
+CREATE TABLE "builder_document_versions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "document_id" INTEGER NOT NULL,
+  "version" INTEGER NOT NULL,
+  "label" TEXT,
+  "tree" JSONB NOT NULL,
+  "seo" JSONB NOT NULL DEFAULT '{}',
+  "settings" JSONB NOT NULL DEFAULT '{}',
+  "reason" TEXT NOT NULL DEFAULT 'PUBLISH',
+  "restored_from" INTEGER,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "builder_document_versions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderComponent
+CREATE TABLE "builder_components" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "name" TEXT NOT NULL,
+  "slug" TEXT NOT NULL,
+  "description" TEXT,
+  "tree" JSONB NOT NULL,
+  "category" TEXT NOT NULL DEFAULT 'section',
+  "is_shared" BOOLEAN NOT NULL DEFAULT false,
+  "usage_count" INTEGER NOT NULL DEFAULT 0,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_components_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderTheme
+CREATE TABLE "builder_themes" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "name" TEXT NOT NULL DEFAULT 'Default',
+  "colors" JSONB NOT NULL DEFAULT '{}',
+  "typography" JSONB NOT NULL DEFAULT '{}',
+  "breakpoints" JSONB NOT NULL DEFAULT '{}',
+  "custom_css" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_themes_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: NigerianServiceCatalog
@@ -11300,6 +11381,30 @@ CREATE INDEX "page_blocks_page_id_position_idx" ON "page_blocks" ("page_id", "po
 
 CREATE INDEX "page_blocks_tenant_id_idx" ON "page_blocks" ("tenant_id");
 
+CREATE UNIQUE INDEX "builder_documents_vendor_id_kind_slug_key" ON "builder_documents" ("vendor_id", "kind", "slug");
+
+CREATE INDEX "builder_documents_tenant_id_idx" ON "builder_documents" ("tenant_id");
+
+CREATE INDEX "builder_documents_vendor_id_status_idx" ON "builder_documents" ("vendor_id", "status");
+
+CREATE INDEX "builder_documents_kind_status_idx" ON "builder_documents" ("kind", "status");
+
+CREATE UNIQUE INDEX "builder_document_versions_document_id_version_key" ON "builder_document_versions" ("document_id", "version");
+
+CREATE INDEX "builder_document_versions_tenant_id_idx" ON "builder_document_versions" ("tenant_id");
+
+CREATE INDEX "builder_document_versions_document_id_created_at_idx" ON "builder_document_versions" ("document_id", "created_at");
+
+CREATE UNIQUE INDEX "builder_components_vendor_id_slug_key" ON "builder_components" ("vendor_id", "slug");
+
+CREATE INDEX "builder_components_tenant_id_idx" ON "builder_components" ("tenant_id");
+
+CREATE INDEX "builder_components_is_shared_idx" ON "builder_components" ("is_shared");
+
+CREATE UNIQUE INDEX "builder_themes_vendor_id_key" ON "builder_themes" ("vendor_id");
+
+CREATE INDEX "builder_themes_tenant_id_idx" ON "builder_themes" ("tenant_id");
+
 CREATE UNIQUE INDEX "nigerian_service_catalog_service_type_provider_key" ON "nigerian_service_catalog" ("service_type", "provider");
 
 CREATE INDEX "nigerian_service_catalog_service_type_is_enabled_idx" ON "nigerian_service_catalog" ("service_type", "is_enabled");
@@ -14435,6 +14540,8 @@ ALTER TABLE "refunds" ADD CONSTRAINT "refunds_processed_by_fkey" FOREIGN KEY ("p
 ALTER TABLE "pages" ADD CONSTRAINT "pages_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "page_blocks" ADD CONSTRAINT "page_blocks_page_id_fkey" FOREIGN KEY ("page_id") REFERENCES "pages" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "builder_document_versions" ADD CONSTRAINT "builder_document_versions_document_id_fkey" FOREIGN KEY ("document_id") REFERENCES "builder_documents" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "nigerian_service_orders" ADD CONSTRAINT "nigerian_service_orders_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -389,8 +389,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // upsert/sync, service updates, order create/charge/dispatch, refunds,
     // status sync, customer reads); its public catalog reads use the explicit
     // smmPlatformContext() factory instead (not counted here).
-    expect(spans).toBe(967);   // 946 + 21 smmPanel wrappers
-    expect(files).toBe(226);   // 225 + smmPanel.service.ts
+    // Re-pinned 2026-08-19 (Visual Store & Page Builder): 967 -> 980 spans,
+    // 226 -> 227 files. visualBuilder.service.ts adds 13 getServiceContext
+    // wrappers (document CRUD, draft save, publish/unpublish/restore,
+    // components, theme); its storefront read path uses the explicit
+    // builderPublicContext() factory instead (not counted here).
+    expect(spans).toBe(980);   // 967 + 13 visualBuilder wrappers
+    expect(files).toBe(227);   // 226 + visualBuilder.service.ts
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
