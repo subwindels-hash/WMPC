@@ -6,8 +6,12 @@ import {
   defaultCatalog,
   maskServiceDestination,
   normalizeIdempotencyKey,
+  normalizeAdminCatalogConfig,
   quoteServicePurchase,
   redactProviderPayload,
+  sanitizeCatalogConfig,
+  SMM_RETIRED_ACTIONS,
+  SMM_SERVICE_ACTIONS,
 } from '../src/services/nigerianService.service.js';
 import { sandboxProvider } from '../src/services/nigeria-providers/sandbox.provider.js';
 import { getProvider, providerCapabilities } from '../src/services/nigeria-providers/index.js';
@@ -81,6 +85,46 @@ describe('nigerian services: authoritative quote', () => {
     expect(() => quoteServicePurchase({ serviceType: 'ELECTRICITY', amount: 1000, markupPct: 0, config })).toThrow(/required/i);
     expect(() => quoteServicePurchase({ serviceType: 'ELECTRICITY', productCode: 'FAKE', amount: 1000, markupPct: 0, config })).toThrow(/unknown product code/i);
     expect(() => quoteServicePurchase({ serviceType: 'ELECTRICITY', productCode: 'IKEDC', amount: 50, markupPct: 0, config })).toThrow(/between 100 and 100000/i);
+  });
+});
+
+describe('nigerian services: SMM service management', () => {
+  const smm = () => defaultCatalog().find((entry) => entry.service_type === 'SMM')!;
+
+  it('offers only deliverable engagement actions — VERIFY is removed', () => {
+    const codes = (smm().config.products ?? []).map((product) => product.code);
+    expect(codes).not.toContain('VERIFY');
+    expect(codes).toEqual(SMM_SERVICE_ACTIONS.map((action) => action.code));
+    expect(codes).toEqual(expect.arrayContaining(['FOLLOW', 'LIKE', 'VIEW', 'COMMENT']));
+    expect(smm().config.blockedProductCodes).toEqual([...SMM_RETIRED_ACTIONS]);
+  });
+
+  it('quotes a live SMM action but rejects every retired verification action', () => {
+    const config = smm().config;
+    expect(quoteServicePurchase({ serviceType: 'SMM', productCode: 'FOLLOW', amount: 2000, markupPct: 0, config }).productCode).toBe('FOLLOW');
+    for (const retired of SMM_RETIRED_ACTIONS) {
+      expect(() => quoteServicePurchase({ serviceType: 'SMM', productCode: retired, amount: 2000, markupPct: 0, config }))
+        .toThrow(/no longer offered/i);
+    }
+  });
+
+  it('fails closed for a legacy catalog row that still advertises VERIFY', () => {
+    const legacy = { productCodeRequired: true, products: [{ code: 'VERIFY' }, { code: 'BOOST' }] };
+    expect(() => quoteServicePurchase({ serviceType: 'SMM', productCode: 'verify', amount: 2000, markupPct: 0, config: legacy }))
+      .toThrow(/no longer offered/i);
+    expect(sanitizeCatalogConfig({ ...legacy, blockedProductCodes: [...SMM_RETIRED_ACTIONS] }).products)
+      .toEqual([{ code: 'BOOST' }]);
+  });
+
+  it('never lets an admin re-introduce a retired action through the catalog console', () => {
+    const normalized = normalizeAdminCatalogConfig('SMM', {
+      productCodeRequired: true,
+      products: [{ code: 'VERIFY' }, { code: 'LIKE' }],
+    }) as { products: Array<{ code: string }>; blockedProductCodes: string[] };
+    expect(normalized.products).toEqual([{ code: 'LIKE' }]);
+    expect(normalized.blockedProductCodes).toEqual(expect.arrayContaining(['VERIFY']));
+    // Other service types are untouched — NIN/BVN keeps its verification products.
+    expect(normalizeAdminCatalogConfig('NIN_BVN', { products: [{ code: 'NIN' }] })).toEqual({ products: [{ code: 'NIN' }] });
   });
 });
 

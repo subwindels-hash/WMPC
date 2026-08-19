@@ -15,7 +15,7 @@ The catalog now covers:
 - Flight booking
 - NIN/BVN verification
 - CAC and trademark services
-- Bulk SMS and social-media services
+- Bulk SMS and social-media (SMM) services — engagement actions only
 - Withdraw-to-bank
 - Virtual numbers and VoIP
 - SMS, OTP, WhatsApp and email
@@ -371,3 +371,28 @@ this?" question surfaced two more:
 Both are pinned by the same suite, which now also enforces the `unref()`
 convention across every file in `src/jobs` and `src/queue` so a future outlier
 fails immediately. Suite **179 files · 2,138 tests · 0 failures**.
+
+## Update 2026-08-19 — SMM Service Management: `VERIFY` action removed
+
+**Defect.** The `SMM` catalog entry shipped the product codes
+`VERIFY, BOOST, LIKE, FOLLOW, COMMENT`. `VERIFY` is not a deliverable SMM
+engagement service — selling "account verification / blue badge" is
+platform-owned identity verification (which the panel already covers properly
+through `NIN_BVN` and `CAC`), no SMM provider adapter can fulfil it, and every
+order placed against it was destined to sit unfulfilled or be refunded. It was
+also the only SMM action with no quantity semantics.
+
+**Fix (backend, `src/services/nigerianService.service.ts`):**
+
+| Change | Detail |
+|---|---|
+| Catalog | SMM now exposes `SMM_SERVICE_ACTIONS` — `FOLLOW`, `LIKE`, `VIEW`, `SUBSCRIBE`, `COMMENT`, `SHARE`, `BOOST` — each with a display label. `VERIFY` is gone. |
+| Block list | `NigerianCatalogConfig.blockedProductCodes` is a new server-owned deny list. SMM carries `SMM_RETIRED_ACTIONS` (`VERIFY`, `VERIFICATION`, `VERIFIED_BADGE`, `BLUE_BADGE`, `BLUE_TICK`). |
+| Quote guard | `quoteServicePurchase` rejects a blocked code with `400 PRODUCT_CODE_NOT_AVAILABLE` **before** pricing, and for `SMM` it applies `SMM_RETIRED_ACTIONS` unconditionally — so a legacy DB row that still advertises `VERIFY` fails closed rather than quoting. |
+| Read path | `listCatalog` and the purchase quote path run `sanitizeCatalogConfig`, stripping blocked codes from `products` so the storefront and admin console can never render a retired action. |
+| Admin path | `upsertCatalogEntry` normalizes SMM configs through `normalizeAdminCatalogConfig`: the block list is re-applied and retired products are dropped, so an admin cannot re-introduce `VERIFY` through the catalog console. Other service types (NIN/BVN, CAC) are untouched. |
+| Migration | `prisma/migrations/20260819090000_smm_remove_verify_action` rewrites existing `nigerian_service_catalog` SMM rows: retired products removed from `config.products`, `config.blockedProductCodes` set. Existing orders are left alone — status flips that move money are never done in a data migration. |
+
+**Verification:** `tests/nigerianService.test.ts` — four new cases cover the
+catalog shape, a live `FOLLOW` quote plus rejection of every retired code, the
+legacy-row fail-closed path, and the admin re-introduction guard.

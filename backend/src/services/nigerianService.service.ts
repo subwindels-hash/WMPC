@@ -91,6 +91,11 @@ export interface NigerianCatalogConfig {
   billers?: string[];
   providers?: string[];
   products?: CatalogProduct[];
+  /**
+   * Product codes that must never be quoted/ordered even if a legacy catalog row
+   * (or a caller) still carries them. Matched case-insensitively.
+   */
+  blockedProductCodes?: string[];
   countries?: string[];
   coverage?: { states?: readonly string[]; countries?: number | string[] };
   [key: string]: unknown;
@@ -179,6 +184,17 @@ export function quoteServicePurchase(input: {
 
   if (config.productCodeRequired && !productCode) {
     throw createError(400, 'PRODUCT_CODE_REQUIRED', `${config.productCodeLabel ?? 'Product code'} is required`);
+  }
+
+  // Retired/never-offered actions (e.g. the removed SMM "VERIFY" badge action)
+  // fail closed even when a legacy catalog row still advertises them.
+  const blockedProductCodes = [
+    ...(Array.isArray(config.blockedProductCodes) ? config.blockedProductCodes : []),
+    // Fail closed for SMM regardless of what a stored/legacy config says.
+    ...(serviceType === 'SMM' ? SMM_RETIRED_ACTIONS : []),
+  ];
+  if (productCode && blockedProductCodes.some((code) => String(code).toUpperCase() === productCode.toUpperCase())) {
+    throw createError(400, 'PRODUCT_CODE_NOT_AVAILABLE', `${productCode} is no longer offered for ${serviceType}`);
   }
 
   if (productCode && products.length > 0 && config.strictProductCodes !== false && !selectedProduct) {
@@ -320,6 +336,64 @@ function configBase(destinationLabel: string, extra: NigerianCatalogConfig = {})
   return { destinationLabel, minAmount: 1, maxAmount: 5_000_000, ...extra };
 }
 
+/**
+ * SMM (social media marketing) engagement actions the panel actually resells.
+ * These map to standard SMM-provider actions (followers/likes/views/…), all of
+ * which are quantity-based deliveries against a public profile or content URL.
+ */
+export const SMM_SERVICE_ACTIONS = [
+  { code: 'FOLLOW', label: 'Followers' },
+  { code: 'LIKE', label: 'Likes' },
+  { code: 'VIEW', label: 'Views' },
+  { code: 'SUBSCRIBE', label: 'Subscribers' },
+  { code: 'COMMENT', label: 'Comments' },
+  { code: 'SHARE', label: 'Shares' },
+  { code: 'BOOST', label: 'Post boost / promotion' },
+] as const;
+
+/**
+ * Actions removed from SMM Service Management. `VERIFY` (selling account
+ * verification / blue-badge) is not a deliverable SMM engagement service — it is
+ * platform-owned identity verification (that lives under NIN_BVN / CAC) and no
+ * provider can fulfil it, so every quote carrying it is rejected. Legacy catalog
+ * rows are stripped by migration 20260819090000_smm_remove_verify_action.
+ */
+export const SMM_RETIRED_ACTIONS = ['VERIFY', 'VERIFICATION', 'VERIFIED_BADGE', 'BLUE_BADGE', 'BLUE_TICK'] as const;
+
+/**
+ * Drop retired product codes from a stored catalog config so a legacy row can
+ * never surface a removed action in the storefront/admin dropdowns.
+ */
+export function sanitizeCatalogConfig(config: unknown): NigerianCatalogConfig {
+  const parsed = asConfig(config);
+  const blocked = (Array.isArray(parsed.blockedProductCodes) ? parsed.blockedProductCodes : [])
+    .map((code) => String(code).toUpperCase());
+  if (blocked.length === 0 || !Array.isArray(parsed.products)) return parsed;
+  return { ...parsed, products: parsed.products.filter((product) => !blocked.includes(String(product.code).toUpperCase())) };
+}
+
+/** Apply {@link sanitizeCatalogConfig} to a catalog row before it leaves the service. */
+function sanitizeCatalogEntry<T extends { config?: unknown }>(entry: T): T {
+  return entry.config ? { ...entry, config: sanitizeCatalogConfig(entry.config) } : entry;
+}
+
+/**
+ * Normalize an admin-supplied catalog config: the retired-action block list is
+ * server-owned, so SMM always carries it and any retired product an admin pastes
+ * back in is dropped rather than silently persisted.
+ */
+export function normalizeAdminCatalogConfig(serviceType: string, config: Record<string, unknown>): Record<string, unknown> {
+  if (serviceType !== 'SMM') return config;
+  const merged: NigerianCatalogConfig = {
+    ...asConfig(config),
+    blockedProductCodes: Array.from(new Set([
+      ...(Array.isArray(asConfig(config).blockedProductCodes) ? asConfig(config).blockedProductCodes!.map((code) => String(code).toUpperCase()) : []),
+      ...SMM_RETIRED_ACTIONS,
+    ])),
+  };
+  return sanitizeCatalogConfig(merged) as Record<string, unknown>;
+}
+
 /** Complete WMPC specification catalog. Entries are upserted lazily with skipDuplicates. */
 export function defaultCatalog() {
   const networks = ['MTN', 'GLO', 'AIRTEL', '9MOBILE'];
@@ -338,7 +412,7 @@ export function defaultCatalog() {
     { service_type: 'CAC', provider: 'SANDBOX', label: 'CAC Registration & Verification', category: 'government', config: configBase('Company / application identifier', { productCodeLabel: 'CAC service', productCodeRequired: true, strictProductCodes: false }) },
     { service_type: 'TRADEMARK', provider: 'SANDBOX', label: 'Trademark Registration & Search', category: 'government', config: configBase('Applicant / mark reference', { productCodeLabel: 'Trademark service', productCodeRequired: true, strictProductCodes: false }) },
     { service_type: 'BULK_SMS', provider: 'SANDBOX', label: 'Bulk SMS', category: 'communications', config: configBase('Sender ID', { productCodeLabel: 'SMS package', productCodeRequired: true, strictProductCodes: false }) },
-    { service_type: 'SMM', provider: 'SANDBOX', label: 'Social Media Services', category: 'marketing', config: configBase('Profile / content URL', { productCodeLabel: 'Service action', productCodeRequired: true, products: ['VERIFY', 'BOOST', 'LIKE', 'FOLLOW', 'COMMENT'].map(code => ({ code })) }) },
+    { service_type: 'SMM', provider: 'SANDBOX', label: 'Social Media Services', category: 'marketing', config: configBase('Profile / content URL', { productCodeLabel: 'Service action', productCodeRequired: true, products: SMM_SERVICE_ACTIONS.map(({ code, label }) => ({ code, label })), blockedProductCodes: [...SMM_RETIRED_ACTIONS] }) },
     { service_type: 'BANK_WITHDRAWAL', provider: 'SANDBOX', label: 'Withdraw to Bank', category: 'financial', config: configBase('Bank account', { productCodeLabel: 'Bank code', productCodeRequired: true, strictProductCodes: false, minAmount: 100 }) },
     { service_type: 'VIRTUAL_NUMBER', provider: 'SANDBOX', label: 'Virtual Phone Number', category: 'communications', config: configBase('Customer account', { productCodeLabel: 'Country / number plan', productCodeRequired: true, strictProductCodes: false, renewalMonthlyAmount: 500 }) },
     { service_type: 'VOIP', provider: 'SANDBOX', label: 'VoIP Calling', category: 'communications', config: configBase('Phone number', { productCodeLabel: 'Calling plan', productCodeRequired: true, strictProductCodes: false }) },
@@ -359,10 +433,13 @@ export async function listCatalog(opts: { enabledOnly?: boolean } = {}) {
   // Module 30 — public catalog spans the mall.
   return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
     const prisma = dbtx;
-    return prisma.nigerianServiceCatalog.findMany({
+    const entries = await prisma.nigerianServiceCatalog.findMany({
       where: opts.enabledOnly ? { is_enabled: true } : {},
       orderBy: [{ category: 'asc' }, { label: 'asc' }],
     });
+    // Legacy rows may still advertise retired actions (e.g. SMM VERIFY); never
+    // hand them to the storefront or the admin console.
+    return entries.map((entry) => sanitizeCatalogEntry(entry));
   });
 }
 
@@ -404,6 +481,10 @@ export async function upsertCatalogEntry(adminId: number, input: {
     throw createError(400, 'PROVIDER_CAPABILITY_MISMATCH', `${provider} does not support ${serviceType}`);
   }
 
+  // SMM Service Management: retired actions (VERIFY / badge selling) can never be
+  // re-introduced through the admin console — the block list is server-owned.
+  const config = input.config === undefined ? undefined : normalizeAdminCatalogConfig(serviceType, input.config);
+
   const saved = await prisma.nigerianServiceCatalog.upsert({
     where: { service_type_provider: { service_type: serviceType, provider } },
     update: {
@@ -411,7 +492,7 @@ export async function upsertCatalogEntry(adminId: number, input: {
       category: input.category?.trim() || 'general',
       ...(input.isEnabled !== undefined ? { is_enabled: input.isEnabled } : {}),
       ...(input.priceMarkup !== undefined ? { price_markup: input.priceMarkup } : {}),
-      ...(input.config !== undefined ? { config: input.config as Prisma.InputJsonValue } : {}),
+      ...(config !== undefined ? { config: config as Prisma.InputJsonValue } : {}),
     },
     create: {
       service_type: serviceType,
@@ -420,7 +501,7 @@ export async function upsertCatalogEntry(adminId: number, input: {
       category: input.category?.trim() || 'general',
       is_enabled: input.isEnabled ?? true,
       price_markup: input.priceMarkup ?? 0,
-      config: (input.config ?? {}) as Prisma.InputJsonValue,
+      config: (config ?? {}) as Prisma.InputJsonValue,
     },
   });
   await recordAdminAudit(adminId, 'nigerian_service_catalog_upsert', 'nigerian_service_catalog', saved.id, {
@@ -457,7 +538,7 @@ async function resolveAuthoritativeQuote(
 ): Promise<{ quote: ServiceQuote; providerQuote?: ProviderQuote }> {
   const provider = getProvider(entry.provider, entry.service_type);
   const providerQuote = provider.quotePurchase ? await provider.quotePurchase(input) : undefined;
-  const config = asConfig(entry.config);
+  const config = sanitizeCatalogConfig(entry.config);
   const billingCurrency = (config.billingCurrency ?? input.currency ?? 'NGN').toUpperCase();
   let billingFaceValue = providerQuote?.faceValue ?? input.amount;
   let exchangeRate = 1;

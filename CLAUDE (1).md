@@ -365,7 +365,7 @@ Full commerce layer for the Nigerian market. Architecture requirements: fully mo
 - **Education:** JAMB/UTME ePIN, WAEC result checker PIN, NECO GCE pins.
 - **Cable TV:** DSTV, GOTV, StarTimes, SLtv, Showmax.
 - **Internet:** Spectranet, Smile, Swift, Starlink, FibreOne, IPNX, Tizeti (wifi.com.ng), Konnect Nigeria.
-- **Additional services:** NIN/BVN verification, CAC registration/verification, trademark registration/check, bulk SMS, SMM services (verify/boost/like/follow/comment), withdraw-to-bank.
+- **Additional services:** NIN/BVN verification, CAC registration/verification, trademark registration/check, bulk SMS, SMM services (followers/likes/views/subscribers/comments/shares/boost — the former `verify` badge action is retired and rejected server-side; identity verification lives under NIN/BVN and CAC), withdraw-to-bank.
 - **Phone number services:** virtual phone numbers (multi-country), second-number functionality, toll-free numbers, full lifecycle (activation/assignment/renewal/suspension/release).
 - **VoIP (WebRTC):** in/outgoing calls, international calling, real-time call status, call logs.
 - **SMS/OTP/WhatsApp/Email:** local & international SMS, OTP/2FA, WhatsApp Business API, SendGrid email.
