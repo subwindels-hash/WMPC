@@ -14,8 +14,19 @@ import type { BuilderQuery, VisibilityCondition } from './schema.js';
 export const MAX_QUERY_LIMIT = 48;
 
 export interface QueryScope {
-  /** Storefront the document belongs to. NULL = marketplace-wide document. */
+  /**
+   * Storefront the document belongs to — a **VendorProfile id**.
+   * NULL = marketplace-wide document.
+   */
   vendorId?: number | null;
+  /**
+   * The **User id** that owns that storefront. Product.vendor_id references
+   * `users`, not `vendor_profiles`, so scoping a product query by the profile
+   * id silently matches nothing (or, worse, an unrelated user whose id happens
+   * to collide). The two id spaces are kept explicitly separate here — found
+   * by tests/visualBuilderDb.test.ts against real data.
+   */
+  vendorUserId?: number | null;
   /** Product currently being rendered (product templates / related products). */
   productId?: number | null;
   categoryId?: number | null;
@@ -38,9 +49,12 @@ export function planProductQuery(query: BuilderQuery, scope: QueryScope = {}): P
   // A document owned by a store can only ever query that store's products.
   // This is the isolation rule (§32) — it is applied to the query itself, not
   // checked afterwards, so no widget configuration can escape it.
-  const vendorId = scope.vendorId ?? query.vendorId;
-  if (scope.vendorId) where.vendor_id = scope.vendorId;
-  else if (vendorId) where.vendor_id = vendorId;
+  //
+  // NOTE the id space: products are owned by a USER, so the scope's
+  // vendorUserId is what belongs in this filter. A widget-supplied vendorId is
+  // only honoured for a marketplace-wide document (no owning store).
+  if (scope.vendorUserId) where.vendor_id = scope.vendorUserId;
+  else if (!scope.vendorId && query.vendorId) where.vendor_id = query.vendorId;
 
   if (query.categoryId) where.category_id = query.categoryId;
   else if (query.categorySlug) where.category = { slug: query.categorySlug };

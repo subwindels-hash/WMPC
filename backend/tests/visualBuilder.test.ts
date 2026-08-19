@@ -193,8 +193,21 @@ describe('visual builder: query planning against real marketplace data', () => {
   });
 
   it('pins the query to the owning store — a widget cannot escape its storefront', () => {
-    const plan = planProductQuery({ ...base, vendorId: 999 }, { vendorId: 7 });
-    expect(plan.where.vendor_id).toBe(7); // scope wins over widget configuration
+    // Products are owned by a USER; the document is owned by a VendorProfile.
+    // The scope's vendorUserId is what belongs in the filter, and it wins over
+    // any widget-supplied vendorId. (Conflating the two id spaces was a real
+    // bug caught by tests/visualBuilderDb.test.ts against real rows.)
+    const plan = planProductQuery({ ...base, vendorId: 999 }, { vendorId: 7, vendorUserId: 42 });
+    expect(plan.where.vendor_id).toBe(42);
+  });
+
+  it('ignores a widget vendorId once the document belongs to a store', () => {
+    // A store document with an unresolvable owner must not fall back to the
+    // widget's value — that would let a page query another store's catalog.
+    const plan = planProductQuery({ ...base, vendorId: 999 }, { vendorId: 7, vendorUserId: null });
+    expect(plan.where.vendor_id).toBeUndefined();
+    // Marketplace-wide documents (no owning store) may still target a store.
+    expect(planProductQuery({ ...base, vendorId: 999 }, {}).where.vendor_id).toBe(999);
   });
 
   it('translates merchant filters into a Prisma where clause', () => {
@@ -218,6 +231,10 @@ describe('visual builder: query planning against real marketplace data', () => {
 
   it('excludes the current product from related/recommended widgets', () => {
     expect(planProductQuery(base, { productId: 42 }).where.id).toEqual({ not: 42 });
+  });
+
+  it('scopes a store product query by the owning user id', () => {
+    expect(planProductQuery(base, { vendorId: 7, vendorUserId: 900 }).where.vendor_id).toBe(900);
   });
 
   it('maps every sort option to a deterministic order', () => {

@@ -167,6 +167,16 @@ mass-order parsing (including the partial-failure contract), the subscription
 lifecycle state machine, average-time arithmetic and the reseller status
 mapping. Suite: **188 files · 2,277 tests · 0 failures.**
 
+### DB verification (2026-08-19)
+
+`tests/smmPanelDb.test.ts` — 10 integration tests against **real PostgreSQL 17**
+proving the wallet actually moves: debit equals the quote with one `SMM-<id>`
+ledger row, a replayed idempotency key produces no second debit, a per-user
+override changes the real charge, a bad mass-order line does not discard the
+good ones, a refund credits exactly once, and the subscription sweep charges
+one run while an immediate re-run charges nothing. See
+`docs/ops/embedded-pg-evidence-2026-08-19.md`.
+
 ### Still not built in the SMM module
 
 Provider-side service caching (the 15-minute JSON cache the PHP script used —

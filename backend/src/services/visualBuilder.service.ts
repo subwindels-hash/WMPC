@@ -607,6 +607,7 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
   const tree: BuilderTree = { version: 1, root: pruneHidden(parsed.tree.root, context) ?? parsed.tree.root };
   const data = await resolveTreeData(tree.root, {
     vendorId: row.vendor_id,
+    vendorUserId: await storeOwnerUserId(row.vendor_id),
     productId: request.productId ?? null,
     categoryId: request.categoryId ?? null,
   });
@@ -630,6 +631,19 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
       }
       : null,
   };
+}
+
+/**
+ * VendorProfile id → owning User id. Product rows reference the USER, so every
+ * product query needs this translation; store/profile reads use the profile id
+ * directly. Returns null for marketplace-wide documents.
+ */
+export async function storeOwnerUserId(vendorProfileId: number | null): Promise<number | null> {
+  if (!vendorProfileId) return null;
+  const profile = await withTenantContext(builderPublicContext(), async (dbtx) =>
+    dbtx.vendorProfile.findUnique({ where: { id: vendorProfileId }, select: { user_id: true } })
+  );
+  return profile?.user_id ?? null;
 }
 
 /** Remove nodes whose conditions fail — they are absent from the HTML, not hidden. */
@@ -672,7 +686,7 @@ async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode
 
   if (node.type === 'product' && node.props?.productId) {
     return dbtx.product.findFirst({
-      where: { id: Number(node.props.productId), status: 'PUBLISHED', ...(scope.vendorId ? { vendor_id: scope.vendorId } : {}) },
+      where: { id: Number(node.props.productId), status: 'PUBLISHED', ...(scope.vendorUserId ? { vendor_id: scope.vendorUserId } : {}) },
       select: PRODUCT_CARD_SELECT,
     });
   }
@@ -754,6 +768,7 @@ async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode
   const effective = querySchema.parse(query ?? defaultQueryForWidget(node));
   const plan = planProductQuery(effective, {
     vendorId: scope.vendorId,
+    vendorUserId: scope.vendorUserId,
     productId: node.type === 'related_products' || node.type === 'recommended_products' ? scope.productId : null,
     categoryId: scope.categoryId,
   });
@@ -805,7 +820,7 @@ async function resolveLoopRows(dbtx: Prisma.TransactionClient, source: LoopSourc
     case 'products':
     default: {
       const plan = planProductQuery(querySchema.parse(node.query ?? defaultQueryForWidget(node)), {
-        vendorId: scope.vendorId, categoryId: scope.categoryId,
+        vendorId: scope.vendorId, vendorUserId: scope.vendorUserId, categoryId: scope.categoryId,
       });
       rows = await dbtx.product.findMany({ where: plan.where, orderBy: plan.orderBy, take: limit, skip: plan.skip, select: PRODUCT_CARD_SELECT });
     }
@@ -944,7 +959,7 @@ export async function listActivePopups(vendorId: number | null, context: Partial
       title: row.title,
       settings: normalizePopupSettings(row.settings as Record<string, unknown>),
       tree: { version: 1, root: pruned },
-      data: await resolveTreeData(pruned, { vendorId }),
+      data: await resolveTreeData(pruned, { vendorId, vendorUserId: await storeOwnerUserId(vendorId) }),
     });
   }
   return popups;

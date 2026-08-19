@@ -171,7 +171,10 @@ export async function listForms(actor: BuilderActor) {
  * form that would render broken.
  */
 export async function saveForm(actor: BuilderActor, input: { id?: number; name: string; slug?: string; description?: string; fields: unknown; isActive?: boolean }): Promise<FormView> {
-  assertCan(actor, 'edit', null);
+  // Forms are not store-scoped documents, so the check is "may this actor
+  // author builder content at all" — the `create` capability — rather than
+  // ownership of a document that does not exist.
+  assertCan(actor, 'create', null);
   const fields = sanitizeFormFields(input.fields);
   const slug = (input.slug ?? input.name).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80)
     || `form-${Date.now().toString(36)}`;

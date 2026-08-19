@@ -221,6 +221,22 @@ simulated visitors, media type/size/filename safety, form-field sanitisation
 including the conditional-reference check, and loop source→binding mapping.
 Suite: **189 files · 2,296 tests · 0 failures.**
 
+### DB verification (2026-08-19)
+
+`tests/visualBuilderDb.test.ts` — 14 integration tests against **real
+PostgreSQL 17**: a draft edit provably does not change the published tree,
+publish snapshots a version, restore lands in the draft, a validation blocker
+refuses to publish, one merchant cannot touch another's document, the render
+returns real catalog rows while the tree stays data-free, and a failing
+condition removes the node from the payload entirely.
+
+**Two real defects surfaced on the first run against a database** and are
+fixed: product queries were scoped with a VendorProfile id against
+`Product.vendor_id`, which references **users** (so a store's product grid
+matched nothing — `QueryScope` now separates `vendorId` from `vendorUserId`);
+and `saveForm` asserted the wrong capability, blocking merchants from saving a
+designed form. Details in `docs/ops/embedded-pg-evidence-2026-08-19.md`.
+
 ### Still not built in the builder
 
 Import/export of a whole **store design** (single documents export today),
