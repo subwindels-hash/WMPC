@@ -13,10 +13,12 @@ import {
   isVisible, planProductQuery, PRODUCT_CARD_SELECT, resolveBinding,
   type QueryScope, type VisibilityContext,
 } from './builder/query.js';
+import type { VisibilityCondition } from './builder/schema.js';
 import {
   assertCan, canCreateKind, resolveTargetVendor,
   type BuilderActor,
 } from './builder/permissions.js';
+import { isLoopSource, loopBindingSource, normalizePopupSettings, type LoopSource } from './builder/phase2.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -693,6 +695,52 @@ async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode
     });
   }
 
+  // Loop datasets (§23): a loop resolves ITS OWN source and hands each row to
+  // its children through the binding context, so one designed card can repeat
+  // over products, stores, reviews, categories, collections or blog posts.
+  const loopSource = node.type === 'loop' ? String(node.props?.source ?? query?.source ?? 'products') : null;
+  if (loopSource && isLoopSource(loopSource)) {
+    return resolveLoopRows(dbtx, loopSource, node, scope);
+  }
+
+  if (query?.source === 'stores' || node.type === 'store_list') {
+    return dbtx.vendorProfile.findMany({
+      where: { is_verified: true },
+      orderBy: { created_at: 'desc' },
+      take: Math.min(query?.limit ?? 12, 48),
+      select: { id: true, business_name: true, business_description: true, logo_url: true, is_verified: true, vendor_type: true },
+    });
+  }
+
+  if (query?.source === 'blog' || node.type === 'blog_posts') {
+    return dbtx.blogPost.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: { created_at: 'desc' },
+      take: Math.min(Number(node.props?.limit ?? query?.limit ?? 6), 24),
+      select: { id: true, title: true, slug: true, excerpt: true, cover_image_url: true, created_at: true, views: true },
+    });
+  }
+
+  if (node.type === 'form' && node.props?.formId) {
+    // The form widget renders REAL fields from the forms service.
+    const form = await dbtx.dynamicForm.findFirst({
+      where: { OR: [{ id: Number(node.props.formId) || 0 }, { slug: String(node.props.formId) }], is_active: true },
+      select: { id: true, name: true, slug: true, fields: true },
+    });
+    return form;
+  }
+
+  if (node.type === 'navigation' || node.type === 'mega_menu') {
+    // A menu widget points at a MENU document; its tree is the menu.
+    const menuId = Number(node.props?.menuId);
+    if (!Number.isInteger(menuId) || menuId <= 0) return null;
+    const menu = await dbtx.builderDocument.findFirst({
+      where: { id: menuId, kind: 'MENU', status: 'PUBLISHED' },
+      select: { id: true, title: true, published_tree: true },
+    });
+    return menu ? { id: menu.id, title: menu.title, tree: menu.published_tree } : null;
+  }
+
   if (node.type === 'store_name' || node.type === 'store_logo' || node.type === 'store_description' || node.type === 'seller_card' || node.type === 'store_contact') {
     if (!scope.vendorId) return null;
     return dbtx.vendorProfile.findUnique({
@@ -716,6 +764,53 @@ async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode
     skip: plan.skip,
     select: PRODUCT_CARD_SELECT,
   });
+}
+
+/**
+ * Rows for a loop, plus the binding source its children should read. Each
+ * source has a fixed customer-safe projection — a loop cannot select columns.
+ */
+async function resolveLoopRows(dbtx: Prisma.TransactionClient, source: LoopSource, node: BuilderNode, scope: QueryScope) {
+  const limit = Math.min(Number(node.props?.limit ?? node.query?.limit ?? 12), 48);
+  const bindingSource = loopBindingSource(source);
+  let rows: unknown[] = [];
+
+  switch (source) {
+    case 'categories':
+      rows = await dbtx.productCategory.findMany({
+        where: { is_active: true }, orderBy: { name: 'asc' }, take: limit,
+        select: { id: true, name: true, slug: true },
+      });
+      break;
+    case 'stores':
+      rows = await dbtx.vendorProfile.findMany({
+        where: { is_verified: true }, orderBy: { created_at: 'desc' }, take: limit,
+        select: { id: true, business_name: true, business_description: true, logo_url: true, is_verified: true },
+      });
+      break;
+    case 'reviews':
+      rows = await dbtx.review.findMany({
+        where: { status: 'PUBLISHED', ...(scope.productId ? { product_id: scope.productId } : {}) },
+        orderBy: { created_at: 'desc' }, take: limit,
+        select: { id: true, rating: true, title: true, body: true, created_at: true, is_verified_purchase: true },
+      });
+      break;
+    case 'blog':
+      rows = await dbtx.blogPost.findMany({
+        where: { status: 'PUBLISHED' }, orderBy: { created_at: 'desc' }, take: limit,
+        select: { id: true, title: true, slug: true, excerpt: true, cover_image_url: true },
+      });
+      break;
+    case 'collections':
+    case 'products':
+    default: {
+      const plan = planProductQuery(querySchema.parse(node.query ?? defaultQueryForWidget(node)), {
+        vendorId: scope.vendorId, categoryId: scope.categoryId,
+      });
+      rows = await dbtx.product.findMany({ where: plan.where, orderBy: plan.orderBy, take: limit, skip: plan.skip, select: PRODUCT_CARD_SELECT });
+    }
+  }
+  return { source, bindingSource, rows };
 }
 
 /** Widget-implied query defaults (§24) when the merchant did not configure one. */
@@ -778,3 +873,79 @@ export async function importDocument(actor: BuilderActor, payload: Record<string
 }
 
 export { WIDGET_REGISTRY, validateDocumentTree, sanitizeTree, emptyTree, resolveBinding };
+
+// ============================================================
+// Phase 2 render path (2026-08-19): storefront chrome (header/footer/menus),
+// popups and loop datasets. All three are read-only, published-only surfaces
+// resolved server-side, so they add zero client JavaScript beyond the popup
+// runtime's own small component.
+// ============================================================
+
+/**
+ * Header + footer for a storefront. Falls back to the marketplace-wide
+ * documents (vendor_id NULL) when a store has not designed its own, so a new
+ * store still gets consistent chrome instead of a bare page.
+ */
+export async function renderChrome(vendorId: number | null, context: Partial<VisibilityContext> = {}): Promise<{
+  header: RenderedDocument | null; footer: RenderedDocument | null;
+}> {
+  const load = async (kind: 'HEADER' | 'FOOTER') => {
+    for (const owner of [vendorId, null]) {
+      if (owner === null && vendorId === null) continue;
+      try {
+        return await renderDocument({ kind, vendorId: owner, context });
+      } catch {
+        // Not designed at this level — try the marketplace default next.
+      }
+    }
+    try {
+      return await renderDocument({ kind, vendorId: null, context });
+    } catch {
+      return null;
+    }
+  };
+  const [header, footer] = await Promise.all([load('HEADER'), load('FOOTER')]);
+  return { header, footer };
+}
+
+export interface ActivePopup {
+  id: number;
+  title: string;
+  settings: ReturnType<typeof normalizePopupSettings>;
+  tree: BuilderTree;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Published popups for a storefront, with their triggers normalized and their
+ * server-side conditions already applied — a popup a visitor is not eligible
+ * for is never sent to the browser at all.
+ */
+export async function listActivePopups(vendorId: number | null, context: Partial<VisibilityContext> = {}): Promise<ActivePopup[]> {
+  const rows = await withTenantContext(builderPublicContext(), async (dbtx) =>
+    dbtx.builderDocument.findMany({
+      where: { kind: 'POPUP', status: 'PUBLISHED', vendor_id: vendorId },
+      orderBy: { updated_at: 'desc' },
+      take: 10,
+    })
+  );
+
+  const visibility: VisibilityContext = { authenticated: false, device: 'desktop', vendorId, ...context };
+  const popups: ActivePopup[] = [];
+  for (const row of rows) {
+    const conditions = (row.conditions ?? []) as VisibilityCondition[];
+    if (!isVisible(conditions, visibility)) continue;
+    const parsed = validateDocumentTree(row.published_tree ?? row.draft_tree);
+    if (!parsed.tree) continue;
+    const pruned = pruneHidden(parsed.tree.root, visibility);
+    if (!pruned) continue;
+    popups.push({
+      id: row.id,
+      title: row.title,
+      settings: normalizePopupSettings(row.settings as Record<string, unknown>),
+      tree: { version: 1, root: pruned },
+      data: await resolveTreeData(pruned, { vendorId }),
+    });
+  }
+  return popups;
+}

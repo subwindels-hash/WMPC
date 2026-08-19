@@ -300,6 +300,8 @@ erDiagram
     PAGEBLOCK ||--|| PAGE : "page"
     BUILDERDOCUMENT ||--o{ BUILDERDOCUMENTVERSION : "versions"
     BUILDERDOCUMENTVERSION ||--|| BUILDERDOCUMENT : "document"
+    BUILDEREXPERIMENT ||--o{ BUILDEREXPERIMENTVARIANT : "variants"
+    BUILDEREXPERIMENTVARIANT ||--|| BUILDEREXPERIMENT : "experiment"
     NIGERIANSERVICEORDER ||--|| USER : "user"
     NIGERIANSERVICEORDER ||--o{ NIGERIANSERVICELOG : "logs"
     NIGERIANSERVICELOG ||--|| NIGERIANSERVICEORDER : "order"
@@ -1899,6 +1901,48 @@ erDiagram
         Boolean is_shared
         Int usage_count
         Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDERMEDIAASSET {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String url
+        String filename
+        String mime_type
+        Int size_bytes
+        Int width
+        Int height
+        String alt
+        String folder
+        Int uploaded_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDEREXPERIMENT {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        Int document_id
+        String name
+        String goal
+        BuilderExperimentStatus status
+        DateTime started_at
+        DateTime ended_at
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDEREXPERIMENTVARIANT {
+        Int id
+        Int tenant_id
+        Int experiment_id
+        String key
+        Int document_id
+        Int weight
+        Int impressions
+        Int conversions
         DateTime created_at
         DateTime updated_at
     }

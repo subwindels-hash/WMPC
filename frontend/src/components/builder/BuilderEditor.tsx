@@ -7,6 +7,8 @@ import {
 } from '@/lib/builder/types';
 import { inlineStylesFor } from '@/lib/builder/styles';
 import { WIDGET_RENDERERS } from './widgets';
+import MediaPicker, { type MediaAsset } from './MediaPicker';
+import FormDesigner from './FormDesigner';
 
 // ============================================================
 // The visual editor (spec §2).
@@ -44,6 +46,8 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
   const [search, setSearch] = useState('');
   const dragType = useRef<string | null>(null);
   const dragNodeId = useRef<string | null>(null);
+  // Which prop the media picker should write into when an asset is chosen.
+  const [mediaTarget, setMediaTarget] = useState<string | null>(null);
 
   const tree = history.present;
   const selected = useMemo(() => findNode(tree.root, selectedId) ?? tree.root, [tree, selectedId]);
@@ -253,14 +257,30 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
           {tab === 'content' && (
             <>
               {(definition?.props ?? []).map((name) => (
-                <PropField
-                  key={name}
-                  name={name}
-                  value={selected.props?.[name]}
-                  required={definition?.required?.includes(name)}
-                  onChange={(value) => patchProps({ [name]: value })}
-                />
+                <div key={name}>
+                  <PropField
+                    name={name}
+                    value={selected.props?.[name]}
+                    required={definition?.required?.includes(name)}
+                    onChange={(value) => patchProps({ [name]: value })}
+                  />
+                  {MEDIA_PROPS.includes(name) && (
+                    <button
+                      type="button"
+                      onClick={() => setMediaTarget(name)}
+                      className="mt-1 text-[11px] text-primary-600 hover:underline"
+                    >
+                      Choose from media library
+                    </button>
+                  )}
+                </div>
               ))}
+              {selected.type === 'form' && (
+                <FormDesigner
+                  formId={selected.props?.formId as number | string | undefined}
+                  onSelect={(form) => patchProps({ formId: form.id })}
+                />
+              )}
               {definition?.queryable && (
                 <QueryEditor
                   query={selected.query}
@@ -380,9 +400,22 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
           )}
         </div>
       </aside>
+
+      <MediaPicker
+        open={mediaTarget !== null}
+        onClose={() => setMediaTarget(null)}
+        onSelect={(asset: MediaAsset) => {
+          if (!mediaTarget) return;
+          // Alt text travels with the image so the publish check passes.
+          patchProps({ [mediaTarget]: asset.url, ...(mediaTarget === 'src' && asset.alt ? { alt: asset.alt } : {}) });
+          setMediaTarget(null);
+        }}
+      />
     </div>
   );
 }
+
+const MEDIA_PROPS = ['src', 'image', 'poster', 'logo', 'ogImage'];
 
 // ---- Canvas ---------------------------------------------------------------
 

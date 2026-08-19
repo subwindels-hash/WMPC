@@ -220,3 +220,123 @@ export async function renderPublished(req: Request, res: Response, next: NextFun
     }));
   } catch (error) { next(error); }
 }
+
+// ---- Phase 2: media library, forms, experiments, popups, chrome ----
+
+import * as studio from '../services/builderStudio.service.js';
+
+const mediaUpdateSchema = z.object({ alt: z.string().max(300).optional(), folder: z.string().max(60).optional() });
+const formSchema = z.object({
+  id: z.coerce.number().int().positive().optional(),
+  name: z.string().min(1).max(160),
+  slug: z.string().max(80).optional(),
+  description: z.string().max(500).optional(),
+  fields: z.array(z.record(z.unknown())).min(1).max(60),
+  isActive: z.boolean().optional(),
+});
+const experimentSchema = z.object({
+  documentId: z.coerce.number().int().positive(),
+  name: z.string().min(1).max(160),
+  goal: z.string().max(60).optional(),
+  variants: z.array(z.object({
+    key: z.string().max(8).optional(),
+    documentId: z.coerce.number().int().positive(),
+    weight: z.coerce.number().min(0).max(100).optional(),
+  })).min(2).max(5),
+});
+
+export async function listMedia(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await studio.listMedia(await actor(req), {
+      folder: typeof req.query.folder === 'string' ? req.query.folder : undefined,
+      search: typeof req.query.search === 'string' ? req.query.search : undefined,
+    }));
+  } catch (error) { next(error); }
+}
+
+export async function listMediaFolders(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await studio.listMediaFolders(await actor(req))); } catch (error) { next(error); }
+}
+
+export async function uploadMedia(req: Request, res: Response, next: NextFunction) {
+  try {
+    const file = (req as { file?: studio.UploadedFile }).file;
+    successResponse(res, await studio.registerMedia(await actor(req), file as studio.UploadedFile, {
+      alt: typeof req.body?.alt === 'string' ? req.body.alt : undefined,
+      folder: typeof req.body?.folder === 'string' ? req.body.folder : undefined,
+      vendorId: req.body?.vendorId ? Number(req.body.vendorId) : undefined,
+    }), 201);
+  } catch (error) { next(error); }
+}
+
+export async function updateMedia(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await studio.updateMedia(await actor(req), idParam.parse(req.params.id), mediaUpdateSchema.parse(req.body)));
+  } catch (error) { next(error); }
+}
+
+export async function deleteMedia(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await studio.deleteMedia(await actor(req), idParam.parse(req.params.id))); } catch (error) { next(error); }
+}
+
+export async function listForms(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await studio.listForms(await actor(req))); } catch (error) { next(error); }
+}
+
+export async function saveForm(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await studio.saveForm(await actor(req), formSchema.parse(req.body))); } catch (error) { next(error); }
+}
+
+export async function formSubmissions(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await studio.formSubmissions(await actor(req), idParam.parse(req.params.id))); } catch (error) { next(error); }
+}
+
+export async function listExperiments(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await studio.listExperiments(await actor(req), req.query.documentId ? Number(req.query.documentId) : undefined));
+  } catch (error) { next(error); }
+}
+
+export async function createExperiment(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await studio.createExperiment(await actor(req), experimentSchema.parse(req.body)), 201); } catch (error) { next(error); }
+}
+
+export async function setExperimentStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    const status = String(req.body?.status ?? '').toUpperCase();
+    if (!['RUNNING', 'PAUSED', 'COMPLETED'].includes(status)) {
+      throw createError(400, 'INVALID_STATUS', 'Status must be RUNNING, PAUSED or COMPLETED');
+    }
+    successResponse(res, await studio.setExperimentStatus(await actor(req), idParam.parse(req.params.id), status as 'RUNNING'));
+  } catch (error) { next(error); }
+}
+
+/** Public: a visitor reports a goal completion for a running experiment. */
+export async function recordConversion(req: Request, res: Response, next: NextFunction) {
+  try {
+    const visitorId = String(req.body?.visitorId ?? '').slice(0, 80);
+    if (visitorId.length < 8) throw createError(400, 'INVALID_VISITOR', 'A visitor id is required');
+    successResponse(res, await studio.recordConversion(idParam.parse(req.params.id), visitorId));
+  } catch (error) { next(error); }
+}
+
+/** Public: active popups for a storefront, conditions already applied. */
+export async function listPopups(req: Request, res: Response, next: NextFunction) {
+  try {
+    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : null;
+    successResponse(res, await builder.listActivePopups(vendorId, {
+      authenticated: !!req.user,
+      role: (req.user as { role?: string } | undefined)?.role ?? null,
+      device: typeof req.query.device === 'string' ? req.query.device as 'desktop' : 'desktop',
+      country: typeof req.query.country === 'string' ? req.query.country : null,
+    }));
+  } catch (error) { next(error); }
+}
+
+/** Public: header + footer for a storefront. */
+export async function renderChrome(req: Request, res: Response, next: NextFunction) {
+  try {
+    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : null;
+    successResponse(res, await builder.renderChrome(vendorId, { authenticated: !!req.user }));
+  } catch (error) { next(error); }
+}

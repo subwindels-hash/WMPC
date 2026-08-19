@@ -128,6 +128,13 @@ enum BuilderDocumentStatus {
   ARCHIVED
 }
 
+enum BuilderExperimentStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  COMPLETED
+}
+
 enum CallStatus {
   RINGING
   ACTIVE
@@ -2239,6 +2246,59 @@ type BuilderDocumentVersion {
   created_by: Int
   created_at: DateTime!
   document: BuilderDocument!
+}
+"""Prisma model `BuilderExperiment` — see prisma/schema.prisma for constraints.
+Maps to table `builder_experiments`.
+"""
+type BuilderExperiment {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int
+  document_id: Int!
+  name: String!
+  goal: String!
+  status: BuilderExperimentStatus!
+  started_at: DateTime
+  ended_at: DateTime
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  variants: [BuilderExperimentVariant!]!
+}
+"""Prisma model `BuilderExperimentVariant` — see prisma/schema.prisma for constraints.
+Maps to table `builder_experiment_variants`.
+"""
+type BuilderExperimentVariant {
+  id: Int!
+  tenant_id: Int
+  experiment_id: Int!
+  key: String!
+  document_id: Int!
+  weight: Int!
+  impressions: Int!
+  conversions: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+  experiment: BuilderExperiment!
+}
+"""Prisma model `BuilderMediaAsset` — see prisma/schema.prisma for constraints.
+Maps to table `builder_media_assets`.
+"""
+type BuilderMediaAsset {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int
+  url: String!
+  filename: String!
+  mime_type: String!
+  size_bytes: Int!
+  width: Int
+  height: Int
+  alt: String
+  folder: String!
+  uploaded_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `BuilderTheme` — see prisma/schema.prisma for constraints.
 Maps to table `builder_themes`.
@@ -12296,6 +12356,8 @@ type Query {
   blog_listPosts: JSON
   """GET /api/v1/blog/posts/{slug} · operationId `blog_getPost` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   blog_getPost(slug: String!): JSON
+  """GET /api/v1/builder/chrome · operationId `visualBuilder_renderChrome` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_renderChrome: JSON
   """GET /api/v1/builder/components · operationId `visualBuilder_listComponents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_listComponents: JSON
   """GET /api/v1/builder/documents · operationId `visualBuilder_listDocuments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -12308,6 +12370,18 @@ type Query {
   visualBuilder_previewDocument(id: String!): JSON
   """GET /api/v1/builder/documents/{id}/versions · operationId `visualBuilder_listVersions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_listVersions(id: String!): JSON
+  """GET /api/v1/builder/experiments · operationId `visualBuilder_listExperiments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listExperiments: JSON
+  """GET /api/v1/builder/forms · operationId `visualBuilder_listForms` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listForms: JSON
+  """GET /api/v1/builder/forms/{id}/submissions · operationId `visualBuilder_formSubmissions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_formSubmissions(id: String!): JSON
+  """GET /api/v1/builder/media · operationId `visualBuilder_listMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listMedia: JSON
+  """GET /api/v1/builder/media/folders · operationId `visualBuilder_listMediaFolders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listMediaFolders: JSON
+  """GET /api/v1/builder/popups · operationId `visualBuilder_listPopups` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_listPopups: JSON
   """GET /api/v1/builder/render · operationId `visualBuilder_renderPublished` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_renderPublished: JSON
   """GET /api/v1/builder/theme · operationId `visualBuilder_getTheme` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13769,6 +13843,20 @@ type Mutation {
   visualBuilder_restoreVersion(id: String!, versionId: String!, input: JSON!): JSON
   """POST /api/v1/builder/documents/import · operationId `visualBuilder_importDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_importDocument(input: JSON!): JSON
+  """POST /api/v1/builder/experiments · operationId `visualBuilder_createExperiment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_createExperiment(input: JSON!): JSON
+  """PATCH /api/v1/builder/experiments/{id} · operationId `visualBuilder_setExperimentStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_setExperimentStatus(id: String!, input: JSON!): JSON
+  """POST /api/v1/builder/experiments/{id}/convert · operationId `visualBuilder_recordConversion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_recordConversion(id: String!, input: JSON!): JSON
+  """PUT /api/v1/builder/forms · operationId `visualBuilder_saveForm` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_saveForm(input: JSON!): JSON
+  """POST /api/v1/builder/media · operationId `visualBuilder_uploadMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_uploadMedia(input: JSON!): JSON
+  """PATCH /api/v1/builder/media/{id} · operationId `visualBuilder_updateMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_updateMedia(id: String!, input: JSON!): JSON
+  """DELETE /api/v1/builder/media/{id} · operationId `visualBuilder_deleteMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_deleteMedia(id: String!): JSON
   """PUT /api/v1/builder/theme · operationId `visualBuilder_saveTheme` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_saveTheme(input: JSON!): JSON
   """POST /api/v1/bundles · operationId `bundle_createBundle` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

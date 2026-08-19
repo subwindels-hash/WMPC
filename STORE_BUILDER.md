@@ -196,12 +196,34 @@ matches existing practice, but before production the following need a real
 run: migration apply on a live database, an end-to-end publish, and an
 authenticated permission probe per role.
 
-## Deliberately not built in this phase
+## Phase 2 (2026-08-19) — the six deferred features, now shipped
 
-Media library UI (uploads still go through the existing media/product-media
-service), the popup **trigger runtime** (documents and conditions exist; the
-client-side exit-intent/scroll trigger script does not), mega-menu attachment
-to the global site header, loop-over-arbitrary-datasets beyond products/
-categories/reviews, A/B testing of documents, and the visual form-field
-designer (the `form` widget references an existing `DynamicForm`). Each is an
-extension of these tables rather than a rework.
+| Feature | How it works |
+|---|---|
+| **Media library** (`builder_media_assets`) | Upload through the existing multer pipeline; the table is the searchable index (folder, alt text, mime, size) and the per-store ownership boundary. Type and size are **re-checked** in `assertMediaUpload` because the shared middleware filter is broader (it also serves chat attachments), filenames are stripped of traversal/`..`, and the stored URL is built from the generated disk name, never the client's. Picker opens from any image/video prop; choosing an asset carries its alt text into the node so the publish check passes. Deleting removes the library row but **leaves the file on disk**, so a published page referencing it does not break retroactively. |
+| **Popup trigger runtime** | The server sends only popups the visitor is eligible for (conditions applied), already pruned. `PopupRuntime` — the one client component on a storefront page — handles what must be local: `page_load / delay / scroll % / exit_intent / click`, and frequency `always / once_per_session / once_per_day / once_ever` from the visitor's own storage (no tracking cookie). Delays are clamped to 120 s, scroll to 1–100 %, and a click selector must match a simple id/class/tag pattern — `a[href], script` is rejected. Popups never stack; Escape and backdrop close. |
+| **Mega menu attachment** | `HEADER`/`FOOTER` documents are fetched by the storefront route and rendered around the page, falling back to marketplace-wide chrome when a store hasn't designed its own. `navigation` and `mega_menu` widgets resolve a `MENU` document server-side and render its tree as real links/columns. |
+| **Loop datasets** | `loop` now resolves **six** sources — products, categories, stores, reviews, blog, collections — each with a fixed customer-safe projection. The renderer repeats the loop's children once per row and binds that row in; `loopBindingSource()` decides which binding namespace the children may read, so the field allow-list still applies **inside** a repeat. |
+| **Visual form designer** | Design fields (type, label, required, options, conditional `showWhen`) in the inspector; saved through `sanitizeFormFields`, which normalises names, allow-lists the 14 field types, refuses a choice field with no choices and refuses a condition pointing at a field that doesn't exist. The `form` widget renders those **real fields** (resolved server-side) and posts to the existing forms service — designed form and rendered form cannot drift. |
+| **Document A/B testing** (`builder_experiments`, `..._variants`) | Up to five weighted variants per document. `assignVariant()` hashes the visitor id, so assignment is **sticky** (same person, same design, no flicker) and the split follows the weights; zero-weight variants are never served. Impressions increment atomically; conversions post to `/builder/experiments/:id/convert`. A rate under 100 impressions is flagged as noise rather than presented as a result. Variants must belong to the same store as the experiment. |
+
+Migration `20260819180000_visual_builder_phase2` (3 tables — popups, menus,
+loops and forms needed **no** new tables; they reuse `builder_documents` and
+`dynamic_forms`); rollback in `scripts/visual-builder-phase2-rollback.sql`.
+
+**Storefront cost of all this:** the page route went from 191 B to **2.36 kB**
+of client JS — the popup runtime — and everything else (chrome, menus, loops,
+forms, variant selection) stays server-rendered.
+
+Verification: `tests/visualBuilderPhase2.test.ts` — 19 tests over popup trigger
+normalisation and frequency, A/B stickiness + weighted distribution over 2,000
+simulated visitors, media type/size/filename safety, form-field sanitisation
+including the conditional-reference check, and loop source→binding mapping.
+Suite: **189 files · 2,296 tests · 0 failures.**
+
+### Still not built in the builder
+
+Import/export of a whole **store design** (single documents export today),
+storefront-wide search across documents, and scheduled publishing. The
+per-document A/B test does not yet feed the platform analytics module — it
+keeps its own impression/conversion counters.

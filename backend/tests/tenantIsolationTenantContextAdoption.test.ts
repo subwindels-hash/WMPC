@@ -398,8 +398,11 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // unchanged. Favourites, per-user pricing, mass order, subscriptions,
     // the subscription/avg-time sweeps and the reseller key paths all added
     // wrappers inside the existing smmPanel.service.ts.
-    expect(spans).toBe(995);   // 980 + 15 SMM phase-2 wrappers
-    expect(files).toBe(227);   // unchanged — no new service file
+    // Re-pinned 2026-08-19 (builder phase 2): 995 -> 1010 spans, 227 -> 228
+    // files. builderStudio.service.ts (media library, form designer, A/B
+    // experiments) plus the popup/chrome read paths in visualBuilder.
+    expect(spans).toBe(1010);  // 995 + 15 builder phase-2 wrappers
+    expect(files).toBe(228);   // 227 + builderStudio.service.ts
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

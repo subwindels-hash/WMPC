@@ -3179,6 +3179,92 @@ model BuilderComponent {
 
 }
 
+/**
+ * Builder media library (spec §38). Assets are uploaded through the existing
+ * multer pipeline and served from /uploads; this table is the searchable
+ * index (folder, alt text, dimensions) and the per-store ownership boundary.
+ */
+model BuilderMediaAsset {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @map("vendor_id")
+  url          String
+  filename     String
+  mime_type    String   @map("mime_type")
+  size_bytes   Int      @map("size_bytes")
+  width        Int?
+  height       Int?
+  alt          String?
+  folder       String   @default("uncategorised")
+  uploaded_by  Int?     @map("uploaded_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([vendor_id, folder])
+  @@map("builder_media_assets")
+
+}
+
+enum BuilderExperimentStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  COMPLETED
+}
+
+/**
+ * Document A/B test (spec §26 personalization / §27 publishing). A visitor is
+ * assigned a variant deterministically from their visitor id, so the same
+ * person always sees the same design and the split is measurable.
+ */
+model BuilderExperiment {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @map("vendor_id")
+  document_id  Int      @map("document_id")
+  name         String
+  /** Goal event recorded through /builder/experiments/:id/convert. */
+  goal         String   @default("conversion")
+  status       BuilderExperimentStatus @default(DRAFT)
+  started_at   DateTime? @map("started_at")
+  ended_at     DateTime? @map("ended_at")
+  created_by   Int?     @map("created_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  variants     BuilderExperimentVariant[]
+
+  @@index([tenant_id])
+  @@index([document_id, status])
+  @@map("builder_experiments")
+
+}
+
+model BuilderExperimentVariant {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  experiment_id  Int      @map("experiment_id")
+  key            String   // A, B, C…
+  /** Document rendered for this variant (the control points at the original). */
+  document_id    Int      @map("document_id")
+  weight         Int      @default(50)
+  impressions    Int      @default(0)
+  conversions    Int      @default(0)
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  experiment     BuilderExperiment @relation(fields: [experiment_id], references: [id], onDelete: Cascade)
+
+  @@unique([experiment_id, key])
+  @@index([tenant_id])
+  @@map("builder_experiment_variants")
+
+}
+
 model BuilderTheme {
 
   id           Int      @id @default(autoincrement())

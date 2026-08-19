@@ -2335,6 +2335,12 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/blog/posts/{slug}', ['slug' => $slug], body: $body);
     }
 
+    /** GET /api/v1/builder/chrome · operationId: visualBuilder_renderChrome · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_renderChrome(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/chrome');
+    }
+
     /** GET /api/v1/builder/components · operationId: visualBuilder_listComponents · requires bearer JWT (tenant scoping server-side via RLS) */
     public function visualBuilder_listComponents(): mixed
     {
@@ -2423,6 +2429,84 @@ final class WmpcOperations
     public function visualBuilder_importDocument(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/builder/documents/import', body: $body);
+    }
+
+    /** GET /api/v1/builder/experiments · operationId: visualBuilder_listExperiments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listExperiments(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/experiments');
+    }
+
+    /** POST /api/v1/builder/experiments · operationId: visualBuilder_createExperiment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_createExperiment(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/experiments', body: $body);
+    }
+
+    /** PATCH /api/v1/builder/experiments/{id} · operationId: visualBuilder_setExperimentStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_setExperimentStatus(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/builder/experiments/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/builder/experiments/{id}/convert · operationId: visualBuilder_recordConversion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_recordConversion(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/experiments/{id}/convert', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/builder/forms · operationId: visualBuilder_listForms · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listForms(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/forms');
+    }
+
+    /** PUT /api/v1/builder/forms · operationId: visualBuilder_saveForm · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_saveForm(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/builder/forms', body: $body);
+    }
+
+    /** GET /api/v1/builder/forms/{id}/submissions · operationId: visualBuilder_formSubmissions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_formSubmissions(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/forms/{id}/submissions', ['id' => $id]);
+    }
+
+    /** GET /api/v1/builder/media · operationId: visualBuilder_listMedia · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listMedia(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/media');
+    }
+
+    /** POST /api/v1/builder/media · operationId: visualBuilder_uploadMedia · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_uploadMedia(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/media', body: $body);
+    }
+
+    /** PATCH /api/v1/builder/media/{id} · operationId: visualBuilder_updateMedia · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_updateMedia(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/builder/media/{id}', ['id' => $id], body: $body);
+    }
+
+    /** DELETE /api/v1/builder/media/{id} · operationId: visualBuilder_deleteMedia · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_deleteMedia(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/builder/media/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/builder/media/folders · operationId: visualBuilder_listMediaFolders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listMediaFolders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/media/folders');
+    }
+
+    /** GET /api/v1/builder/popups · operationId: visualBuilder_listPopups · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_listPopups(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/popups');
     }
 
     /** GET /api/v1/builder/render · operationId: visualBuilder_renderPublished · requires bearer JWT (tenant scoping server-side via RLS) */

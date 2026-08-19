@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (715 models).
+' Machine-derived from prisma/schema.prisma (718 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -1288,6 +1288,48 @@ entity "builder_components" as BuilderComponent {
   * is_shared : Boolean
   * usage_count : Int
   * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_media_assets" as BuilderMediaAsset {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * url : String
+  * filename : String
+  * mime_type : String
+  * size_bytes : Int
+  * width : Int
+  * height : Int
+  * alt : String
+  * folder : String
+  * uploaded_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_experiments" as BuilderExperiment {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * document_id : Int
+  * name : String
+  * goal : String
+  * status : BuilderExperimentStatus
+  * started_at : DateTime
+  * ended_at : DateTime
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_experiment_variants" as BuilderExperimentVariant {
+  * id : Int
+  * tenant_id : Int
+  * experiment_id : Int
+  * key : String
+  * document_id : Int
+  * weight : Int
+  * impressions : Int
+  * conversions : Int
   * created_at : DateTime
   * updated_at : DateTime
 }
@@ -8710,6 +8752,8 @@ Page ||--o{ PageBlock : "blocks"
 PageBlock ||--|| Page : "page"
 BuilderDocument ||--o{ BuilderDocumentVersion : "versions"
 BuilderDocumentVersion ||--|| BuilderDocument : "document"
+BuilderExperiment ||--o{ BuilderExperimentVariant : "variants"
+BuilderExperimentVariant ||--|| BuilderExperiment : "experiment"
 NigerianServiceOrder ||--|| User : "user"
 NigerianServiceOrder ||--o{ NigerianServiceLog : "logs"
 NigerianServiceLog ||--|| NigerianServiceOrder : "order"

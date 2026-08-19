@@ -130,6 +130,30 @@ function ProductCollection({ node, data, layout }: WidgetProps & { layout: 'grid
   );
 }
 
+interface MenuNode {
+  id: string;
+  props?: { label?: string; href?: string; icon?: string; badge?: string };
+  children?: MenuNode[];
+}
+
+function MenuLink({ item, showIcons, heading = false }: { item: MenuNode; showIcons?: boolean; heading?: boolean }) {
+  return (
+    <Link
+      href={item.props?.href ?? '#'}
+      className={heading ? 'text-sm font-semibold text-gray-900' : 'text-sm text-gray-700 hover:text-primary-700'}
+    >
+      {showIcons && item.props?.icon ? `${item.props.icon} ` : ''}{item.props?.label ?? 'Untitled'}
+      {item.props?.badge && <span className="ml-1 rounded bg-primary-100 px-1.5 text-xs text-primary-700">{item.props.badge}</span>}
+    </Link>
+  );
+}
+
+interface FormFieldDefinition {
+  name: string; label: string; type: string; required: boolean;
+  placeholder?: string; helpText?: string; options?: string[];
+  validation?: { minLength?: number; maxLength?: number; pattern?: string };
+}
+
 type Renderer = (props: WidgetProps) => React.ReactNode;
 
 /**
@@ -525,20 +549,86 @@ export const WIDGET_RENDERERS: Record<string, Renderer> = {
   },
 
   // ---- Forms ----
-  form: ({ node }) => (
-    <form action={`/api/v1/forms/${prop(node, 'formId', '')}/submit`} method="post" className="space-y-3 rounded-xl border border-gray-200 p-4">
-      <p className="text-sm text-gray-500">This form is served by the WINDELS forms service.</p>
-      <button type="submit" className="wb-btn rounded-lg bg-primary-600 px-4 py-2 text-sm text-white">{prop(node, 'submitLabel', 'Submit')}</button>
-    </form>
-  ),
+  form: ({ node, data }) => {
+    // Fields come from the WINDELS forms service (resolved server-side), so
+    // the designed form and the rendered form can never drift apart.
+    const form = data as { id: number; name: string; fields?: FormFieldDefinition[] } | null;
+    const fields = Array.isArray(form?.fields) ? form!.fields : [];
+    return (
+      <form action={`/api/v1/forms/${form?.id ?? prop(node, 'formId', '')}/submit`} method="post" className="space-y-3 rounded-xl border border-gray-200 p-4">
+        {fields.length === 0 && <p className="text-sm text-gray-500">This form has no fields yet.</p>}
+        {fields.map((field) => (
+          <label key={field.name} className="block text-sm">
+            <span className="mb-1 block font-medium text-gray-700">
+              {field.label}{field.required ? ' *' : ''}
+            </span>
+            {field.type === 'textarea' ? (
+              <textarea name={field.name} required={field.required} placeholder={field.placeholder}
+                className="h-24 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            ) : field.type === 'select' ? (
+              <select name={field.name} required={field.required} defaultValue=""
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                <option value="">Choose…</option>
+                {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            ) : field.type === 'radio' ? (
+              <span className="flex flex-wrap gap-3">
+                {(field.options ?? []).map((option) => (
+                  <span key={option} className="inline-flex items-center gap-1">
+                    <input type="radio" name={field.name} value={option} required={field.required} /> {option}
+                  </span>
+                ))}
+              </span>
+            ) : field.type === 'checkbox' || field.type === 'acceptance' ? (
+              <input type="checkbox" name={field.name} required={field.required} />
+            ) : field.type === 'hidden' ? (
+              <input type="hidden" name={field.name} value={field.placeholder ?? ''} />
+            ) : (
+              <input
+                type={field.type === 'phone' ? 'tel' : field.type}
+                name={field.name}
+                required={field.required}
+                placeholder={field.placeholder}
+                minLength={field.validation?.minLength}
+                maxLength={field.validation?.maxLength}
+                pattern={field.validation?.pattern}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            )}
+            {field.helpText && <span className="mt-1 block text-xs text-gray-500">{field.helpText}</span>}
+          </label>
+        ))}
+        <button type="submit" className="wb-btn rounded-lg bg-primary-600 px-4 py-2 text-sm text-white">{prop(node, 'submitLabel', 'Submit')}</button>
+      </form>
+    );
+  },
 
   // ---- Navigation ----
   navigation: ({ node, children }) => (
     <nav className={String(prop(node, 'orientation', 'horizontal')) === 'vertical' ? 'flex flex-col gap-2' : 'flex flex-wrap items-center gap-4'}>{children}</nav>
   ),
-  mega_menu: ({ node, children }) => (
-    <div className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm" style={{ gridTemplateColumns: `repeat(${Number(prop(node, 'columns', 4))}, minmax(0,1fr))` }}>{children}</div>
-  ),
+  mega_menu: ({ node, data, children }) => {
+    const menu = data as { tree?: { root?: { children?: MenuNode[] } } } | null;
+    const columns = menu?.tree?.root?.children ?? [];
+    return (
+      <div className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm" style={{ gridTemplateColumns: `repeat(${Number(prop(node, 'columns', 4))}, minmax(0,1fr))` }}>
+        {columns.length > 0
+          ? columns.map((column) => (
+            <div key={column.id}>
+              <MenuLink item={column} showIcons heading />
+              {(column.children ?? []).length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {(column.children ?? []).map((child) => (
+                    <li key={child.id}><MenuLink item={child} showIcons={false} /></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))
+          : children}
+      </div>
+    );
+  },
   menu_item: ({ node, children }) => (
     <div>
       <Link href={prop(node, 'href', '#')} className="text-sm font-medium text-gray-800 hover:text-primary-700">
@@ -569,7 +659,21 @@ export const WIDGET_RENDERERS: Record<string, Renderer> = {
 
   // ---- Composition ----
   component_ref: ({ children }) => <>{children}</>,
-  loop: ({ children }) => <>{children}</>,
+  loop: ({ node, data, children }) => {
+    // The loop's own children are the TEMPLATE; each resolved row is bound
+    // into a copy of them. Rendering happens in BuilderRenderer, which knows
+    // the child nodes — here we only lay the repeats out.
+    const payload = data as { rows?: unknown[] } | null;
+    const rows = Array.isArray(payload?.rows) ? payload!.rows : [];
+    if (rows.length === 0) {
+      return <p className="rounded-lg border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500">Nothing to show here yet.</p>;
+    }
+    return (
+      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(220px, 1fr))` }}>
+        {children}
+      </div>
+    );
+  },
 };
 
 export const RENDERABLE_WIDGET_TYPES = Object.keys(WIDGET_RENDERERS);

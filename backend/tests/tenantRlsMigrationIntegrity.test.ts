@@ -107,6 +107,6 @@ describe('tenant RLS migration integrity', () => {
     // + the wallet-redemption table from 20260815020000_gift_card_wallet_redemption
     // + the 3 Nigerian-services tables from 20260815040000_ng_services_completion
     // + the 3 gift-card-completion tables from 20260815050000_gift_card_completion).
-    expect(tenantBoundTables.size).toBe(696); // 671 + 10 external-gift-card-marketplace + 4 parts-xvi-xxi + 4 SMM-panel + 4 visual-builder + 3 SMM-phase-2 tables
+    expect(tenantBoundTables.size).toBe(699); // 671 + 10 external-gift-card-marketplace + 4 parts-xvi-xxi + 4 SMM-panel + 4 visual-builder + 3 SMM-phase-2 + 3 builder-phase-2 tables
   });
 });

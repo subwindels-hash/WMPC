@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as controller from '../controllers/visualBuilder.controller.js';
 import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
+import { upload } from '../middleware/upload.middleware.js';
 
 // ============================================================
 // Mounted at /api/v1/builder.
@@ -16,6 +17,10 @@ const router = Router();
 
 // Public storefront render — published documents only.
 router.get('/render', optionalAuthenticate, controller.renderPublished);
+router.get('/chrome', optionalAuthenticate, controller.renderChrome);
+router.get('/popups', optionalAuthenticate, controller.listPopups);
+// A visitor reporting a goal completion is unauthenticated by nature.
+router.post('/experiments/:id/convert', optionalAuthenticate, controller.recordConversion);
 
 router.use(authenticate);
 
@@ -36,6 +41,23 @@ router.get('/documents/:id/versions', controller.listVersions);
 router.post('/documents/:id/versions/:versionId/restore', controller.restoreVersion);
 router.get('/documents/:id/export', controller.exportDocument);
 router.post('/documents/import', controller.importDocument);
+
+// Media library
+router.get('/media', controller.listMedia);
+router.get('/media/folders', controller.listMediaFolders);
+router.post('/media', upload.single('file'), controller.uploadMedia);
+router.patch('/media/:id', controller.updateMedia);
+router.delete('/media/:id', controller.deleteMedia);
+
+// Visual form designer
+router.get('/forms', controller.listForms);
+router.put('/forms', controller.saveForm);
+router.get('/forms/:id/submissions', controller.formSubmissions);
+
+// Document A/B testing
+router.get('/experiments', controller.listExperiments);
+router.post('/experiments', controller.createExperiment);
+router.patch('/experiments/:id', controller.setExperimentStatus);
 
 // Reusable components + global design system
 router.get('/components', controller.listComponents);

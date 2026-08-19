@@ -172,6 +172,9 @@ CREATE TYPE "BuilderDocumentKind" AS ENUM ('PAGE', 'HOME', 'PRODUCT_TEMPLATE', '
 -- Enum: BuilderDocumentStatus
 CREATE TYPE "BuilderDocumentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED');
 
+-- Enum: BuilderExperimentStatus
+CREATE TYPE "BuilderExperimentStatus" AS ENUM ('DRAFT', 'RUNNING', 'PAUSED', 'COMPLETED');
+
 -- Enum: NigerianServiceType
 CREATE TYPE "NigerianServiceType" AS ENUM ('AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET', 'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING', 'INTERNATIONAL_AIRTIME');
 
@@ -1826,6 +1829,57 @@ CREATE TABLE "builder_components" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "builder_components_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderMediaAsset
+CREATE TABLE "builder_media_assets" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "url" TEXT NOT NULL,
+  "filename" TEXT NOT NULL,
+  "mime_type" TEXT NOT NULL,
+  "size_bytes" INTEGER NOT NULL,
+  "width" INTEGER,
+  "height" INTEGER,
+  "alt" TEXT,
+  "folder" TEXT NOT NULL DEFAULT 'uncategorised',
+  "uploaded_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_media_assets_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderExperiment
+CREATE TABLE "builder_experiments" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "document_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "goal" TEXT NOT NULL DEFAULT 'conversion',
+  "status" "BuilderExperimentStatus" NOT NULL DEFAULT 'DRAFT',
+  "started_at" TIMESTAMP(3),
+  "ended_at" TIMESTAMP(3),
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_experiments_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderExperimentVariant
+CREATE TABLE "builder_experiment_variants" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "experiment_id" INTEGER NOT NULL,
+  "key" TEXT NOT NULL,
+  "document_id" INTEGER NOT NULL,
+  "weight" INTEGER NOT NULL DEFAULT 50,
+  "impressions" INTEGER NOT NULL DEFAULT 0,
+  "conversions" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_experiment_variants_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: BuilderTheme
@@ -11452,6 +11506,18 @@ CREATE INDEX "builder_components_tenant_id_idx" ON "builder_components" ("tenant
 
 CREATE INDEX "builder_components_is_shared_idx" ON "builder_components" ("is_shared");
 
+CREATE INDEX "builder_media_assets_tenant_id_idx" ON "builder_media_assets" ("tenant_id");
+
+CREATE INDEX "builder_media_assets_vendor_id_folder_idx" ON "builder_media_assets" ("vendor_id", "folder");
+
+CREATE INDEX "builder_experiments_tenant_id_idx" ON "builder_experiments" ("tenant_id");
+
+CREATE INDEX "builder_experiments_document_id_status_idx" ON "builder_experiments" ("document_id", "status");
+
+CREATE UNIQUE INDEX "builder_experiment_variants_experiment_id_key_key" ON "builder_experiment_variants" ("experiment_id", "key");
+
+CREATE INDEX "builder_experiment_variants_tenant_id_idx" ON "builder_experiment_variants" ("tenant_id");
+
 CREATE UNIQUE INDEX "builder_themes_vendor_id_key" ON "builder_themes" ("vendor_id");
 
 CREATE INDEX "builder_themes_tenant_id_idx" ON "builder_themes" ("tenant_id");
@@ -14607,6 +14673,8 @@ ALTER TABLE "pages" ADD CONSTRAINT "pages_created_by_fkey" FOREIGN KEY ("created
 ALTER TABLE "page_blocks" ADD CONSTRAINT "page_blocks_page_id_fkey" FOREIGN KEY ("page_id") REFERENCES "pages" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "builder_document_versions" ADD CONSTRAINT "builder_document_versions_document_id_fkey" FOREIGN KEY ("document_id") REFERENCES "builder_documents" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "builder_experiment_variants" ADD CONSTRAINT "builder_experiment_variants_experiment_id_fkey" FOREIGN KEY ("experiment_id") REFERENCES "builder_experiments" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "nigerian_service_orders" ADD CONSTRAINT "nigerian_service_orders_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
