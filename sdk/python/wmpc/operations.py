@@ -4509,6 +4509,22 @@ class WmpcOperations:
         """POST /api/v1/monetization/featured/quote · operationId: monetization_quoteFeatured · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/monetization/featured/quote", body=body)
 
+    def nigerianService_adminCertificationReport(self) -> object:
+        """GET /api/v1/ng/admin/certification · operationId: nigerianService_adminCertificationReport · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ng/admin/certification")
+
+    def nigerianService_adminProviderRefund(self, id: str, body: object) -> object:
+        """POST /api/v1/ng/admin/orders/{id}/provider-refund · operationId: nigerianService_adminProviderRefund · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ng/admin/orders/{id}/provider-refund", path_params={"id": id}, body=body)
+
+    def nigerianService_adminProviderHealth(self) -> object:
+        """GET /api/v1/ng/admin/provider-health · operationId: nigerianService_adminProviderHealth · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ng/admin/provider-health")
+
+    def nigerianService_adminRunHealthRollup(self, body: object) -> object:
+        """POST /api/v1/ng/admin/provider-health/rollup · operationId: nigerianService_adminRunHealthRollup · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ng/admin/provider-health/rollup", body=body)
+
     def nigerianService_adminGetAiraloConfig(self) -> object:
         """GET /api/v1/ng/admin/providers/airalo · operationId: nigerianService_adminGetAiraloConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ng/admin/providers/airalo")
@@ -4700,6 +4716,10 @@ class WmpcOperations:
     def nigerianService_suspendNumber(self, id: str, body: object) -> object:
         """POST /api/v1/ng/orders/{id}/suspend-number · operationId: nigerianService_suspendNumber · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ng/orders/{id}/suspend-number", path_params={"id": id}, body=body)
+
+    def nigerianService_topUpResource(self, id: str, body: object) -> object:
+        """POST /api/v1/ng/orders/{id}/top-up · operationId: nigerianService_topUpResource · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ng/orders/{id}/top-up", path_params={"id": id}, body=body)
 
     def nigerianService_verifyOtp(self, id: str, body: object) -> object:
         """POST /api/v1/ng/orders/{id}/verify-otp · operationId: nigerianService_verifyOtp · requires bearer JWT (tenant scoping server-side via RLS)"""

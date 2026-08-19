@@ -22307,6 +22307,90 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/certification:
+    get:
+      operationId: nigerianService_adminCertificationReport
+      summary: Admin certification report
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminCertificationReport
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/orders/{id}/provider-refund:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: nigerianService_adminProviderRefund
+      summary: Admin provider refund
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminProviderRefund
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/provider-health:
+    get:
+      operationId: nigerianService_adminProviderHealth
+      summary: Admin provider health
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminProviderHealth
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/provider-health/rollup:
+    post:
+      operationId: nigerianService_adminRunHealthRollup
+      summary: Admin run health rollup
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminRunHealthRollup
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ng/admin/providers/airalo:
     get:
       operationId: nigerianService_adminGetAiraloConfig
@@ -23289,6 +23373,32 @@ paths:
       summary: Suspend number
       tags: [Nigerian Service]
       description: Handled by nigerianService.controller.suspendNumber
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/orders/{id}/top-up:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: nigerianService_topUpResource
+      summary: Top up resource
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.topUpResource
       x-schema-derived: false
       requestBody:
         required: true

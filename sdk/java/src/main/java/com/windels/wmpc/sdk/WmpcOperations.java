@@ -6758,6 +6758,30 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/monetization/featured/quote", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/ng/admin/certification · operationId: nigerianService_adminCertificationReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminCertificationReport()
+    {
+        return client.request("GET", "/api/v1/ng/admin/certification", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ng/admin/orders/{id}/provider-refund · operationId: nigerianService_adminProviderRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminProviderRefund(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ng/admin/orders/{id}/provider-refund", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/ng/admin/provider-health · operationId: nigerianService_adminProviderHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminProviderHealth()
+    {
+        return client.request("GET", "/api/v1/ng/admin/provider-health", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ng/admin/provider-health/rollup · operationId: nigerianService_adminRunHealthRollup · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminRunHealthRollup(String body)
+    {
+        return client.request("POST", "/api/v1/ng/admin/provider-health/rollup", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/ng/admin/providers/airalo · operationId: nigerianService_adminGetAiraloConfig · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object nigerianService_adminGetAiraloConfig()
     {
@@ -7044,6 +7068,12 @@ public final class WmpcOperations
     public Object nigerianService_suspendNumber(String id, String body)
     {
         return client.request("POST", "/api/v1/ng/orders/{id}/suspend-number", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ng/orders/{id}/top-up · operationId: nigerianService_topUpResource · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_topUpResource(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ng/orders/{id}/top-up", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** POST /api/v1/ng/orders/{id}/verify-otp · operationId: nigerianService_verifyOtp · requires bearer JWT (tenant scoping server-side via RLS) */

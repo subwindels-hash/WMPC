@@ -58,6 +58,27 @@ export const sandboxProvider: Provider = {
   supportedServices: '*',
   isConfigured: () => true,
 
+  // Deterministic top-up / refund so the whole lifecycle (buy → top up →
+  // refund) is exercisable with no external account and no network egress.
+  async topUpResource(input): Promise<ProviderResult> {
+    return {
+      status: 'SUCCESS',
+      externalRef: `SBX-TOPUP-${input.requestId}`,
+      message: `Sandbox: ${input.packageCode} applied to ${input.resourceId}`,
+      raw: { simulated: true, resourceId: input.resourceId, packageCode: input.packageCode },
+      fulfillment: { simulated: true, toppedUp: true, packageCode: input.packageCode },
+    };
+  },
+
+  async refundOrder(input): Promise<ProviderResult> {
+    return {
+      status: 'SUCCESS',
+      externalRef: `SBX-REFUND-${input.requestId}`,
+      message: `Sandbox: refund accepted for ${input.externalRef}`,
+      raw: { simulated: true, refunded: input.amount, currency: input.currency },
+    };
+  },
+
   async purchase(input: PurchaseInput): Promise<ProviderResult> {
     const externalRef = `SBX-${input.requestId}`;
     if (input.amount >= 5000) {

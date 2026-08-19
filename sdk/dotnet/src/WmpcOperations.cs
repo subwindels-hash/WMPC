@@ -4514,6 +4514,22 @@ public sealed class WmpcOperations
     public Task<object?> MonetizationQuoteFeatured(object? body) =>
         _client.Request("POST", "/api/v1/monetization/featured/quote", body: body);
 
+    /// <summary>GET /api/v1/ng/admin/certification · operationId: nigerianService_adminCertificationReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminCertificationReport() =>
+        _client.Request("GET", "/api/v1/ng/admin/certification");
+
+    /// <summary>POST /api/v1/ng/admin/orders/{id}/provider-refund · operationId: nigerianService_adminProviderRefund · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminProviderRefund(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/orders/{id}/provider-refund", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ng/admin/provider-health · operationId: nigerianService_adminProviderHealth · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminProviderHealth() =>
+        _client.Request("GET", "/api/v1/ng/admin/provider-health");
+
+    /// <summary>POST /api/v1/ng/admin/provider-health/rollup · operationId: nigerianService_adminRunHealthRollup · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminRunHealthRollup(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/provider-health/rollup", body: body);
+
     /// <summary>GET /api/v1/ng/admin/providers/airalo · operationId: nigerianService_adminGetAiraloConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NigerianServiceAdminGetAiraloConfig() =>
         _client.Request("GET", "/api/v1/ng/admin/providers/airalo");
@@ -4705,6 +4721,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/ng/orders/{id}/suspend-number · operationId: nigerianService_suspendNumber · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NigerianServiceSuspendNumber(string id, object? body) =>
         _client.Request("POST", "/api/v1/ng/orders/{id}/suspend-number", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ng/orders/{id}/top-up · operationId: nigerianService_topUpResource · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceTopUpResource(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ng/orders/{id}/top-up", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
     /// <summary>POST /api/v1/ng/orders/{id}/verify-otp · operationId: nigerianService_verifyOtp · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NigerianServiceVerifyOtp(string id, object? body) =>

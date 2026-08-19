@@ -7,6 +7,10 @@ import type { RequestContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
 import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
+import {
+  certificationSummary, certifyPlatform, certifyProvider, healthPeriodKey, healthSeverity,
+  rollupProviderHealth, type CertificationCheck,
+} from './nigeria-providers/health.js';
 import type { Provider, ProviderQuote, ProviderQuoteInput, ProviderResult, PurchaseInput } from './nigeria-providers/types.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -888,9 +892,14 @@ async function processPaidServiceOrder(
   };
 
   let result;
+  // Latency is measured around the adapter call and persisted with the
+  // (redacted) provider response, so the health rollup has a real number to
+  // average instead of inferring it from fulfilment time.
+  const startedAt = Date.now();
   try {
     result = await fulfillmentProvider.purchase(providerInput);
   } catch (error) {
+    await recordProviderLatency(order.id, Date.now() - startedAt, classifyProviderError(error));
     const refunded = await refundWallet(userId, Number(order.amount), order.id, 'provider_error', order.tenant_id);
     await prisma.nigerianServiceOrder.update({
       where: { id: order.id },
@@ -902,7 +911,10 @@ async function processPaidServiceOrder(
       : 'Service provider error; automatic refund requires reconciliation');
   }
 
-  const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
+  const providerResponse = {
+    ...(redactProviderPayload(result.raw ?? {}) as Record<string, unknown>),
+    _latencyMs: Date.now() - startedAt,
+  } as Prisma.InputJsonValue;
   const fulfillmentData = await encryptFulfillment(result.fulfillment);
   if (result.status === 'FAILED') {
     const refundCompleted = await refundWallet(userId, Number(order.amount), order.id, 'provider_failed', order.tenant_id);
@@ -1085,6 +1097,8 @@ async function applyProviderResultToOrder(order: NigerianServiceOrder, result: P
 
   if (['SUCCESS', 'REFUNDED', 'FAILED'].includes(order.status)) return customerOrderView(order);
   const now = new Date();
+  // No latency stamp here: this is the reconciliation path applying a status
+  // fetched elsewhere, not a measured outbound call.
   const providerResponse = redactProviderPayload(result.raw ?? {}) as Prisma.InputJsonValue;
   const fulfillmentData = await encryptFulfillment(result.fulfillment);
   if (result.status === 'SUCCESS') {
@@ -1532,4 +1546,247 @@ export async function resumeVirtualNumber(userId: number, orderId: number) {
     await log(order.id, 'info', 'Virtual number resumed', order.tenant_id);
     return customerOrderView(order);
   });
+}
+
+// ============================================================
+// Provider health feed (2026-08-19) — closes the long-standing gap where
+// ProviderHealthMetric rows were READ by payment routing but never WRITTEN
+// for the Nigerian service providers. Order outcomes now become health rows
+// on a cadence, and the certification report derives go-live readiness from
+// live state instead of a prose checklist.
+// ============================================================
+
+/** Normalize an adapter throw into a short code the rollup can group on. */
+export function classifyProviderError(error: unknown): string {
+  const message = String((error as Error)?.message ?? '').toUpperCase();
+  if (message.includes('ABORT') || message.includes('TIMEOUT')) return 'TIMEOUT';
+  if (message.includes('ECONN') || message.includes('NETWORK') || message.includes('FETCH')) return 'NETWORK';
+  if (message.includes('UNCERTAIN')) return 'UNCERTAIN';
+  if (message.includes('401') || message.includes('UNAUTHORIZED')) return 'AUTH';
+  if (message.includes('429')) return 'RATE_LIMIT';
+  if (/\b5\d\d\b/.test(message)) return 'PROVIDER_5XX';
+  return 'PROVIDER_ERROR';
+}
+
+/** Persist the measured latency (and failure code) for a failed adapter call. */
+async function recordProviderLatency(orderId: number, latencyMs: number, errorCode: string): Promise<void> {
+  await withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+    await dbtx.nigerianServiceOrder.update({
+      where: { id: orderId },
+      data: { provider_response: { _latencyMs: latencyMs, _errorCode: errorCode } as Prisma.InputJsonValue },
+    });
+  }).catch(() => undefined);
+}
+
+/**
+ * Roll recent order outcomes into ProviderHealthMetric rows — the same table
+ * the payment router already scores providers from.
+ */
+export async function runNigerianProviderHealthRollup(opts: { windowMinutes?: number } = {}) {
+  const windowMinutes = Math.min(Math.max(5, opts.windowMinutes ?? 60), 24 * 60);
+  const since = new Date(Date.now() - windowMinutes * 60_000);
+  const period = healthPeriodKey();
+
+  const orders = await withTenantContext(nigerianServicePlatformContext(), async (dbtx) =>
+    dbtx.nigerianServiceOrder.findMany({
+      where: { created_at: { gte: since } },
+      select: { provider: true, status: true, error: true, provider_response: true, created_at: true },
+      take: 5000,
+    })
+  );
+
+  const rollups = rollupProviderHealth(orders.map((order) => {
+    const response = (order.provider_response ?? {}) as Record<string, unknown>;
+    return {
+      provider: order.provider,
+      status: order.status,
+      latencyMs: Number(response._latencyMs) || null,
+      errorCode: (response._errorCode as string) ?? order.error ?? null,
+      createdAt: order.created_at,
+    };
+  }), period);
+
+  await withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
+    for (const rollup of rollups) {
+      // One row per provider per period; a re-run of the sweep updates rather
+      // than duplicating the period.
+      const existing = await dbtx.providerHealthMetric.findFirst({ where: { provider: rollup.provider, period: rollup.period } });
+      const data = {
+        provider: rollup.provider,
+        period: rollup.period,
+        success_rate: rollup.successRate,
+        failure_rate: rollup.failureRate,
+        availability: rollup.availability,
+        avg_latency_ms: rollup.avgLatencyMs,
+        error_types: rollup.errorTypes as Prisma.InputJsonValue,
+      };
+      if (existing) await dbtx.providerHealthMetric.update({ where: { id: existing.id }, data });
+      else await dbtx.providerHealthMetric.create({ data: withTenantId(data) as never });
+    }
+  });
+
+  return { period, providers: rollups.length, rollups: rollups.map((rollup) => ({ ...rollup, severity: healthSeverity(rollup) })) };
+}
+
+/** Current health snapshot per provider, for the admin dashboard/alerts. */
+export async function nigerianProviderHealthSnapshot() {
+  const rows = await withTenantContext(nigerianServicePlatformContext(), async (dbtx) =>
+    dbtx.providerHealthMetric.findMany({ orderBy: { period: 'desc' }, take: 200 })
+  );
+  const latest = new Map<string, typeof rows[number]>();
+  for (const row of rows) if (!latest.has(row.provider)) latest.set(row.provider, row);
+  return [...latest.values()].map((row) => ({
+    provider: row.provider,
+    period: row.period,
+    successRate: Number(row.success_rate),
+    failureRate: Number(row.failure_rate),
+    availability: Number(row.availability),
+    avgLatencyMs: row.avg_latency_ms,
+    errorTypes: row.error_types,
+    severity: healthSeverity({ successRate: Number(row.success_rate), availability: Number(row.availability), total: 1 }),
+  }));
+}
+
+/**
+ * Live go-live certification report (§13). Every row is derived from actual
+ * configuration, health and order history — it cannot be ticked by editing a
+ * document.
+ */
+export async function certificationReport() {
+  const { NIGERIAN_PROVIDER_NAMES } = await import('./nigeria-providers/index.js');
+  const health = await nigerianProviderHealthSnapshot();
+  const healthByProvider = new Map(health.map((row) => [row.provider, row]));
+
+  const providerChecks: CertificationCheck[] = [];
+  const providers: Array<{ provider: string; configured: boolean; capabilities: string[] }> = [];
+
+  for (const name of NIGERIAN_PROVIDER_NAMES) {
+    if (name === 'SANDBOX') continue; // the sandbox is never "certified"
+    const adapter = getProvider(name as never);
+    const configured = await Promise.resolve(adapter.isConfigured()).catch(() => false);
+    const capabilities = adapter.supportedServices === '*' ? ['*'] : [...adapter.supportedServices];
+
+    const lastSuccess = await withTenantContext(nigerianServicePlatformContext(), async (dbtx) =>
+      dbtx.nigerianServiceOrder.findFirst({
+        where: { provider: name as never, status: 'SUCCESS' },
+        orderBy: { created_at: 'desc' },
+        select: { created_at: true },
+      })
+    );
+    const snapshot = healthByProvider.get(name);
+
+    providers.push({ provider: name, configured, capabilities });
+    providerChecks.push(...certifyProvider({
+      provider: name,
+      configured,
+      enabled: configured,
+      // A provider is treated as sandbox-only until it has a real success.
+      sandboxOnly: !lastSuccess,
+      capabilities,
+      health: snapshot ? { successRate: snapshot.successRate, availability: snapshot.availability, total: 1 } : null,
+      lastSuccessAt: lastSuccess?.created_at ?? null,
+    }));
+  }
+
+  const platformChecks = certifyPlatform({
+    copilotLlmConfigured: !!process.env.COPILOT_LLM_API_KEY,
+    streamIngestConfigured: !!process.env.STREAM_INGEST_BASE_URL,
+    objectStorageConfigured: !!(process.env.S3_BUCKET || process.env.R2_BUCKET),
+    tenantBackfillExecuted: process.env.TENANT_BACKFILL_EXECUTED === 'true',
+    stagingMigrationsVerified: process.env.STAGING_MIGRATIONS_VERIFIED === 'true',
+  });
+
+  const checks = [...providerChecks, ...platformChecks];
+  return {
+    generatedAt: new Date().toISOString(),
+    summary: certificationSummary(checks),
+    providers,
+    checks,
+  };
+}
+
+// ---- Provider-backed top-up + refund (2026-08-19) -------------------------
+
+/**
+ * Top up an existing eSIM/data resource through the owning provider
+ * (1GLOBAL or Airalo). The customer is charged through the SAME wallet path
+ * as a new order — a top-up creates its own order row rather than mutating
+ * the original, so the ledger keeps one charge per fulfilment.
+ */
+export async function topUpServiceResource(userId: number, orderId: number, input: {
+  packageCode: string; amount: number; idempotencyKey: string;
+}) {
+  const order = await withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) =>
+    dbtx.nigerianServiceOrder.findFirst({ where: { id: orderId, user_id: userId } })
+  );
+  if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  if (order.status !== 'SUCCESS') throw createError(409, 'ORDER_NOT_FULFILLED', 'Only a fulfilled order can be topped up');
+
+  const provider = getProvider(order.provider, order.service_type);
+  if (!provider.topUpResource) {
+    throw createError(501, 'TOPUP_UNSUPPORTED', `${order.provider} does not support top-ups`);
+  }
+  if (!(await Promise.resolve(provider.isConfigured()))) {
+    throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${order.provider} is not configured; no wallet debit was attempted`);
+  }
+
+  // The resource identifier lives in the encrypted fulfilment blob.
+  const fulfillment = await decryptFulfillmentData(order);
+  const resourceId = String(fulfillment?.iccid ?? fulfillment?.providerResourceId ?? order.destination);
+  if (!resourceId) throw createError(409, 'RESOURCE_UNKNOWN', 'This order has no provider resource to top up');
+
+  // Reuse the ordinary purchase pipeline: quote → wallet debit → provider.
+  const topUpOrder = await purchaseService(userId, {
+    serviceType: order.service_type,
+    destination: resourceId,
+    productCode: input.packageCode,
+    amount: input.amount,
+    idempotencyKey: input.idempotencyKey,
+    metadata: { topUpOfOrderId: order.id, resourceId, packageCode: input.packageCode },
+  });
+  await log(order.id, 'info', `Top-up ordered (${input.packageCode})`, order.tenant_id);
+  return topUpOrder;
+}
+
+/**
+ * Ask the provider to refund a fulfilled order, then — and ONLY if the
+ * provider confirms — credit the customer's wallet. An unconfirmed provider
+ * refund never becomes a wallet credit; it stays pending for reconciliation.
+ */
+export async function requestProviderRefund(adminId: number, orderId: number, reason = 'admin_requested') {
+  const order = await withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) =>
+    dbtx.nigerianServiceOrder.findUnique({ where: { id: orderId } })
+  );
+  if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  if (order.status !== 'SUCCESS') throw createError(409, 'ORDER_NOT_REFUNDABLE', 'Only a fulfilled order can be refunded');
+  if (order.refunded_at) return { orderId, alreadyRefunded: true };
+
+  const provider = getProvider(order.provider, order.service_type);
+  if (!provider.refundOrder) {
+    throw createError(501, 'REFUND_UNSUPPORTED', `${order.provider} does not support provider-side refunds`);
+  }
+
+  const result = await provider.refundOrder({
+    orderId: order.id,
+    requestId: `NGSVC-REFUND-${order.id}`,
+    externalRef: order.external_ref ?? '',
+    amount: Number(order.amount),
+    currency: order.currency,
+    reason,
+  });
+
+  if (result.status !== 'SUCCESS') {
+    await log(order.id, 'warn', `Provider refund not confirmed (${result.status}): ${result.message ?? ''}`, order.tenant_id);
+    await recordAdminAudit(adminId, 'nigerian_service_refund_unconfirmed', 'nigerian_service_orders', order.id, {
+      providerStatus: result.status, reason,
+    });
+    // No wallet credit: the money moves only on a confirmed provider refund.
+    return { orderId, refunded: false, providerStatus: result.status, message: result.message };
+  }
+
+  const refunded = await refundWallet(order.user_id, Number(order.amount), order.id, reason, order.tenant_id);
+  await recordAdminAudit(adminId, 'nigerian_service_provider_refund', 'nigerian_service_orders', order.id, {
+    reason, walletRefunded: refunded,
+  });
+  return { orderId, refunded, providerStatus: result.status };
 }

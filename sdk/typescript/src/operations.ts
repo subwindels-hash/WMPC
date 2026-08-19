@@ -5627,6 +5627,26 @@ export class WmpcOperations {
     return this.client.request('/api/v1/monetization/featured/quote', { method: 'POST', body });
   }
 
+  /** GET /api/v1/ng/admin/certification · operationId: nigerianService_adminCertificationReport · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_adminCertificationReport(): Promise<unknown> {
+    return this.client.request('/api/v1/ng/admin/certification', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ng/admin/orders/{id}/provider-refund · operationId: nigerianService_adminProviderRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_adminProviderRefund(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ng/admin/orders/{id}/provider-refund', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/ng/admin/provider-health · operationId: nigerianService_adminProviderHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_adminProviderHealth(): Promise<unknown> {
+    return this.client.request('/api/v1/ng/admin/provider-health', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ng/admin/provider-health/rollup · operationId: nigerianService_adminRunHealthRollup · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_adminRunHealthRollup(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ng/admin/provider-health/rollup', { method: 'POST', body });
+  }
+
   /** GET /api/v1/ng/admin/providers/airalo · operationId: nigerianService_adminGetAiraloConfig · requires bearer JWT (tenant scoping server-side via RLS) */
   async nigerianService_adminGetAiraloConfig(): Promise<unknown> {
     return this.client.request('/api/v1/ng/admin/providers/airalo', { method: 'GET' });
@@ -5865,6 +5885,11 @@ export class WmpcOperations {
   /** POST /api/v1/ng/orders/{id}/suspend-number · operationId: nigerianService_suspendNumber · requires bearer JWT (tenant scoping server-side via RLS) */
   async nigerianService_suspendNumber(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/ng/orders/{id}/suspend-number', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ng/orders/{id}/top-up · operationId: nigerianService_topUpResource · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_topUpResource(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ng/orders/{id}/top-up', { method: 'POST', pathParams: { id }, body });
   }
 
   /** POST /api/v1/ng/orders/{id}/verify-otp · operationId: nigerianService_verifyOtp · requires bearer JWT (tenant scoping server-side via RLS) */

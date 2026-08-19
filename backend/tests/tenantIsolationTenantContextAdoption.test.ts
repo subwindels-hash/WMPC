@@ -401,8 +401,10 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Re-pinned 2026-08-19 (builder phase 2): 995 -> 1010 spans, 227 -> 228
     // files. builderStudio.service.ts (media library, form designer, A/B
     // experiments) plus the popup/chrome read paths in visualBuilder.
-    expect(spans).toBe(1010);  // 995 + 15 builder phase-2 wrappers
-    expect(files).toBe(228);   // 227 + builderStudio.service.ts
+    // Re-pinned 2026-08-19 (provider health feed + top-up/refund): 1010 ->
+    // 1014 spans, files unchanged — all inside nigerianService.service.ts.
+    expect(spans).toBe(1014);  // 1010 + 4 provider-health/refund wrappers
+    expect(files).toBe(228);   // unchanged
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -1760,7 +1762,10 @@ describe('module 29 — wishlist read posture', () => {
 describe('module 30 — nigerian services read posture', () => {
   it('nigerianService.service: catalog/quote/admin/webhook reads run platform-scoped', () => {
     const svc = read('src/services/nigerianService.service.ts');
-    expect((svc.match(/withTenantContext\(nigerianServicePlatformContext\(\)/g) ?? []).length).toBe(6);
+    // 6 original platform reads + 3 added 2026-08-19 by the provider health
+    // feed and certification report (health rollup source, health snapshot,
+    // last-success lookup) — all platform-wide reads by classification.
+    expect((svc.match(/withTenantContext\(nigerianServicePlatformContext\(\)/g) ?? []).length).toBe(9);
     expect(svc).toContain("serviceIdentity: 'nigerianService.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listCatalog', 'getPurchaseQuote', 'serviceReconciliationDashboard', 'usageDashboard', 'applyProviderWebhookResult']) {

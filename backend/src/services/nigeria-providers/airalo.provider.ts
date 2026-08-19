@@ -129,6 +129,32 @@ export function createAiraloProvider(dependencies: AiraloDependencies = {}): Pro
         return { status: 'PROCESSING', externalRef: `AIRALO-UNCERTAIN-${input.orderId}`, message: `Airalo order outcome uncertain; reconciliation required (${error instanceof Error ? error.message : 'network error'})`, raw: { transportUncertain: true } };
       }
     },
+    /**
+     * Airalo refund/cancellation. Airalo only voids an order while it is
+     * still refundable, so an explicit refusal comes back as FAILED and the
+     * caller must NOT credit the wallet. A transport failure returns
+     * PROCESSING so the refund is retried rather than double-credited.
+     */
+    async refundOrder(input): Promise<ProviderResult> {
+      try {
+        const response = await client.request('/v2/orders/refunds', 'POST', {
+          order_id: input.externalRef.replace(/^AIRALO-/, ''),
+          reason: input.reason.slice(0, 120),
+        });
+        const normalized = normalizeOrder(response, `AIRALO-REFUND-${input.requestId}`);
+        return { ...normalized, message: normalized.message ?? 'Airalo refund accepted' };
+      } catch (error) {
+        if (error instanceof AiraloHttpError) {
+          return { status: 'FAILED', externalRef: `AIRALO-REFUND-${input.requestId}`, message: error.message, raw: error.payload };
+        }
+        return {
+          status: 'PROCESSING',
+          externalRef: `AIRALO-REFUND-UNCERTAIN-${input.orderId}`,
+          message: `Airalo refund outcome uncertain; reconciliation required (${error instanceof Error ? error.message : 'network error'})`,
+          raw: { transportUncertain: true },
+        };
+      }
+    },
     async checkStatus(externalRef) {
       if (externalRef.startsWith('AIRALO-UNCERTAIN-')) return { status: 'PROCESSING', externalRef, message: 'Airalo order requires manual reconciliation' };
       return normalizeOrder(await client.request(`/v2/orders/${encodeURIComponent(externalRef)}`, 'GET'), externalRef);

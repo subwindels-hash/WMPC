@@ -68,6 +68,39 @@ export interface Provider {
   purchase(input: PurchaseInput): Promise<ProviderResult>;
   /** Poll the status of a previously initiated order. */
   checkStatus(externalRef: string, context?: ProviderStatusContext): Promise<ProviderResult>;
+  /**
+   * Top up an existing provider-managed resource (1GLOBAL/Airalo eSIM data
+   * bundles). Optional: adapters that cannot top up simply omit it, and the
+   * service layer fails closed with 501 rather than pretending.
+   */
+  topUpResource?(input: ResourceTopUpInput): Promise<ProviderResult>;
+  /**
+   * Ask the provider to refund/void a fulfilled order. Optional for the same
+   * reason. Returning SUCCESS authorises the WALLET refund — the wallet is
+   * never credited on an unconfirmed provider refund.
+   */
+  refundOrder?(input: ProviderRefundInput): Promise<ProviderResult>;
+}
+
+export interface ResourceTopUpInput {
+  /** WMPC order that owns the resource being topped up. */
+  orderId: number;
+  requestId: string;
+  /** Provider resource identifier (ICCID for eSIM, number sid, …). */
+  resourceId: string;
+  /** Provider package/plan code to apply. */
+  packageCode: string;
+  amount?: number;
+  currency?: string;
+}
+
+export interface ProviderRefundInput {
+  orderId: number;
+  requestId: string;
+  externalRef: string;
+  amount: number;
+  currency: string;
+  reason: string;
 }
 
 export function providerSupports(provider: Provider, serviceType: string): boolean {

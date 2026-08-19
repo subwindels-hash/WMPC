@@ -6751,6 +6751,30 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/monetization/featured/quote', body: $body);
     }
 
+    /** GET /api/v1/ng/admin/certification · operationId: nigerianService_adminCertificationReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminCertificationReport(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ng/admin/certification');
+    }
+
+    /** POST /api/v1/ng/admin/orders/{id}/provider-refund · operationId: nigerianService_adminProviderRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminProviderRefund(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ng/admin/orders/{id}/provider-refund', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/ng/admin/provider-health · operationId: nigerianService_adminProviderHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminProviderHealth(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ng/admin/provider-health');
+    }
+
+    /** POST /api/v1/ng/admin/provider-health/rollup · operationId: nigerianService_adminRunHealthRollup · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminRunHealthRollup(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ng/admin/provider-health/rollup', body: $body);
+    }
+
     /** GET /api/v1/ng/admin/providers/airalo · operationId: nigerianService_adminGetAiraloConfig · requires bearer JWT (tenant scoping server-side via RLS) */
     public function nigerianService_adminGetAiraloConfig(): mixed
     {
@@ -7037,6 +7061,12 @@ final class WmpcOperations
     public function nigerianService_suspendNumber(string $id, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/ng/orders/{id}/suspend-number', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ng/orders/{id}/top-up · operationId: nigerianService_topUpResource · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_topUpResource(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ng/orders/{id}/top-up', ['id' => $id], body: $body);
     }
 
     /** POST /api/v1/ng/orders/{id}/verify-otp · operationId: nigerianService_verifyOtp · requires bearer JWT (tenant scoping server-side via RLS) */

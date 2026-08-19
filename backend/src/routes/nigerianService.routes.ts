@@ -35,11 +35,16 @@ router.post('/orders/:id/resume-number', ngController.resumeNumber);
 router.get('/orders/:id/esim/usage', ngController.esimUsage);
 router.get('/orders/:id/esim/instructions', ngController.esimInstructions);
 router.get('/orders/:id/logs', ngController.orderLogs);
+router.post('/orders/:id/top-up', ngController.topUpResource);
 
 // Super-admin
 router.get('/admin/services', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminListCatalog);
 router.put('/admin/services', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminUpsertCatalog);
 router.get('/admin/usage', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminUsage);
+router.get('/admin/provider-health', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminProviderHealth);
+router.post('/admin/provider-health/rollup', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminRunHealthRollup);
+router.get('/admin/certification', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminCertificationReport);
+router.post('/admin/orders/:id/provider-refund', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminProviderRefund);
 router.get('/admin/providers/vtpass', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetVtpassConfig);
 router.put('/admin/providers/vtpass', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveVtpassConfig);
 router.post('/admin/providers/vtpass/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestVtpass);

@@ -96,6 +96,21 @@ export function startSweepSchedulers(): void {
       .catch(() => undefined);
   }, 2 * 60 * 1000).unref();
 
+  // Nigerian-services provider health rollup — every 15 minutes. Turns real
+  // order outcomes into ProviderHealthMetric rows, which the payment router
+  // (smartProviderScore) and the alert dashboard already read. Before this
+  // the table had no writer for these providers, so their health was
+  // permanently the 95/99 defaults.
+  setInterval(() => {
+    import('../services/nigerianService.service.js')
+      .then(({ runNigerianProviderHealthRollup }) =>
+        runNigerianProviderHealthRollup({ windowMinutes: 60 })
+          .then((result) => { if (result.providers > 0) console.log(`[sweep] NG provider health: ${result.providers} provider(s) rolled up`); })
+          .catch((err: Error) => console.error('[sweep] NG provider health rollup failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 15 * 60 * 1000).unref();
+
   // SMM subscription sweep — every 5 minutes. Places one order per due
   // subscription through the normal order path; the run index is part of the
   // idempotency key so a replayed sweep cannot double-charge a run.

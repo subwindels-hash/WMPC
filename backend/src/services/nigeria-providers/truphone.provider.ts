@@ -85,6 +85,33 @@ export function createTruphoneProvider(dependencies: TruphoneDependencies = {}):
       try { const response = await client.request('/orders', 'POST', activationInput(input, await loadConfig()), correlationId(input.requestId)); return normalizeTruphoneOrder(response, `ONEGLOBAL-${input.requestId}`); }
       catch (error) { if (error instanceof OneGlobalHttpError) return { status: 'FAILED', externalRef: `ONEGLOBAL-${input.requestId}`, message: error.message, raw: error.payload }; return { status: 'PROCESSING', externalRef: `ONEGLOBAL-UNCERTAIN-${input.orderId}`, message: `1GLOBAL outcome uncertain; reconciliation required (${error instanceof Error ? error.message : 'network error'})`, raw: { transportUncertain: true } }; }
     },
+    /**
+     * 1GLOBAL top-up: apply another data bundle to an existing eSIM. A
+     * transport failure returns PROCESSING (not FAILED) with an UNCERTAIN
+     * ref — the same posture as purchase, because a top-up that may have
+     * landed must never be silently refunded.
+     */
+    async topUpResource(input): Promise<ProviderResult> {
+      try {
+        const response = await client.request(
+          `/esims/${encodeURIComponent(input.resourceId)}/top-ups`,
+          'POST',
+          { productOfferingId: input.packageCode },
+          correlationId(input.requestId),
+        );
+        return normalizeTruphoneOrder(response, `ONEGLOBAL-TOPUP-${input.requestId}`);
+      } catch (error) {
+        if (error instanceof OneGlobalHttpError) {
+          return { status: 'FAILED', externalRef: `ONEGLOBAL-TOPUP-${input.requestId}`, message: error.message, raw: error.payload };
+        }
+        return {
+          status: 'PROCESSING',
+          externalRef: `ONEGLOBAL-TOPUP-UNCERTAIN-${input.orderId}`,
+          message: `1GLOBAL top-up outcome uncertain; reconciliation required (${error instanceof Error ? error.message : 'network error'})`,
+          raw: { transportUncertain: true },
+        };
+      }
+    },
     async checkStatus(externalRef) { if (externalRef.startsWith('ONEGLOBAL-UNCERTAIN-')) return { status: 'PROCESSING', externalRef, message: '1GLOBAL order requires manual reconciliation' }; return normalizeTruphoneOrder(await client.request(`/orders/${encodeURIComponent(externalRef)}`, 'GET'), externalRef); },
   };
 }
