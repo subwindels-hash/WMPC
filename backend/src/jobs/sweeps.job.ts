@@ -80,6 +80,63 @@ export function startSweepSchedulers(): void {
 
   console.log('[SweepSchedulers] provider-health-rollup (15m) + Nigerian-service reconciliation (5m) added');
 
+  // SMM panel order-status sweep — every 2 minutes. This is the WMPC
+  // replacement for the legacy SmartPanel `cron/status` job: only due,
+  // non-terminal orders with a provider order id are polled, and the
+  // per-order exponential backoff (next_sync_at) is persisted so restarts and
+  // multiple workers stay safe. Provider cancellations refund the wallet and
+  // partial deliveries issue a pro-rata credit inside the sync.
+  setInterval(() => {
+    import('../services/smmPanel.service.js')
+      .then(({ runSmmStatusSweep }) =>
+        runSmmStatusSweep({ limit: 100 })
+          .then((result) => { if (result.synced > 0) console.log(`[sweep] SMM status: ${result.synced} order(s) synced`); })
+          .catch((err: Error) => console.error('[sweep] SMM status sync failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 2 * 60 * 1000).unref();
+
+  // Nigerian-services provider health rollup — every 15 minutes. Turns real
+  // order outcomes into ProviderHealthMetric rows, which the payment router
+  // (smartProviderScore) and the alert dashboard already read. Before this
+  // the table had no writer for these providers, so their health was
+  // permanently the 95/99 defaults.
+  setInterval(() => {
+    import('../services/nigerianService.service.js')
+      .then(({ runNigerianProviderHealthRollup }) =>
+        runNigerianProviderHealthRollup({ windowMinutes: 60 })
+          .then((result) => { if (result.providers > 0) console.log(`[sweep] NG provider health: ${result.providers} provider(s) rolled up`); })
+          .catch((err: Error) => console.error('[sweep] NG provider health rollup failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 15 * 60 * 1000).unref();
+
+  // SMM subscription sweep — every 5 minutes. Places one order per due
+  // subscription through the normal order path; the run index is part of the
+  // idempotency key so a replayed sweep cannot double-charge a run.
+  setInterval(() => {
+    import('../services/smmPanel.service.js')
+      .then(({ runSmmSubscriptionSweep }) =>
+        runSmmSubscriptionSweep({ limit: 50 })
+          .then((result) => { if (result.ordered > 0) console.log(`[sweep] SMM subscriptions: ${result.ordered} order(s) placed`); })
+          .catch((err: Error) => console.error('[sweep] SMM subscription sweep failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 5 * 60 * 1000).unref();
+
+  // SMM average completion time — hourly. Recomputes avg_time_seconds per
+  // service from recently completed orders (services without enough samples
+  // keep a NULL average rather than showing an invented figure).
+  setInterval(() => {
+    import('../services/smmPanel.service.js')
+      .then(({ runSmmAvgTimeSweep }) =>
+        runSmmAvgTimeSweep()
+          .then((result) => { if (result.updated > 0) console.log(`[sweep] SMM avg time: ${result.updated} service(s) updated`); })
+          .catch((err: Error) => console.error('[sweep] SMM avg-time sweep failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 60 * 60 * 1000).unref();
+
   // NOTE: everything below this point used to sit OUTSIDE this function. A
   // stray `}` closed startSweepSchedulers() early, so these five schedulers
   // ran at module-import time instead — starting on any import, and bypassing

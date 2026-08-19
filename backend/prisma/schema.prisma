@@ -261,6 +261,10 @@ model User {
 
   // Session 8 batch 2 — Nigerian services
   nigerian_service_orders NigerianServiceOrder[]
+  smm_orders              SmmOrder[]
+  smm_subscriptions       SmmSubscription[]
+  smm_user_prices         SmmUserPrice[]
+  smm_favorites           SmmFavoriteService[]
 
   // Session 9 — Creator economy
   digital_access          DigitalAccess[]
@@ -3049,6 +3053,241 @@ model PageBlock {
 
 }
 // ============================================================
+// WINDELS Visual Store & Page Builder (2026-08-19)
+//
+// Native Next.js/Node/Prisma storefront builder. Supersedes the Step 93
+// Page/PageBlock stub (kept intact for existing pages) with a document model
+// that can express what a storefront actually needs: a structured node tree
+// (never raw HTML), draft vs published trees, version history, per-store
+// ownership, reusable components and design tokens.
+//
+// One document model with a `kind` discriminator covers pages, product/
+// category/collection templates, headers, footers, popups, menus and saved
+// sections — they differ in WHERE they render, not in how they are edited.
+// ============================================================
+
+enum BuilderDocumentKind {
+  PAGE
+  HOME
+  PRODUCT_TEMPLATE
+  CATEGORY_TEMPLATE
+  COLLECTION_TEMPLATE
+  LANDING
+  HEADER
+  FOOTER
+  POPUP
+  MENU
+  SECTION
+}
+
+enum BuilderDocumentStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+model BuilderDocument {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  /// Owning storefront (VendorProfile.id). NULL = marketplace-wide document,
+  /// which only marketplace admins may edit. This is the isolation boundary.
+  vendor_id      Int?     @map("vendor_id")
+  kind           BuilderDocumentKind   @default(PAGE)
+  status         BuilderDocumentStatus @default(DRAFT)
+  slug           String
+  title          String
+  /// Editable node tree. Structured JSON — never raw HTML.
+  draft_tree     Json     @default("{}") @map("draft_tree")
+  /// Last published snapshot actually served to customers.
+  published_tree Json?    @map("published_tree")
+  /// { seoTitle, metaDescription, canonicalUrl, ogImage, noindex, structuredData }
+  seo            Json     @default("{}")
+  /// kind-specific settings: popup triggers/conditions, template targeting,
+  /// header stickiness, menu options.
+  settings       Json     @default("{}")
+  /// Server-evaluated display conditions for the whole document.
+  conditions     Json     @default("[]")
+  is_template    Boolean  @default(false) @map("is_template")
+  /// Marketplace-admin templates that merchants may clone.
+  is_shared      Boolean  @default(false) @map("is_shared")
+  draft_revision Int      @default(0) @map("draft_revision")
+  created_by     Int?     @map("created_by")
+  published_by   Int?     @map("published_by")
+  published_at   DateTime? @map("published_at")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  versions       BuilderDocumentVersion[]
+
+  @@unique([vendor_id, kind, slug])
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([kind, status])
+  @@map("builder_documents")
+
+}
+
+model BuilderDocumentVersion {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  document_id  Int      @map("document_id")
+  version      Int
+  label        String?
+  /// Immutable snapshot of the tree at this version.
+  tree         Json
+  seo          Json     @default("{}")
+  settings     Json     @default("{}")
+  /// PUBLISH | DRAFT_SAVE | RESTORE | IMPORT
+  reason       String   @default("PUBLISH")
+  restored_from Int?    @map("restored_from")
+  created_by   Int?     @map("created_by")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  document     BuilderDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@unique([document_id, version])
+  @@index([tenant_id])
+  @@index([document_id, created_at])
+  @@map("builder_document_versions")
+
+}
+
+model BuilderComponent {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  vendor_id   Int?     @map("vendor_id")
+  name        String
+  slug        String
+  description String?
+  /// Reusable node subtree. Edited once, referenced by many documents.
+  tree        Json
+  category    String   @default("section")
+  is_shared   Boolean  @default(false) @map("is_shared")
+  usage_count Int      @default(0) @map("usage_count")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@unique([vendor_id, slug])
+  @@index([tenant_id])
+  @@index([is_shared])
+  @@map("builder_components")
+
+}
+
+/**
+ * Builder media library (spec §38). Assets are uploaded through the existing
+ * multer pipeline and served from /uploads; this table is the searchable
+ * index (folder, alt text, dimensions) and the per-store ownership boundary.
+ */
+model BuilderMediaAsset {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @map("vendor_id")
+  url          String
+  filename     String
+  mime_type    String   @map("mime_type")
+  size_bytes   Int      @map("size_bytes")
+  width        Int?
+  height       Int?
+  alt          String?
+  folder       String   @default("uncategorised")
+  uploaded_by  Int?     @map("uploaded_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([vendor_id, folder])
+  @@map("builder_media_assets")
+
+}
+
+enum BuilderExperimentStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  COMPLETED
+}
+
+/**
+ * Document A/B test (spec §26 personalization / §27 publishing). A visitor is
+ * assigned a variant deterministically from their visitor id, so the same
+ * person always sees the same design and the split is measurable.
+ */
+model BuilderExperiment {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @map("vendor_id")
+  document_id  Int      @map("document_id")
+  name         String
+  /** Goal event recorded through /builder/experiments/:id/convert. */
+  goal         String   @default("conversion")
+  status       BuilderExperimentStatus @default(DRAFT)
+  started_at   DateTime? @map("started_at")
+  ended_at     DateTime? @map("ended_at")
+  created_by   Int?     @map("created_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  variants     BuilderExperimentVariant[]
+
+  @@index([tenant_id])
+  @@index([document_id, status])
+  @@map("builder_experiments")
+
+}
+
+model BuilderExperimentVariant {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  experiment_id  Int      @map("experiment_id")
+  key            String   // A, B, C…
+  /** Document rendered for this variant (the control points at the original). */
+  document_id    Int      @map("document_id")
+  weight         Int      @default(50)
+  impressions    Int      @default(0)
+  conversions    Int      @default(0)
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  experiment     BuilderExperiment @relation(fields: [experiment_id], references: [id], onDelete: Cascade)
+
+  @@unique([experiment_id, key])
+  @@index([tenant_id])
+  @@map("builder_experiment_variants")
+
+}
+
+model BuilderTheme {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @unique @map("vendor_id")
+  name         String   @default("Default")
+  /// { primary, secondary, accent, background, surface, text, muted, success, warning, error }
+  colors       Json     @default("{}")
+  /// { heading, subheading, body, caption, button } → { family, size, weight, lineHeight, letterSpacing }
+  typography   Json     @default("{}")
+  /// { tablet: 1024, mobile: 640 }
+  breakpoints  Json     @default("{}")
+  /// Sanitized, scoped global CSS (advanced users only).
+  custom_css   String?  @db.Text @map("custom_css")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("builder_themes")
+
+}
+
+// ============================================================
 // Session 8 batch 2 — Nigerian Service Module (Steps 96–100)
 // Airtime/Data, bills (electricity/water/gas), cable TV, internet, education,
 // flights, VTU, NIN/BVN, CAC, bulk SMS, eSIM — behind a swappable provider
@@ -3203,6 +3442,272 @@ model NigerianServiceLog {
   @@index([order_id, created_at])
   @@index([tenant_id])
   @@map("nigerian_service_logs")
+
+}
+
+// ============================================================
+// SMM Panel engine (2026-08-19) — the reseller/aggregator model the legacy
+// SmartPanel PHP script implemented, rebuilt natively on the WMPC stack
+// (Prisma + Express + Next.js) instead of PHP/CodeIgniter/MySQL.
+//
+//   customer -> wallet -> smm_services (internal catalog, own rate)
+//            -> smm_orders -> external provider API (standard SMM contract)
+//            -> provider order id -> status sweep -> COMPLETED/PARTIAL/…
+//
+// The SMM catalog is deliberately SEPARATE from nigerian_service_catalog:
+// SMM services are quantity-priced (rate per 1000) against a link, mapped
+// 1:1 onto an external provider's service id — a shape the flat
+// service_type/product_code catalog cannot express.
+// ============================================================
+
+enum SmmOrderStatus {
+  PENDING       // accepted, wallet not yet charged
+  CHARGED       // wallet debited, not yet sent to the provider
+  PROCESSING    // provider accepted, awaiting delivery
+  IN_PROGRESS   // provider reports active delivery
+  PARTIAL       // provider delivered part of the quantity
+  COMPLETED
+  CANCELED
+  REFUNDED
+  FAILED
+}
+
+enum SmmServiceKind {
+  DEFAULT
+  CUSTOM_COMMENTS
+  PACKAGE
+  DRIP_FEED
+  SUBSCRIPTIONS
+  MENTIONS
+  POLL
+}
+
+model SmmProvider {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  code               String   // stable slug used in references/secret keys
+  name               String
+  api_url            String   @map("api_url")
+  secret_key_ref     String?  @map("secret_key_ref") // SecretEntry.key holding the encrypted API key
+  is_active          Boolean  @default(true) @map("is_active")
+  is_sandbox         Boolean  @default(true) @map("is_sandbox") // deterministic local provider, no egress
+  balance            Decimal  @default("0.00") @db.Decimal(14, 2)
+  balance_currency   String   @default("USD") @map("balance_currency") @db.Char(3)
+  default_markup_pct Decimal  @default("0.00") @db.Decimal(6, 2) @map("default_markup_pct")
+  timeout_ms         Int      @default(20000) @map("timeout_ms")
+  service_count      Int      @default(0) @map("service_count")
+  last_synced_at     DateTime? @map("last_synced_at")
+  last_error         String?  @map("last_error")
+  description        String?
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  services           SmmService[]
+  orders             SmmOrder[]
+
+  @@unique([code])
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("smm_providers")
+
+}
+
+model SmmService {
+
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  provider_id          Int      @map("provider_id")
+  provider_service_id  String   @map("provider_service_id") // the id the PROVIDER knows (never shown to customers)
+  name                 String
+  category             String   @default("General")
+  platform             String?  // INSTAGRAM | TIKTOK | YOUTUBE | …
+  kind                 SmmServiceKind @default(DEFAULT)
+  provider_rate        Decimal  @db.Decimal(14, 4) @map("provider_rate") // provider cost per 1000, provider currency
+  provider_currency    String   @default("USD") @map("provider_currency") @db.Char(3)
+  rate                 Decimal  @db.Decimal(14, 4) // customer price per 1000, billing currency
+  currency             String   @default("NGN") @db.Char(3)
+  markup_pct           Decimal  @default("0.00") @db.Decimal(6, 2) @map("markup_pct")
+  min_quantity         Int      @default(1) @map("min_quantity")
+  max_quantity         Int      @default(100000) @map("max_quantity")
+  dripfeed             Boolean  @default(false)
+  refill               Boolean  @default(false)
+  cancelable           Boolean  @default(false)
+  deny_duplicates      Boolean  @default(false) @map("deny_duplicates")
+  avg_time_seconds     Int?     @map("avg_time_seconds")
+  description          String?
+  is_enabled           Boolean  @default(true) @map("is_enabled")
+  sort_order           Int      @default(0) @map("sort_order")
+  last_synced_at       DateTime? @map("last_synced_at")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  provider             SmmProvider @relation(fields: [provider_id], references: [id], onDelete: Cascade)
+  orders               SmmOrder[]
+  subscriptions        SmmSubscription[]
+  user_prices          SmmUserPrice[]
+  favorites            SmmFavoriteService[]
+
+  @@unique([provider_id, provider_service_id])
+  @@index([tenant_id])
+  @@index([is_enabled, category])
+  @@map("smm_services")
+
+}
+
+model SmmOrder {
+
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  user_id             Int      @map("user_id")
+  service_id          Int      @map("service_id")
+  provider_id         Int      @map("provider_id")
+  link                String
+  quantity            Int
+  charge              Decimal  @db.Decimal(14, 2) // authoritative customer charge
+  currency            String   @default("NGN") @db.Char(3)
+  provider_cost       Decimal? @db.Decimal(14, 4) @map("provider_cost")
+  rate_per_thousand   Decimal  @db.Decimal(14, 4) @map("rate_per_thousand") // rate snapshot at order time
+  status              SmmOrderStatus @default(PENDING)
+  provider_order_id   String?  @map("provider_order_id")
+  start_count         Int?     @map("start_count")
+  remains             Int?
+  comments            String?  @db.Text // custom-comments payload (one per line)
+  dripfeed            Boolean  @default(false)
+  dripfeed_runs       Int?     @map("dripfeed_runs")
+  dripfeed_interval   Int?     @map("dripfeed_interval") // minutes between runs
+  refill_id           String?  @map("refill_id")
+  refill_status       String?  @map("refill_status")
+  /// MANUAL | MASS | SUBSCRIPTION | API — where the order came from.
+  source              String   @default("MANUAL")
+  subscription_id     Int?     @map("subscription_id")
+  idempotency_key     String   @map("idempotency_key")
+  error               String?
+  next_sync_at        DateTime? @map("next_sync_at")
+  sync_attempts       Int      @default(0) @map("sync_attempts")
+  last_synced_at      DateTime? @map("last_synced_at")
+  charged_at          DateTime? @map("charged_at")
+  completed_at        DateTime? @map("completed_at")
+  refunded_at         DateTime? @map("refunded_at")
+  refunded_amount     Decimal? @db.Decimal(14, 2) @map("refunded_amount")
+  metadata            Json?
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  user                User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service             SmmService  @relation(fields: [service_id], references: [id])
+  provider            SmmProvider @relation(fields: [provider_id], references: [id])
+  events              SmmOrderEvent[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([status, next_sync_at])
+  @@map("smm_orders")
+
+}
+
+enum SmmSubscriptionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELED
+  EXPIRED
+}
+
+/**
+ * Auto-order subscription (SmartPanel "subscriptions"): watches a profile and
+ * places one order per interval until `posts` runs are used or `expires_at`
+ * passes. Each run charges the wallet through the normal order path — a
+ * subscription is a scheduler, never a second money path.
+ */
+model SmmSubscription {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  user_id            Int      @map("user_id")
+  service_id         Int      @map("service_id")
+  username           String   // profile handle or URL the posts belong to
+  link               String
+  quantity           Int      // quantity ordered per run
+  posts              Int      // total runs requested
+  runs_completed     Int      @default(0) @map("runs_completed")
+  delay_minutes      Int      @default(60) @map("delay_minutes")
+  status             SmmSubscriptionStatus @default(ACTIVE)
+  next_run_at        DateTime? @map("next_run_at")
+  last_run_at        DateTime? @map("last_run_at")
+  expires_at         DateTime? @map("expires_at")
+  last_error         String?  @map("last_error")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  user               User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service            SmmService @relation(fields: [service_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([status, next_run_at])
+  @@map("smm_subscriptions")
+
+}
+
+/**
+ * Per-user rate override (SmartPanel `general_users_price`). When present it
+ * replaces the service rate for that customer — the reseller/VIP pricing tier.
+ */
+model SmmUserPrice {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int      @map("user_id")
+  service_id  Int      @map("service_id")
+  rate        Decimal  @db.Decimal(14, 4) // customer price per 1000, billing currency
+  note        String?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service     SmmService @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, service_id])
+  @@index([tenant_id])
+  @@map("smm_user_prices")
+
+}
+
+model SmmFavoriteService {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  user_id    Int      @map("user_id")
+  service_id Int      @map("service_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service    SmmService @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, service_id])
+  @@index([tenant_id])
+  @@map("smm_favorite_services")
+
+}
+
+model SmmOrderEvent {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  order_id   Int      @map("order_id")
+  level      String   @default("info") // info | warn | error
+  status     SmmOrderStatus?
+  message    String
+  created_at DateTime @default(now()) @map("created_at")
+
+  order      SmmOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id, created_at])
+  @@index([tenant_id])
+  @@map("smm_order_events")
 
 }
 // ============================================================

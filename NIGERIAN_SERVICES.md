@@ -15,7 +15,7 @@ The catalog now covers:
 - Flight booking
 - NIN/BVN verification
 - CAC and trademark services
-- Bulk SMS and social-media services
+- Bulk SMS and social-media (SMM) services — engagement actions only
 - Withdraw-to-bank
 - Virtual numbers and VoIP
 - SMS, OTP, WhatsApp and email
@@ -371,3 +371,103 @@ this?" question surfaced two more:
 Both are pinned by the same suite, which now also enforces the `unref()`
 convention across every file in `src/jobs` and `src/queue` so a future outlier
 fails immediately. Suite **179 files · 2,138 tests · 0 failures**.
+
+## Update 2026-08-19 — SMM Service Management: `VERIFY` action removed
+
+**Defect.** The `SMM` catalog entry shipped the product codes
+`VERIFY, BOOST, LIKE, FOLLOW, COMMENT`. `VERIFY` is not a deliverable SMM
+engagement service — selling "account verification / blue badge" is
+platform-owned identity verification (which the panel already covers properly
+through `NIN_BVN` and `CAC`), no SMM provider adapter can fulfil it, and every
+order placed against it was destined to sit unfulfilled or be refunded. It was
+also the only SMM action with no quantity semantics.
+
+**Fix (backend, `src/services/nigerianService.service.ts`):**
+
+| Change | Detail |
+|---|---|
+| Catalog | SMM now exposes `SMM_SERVICE_ACTIONS` — `FOLLOW`, `LIKE`, `VIEW`, `SUBSCRIBE`, `COMMENT`, `SHARE`, `BOOST` — each with a display label. `VERIFY` is gone. |
+| Block list | `NigerianCatalogConfig.blockedProductCodes` is a new server-owned deny list. SMM carries `SMM_RETIRED_ACTIONS` (`VERIFY`, `VERIFICATION`, `VERIFIED_BADGE`, `BLUE_BADGE`, `BLUE_TICK`). |
+| Quote guard | `quoteServicePurchase` rejects a blocked code with `400 PRODUCT_CODE_NOT_AVAILABLE` **before** pricing, and for `SMM` it applies `SMM_RETIRED_ACTIONS` unconditionally — so a legacy DB row that still advertises `VERIFY` fails closed rather than quoting. |
+| Read path | `listCatalog` and the purchase quote path run `sanitizeCatalogConfig`, stripping blocked codes from `products` so the storefront and admin console can never render a retired action. |
+| Admin path | `upsertCatalogEntry` normalizes SMM configs through `normalizeAdminCatalogConfig`: the block list is re-applied and retired products are dropped, so an admin cannot re-introduce `VERIFY` through the catalog console. Other service types (NIN/BVN, CAC) are untouched. |
+| Migration | `prisma/migrations/20260819090000_smm_remove_verify_action` rewrites existing `nigerian_service_catalog` SMM rows: retired products removed from `config.products`, `config.blockedProductCodes` set. Existing orders are left alone — status flips that move money are never done in a data migration. |
+
+**Verification:** `tests/nigerianService.test.ts` — four new cases cover the
+catalog shape, a live `FOLLOW` quote plus rejection of every retired code, the
+legacy-row fail-closed path, and the admin re-introduction guard.
+
+## Update 2026-08-19 — SMM moved onto a real panel engine
+
+The `SMM` catalog entry stays for simple one-shot purchases, but the actual
+reseller engine — external SMM providers, a synced service catalog priced per
+1,000 units, wallet-funded orders with drip-feed/refill/cancel and a background
+status machine — now lives in its own module. It is a native
+Prisma/Express/Next.js rebuild of the legacy SmartPanel PHP script (no PHP,
+CodeIgniter or MySQL anywhere in it). See **`SMM_PANEL.md`**.
+
+## Update 2026-08-19 — provider health feed, certification report, top-up & refund
+
+Three of the four "remaining go-live work" items were code gaps rather than
+credential gaps, and are now closed.
+
+### 1. Provider health feed (was item 3 on the go-live list)
+
+`ProviderHealthMetric` rows were already **read** by payment routing
+(`smartProviderScore`) and the alert dashboard — but nothing ever **wrote**
+them for the Nigerian service providers, so their health was permanently the
+95/99 defaults. Now:
+
+* every adapter call is timed, and the latency (plus a grouped failure code)
+  is persisted with the redacted provider response;
+* `runNigerianProviderHealthRollup()` turns recent order outcomes into one
+  health row per provider per hour, on a 15-minute sweep;
+* `GET /ng/admin/provider-health` exposes the snapshot, rendered in Admin →
+  NG Services.
+
+Three judgement calls worth knowing:
+
+| Rule | Why |
+|---|---|
+| In-flight orders count in `total` but not in the rate denominators | Counting a pending order as a failure makes every busy hour look broken |
+| A provider with no settled traffic reports **100%**, not 0% | Absence of evidence must not look like total failure to the router |
+| `availability` ≠ `successRate` | A declined top-up is a healthy provider answering clearly; a timeout is not. Only transport failures (TIMEOUT/NETWORK/UNCERTAIN) reduce availability |
+
+### 2. Go-live certification report (was item 1)
+
+The checklist above used to live only in this document, so "are we ready?"
+could not be answered without reading prose and guessing.
+`GET /ng/admin/certification` now **derives** it: per provider — credentials
+stored, adapter enabled, environment (sandbox vs live), observed health, last
+successful order; plus platform rows for the LLM key, stream ingest, object
+storage, tenant backfill and staging migrations. Every non-READY row carries
+the action a human must take. A check cannot be ticked by editing a file —
+only by the system being in the required state.
+
+### 3. 1GLOBAL top-up + Airalo refund (was item 2)
+
+Both were missing from the `Provider` interface entirely. Added as **optional**
+capabilities (`topUpResource`, `refundOrder`) so an adapter that cannot do
+them omits the method and the service layer returns 501 instead of pretending:
+
+* **1GLOBAL top-up** — `POST /esims/{iccid}/top-ups`. A transport failure
+  returns PROCESSING with an `UNCERTAIN` ref, never FAILED: a top-up that may
+  have landed must not be silently refunded.
+* **Airalo refund** — `POST /v2/orders/refunds`. An explicit provider refusal
+  is FAILED and **no wallet credit is issued**; the wallet moves only on a
+  confirmed provider refund, otherwise it stays pending for reconciliation.
+* Deterministic sandbox implementations of both, so buy → top up → refund is
+  exercisable with no provider account.
+* Customer route `POST /ng/orders/:id/top-up` (charges through the normal
+  wallet path, creating its own order row so the ledger keeps one charge per
+  fulfilment) and admin `POST /ng/admin/orders/:id/provider-refund`.
+
+**Still credential-blocked** (unchanged, and not something code can close):
+provider UAT with live credentials, telecom/sender-ID approvals, and enabling
+the live environment for each provider. The certification report now names
+exactly which of these remain.
+
+Verification: `tests/nigerianProviderHealth.test.ts` — 15 tests over the
+rollup arithmetic (including the pending-order and availability rules),
+severity grading, error classification, the certification matrix and the
+sandbox top-up/refund contract.

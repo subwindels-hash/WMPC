@@ -112,11 +112,11 @@ jobs:
         env:
           WMPC_SBOM_PUBLIC_KEY: ${{ secrets.WMPC_SBOM_PUBLIC_KEY }}
 
-      # WMPC_RUN_DB_TESTS is intentionally unset: 31 live-PostgreSQL suites
-      # stay skipped (tests/dbGate.ts) until a staging database service is
-      # attached; everything else (1,397+ tests, incl. the tenant-isolation
-      # contract family) runs. Worker heap is pinned at 3 GB in
-      # vitest.config.ts — GitHub-hosted runners provide 7 GB.
+      # WMPC_RUN_DB_TESTS is unset HERE on purpose — this job is the fast,
+      # database-free gate. The live-PostgreSQL suites now run for real in the
+      # rls-evidence job below (proven 2026-08-19: 237 files / 3,027 tests
+      # against embedded PostgreSQL 17.10, zero skipped). Worker heap is
+      # pinned at 3 GB in vitest.config.ts — GitHub runners provide 7 GB.
       - name: Backend tests
         run: npm test
         working-directory: backend
@@ -242,6 +242,19 @@ jobs:
         env:
           DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
           PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      # The DB-gated suites (tests/dbGate.ts) against the real server started
+      # above — wallet movements, draft/publish lifecycles, cross-tenant
+      # refusals. Added 2026-08-19 after these were executed end-to-end in the
+      # sandbox; two real defects surfaced on first run (a product query
+      # scoped by the wrong id space, and a permission check that blocked
+      # merchants from saving forms), which is precisely why this step exists.
+      - name: Backend tests against real PostgreSQL (DB-gated suites)
+        run: npm test
+        working-directory: backend
+        env:
+          WMPC_RUN_DB_TESTS: '1'
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
 
       # All 43 domain read postures. Probes must be order-independent and must
       # never leave a table weaker than they found it (both were real bugs

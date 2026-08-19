@@ -230,6 +230,15 @@ const KNOWN_PLATFORM_NULL_TENANT = new Map([
   // Platform-wide reference data, no tenant binding — documented in PRODUCTION_READINESS.md §2.
   ['documentation_volumes', 'platform-admin-managed content library — documentation portal seed (16 volumes, platform-global reference data)'],
   ['documentation_pages', 'platform-admin-managed content library — documentation portal seed (77 documentation pages, platform-global reference data)'],
+  // Added 2026-08-19: the DR restore drill writes these itself. Found by
+  // running dr-restore-drill.mjs and this audit against the SAME database for
+  // the first time — previously they were only ever run on separate ones, so
+  // the drill's own bookkeeping was never classified. A database-wide backup
+  // and a recovery drill are platform infrastructure events, not tenant data,
+  // so NULL tenant_id is the correct classification (same posture as
+  // homepages / flight reference inventory) rather than a backfill target.
+  ['backup_records', 'platform infrastructure bookkeeping — whole-database backup events written by scripts/pg-evidence/dr-restore-drill.mjs (not tenant data)'],
+  ['dr_drills', 'platform infrastructure bookkeeping — disaster-recovery drill runs written by scripts/pg-evidence/dr-restore-drill.mjs (not tenant data)'],
 ]);
 const { rows: rlsTables } = await admin.query(
   `SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

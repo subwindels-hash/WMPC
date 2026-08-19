@@ -67,10 +67,15 @@ function NgServices() {
   const [truphoneSecrets, setTruphoneSecrets] = useState({ clientId: '', clientSecret: '', webhookUsername: '', webhookPassword: '' });
   const [savingEsim, setSavingEsim] = useState<string | null>(null);
   const [reconciliation, setReconciliation] = useState<any>(null);
+  const [health, setHealth] = useState<Array<{ provider: string; period: string; successRate: number; availability: number; avgLatencyMs: number | null; severity: string }>>([]);
+  const [certification, setCertification] = useState<{
+    summary: { status: string; ready: number; attention: number; blocked: number; total: number };
+    checks: Array<{ id: string; label: string; status: string; detail: string; action?: string }>;
+  } | null>(null);
   const [runningReconciliation, setRunningReconciliation] = useState(false);
 
   async function load() {
-    const [c, u, v, t, n, a, g, r] = await Promise.all([
+    const [c, u, v, t, n, a, g, r, h, cert] = await Promise.all([
       api.get('/ng/admin/services').catch(() => null),
       api.get('/ng/admin/usage').catch(() => null),
       api.get('/ng/admin/providers/vtpass').catch(() => null),
@@ -79,6 +84,8 @@ function NgServices() {
       api.get('/ng/admin/providers/airalo').catch(() => null),
       api.get('/ng/admin/providers/truphone').catch(() => null),
       api.get('/ng/admin/reconciliation').catch(() => null),
+      api.get('/ng/admin/provider-health').catch(() => null),
+      api.get('/ng/admin/certification').catch(() => null),
     ]);
     if (c?.data?.data) setCatalog(c.data.data);
     if (u?.data?.data) setUsage(u.data.data);
@@ -88,6 +95,8 @@ function NgServices() {
     if (a?.data?.data) setAiralo(a.data.data);
     if (g?.data?.data) setTruphone(g.data.data);
     if (r?.data?.data) setReconciliation(r.data.data);
+    if (h?.data?.data) setHealth(h.data.data);
+    if (cert?.data?.data) setCertification(cert.data.data);
   }
   useEffect(() => { load(); loadReloadly(); loadGds(); loadAirlines(); }, []);
 
@@ -492,6 +501,74 @@ function NgServices() {
         </div>
         <p className="mt-2 text-xs text-gray-400">Inventory and routes are seeded platform-wide; bookings flow through the Nigerian-services order + wallet payment rails.</p>
       </Card>
+
+      {certification && (
+        <Card title="Go-live certification" subtitle="Derived from live configuration, health and order history — not a checklist someone ticks">
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+            <span className={`rounded-full px-3 py-1 font-medium ${
+              certification.summary.status === 'READY' ? 'bg-green-100 text-green-800'
+                : certification.summary.status === 'ATTENTION' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
+            }`}>
+              {certification.summary.status}
+            </span>
+            <span className="text-gray-600">
+              {certification.summary.ready} ready · {certification.summary.attention} attention · {certification.summary.blocked} blocked
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => api.post('/ng/admin/provider-health/rollup', {}).then(load)}>
+              Refresh health
+            </Button>
+          </div>
+          <div className="max-h-72 space-y-1 overflow-y-auto text-sm">
+            {certification.checks.map((check) => (
+              <div key={check.id} className="flex items-start justify-between gap-3 border-b border-gray-100 py-1.5">
+                <div>
+                  <p className="font-medium text-gray-900">{check.label}</p>
+                  <p className="text-xs text-gray-500">{check.detail}</p>
+                  {check.action && <p className="text-xs text-amber-700">→ {check.action}</p>}
+                </div>
+                <span className={`shrink-0 rounded px-2 py-0.5 text-xs ${
+                  check.status === 'READY' ? 'bg-green-50 text-green-700'
+                    : check.status === 'ATTENTION' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
+                }`}>
+                  {check.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {health.length > 0 && (
+        <Card title="Provider health" subtitle="Rolled up from real order outcomes every 15 minutes and fed to payment routing">
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="text-left text-xs uppercase text-gray-500">
+                <tr><th className="py-2">Provider</th><th>Period</th><th>Success</th><th>Availability</th><th>Avg latency</th><th>Status</th></tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {health.map((row) => (
+                  <tr key={`${row.provider}-${row.period}`}>
+                    <td className="py-2 font-medium text-gray-900">{row.provider}</td>
+                    <td className="text-xs text-gray-500">{row.period}</td>
+                    <td>{row.successRate}%</td>
+                    <td>{row.availability}%</td>
+                    <td>{row.avgLatencyMs === null ? '—' : `${row.avgLatencyMs} ms`}</td>
+                    <td>
+                      <span className={`rounded px-2 py-0.5 text-xs ${
+                        row.severity === 'ok' ? 'bg-green-50 text-green-700'
+                          : row.severity === 'degraded' ? 'bg-amber-50 text-amber-700'
+                            : row.severity === 'critical' ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-600'
+                      }`}>
+                        {row.severity}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {usage && usage.recent.length > 0 && (
         <Card title="Recent transactions">

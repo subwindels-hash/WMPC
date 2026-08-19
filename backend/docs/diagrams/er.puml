@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (704 models).
+' Machine-derived from prisma/schema.prisma (718 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -1240,6 +1240,111 @@ entity "page_blocks" as PageBlock {
   * config : Json
   * position : Int
 }
+entity "builder_documents" as BuilderDocument {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * kind : BuilderDocumentKind
+  * status : BuilderDocumentStatus
+  * slug : String
+  * title : String
+  * draft_tree : Json
+  * published_tree : Json
+  * seo : Json
+  * settings : Json
+  * conditions : Json
+  * is_template : Boolean
+  * is_shared : Boolean
+  * draft_revision : Int
+  * created_by : Int
+  * published_by : Int
+  * published_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_document_versions" as BuilderDocumentVersion {
+  * id : Int
+  * tenant_id : Int
+  * document_id : Int
+  * version : Int
+  * label : String
+  * tree : Json
+  * seo : Json
+  * settings : Json
+  * reason : String
+  * restored_from : Int
+  * created_by : Int
+  * created_at : DateTime
+}
+entity "builder_components" as BuilderComponent {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * name : String
+  * slug : String
+  * description : String
+  * tree : Json
+  * category : String
+  * is_shared : Boolean
+  * usage_count : Int
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_media_assets" as BuilderMediaAsset {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * url : String
+  * filename : String
+  * mime_type : String
+  * size_bytes : Int
+  * width : Int
+  * height : Int
+  * alt : String
+  * folder : String
+  * uploaded_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_experiments" as BuilderExperiment {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * document_id : Int
+  * name : String
+  * goal : String
+  * status : BuilderExperimentStatus
+  * started_at : DateTime
+  * ended_at : DateTime
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_experiment_variants" as BuilderExperimentVariant {
+  * id : Int
+  * tenant_id : Int
+  * experiment_id : Int
+  * key : String
+  * document_id : Int
+  * weight : Int
+  * impressions : Int
+  * conversions : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "builder_themes" as BuilderTheme {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * name : String
+  * colors : Json
+  * typography : Json
+  * breakpoints : Json
+  * custom_css : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 entity "nigerian_service_catalog" as NigerianServiceCatalog {
   * id : Int
   * tenant_id : Int
@@ -1303,6 +1408,137 @@ entity "nigerian_service_logs" as NigerianServiceLog {
   * tenant_id : Int
   * order_id : Int
   * level : String
+  * message : String
+  * created_at : DateTime
+}
+entity "smm_providers" as SmmProvider {
+  * id : Int
+  * tenant_id : Int
+  * code : String
+  * name : String
+  * api_url : String
+  * secret_key_ref : String
+  * is_active : Boolean
+  * is_sandbox : Boolean
+  * balance : Decimal
+  * balance_currency : String
+  * default_markup_pct : Decimal
+  * timeout_ms : Int
+  * service_count : Int
+  * last_synced_at : DateTime
+  * last_error : String
+  * description : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_services" as SmmService {
+  * id : Int
+  * tenant_id : Int
+  * provider_id : Int
+  * provider_service_id : String
+  * name : String
+  * category : String
+  * platform : String
+  * kind : SmmServiceKind
+  * provider_rate : Decimal
+  * provider_currency : String
+  * rate : Decimal
+  * currency : String
+  * markup_pct : Decimal
+  * min_quantity : Int
+  * max_quantity : Int
+  * dripfeed : Boolean
+  * refill : Boolean
+  * cancelable : Boolean
+  * deny_duplicates : Boolean
+  * avg_time_seconds : Int
+  * description : String
+  * is_enabled : Boolean
+  * sort_order : Int
+  * last_synced_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_orders" as SmmOrder {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * provider_id : Int
+  * link : String
+  * quantity : Int
+  * charge : Decimal
+  * currency : String
+  * provider_cost : Decimal
+  * rate_per_thousand : Decimal
+  * status : SmmOrderStatus
+  * provider_order_id : String
+  * start_count : Int
+  * remains : Int
+  * comments : String
+  * dripfeed : Boolean
+  * dripfeed_runs : Int
+  * dripfeed_interval : Int
+  * refill_id : String
+  * refill_status : String
+  * source : String
+  * subscription_id : Int
+  * idempotency_key : String
+  * error : String
+  * next_sync_at : DateTime
+  * sync_attempts : Int
+  * last_synced_at : DateTime
+  * charged_at : DateTime
+  * completed_at : DateTime
+  * refunded_at : DateTime
+  * refunded_amount : Decimal
+  * metadata : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_subscriptions" as SmmSubscription {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * username : String
+  * link : String
+  * quantity : Int
+  * posts : Int
+  * runs_completed : Int
+  * delay_minutes : Int
+  * status : SmmSubscriptionStatus
+  * next_run_at : DateTime
+  * last_run_at : DateTime
+  * expires_at : DateTime
+  * last_error : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_user_prices" as SmmUserPrice {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * rate : Decimal
+  * note : String
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_favorite_services" as SmmFavoriteService {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * created_at : DateTime
+}
+entity "smm_order_events" as SmmOrderEvent {
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * level : String
+  * status : SmmOrderStatus
   * message : String
   * created_at : DateTime
 }
@@ -8280,6 +8516,10 @@ User ||--o{ Page : "pages_authored"
 User ||--o{ CartSession : "cart_sessions"
 User ||--o{ Refund : "refunds_handled"
 User ||--o{ NigerianServiceOrder : "nigerian_service_orders"
+User ||--o{ SmmOrder : "smm_orders"
+User ||--o{ SmmSubscription : "smm_subscriptions"
+User ||--o{ SmmUserPrice : "smm_user_prices"
+User ||--o{ SmmFavoriteService : "smm_favorites"
 User ||--o{ DigitalAccess : "digital_access"
 User ||--o| CreatorOnboarding : "creator_onboarding"
 User ||--o{ DigitalCourseProgress : "course_progress"
@@ -8510,9 +8750,31 @@ Refund ||--o| User : "handler"
 Page ||--o| User : "author"
 Page ||--o{ PageBlock : "blocks"
 PageBlock ||--|| Page : "page"
+BuilderDocument ||--o{ BuilderDocumentVersion : "versions"
+BuilderDocumentVersion ||--|| BuilderDocument : "document"
+BuilderExperiment ||--o{ BuilderExperimentVariant : "variants"
+BuilderExperimentVariant ||--|| BuilderExperiment : "experiment"
 NigerianServiceOrder ||--|| User : "user"
 NigerianServiceOrder ||--o{ NigerianServiceLog : "logs"
 NigerianServiceLog ||--|| NigerianServiceOrder : "order"
+SmmProvider ||--o{ SmmService : "services"
+SmmProvider ||--o{ SmmOrder : "orders"
+SmmService ||--|| SmmProvider : "provider"
+SmmService ||--o{ SmmOrder : "orders"
+SmmService ||--o{ SmmSubscription : "subscriptions"
+SmmService ||--o{ SmmUserPrice : "user_prices"
+SmmService ||--o{ SmmFavoriteService : "favorites"
+SmmOrder ||--|| User : "user"
+SmmOrder ||--|| SmmService : "service"
+SmmOrder ||--|| SmmProvider : "provider"
+SmmOrder ||--o{ SmmOrderEvent : "events"
+SmmSubscription ||--|| User : "user"
+SmmSubscription ||--|| SmmService : "service"
+SmmUserPrice ||--|| User : "user"
+SmmUserPrice ||--|| SmmService : "service"
+SmmFavoriteService ||--|| User : "user"
+SmmFavoriteService ||--|| SmmService : "service"
+SmmOrderEvent ||--|| SmmOrder : "order"
 DigitalProduct ||--|| Product : "product"
 DigitalProduct ||--o{ DigitalAccess : "access"
 DigitalProduct ||--o{ LicenseKey : "license_keys"

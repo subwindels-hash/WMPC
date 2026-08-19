@@ -384,8 +384,27 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // in commerceAssistant.service.ts (createSession/sendMessage/
     // submitFeedback/escalateSession); productDiscovery.service.ts uses the
     // explicit discoveryPlatformContext() factory (not counted here).
-    expect(spans).toBe(946);   // 942 + 4 commerceAssistant wrappers
-    expect(files).toBe(225);   // 224 + commerceAssistant.service.ts
+    // Re-pinned 2026-08-19 (SMM panel engine): 946 -> 967 spans, 225 -> 226
+    // files. smmPanel.service.ts adds 21 getServiceContext wrappers (provider
+    // upsert/sync, service updates, order create/charge/dispatch, refunds,
+    // status sync, customer reads); its public catalog reads use the explicit
+    // smmPlatformContext() factory instead (not counted here).
+    // Re-pinned 2026-08-19 (Visual Store & Page Builder): 967 -> 980 spans,
+    // 226 -> 227 files. visualBuilder.service.ts adds 13 getServiceContext
+    // wrappers (document CRUD, draft save, publish/unpublish/restore,
+    // components, theme); its storefront read path uses the explicit
+    // builderPublicContext() factory instead (not counted here).
+    // Re-pinned 2026-08-19 (SMM panel phase 2): 980 -> 995 spans, files
+    // unchanged. Favourites, per-user pricing, mass order, subscriptions,
+    // the subscription/avg-time sweeps and the reseller key paths all added
+    // wrappers inside the existing smmPanel.service.ts.
+    // Re-pinned 2026-08-19 (builder phase 2): 995 -> 1010 spans, 227 -> 228
+    // files. builderStudio.service.ts (media library, form designer, A/B
+    // experiments) plus the popup/chrome read paths in visualBuilder.
+    // Re-pinned 2026-08-19 (provider health feed + top-up/refund): 1010 ->
+    // 1014 spans, files unchanged — all inside nigerianService.service.ts.
+    expect(spans).toBe(1014);  // 1010 + 4 provider-health/refund wrappers
+    expect(files).toBe(228);   // unchanged
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -1743,7 +1762,10 @@ describe('module 29 — wishlist read posture', () => {
 describe('module 30 — nigerian services read posture', () => {
   it('nigerianService.service: catalog/quote/admin/webhook reads run platform-scoped', () => {
     const svc = read('src/services/nigerianService.service.ts');
-    expect((svc.match(/withTenantContext\(nigerianServicePlatformContext\(\)/g) ?? []).length).toBe(6);
+    // 6 original platform reads + 3 added 2026-08-19 by the provider health
+    // feed and certification report (health rollup source, health snapshot,
+    // last-success lookup) — all platform-wide reads by classification.
+    expect((svc.match(/withTenantContext\(nigerianServicePlatformContext\(\)/g) ?? []).length).toBe(9);
     expect(svc).toContain("serviceIdentity: 'nigerianService.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listCatalog', 'getPurchaseQuote', 'serviceReconciliationDashboard', 'usageDashboard', 'applyProviderWebhookResult']) {

@@ -166,6 +166,15 @@ CREATE TYPE "CartSessionStatus" AS ENUM ('ACTIVE', 'CONVERTED', 'ABANDONED');
 -- Enum: RefundStatus
 CREATE TYPE "RefundStatus" AS ENUM ('PENDING', 'APPROVED', 'PROCESSING', 'REJECTED', 'COMPLETED');
 
+-- Enum: BuilderDocumentKind
+CREATE TYPE "BuilderDocumentKind" AS ENUM ('PAGE', 'HOME', 'PRODUCT_TEMPLATE', 'CATEGORY_TEMPLATE', 'COLLECTION_TEMPLATE', 'LANDING', 'HEADER', 'FOOTER', 'POPUP', 'MENU', 'SECTION');
+
+-- Enum: BuilderDocumentStatus
+CREATE TYPE "BuilderDocumentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED');
+
+-- Enum: BuilderExperimentStatus
+CREATE TYPE "BuilderExperimentStatus" AS ENUM ('DRAFT', 'RUNNING', 'PAUSED', 'COMPLETED');
+
 -- Enum: NigerianServiceType
 CREATE TYPE "NigerianServiceType" AS ENUM ('AIRTIME', 'DATA', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET', 'EDUCATION', 'FLIGHT', 'VTU', 'NIN_BVN', 'CAC', 'TRADEMARK', 'BULK_SMS', 'SMM', 'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL', 'ESIM', 'USAGE_MONITORING', 'INTERNATIONAL_AIRTIME');
 
@@ -174,6 +183,15 @@ CREATE TYPE "ServiceOrderStatus" AS ENUM ('PENDING', 'INITIATED', 'PROCESSING', 
 
 -- Enum: ServiceProvider
 CREATE TYPE "ServiceProvider" AS ENUM ('SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'RELOADLY');
+
+-- Enum: SmmOrderStatus
+CREATE TYPE "SmmOrderStatus" AS ENUM ('PENDING', 'CHARGED', 'PROCESSING', 'IN_PROGRESS', 'PARTIAL', 'COMPLETED', 'CANCELED', 'REFUNDED', 'FAILED');
+
+-- Enum: SmmServiceKind
+CREATE TYPE "SmmServiceKind" AS ENUM ('DEFAULT', 'CUSTOM_COMMENTS', 'PACKAGE', 'DRIP_FEED', 'SUBSCRIPTIONS', 'MENTIONS', 'POLL');
+
+-- Enum: SmmSubscriptionStatus
+CREATE TYPE "SmmSubscriptionStatus" AS ENUM ('ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELED', 'EXPIRED');
 
 -- Enum: LicenseKeyStatus
 CREATE TYPE "LicenseKeyStatus" AS ENUM ('AVAILABLE', 'ASSIGNED', 'REVOKED');
@@ -1753,6 +1771,132 @@ CREATE TABLE "page_blocks" (
   CONSTRAINT "page_blocks_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: BuilderDocument
+CREATE TABLE "builder_documents" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "kind" "BuilderDocumentKind" NOT NULL DEFAULT 'PAGE',
+  "status" "BuilderDocumentStatus" NOT NULL DEFAULT 'DRAFT',
+  "slug" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "draft_tree" JSONB NOT NULL DEFAULT '{}',
+  "published_tree" JSONB,
+  "seo" JSONB NOT NULL DEFAULT '{}',
+  "settings" JSONB NOT NULL DEFAULT '{}',
+  "conditions" JSONB NOT NULL DEFAULT '[]',
+  "is_template" BOOLEAN NOT NULL DEFAULT false,
+  "is_shared" BOOLEAN NOT NULL DEFAULT false,
+  "draft_revision" INTEGER NOT NULL DEFAULT 0,
+  "created_by" INTEGER,
+  "published_by" INTEGER,
+  "published_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_documents_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderDocumentVersion
+CREATE TABLE "builder_document_versions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "document_id" INTEGER NOT NULL,
+  "version" INTEGER NOT NULL,
+  "label" TEXT,
+  "tree" JSONB NOT NULL,
+  "seo" JSONB NOT NULL DEFAULT '{}',
+  "settings" JSONB NOT NULL DEFAULT '{}',
+  "reason" TEXT NOT NULL DEFAULT 'PUBLISH',
+  "restored_from" INTEGER,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "builder_document_versions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderComponent
+CREATE TABLE "builder_components" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "name" TEXT NOT NULL,
+  "slug" TEXT NOT NULL,
+  "description" TEXT,
+  "tree" JSONB NOT NULL,
+  "category" TEXT NOT NULL DEFAULT 'section',
+  "is_shared" BOOLEAN NOT NULL DEFAULT false,
+  "usage_count" INTEGER NOT NULL DEFAULT 0,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_components_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderMediaAsset
+CREATE TABLE "builder_media_assets" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "url" TEXT NOT NULL,
+  "filename" TEXT NOT NULL,
+  "mime_type" TEXT NOT NULL,
+  "size_bytes" INTEGER NOT NULL,
+  "width" INTEGER,
+  "height" INTEGER,
+  "alt" TEXT,
+  "folder" TEXT NOT NULL DEFAULT 'uncategorised',
+  "uploaded_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_media_assets_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderExperiment
+CREATE TABLE "builder_experiments" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "document_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "goal" TEXT NOT NULL DEFAULT 'conversion',
+  "status" "BuilderExperimentStatus" NOT NULL DEFAULT 'DRAFT',
+  "started_at" TIMESTAMP(3),
+  "ended_at" TIMESTAMP(3),
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_experiments_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderExperimentVariant
+CREATE TABLE "builder_experiment_variants" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "experiment_id" INTEGER NOT NULL,
+  "key" TEXT NOT NULL,
+  "document_id" INTEGER NOT NULL,
+  "weight" INTEGER NOT NULL DEFAULT 50,
+  "impressions" INTEGER NOT NULL DEFAULT 0,
+  "conversions" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_experiment_variants_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BuilderTheme
+CREATE TABLE "builder_themes" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER,
+  "name" TEXT NOT NULL DEFAULT 'Default',
+  "colors" JSONB NOT NULL DEFAULT '{}',
+  "typography" JSONB NOT NULL DEFAULT '{}',
+  "breakpoints" JSONB NOT NULL DEFAULT '{}',
+  "custom_css" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "builder_themes_pkey" PRIMARY KEY ("id")
+);
+
 -- Table: NigerianServiceCatalog
 CREATE TABLE "nigerian_service_catalog" (
   "id" SERIAL NOT NULL,
@@ -1826,6 +1970,158 @@ CREATE TABLE "nigerian_service_logs" (
   "message" TEXT NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "nigerian_service_logs_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmProvider
+CREATE TABLE "smm_providers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "code" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "api_url" TEXT NOT NULL,
+  "secret_key_ref" TEXT,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "is_sandbox" BOOLEAN NOT NULL DEFAULT true,
+  "balance" DECIMAL(14, 2) NOT NULL DEFAULT 0,
+  "balance_currency" CHAR(3) NOT NULL DEFAULT 'USD',
+  "default_markup_pct" DECIMAL(6, 2) NOT NULL DEFAULT 0,
+  "timeout_ms" INTEGER NOT NULL DEFAULT 20000,
+  "service_count" INTEGER NOT NULL DEFAULT 0,
+  "last_synced_at" TIMESTAMP(3),
+  "last_error" TEXT,
+  "description" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "smm_providers_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmService
+CREATE TABLE "smm_services" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER NOT NULL,
+  "provider_service_id" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "category" TEXT NOT NULL DEFAULT 'General',
+  "platform" TEXT,
+  "kind" "SmmServiceKind" NOT NULL DEFAULT 'DEFAULT',
+  "provider_rate" DECIMAL(14, 4) NOT NULL,
+  "provider_currency" CHAR(3) NOT NULL DEFAULT 'USD',
+  "rate" DECIMAL(14, 4) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "markup_pct" DECIMAL(6, 2) NOT NULL DEFAULT 0,
+  "min_quantity" INTEGER NOT NULL DEFAULT 1,
+  "max_quantity" INTEGER NOT NULL DEFAULT 100000,
+  "dripfeed" BOOLEAN NOT NULL DEFAULT false,
+  "refill" BOOLEAN NOT NULL DEFAULT false,
+  "cancelable" BOOLEAN NOT NULL DEFAULT false,
+  "deny_duplicates" BOOLEAN NOT NULL DEFAULT false,
+  "avg_time_seconds" INTEGER,
+  "description" TEXT,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "last_synced_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "smm_services_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmOrder
+CREATE TABLE "smm_orders" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_id" INTEGER NOT NULL,
+  "provider_id" INTEGER NOT NULL,
+  "link" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL,
+  "charge" DECIMAL(14, 2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "provider_cost" DECIMAL(14, 4),
+  "rate_per_thousand" DECIMAL(14, 4) NOT NULL,
+  "status" "SmmOrderStatus" NOT NULL DEFAULT 'PENDING',
+  "provider_order_id" TEXT,
+  "start_count" INTEGER,
+  "remains" INTEGER,
+  "comments" TEXT,
+  "dripfeed" BOOLEAN NOT NULL DEFAULT false,
+  "dripfeed_runs" INTEGER,
+  "dripfeed_interval" INTEGER,
+  "refill_id" TEXT,
+  "refill_status" TEXT,
+  "source" TEXT NOT NULL DEFAULT 'MANUAL',
+  "subscription_id" INTEGER,
+  "idempotency_key" TEXT NOT NULL,
+  "error" TEXT,
+  "next_sync_at" TIMESTAMP(3),
+  "sync_attempts" INTEGER NOT NULL DEFAULT 0,
+  "last_synced_at" TIMESTAMP(3),
+  "charged_at" TIMESTAMP(3),
+  "completed_at" TIMESTAMP(3),
+  "refunded_at" TIMESTAMP(3),
+  "refunded_amount" DECIMAL(14, 2),
+  "metadata" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "smm_orders_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmSubscription
+CREATE TABLE "smm_subscriptions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_id" INTEGER NOT NULL,
+  "username" TEXT NOT NULL,
+  "link" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL,
+  "posts" INTEGER NOT NULL,
+  "runs_completed" INTEGER NOT NULL DEFAULT 0,
+  "delay_minutes" INTEGER NOT NULL DEFAULT 60,
+  "status" "SmmSubscriptionStatus" NOT NULL DEFAULT 'ACTIVE',
+  "next_run_at" TIMESTAMP(3),
+  "last_run_at" TIMESTAMP(3),
+  "expires_at" TIMESTAMP(3),
+  "last_error" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "smm_subscriptions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmUserPrice
+CREATE TABLE "smm_user_prices" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_id" INTEGER NOT NULL,
+  "rate" DECIMAL(14, 4) NOT NULL,
+  "note" TEXT,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "smm_user_prices_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmFavoriteService
+CREATE TABLE "smm_favorite_services" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_id" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "smm_favorite_services_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmOrderEvent
+CREATE TABLE "smm_order_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "order_id" INTEGER NOT NULL,
+  "level" TEXT NOT NULL DEFAULT 'info',
+  "status" "SmmOrderStatus",
+  "message" TEXT NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "smm_order_events_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: DigitalProduct
@@ -11190,6 +11486,42 @@ CREATE INDEX "page_blocks_page_id_position_idx" ON "page_blocks" ("page_id", "po
 
 CREATE INDEX "page_blocks_tenant_id_idx" ON "page_blocks" ("tenant_id");
 
+CREATE UNIQUE INDEX "builder_documents_vendor_id_kind_slug_key" ON "builder_documents" ("vendor_id", "kind", "slug");
+
+CREATE INDEX "builder_documents_tenant_id_idx" ON "builder_documents" ("tenant_id");
+
+CREATE INDEX "builder_documents_vendor_id_status_idx" ON "builder_documents" ("vendor_id", "status");
+
+CREATE INDEX "builder_documents_kind_status_idx" ON "builder_documents" ("kind", "status");
+
+CREATE UNIQUE INDEX "builder_document_versions_document_id_version_key" ON "builder_document_versions" ("document_id", "version");
+
+CREATE INDEX "builder_document_versions_tenant_id_idx" ON "builder_document_versions" ("tenant_id");
+
+CREATE INDEX "builder_document_versions_document_id_created_at_idx" ON "builder_document_versions" ("document_id", "created_at");
+
+CREATE UNIQUE INDEX "builder_components_vendor_id_slug_key" ON "builder_components" ("vendor_id", "slug");
+
+CREATE INDEX "builder_components_tenant_id_idx" ON "builder_components" ("tenant_id");
+
+CREATE INDEX "builder_components_is_shared_idx" ON "builder_components" ("is_shared");
+
+CREATE INDEX "builder_media_assets_tenant_id_idx" ON "builder_media_assets" ("tenant_id");
+
+CREATE INDEX "builder_media_assets_vendor_id_folder_idx" ON "builder_media_assets" ("vendor_id", "folder");
+
+CREATE INDEX "builder_experiments_tenant_id_idx" ON "builder_experiments" ("tenant_id");
+
+CREATE INDEX "builder_experiments_document_id_status_idx" ON "builder_experiments" ("document_id", "status");
+
+CREATE UNIQUE INDEX "builder_experiment_variants_experiment_id_key_key" ON "builder_experiment_variants" ("experiment_id", "key");
+
+CREATE INDEX "builder_experiment_variants_tenant_id_idx" ON "builder_experiment_variants" ("tenant_id");
+
+CREATE UNIQUE INDEX "builder_themes_vendor_id_key" ON "builder_themes" ("vendor_id");
+
+CREATE INDEX "builder_themes_tenant_id_idx" ON "builder_themes" ("tenant_id");
+
 CREATE UNIQUE INDEX "nigerian_service_catalog_service_type_provider_key" ON "nigerian_service_catalog" ("service_type", "provider");
 
 CREATE INDEX "nigerian_service_catalog_service_type_is_enabled_idx" ON "nigerian_service_catalog" ("service_type", "is_enabled");
@@ -11219,6 +11551,44 @@ CREATE INDEX "nigerian_service_orders_tenant_id_idx" ON "nigerian_service_orders
 CREATE INDEX "nigerian_service_logs_order_id_created_at_idx" ON "nigerian_service_logs" ("order_id", "created_at");
 
 CREATE INDEX "nigerian_service_logs_tenant_id_idx" ON "nigerian_service_logs" ("tenant_id");
+
+CREATE UNIQUE INDEX "smm_providers_code_key" ON "smm_providers" ("code");
+
+CREATE INDEX "smm_providers_tenant_id_idx" ON "smm_providers" ("tenant_id");
+
+CREATE INDEX "smm_providers_is_active_idx" ON "smm_providers" ("is_active");
+
+CREATE UNIQUE INDEX "smm_services_provider_id_provider_service_id_key" ON "smm_services" ("provider_id", "provider_service_id");
+
+CREATE INDEX "smm_services_tenant_id_idx" ON "smm_services" ("tenant_id");
+
+CREATE INDEX "smm_services_is_enabled_category_idx" ON "smm_services" ("is_enabled", "category");
+
+CREATE UNIQUE INDEX "smm_orders_user_id_idempotency_key_key" ON "smm_orders" ("user_id", "idempotency_key");
+
+CREATE INDEX "smm_orders_tenant_id_idx" ON "smm_orders" ("tenant_id");
+
+CREATE INDEX "smm_orders_user_id_status_idx" ON "smm_orders" ("user_id", "status");
+
+CREATE INDEX "smm_orders_status_next_sync_at_idx" ON "smm_orders" ("status", "next_sync_at");
+
+CREATE INDEX "smm_subscriptions_tenant_id_idx" ON "smm_subscriptions" ("tenant_id");
+
+CREATE INDEX "smm_subscriptions_user_id_status_idx" ON "smm_subscriptions" ("user_id", "status");
+
+CREATE INDEX "smm_subscriptions_status_next_run_at_idx" ON "smm_subscriptions" ("status", "next_run_at");
+
+CREATE UNIQUE INDEX "smm_user_prices_user_id_service_id_key" ON "smm_user_prices" ("user_id", "service_id");
+
+CREATE INDEX "smm_user_prices_tenant_id_idx" ON "smm_user_prices" ("tenant_id");
+
+CREATE UNIQUE INDEX "smm_favorite_services_user_id_service_id_key" ON "smm_favorite_services" ("user_id", "service_id");
+
+CREATE INDEX "smm_favorite_services_tenant_id_idx" ON "smm_favorite_services" ("tenant_id");
+
+CREATE INDEX "smm_order_events_order_id_created_at_idx" ON "smm_order_events" ("order_id", "created_at");
+
+CREATE INDEX "smm_order_events_tenant_id_idx" ON "smm_order_events" ("tenant_id");
 
 CREATE UNIQUE INDEX "digital_products_product_id_key" ON "digital_products" ("product_id");
 
@@ -14302,9 +14672,35 @@ ALTER TABLE "pages" ADD CONSTRAINT "pages_created_by_fkey" FOREIGN KEY ("created
 
 ALTER TABLE "page_blocks" ADD CONSTRAINT "page_blocks_page_id_fkey" FOREIGN KEY ("page_id") REFERENCES "pages" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+ALTER TABLE "builder_document_versions" ADD CONSTRAINT "builder_document_versions_document_id_fkey" FOREIGN KEY ("document_id") REFERENCES "builder_documents" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "builder_experiment_variants" ADD CONSTRAINT "builder_experiment_variants_experiment_id_fkey" FOREIGN KEY ("experiment_id") REFERENCES "builder_experiments" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
 ALTER TABLE "nigerian_service_orders" ADD CONSTRAINT "nigerian_service_orders_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "nigerian_service_logs" ADD CONSTRAINT "nigerian_service_logs_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "nigerian_service_orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_services" ADD CONSTRAINT "smm_services_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "smm_providers" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_orders" ADD CONSTRAINT "smm_orders_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_orders" ADD CONSTRAINT "smm_orders_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "smm_orders" ADD CONSTRAINT "smm_orders_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "smm_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "smm_subscriptions" ADD CONSTRAINT "smm_subscriptions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_subscriptions" ADD CONSTRAINT "smm_subscriptions_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "smm_user_prices" ADD CONSTRAINT "smm_user_prices_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_user_prices" ADD CONSTRAINT "smm_user_prices_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_favorite_services" ADD CONSTRAINT "smm_favorite_services_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_favorite_services" ADD CONSTRAINT "smm_favorite_services_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_order_events" ADD CONSTRAINT "smm_order_events_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "smm_orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "digital_products" ADD CONSTRAINT "digital_products_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

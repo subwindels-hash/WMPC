@@ -64,6 +64,10 @@ erDiagram
     USER ||--o{ CARTSESSION : "cart_sessions"
     USER ||--o{ REFUND : "refunds_handled"
     USER ||--o{ NIGERIANSERVICEORDER : "nigerian_service_orders"
+    USER ||--o{ SMMORDER : "smm_orders"
+    USER ||--o{ SMMSUBSCRIPTION : "smm_subscriptions"
+    USER ||--o{ SMMUSERPRICE : "smm_user_prices"
+    USER ||--o{ SMMFAVORITESERVICE : "smm_favorites"
     USER ||--o{ DIGITALACCESS : "digital_access"
     USER ||--o| CREATORONBOARDING : "creator_onboarding"
     USER ||--o{ DIGITALCOURSEPROGRESS : "course_progress"
@@ -294,9 +298,31 @@ erDiagram
     PAGE ||--o| USER : "author"
     PAGE ||--o{ PAGEBLOCK : "blocks"
     PAGEBLOCK ||--|| PAGE : "page"
+    BUILDERDOCUMENT ||--o{ BUILDERDOCUMENTVERSION : "versions"
+    BUILDERDOCUMENTVERSION ||--|| BUILDERDOCUMENT : "document"
+    BUILDEREXPERIMENT ||--o{ BUILDEREXPERIMENTVARIANT : "variants"
+    BUILDEREXPERIMENTVARIANT ||--|| BUILDEREXPERIMENT : "experiment"
     NIGERIANSERVICEORDER ||--|| USER : "user"
     NIGERIANSERVICEORDER ||--o{ NIGERIANSERVICELOG : "logs"
     NIGERIANSERVICELOG ||--|| NIGERIANSERVICEORDER : "order"
+    SMMPROVIDER ||--o{ SMMSERVICE : "services"
+    SMMPROVIDER ||--o{ SMMORDER : "orders"
+    SMMSERVICE ||--|| SMMPROVIDER : "provider"
+    SMMSERVICE ||--o{ SMMORDER : "orders"
+    SMMSERVICE ||--o{ SMMSUBSCRIPTION : "subscriptions"
+    SMMSERVICE ||--o{ SMMUSERPRICE : "user_prices"
+    SMMSERVICE ||--o{ SMMFAVORITESERVICE : "favorites"
+    SMMORDER ||--|| USER : "user"
+    SMMORDER ||--|| SMMSERVICE : "service"
+    SMMORDER ||--|| SMMPROVIDER : "provider"
+    SMMORDER ||--o{ SMMORDEREVENT : "events"
+    SMMSUBSCRIPTION ||--|| USER : "user"
+    SMMSUBSCRIPTION ||--|| SMMSERVICE : "service"
+    SMMUSERPRICE ||--|| USER : "user"
+    SMMUSERPRICE ||--|| SMMSERVICE : "service"
+    SMMFAVORITESERVICE ||--|| USER : "user"
+    SMMFAVORITESERVICE ||--|| SMMSERVICE : "service"
+    SMMORDEREVENT ||--|| SMMORDER : "order"
     DIGITALPRODUCT ||--|| PRODUCT : "product"
     DIGITALPRODUCT ||--o{ DIGITALACCESS : "access"
     DIGITALPRODUCT ||--o{ LICENSEKEY : "license_keys"
@@ -1827,6 +1853,111 @@ erDiagram
         Json config
         Int position
     }
+    BUILDERDOCUMENT {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        BuilderDocumentKind kind
+        BuilderDocumentStatus status
+        String slug
+        String title
+        Json draft_tree
+        Json published_tree
+        Json seo
+        Json settings
+        Json conditions
+        Boolean is_template
+        Boolean is_shared
+        Int draft_revision
+        Int created_by
+        Int published_by
+        DateTime published_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDERDOCUMENTVERSION {
+        Int id
+        Int tenant_id
+        Int document_id
+        Int version
+        String label
+        Json tree
+        Json seo
+        Json settings
+        String reason
+        Int restored_from
+        Int created_by
+        DateTime created_at
+    }
+    BUILDERCOMPONENT {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String name
+        String slug
+        String description
+        Json tree
+        String category
+        Boolean is_shared
+        Int usage_count
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDERMEDIAASSET {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String url
+        String filename
+        String mime_type
+        Int size_bytes
+        Int width
+        Int height
+        String alt
+        String folder
+        Int uploaded_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDEREXPERIMENT {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        Int document_id
+        String name
+        String goal
+        BuilderExperimentStatus status
+        DateTime started_at
+        DateTime ended_at
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDEREXPERIMENTVARIANT {
+        Int id
+        Int tenant_id
+        Int experiment_id
+        String key
+        Int document_id
+        Int weight
+        Int impressions
+        Int conversions
+        DateTime created_at
+        DateTime updated_at
+    }
+    BUILDERTHEME {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String name
+        Json colors
+        Json typography
+        Json breakpoints
+        String custom_css
+        DateTime created_at
+        DateTime updated_at
+    }
     NIGERIANSERVICECATALOG {
         Int id
         Int tenant_id
@@ -1890,6 +2021,137 @@ erDiagram
         Int tenant_id
         Int order_id
         String level
+        String message
+        DateTime created_at
+    }
+    SMMPROVIDER {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String api_url
+        String secret_key_ref
+        Boolean is_active
+        Boolean is_sandbox
+        Decimal balance
+        String balance_currency
+        Decimal default_markup_pct
+        Int timeout_ms
+        Int service_count
+        DateTime last_synced_at
+        String last_error
+        String description
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMSERVICE {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String provider_service_id
+        String name
+        String category
+        String platform
+        SmmServiceKind kind
+        Decimal provider_rate
+        String provider_currency
+        Decimal rate
+        String currency
+        Decimal markup_pct
+        Int min_quantity
+        Int max_quantity
+        Boolean dripfeed
+        Boolean refill
+        Boolean cancelable
+        Boolean deny_duplicates
+        Int avg_time_seconds
+        String description
+        Boolean is_enabled
+        Int sort_order
+        DateTime last_synced_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMORDER {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        Int provider_id
+        String link
+        Int quantity
+        Decimal charge
+        String currency
+        Decimal provider_cost
+        Decimal rate_per_thousand
+        SmmOrderStatus status
+        String provider_order_id
+        Int start_count
+        Int remains
+        String comments
+        Boolean dripfeed
+        Int dripfeed_runs
+        Int dripfeed_interval
+        String refill_id
+        String refill_status
+        String source
+        Int subscription_id
+        String idempotency_key
+        String error
+        DateTime next_sync_at
+        Int sync_attempts
+        DateTime last_synced_at
+        DateTime charged_at
+        DateTime completed_at
+        DateTime refunded_at
+        Decimal refunded_amount
+        Json metadata
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMSUBSCRIPTION {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        String username
+        String link
+        Int quantity
+        Int posts
+        Int runs_completed
+        Int delay_minutes
+        SmmSubscriptionStatus status
+        DateTime next_run_at
+        DateTime last_run_at
+        DateTime expires_at
+        String last_error
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMUSERPRICE {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        Decimal rate
+        String note
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMFAVORITESERVICE {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        DateTime created_at
+    }
+    SMMORDEREVENT {
+        Int id
+        Int tenant_id
+        Int order_id
+        String level
+        SmmOrderStatus status
         String message
         DateTime created_at
     }

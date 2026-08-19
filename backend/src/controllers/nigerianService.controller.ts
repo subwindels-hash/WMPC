@@ -425,3 +425,43 @@ export async function adminRunReconciliation(req: Request, res: Response, next: 
 export async function adminReconciliationDashboard(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await ng.serviceReconciliationDashboard()); } catch (error) { next(error); }
 }
+
+// ---- Provider health feed + go-live certification (2026-08-19) ----
+
+const topUpSchema = z.object({
+  packageCode: z.string().min(1).max(120),
+  amount: z.number().positive().max(20_000_000),
+  idempotencyKey: z.string().min(8).max(128),
+});
+
+export async function topUpResource(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const id = Number(req.params.id);
+    successResponse(res, await ng.topUpServiceResource(req.user.userId, id, topUpSchema.parse(req.body)), 201);
+  } catch (error) { next(error); }
+}
+
+export async function adminProviderRefund(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.slice(0, 120) : 'admin_requested';
+    successResponse(res, await ng.requestProviderRefund(req.user.userId, Number(req.params.id), reason));
+  } catch (error) { next(error); }
+}
+
+export async function adminProviderHealth(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await ng.nigerianProviderHealthSnapshot()); } catch (error) { next(error); }
+}
+
+export async function adminRunHealthRollup(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await ng.runNigerianProviderHealthRollup({
+      windowMinutes: req.body?.windowMinutes ? Number(req.body.windowMinutes) : undefined,
+    }));
+  } catch (error) { next(error); }
+}
+
+export async function adminCertificationReport(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await ng.certificationReport()); } catch (error) { next(error); }
+}

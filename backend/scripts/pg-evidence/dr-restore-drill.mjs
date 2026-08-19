@@ -263,7 +263,13 @@ Full-catalog dumps use pg_dump on staging; this drill proves the
 backup → restore → verify procedure end-to-end.
 `;
 
-const transcriptPath = path.resolve(__dirname, '../../../docs/ops/dr-drill-transcript-2026-08-13.md');
+// The transcript is named for the day the drill ACTUALLY ran. It used to be a
+// hardcoded 2026-08-13 filename, so every later run silently overwrote an
+// older run's evidence with new content under a stale date (found 2026-08-19).
+const transcriptPath = path.resolve(
+  __dirname,
+  `../../../docs/ops/dr-drill-transcript-${new Date().toISOString().slice(0, 10)}.md`,
+);
 fs.writeFileSync(transcriptPath, transcript);
 console.log(`\n=== DRILL ${mismatched === 0 ? 'PASSED' : 'FAILED'}: ${verified}/${TABLES.length} tables verified ===`);
 console.log(`Transcript: ${path.relative(path.resolve(__dirname, '../../..'), transcriptPath)}`);
