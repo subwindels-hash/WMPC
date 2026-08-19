@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (712 models).
+' Machine-derived from prisma/schema.prisma (715 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -1439,6 +1439,8 @@ entity "smm_orders" as SmmOrder {
   * dripfeed_interval : Int
   * refill_id : String
   * refill_status : String
+  * source : String
+  * subscription_id : Int
   * idempotency_key : String
   * error : String
   * next_sync_at : DateTime
@@ -1451,6 +1453,43 @@ entity "smm_orders" as SmmOrder {
   * metadata : Json
   * created_at : DateTime
   * updated_at : DateTime
+}
+entity "smm_subscriptions" as SmmSubscription {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * username : String
+  * link : String
+  * quantity : Int
+  * posts : Int
+  * runs_completed : Int
+  * delay_minutes : Int
+  * status : SmmSubscriptionStatus
+  * next_run_at : DateTime
+  * last_run_at : DateTime
+  * expires_at : DateTime
+  * last_error : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_user_prices" as SmmUserPrice {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * rate : Decimal
+  * note : String
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "smm_favorite_services" as SmmFavoriteService {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * service_id : Int
+  * created_at : DateTime
 }
 entity "smm_order_events" as SmmOrderEvent {
   * id : Int
@@ -8436,6 +8475,9 @@ User ||--o{ CartSession : "cart_sessions"
 User ||--o{ Refund : "refunds_handled"
 User ||--o{ NigerianServiceOrder : "nigerian_service_orders"
 User ||--o{ SmmOrder : "smm_orders"
+User ||--o{ SmmSubscription : "smm_subscriptions"
+User ||--o{ SmmUserPrice : "smm_user_prices"
+User ||--o{ SmmFavoriteService : "smm_favorites"
 User ||--o{ DigitalAccess : "digital_access"
 User ||--o| CreatorOnboarding : "creator_onboarding"
 User ||--o{ DigitalCourseProgress : "course_progress"
@@ -8675,10 +8717,19 @@ SmmProvider ||--o{ SmmService : "services"
 SmmProvider ||--o{ SmmOrder : "orders"
 SmmService ||--|| SmmProvider : "provider"
 SmmService ||--o{ SmmOrder : "orders"
+SmmService ||--o{ SmmSubscription : "subscriptions"
+SmmService ||--o{ SmmUserPrice : "user_prices"
+SmmService ||--o{ SmmFavoriteService : "favorites"
 SmmOrder ||--|| User : "user"
 SmmOrder ||--|| SmmService : "service"
 SmmOrder ||--|| SmmProvider : "provider"
 SmmOrder ||--o{ SmmOrderEvent : "events"
+SmmSubscription ||--|| User : "user"
+SmmSubscription ||--|| SmmService : "service"
+SmmUserPrice ||--|| User : "user"
+SmmUserPrice ||--|| SmmService : "service"
+SmmFavoriteService ||--|| User : "user"
+SmmFavoriteService ||--|| SmmService : "service"
 SmmOrderEvent ||--|| SmmOrder : "order"
 DigitalProduct ||--|| Product : "product"
 DigitalProduct ||--o{ DigitalAccess : "access"

@@ -5,6 +5,20 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { SmmProviderClient, type SmmProviderCredentials } from './smm/smmProviderClient.js';
+import crypto from 'node:crypto';
+import {
+  averageCompletionSeconds,
+  discountPercent,
+  toResellerStatus,
+  effectiveRate,
+  formatAverageTime,
+  massOrderIdempotencyKey,
+  parseMassOrder,
+  planSubscription,
+  subscriptionRunDecision,
+  subscriptionRunKey,
+  type MassOrderLine,
+} from './smm/smmPanelRules.js';
 import {
   applyRateMarkup,
   chargeForQuantity,
@@ -356,20 +370,55 @@ function serviceView(row: SmmService): SmmServiceView {
   };
 }
 
-export async function listServices(opts: { enabledOnly?: boolean; search?: string; category?: string } = {}) {
+export async function listServices(opts: { enabledOnly?: boolean; search?: string; category?: string; userId?: number; favoritesOnly?: boolean } = {}) {
   return withTenantContext(smmPlatformContext(), async (dbtx) => {
     const search = opts.search?.trim();
+    // Per-user rates and favourites are resolved in the SAME query pass so the
+    // catalog a customer sees is already personalised (no second round trip,
+    // no client-side price maths).
+    const [overrides, favorites] = opts.userId
+      ? await Promise.all([
+        dbtx.smmUserPrice.findMany({ where: { user_id: opts.userId }, select: { service_id: true, rate: true } }),
+        dbtx.smmFavoriteService.findMany({ where: { user_id: opts.userId }, select: { service_id: true } }),
+      ])
+      : [[], []];
+    const overrideMap = new Map(overrides.map((row) => [row.service_id, Number(row.rate)]));
+    const favoriteSet = new Set(favorites.map((row) => row.service_id));
+
     const rows = await dbtx.smmService.findMany({
       where: {
         ...(opts.enabledOnly ? { is_enabled: true, provider: { is_active: true } } : {}),
         ...(opts.category ? { category: opts.category } : {}),
         ...(search ? { name: { contains: search, mode: 'insensitive' as const } } : {}),
+        ...(opts.favoritesOnly && opts.userId ? { id: { in: [...favoriteSet] } } : {}),
       },
       orderBy: [{ category: 'asc' }, { sort_order: 'asc' }, { name: 'asc' }],
       take: 1000,
     });
-    return rows.map(serviceView);
+    return rows.map((row) => {
+      const view = serviceView(row);
+      const listRate = Number(row.rate);
+      const rate = effectiveRate(listRate, overrideMap.get(row.id));
+      return {
+        ...view,
+        rate,
+        listRate,
+        hasCustomRate: rate !== listRate,
+        isFavorite: favoriteSet.has(row.id),
+        avgTimeLabel: formatAverageTime(row.avg_time_seconds),
+      };
+    });
   });
+}
+
+/** The rate this customer actually pays for a service (override-aware). */
+export async function rateForUser(userId: number | null | undefined, service: { id: number; rate: unknown }): Promise<number> {
+  const listRate = Number(service.rate);
+  if (!userId) return effectiveRate(listRate, null);
+  const override = await withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) =>
+    dbtx.smmUserPrice.findUnique({ where: { user_id_service_id: { user_id: userId, service_id: service.id } }, select: { rate: true } })
+  );
+  return effectiveRate(listRate, override ? Number(override.rate) : null);
 }
 
 export interface UpdateServiceInput {
@@ -495,14 +544,15 @@ export interface PlaceOrderInput {
 }
 
 /** Authoritative quote — the same plan the purchase path will use. */
-export async function quoteOrder(input: Omit<PlaceOrderInput, 'idempotencyKey'>) {
+export async function quoteOrder(input: Omit<PlaceOrderInput, 'idempotencyKey'> & { userId?: number }) {
   const service = await withTenantContext(smmPlatformContext(), async (dbtx) =>
     dbtx.smmService.findFirst({ where: { id: input.serviceId }, include: { provider: true } })
   );
   if (!service) throw createError(404, 'SMM_SERVICE_NOT_FOUND', 'Service not found');
+  const rate = await rateForUser(input.userId, service);
   const plan = planSmmOrder({
     kind: service.kind as SmmServiceKindName,
-    rate: Number(service.rate),
+    rate,
     minQuantity: service.min_quantity,
     maxQuantity: service.max_quantity,
     dripfeed: service.dripfeed,
@@ -511,17 +561,23 @@ export async function quoteOrder(input: Omit<PlaceOrderInput, 'idempotencyKey'>)
   return {
     serviceId: service.id,
     serviceName: service.name,
-    rate: Number(service.rate),
+    rate,
+    listRate: Number(service.rate),
+    hasCustomRate: rate !== Number(service.rate),
     currency: service.currency,
     quantity: plan.quantity,
     charge: plan.charge,
     dripfeed: plan.dripfeed,
     runs: plan.runs,
     interval: plan.interval,
+    avgTimeLabel: formatAverageTime(service.avg_time_seconds),
   };
 }
 
-export async function placeOrder(userId: number, input: PlaceOrderInput): Promise<SmmOrderView> {
+export async function placeOrder(
+  userId: number,
+  input: PlaceOrderInput & { source?: 'MANUAL' | 'MASS' | 'SUBSCRIPTION' | 'API'; subscriptionId?: number },
+): Promise<SmmOrderView> {
   const idempotencyKey = normalizeSmmIdempotencyKey(input.idempotencyKey);
   const link = normalizeSmmLink(input.link);
 
@@ -529,9 +585,11 @@ export async function placeOrder(userId: number, input: PlaceOrderInput): Promis
     dbtx.smmService.findFirst({ where: { id: input.serviceId }, include: { provider: true } })
   );
   if (!service) throw createError(404, 'SMM_SERVICE_NOT_FOUND', 'Service not found');
+  // The customer's own rate (VIP/reseller override) is the authoritative one.
+  const rate = await rateForUser(userId, service);
   const plan = planSmmOrder({
     kind: service.kind as SmmServiceKindName,
-    rate: Number(service.rate),
+    rate,
     minQuantity: service.min_quantity,
     maxQuantity: service.max_quantity,
     dripfeed: service.dripfeed,
@@ -572,7 +630,9 @@ export async function placeOrder(userId: number, input: PlaceOrderInput): Promis
           charge: plan.charge,
           currency: service.currency,
           provider_cost: Number(service.provider_rate) * plan.quantity / 1000,
-          rate_per_thousand: Number(service.rate),
+          rate_per_thousand: rate,
+          source: input.source ?? 'MANUAL',
+          subscription_id: input.subscriptionId ?? null,
           comments: plan.comments.length ? plan.comments.join('\n') : null,
           dripfeed: plan.dripfeed,
           dripfeed_runs: plan.runs,
@@ -926,3 +986,460 @@ export async function adminStats() {
 }
 
 export { chargeForQuantity, planSmmOrder, redactSmmPayload };
+
+// ============================================================
+// Phase 2 (2026-08-19) — the four SmartPanel features the first pass left out,
+// plus the reseller API surface. All of them reuse placeOrder(), so there is
+// exactly ONE money path into an SMM order no matter how it was requested
+// (manual, mass, subscription or reseller API).
+// ============================================================
+
+// ---- Favourite services (§23) --------------------------------------------
+
+export async function listFavorites(userId: number) {
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const rows = await dbtx.smmFavoriteService.findMany({
+      where: { user_id: userId },
+      include: { service: true },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+    return rows.map((row) => serviceView(row.service));
+  });
+}
+
+export async function toggleFavorite(userId: number, serviceId: number): Promise<{ serviceId: number; isFavorite: boolean }> {
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const service = await dbtx.smmService.findUnique({ where: { id: serviceId }, select: { id: true } });
+    if (!service) throw createError(404, 'SMM_SERVICE_NOT_FOUND', 'Service not found');
+    const existing = await dbtx.smmFavoriteService.findUnique({
+      where: { user_id_service_id: { user_id: userId, service_id: serviceId } },
+    });
+    if (existing) {
+      await dbtx.smmFavoriteService.delete({ where: { id: existing.id } });
+      return { serviceId, isFavorite: false };
+    }
+    await dbtx.smmFavoriteService.create({ data: withTenantId({ user_id: userId, service_id: serviceId }) as never });
+    return { serviceId, isFavorite: true };
+  });
+}
+
+// ---- Per-user pricing (§22) ----------------------------------------------
+
+export async function listUserPrices(adminId: number, userId: number) {
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const rows = await dbtx.smmUserPrice.findMany({
+      where: { user_id: userId },
+      include: { service: { select: { id: true, name: true, rate: true, currency: true } } },
+      orderBy: { updated_at: 'desc' },
+      take: 500,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      serviceId: row.service_id,
+      serviceName: row.service.name,
+      listRate: Number(row.service.rate),
+      rate: Number(row.rate),
+      discountPercent: discountPercent(Number(row.service.rate), Number(row.rate)),
+      note: row.note,
+    }));
+  });
+}
+
+/** Admin-only: set or clear a customer's rate for one service. */
+export async function setUserPrice(adminId: number, input: { userId: number; serviceId: number; rate: number | null; note?: string }) {
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const service = await dbtx.smmService.findUnique({ where: { id: input.serviceId }, select: { id: true, rate: true, provider_rate: true, provider_currency: true } });
+    if (!service) throw createError(404, 'SMM_SERVICE_NOT_FOUND', 'Service not found');
+
+    if (input.rate === null) {
+      await dbtx.smmUserPrice.deleteMany({ where: { user_id: input.userId, service_id: input.serviceId } });
+      await recordAdminAudit(adminId, 'smm_user_price_cleared', 'smm_user_prices', input.serviceId, { userId: input.userId });
+      return { serviceId: input.serviceId, rate: Number(service.rate), cleared: true };
+    }
+
+    const rate = Number(input.rate);
+    if (!Number.isFinite(rate) || rate <= 0) throw createError(400, 'INVALID_RATE', 'Rate must be a positive number');
+    // A custom rate below provider cost would sell at a guaranteed loss on
+    // every order — refuse rather than let a typo bleed money.
+    const providerCost = Number(service.provider_rate);
+    if (providerCost > 0 && rate < providerCost) {
+      throw createError(400, 'RATE_BELOW_COST', `Rate must be at least the provider cost (${providerCost})`);
+    }
+
+    const saved = await dbtx.smmUserPrice.upsert({
+      where: { user_id_service_id: { user_id: input.userId, service_id: input.serviceId } },
+      create: withTenantId({ user_id: input.userId, service_id: input.serviceId, rate, note: input.note?.slice(0, 300) ?? null, created_by: adminId }) as never,
+      update: { rate, note: input.note?.slice(0, 300) ?? null },
+    });
+    await recordAdminAudit(adminId, 'smm_user_price_set', 'smm_user_prices', saved.id, { userId: input.userId, serviceId: input.serviceId, rate });
+    return { serviceId: input.serviceId, rate: Number(saved.rate), cleared: false };
+  });
+}
+
+// ---- Mass order (§33) -----------------------------------------------------
+
+export interface MassOrderResult {
+  lineNumber: number;
+  raw: string;
+  orderId?: number;
+  charge?: number;
+  status?: string;
+  error?: string;
+}
+
+/**
+ * Place many orders from the `service | link | quantity` text format.
+ *
+ * Each line is placed through the SAME placeOrder() path with its own
+ * deterministic idempotency key, so a failed line never rolls back a
+ * successful one and re-submitting the identical batch creates nothing new.
+ */
+export async function placeMassOrder(userId: number, input: { text: string; batchKey: string }): Promise<{
+  batchKey: string; total: number; placed: number; failed: number; totalCharge: number; results: MassOrderResult[];
+}> {
+  const batchKey = normalizeSmmIdempotencyKey(input.batchKey);
+  const lines: MassOrderLine[] = parseMassOrder(input.text);
+  const results: MassOrderResult[] = [];
+  let placed = 0;
+  let totalCharge = 0;
+
+  for (const line of lines) {
+    if (line.error) {
+      results.push({ lineNumber: line.lineNumber, raw: line.raw, error: line.error });
+      continue;
+    }
+    try {
+      const order = await placeOrder(userId, {
+        serviceId: line.serviceId!,
+        link: line.link!,
+        quantity: line.quantity!,
+        comments: line.comments,
+        idempotencyKey: massOrderIdempotencyKey(batchKey, line),
+        source: 'MASS',
+      });
+      results.push({ lineNumber: line.lineNumber, raw: line.raw, orderId: order.id, charge: order.charge, status: order.status });
+      placed += 1;
+      totalCharge += order.charge;
+    } catch (error) {
+      // One bad line (insufficient balance, disabled service, duplicate) must
+      // not discard the rest of the batch.
+      results.push({ lineNumber: line.lineNumber, raw: line.raw, error: (error as Error).message.slice(0, 300) });
+    }
+  }
+
+  return {
+    batchKey,
+    total: lines.length,
+    placed,
+    failed: lines.length - placed,
+    totalCharge: Math.round(totalCharge * 100) / 100,
+    results,
+  };
+}
+
+// ---- Subscriptions (§28) --------------------------------------------------
+
+export interface CreateSubscriptionInput {
+  serviceId: number;
+  username: string;
+  link: string;
+  quantity: number;
+  posts: number;
+  delayMinutes: number;
+  expiresAt?: string | null;
+}
+
+export async function createSubscription(userId: number, input: CreateSubscriptionInput) {
+  const service = await withTenantContext(smmPlatformContext(), async (dbtx) =>
+    dbtx.smmService.findFirst({ where: { id: input.serviceId }, include: { provider: true } })
+  );
+  if (!service) throw createError(404, 'SMM_SERVICE_NOT_FOUND', 'Service not found');
+  if (!service.is_enabled || !service.provider.is_active) throw createError(400, 'SERVICE_DISABLED', 'This service is not currently available');
+  if (service.kind !== 'SUBSCRIPTIONS' && !service.dripfeed) {
+    throw createError(400, 'SUBSCRIPTION_UNSUPPORTED', 'This service cannot be subscribed to');
+  }
+  const link = normalizeSmmLink(input.link);
+  const rate = await rateForUser(userId, service);
+  // Validate + cost the whole schedule up front so the customer is told the
+  // maximum spend before the first debit.
+  const plan = planSubscription(rate, {
+    quantity: input.quantity, posts: input.posts, delayMinutes: input.delayMinutes, expiresAt: input.expiresAt,
+  });
+
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const saved = await dbtx.smmSubscription.create({
+      data: withTenantId({
+        user_id: userId,
+        service_id: service.id,
+        username: String(input.username ?? '').trim().slice(0, 200) || link,
+        link,
+        quantity: plan.quantity,
+        posts: plan.posts,
+        delay_minutes: plan.delayMinutes,
+        expires_at: plan.expiresAt,
+        next_run_at: plan.firstRunAt,
+        status: 'ACTIVE',
+      }) as never,
+    });
+    return { ...subscriptionView(saved), maxTotalCharge: plan.maxTotalCharge };
+  });
+}
+
+function subscriptionView(row: {
+  id: number; service_id: number; username: string; link: string; quantity: number; posts: number;
+  runs_completed: number; delay_minutes: number; status: string; next_run_at: Date | null;
+  last_run_at: Date | null; expires_at: Date | null; last_error: string | null; created_at: Date;
+}) {
+  return {
+    id: row.id,
+    serviceId: row.service_id,
+    username: row.username,
+    link: row.link,
+    quantity: row.quantity,
+    posts: row.posts,
+    runsCompleted: row.runs_completed,
+    delayMinutes: row.delay_minutes,
+    status: row.status,
+    nextRunAt: row.next_run_at,
+    lastRunAt: row.last_run_at,
+    expiresAt: row.expires_at,
+    lastError: row.last_error,
+    createdAt: row.created_at,
+  };
+}
+
+export async function listSubscriptions(userId: number) {
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const rows = await dbtx.smmSubscription.findMany({
+      where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100,
+    });
+    return rows.map(subscriptionView);
+  });
+}
+
+/** PAUSE / RESUME / CANCEL, guarded so a terminal subscription cannot restart. */
+export async function updateSubscriptionStatus(userId: number, subscriptionId: number, action: 'PAUSE' | 'RESUME' | 'CANCEL') {
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const row = await dbtx.smmSubscription.findFirst({ where: { id: subscriptionId, user_id: userId } });
+    if (!row) throw createError(404, 'SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
+    if (['COMPLETED', 'CANCELED', 'EXPIRED'].includes(row.status)) {
+      throw createError(409, 'SUBSCRIPTION_TERMINAL', 'This subscription has already finished');
+    }
+    const status = action === 'PAUSE' ? 'PAUSED' : action === 'RESUME' ? 'ACTIVE' : 'CANCELED';
+    const saved = await dbtx.smmSubscription.update({
+      where: { id: subscriptionId },
+      data: {
+        status: status as never,
+        // Resuming schedules the next run immediately rather than replaying
+        // every interval that elapsed while paused.
+        ...(action === 'RESUME' ? { next_run_at: new Date() } : {}),
+      },
+    });
+    return subscriptionView(saved);
+  });
+}
+
+/**
+ * Subscription sweep: one order per due subscription, charged through the
+ * normal order path. The run index is part of the idempotency key, so a
+ * replayed sweep cannot double-charge a run.
+ */
+export async function runSmmSubscriptionSweep(opts: { limit?: number } = {}) {
+  const limit = Math.min(Math.max(1, opts.limit ?? 50), 200);
+  const due = await withTenantContext(smmPlatformContext(), async (dbtx) =>
+    dbtx.smmSubscription.findMany({
+      where: { status: 'ACTIVE', OR: [{ next_run_at: null }, { next_run_at: { lte: new Date() } }] },
+      orderBy: { next_run_at: 'asc' },
+      take: limit,
+    })
+  );
+
+  let ordered = 0;
+  let completed = 0;
+  let expired = 0;
+  let failed = 0;
+
+  for (const subscription of due) {
+    const decision = subscriptionRunDecision({
+      status: subscription.status,
+      runsCompleted: subscription.runs_completed,
+      posts: subscription.posts,
+      delayMinutes: subscription.delay_minutes,
+      nextRunAt: subscription.next_run_at,
+      expiresAt: subscription.expires_at,
+    });
+
+    if (decision.action === 'SKIP') continue;
+    if (decision.action !== 'RUN') {
+      await withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+        await dbtx.smmSubscription.updateMany({
+          where: { id: subscription.id, status: 'ACTIVE' },
+          data: { status: (decision.action === 'EXPIRE' ? 'EXPIRED' : 'COMPLETED') as never, next_run_at: null },
+        });
+      });
+      if (decision.action === 'EXPIRE') expired += 1;
+      else completed += 1;
+      continue;
+    }
+
+    const runIndex = subscription.runs_completed + 1;
+    try {
+      await placeOrder(subscription.user_id, {
+        serviceId: subscription.service_id,
+        link: subscription.link,
+        quantity: subscription.quantity,
+        idempotencyKey: subscriptionRunKey(subscription.id, runIndex),
+        source: 'SUBSCRIPTION',
+        subscriptionId: subscription.id,
+      });
+      await withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+        await dbtx.smmSubscription.updateMany({
+          // Guarded on the run counter so two workers cannot both advance it.
+          where: { id: subscription.id, runs_completed: subscription.runs_completed },
+          data: {
+            runs_completed: { increment: 1 },
+            last_run_at: new Date(),
+            next_run_at: decision.nextRunAt,
+            last_error: null,
+            ...(runIndex >= subscription.posts ? { status: 'COMPLETED' as never, next_run_at: null } : {}),
+          },
+        });
+      });
+      ordered += 1;
+      if (runIndex >= subscription.posts) completed += 1;
+    } catch (error) {
+      // A failed run (e.g. insufficient balance) pauses nothing — it retries
+      // on the next interval and records why.
+      await withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+        await dbtx.smmSubscription.update({
+          where: { id: subscription.id },
+          data: { next_run_at: decision.nextRunAt, last_error: (error as Error).message.slice(0, 300) },
+        });
+      });
+      failed += 1;
+    }
+  }
+
+  return { considered: due.length, ordered, completed, expired, failed };
+}
+
+// ---- Average completion time (§59) ---------------------------------------
+
+/**
+ * Recompute `avg_time_seconds` per service from recently completed orders.
+ * Services without enough completed orders keep a NULL average, so the
+ * storefront says "not enough data" instead of quoting an invented figure.
+ */
+export async function runSmmAvgTimeSweep(opts: { sampleSize?: number } = {}) {
+  const sampleSize = Math.min(Math.max(5, opts.sampleSize ?? 25), 200);
+  return withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    const services = await dbtx.smmService.findMany({ where: { is_enabled: true }, select: { id: true } });
+    let updated = 0;
+    for (const service of services) {
+      const samples = await dbtx.smmOrder.findMany({
+        where: { service_id: service.id, status: 'COMPLETED', completed_at: { not: null }, charged_at: { not: null } },
+        orderBy: { completed_at: 'desc' },
+        take: sampleSize,
+        select: { charged_at: true, completed_at: true },
+      });
+      const average = averageCompletionSeconds(samples.map((row) => ({ chargedAt: row.charged_at, completedAt: row.completed_at })));
+      if (average === null) continue;
+      await dbtx.smmService.update({ where: { id: service.id }, data: { avg_time_seconds: average } });
+      updated += 1;
+    }
+    return { services: services.length, updated };
+  });
+}
+
+// ---- Reseller API (§52–§57) ----------------------------------------------
+
+/**
+ * Resolve an inbound reseller API key to its owner. Keys are stored as
+ * SHA-256 hashes on the shared ApiKey table with the `smm:reseller` scope —
+ * the plaintext exists only in the response of the issuing call.
+ */
+export async function resolveResellerKey(rawKey: string): Promise<{ userId: number; keyId: number }> {
+  const key = String(rawKey ?? '').trim();
+  if (key.length < 16) throw createError(401, 'INVALID_API_KEY', 'Invalid API key');
+  const hash = crypto.createHash('sha256').update(key).digest('hex');
+  const row = await withTenantContext(smmPlatformContext(), async (dbtx) =>
+    dbtx.apiKey.findFirst({ where: { key_hash: hash, is_active: true, scopes: { has: RESELLER_SCOPE } }, select: { id: true, user_id: true } })
+  );
+  if (!row) throw createError(401, 'INVALID_API_KEY', 'Invalid API key');
+  // Fire-and-forget last-used stamp; never blocks the API call.
+  withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) => {
+    await dbtx.apiKey.update({ where: { id: row.id }, data: { last_used_at: new Date() } });
+  }).catch(() => undefined);
+  return { userId: row.user_id, keyId: row.id };
+}
+
+export const RESELLER_SCOPE = 'smm:reseller';
+
+/** Issue a reseller key. The plaintext is returned exactly once. */
+export async function issueResellerKey(userId: number, name: string) {
+  const key = `wmpc_smm_${crypto.randomBytes(24).toString('hex')}`;
+  const hash = crypto.createHash('sha256').update(key).digest('hex');
+  const saved = await withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) =>
+    dbtx.apiKey.create({
+      data: withTenantId({
+        user_id: userId,
+        name: (name || 'SMM reseller key').slice(0, 120),
+        key_hash: hash,
+        key_prefix: key.slice(0, 16),
+        scopes: [RESELLER_SCOPE],
+        is_active: true,
+      }) as never,
+    })
+  );
+  return { id: saved.id, key, prefix: saved.key_prefix, createdAt: saved.created_at };
+}
+
+export async function walletBalance(userId: number): Promise<{ balance: number; currency: string }> {
+  const { ensureWallet } = await import('./wallet.service.js');
+  const wallet = await ensureWallet(userId);
+  return { balance: Number(wallet.balance), currency: BILLING_CURRENCY };
+}
+
+/** Reseller-facing service catalogue (their own rates applied). */
+export async function resellerServices(userId: number) {
+  const services = await listServices({ enabledOnly: true, userId });
+  return services.map((service) => ({
+    service: service.id,
+    name: service.name,
+    category: service.category,
+    rate: service.rate.toFixed(4),
+    min: String(service.minQuantity),
+    max: String(service.maxQuantity),
+    dripfeed: service.dripfeed,
+    refill: service.refill,
+    cancel: service.cancelable,
+    type: service.kind === 'CUSTOM_COMMENTS' ? 'Custom Comments' : service.kind === 'PACKAGE' ? 'Package' : 'Default',
+  }));
+}
+
+export async function resellerOrderStatuses(userId: number, orderIds: number[]) {
+  const rows = await withTenantContext(getServiceContext('smmPanel.service'), async (dbtx) =>
+    dbtx.smmOrder.findMany({
+      // Ownership is part of the WHERE clause: a reseller can only ever read
+      // their own orders, whatever ids they send.
+      where: { id: { in: orderIds }, user_id: userId },
+      select: { id: true, charge: true, currency: true, status: true, start_count: true, remains: true },
+    })
+  );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const out: Record<string, unknown> = {};
+  for (const id of orderIds) {
+    const row = byId.get(id);
+    out[String(id)] = row
+      ? {
+        charge: Number(row.charge).toFixed(2),
+        start_count: row.start_count ?? 0,
+        status: toResellerStatus(row.status),
+        remains: row.remains ?? 0,
+        currency: row.currency,
+      }
+      : { error: 'Incorrect order ID' };
+  }
+  return out;
+}

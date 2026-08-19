@@ -262,6 +262,9 @@ model User {
   // Session 8 batch 2 — Nigerian services
   nigerian_service_orders NigerianServiceOrder[]
   smm_orders              SmmOrder[]
+  smm_subscriptions       SmmSubscription[]
+  smm_user_prices         SmmUserPrice[]
+  smm_favorites           SmmFavoriteService[]
 
   // Session 9 — Creator economy
   digital_access          DigitalAccess[]
@@ -3455,6 +3458,9 @@ model SmmService {
 
   provider             SmmProvider @relation(fields: [provider_id], references: [id], onDelete: Cascade)
   orders               SmmOrder[]
+  subscriptions        SmmSubscription[]
+  user_prices          SmmUserPrice[]
+  favorites            SmmFavoriteService[]
 
   @@unique([provider_id, provider_service_id])
   @@index([tenant_id])
@@ -3486,6 +3492,9 @@ model SmmOrder {
   dripfeed_interval   Int?     @map("dripfeed_interval") // minutes between runs
   refill_id           String?  @map("refill_id")
   refill_status       String?  @map("refill_status")
+  /// MANUAL | MASS | SUBSCRIPTION | API — where the order came from.
+  source              String   @default("MANUAL")
+  subscription_id     Int?     @map("subscription_id")
   idempotency_key     String   @map("idempotency_key")
   error               String?
   next_sync_at        DateTime? @map("next_sync_at")
@@ -3509,6 +3518,92 @@ model SmmOrder {
   @@index([user_id, status])
   @@index([status, next_sync_at])
   @@map("smm_orders")
+
+}
+
+enum SmmSubscriptionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELED
+  EXPIRED
+}
+
+/**
+ * Auto-order subscription (SmartPanel "subscriptions"): watches a profile and
+ * places one order per interval until `posts` runs are used or `expires_at`
+ * passes. Each run charges the wallet through the normal order path — a
+ * subscription is a scheduler, never a second money path.
+ */
+model SmmSubscription {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  user_id            Int      @map("user_id")
+  service_id         Int      @map("service_id")
+  username           String   // profile handle or URL the posts belong to
+  link               String
+  quantity           Int      // quantity ordered per run
+  posts              Int      // total runs requested
+  runs_completed     Int      @default(0) @map("runs_completed")
+  delay_minutes      Int      @default(60) @map("delay_minutes")
+  status             SmmSubscriptionStatus @default(ACTIVE)
+  next_run_at        DateTime? @map("next_run_at")
+  last_run_at        DateTime? @map("last_run_at")
+  expires_at         DateTime? @map("expires_at")
+  last_error         String?  @map("last_error")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  user               User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service            SmmService @relation(fields: [service_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([status, next_run_at])
+  @@map("smm_subscriptions")
+
+}
+
+/**
+ * Per-user rate override (SmartPanel `general_users_price`). When present it
+ * replaces the service rate for that customer — the reseller/VIP pricing tier.
+ */
+model SmmUserPrice {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int      @map("user_id")
+  service_id  Int      @map("service_id")
+  rate        Decimal  @db.Decimal(14, 4) // customer price per 1000, billing currency
+  note        String?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service     SmmService @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, service_id])
+  @@index([tenant_id])
+  @@map("smm_user_prices")
+
+}
+
+model SmmFavoriteService {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  user_id    Int      @map("user_id")
+  service_id Int      @map("service_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service    SmmService @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, service_id])
+  @@index([tenant_id])
+  @@map("smm_favorite_services")
 
 }
 

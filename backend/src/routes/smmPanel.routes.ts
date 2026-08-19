@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as smmController from '../controllers/smmPanel.controller.js';
+import * as resellerController from '../controllers/smmResellerApi.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
 
@@ -26,6 +27,13 @@ router.post('/services/quote', smmController.quote);
 // Authenticated customer
 router.use(authenticate);
 router.post('/orders', smmController.placeOrder);
+router.post('/orders/mass', smmController.massOrder);
+router.get('/favorites', smmController.listFavorites);
+router.post('/favorites/:id', smmController.toggleFavorite);
+router.get('/subscriptions', smmController.listSubscriptions);
+router.post('/subscriptions', smmController.createSubscription);
+router.patch('/subscriptions/:id', smmController.updateSubscription);
+router.post('/reseller/keys', resellerController.issueResellerKey);
 router.get('/orders', smmController.listMyOrders);
 router.post('/orders/:id/sync', smmController.syncMyOrder);
 router.post('/orders/:id/cancel', smmController.cancelOrder);
@@ -41,6 +49,10 @@ router.patch('/admin/services/:id', requireRoles('ADMIN', 'SUPER_ADMIN'), smmCon
 router.get('/admin/orders', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminListOrders);
 router.get('/admin/stats', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminStats);
 router.post('/admin/sweep', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminRunSweep);
+router.post('/admin/sweep/subscriptions', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminRunSubscriptionSweep);
+router.post('/admin/sweep/avg-time', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminRunAvgTimeSweep);
+router.get('/admin/users/:userId/prices', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminListUserPrices);
+router.put('/admin/users/prices', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminSetUserPrice);
 
 export { router as smmPanelRoutes };
 export default router;

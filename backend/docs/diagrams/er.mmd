@@ -65,6 +65,9 @@ erDiagram
     USER ||--o{ REFUND : "refunds_handled"
     USER ||--o{ NIGERIANSERVICEORDER : "nigerian_service_orders"
     USER ||--o{ SMMORDER : "smm_orders"
+    USER ||--o{ SMMSUBSCRIPTION : "smm_subscriptions"
+    USER ||--o{ SMMUSERPRICE : "smm_user_prices"
+    USER ||--o{ SMMFAVORITESERVICE : "smm_favorites"
     USER ||--o{ DIGITALACCESS : "digital_access"
     USER ||--o| CREATORONBOARDING : "creator_onboarding"
     USER ||--o{ DIGITALCOURSEPROGRESS : "course_progress"
@@ -304,10 +307,19 @@ erDiagram
     SMMPROVIDER ||--o{ SMMORDER : "orders"
     SMMSERVICE ||--|| SMMPROVIDER : "provider"
     SMMSERVICE ||--o{ SMMORDER : "orders"
+    SMMSERVICE ||--o{ SMMSUBSCRIPTION : "subscriptions"
+    SMMSERVICE ||--o{ SMMUSERPRICE : "user_prices"
+    SMMSERVICE ||--o{ SMMFAVORITESERVICE : "favorites"
     SMMORDER ||--|| USER : "user"
     SMMORDER ||--|| SMMSERVICE : "service"
     SMMORDER ||--|| SMMPROVIDER : "provider"
     SMMORDER ||--o{ SMMORDEREVENT : "events"
+    SMMSUBSCRIPTION ||--|| USER : "user"
+    SMMSUBSCRIPTION ||--|| SMMSERVICE : "service"
+    SMMUSERPRICE ||--|| USER : "user"
+    SMMUSERPRICE ||--|| SMMSERVICE : "service"
+    SMMFAVORITESERVICE ||--|| USER : "user"
+    SMMFAVORITESERVICE ||--|| SMMSERVICE : "service"
     SMMORDEREVENT ||--|| SMMORDER : "order"
     DIGITALPRODUCT ||--|| PRODUCT : "product"
     DIGITALPRODUCT ||--o{ DIGITALACCESS : "access"
@@ -2038,6 +2050,8 @@ erDiagram
         Int dripfeed_interval
         String refill_id
         String refill_status
+        String source
+        Int subscription_id
         String idempotency_key
         String error
         DateTime next_sync_at
@@ -2050,6 +2064,43 @@ erDiagram
         Json metadata
         DateTime created_at
         DateTime updated_at
+    }
+    SMMSUBSCRIPTION {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        String username
+        String link
+        Int quantity
+        Int posts
+        Int runs_completed
+        Int delay_minutes
+        SmmSubscriptionStatus status
+        DateTime next_run_at
+        DateTime last_run_at
+        DateTime expires_at
+        String last_error
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMUSERPRICE {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        Decimal rate
+        String note
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMMFAVORITESERVICE {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int service_id
+        DateTime created_at
     }
     SMMORDEREVENT {
         Int id

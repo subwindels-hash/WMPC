@@ -165,3 +165,84 @@ export async function adminRunSweep(req: Request, res: Response, next: NextFunct
     successResponse(res, await smm.runSmmStatusSweep({ limit: req.body?.limit ? Number(req.body.limit) : undefined }));
   } catch (error) { next(error); }
 }
+
+// ---- Phase 2 surfaces: favourites, mass order, subscriptions, pricing ----
+
+const massOrderSchema = z.object({
+  text: z.string().min(3).max(50_000),
+  batchKey: z.string().min(8).max(128),
+});
+
+const subscriptionSchema = z.object({
+  serviceId: z.coerce.number().int().positive(),
+  username: z.string().max(200).optional(),
+  link: z.string().min(1).max(2048),
+  quantity: z.coerce.number().int().positive(),
+  posts: z.coerce.number().int().positive(),
+  delayMinutes: z.coerce.number().int().positive(),
+  expiresAt: z.string().max(40).nullable().optional(),
+});
+
+const userPriceSchema = z.object({
+  userId: z.coerce.number().int().positive(),
+  serviceId: z.coerce.number().int().positive(),
+  rate: z.coerce.number().positive().nullable(),
+  note: z.string().max(300).optional(),
+});
+
+export async function listFavorites(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await smm.listFavorites(actorId(req))); } catch (error) { next(error); }
+}
+
+export async function toggleFavorite(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await smm.toggleFavorite(actorId(req), idParam.parse(req.params.id))); } catch (error) { next(error); }
+}
+
+export async function massOrder(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await smm.placeMassOrder(actorId(req), massOrderSchema.parse(req.body)), 201);
+  } catch (error) { next(error); }
+}
+
+export async function createSubscription(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = subscriptionSchema.parse(req.body);
+    successResponse(res, await smm.createSubscription(actorId(req), { ...input, username: input.username ?? input.link }), 201);
+  } catch (error) { next(error); }
+}
+
+export async function listSubscriptions(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await smm.listSubscriptions(actorId(req))); } catch (error) { next(error); }
+}
+
+export async function updateSubscription(req: Request, res: Response, next: NextFunction) {
+  try {
+    const action = String(req.body?.action ?? '').toUpperCase();
+    if (!['PAUSE', 'RESUME', 'CANCEL'].includes(action)) {
+      throw createError(400, 'INVALID_ACTION', 'Action must be PAUSE, RESUME or CANCEL');
+    }
+    successResponse(res, await smm.updateSubscriptionStatus(actorId(req), idParam.parse(req.params.id), action as 'PAUSE'));
+  } catch (error) { next(error); }
+}
+
+export async function adminListUserPrices(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await smm.listUserPrices(actorId(req), idParam.parse(req.params.userId)));
+  } catch (error) { next(error); }
+}
+
+export async function adminSetUserPrice(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await smm.setUserPrice(actorId(req), userPriceSchema.parse(req.body)));
+  } catch (error) { next(error); }
+}
+
+export async function adminRunSubscriptionSweep(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await smm.runSmmSubscriptionSweep({ limit: req.body?.limit ? Number(req.body.limit) : undefined }));
+  } catch (error) { next(error); }
+}
+
+export async function adminRunAvgTimeSweep(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await smm.runSmmAvgTimeSweep()); } catch (error) { next(error); }
+}

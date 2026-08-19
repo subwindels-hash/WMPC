@@ -8599,6 +8599,42 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/smm/admin/sweep', body: $body);
     }
 
+    /** POST /api/v1/smm/admin/sweep/avg-time · operationId: smmPanel_adminRunAvgTimeSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminRunAvgTimeSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/admin/sweep/avg-time', body: $body);
+    }
+
+    /** POST /api/v1/smm/admin/sweep/subscriptions · operationId: smmPanel_adminRunSubscriptionSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminRunSubscriptionSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/admin/sweep/subscriptions', body: $body);
+    }
+
+    /** GET /api/v1/smm/admin/users/{userId}/prices · operationId: smmPanel_adminListUserPrices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminListUserPrices(string $userId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/admin/users/{userId}/prices', ['userId' => $userId]);
+    }
+
+    /** PUT /api/v1/smm/admin/users/prices · operationId: smmPanel_adminSetUserPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminSetUserPrice(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/smm/admin/users/prices', body: $body);
+    }
+
+    /** GET /api/v1/smm/favorites · operationId: smmPanel_listFavorites · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_listFavorites(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/favorites');
+    }
+
+    /** POST /api/v1/smm/favorites/{id} · operationId: smmPanel_toggleFavorite · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_toggleFavorite(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/favorites/{id}', ['id' => $id], body: $body);
+    }
+
     /** GET /api/v1/smm/orders · operationId: smmPanel_listMyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
     public function smmPanel_listMyOrders(): mixed
     {
@@ -8629,6 +8665,18 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/smm/orders/{id}/sync', ['id' => $id], body: $body);
     }
 
+    /** POST /api/v1/smm/orders/mass · operationId: smmPanel_massOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_massOrder(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/orders/mass', body: $body);
+    }
+
+    /** POST /api/v1/smm/reseller/keys · operationId: smmPanel_issueResellerKey · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_issueResellerKey(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/reseller/keys', body: $body);
+    }
+
     /** GET /api/v1/smm/services · operationId: smmPanel_listServices · requires bearer JWT (tenant scoping server-side via RLS) */
     public function smmPanel_listServices(): mixed
     {
@@ -8639,6 +8687,24 @@ final class WmpcOperations
     public function smmPanel_quote(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/smm/services/quote', body: $body);
+    }
+
+    /** GET /api/v1/smm/subscriptions · operationId: smmPanel_listSubscriptions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_listSubscriptions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/subscriptions');
+    }
+
+    /** POST /api/v1/smm/subscriptions · operationId: smmPanel_createSubscription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_createSubscription(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/smm/subscriptions', body: $body);
+    }
+
+    /** PATCH /api/v1/smm/subscriptions/{id} · operationId: smmPanel_updateSubscription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_updateSubscription(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/smm/subscriptions/{id}', ['id' => $id], body: $body);
     }
 
     /** GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS) */

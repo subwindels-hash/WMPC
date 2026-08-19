@@ -23,6 +23,7 @@ import { healthPayload } from './utils/health.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
 import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
+import { smmResellerRoutes } from './routes/smmReseller.routes.js';
 import { tenantMiddleware } from './middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
 import { getStorageDir } from './middleware/upload.middleware.js';
@@ -77,6 +78,12 @@ app.get('/health', (_req, res) => {
 
 // ---- API Routes ----
 app.use('/api/v1', router);
+
+// ---- SMM reseller API (v2) ----
+// Deliberately mounted OUTSIDE /api/v1: it speaks the standard SMM panel
+// contract (flat JSON, api-key auth, form or JSON body) rather than the WMPC
+// envelope, so an existing reseller integration works unchanged.
+app.use('/api/v2/smm', express.urlencoded({ extended: false }), smmResellerRoutes);
 
 // ---- Uploaded files (chat attachments, delivery proofs) ----
 app.use('/uploads', express.static(getStorageDir(), { maxAge: '7d' }));

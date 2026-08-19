@@ -187,6 +187,9 @@ CREATE TYPE "SmmOrderStatus" AS ENUM ('PENDING', 'CHARGED', 'PROCESSING', 'IN_PR
 -- Enum: SmmServiceKind
 CREATE TYPE "SmmServiceKind" AS ENUM ('DEFAULT', 'CUSTOM_COMMENTS', 'PACKAGE', 'DRIP_FEED', 'SUBSCRIPTIONS', 'MENTIONS', 'POLL');
 
+-- Enum: SmmSubscriptionStatus
+CREATE TYPE "SmmSubscriptionStatus" AS ENUM ('ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELED', 'EXPIRED');
+
 -- Enum: LicenseKeyStatus
 CREATE TYPE "LicenseKeyStatus" AS ENUM ('AVAILABLE', 'ASSIGNED', 'REVOKED');
 
@@ -1992,6 +1995,8 @@ CREATE TABLE "smm_orders" (
   "dripfeed_interval" INTEGER,
   "refill_id" TEXT,
   "refill_status" TEXT,
+  "source" TEXT NOT NULL DEFAULT 'MANUAL',
+  "subscription_id" INTEGER,
   "idempotency_key" TEXT NOT NULL,
   "error" TEXT,
   "next_sync_at" TIMESTAMP(3),
@@ -2005,6 +2010,52 @@ CREATE TABLE "smm_orders" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "smm_orders_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmSubscription
+CREATE TABLE "smm_subscriptions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_id" INTEGER NOT NULL,
+  "username" TEXT NOT NULL,
+  "link" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL,
+  "posts" INTEGER NOT NULL,
+  "runs_completed" INTEGER NOT NULL DEFAULT 0,
+  "delay_minutes" INTEGER NOT NULL DEFAULT 60,
+  "status" "SmmSubscriptionStatus" NOT NULL DEFAULT 'ACTIVE',
+  "next_run_at" TIMESTAMP(3),
+  "last_run_at" TIMESTAMP(3),
+  "expires_at" TIMESTAMP(3),
+  "last_error" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "smm_subscriptions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmUserPrice
+CREATE TABLE "smm_user_prices" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_id" INTEGER NOT NULL,
+  "rate" DECIMAL(14, 4) NOT NULL,
+  "note" TEXT,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "smm_user_prices_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmmFavoriteService
+CREATE TABLE "smm_favorite_services" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "service_id" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "smm_favorite_services_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: SmmOrderEvent
@@ -11455,6 +11506,20 @@ CREATE INDEX "smm_orders_user_id_status_idx" ON "smm_orders" ("user_id", "status
 
 CREATE INDEX "smm_orders_status_next_sync_at_idx" ON "smm_orders" ("status", "next_sync_at");
 
+CREATE INDEX "smm_subscriptions_tenant_id_idx" ON "smm_subscriptions" ("tenant_id");
+
+CREATE INDEX "smm_subscriptions_user_id_status_idx" ON "smm_subscriptions" ("user_id", "status");
+
+CREATE INDEX "smm_subscriptions_status_next_run_at_idx" ON "smm_subscriptions" ("status", "next_run_at");
+
+CREATE UNIQUE INDEX "smm_user_prices_user_id_service_id_key" ON "smm_user_prices" ("user_id", "service_id");
+
+CREATE INDEX "smm_user_prices_tenant_id_idx" ON "smm_user_prices" ("tenant_id");
+
+CREATE UNIQUE INDEX "smm_favorite_services_user_id_service_id_key" ON "smm_favorite_services" ("user_id", "service_id");
+
+CREATE INDEX "smm_favorite_services_tenant_id_idx" ON "smm_favorite_services" ("tenant_id");
+
 CREATE INDEX "smm_order_events_order_id_created_at_idx" ON "smm_order_events" ("order_id", "created_at");
 
 CREATE INDEX "smm_order_events_tenant_id_idx" ON "smm_order_events" ("tenant_id");
@@ -14554,6 +14619,18 @@ ALTER TABLE "smm_orders" ADD CONSTRAINT "smm_orders_user_id_fkey" FOREIGN KEY ("
 ALTER TABLE "smm_orders" ADD CONSTRAINT "smm_orders_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "smm_orders" ADD CONSTRAINT "smm_orders_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "smm_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "smm_subscriptions" ADD CONSTRAINT "smm_subscriptions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_subscriptions" ADD CONSTRAINT "smm_subscriptions_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "smm_user_prices" ADD CONSTRAINT "smm_user_prices_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_user_prices" ADD CONSTRAINT "smm_user_prices_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_favorite_services" ADD CONSTRAINT "smm_favorite_services_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "smm_favorite_services" ADD CONSTRAINT "smm_favorite_services_service_id_fkey" FOREIGN KEY ("service_id") REFERENCES "smm_services" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "smm_order_events" ADD CONSTRAINT "smm_order_events_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "smm_orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -96,6 +96,32 @@ export function startSweepSchedulers(): void {
       .catch(() => undefined);
   }, 2 * 60 * 1000).unref();
 
+  // SMM subscription sweep — every 5 minutes. Places one order per due
+  // subscription through the normal order path; the run index is part of the
+  // idempotency key so a replayed sweep cannot double-charge a run.
+  setInterval(() => {
+    import('../services/smmPanel.service.js')
+      .then(({ runSmmSubscriptionSweep }) =>
+        runSmmSubscriptionSweep({ limit: 50 })
+          .then((result) => { if (result.ordered > 0) console.log(`[sweep] SMM subscriptions: ${result.ordered} order(s) placed`); })
+          .catch((err: Error) => console.error('[sweep] SMM subscription sweep failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 5 * 60 * 1000).unref();
+
+  // SMM average completion time — hourly. Recomputes avg_time_seconds per
+  // service from recently completed orders (services without enough samples
+  // keep a NULL average rather than showing an invented figure).
+  setInterval(() => {
+    import('../services/smmPanel.service.js')
+      .then(({ runSmmAvgTimeSweep }) =>
+        runSmmAvgTimeSweep()
+          .then((result) => { if (result.updated > 0) console.log(`[sweep] SMM avg time: ${result.updated} service(s) updated`); })
+          .catch((err: Error) => console.error('[sweep] SMM avg-time sweep failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 60 * 60 * 1000).unref();
+
   // NOTE: everything below this point used to sit OUTSIDE this function. A
   // stray `}` closed startSweepSchedulers() early, so these five schedulers
   // ran at module-import time instead — starting on any import, and bypassing

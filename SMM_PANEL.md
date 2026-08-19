@@ -144,9 +144,31 @@ normalisation, deterministic sandbox) and reference/idempotency helpers.
 Suite: **185 files · 2,198 tests**; typecheck, lint, baseline:check,
 openapi:check, sdk, diagrams and docs-portal all regenerated and green.
 
-## Not built (deliberately)
+## Phase 2 (2026-08-19) — the six deferred features, now shipped
 
-Subscriptions/auto-renewing SMM services, mass order upload, a reseller-facing
-API v2 for other panels and per-user custom pricing all exist in the legacy
-script. They are natural extensions of these tables but were left out of this
-pass rather than shipped half-wired.
+| Feature | How it works |
+|---|---|
+| **Per-user pricing** (`smm_user_prices`) | An admin sets a customer's rate per service; `effectiveRate()` prefers a valid override and falls back to the list rate. A rate **below provider cost is refused** — a typo cannot sell at a guaranteed loss. The catalog, the quote and the charge all use the same resolved rate. |
+| **Favourite services** (`smm_favorite_services`) | Toggle per service; the catalog returns `isFavorite` in the same query pass, and the order form can filter to favourites only. |
+| **Mass order** | Paste `service id \| link \| quantity` lines. Each line gets a deterministic key (`<batch>-L<n>`) and goes through the **same** `placeOrder()` path, so a bad line reports its own error without discarding the batch, and re-submitting an identical batch creates nothing new. Capped at 100 lines. |
+| **Subscriptions** (`smm_subscriptions`) | Auto-orders one run every N minutes up to `posts` runs or `expires_at`. `planSubscription()` quotes the **maximum total spend before the first charge**; the sweep (5 min) uses `subscriptionRunKey(id, runIndex)` so a replayed sweep cannot double-charge a run, and expiry is evaluated *before* a run so an expired subscription can never place one last order. Pause/resume/cancel are guarded against terminal states. |
+| **Average completion time** | Hourly sweep averages charge→completion across the last 25 completed orders per service. Fewer than 3 usable samples leaves the average NULL and the UI says "Not enough data" rather than quoting an invented figure. |
+| **Reseller API v2** | `POST /api/v2/smm` speaks the standard SMM contract (`key` + `action`: services/add/status/orders/balance/refill/refill_status/cancel) with the ecosystem's flat JSON shape — an existing reseller client needs no special-casing. Keys are SHA-256 hashed on the shared `ApiKey` table under the `smm:reseller` scope; the plaintext is shown exactly once. Ownership is in the WHERE clause, so a reseller can only ever read their own orders. |
+
+**One money path.** Manual, mass, subscription and API orders all call
+`placeOrder()`, so wallet debits, refunds, duplicate protection and per-user
+pricing behave identically no matter how the order arrived. `smm_orders.source`
+records which (`MANUAL | MASS | SUBSCRIPTION | API`).
+
+Migration `20260819160000_smm_panel_phase2` (3 tables + 2 columns, RLS on all
+three); rollback in `scripts/smm-panel-phase2-rollback.sql`.
+Verification: `tests/smmPanelPhase2.test.ts` — 24 tests over pricing fallback,
+mass-order parsing (including the partial-failure contract), the subscription
+lifecycle state machine, average-time arithmetic and the reseller status
+mapping. Suite: **188 files · 2,277 tests · 0 failures.**
+
+### Still not built in the SMM module
+
+Provider-side service caching (the 15-minute JSON cache the PHP script used —
+WMPC syncs on demand instead), and SmartPanel's tickets/blog/affiliate
+features, which the WMPC platform already provides as first-class modules.

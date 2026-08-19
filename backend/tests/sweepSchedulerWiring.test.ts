@@ -80,8 +80,9 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     spy.mockRestore();
 
     // 6 were reachable before the fix; the 5 orphaned ones brought it to 11,
-    // and the SMM panel status sweep (2026-08-19) makes 12.
-    expect(count).toBe(12);
+    // the SMM panel status sweep (2026-08-19) made 12, and SMM phase 2 adds
+    // the subscription + average-completion-time sweeps → 14.
+    expect(count).toBe(14);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {

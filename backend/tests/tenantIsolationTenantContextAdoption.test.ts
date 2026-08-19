@@ -394,8 +394,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // wrappers (document CRUD, draft save, publish/unpublish/restore,
     // components, theme); its storefront read path uses the explicit
     // builderPublicContext() factory instead (not counted here).
-    expect(spans).toBe(980);   // 967 + 13 visualBuilder wrappers
-    expect(files).toBe(227);   // 226 + visualBuilder.service.ts
+    // Re-pinned 2026-08-19 (SMM panel phase 2): 980 -> 995 spans, files
+    // unchanged. Favourites, per-user pricing, mass order, subscriptions,
+    // the subscription/avg-time sweeps and the reseller key paths all added
+    // wrappers inside the existing smmPanel.service.ts.
+    expect(spans).toBe(995);   // 980 + 15 SMM phase-2 wrappers
+    expect(files).toBe(227);   // unchanged — no new service file
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

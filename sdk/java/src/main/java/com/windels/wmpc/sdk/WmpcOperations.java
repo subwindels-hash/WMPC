@@ -8606,6 +8606,42 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/smm/admin/sweep", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/smm/admin/sweep/avg-time · operationId: smmPanel_adminRunAvgTimeSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminRunAvgTimeSweep(String body)
+    {
+        return client.request("POST", "/api/v1/smm/admin/sweep/avg-time", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/smm/admin/sweep/subscriptions · operationId: smmPanel_adminRunSubscriptionSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminRunSubscriptionSweep(String body)
+    {
+        return client.request("POST", "/api/v1/smm/admin/sweep/subscriptions", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/admin/users/{userId}/prices · operationId: smmPanel_adminListUserPrices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminListUserPrices(String userId)
+    {
+        return client.request("GET", "/api/v1/smm/admin/users/{userId}/prices", WmpcClient.of("userId", userId), Map.of(), null);
+    }
+
+    /** PUT /api/v1/smm/admin/users/prices · operationId: smmPanel_adminSetUserPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminSetUserPrice(String body)
+    {
+        return client.request("PUT", "/api/v1/smm/admin/users/prices", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/favorites · operationId: smmPanel_listFavorites · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_listFavorites()
+    {
+        return client.request("GET", "/api/v1/smm/favorites", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/smm/favorites/{id} · operationId: smmPanel_toggleFavorite · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_toggleFavorite(String id, String body)
+    {
+        return client.request("POST", "/api/v1/smm/favorites/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/smm/orders · operationId: smmPanel_listMyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object smmPanel_listMyOrders()
     {
@@ -8636,6 +8672,18 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/smm/orders/{id}/sync", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** POST /api/v1/smm/orders/mass · operationId: smmPanel_massOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_massOrder(String body)
+    {
+        return client.request("POST", "/api/v1/smm/orders/mass", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/smm/reseller/keys · operationId: smmPanel_issueResellerKey · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_issueResellerKey(String body)
+    {
+        return client.request("POST", "/api/v1/smm/reseller/keys", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/smm/services · operationId: smmPanel_listServices · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object smmPanel_listServices()
     {
@@ -8646,6 +8694,24 @@ public final class WmpcOperations
     public Object smmPanel_quote(String body)
     {
         return client.request("POST", "/api/v1/smm/services/quote", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/subscriptions · operationId: smmPanel_listSubscriptions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_listSubscriptions()
+    {
+        return client.request("GET", "/api/v1/smm/subscriptions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/smm/subscriptions · operationId: smmPanel_createSubscription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_createSubscription(String body)
+    {
+        return client.request("POST", "/api/v1/smm/subscriptions", Map.of(), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/smm/subscriptions/{id} · operationId: smmPanel_updateSubscription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_updateSubscription(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/smm/subscriptions/{id}", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS) */

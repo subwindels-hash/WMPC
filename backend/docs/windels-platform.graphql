@@ -656,6 +656,14 @@ enum SmmServiceKind {
   POLL
 }
 
+enum SmmSubscriptionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELED
+  EXPIRED
+}
+
 enum StoreSettingCategory {
   CUSTOM_DOMAIN
   GENERAL
@@ -10192,6 +10200,18 @@ type SloSliSla {
   status: String!
   created_at: DateTime!
 }
+"""Prisma model `SmmFavoriteService` — see prisma/schema.prisma for constraints.
+Maps to table `smm_favorite_services`.
+"""
+type SmmFavoriteService {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  service_id: Int!
+  created_at: DateTime!
+  user: User!
+  service: SmmService!
+}
 """Prisma model `SmmOrder` — see prisma/schema.prisma for constraints.
 Maps to table `smm_orders`.
 """
@@ -10217,6 +10237,8 @@ type SmmOrder {
   dripfeed_interval: Int
   refill_id: String
   refill_status: String
+  source: String!
+  subscription_id: Int
   idempotency_key: String!
   error: String
   next_sync_at: DateTime
@@ -10304,6 +10326,49 @@ type SmmService {
   updated_at: DateTime!
   provider: SmmProvider!
   orders: [SmmOrder!]!
+  subscriptions: [SmmSubscription!]!
+  user_prices: [SmmUserPrice!]!
+  favorites: [SmmFavoriteService!]!
+}
+"""Prisma model `SmmSubscription` — see prisma/schema.prisma for constraints.
+Maps to table `smm_subscriptions`.
+"""
+type SmmSubscription {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  service_id: Int!
+  username: String!
+  link: String!
+  quantity: Int!
+  posts: Int!
+  runs_completed: Int!
+  delay_minutes: Int!
+  status: SmmSubscriptionStatus!
+  next_run_at: DateTime
+  last_run_at: DateTime
+  expires_at: DateTime
+  last_error: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+  service: SmmService!
+}
+"""Prisma model `SmmUserPrice` — see prisma/schema.prisma for constraints.
+Maps to table `smm_user_prices`.
+"""
+type SmmUserPrice {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  service_id: Int!
+  rate: Decimal!
+  note: String
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+  service: SmmService!
 }
 """Prisma model `Sop` — see prisma/schema.prisma for constraints.
 Maps to table `sops`.
@@ -11200,6 +11265,9 @@ type User {
   refunds_handled: [Refund!]!
   nigerian_service_orders: [NigerianServiceOrder!]!
   smm_orders: [SmmOrder!]!
+  smm_subscriptions: [SmmSubscription!]!
+  smm_user_prices: [SmmUserPrice!]!
+  smm_favorites: [SmmFavoriteService!]!
   digital_access: [DigitalAccess!]!
   creator_onboarding: CreatorOnboarding
   course_progress: [DigitalCourseProgress!]!
@@ -13126,10 +13194,16 @@ type Query {
   smmPanel_adminListServices: JSON
   """GET /api/v1/smm/admin/stats · operationId `smmPanel_adminStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_adminStats: JSON
+  """GET /api/v1/smm/admin/users/{userId}/prices · operationId `smmPanel_adminListUserPrices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminListUserPrices(userId: String!): JSON
+  """GET /api/v1/smm/favorites · operationId `smmPanel_listFavorites` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_listFavorites: JSON
   """GET /api/v1/smm/orders · operationId `smmPanel_listMyOrders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_listMyOrders: JSON
   """GET /api/v1/smm/services · operationId `smmPanel_listServices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_listServices: JSON
+  """GET /api/v1/smm/subscriptions · operationId `smmPanel_listSubscriptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_listSubscriptions: JSON
   """GET /api/v1/store/settings · operationId `store_getStoreSettings` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   store_getStoreSettings: JSON
   """GET /api/v1/store/settings/{category} · operationId `store_getStoreSettingsCategory` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -14867,6 +14941,14 @@ type Mutation {
   smmPanel_adminUpdateService(id: String!, input: JSON!): JSON
   """POST /api/v1/smm/admin/sweep · operationId `smmPanel_adminRunSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_adminRunSweep(input: JSON!): JSON
+  """POST /api/v1/smm/admin/sweep/avg-time · operationId `smmPanel_adminRunAvgTimeSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminRunAvgTimeSweep(input: JSON!): JSON
+  """POST /api/v1/smm/admin/sweep/subscriptions · operationId `smmPanel_adminRunSubscriptionSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminRunSubscriptionSweep(input: JSON!): JSON
+  """PUT /api/v1/smm/admin/users/prices · operationId `smmPanel_adminSetUserPrice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_adminSetUserPrice(input: JSON!): JSON
+  """POST /api/v1/smm/favorites/{id} · operationId `smmPanel_toggleFavorite` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_toggleFavorite(id: String!, input: JSON!): JSON
   """POST /api/v1/smm/orders · operationId `smmPanel_placeOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_placeOrder(input: JSON!): JSON
   """POST /api/v1/smm/orders/{id}/cancel · operationId `smmPanel_cancelOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14875,8 +14957,16 @@ type Mutation {
   smmPanel_refillOrder(id: String!, input: JSON!): JSON
   """POST /api/v1/smm/orders/{id}/sync · operationId `smmPanel_syncMyOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_syncMyOrder(id: String!, input: JSON!): JSON
+  """POST /api/v1/smm/orders/mass · operationId `smmPanel_massOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_massOrder(input: JSON!): JSON
+  """POST /api/v1/smm/reseller/keys · operationId `smmPanel_issueResellerKey` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_issueResellerKey(input: JSON!): JSON
   """POST /api/v1/smm/services/quote · operationId `smmPanel_quote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_quote(input: JSON!): JSON
+  """POST /api/v1/smm/subscriptions · operationId `smmPanel_createSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_createSubscription(input: JSON!): JSON
+  """PATCH /api/v1/smm/subscriptions/{id} · operationId `smmPanel_updateSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  smmPanel_updateSubscription(id: String!, input: JSON!): JSON
   """PUT /api/v1/store/settings · operationId `store_updateStoreSettings` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   store_updateStoreSettings(input: JSON!): JSON
   """PUT /api/v1/store/settings/{category} · operationId `store_updateStoreSettingsCategory` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
