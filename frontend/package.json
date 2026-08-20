@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src/",
-    "lint:fix": "next lint --fix",
+    "lint:fix": "eslint src/ --fix",
     "typecheck": "tsc --noEmit",
     "tokens:check": "node scripts/generate-tokens.mjs --check",
     "ui:generate": "node scripts/generate-component-catalog.mjs",
