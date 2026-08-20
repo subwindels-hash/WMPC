@@ -63,7 +63,7 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
       .catch(() => setMsg('Could not load the type workflow schema'));
   }, [type]);
 
-  const fields = schema?.fields ?? [];
+  const fields = useMemo(() => schema?.fields ?? [], [schema]);
   const core = useMemo(() => fields.filter((f) => f.group === 'core'), [fields]);
   const typeFields = useMemo(() => fields.filter((f) => f.group === 'type'), [fields]);
 

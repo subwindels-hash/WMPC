@@ -48,14 +48,7 @@ export default function SearchableCascadingLocationSelector({
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Debounce helper
-  const debounce = (fn: Function, delay: number) => {
-    let timeout: NodeJS.Timeout;
-    return (...args: any[]) => {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => fn(...args), delay);
-    };
-  };
+  const countrySearchTimer = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch countries with search
   const fetchCountries = useCallback(async (search = '') => {
@@ -128,17 +121,14 @@ export default function SearchableCascadingLocationSelector({
         fetchCities(initialValue.state.id);
       }
     }
-  }, [initialValue]);
-
-  // Debounced search
-  const debouncedCountrySearch = useCallback(
-    debounce((val: string) => fetchCountries(val), 300),
-    [fetchCountries]
-  );
+  }, [initialValue, fetchStates, fetchCities]);
 
   const handleCountrySearch = (val: string) => {
     setCountrySearch(val);
-    debouncedCountrySearch(val);
+    if (countrySearchTimer.current) clearTimeout(countrySearchTimer.current);
+    countrySearchTimer.current = setTimeout(() => {
+      void fetchCountries(val);
+    }, 300);
   };
 
   // Selection handlers

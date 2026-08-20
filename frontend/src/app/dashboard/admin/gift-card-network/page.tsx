@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
@@ -60,7 +60,7 @@ function NetworkConsole() {
   const [merchantFilter, setMerchantFilter] = useState('');
   const [loading, setLoading] = useState(true);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const params = merchantFilter ? { params: { merchantOnboardingId: merchantFilter } } : undefined;
@@ -85,9 +85,9 @@ function NetworkConsole() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [merchantFilter]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   async function reconcile() {
     try {

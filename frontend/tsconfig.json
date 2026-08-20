@@ -18,6 +18,6 @@
       "@wmpc/ui": ["../packages/wmpc-ui/src/index.ts"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "../packages/wmpc-ui/src/**/*.ts", "../packages/wmpc-ui/src/**/*.tsx"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }
