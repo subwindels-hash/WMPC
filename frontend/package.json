@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src/",
     "lint:fix": "next lint --fix",
     "typecheck": "tsc --noEmit",
     "tokens:check": "node scripts/generate-tokens.mjs --check",
@@ -17,7 +17,7 @@
   "dependencies": {
     "@reduxjs/toolkit": "^2.2.7",
     "axios": "^1.7.4",
-    "next": "14.2.35",
+    "next": "^15.5.23",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.4.3",
@@ -31,9 +31,13 @@
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.0",
-    "eslint-config-next": "14.2.6",
-    "postcss": "^8.4.41",
+    "eslint-config-next": "^15.5.23",
+    "postcss": "^8.5.26",
     "tailwindcss": "^3.4.10",
     "typescript": "^5.5.4"
+  },
+  "overrides": {
+    "sharp": "^0.35.3",
+    "postcss": "^8.5.26"
   }
 }

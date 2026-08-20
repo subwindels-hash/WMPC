@@ -13,8 +13,9 @@ export function generateStaticParams() {
   return allEntries(catalog).map((entry) => ({ slug: entry.slug }));
 }
 
-export default function DocPage({ params }: { params: { slug: string } }) {
-  const entry = allEntries(catalog).find((e) => e.slug === params.slug);
+export default async function DocPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const entry = allEntries(catalog).find((e) => e.slug === slug);
   if (!entry) notFound();
 
   return (

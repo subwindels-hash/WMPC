@@ -1,0 +1,28 @@
+{
+  "exceptions": [
+    {
+      "package": "image-size",
+      "advisory": "GHSA-w3rx-r6r6-pgpr",
+      "severity": "high",
+      "reason": "Unmaintained package (last publish 2025-04-02); no patched release exists — advisory applies to every published version. Build-time dependency of Metro (React Native bundler); never shipped inside the app bundle. Exposure is limited to the dev/build machine parsing developer-controlled image assets.",
+      "remediation": "Complete the Expo SDK 51 → 55+/React Native 0.87+ upgrade (mobile release validation, Phase 14), which removes image-size from the Metro dependency chain. No override exists that does not break Metro.",
+      "owner": "Mobile / Platform engineering",
+      "until": "2026-11-30",
+      "workspaces": [
+        "mobile"
+      ]
+    },
+    {
+      "package": "image-size",
+      "advisory": "GHSA-5p2g-fcmc-qvqq",
+      "severity": "high",
+      "reason": "Unmaintained package (last publish 2025-04-02); no patched release exists — advisory applies to every published version. Build-time dependency of Metro (React Native bundler); never shipped inside the app bundle. Exposure is limited to the dev/build machine parsing developer-controlled image assets.",
+      "remediation": "Complete the Expo SDK 51 → 55+/React Native 0.87+ upgrade (mobile release validation, Phase 14), which removes image-size from the Metro dependency chain. No override exists that does not break Metro.",
+      "owner": "Mobile / Platform engineering",
+      "until": "2026-11-30",
+      "workspaces": [
+        "mobile"
+      ]
+    }
+  ]
+}

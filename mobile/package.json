@@ -71,5 +71,12 @@
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@reduxjs/toolkit|immer|axios)"
     ]
+  },
+  "overrides": {
+    "postcss": "^8.5.26",
+    "send": "^0.19.2",
+    "turbo-stream": "^3.0.0",
+    "@xmldom/xmldom": "^0.9.11",
+    "tar": "^7.5.22"
   }
 }

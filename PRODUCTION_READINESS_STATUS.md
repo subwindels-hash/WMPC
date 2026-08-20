@@ -1,6 +1,7 @@
 # WINDELS Production Readiness Status
 
 > **Directive:** Move from Engineering Completion Phase into Production Readiness, Operational Execution, Security/Compliance Validation, and Final Certification Phase.
+> **Governing directive (2026-08-20):** FINAL PRODUCTION COMPLETION DIRECTIVE — 15 phases. Next priority is closing production gates (CI/CD → staging → Redis/workers → provider credentials → real integrations → observability → disaster recovery → security/accessibility/compliance → load testing → production deployment → final certification). No major new features until production-readiness work is complete.
 > **Started:** 2026-08-16
 > **Last Updated:** 2026-08-20
 > **Status:** 🔴 NOT PRODUCTION CERTIFIED — All code modules complete; operational execution in progress.
@@ -45,15 +46,15 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | BLOCKED |
+| **Status** | BLOCKED (workflow authored, expanded, staged — push still rejected) |
 | **Owner** | Engineering / Platform |
-| **Dependency** | GitHub App `workflows: write` permission |
+| **Dependency** | GitHub App `workflows: Read and write` permission (external reconnection) |
 | **Required Action** | Obtain permission → push `.github/workflows/ci.yml` → confirm workflow execution → enforce checks |
 | **Evidence Required** | Successful workflow run URL, check enforcement confirmation |
 | **Date Completed** | — |
-| **Validation Result** | ✅ Workflow authored (`docs/ops/ci-workflow.yml`) and locally validated on embedded PG 17.10. 3-job pipeline (baseline → lint → typecheck → tests, rls-evidence) proven end-to-end. Push rejected by GitHub. |
+| **Validation Result** | ✅ **Re-attempted 2026-08-20.** Workflow expanded to the full Phase-1 required check list: backend-gates (baseline/schema drift, typecheck, lint, OpenAPI/events/GraphQL/IaC/SDK/docs-portal drift guards, SBOM check+verify, observability config validation, offline tests), frontend-gates (lint, typecheck, tokens/UI drift guards, build), mobile-gates (lint, typecheck, jest), dependency-audit (`scripts/ci/audit-gate.mjs` — committed, self-expiring exceptions registry, all 3 workspaces PASS locally), secret-scan (gitleaks), rls-evidence (real embedded PostgreSQL 17: migrations, FORCE-RLS, tenant-isolation, DB-gated suites, read probes, DR drill), release-gate (13 criteria, requires all upstream jobs green). Push to GitHub **rejected again** with `refusing to allow a GitHub App to create or update workflow ... without workflows permission`. Ready-to-activate copies: `docs/ops/ci-workflow.yml` (committed) + `.github/workflows/ci.yml` (working tree). |
 | **Sign-off Authority** | Engineering lead |
-| **Blocking Issue** | ⛔ **GitHub App lacks `workflows: write` permission.** Arena GitHub App connection must be reconnected with this scope. Re-verified blocked 2026-08-15. |
+| **Blocking Issue** | ⛔ **GitHub App lacks `workflows: write` permission.** The Arena GitHub App connection must be reconnected with this scope — this is an external GitHub-side action that cannot be performed from inside the sandbox. Everything else for Phase 1 is staged. |
 
 **Blocker classification:** Infrastructure dependency / External provider dependency
 
@@ -379,6 +380,24 @@
 
 ---
 
+## 13. Dependency Vulnerability Remediation
+
+| Field | Value |
+|-------|-------|
+| **Status** | IN PROGRESS (backend/frontend clean; mobile: 6 high remain, exception-registered) |
+| **Owner** | Engineering / Security |
+| **Dependency** | Expo SDK 51 → 55+ upgrade (mobile release validation, Phase 14) |
+| **Required Action** | Complete the Expo/React Native major upgrade; remove the `image-size` exceptions; re-audit |
+| **Evidence Required** | `npm audit` outputs, gate logs, override verification (builds/tests) |
+| **Date Completed** | — |
+| **Validation Result** | ✅ **2026-08-20 remediation pass:** backend 4 high → **0** (`deepmerge-ts` override ^8.0.1 verified: Prisma WASM generation, baseline check, typecheck, lint, 2305+ tests all pass). Frontend 9 high → **0** (Next.js 14.2.35 → **15.5.23** security upgrade; `postcss` ^8.5.26 + `sharp` ^0.35.3 overrides; `next lint` → `eslint src/`; async `params` migration in `docs/[slug]`; sitemap fetch now bounded by `AbortSignal.timeout(10s)` — build previously hung 3×60s; production build verified: 284 static routes, First Load JS 102 kB). Mobile 39 (26 high + 1 critical) → **30 (6 high)** via overrides (`postcss`, `send`, `turbo-stream`, `@xmldom/xmldom`, `tar` → 7.5.22); mobile lint/typecheck/jest (12/12) + `expo config` verified with overrides. Remaining 6 high are `image-size` (unmaintained, no patched release) — registered in `scripts/ci/audit-exceptions.json` (owner, remediation plan, expiry 2026-11-30). |
+| **Sign-off Authority** | Engineering lead + Security lead |
+| **Blocking Issue** | ⛔ `image-size` has no patched version anywhere; remediation = Expo SDK upgrade, tracked in Phase 14. |
+
+**Audit gate tooling:** `scripts/ci/audit-gate.mjs` + `scripts/ci/audit-exceptions.json` — high/critical advisories without a reviewed, time-boxed exception fail the gate; expired or stale exceptions fail the gate; moderate/low warn. Verified locally: backend PASS (0 vulns), frontend PASS (0 vulns), mobile PASS (6 registered + 24 moderate warnings). Negative tests verified (stale exception → FAIL).
+
+---
+
 ## Blocker Summary
 
 | # | Blocker Type | Items Affected |
@@ -388,6 +407,14 @@
 | 3 | **Human/organizational sign-off** | Backfill approval (4), Compliance certification (9), Executive certification (10), SBOM key decision (1) |
 | 4 | **Security dependency** | Provider credentials (5) |
 | 5 | **Engineering defect** | None — all code modules complete |
+
+**Items executable in this sandbox — this session's additions:**
+- ✅ Phase-1 CI workflow authored in full and staged for activation (blocked only on GitHub App `workflows` scope — external)
+- ✅ Dependency audit gate tooling committed and verified (3/3 workspaces PASS; failure modes negative-tested)
+- ✅ Backend dependency remediation: 4 high → 0, Prisma toolchain re-verified
+- ✅ Frontend dependency remediation: 9 high → 0 (Next.js 14→15.5.23), production build re-verified against release-gate budgets
+- ✅ Mobile dependency remediation: 39 → 30 (critical cleared), gates re-verified; image-size exception-registered
+- ✅ SBOM regenerated (2663 components) + docs portal regenerated (87 documents) + all drift guards green
 
 **Items executable in this sandbox — all completed this session:**
 - ✅ SBOM signing pipeline re-verified (throwaway RSA key round-trip)
@@ -405,6 +432,9 @@
 
 | Date | Item | Change |
 |------|------|--------|
+| 2026-08-20 | 2. GitHub CI Activation | Final Production Completion Directive received. Phase-1 workflow authored in full (8 jobs: backend/frontend/mobile gates, dependency audit, secret scan, RLS evidence, release gate). Push re-attempted → still rejected by GitHub App `workflows` scope. Staged: `docs/ops/ci-workflow.yml` (committed) + `.github/workflows/ci.yml` (working tree). |
+| 2026-08-20 | 13. Dependency Remediation | Backend 4 high → 0 (deepmerge-ts override verified). Frontend 9 high → 0 via **Next.js 14.2.35 → 15.5.23** upgrade + postcss/sharp overrides; sitemap fetch timeout hardening; build verified (284 static routes, 102 kB First Load JS). Mobile 39 → 30 via overrides; `image-size` (6 high, unmaintained) exception-registered. Audit gate tooling committed (`scripts/ci/audit-gate.mjs` + exceptions registry). |
+| 2026-08-20 | CI audit gate | Gate script verified: backend/frontend/mobile PASS; negative tests (stale exception) FAIL as designed. |
 | 2026-08-20 | Frontend | Lint 0 errors/warnings; `tsc --noEmit` clean; `next build` succeeded. Hook lint on gift-card admin, location selector, TypedProductBuilder fixed. `@wmpc/ui` no longer pulled into frontend `tsconfig` include (peer React types). |
 | 2026-08-20 | Backend | Prisma client regenerated offline; `tsc --noEmit` clean; lint clean. Offline vitest: 1 docs-portal drift failure regenerated (`docs-portal:generate`). |
 | 2026-08-20 | Certification | **Not 100% complete.** Remaining: GitHub `workflows:write` CI, provisioned Postgres+Redis, real payment/S3/malware/LLM keys, hosted observability, full DR/PITR, WCAG independent audit, NDPR/GDPR/PCI sign-off, executive certification. |

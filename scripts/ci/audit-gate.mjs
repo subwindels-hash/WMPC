@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const workspace = process.cwd();
+const workspaceName = path.basename(workspace);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const registryPath = path.join(root, 'scripts', 'ci', 'audit-exceptions.json');
 const today = new Date().toISOString().slice(0, 10);
@@ -72,45 +73,62 @@ for (const v of entries) bySeverity[v.severity] = (bySeverity[v.severity] ?? 0) 
 console.log(`\n=== WMPC dependency audit gate — ${path.basename(workspace)} (${today}) ===`);
 console.log(`    total: ${meta.total ?? '?'} · high: ${meta.high ?? '?'} · critical: ${meta.critical ?? '?'} · moderate: ${meta.moderate ?? '?'} · low: ${meta.low ?? '?'}\n`);
 
-const matchesRegistry = (v) => {
-  const key = `${v.name}::${v.via?.[0]?.source ?? v.name}`;
+const matchesRegistry = (pkgName, advisoryUrl) => {
   return registry.exceptions.find(
-    (ex) =>
-      ex.package === v.name &&
-      (ex.advisory === undefined || String(v.via?.[0]?.url ?? '').includes(ex.advisory)),
+    (e) =>
+      e.package === pkgName &&
+      (!e.workspaces || e.workspaces.includes(workspaceName)) &&
+      (e.advisory === undefined || String(advisoryUrl ?? '').includes(e.advisory)),
   );
 };
 
 let failed = false;
-const staleRegistryEntries = new Set(registry.exceptions.map((e) => `${e.package}::${e.advisory}`));
+const staleRegistryEntries = new Set(
+  registry.exceptions
+    .filter((e) => !e.workspaces || e.workspaces.includes(workspaceName))
+    .map((e) => `${e.package}::${e.advisory}`),
+);
 
 for (const v of entries) {
-  const sev = v.severity;
-  if (sev === 'critical' || sev === 'high') {
-    const ex = matchesRegistry(v);
-    if (!ex) {
-      failed = true;
-      console.error(
-        `❌ FAIL  ${sev.toUpperCase()}  ${v.name}${v.range ? `@${v.range}` : ''} — ${v.title ?? 'no title'}\n` +
-        `         via: ${(v.via ?? []).map((d) => (typeof d === 'string' ? d : d?.url ?? d?.title ?? d?.name ?? '?')).join(', ')}\n` +
-        `         remediation: ${(v.fixAvailable ?? {}).name ?? 'none listed'} → run: npm audit fix (non-breaking first)\n`,
-      );
-    } else {
-      if (ex.until && ex.until < today) {
+  // `npm audit --json` reports two kinds of entries: advisory entries, whose
+  // `via` contains advisory objects, and chain entries (dependents that
+  // transitively inherit advisories), whose `via` contains only dependency
+  // name strings. Chain entries are skipped here — their underlying
+  // advisories are evaluated at the leaf entries, so counting both would
+  // double-report the same advisory.
+  const advisories = (v.via ?? []).filter((d) => typeof d === 'object' && d !== null);
+  if (advisories.length === 0) continue;
+
+  for (const adv of advisories) {
+    const sev = adv.severity ?? v.severity;
+    const pkgName = v.name;
+    const advUrl = adv.url ?? '';
+    if (sev === 'critical' || sev === 'high') {
+      const ex = matchesRegistry(pkgName, advUrl);
+      if (!ex) {
         failed = true;
         console.error(
-          `❌ FAIL  EXPIRED EXCEPTION  ${v.name}::${ex.advisory} (until ${ex.until}) — remediation must be completed or the exception re-approved\n`,
+          `❌ FAIL  ${sev.toUpperCase()}  ${pkgName}@${v.range} — ${adv.title ?? 'no title'}\n` +
+          `         advisory: ${advUrl}\n` +
+          `         remediation: ${(v.fixAvailable ?? {}).name ?? 'none listed'} → run: npm audit fix (non-breaking first)\n`,
         );
       } else {
-        console.warn(
-          `⚠️  WARN  ${sev.toUpperCase()} (registered exception)  ${v.name}@${v.range} — ${ex.advisory ?? 'advisory'}\n` +
-          `         owner: ${ex.owner ?? 'unassigned'} · remediation: ${ex.remediation ?? 'none documented'} · until: ${ex.until ?? 'no expiry'}\n`,
-        );
+        if (ex.until && ex.until < today) {
+          failed = true;
+          console.error(
+            `❌ FAIL  EXPIRED EXCEPTION  ${pkgName}::${ex.advisory} (until ${ex.until}) — remediation must be completed or the exception re-approved\n`,
+          );
+        } else {
+          console.warn(
+            `⚠️  WARN  ${sev.toUpperCase()} (registered exception)  ${pkgName}@${v.range} — ${ex.advisory ?? 'advisory'}\n` +
+            `         owner: ${ex.owner ?? 'unassigned'} · remediation: ${ex.remediation ?? 'none documented'} · until: ${ex.until ?? 'no expiry'}\n`,
+          );
+        }
+        staleRegistryEntries.delete(`${pkgName}::${ex.advisory}`);
       }
-      staleRegistryEntries.delete(`${v.name}::${ex.advisory}`);
+    } else {
+      console.warn(`⚠️  WARN  ${sev}  ${pkgName}@${v.range} — ${adv.title ?? 'no title'} (${advUrl})`);
     }
-  } else {
-    console.warn(`⚠️  WARN  ${sev}  ${v.name}@${v.range} — ${v.title ?? 'no title'}`);
   }
 }
 
