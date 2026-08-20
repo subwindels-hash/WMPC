@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:08a1e7eda47b",
+  "serialNumber": "urn:uuid:52811a184f47",
   "metadata": {
     "component": {
       "type": "application",
@@ -2957,8 +2957,8 @@
     {
       "type": "library",
       "name": "deepmerge-ts",
-      "version": "7.1.5",
-      "purl": "pkg:npm/deepmerge-ts@7.1.5",
+      "version": "8.0.1",
+      "purl": "pkg:npm/deepmerge-ts@8.0.1",
       "licenses": [
         {
           "license": "BSD-3-Clause"
@@ -6407,6 +6407,18 @@
     },
     {
       "type": "library",
+      "name": "@emnapi/runtime",
+      "version": "1.11.3",
+      "purl": "pkg:npm/%40emnapi/runtime@1.11.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "@emnapi/wasi-threads",
       "version": "1.2.1",
       "purl": "pkg:npm/%40emnapi/wasi-threads@1.2.1",
@@ -6503,12 +6515,324 @@
     },
     {
       "type": "library",
-      "name": "@isaacs/cliui",
-      "version": "8.0.2",
-      "purl": "pkg:npm/%40isaacs/cliui@8.0.2",
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "purl": "pkg:npm/%40img/colour@1.1.0",
       "licenses": [
         {
-          "license": "ISC"
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-darwin-arm64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-darwin-arm64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-darwin-x64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-darwin-x64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-freebsd-wasm32",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-freebsd-wasm32@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-darwin-arm64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-darwin-arm64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-darwin-x64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-darwin-x64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-arm",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-arm@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-arm64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-arm64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-ppc64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-ppc64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-riscv64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-riscv64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-s390x",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-s390x@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-x64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-x64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linuxmusl-arm64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-arm64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linuxmusl-x64",
+      "version": "1.3.2",
+      "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-x64@1.3.2",
+      "licenses": [
+        {
+          "license": "LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-arm",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linux-arm@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-arm64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linux-arm64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-ppc64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linux-ppc64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-riscv64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linux-riscv64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-s390x",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linux-s390x@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-x64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linux-x64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linuxmusl-arm64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linuxmusl-arm64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linuxmusl-x64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-linuxmusl-x64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-wasm32",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-wasm32@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-webcontainers-wasm32",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-webcontainers-wasm32@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-win32-arm64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-win32-arm64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0 AND LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-win32-ia32",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-win32-ia32@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0 AND LGPL-3.0-or-later"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-win32-x64",
+      "version": "0.35.3",
+      "purl": "pkg:npm/%40img/sharp-win32-x64@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0 AND LGPL-3.0-or-later"
         }
       ],
       "group": "wmpc-frontend"
@@ -6576,8 +6900,8 @@
     {
       "type": "library",
       "name": "@next/env",
-      "version": "14.2.35",
-      "purl": "pkg:npm/%40next/env@14.2.35",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/env@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6588,8 +6912,8 @@
     {
       "type": "library",
       "name": "@next/eslint-plugin-next",
-      "version": "14.2.6",
-      "purl": "pkg:npm/%40next/eslint-plugin-next@14.2.6",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/eslint-plugin-next@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6600,8 +6924,8 @@
     {
       "type": "library",
       "name": "@next/swc-darwin-arm64",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-darwin-arm64@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-darwin-arm64@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6612,8 +6936,8 @@
     {
       "type": "library",
       "name": "@next/swc-darwin-x64",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-darwin-x64@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-darwin-x64@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6624,8 +6948,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-arm64-gnu",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6636,8 +6960,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-arm64-musl",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6648,8 +6972,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-x64-gnu",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6660,8 +6984,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-x64-musl",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-linux-x64-musl@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-linux-x64-musl@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6672,20 +6996,8 @@
     {
       "type": "library",
       "name": "@next/swc-win32-arm64-msvc",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@14.2.33",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "@next/swc-win32-ia32-msvc",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-win32-ia32-msvc@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6696,8 +7008,8 @@
     {
       "type": "library",
       "name": "@next/swc-win32-x64-msvc",
-      "version": "14.2.33",
-      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@14.2.33",
+      "version": "15.5.23",
+      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -6746,18 +7058,6 @@
       "name": "@nolyfill/is-core-module",
       "version": "1.0.39",
       "purl": "pkg:npm/%40nolyfill/is-core-module@1.0.39",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "@pkgjs/parseargs",
-      "version": "0.11.0",
-      "purl": "pkg:npm/%40pkgjs/parseargs@0.11.0",
       "licenses": [
         {
           "license": "MIT"
@@ -6839,21 +7139,9 @@
     },
     {
       "type": "library",
-      "name": "@swc/counter",
-      "version": "0.1.3",
-      "purl": "pkg:npm/%40swc/counter@0.1.3",
-      "licenses": [
-        {
-          "license": "Apache-2.0"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "@swc/helpers",
-      "version": "0.5.5",
-      "purl": "pkg:npm/%40swc/helpers@0.5.5",
+      "version": "0.5.15",
+      "purl": "pkg:npm/%40swc/helpers@0.5.15",
       "licenses": [
         {
           "license": "Apache-2.0"
@@ -7055,12 +7343,36 @@
     },
     {
       "type": "library",
-      "name": "@typescript-eslint/parser",
-      "version": "7.2.0",
-      "purl": "pkg:npm/%40typescript-eslint/parser@7.2.0",
+      "name": "@typescript-eslint/eslint-plugin",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/eslint-plugin@8.67.0",
       "licenses": [
         {
-          "license": "BSD-2-Clause"
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@typescript-eslint/parser",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/parser@8.67.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@typescript-eslint/project-service",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/project-service@8.67.0",
+      "licenses": [
+        {
+          "license": "MIT"
         }
       ],
       "group": "wmpc-frontend"
@@ -7068,8 +7380,32 @@
     {
       "type": "library",
       "name": "@typescript-eslint/scope-manager",
-      "version": "7.2.0",
-      "purl": "pkg:npm/%40typescript-eslint/scope-manager@7.2.0",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/scope-manager@8.67.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@typescript-eslint/tsconfig-utils",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/tsconfig-utils@8.67.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@typescript-eslint/type-utils",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/type-utils@8.67.0",
       "licenses": [
         {
           "license": "MIT"
@@ -7080,8 +7416,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/types",
-      "version": "7.2.0",
-      "purl": "pkg:npm/%40typescript-eslint/types@7.2.0",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/types@8.67.0",
       "licenses": [
         {
           "license": "MIT"
@@ -7092,11 +7428,23 @@
     {
       "type": "library",
       "name": "@typescript-eslint/typescript-estree",
-      "version": "7.2.0",
-      "purl": "pkg:npm/%40typescript-eslint/typescript-estree@7.2.0",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/typescript-estree@8.67.0",
       "licenses": [
         {
-          "license": "BSD-2-Clause"
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@typescript-eslint/utils",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/utils@8.67.0",
+      "licenses": [
+        {
+          "license": "MIT"
         }
       ],
       "group": "wmpc-frontend"
@@ -7104,8 +7452,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/visitor-keys",
-      "version": "7.2.0",
-      "purl": "pkg:npm/%40typescript-eslint/visitor-keys@7.2.0",
+      "version": "8.67.0",
+      "purl": "pkg:npm/%40typescript-eslint/visitor-keys@8.67.0",
       "licenses": [
         {
           "license": "MIT"
@@ -7440,44 +7788,8 @@
     {
       "type": "library",
       "name": "ansi-regex",
-      "version": "6.2.2",
-      "purl": "pkg:npm/ansi-regex@6.2.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "ansi-regex",
       "version": "5.0.1",
       "purl": "pkg:npm/ansi-regex@5.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "ansi-regex",
-      "version": "6.2.2",
-      "purl": "pkg:npm/ansi-regex@6.2.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "ansi-regex",
-      "version": "6.2.2",
-      "purl": "pkg:npm/ansi-regex@6.2.2",
       "licenses": [
         {
           "license": "MIT"
@@ -7490,18 +7802,6 @@
       "name": "ansi-styles",
       "version": "4.3.0",
       "purl": "pkg:npm/ansi-styles@4.3.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "ansi-styles",
-      "version": "6.2.3",
-      "purl": "pkg:npm/ansi-styles@6.2.3",
       "licenses": [
         {
           "license": "MIT"
@@ -7586,18 +7886,6 @@
       "name": "array-includes",
       "version": "3.1.9",
       "purl": "pkg:npm/array-includes@3.1.9",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "array-union",
-      "version": "2.1.0",
-      "purl": "pkg:npm/array-union@2.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -7776,6 +8064,18 @@
     {
       "type": "library",
       "name": "balanced-match",
+      "version": "4.0.4",
+      "purl": "pkg:npm/balanced-match@4.0.4",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "balanced-match",
       "version": "1.0.2",
       "purl": "pkg:npm/balanced-match@1.0.2",
       "licenses": [
@@ -7812,8 +8112,8 @@
     {
       "type": "library",
       "name": "brace-expansion",
-      "version": "2.1.4",
-      "purl": "pkg:npm/brace-expansion@2.1.4",
+      "version": "5.0.9",
+      "purl": "pkg:npm/brace-expansion@5.0.9",
       "licenses": [
         {
           "license": "MIT"
@@ -7826,18 +8126,6 @@
       "name": "brace-expansion",
       "version": "1.1.18",
       "purl": "pkg:npm/brace-expansion@1.1.18",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "brace-expansion",
-      "version": "2.1.4",
-      "purl": "pkg:npm/brace-expansion@2.1.4",
       "licenses": [
         {
           "license": "MIT"
@@ -7867,13 +8155,6 @@
           "license": "MIT"
         }
       ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "busboy",
-      "version": "1.6.0",
-      "purl": "pkg:npm/busboy@1.6.0",
       "group": "wmpc-frontend"
     },
     {
@@ -8382,9 +8663,9 @@
     },
     {
       "type": "library",
-      "name": "didyoumean",
-      "version": "1.2.2",
-      "purl": "pkg:npm/didyoumean@1.2.2",
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "purl": "pkg:npm/detect-libc@2.1.2",
       "licenses": [
         {
           "license": "Apache-2.0"
@@ -8394,12 +8675,12 @@
     },
     {
       "type": "library",
-      "name": "dir-glob",
-      "version": "3.0.1",
-      "purl": "pkg:npm/dir-glob@3.0.1",
+      "name": "didyoumean",
+      "version": "1.2.2",
+      "purl": "pkg:npm/didyoumean@1.2.2",
       "licenses": [
         {
-          "license": "MIT"
+          "license": "Apache-2.0"
         }
       ],
       "group": "wmpc-frontend"
@@ -8466,18 +8747,6 @@
     },
     {
       "type": "library",
-      "name": "eastasianwidth",
-      "version": "0.2.0",
-      "purl": "pkg:npm/eastasianwidth@0.2.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "electron-to-chromium",
       "version": "1.5.399",
       "purl": "pkg:npm/electron-to-chromium@1.5.399",
@@ -8493,30 +8762,6 @@
       "name": "emoji-regex",
       "version": "9.2.2",
       "purl": "pkg:npm/emoji-regex@9.2.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "emoji-regex",
-      "version": "8.0.0",
-      "purl": "pkg:npm/emoji-regex@8.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "emoji-regex",
-      "version": "8.0.0",
-      "purl": "pkg:npm/emoji-regex@8.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -8707,8 +8952,8 @@
     {
       "type": "library",
       "name": "eslint-config-next",
-      "version": "14.2.6",
-      "purl": "pkg:npm/eslint-config-next@14.2.6",
+      "version": "15.5.23",
+      "purl": "pkg:npm/eslint-config-next@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -8791,8 +9036,8 @@
     {
       "type": "library",
       "name": "eslint-plugin-react-hooks",
-      "version": "5.0.0-canary-7118f5dd7-20230705",
-      "purl": "pkg:npm/eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705",
+      "version": "5.2.0",
+      "purl": "pkg:npm/eslint-plugin-react-hooks@5.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -8808,6 +9053,18 @@
       "licenses": [
         {
           "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "eslint-visitor-keys",
+      "version": "5.0.1",
+      "purl": "pkg:npm/eslint-visitor-keys@5.0.1",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
         }
       ],
       "group": "wmpc-frontend"
@@ -8901,6 +9158,18 @@
       "name": "fast-deep-equal",
       "version": "3.1.3",
       "purl": "pkg:npm/fast-deep-equal@3.1.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "fast-glob",
+      "version": "3.3.1",
+      "purl": "pkg:npm/fast-glob@3.3.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9054,18 +9323,6 @@
     },
     {
       "type": "library",
-      "name": "foreground-child",
-      "version": "3.3.1",
-      "purl": "pkg:npm/foreground-child@3.3.1",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "form-data",
       "version": "4.0.6",
       "purl": "pkg:npm/form-data@4.0.6",
@@ -9211,8 +9468,8 @@
     {
       "type": "library",
       "name": "glob",
-      "version": "10.3.10",
-      "purl": "pkg:npm/glob@10.3.10",
+      "version": "7.2.3",
+      "purl": "pkg:npm/glob@7.2.3",
       "licenses": [
         {
           "license": "ISC"
@@ -9222,9 +9479,9 @@
     },
     {
       "type": "library",
-      "name": "glob",
-      "version": "7.2.3",
-      "purl": "pkg:npm/glob@7.2.3",
+      "name": "glob-parent",
+      "version": "5.1.2",
+      "purl": "pkg:npm/glob-parent@5.1.2",
       "licenses": [
         {
           "license": "ISC"
@@ -9294,18 +9551,6 @@
     },
     {
       "type": "library",
-      "name": "globby",
-      "version": "11.1.0",
-      "purl": "pkg:npm/globby@11.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "goober",
       "version": "2.1.19",
       "purl": "pkg:npm/goober@2.1.19",
@@ -9324,18 +9569,6 @@
       "licenses": [
         {
           "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "graceful-fs",
-      "version": "4.2.11",
-      "purl": "pkg:npm/graceful-fs@4.2.11",
-      "licenses": [
-        {
-          "license": "ISC"
         }
       ],
       "group": "wmpc-frontend"
@@ -9441,6 +9674,18 @@
       "name": "https-proxy-agent",
       "version": "5.0.1",
       "purl": "pkg:npm/https-proxy-agent@5.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "ignore",
+      "version": "7.0.6",
+      "purl": "pkg:npm/ignore@7.0.6",
       "licenses": [
         {
           "license": "MIT"
@@ -9702,18 +9947,6 @@
     },
     {
       "type": "library",
-      "name": "is-fullwidth-code-point",
-      "version": "3.0.0",
-      "purl": "pkg:npm/is-fullwidth-code-point@3.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "is-generator-function",
       "version": "1.1.2",
       "purl": "pkg:npm/is-generator-function@1.1.2",
@@ -9942,18 +10175,6 @@
     },
     {
       "type": "library",
-      "name": "jackspeak",
-      "version": "2.3.6",
-      "purl": "pkg:npm/jackspeak@2.3.6",
-      "licenses": [
-        {
-          "license": "BlueOak-1.0.0"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "jiti",
       "version": "1.21.7",
       "purl": "pkg:npm/jiti@1.21.7",
@@ -10158,18 +10379,6 @@
     },
     {
       "type": "library",
-      "name": "lru-cache",
-      "version": "10.4.3",
-      "purl": "pkg:npm/lru-cache@10.4.3",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "math-intrinsics",
       "version": "1.1.0",
       "purl": "pkg:npm/math-intrinsics@1.1.0",
@@ -10231,23 +10440,11 @@
     {
       "type": "library",
       "name": "minimatch",
-      "version": "9.0.3",
-      "purl": "pkg:npm/minimatch@9.0.3",
+      "version": "10.2.6",
+      "purl": "pkg:npm/minimatch@10.2.6",
       "licenses": [
         {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "minimatch",
-      "version": "9.0.9",
-      "purl": "pkg:npm/minimatch@9.0.9",
-      "licenses": [
-        {
-          "license": "ISC"
+          "license": "BlueOak-1.0.0"
         }
       ],
       "group": "wmpc-frontend"
@@ -10272,18 +10469,6 @@
       "licenses": [
         {
           "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "minipass",
-      "version": "7.1.3",
-      "purl": "pkg:npm/minipass@7.1.3",
-      "licenses": [
-        {
-          "license": "BlueOak-1.0.0"
         }
       ],
       "group": "wmpc-frontend"
@@ -10315,8 +10500,8 @@
     {
       "type": "library",
       "name": "nanoid",
-      "version": "3.3.17",
-      "purl": "pkg:npm/nanoid@3.3.17",
+      "version": "3.3.18",
+      "purl": "pkg:npm/nanoid@3.3.18",
       "licenses": [
         {
           "license": "MIT"
@@ -10351,8 +10536,8 @@
     {
       "type": "library",
       "name": "next",
-      "version": "14.2.35",
-      "purl": "pkg:npm/next@14.2.35",
+      "version": "15.5.23",
+      "purl": "pkg:npm/next@15.5.23",
       "licenses": [
         {
           "license": "MIT"
@@ -10626,30 +10811,6 @@
     },
     {
       "type": "library",
-      "name": "path-scurry",
-      "version": "1.11.1",
-      "purl": "pkg:npm/path-scurry@1.11.1",
-      "licenses": [
-        {
-          "license": "BlueOak-1.0.0"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "path-type",
-      "version": "4.0.0",
-      "purl": "pkg:npm/path-type@4.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "picocolors",
       "version": "1.1.1",
       "purl": "pkg:npm/picocolors@1.1.1",
@@ -10723,20 +10884,8 @@
     {
       "type": "library",
       "name": "postcss",
-      "version": "8.4.31",
-      "purl": "pkg:npm/postcss@8.4.31",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "postcss",
-      "version": "8.5.25",
-      "purl": "pkg:npm/postcss@8.5.25",
+      "version": "8.5.26",
+      "purl": "pkg:npm/postcss@8.5.26",
       "licenses": [
         {
           "license": "MIT"
@@ -11262,6 +11411,18 @@
     },
     {
       "type": "library",
+      "name": "sharp",
+      "version": "0.35.3",
+      "purl": "pkg:npm/sharp@0.35.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "shebang-command",
       "version": "2.0.0",
       "purl": "pkg:npm/shebang-command@2.0.0",
@@ -11334,30 +11495,6 @@
     },
     {
       "type": "library",
-      "name": "signal-exit",
-      "version": "4.1.0",
-      "purl": "pkg:npm/signal-exit@4.1.0",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "slash",
-      "version": "3.0.0",
-      "purl": "pkg:npm/slash@3.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
       "name": "socket.io-client",
       "version": "4.8.3",
       "purl": "pkg:npm/socket.io-client@4.8.3",
@@ -11409,49 +11546,6 @@
       "name": "stop-iteration-iterator",
       "version": "1.1.0",
       "purl": "pkg:npm/stop-iteration-iterator@1.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "streamsearch",
-      "version": "1.1.0",
-      "purl": "pkg:npm/streamsearch@1.1.0",
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "string-width",
-      "version": "5.1.2",
-      "purl": "pkg:npm/string-width@5.1.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "string-width",
-      "version": "4.2.3",
-      "purl": "pkg:npm/string-width@4.2.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "string-width",
-      "version": "4.2.3",
-      "purl": "pkg:npm/string-width@4.2.3",
       "licenses": [
         {
           "license": "MIT"
@@ -11534,56 +11628,8 @@
     {
       "type": "library",
       "name": "strip-ansi",
-      "version": "7.2.0",
-      "purl": "pkg:npm/strip-ansi@7.2.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "strip-ansi",
-      "version": "7.2.0",
-      "purl": "pkg:npm/strip-ansi@7.2.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "strip-ansi",
       "version": "6.0.1",
       "purl": "pkg:npm/strip-ansi@6.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "strip-ansi",
-      "version": "6.0.1",
-      "purl": "pkg:npm/strip-ansi@6.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "strip-ansi",
-      "version": "7.2.0",
-      "purl": "pkg:npm/strip-ansi@7.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -11618,8 +11664,8 @@
     {
       "type": "library",
       "name": "styled-jsx",
-      "version": "5.1.1",
-      "purl": "pkg:npm/styled-jsx@5.1.1",
+      "version": "5.1.6",
+      "purl": "pkg:npm/styled-jsx@5.1.6",
       "licenses": [
         {
           "license": "MIT"
@@ -11750,8 +11796,8 @@
     {
       "type": "library",
       "name": "ts-api-utils",
-      "version": "1.4.3",
-      "purl": "pkg:npm/ts-api-utils@1.4.3",
+      "version": "2.5.0",
+      "purl": "pkg:npm/ts-api-utils@2.5.0",
       "licenses": [
         {
           "license": "MIT"
@@ -12040,30 +12086,6 @@
       "name": "word-wrap",
       "version": "1.2.5",
       "purl": "pkg:npm/word-wrap@1.2.5",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "wrap-ansi",
-      "version": "8.1.0",
-      "purl": "pkg:npm/wrap-ansi@8.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "wrap-ansi",
-      "version": "7.0.0",
-      "purl": "pkg:npm/wrap-ansi@7.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -14276,6 +14298,18 @@
     },
     {
       "type": "library",
+      "name": "@isaacs/fs-minipass",
+      "version": "4.0.1",
+      "purl": "pkg:npm/%40isaacs/fs-minipass@4.0.1",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@isaacs/ttlcache",
       "version": "1.4.1",
       "purl": "pkg:npm/%40isaacs/ttlcache@1.4.1",
@@ -14612,6 +14646,18 @@
     },
     {
       "type": "library",
+      "name": "@nodable/entities",
+      "version": "3.0.0",
+      "purl": "pkg:npm/%40nodable/entities@3.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@nodelib/fs.scandir",
       "version": "2.1.5",
       "purl": "pkg:npm/%40nodelib/fs.scandir@2.1.5",
@@ -14732,6 +14778,18 @@
     },
     {
       "type": "library",
+      "name": "@react-native-community/cli",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native-community/cli-clean",
       "version": "13.6.9",
       "purl": "pkg:npm/%40react-native-community/cli-clean@13.6.9",
@@ -14744,9 +14802,57 @@
     },
     {
       "type": "library",
+      "name": "@react-native-community/cli-clean",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-clean@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native-community/cli-config",
       "version": "13.6.9",
       "purl": "pkg:npm/%40react-native-community/cli-config@13.6.9",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native-community/cli-config",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-config@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native-community/cli-config-android",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-config-android@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native-community/cli-config-apple",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-config-apple@20.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -14780,6 +14886,18 @@
     },
     {
       "type": "library",
+      "name": "@react-native-community/cli-doctor",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-doctor@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native-community/cli-hermes",
       "version": "13.6.9",
       "purl": "pkg:npm/%40react-native-community/cli-hermes@13.6.9",
@@ -14804,9 +14922,33 @@
     },
     {
       "type": "library",
+      "name": "@react-native-community/cli-platform-android",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-platform-android@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native-community/cli-platform-apple",
       "version": "13.6.9",
       "purl": "pkg:npm/%40react-native-community/cli-platform-apple@13.6.9",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native-community/cli-platform-apple",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-platform-apple@20.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -14828,9 +14970,57 @@
     },
     {
       "type": "library",
+      "name": "@react-native-community/cli-platform-ios",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-platform-ios@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native-community/cli-server-api",
       "version": "13.6.9",
       "purl": "pkg:npm/%40react-native-community/cli-server-api@13.6.9",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native-community/cli-server-api",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-server-api@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native-community/cli-tools",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-tools@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native-community/cli-tools",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-tools@20.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -14852,6 +15042,18 @@
     },
     {
       "type": "library",
+      "name": "@react-native-community/cli-tools",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-tools@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native-community/cli-types",
       "version": "13.6.9",
       "purl": "pkg:npm/%40react-native-community/cli-types@13.6.9",
@@ -14864,9 +15066,33 @@
     },
     {
       "type": "library",
+      "name": "@react-native-community/cli-types",
+      "version": "20.2.0",
+      "purl": "pkg:npm/%40react-native-community/cli-types@20.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native/assets-registry",
       "version": "0.74.87",
       "purl": "pkg:npm/%40react-native/assets-registry@0.74.87",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native/assets-registry",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/assets-registry@0.86.2",
       "licenses": [
         {
           "license": "MIT"
@@ -14912,9 +15138,33 @@
     },
     {
       "type": "library",
+      "name": "@react-native/codegen",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/codegen@0.86.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native/community-cli-plugin",
       "version": "0.74.87",
       "purl": "pkg:npm/%40react-native/community-cli-plugin@0.74.87",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native/community-cli-plugin",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/community-cli-plugin@0.86.2",
       "licenses": [
         {
           "license": "MIT"
@@ -14948,6 +15198,30 @@
     },
     {
       "type": "library",
+      "name": "@react-native/debugger-frontend",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/debugger-frontend@0.86.2",
+      "licenses": [
+        {
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native/debugger-shell",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/debugger-shell@0.86.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native/dev-middleware",
       "version": "0.74.87",
       "purl": "pkg:npm/%40react-native/dev-middleware@0.74.87",
@@ -14972,6 +15246,18 @@
     },
     {
       "type": "library",
+      "name": "@react-native/dev-middleware",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/dev-middleware@0.86.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native/gradle-plugin",
       "version": "0.74.87",
       "purl": "pkg:npm/%40react-native/gradle-plugin@0.74.87",
@@ -14984,9 +15270,33 @@
     },
     {
       "type": "library",
+      "name": "@react-native/gradle-plugin",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/gradle-plugin@0.86.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native/js-polyfills",
       "version": "0.74.87",
       "purl": "pkg:npm/%40react-native/js-polyfills@0.74.87",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native/js-polyfills",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/js-polyfills@0.86.2",
       "licenses": [
         {
           "license": "MIT"
@@ -15032,9 +15342,33 @@
     },
     {
       "type": "library",
+      "name": "@react-native/normalize-colors",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/normalize-colors@0.86.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native/virtualized-lists",
       "version": "0.74.87",
       "purl": "pkg:npm/%40react-native/virtualized-lists@0.74.87",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@react-native/virtualized-lists",
+      "version": "0.86.2",
+      "purl": "pkg:npm/%40react-native/virtualized-lists@0.86.2",
       "licenses": [
         {
           "license": "MIT"
@@ -16131,24 +16465,24 @@
     },
     {
       "type": "library",
-      "name": "@web3-storage/multipart-parser",
-      "version": "1.0.0",
-      "purl": "pkg:npm/%40web3-storage/multipart-parser@1.0.0",
+      "name": "@vscode/sudo-prompt",
+      "version": "9.3.2",
+      "purl": "pkg:npm/%40vscode/sudo-prompt@9.3.2",
       "licenses": [
         {
-          "license": "(Apache-2.0 AND MIT)"
+          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
     },
     {
       "type": "library",
-      "name": "@xmldom/xmldom",
-      "version": "0.7.13",
-      "purl": "pkg:npm/%40xmldom/xmldom@0.7.13",
+      "name": "@web3-storage/multipart-parser",
+      "version": "1.0.0",
+      "purl": "pkg:npm/%40web3-storage/multipart-parser@1.0.0",
       "licenses": [
         {
-          "license": "MIT"
+          "license": "(Apache-2.0 AND MIT)"
         }
       ],
       "group": "wmpc-mobile"
@@ -16215,6 +16549,18 @@
     },
     {
       "type": "library",
+      "name": "accepts",
+      "version": "2.0.0",
+      "purl": "pkg:npm/accepts@2.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "acorn",
       "version": "8.18.0",
       "purl": "pkg:npm/acorn@8.18.0",
@@ -16266,6 +16612,18 @@
       "name": "agent-base",
       "version": "6.0.2",
       "purl": "pkg:npm/agent-base@6.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "agent-base",
+      "version": "7.1.4",
+      "purl": "pkg:npm/agent-base@7.1.4",
       "licenses": [
         {
           "license": "MIT"
@@ -16564,6 +16922,30 @@
     {
       "type": "library",
       "name": "ansi-styles",
+      "version": "5.2.0",
+      "purl": "pkg:npm/ansi-styles@5.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ansi-styles",
+      "version": "5.2.0",
+      "purl": "pkg:npm/ansi-styles@5.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ansi-styles",
       "version": "3.2.1",
       "purl": "pkg:npm/ansi-styles@3.2.1",
       "licenses": [
@@ -16593,6 +16975,18 @@
       "licenses": [
         {
           "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "anynum",
+      "version": "1.0.1",
+      "purl": "pkg:npm/anynum@1.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
@@ -16653,6 +17047,18 @@
       "licenses": [
         {
           "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "argparse",
+      "version": "2.0.1",
+      "purl": "pkg:npm/argparse@2.0.1",
+      "licenses": [
+        {
+          "license": "Python-2.0"
         }
       ],
       "group": "wmpc-mobile"
@@ -17019,6 +17425,18 @@
     },
     {
       "type": "library",
+      "name": "babel-plugin-syntax-hermes-parser",
+      "version": "0.36.0",
+      "purl": "pkg:npm/babel-plugin-syntax-hermes-parser@0.36.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "babel-plugin-transform-flow-enums",
       "version": "0.0.2",
       "purl": "pkg:npm/babel-plugin-transform-flow-enums@0.0.2",
@@ -17142,6 +17560,18 @@
       "name": "bl",
       "version": "4.1.0",
       "purl": "pkg:npm/bl@4.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "body-parser",
+      "version": "2.3.0",
+      "purl": "pkg:npm/body-parser@2.3.0",
       "licenses": [
         {
           "license": "MIT"
@@ -17584,11 +18014,11 @@
     {
       "type": "library",
       "name": "chownr",
-      "version": "2.0.0",
-      "purl": "pkg:npm/chownr@2.0.0",
+      "version": "3.0.0",
+      "purl": "pkg:npm/chownr@3.0.0",
       "licenses": [
         {
-          "license": "ISC"
+          "license": "BlueOak-1.0.0"
         }
       ],
       "group": "wmpc-mobile"
@@ -17607,9 +18037,33 @@
     },
     {
       "type": "library",
+      "name": "chromium-edge-launcher",
+      "version": "0.3.0",
+      "purl": "pkg:npm/chromium-edge-launcher@0.3.0",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "ci-info",
       "version": "3.9.0",
       "purl": "pkg:npm/ci-info@3.9.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ci-info",
+      "version": "2.0.0",
+      "purl": "pkg:npm/ci-info@2.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -17692,8 +18146,44 @@
     {
       "type": "library",
       "name": "cli-cursor",
+      "version": "3.1.0",
+      "purl": "pkg:npm/cli-cursor@3.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "cli-cursor",
+      "version": "3.1.0",
+      "purl": "pkg:npm/cli-cursor@3.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "cli-cursor",
       "version": "2.1.0",
       "purl": "pkg:npm/cli-cursor@2.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "cli-cursor",
+      "version": "3.1.0",
+      "purl": "pkg:npm/cli-cursor@3.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -18028,6 +18518,30 @@
     {
       "type": "library",
       "name": "commander",
+      "version": "12.1.0",
+      "purl": "pkg:npm/commander@12.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "commander",
+      "version": "9.5.0",
+      "purl": "pkg:npm/commander@9.5.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "commander",
       "version": "4.1.1",
       "purl": "pkg:npm/commander@4.1.1",
       "licenses": [
@@ -18123,6 +18637,18 @@
     },
     {
       "type": "library",
+      "name": "content-type",
+      "version": "2.1.0",
+      "purl": "pkg:npm/content-type@2.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "convert-source-map",
       "version": "2.0.0",
       "purl": "pkg:npm/convert-source-map@2.0.0",
@@ -18186,6 +18712,18 @@
       "name": "cosmiconfig",
       "version": "5.2.1",
       "purl": "pkg:npm/cosmiconfig@5.2.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "cosmiconfig",
+      "version": "9.0.2",
+      "purl": "pkg:npm/cosmiconfig@9.0.2",
       "licenses": [
         {
           "license": "MIT"
@@ -18570,18 +19108,6 @@
       "name": "debug",
       "version": "4.3.4",
       "purl": "pkg:npm/debug@4.3.4",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "debug",
-      "version": "2.6.9",
-      "purl": "pkg:npm/debug@2.6.9",
       "licenses": [
         {
           "license": "MIT"
@@ -19035,6 +19561,18 @@
     },
     {
       "type": "library",
+      "name": "encodeurl",
+      "version": "2.0.0",
+      "purl": "pkg:npm/encodeurl@2.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "end-of-stream",
       "version": "1.4.5",
       "purl": "pkg:npm/end-of-stream@1.4.5",
@@ -19062,6 +19600,18 @@
       "name": "env-editor",
       "version": "0.4.2",
       "purl": "pkg:npm/env-editor@0.4.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "env-paths",
+      "version": "2.2.1",
+      "purl": "pkg:npm/env-paths@2.2.1",
       "licenses": [
         {
           "license": "MIT"
@@ -19648,8 +20198,44 @@
     {
       "type": "library",
       "name": "execa",
+      "version": "5.1.1",
+      "purl": "pkg:npm/execa@5.1.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "execa",
+      "version": "5.1.1",
+      "purl": "pkg:npm/execa@5.1.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "execa",
       "version": "1.0.0",
       "purl": "pkg:npm/execa@1.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "execa",
+      "version": "5.1.1",
+      "purl": "pkg:npm/execa@5.1.1",
       "licenses": [
         {
           "license": "MIT"
@@ -20038,9 +20624,45 @@
     },
     {
       "type": "library",
+      "name": "fast-xml-builder",
+      "version": "1.3.1",
+      "purl": "pkg:npm/fast-xml-builder@1.3.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "fast-xml-parser",
+      "version": "5.11.0",
+      "purl": "pkg:npm/fast-xml-parser@5.11.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "fast-xml-parser",
       "version": "4.5.7",
       "purl": "pkg:npm/fast-xml-parser@4.5.7",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "fast-xml-parser",
+      "version": "5.11.0",
+      "purl": "pkg:npm/fast-xml-parser@5.11.0",
       "licenses": [
         {
           "license": "MIT"
@@ -20056,6 +20678,18 @@
       "licenses": [
         {
           "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "fb-dotslash",
+      "version": "0.5.8",
+      "purl": "pkg:npm/fb-dotslash@0.5.8",
+      "licenses": [
+        {
+          "license": "(MIT OR Apache-2.0)"
         }
       ],
       "group": "wmpc-mobile"
@@ -20518,18 +21152,6 @@
     },
     {
       "type": "library",
-      "name": "fs-minipass",
-      "version": "2.1.0",
-      "purl": "pkg:npm/fs-minipass@2.1.0",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "fs.realpath",
       "version": "1.0.0",
       "purl": "pkg:npm/fs.realpath@1.0.0",
@@ -20747,8 +21369,44 @@
     {
       "type": "library",
       "name": "get-stream",
+      "version": "6.0.1",
+      "purl": "pkg:npm/get-stream@6.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "get-stream",
+      "version": "6.0.1",
+      "purl": "pkg:npm/get-stream@6.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "get-stream",
       "version": "4.1.0",
       "purl": "pkg:npm/get-stream@4.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "get-stream",
+      "version": "6.0.1",
+      "purl": "pkg:npm/get-stream@6.0.1",
       "licenses": [
         {
           "license": "MIT"
@@ -21106,6 +21764,30 @@
     },
     {
       "type": "library",
+      "name": "hermes-compiler",
+      "version": "250829098.0.16",
+      "purl": "pkg:npm/hermes-compiler@250829098.0.16",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "hermes-estree",
+      "version": "0.36.0",
+      "purl": "pkg:npm/hermes-estree@0.36.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "hermes-estree",
       "version": "0.19.1",
       "purl": "pkg:npm/hermes-estree@0.19.1",
@@ -21142,6 +21824,54 @@
     },
     {
       "type": "library",
+      "name": "hermes-estree",
+      "version": "0.36.0",
+      "purl": "pkg:npm/hermes-estree@0.36.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "hermes-estree",
+      "version": "0.35.0",
+      "purl": "pkg:npm/hermes-estree@0.35.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "hermes-estree",
+      "version": "0.35.0",
+      "purl": "pkg:npm/hermes-estree@0.35.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "hermes-parser",
+      "version": "0.36.0",
+      "purl": "pkg:npm/hermes-parser@0.36.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "hermes-parser",
       "version": "0.19.1",
       "purl": "pkg:npm/hermes-parser@0.19.1",
@@ -21169,6 +21899,42 @@
       "name": "hermes-parser",
       "version": "0.23.1",
       "purl": "pkg:npm/hermes-parser@0.23.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "hermes-parser",
+      "version": "0.36.0",
+      "purl": "pkg:npm/hermes-parser@0.36.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "hermes-parser",
+      "version": "0.35.0",
+      "purl": "pkg:npm/hermes-parser@0.35.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "hermes-parser",
+      "version": "0.35.0",
+      "purl": "pkg:npm/hermes-parser@0.35.0",
       "licenses": [
         {
           "license": "MIT"
@@ -21251,18 +22017,6 @@
     {
       "type": "library",
       "name": "http-errors",
-      "version": "2.0.0",
-      "purl": "pkg:npm/http-errors@2.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "http-errors",
       "version": "2.0.1",
       "purl": "pkg:npm/http-errors@2.0.1",
       "licenses": [
@@ -21298,6 +22052,18 @@
     },
     {
       "type": "library",
+      "name": "https-proxy-agent",
+      "version": "7.0.6",
+      "purl": "pkg:npm/https-proxy-agent@7.0.6",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "human-signals",
       "version": "2.1.0",
       "purl": "pkg:npm/human-signals@2.1.0",
@@ -21311,8 +22077,32 @@
     {
       "type": "library",
       "name": "iconv-lite",
+      "version": "0.7.3",
+      "purl": "pkg:npm/iconv-lite@0.7.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "iconv-lite",
       "version": "0.6.3",
       "purl": "pkg:npm/iconv-lite@0.6.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "iconv-lite",
+      "version": "0.7.3",
+      "purl": "pkg:npm/iconv-lite@0.7.3",
       "licenses": [
         {
           "license": "MIT"
@@ -21385,6 +22175,18 @@
       "name": "import-fresh",
       "version": "2.0.0",
       "purl": "pkg:npm/import-fresh@2.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "import-fresh",
+      "version": "3.3.1",
+      "purl": "pkg:npm/import-fresh@3.3.1",
       "licenses": [
         {
           "license": "MIT"
@@ -22103,8 +22905,44 @@
     {
       "type": "library",
       "name": "is-stream",
+      "version": "2.0.1",
+      "purl": "pkg:npm/is-stream@2.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "is-stream",
+      "version": "2.0.1",
+      "purl": "pkg:npm/is-stream@2.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "is-stream",
       "version": "1.1.0",
       "purl": "pkg:npm/is-stream@1.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "is-stream",
+      "version": "2.0.1",
+      "purl": "pkg:npm/is-stream@2.0.1",
       "licenses": [
         {
           "license": "MIT"
@@ -22186,6 +23024,18 @@
     },
     {
       "type": "library",
+      "name": "is-unsafe",
+      "version": "2.0.2",
+      "purl": "pkg:npm/is-unsafe@2.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "is-valid-path",
       "version": "0.1.1",
       "purl": "pkg:npm/is-valid-path@0.1.1",
@@ -22249,6 +23099,18 @@
       "name": "is-wsl",
       "version": "2.2.0",
       "purl": "pkg:npm/is-wsl@2.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "is-wsl",
+      "version": "1.1.0",
+      "purl": "pkg:npm/is-wsl@1.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -22882,6 +23744,18 @@
     },
     {
       "type": "library",
+      "name": "js-yaml",
+      "version": "4.3.1",
+      "purl": "pkg:npm/js-yaml@4.3.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "jsc-android",
       "version": "250231.0.0",
       "purl": "pkg:npm/jsc-android@250231.0.0",
@@ -23185,6 +24059,18 @@
       "name": "kleur",
       "version": "3.0.3",
       "purl": "pkg:npm/kleur@3.0.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "launch-editor",
+      "version": "2.14.1",
+      "purl": "pkg:npm/launch-editor@2.14.1",
       "licenses": [
         {
           "license": "MIT"
@@ -23507,8 +24393,44 @@
     {
       "type": "library",
       "name": "log-symbols",
+      "version": "4.1.0",
+      "purl": "pkg:npm/log-symbols@4.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "log-symbols",
+      "version": "4.1.0",
+      "purl": "pkg:npm/log-symbols@4.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "log-symbols",
       "version": "2.2.0",
       "purl": "pkg:npm/log-symbols@2.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "log-symbols",
+      "version": "4.1.0",
+      "purl": "pkg:npm/log-symbols@4.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -23722,6 +24644,18 @@
     },
     {
       "type": "library",
+      "name": "media-typer",
+      "version": "1.1.1",
+      "purl": "pkg:npm/media-typer@1.1.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "memoize-one",
       "version": "5.2.1",
       "purl": "pkg:npm/memoize-one@5.2.1",
@@ -23794,9 +24728,33 @@
     },
     {
       "type": "library",
+      "name": "metro",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "metro-babel-transformer",
       "version": "0.80.12",
       "purl": "pkg:npm/metro-babel-transformer@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-babel-transformer",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-babel-transformer@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -23818,9 +24776,33 @@
     },
     {
       "type": "library",
+      "name": "metro-cache",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-cache@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "metro-cache-key",
       "version": "0.80.12",
       "purl": "pkg:npm/metro-cache-key@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-cache-key",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-cache-key@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -23842,9 +24824,33 @@
     },
     {
       "type": "library",
+      "name": "metro-config",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-config@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "metro-core",
       "version": "0.80.12",
       "purl": "pkg:npm/metro-core@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-core",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-core@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -23866,9 +24872,33 @@
     },
     {
       "type": "library",
+      "name": "metro-file-map",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-file-map@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "metro-minify-terser",
       "version": "0.80.12",
       "purl": "pkg:npm/metro-minify-terser@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-minify-terser",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-minify-terser@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -23890,9 +24920,57 @@
     },
     {
       "type": "library",
+      "name": "metro-resolver",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-resolver@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "metro-runtime",
       "version": "0.80.12",
       "purl": "pkg:npm/metro-runtime@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-runtime",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-runtime@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-runtime",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-runtime@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-runtime",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-runtime@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -23914,9 +24992,69 @@
     },
     {
       "type": "library",
+      "name": "metro-source-map",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-source-map@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-source-map",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-source-map@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-source-map",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-source-map@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-source-map",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-source-map@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "metro-symbolicate",
       "version": "0.80.12",
       "purl": "pkg:npm/metro-symbolicate@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-symbolicate",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-symbolicate@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -23938,9 +25076,33 @@
     },
     {
       "type": "library",
+      "name": "metro-transform-plugins",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-transform-plugins@0.84.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "metro-transform-worker",
       "version": "0.80.12",
       "purl": "pkg:npm/metro-transform-worker@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "metro-transform-worker",
+      "version": "0.84.5",
+      "purl": "pkg:npm/metro-transform-worker@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -23986,18 +25148,6 @@
     },
     {
       "type": "library",
-      "name": "mime",
-      "version": "1.6.0",
-      "purl": "pkg:npm/mime@1.6.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "mime-db",
       "version": "1.52.0",
       "purl": "pkg:npm/mime-db@1.52.0",
@@ -24010,9 +25160,81 @@
     },
     {
       "type": "library",
+      "name": "mime-db",
+      "version": "1.54.0",
+      "purl": "pkg:npm/mime-db@1.54.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "mime-db",
+      "version": "1.54.0",
+      "purl": "pkg:npm/mime-db@1.54.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "mime-types",
       "version": "2.1.35",
       "purl": "pkg:npm/mime-types@2.1.35",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "mime-types",
+      "version": "3.0.2",
+      "purl": "pkg:npm/mime-types@3.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "mime-types",
+      "version": "3.0.2",
+      "purl": "pkg:npm/mime-types@3.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "mimic-fn",
+      "version": "2.1.0",
+      "purl": "pkg:npm/mimic-fn@2.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "mimic-fn",
+      "version": "2.1.0",
+      "purl": "pkg:npm/mimic-fn@2.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -24130,6 +25352,18 @@
     },
     {
       "type": "library",
+      "name": "mimic-fn",
+      "version": "2.1.0",
+      "purl": "pkg:npm/mimic-fn@2.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "minimatch",
       "version": "9.0.9",
       "purl": "pkg:npm/minimatch@9.0.9",
@@ -24214,42 +25448,6 @@
     },
     {
       "type": "library",
-      "name": "minipass",
-      "version": "3.3.6",
-      "purl": "pkg:npm/minipass@3.3.6",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "minipass",
-      "version": "3.3.6",
-      "purl": "pkg:npm/minipass@3.3.6",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "minipass",
-      "version": "5.0.0",
-      "purl": "pkg:npm/minipass@5.0.0",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "minipass-collect",
       "version": "2.0.1",
       "purl": "pkg:npm/minipass-collect@2.0.1",
@@ -24287,8 +25485,8 @@
     {
       "type": "library",
       "name": "minizlib",
-      "version": "2.1.2",
-      "purl": "pkg:npm/minizlib@2.1.2",
+      "version": "3.1.0",
+      "purl": "pkg:npm/minizlib@3.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -24478,18 +25676,6 @@
     },
     {
       "type": "library",
-      "name": "ms",
-      "version": "2.0.0",
-      "purl": "pkg:npm/ms@2.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "mz",
       "version": "2.7.0",
       "purl": "pkg:npm/mz@2.7.0",
@@ -24553,6 +25739,18 @@
       "name": "negotiator",
       "version": "0.6.3",
       "purl": "pkg:npm/negotiator@0.6.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "negotiator",
+      "version": "1.0.0",
+      "purl": "pkg:npm/negotiator@1.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -24839,8 +26037,44 @@
     {
       "type": "library",
       "name": "npm-run-path",
+      "version": "4.0.1",
+      "purl": "pkg:npm/npm-run-path@4.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "npm-run-path",
+      "version": "4.0.1",
+      "purl": "pkg:npm/npm-run-path@4.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "npm-run-path",
       "version": "2.0.2",
       "purl": "pkg:npm/npm-run-path@2.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "npm-run-path",
+      "version": "4.0.1",
+      "purl": "pkg:npm/npm-run-path@4.0.1",
       "licenses": [
         {
           "license": "MIT"
@@ -24877,6 +26111,18 @@
       "name": "ob1",
       "version": "0.80.12",
       "purl": "pkg:npm/ob1@0.80.12",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ob1",
+      "version": "0.84.5",
+      "purl": "pkg:npm/ob1@0.84.5",
       "licenses": [
         {
           "license": "MIT"
@@ -24995,8 +26241,8 @@
     {
       "type": "library",
       "name": "on-finished",
-      "version": "2.3.0",
-      "purl": "pkg:npm/on-finished@2.3.0",
+      "version": "2.4.1",
+      "purl": "pkg:npm/on-finished@2.4.1",
       "licenses": [
         {
           "license": "MIT"
@@ -25007,8 +26253,8 @@
     {
       "type": "library",
       "name": "on-finished",
-      "version": "2.4.1",
-      "purl": "pkg:npm/on-finished@2.4.1",
+      "version": "2.3.0",
+      "purl": "pkg:npm/on-finished@2.3.0",
       "licenses": [
         {
           "license": "MIT"
@@ -25151,8 +26397,44 @@
     {
       "type": "library",
       "name": "onetime",
+      "version": "5.1.2",
+      "purl": "pkg:npm/onetime@5.1.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "onetime",
+      "version": "5.1.2",
+      "purl": "pkg:npm/onetime@5.1.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "onetime",
       "version": "2.0.1",
       "purl": "pkg:npm/onetime@2.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "onetime",
+      "version": "5.1.2",
+      "purl": "pkg:npm/onetime@5.1.2",
       "licenses": [
         {
           "license": "MIT"
@@ -25201,6 +26483,30 @@
       "name": "open",
       "version": "8.4.2",
       "purl": "pkg:npm/open@8.4.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "open",
+      "version": "6.4.0",
+      "purl": "pkg:npm/open@6.4.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "open",
+      "version": "7.4.2",
+      "purl": "pkg:npm/open@7.4.2",
       "licenses": [
         {
           "license": "MIT"
@@ -25259,8 +26565,44 @@
     {
       "type": "library",
       "name": "ora",
+      "version": "5.4.1",
+      "purl": "pkg:npm/ora@5.4.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ora",
+      "version": "5.4.1",
+      "purl": "pkg:npm/ora@5.4.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ora",
       "version": "3.4.0",
       "purl": "pkg:npm/ora@3.4.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ora",
+      "version": "5.4.1",
+      "purl": "pkg:npm/ora@5.4.1",
       "licenses": [
         {
           "license": "MIT"
@@ -25606,6 +26948,18 @@
     },
     {
       "type": "library",
+      "name": "path-expression-matcher",
+      "version": "1.6.2",
+      "purl": "pkg:npm/path-expression-matcher@1.6.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "path-is-absolute",
       "version": "1.0.1",
       "purl": "pkg:npm/path-is-absolute@1.0.1",
@@ -25847,8 +27201,8 @@
     {
       "type": "library",
       "name": "postcss",
-      "version": "8.4.49",
-      "purl": "pkg:npm/postcss@8.4.49",
+      "version": "8.5.26",
+      "purl": "pkg:npm/postcss@8.5.26",
       "licenses": [
         {
           "license": "MIT"
@@ -25919,8 +27273,32 @@
     {
       "type": "library",
       "name": "pretty-format",
+      "version": "29.7.0",
+      "purl": "pkg:npm/pretty-format@29.7.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "pretty-format",
       "version": "26.6.2",
       "purl": "pkg:npm/pretty-format@26.6.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "pretty-format",
+      "version": "29.7.0",
+      "purl": "pkg:npm/pretty-format@29.7.0",
       "licenses": [
         {
           "license": "MIT"
@@ -26081,6 +27459,18 @@
     },
     {
       "type": "library",
+      "name": "qs",
+      "version": "6.15.3",
+      "purl": "pkg:npm/qs@6.15.3",
+      "licenses": [
+        {
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "query-string",
       "version": "7.1.3",
       "purl": "pkg:npm/query-string@7.1.3",
@@ -26153,6 +27543,18 @@
     },
     {
       "type": "library",
+      "name": "raw-body",
+      "version": "3.0.2",
+      "purl": "pkg:npm/raw-body@3.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "rc",
       "version": "1.2.8",
       "purl": "pkg:npm/rc@1.2.8",
@@ -26180,6 +27582,18 @@
       "name": "react-devtools-core",
       "version": "5.3.2",
       "purl": "pkg:npm/react-devtools-core@5.3.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "react-devtools-core",
+      "version": "6.1.5",
+      "purl": "pkg:npm/react-devtools-core@6.1.5",
       "licenses": [
         {
           "license": "MIT"
@@ -26250,8 +27664,32 @@
     {
       "type": "library",
       "name": "react-is",
+      "version": "18.3.1",
+      "purl": "pkg:npm/react-is@18.3.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "react-is",
       "version": "17.0.2",
       "purl": "pkg:npm/react-is@17.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "react-is",
+      "version": "18.3.1",
+      "purl": "pkg:npm/react-is@18.3.1",
       "licenses": [
         {
           "license": "MIT"
@@ -26276,6 +27714,18 @@
       "name": "react-native",
       "version": "0.74.5",
       "purl": "pkg:npm/react-native@0.74.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "react-native",
+      "version": "0.86.2",
+      "purl": "pkg:npm/react-native@0.86.2",
       "licenses": [
         {
           "license": "MIT"
@@ -26737,6 +28187,18 @@
     {
       "type": "library",
       "name": "resolve-from",
+      "version": "4.0.0",
+      "purl": "pkg:npm/resolve-from@4.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "resolve-from",
       "version": "5.0.0",
       "purl": "pkg:npm/resolve-from@5.0.0",
       "licenses": [
@@ -26775,6 +28237,42 @@
       "name": "resolve.exports",
       "version": "2.0.3",
       "purl": "pkg:npm/resolve.exports@2.0.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "restore-cursor",
+      "version": "3.1.0",
+      "purl": "pkg:npm/restore-cursor@3.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "restore-cursor",
+      "version": "3.1.0",
+      "purl": "pkg:npm/restore-cursor@3.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "restore-cursor",
+      "version": "3.1.0",
+      "purl": "pkg:npm/restore-cursor@3.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -27001,6 +28499,18 @@
     {
       "type": "library",
       "name": "scheduler",
+      "version": "0.27.0",
+      "purl": "pkg:npm/scheduler@0.27.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "scheduler",
       "version": "0.23.2",
       "purl": "pkg:npm/scheduler@0.23.2",
       "licenses": [
@@ -27193,54 +28703,6 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "5.7.2",
-      "purl": "pkg:npm/semver@5.7.2",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "semver",
-      "version": "5.7.2",
-      "purl": "pkg:npm/semver@5.7.2",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "semver",
       "version": "7.8.5",
       "purl": "pkg:npm/semver@7.8.5",
       "licenses": [
@@ -27267,6 +28729,90 @@
       "name": "semver",
       "version": "5.7.2",
       "purl": "pkg:npm/semver@5.7.2",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "5.7.2",
+      "purl": "pkg:npm/semver@5.7.2",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.5",
+      "purl": "pkg:npm/semver@7.8.5",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.5",
+      "purl": "pkg:npm/semver@7.8.5",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.5",
+      "purl": "pkg:npm/semver@7.8.5",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.5",
+      "purl": "pkg:npm/semver@7.8.5",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "5.7.2",
+      "purl": "pkg:npm/semver@5.7.2",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.5",
+      "purl": "pkg:npm/semver@7.8.5",
       "licenses": [
         {
           "license": "ISC"
@@ -27282,18 +28828,6 @@
       "licenses": [
         {
           "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "send",
-      "version": "0.18.0",
-      "purl": "pkg:npm/send@0.18.0",
-      "licenses": [
-        {
-          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
@@ -27745,6 +29279,18 @@
     {
       "type": "library",
       "name": "source-map",
+      "version": "0.5.7",
+      "purl": "pkg:npm/source-map@0.5.7",
+      "licenses": [
+        {
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "source-map",
       "version": "0.6.1",
       "purl": "pkg:npm/source-map@0.6.1",
       "licenses": [
@@ -27949,20 +29495,8 @@
     {
       "type": "library",
       "name": "statuses",
-      "version": "2.0.1",
-      "purl": "pkg:npm/statuses@2.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "statuses",
-      "version": "2.0.1",
-      "purl": "pkg:npm/statuses@2.0.1",
+      "version": "2.0.2",
+      "purl": "pkg:npm/statuses@2.0.2",
       "licenses": [
         {
           "license": "MIT"
@@ -28345,6 +29879,30 @@
     {
       "type": "library",
       "name": "strnum",
+      "version": "2.4.2",
+      "purl": "pkg:npm/strnum@2.4.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "strnum",
+      "version": "2.4.2",
+      "purl": "pkg:npm/strnum@2.4.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "strnum",
       "version": "1.1.2",
       "purl": "pkg:npm/strnum@1.1.2",
       "licenses": [
@@ -28489,11 +30047,11 @@
     {
       "type": "library",
       "name": "tar",
-      "version": "6.2.1",
-      "purl": "pkg:npm/tar@6.2.1",
+      "version": "7.5.22",
+      "purl": "pkg:npm/tar@7.5.22",
       "licenses": [
         {
-          "license": "ISC"
+          "license": "BlueOak-1.0.0"
         }
       ],
       "group": "wmpc-mobile"
@@ -28813,11 +30371,11 @@
     {
       "type": "library",
       "name": "turbo-stream",
-      "version": "2.4.1",
-      "purl": "pkg:npm/turbo-stream@2.4.1",
+      "version": "3.2.1",
+      "purl": "pkg:npm/turbo-stream@3.2.1",
       "licenses": [
         {
-          "license": "ISC"
+          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
@@ -28902,6 +30460,18 @@
       "licenses": [
         {
           "license": "(MIT OR CC0-1.0)"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "type-is",
+      "version": "2.1.0",
+      "purl": "pkg:npm/type-is@2.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
@@ -29900,6 +31470,42 @@
     {
       "type": "library",
       "name": "ws",
+      "version": "7.5.13",
+      "purl": "pkg:npm/ws@7.5.13",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ws",
+      "version": "7.5.13",
+      "purl": "pkg:npm/ws@7.5.13",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ws",
+      "version": "7.5.13",
+      "purl": "pkg:npm/ws@7.5.13",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "ws",
       "version": "6.2.6",
       "purl": "pkg:npm/ws@6.2.6",
       "licenses": [
@@ -29941,6 +31547,18 @@
       "licenses": [
         {
           "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "xml-naming",
+      "version": "0.3.0",
+      "purl": "pkg:npm/xml-naming@0.3.0",
+      "licenses": [
+        {
+          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
@@ -30080,23 +31698,11 @@
     {
       "type": "library",
       "name": "yallist",
-      "version": "4.0.0",
-      "purl": "pkg:npm/yallist@4.0.0",
+      "version": "5.0.0",
+      "purl": "pkg:npm/yallist@5.0.0",
       "licenses": [
         {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "yallist",
-      "version": "4.0.0",
-      "purl": "pkg:npm/yallist@4.0.0",
-      "licenses": [
-        {
-          "license": "ISC"
+          "license": "BlueOak-1.0.0"
         }
       ],
       "group": "wmpc-mobile"

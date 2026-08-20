@@ -94,5 +94,8 @@
   },
   "prisma": {
     "schema": "prisma/schema.prisma"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.0"
   }
 }

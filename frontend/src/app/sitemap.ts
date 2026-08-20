@@ -10,7 +10,13 @@ const api = process.env.NEXT_PUBLIC_API_URL || 'https://www.windelslife.com/api/
 
 async function fetchIds(path: string): Promise<Array<{ id: number; updated_at?: string }>> {
   try {
-    const res = await fetch(`${api}${path}?limit=500`, { next: { revalidate: 3600 } });
+    // AbortSignal.timeout keeps an unreachable backend from hanging the
+    // build or the ISR regeneration — the sitemap is documented best-effort:
+    // if the API cannot answer within 10s, emit the static routes alone.
+    const res = await fetch(`${api}${path}?limit=500`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(10_000),
+    });
     if (!res.ok) return [];
     const json = await res.json();
     return (json?.data ?? []) as Array<{ id: number; updated_at?: string }>;
