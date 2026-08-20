@@ -2,7 +2,7 @@
 
 > **Directive:** Move from Engineering Completion Phase into Production Readiness, Operational Execution, Security/Compliance Validation, and Final Certification Phase.
 > **Started:** 2026-08-16
-> **Last Updated:** 2026-08-19
+> **Last Updated:** 2026-08-20
 > **Status:** 🔴 NOT PRODUCTION CERTIFIED — All code modules complete; operational execution in progress.
 
 ---
@@ -405,6 +405,9 @@
 
 | Date | Item | Change |
 |------|------|--------|
+| 2026-08-20 | Frontend | Lint 0 errors/warnings; `tsc --noEmit` clean; `next build` succeeded. Hook lint on gift-card admin, location selector, TypedProductBuilder fixed. `@wmpc/ui` no longer pulled into frontend `tsconfig` include (peer React types). |
+| 2026-08-20 | Backend | Prisma client regenerated offline; `tsc --noEmit` clean; lint clean. Offline vitest: 1 docs-portal drift failure regenerated (`docs-portal:generate`). |
+| 2026-08-20 | Certification | **Not 100% complete.** Remaining: GitHub `workflows:write` CI, provisioned Postgres+Redis, real payment/S3/malware/LLM keys, hosted observability, full DR/PITR, WCAG independent audit, NDPR/GDPR/PCI sign-off, executive certification. |
 | 2026-08-16 | All | Initial status document created |
 | 2026-08-16 | 1. SBOM Artifact Signing | Pipeline re-verified with throwaway RSA key; status → SIGN-OFF REQUIRED |
 | 2026-08-16 | 4. Legacy Backfill | Classifier re-executed on embedded PG; fresh DB clean; two-tenant test updated for doc portal tables; status → PASSED (fresh DB) / SIGN-OFF REQUIRED (production copy) |
