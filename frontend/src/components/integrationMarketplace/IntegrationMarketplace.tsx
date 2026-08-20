@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
 function connectorHealth(installs: Array<{ status: string }>) {
   const healthy = installs.filter(i => i.status === 'CONNECTED').length;

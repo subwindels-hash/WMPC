@@ -7,6 +7,8 @@ const router = Router();
 router.get('/products/:productId', c.getProductSeo);
 // Session 13 Deep Batch 2 — Security Configuration Center + sitemap (admin-gated)
 router.get('/sitemap', c.sitemap);
+router.get('/settings', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), c.getSeoSettings);
+router.put('/settings', authenticate, requireRoles('SUPER_ADMIN'), c.updateSeoSetting);
 router.get('/security-config', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), c.getSecurityConfig);
 router.put('/security-config', authenticate, requireRoles('SUPER_ADMIN'), c.updateSecurityConfig);
 export { router as seoIntelligenceRoutes };

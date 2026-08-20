@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 const CHECK_TYPES = ['KYC','KYB','GOV_ID','PASSPORT','DRIVERS','ADDRESS','FACE','LIVENESS','AML','BUSINESS'];
 
 // Step 177 pure helpers (mirror of backend/src/services/identityVerification.service.ts)

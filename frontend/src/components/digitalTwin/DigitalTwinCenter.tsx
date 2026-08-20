@@ -6,7 +6,7 @@ export default function DigitalTwinCenter() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/digital-twin/assets`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/digital-twin/assets`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => setAssets(d.data ?? [])).catch(() => {});
   }, []);
 

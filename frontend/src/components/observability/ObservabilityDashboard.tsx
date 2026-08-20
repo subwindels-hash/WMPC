@@ -1,21 +1,25 @@
 'use client';
 import { useEffect, useState } from 'react';
+import api from '@/lib/api';
+
+type Summary = { status: string; requests: number; errorPercentage: number; averageLatencyMs: number; uptimeSeconds: number; heapUsedBytes: number; generatedAt: string };
+const ALERTS = ['API availability','API error rate','API latency','No traffic','Heap pressure','PostgreSQL availability','PostgreSQL connections','Redis availability','Redis memory','Host disk space'];
+function Metric({ label, value, tone = '' }: { label: string; value: string | number; tone?: string }) { return <div className="rounded-xl border bg-white p-4"><p className="text-xs text-gray-500">{label}</p><strong className={`mt-1 block text-2xl ${tone}`}>{value}</strong></div>; }
 
 export default function ObservabilityDashboard() {
   const [anomalies, setAnomalies] = useState<any[]>([]);
+  const [summary, setSummary] = useState<Summary>();
+  useEffect(() => { Promise.all([api.get('/observability/summary'), api.get('/observability/anomalies')]).then(([status, anomaly]) => { setSummary(status.data?.data); setAnomalies(anomaly.data?.data ?? []); }).catch(() => undefined); }, []);
 
-  useEffect(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/observability/anomalies`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setAnomalies(d.data ?? [])).catch(() => {});
-  }, []);
-
-  return (
-    <div className="space-y-4">
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="border rounded p-4"><h4 className="font-semibold">Anomalies — {anomalies.length} (AIOps)</h4><div className="mt-2 space-y-1">{anomalies.map((a: any) => <div key={a.id} className="text-xs p-2 bg-red-50 rounded">{a.metric_name}: expected {a.expected_value} actual {a.actual_value} dev {a.deviation_pct}% {a.severity} {a.status}</div>)}{anomalies.length===0 && <div className="text-xs text-gray-500">AnomalyDetection metric/expected/actual/deviation/severity LOW/MED/HIGH/CRITICAL/detected/status. Pure detectAnomaly expected vs actual deviation threshold 30% → severity. IncidentCorrelation incident_ids/correlation_score/root_cause/remediation. Pure correlateIncidents same service + close time high correlation.</div>}</div></div>
-        <div className="border rounded p-4"><h4 className="font-semibold">Logs + Metrics + Traces + Dependencies + Health + Perf + Errors + RUM + Synthetic</h4><div className="text-xs text-gray-500 mt-2 space-y-1"><div>LogEntry service/level INFO/WARN/ERROR/DEBUG/message/trace_id/span_id. MetricEntry service/metric_name cpu/memory/latency/throughput/error_rate/api_latency/db_latency/queue_depth/value/labels. TraceEntry trace_id/span_id/parent/operation/duration/status OK/ERROR. ServiceDependency from/to/call_count/avg_latency/error_rate. HealthCheck service/endpoint/status UP/DOWN/DEGRADED/latency. PerformanceMetric endpoint/p50/p95/p99/avg/rps/error_rate. ErrorLog service/error_type/message/stack/count. RumEvent session/event_type page_view/click/error/performance. SyntheticCheck name/type ping/http/api/target/status.</div><div>Pure ingestLog, aggregateMetrics avg/min/max/count, traceDuration, buildDependencyMap from/to/call_count/avg_latency/error_rate, healthCheckStatus UP/DEGRADED/DOWN via latency/errorRate, performanceP95, groupErrors, detectAnomaly, correlateIncidents rootCause + remediation.</div></div></div>
-      </div>
-      <div className="border rounded p-4 bg-purple-50 dark:bg-purple-900/10"><h4 className="font-semibold text-sm">AIOps — anomaly detection + failure prediction + correlation + remediation + alert prioritization</h4><div className="text-xs text-gray-600 mt-1">Centralized logging, metrics, distributed tracing, service dependency maps, health checks, perf monitoring, error tracking, RUM, synthetic monitoring, infra/DB/queue/API monitoring. AIOps: anomaly detection expected vs actual deviation, failure prediction via latency/error trends, incident correlation timeDiff + same service → correlationScore + rootCause + remediation suggestion, alert prioritization via OperationalAlert. Reuses OperationalAlert/ArchitectureDecision.</div></div>
+  return <div className="space-y-6">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <Metric label="Runtime" value={summary?.status ?? 'Unavailable'} tone={summary?.status === 'HEALTHY' ? 'text-emerald-600' : 'text-amber-600'}/>
+      <Metric label="Requests / window" value={summary?.requests ?? '—'}/><Metric label="Error percentage" value={summary ? `${summary.errorPercentage}%` : '—'}/><Metric label="Average latency" value={summary ? `${summary.averageLatencyMs} ms` : '—'}/><Metric label="Process uptime" value={summary ? `${Math.round(summary.uptimeSeconds / 60)} min` : '—'}/><Metric label="Heap used" value={summary ? `${Math.round(summary.heapUsedBytes / 1048576)} MB` : '—'}/>
     </div>
-  );
+    <div className="grid gap-4 lg:grid-cols-2">
+      <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Production monitoring stack</h2><p className="mt-1 text-xs text-gray-500">Prometheus · Alertmanager · Grafana · PostgreSQL Exporter · Redis Exporter · Node Exporter</p><div className="mt-4 grid grid-cols-2 gap-2 text-xs">{ALERTS.map(alert => <div key={alert} className="rounded-lg bg-emerald-50 p-2 text-emerald-800">✓ {alert}</div>)}</div><p className="mt-4 text-xs text-gray-500">Grafana is provisioned on port 3001 in the observability Compose profile. Metrics can be protected with a dedicated scrape token.</p></section>
+      <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">AIOps anomalies — {anomalies.length}</h2><div className="mt-3 max-h-72 space-y-2 overflow-y-auto">{anomalies.map((item: any) => <div key={item.id} className="rounded-lg bg-red-50 p-3 text-xs"><strong>{item.metric_name}</strong>: expected {item.expected_value}, actual {item.actual_value} · {item.severity} · {item.status}</div>)}{anomalies.length === 0 && <p className="rounded-lg bg-gray-50 p-4 text-xs text-gray-500">No active anomalies have been recorded.</p>}</div></section>
+    </div>
+    <section className="rounded-xl border border-violet-200 bg-violet-50 p-5"><h2 className="font-semibold text-violet-950">Incident lifecycle is drill-tested</h2><p className="mt-1 text-sm text-violet-800">Detection → Alert → Investigation → Recovery → Verification → Incident Record. The isolated canary drill does not touch production traffic.</p><code className="mt-3 block rounded bg-white p-3 text-xs">npm --prefix backend run observability:drill</code></section>
+  </div>;
 }

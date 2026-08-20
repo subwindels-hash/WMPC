@@ -29,7 +29,7 @@ export default function ProductCard({ product }: { product: Product }) {
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-4xl">🛍️</div>
+          <Image src="/images/marketplace-fallback.png" alt={`${product.name} image coming soon`} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover opacity-80" />
         )}
         {flash && displayPrice !== null && (
           <span className="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow">

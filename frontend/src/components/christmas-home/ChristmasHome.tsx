@@ -7,7 +7,6 @@ import { fetchProfile } from '@/store/authSlice';
 import { fetchWishlist } from '@/store/session3Slices';
 import { getAccessToken } from '@/lib/api';
 import CartDrawer from '@/components/cart/CartDrawer';
-import AIShoppingAssistant from '@/components/enterprise-home/AIShoppingAssistant';
 import type { Product } from '@/types/product.types';
 
 import ChristmasAnnouncementBar from './ChristmasAnnouncementBar';
@@ -172,7 +171,6 @@ export default function ChristmasHome() {
       />
       {searchOpen && <MobileChristmasSearch categories={data.categories} onClose={() => setSearchOpen(false)} />}
       <ChristmasLiveToasts />
-      <AIShoppingAssistant />
       <CartDrawer />
     </div>
   );

@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { Prisma, NotificationChannel } from '@prisma/client';
 import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
-import { sendEmail } from '../utils/email.js';
+import { renderTemplate, sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
 
@@ -156,10 +156,19 @@ export function startNotificationWorker(): void {
         } catch (tplErr) {
           console.error('[notify-worker] template render failed, sending raw body:', (tplErr as Error).message);
         }
+        const newsletterHtml = typeof (data as Record<string, unknown> | undefined)?.newsletterHtml === 'string'
+          ? renderTemplate(String((data as Record<string, unknown>).newsletterHtml), {
+              first_name: user.first_name ?? 'WMPC member',
+              last_name: user.last_name ?? '',
+              email: user.email,
+              unsubscribe_url: `${env.FRONTEND_URL.replace(/\/$/, '')}/profile#newsletter`,
+            })
+          : undefined;
         const ok = await sendEmail({
           to: user.email,
-          subject,
-          text,
+          subject: renderTemplate(subject, { first_name: user.first_name ?? 'WMPC member', last_name: user.last_name ?? '', email: user.email }),
+          text: renderTemplate(text, { first_name: user.first_name ?? 'WMPC member', last_name: user.last_name ?? '', email: user.email }),
+          html: newsletterHtml,
         });
         if (ok) results.push('email');
       }

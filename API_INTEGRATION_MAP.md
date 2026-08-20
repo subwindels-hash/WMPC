@@ -70,11 +70,11 @@
 
 | # | API | Provider | Why it's needed | Repo status |
 |---|---|---|---|---|
-| 17 | **OpenAI-compatible chat-completions** | `.env`: COPILOT_LLM_API_KEY / BASE_URL / MODEL | AI Commerce Copilot (Step 137/149) — product Q&A, shopping assistance, AI customer care. **Without a key it serves honest deterministic rule-based replies** (never fakes intelligence). | ✅ Seam: `aiCopilotProvider.service.ts` |
+| 17 | **WMPC Native AI inference** | WMPC-private Ollama only (`WMPC_AI_BASE_URL`, `WMPC_AI_MODEL`) | Native AI Agent planning, grounded answers, tool use, RAG, workflows and delegation. Public inference hosts and external AI-provider keys are rejected. | ✅ Runtime: `aiInference.service.ts` + `aiAgentRuntime.service.ts` |
 | 18 | **Speech-to-Text** | `.env`: AI_STT_API_URL / KEY (Whisper-compatible) | Voice search + WhatsApp/Telegram voice shopping: transcribe audio → product search. Fails closed to no transcription when unset. | ✅ Seam: `voiceSearch.service.ts` |
 | 19 | **Meilisearch API** | `.env`: MEILISEARCH_URL / API_KEY / INDEX | Optional relevance-first search backend (typographic tolerance, faceting). PostgreSQL full-text is the default + authoritative filter layer; Meilisearch is an enhancement. | ✅ Seam: `searchBackends/` router |
 
-**Why:** AI differentiates the platform (copilot, voice/image search, AI care workforce); search quality drives conversion. Both degrade gracefully with no credentials.
+**Why:** WMPC-native AI, voice/image search and the AI care workforce improve marketplace access and conversion. The core Agent stays inside WMPC and degrades explicitly when private Ollama is unavailable.
 
 ## 1.6 Infrastructure
 
@@ -139,7 +139,7 @@ Machine-to-machine gateway (spec in `backend/docs/windels.openapi.yaml`): **`cli
 | **2. Money safety** | PayPal + Stripe + Blockonomics, webhook IDs, payout/settlement config | Multi-currency + refund/chargeback paths |
 | **3. Nigeria services** | VTPass, Twilio (or Vonage), Airalo, 1GLOBAL, Reloadly, Amadeus | Revenue-diversifying VAS module; each is individually fail-closed |
 | **4. Channels** | WhatsApp Cloud API, Telegram Bot API + webhook URLs (public HTTPS) | Reach customers where they chat |
-| **5. Differentiation** | OpenAI-compatible LLM, STT (voice search), Meilisearch, live-stream ingest | AI + search conversion uplift; all degrade gracefully |
+| **5. Differentiation** | WMPC-private Ollama AI, STT (voice search), Meilisearch, live-stream ingest | AI + search conversion uplift; all degrade gracefully |
 | **6. Infra** | S3 (uploads/CDN), Redis HA, event-bus consumers | Scale + durability |
 
 **Every integration follows the same contract:** sandbox credentials → automated balance/auth test endpoints (`/admin/providers/*/test`) → UAT certification → encrypted production credentials stored via `SecretEntry`/secretsKeyManagement (AES-256) → provider enabled. Never store keys in `.env` in production; use the secrets manager (SSM SecureString in the Terraform layout).

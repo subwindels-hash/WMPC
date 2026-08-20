@@ -7,7 +7,7 @@ export default function B2BAccountManager() {
 
   useEffect(() => {
     const token=localStorage.getItem('wmpc_access_token');
-    const apiUrl=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000';
+    const apiUrl=process.env.NEXT_PUBLIC_API_URL||'';
     fetch(`${apiUrl}/api/v1/b2b/accounts`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setAccounts(d.data??[]));
   }, []);
 

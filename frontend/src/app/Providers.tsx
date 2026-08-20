@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { store } from '@/store';
 import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
+import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
 
 /**
  * Session 5 — client providers wrapper.
@@ -23,6 +24,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <Provider store={store}>
       {children}
+      <GlobalAiAgentChat />
       <Toaster
         position="top-right"
         toastOptions={{

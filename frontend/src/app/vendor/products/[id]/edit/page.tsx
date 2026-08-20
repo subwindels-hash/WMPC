@@ -14,7 +14,7 @@ export default function EditProductPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/unified-products/${id}`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => setProduct(d.data ?? d))
       .catch(() => {});
@@ -25,7 +25,7 @@ export default function EditProductPage() {
 
   const transition = async (to: string) => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     await fetch(`${apiUrl}/api/v1/catalog/approval/${id}/transition`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

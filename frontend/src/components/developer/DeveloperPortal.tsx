@@ -5,7 +5,7 @@ export default function DeveloperPortal() {
   const [keys, setKeys] = useState<any[]>([]);
   const [sdks, setSdks] = useState<any[]>([]);
 
-  useEffect(()=>{ const token=localStorage.getItem('wmpc_access_token'); fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/developer/api-keys`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setKeys(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/developer/sdks`).then(r=>r.json()).then(d=>setSdks(d.data??[])).catch(()=>{}); },[]);
+  useEffect(()=>{ const token=localStorage.getItem('wmpc_access_token'); fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/developer/api-keys`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setKeys(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/developer/sdks`).then(r=>r.json()).then(d=>setSdks(d.data??[])).catch(()=>{}); },[]);
 
   return (
     <div className="space-y-4">

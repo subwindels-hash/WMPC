@@ -195,7 +195,7 @@ export function certifyProvider(input: ProviderCertificationInput): Certificatio
 }
 
 export interface PlatformCertificationInput {
-  copilotLlmConfigured: boolean;
+  nativeAiConfigured: boolean;
   streamIngestConfigured: boolean;
   objectStorageConfigured: boolean;
   tenantBackfillExecuted: boolean;
@@ -214,9 +214,9 @@ export function certifyPlatform(input: PlatformCertificationInput): Certificatio
       : { id, label, status: 'BLOCKED', detail: blockedDetail, action };
 
   return [
-    row('platform.copilot_llm', 'AI Copilot: live model', input.copilotLlmConfigured,
-      'An LLM provider is installed', 'No COPILOT_LLM_API_KEY — replies are the deterministic fallback',
-      'Set COPILOT_LLM_API_KEY to enable model-generated replies'),
+    row('platform.native_ai', 'WMPC AI Agent: native model runtime', input.nativeAiConfigured,
+      'A private local Ollama inference endpoint is configured', 'The WMPC AI runtime endpoint is not configured',
+      'Set WMPC_AI_PROVIDER and WMPC_AI_BASE_URL to the platform-managed inference service'),
     row('platform.stream_ingest', 'Live streaming: ingest endpoint', input.streamIngestConfigured,
       'STREAM_INGEST_BASE_URL is set', 'No ingest provider configured — streams cannot be published',
       'Provision an RTMP ingest provider and set STREAM_INGEST_BASE_URL'),

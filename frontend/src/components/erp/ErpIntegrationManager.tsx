@@ -9,14 +9,14 @@ export default function ErpIntegrationManager() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/erp/integrations`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/erp/integrations`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => setIntegrations(d.data ?? [])).catch(() => {});
   }, []);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = localStorage.getItem('wmpc_access_token');
-    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/erp/integrations`, {
+    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/erp/integrations`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ name, type, connectionType: 'REST', config: { endpoint, auth: { type: 'bearer' }, timeout: 5000 } }),
     });

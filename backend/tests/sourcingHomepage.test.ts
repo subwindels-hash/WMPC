@@ -41,7 +41,8 @@ describe('WMPC sourcing marketplace homepage variant (HOMEPAGE 4)', () => {
     expect(home).toContain('style={{ order: order(');
     expect(home).toContain('AnnouncementBar');
     expect(home).toContain('CartDrawer');
-    expect(home).toContain('AIShoppingAssistant');
+    expect(home).not.toContain('AIShoppingAssistant');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('GlobalAiAgentChat');
   });
 
   it('builds the 3-column hero: category sidebar with mega fly-out, carousel and account panel', () => {

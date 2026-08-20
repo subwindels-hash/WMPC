@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 const CHECK_TYPES = ['KYC','KYB','AML','SANCTIONS','PEP','ADVERSE_MEDIA','CDD','EDD'];
 
 // Step 162 pure helpers (mirror of backend/src/services/financialCrime.service.ts)

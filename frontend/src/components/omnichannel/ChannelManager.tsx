@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 export default function ChannelManager() {
   const [channels, setChannels] = useState<any[]>([]);
 
-  useEffect(()=>{ const token=localStorage.getItem('wmpc_access_token'); fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/omnichannel/channels`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setChannels(d.data??[])); },[]);
+  useEffect(()=>{ const token=localStorage.getItem('wmpc_access_token'); fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/omnichannel/channels`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setChannels(d.data??[])); },[]);
 
   return (
     <div className="border rounded p-4 space-y-3">

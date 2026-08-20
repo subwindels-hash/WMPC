@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { calculateDiscount, validatePromotion, detectAbuse, predictPerformance, calculateROI, PROMOTION_TYPES } from '../src/services/promotion.service.js';
 import { scoreFrequentlyBought, scoreAlsoViewed, scoreTrendingNearYou, scorePersonalized, feedbackDownrank, generateAssistantRecommendations } from '../src/services/aiRecommendation.service.js';
 import { scoreVendorHealth, benchmarkVendor } from '../src/services/vendorSuccess.service.js';
-import { detectIntent, suggestedToolsForIntent } from '../src/services/aiCopilot.service.js';
+import { planAgentRequest } from '../src/services/aiAgentRuntime.service.js';
 import { calculateCLV, predictChurn, revenueForecastConfidence, marketplaceHealthScore, aggregateHeatmap, nextRunAt } from '../src/services/biReporting.service.js';
 import { channelSyncStatus, mergeInventory, isValidChannelType } from '../src/services/omnichannel.service.js';
 import { calculateAbTestWinner, personalizationScore } from '../src/services/cms.service.js';
@@ -85,13 +85,13 @@ describe('vendor success', () => {
   });
 });
 
-describe('ai copilot', () => {
-  it('detectIntent', () => {
-    expect(detectIntent('I want to buy shoes').intent).toBe('product_search');
-    expect(detectIntent('return my order').intent).toBe('return_request');
+describe('WMPC native AI Agent planner', () => {
+  it('plans catalog and order requests', () => {
+    expect(planAgentRequest('I want to buy shoes').intent).toBe('search_catalog');
+    expect(planAgentRequest('find my order delivery').intent).toBe('find_orders');
   });
-  it('suggestedTools', () => {
-    expect(suggestedToolsForIntent('product_search')).toContain('search');
+  it('selects registered tools', () => {
+    expect(planAgentRequest('search for shoes').steps[0].tool).toBe('catalog.search');
   });
 });
 

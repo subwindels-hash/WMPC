@@ -46,6 +46,8 @@ tags:
     description: Operations mounted at /api/v1/adrs
   - name: Affiliate
     description: Operations mounted at /api/v1/affiliate
+  - name: Ai Agent
+    description: Operations mounted at /api/v1/ai-agent
   - name: Ai Agent Marketplace
     description: Operations mounted at /api/v1/agent-marketplace
   - name: Ai Agent Os
@@ -54,8 +56,6 @@ tags:
     description: Operations mounted at /api/v1/ai-audit-logs
   - name: Ai Community Assistant
     description: Operations mounted at /api/v1/ai-community-assistants
-  - name: Ai Copilot
-    description: Operations mounted at /api/v1/ai-copilot
   - name: Ai Learning Assistant
     description: Operations mounted at /api/v1/ai-learning-assistants
   - name: Ai Model Version
@@ -314,6 +314,8 @@ tags:
     description: Operations mounted at /api/v1/maturity
   - name: Monetization
     description: Operations mounted at /api/v1/monetization
+  - name: Newsletter
+    description: Operations mounted at /api/v1/newsletters
   - name: Nigerian Service
     description: Operations mounted at /api/v1/ng
   - name: Notification
@@ -1890,6 +1892,161 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-agent/public/messages:
+    post:
+      operationId: aiAgent_publicMessage
+      summary: Public message
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.publicMessage
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-agent/runtime/health:
+    get:
+      operationId: aiAgent_health
+      summary: Health
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.health
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-agent/sessions:
+    get:
+      operationId: aiAgent_listSessions
+      summary: List sessions
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.listSessions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: aiAgent_createSession
+      summary: Create session
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.createSession
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-agent/sessions/{sessionId}/messages:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: aiAgent_history
+      summary: History
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.history
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: aiAgent_sendMessage
+      summary: Send message
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.sendMessage
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: messageId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiAgent_approve
+      summary: Approve
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.approve
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-agent/tools:
+    get:
+      operationId: aiAgent_tools
+      summary: Tools
+      tags: [Ai Agent]
+      description: Handled by aiAgent.controller.tools
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-agents/agents/{agentId}/memories:
     parameters:
       - name: agentId
@@ -2473,81 +2630,6 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '200':
-          description: Successful response
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-  /api/v1/ai-copilot/sessions:
-    get:
-      operationId: aiCopilot_listSessions
-      summary: List sessions
-      tags: [Ai Copilot]
-      description: Handled by aiCopilot.controller.listSessions
-      x-schema-derived: false
-      responses:
-        '200':
-          description: Successful response
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-    post:
-      operationId: aiCopilot_createSession
-      summary: Create session
-      tags: [Ai Copilot]
-      description: Handled by aiCopilot.controller.createSession
-      x-schema-derived: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { type: object, additionalProperties: true }
-      responses:
-        '201':
-          description: Successful response
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-  /api/v1/ai-copilot/sessions/{sessionId}/messages:
-    parameters:
-      - name: sessionId
-        in: path
-        required: true
-        schema: { type: string }
-    get:
-      operationId: aiCopilot_history
-      summary: History
-      tags: [Ai Copilot]
-      description: Handled by aiCopilot.controller.history
-      x-schema-derived: false
-      responses:
-        '200':
-          description: Successful response
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-    post:
-      operationId: aiCopilot_sendMessage
-      summary: Send message
-      tags: [Ai Copilot]
-      description: Handled by aiCopilot.controller.sendMessage
-      x-schema-derived: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { type: object, additionalProperties: true }
-      responses:
-        '201':
           description: Successful response
           content:
             application/json:
@@ -22307,6 +22389,212 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/newsletters/campaigns:
+    post:
+      operationId: newsletter_createCampaign
+      summary: Create campaign
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.createCampaign
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/newsletters/campaigns/{id}/send:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: newsletter_sendCampaign
+      summary: Send campaign
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.sendCampaign
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/newsletters/preview:
+    post:
+      operationId: newsletter_preview
+      summary: Preview
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.preview
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/newsletters/subscribers:
+    get:
+      operationId: newsletter_subscribers
+      summary: Subscribers
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.subscribers
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/newsletters/subscription:
+    get:
+      operationId: newsletter_getSubscription
+      summary: Get subscription
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.getSubscription
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: newsletter_setSubscription
+      summary: Set subscription
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.setSubscription
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/newsletters/templates:
+    get:
+      operationId: newsletter_listTemplates
+      summary: List templates
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.listTemplates
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: newsletter_saveTemplate
+      summary: Save template
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.saveTemplate
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/newsletters/templates/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: newsletter_saveTemplate_2
+      summary: Save template
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.saveTemplate
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: newsletter_deleteTemplate
+      summary: Delete template
+      tags: [Newsletter]
+      description: Handled by newsletter.controller.deleteTemplate
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ng/admin/certification:
     get:
       operationId: nigerianService_adminCertificationReport
@@ -23996,6 +24284,21 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/observability/summary:
+    get:
+      operationId: observability_summary
+      summary: Summary
+      tags: [Observability]
+      description: Handled by observability.controller.summary
+      x-schema-derived: false
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:
@@ -28234,6 +28537,44 @@ paths:
       summary: Update security config
       tags: [Seo Intelligence]
       description: Handled by seoIntelligence.controller.updateSecurityConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/seo-intelligence/settings:
+    get:
+      operationId: seoIntelligence_getSeoSettings
+      summary: Get seo settings
+      tags: [Seo Intelligence]
+      description: Handled by seoIntelligence.controller.getSeoSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: seoIntelligence_updateSeoSetting
+      summary: Update seo setting
+      tags: [Seo Intelligence]
+      description: Handled by seoIntelligence.controller.updateSeoSetting
       x-schema-derived: false
       x-required-roles: [SUPER_ADMIN]
       requestBody:

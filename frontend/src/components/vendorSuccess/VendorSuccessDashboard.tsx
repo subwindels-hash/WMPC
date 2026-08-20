@@ -8,7 +8,7 @@ export default function VendorSuccessDashboard() {
 
   useEffect(()=>{
     const token=localStorage.getItem('wmpc_access_token');
-    const apiUrl=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000';
+    const apiUrl=process.env.NEXT_PUBLIC_API_URL||'';
     fetch(`${apiUrl}/api/v1/vendor-success/health-score`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setHealth(d.data)).catch(()=>{});
     fetch(`${apiUrl}/api/v1/vendor-success/performance`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setPerf(d.data? (Array.isArray(d.data)?d.data:[d.data]) : [])).catch(()=>{});
     fetch(`${apiUrl}/api/v1/vendor-success/coach`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setCoach(d.data??[])).catch(()=>{});

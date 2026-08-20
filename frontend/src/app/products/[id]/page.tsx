@@ -131,7 +131,7 @@ export default function ProductDetailPage() {
                     className="object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-6xl">🛍️</div>
+                  <Image src="/images/marketplace-fallback.png" alt={`${product.name} image coming soon`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover opacity-80" />
                 )}
               </div>
             </div>

@@ -30,6 +30,8 @@
     "graphql:generate": "node scripts/generate-graphql.mjs",
     "graphql:check": "node scripts/generate-graphql.mjs --check",
     "infra:check": "node scripts/validate-infra.mjs",
+    "observability:check": "node scripts/validate-observability.mjs",
+    "observability:drill": "node scripts/observability-incident-drill.mjs",
     "sdk:generate": "node scripts/generate-sdk.mjs",
     "sdk:check": "node scripts/generate-sdk.mjs --check",
     "docs-portal:generate": "node scripts/generate-docs-portal.mjs",

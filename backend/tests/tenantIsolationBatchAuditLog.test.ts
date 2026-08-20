@@ -57,15 +57,14 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (35/35)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (37/37)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
-    // Re-pinned 2026-08-15 (session 36, Module 2): 34 → 35. The extra site
-    // (checkoutEntitlement.service.ts — PARTIAL entitlement dispatch audit; the Module 1 availability-audit site
-    // audit is also stamped) — both stamped with withTenantId(); the census reports 0
-    // unattributed sites, so only the count pin moved, never the guarantee.
-    expect(sites.length).toBe(35);
+    // Re-pinned 2026-08-19: 35 → 36 for the WMPC Agent tool audit, then
+    // 36 → 37 for audited SEO setting changes. Both use withTenantId inside
+    // tenant-scoped transactions; the census still permits zero unattributed writes.
+    expect(sites.length).toBe(37);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

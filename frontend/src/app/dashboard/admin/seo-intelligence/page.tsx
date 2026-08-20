@@ -17,6 +17,7 @@ import toast from 'react-hot-toast';
  */
 export default function SeoIntelligencePage() {
   const [config, setConfig] = useState<Record<string, unknown>>({});
+  const [seoConfig, setSeoConfig] = useState<Record<string, unknown>>({});
   const [key, setKey] = useState('waf_enabled');
   const [value, setValue] = useState('');
   const [seo, setSeo] = useState<any>(null);
@@ -27,11 +28,23 @@ export default function SeoIntelligencePage() {
     const res = await api.get('/seo-intelligence/security-config').catch(() => null);
     if (res?.data?.data) setConfig(res.data.data);
   }
+  async function loadSeoConfig() {
+    const res = await api.get('/seo-intelligence/settings').catch(() => null);
+    if (res?.data?.data) setSeoConfig(res.data.data);
+  }
   async function loadSitemap() {
-    const res = await api.get('/seo-intelligence/sitemap').catch(() => null);
+    const res = await api.get('/seo-intelligence/sitemap', { params: { baseUrl: 'https://www.windelslife.com' } }).catch(() => null);
     if (res?.data?.data) setSitemapCount(res.data.data.count);
   }
-  useEffect(() => { loadConfig(); loadSitemap(); }, []);
+  useEffect(() => { loadConfig(); loadSeoConfig(); loadSitemap(); }, []);
+
+  async function updateSeoSetting(settingKey: string, settingValue: unknown) {
+    try {
+      const valueToSave = settingKey === 'keywords' && typeof settingValue === 'string' ? settingValue.split(',').map(item => item.trim()).filter(Boolean) : settingValue;
+      await api.put('/seo-intelligence/settings', { key: settingKey, value: valueToSave });
+      toast.success(`${settingKey} updated`); await loadSeoConfig();
+    } catch (e: any) { toast.error(e?.response?.data?.error?.message || 'SEO update failed'); }
+  }
 
   async function update() {
     try {
@@ -54,7 +67,17 @@ export default function SeoIntelligencePage() {
       <DashboardLayout>
         <div className="space-y-6">
           <h1 className="text-2xl font-bold text-gray-900">SEO Intelligence & Security Configuration</h1>
-          <p className="text-sm text-gray-500">AI SEO metadata + enterprise security controls (Step 128).</p>
+          <p className="text-sm text-gray-500">Manage production search metadata for https://www.windelslife.com, product SEO health, sitemap and security controls.</p>
+
+          <Card title="Website SEO settings">
+            <div className="grid gap-4 md:grid-cols-2">
+              {Object.entries(seoConfig).map(([settingKey, settingValue]) => <label key={settingKey} className="text-xs font-semibold text-gray-700">{settingKey.replaceAll('_', ' ')}
+                {typeof settingValue === 'boolean' ? <select value={String(settingValue)} onChange={event => setSeoConfig(current => ({ ...current, [settingKey]: event.target.value === 'true' }))} className="mt-1 w-full rounded-lg border p-2 text-sm"><option value="true">Enabled</option><option value="false">Disabled</option></select> : <input value={Array.isArray(settingValue) ? settingValue.join(', ') : String(settingValue ?? '')} onChange={event => setSeoConfig(current => ({ ...current, [settingKey]: event.target.value }))} className="mt-1 w-full rounded-lg border p-2 text-sm"/>}
+                <button onClick={() => updateSeoSetting(settingKey, seoConfig[settingKey])} className="mt-1 text-[10px] font-bold text-violet-700">Save setting</button>
+              </label>)}
+            </div>
+            <p className="mt-3 text-xs text-gray-500">Sitemap: https://www.windelslife.com/sitemap.xml · Robots: https://www.windelslife.com/robots.txt · URLs indexed: {sitemapCount ?? '—'}</p>
+          </Card>
 
           <div className="grid lg:grid-cols-2 gap-6">
             <Card title="Security Configuration Center">

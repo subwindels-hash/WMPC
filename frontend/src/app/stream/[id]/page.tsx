@@ -9,14 +9,14 @@ export default function StreamProductPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${apiUrl}/api/v1/stream-products/${id}/sessions`).then(r=>r.json()).then(d=>setSessions(d.data ?? []));
     if (token) fetch(`${apiUrl}/api/v1/stream-products/${id}/playback/summary`, { headers: { Authorization: `Bearer ${token}` } }).then(r=>r.json()).then(d=>setSummary(d.data ?? null));
   }, [id]);
 
   const track = async (eventType: string) => {
     const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     await fetch(`${apiUrl}/api/v1/stream-products/${id}/playback`, { method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body: JSON.stringify({ eventType, positionSec: summary?.last_position ?? 0, durationSec: 3600 }) });
     alert(`Tracked ${eventType} — playback_events (start/pause/seek/complete) — reuses Step 20 LiveStream infra + watermarking`);
   };

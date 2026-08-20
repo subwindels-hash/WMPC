@@ -1,6 +1,6 @@
 'use client';
 import { Fragment, useCallback, useEffect, useState } from 'react';
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
 // Session 32 — Financial Event Bus monitor (Revenue Guardian ↔ Payment Intent ↔ Vendor Settlement)
 

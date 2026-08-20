@@ -6,7 +6,7 @@ export default function AiModelManager() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/ai-models`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setModels(d.data ?? [])).catch(() => {});
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/ai-models`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setModels(d.data ?? [])).catch(() => {});
   }, []);
 
   return (

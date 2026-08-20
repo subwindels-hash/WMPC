@@ -1689,7 +1689,7 @@ export async function certificationReport() {
   }
 
   const platformChecks = certifyPlatform({
-    copilotLlmConfigured: !!process.env.COPILOT_LLM_API_KEY,
+    nativeAiConfigured: !!(process.env.WMPC_AI_BASE_URL || process.env.WMPC_AI_PROVIDER === 'LOCAL'),
     streamIngestConfigured: !!process.env.STREAM_INGEST_BASE_URL,
     objectStorageConfigured: !!(process.env.S3_BUCKET || process.env.R2_BUCKET),
     tenantBackfillExecuted: process.env.TENANT_BACKFILL_EXECUTED === 'true',

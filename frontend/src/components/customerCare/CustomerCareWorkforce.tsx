@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
 const DEPTS = ['Marketplace Support', 'Product Specialists', 'Order Support', 'Payment Support', 'Vendor Support', 'Affiliate Support', 'Event & Ticket Support', 'Travel & Service Support', 'Dispute & Escalation Support'];
 

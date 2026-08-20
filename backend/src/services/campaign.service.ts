@@ -38,8 +38,15 @@ export async function resolveSegment(segment: string): Promise<number[]> {
   else if (segment === 'ALL_VENDORS') where.role = { name: 'VENDOR' };
   else if (segment === 'NEW_USERS') where.created_at = { gte: new Date(Date.now() - 30 * 86400000) };
   else if (segment === 'VERIFIED_VENDORS') where.vendor_profile = { is_verified: true };
-  const users = await prisma.user.findMany({ where, select: { id: true }, take: MAX_RECIPIENTS_PER_SEND });
-  return users.map((u) => u.id);
+  else if (segment.startsWith('SUBSCRIBED_')) {
+    where.notification_preferences = { some: { channel: 'EMAIL', email_enabled: true } };
+    if (segment === 'SUBSCRIBED_CUSTOMERS') where.role = { name: 'CUSTOMER' };
+    if (segment === 'SUBSCRIBED_VENDORS') where.role = { name: 'VENDOR' };
+  }
+  return withTenantContext(getServiceContext('campaign.service'), async db => {
+    const users = await db.user.findMany({ where, select: { id: true }, take: MAX_RECIPIENTS_PER_SEND });
+    return users.map((u) => u.id);
+  });
 }
 
 export async function createCampaign(
@@ -89,15 +96,19 @@ export async function listCampaigns() {
 
 async function userAllowsChannel(userId: number, channel: string): Promise<boolean> {
   if (channel === 'IN_APP') return true;
-  const prefs = await prisma.notificationPreferenceEnhanced.findFirst({ where: { user_id: userId, channel } });
-  if (prefs) return prefs.enabled;
-  const legacy = await prisma.notificationPreference.findFirst({ where: { user_id: userId, channel: channel as NotificationChannel } });
-  if (legacy) {
-    if (channel === 'EMAIL') return legacy.email_enabled;
-    if (channel === 'SMS') return legacy.sms_enabled;
-    if (channel === 'IN_APP') return legacy.in_app_enabled;
-  }
-  return channel === 'EMAIL';
+  return withTenantContext(getServiceContext('campaign.service'), async db => {
+    const prefs = await db.notificationPreferenceEnhanced.findFirst({ where: { user_id: userId, channel } });
+    if (prefs) return prefs.enabled;
+    const legacy = await db.notificationPreference.findFirst({ where: { user_id: userId, channel: channel as NotificationChannel } });
+    if (legacy) {
+      if (channel === 'EMAIL') return legacy.email_enabled;
+      if (channel === 'SMS') return legacy.sms_enabled;
+      if (channel === 'IN_APP') return legacy.in_app_enabled;
+    }
+    // Marketing/newsletter email requires explicit opt-in; legacy transactional
+    // campaign email keeps its historical default until migrated.
+    return channel === 'EMAIL';
+  });
 }
 
 export async function sendCampaign(campaignId: number) {
@@ -117,7 +128,9 @@ export async function sendCampaign(campaignId: number) {
   try {
     const userIds = await resolveSegment(campaign.segment);
     const { notify } = await import('./notification.service.js');
-    const channel = campaign.channel.toLowerCase() as 'in_app' | 'email' | 'sms' | 'push' | 'whatsapp';
+    const channel = campaign.channel;
+    const newsletterHtml = campaign.segment.startsWith('SUBSCRIBED_') ? campaign.body ?? undefined : undefined;
+    const plainBody = newsletterHtml ? newsletterHtml.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : campaign.body ?? undefined;
     let sent = 0;
     let failed = 0;
 
@@ -128,9 +141,9 @@ export async function sendCampaign(campaignId: number) {
         const notification = await notify(userId, {
           type: campaign.notification_type,
           title: campaign.subject,
-          body: campaign.body ?? undefined,
+          body: plainBody,
           channels: [campaign.channel],
-          data: { campaignId, promotionId: campaign.promotion_id },
+          data: { campaignId, promotionId: campaign.promotion_id, ...(newsletterHtml && { newsletterHtml }) },
         });
         // Notification is enqueued through the existing queue; delivery status
         // is materialized by the worker/notification-center tables.

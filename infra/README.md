@@ -16,6 +16,10 @@ infra/
 ├── terraform/aws/             ← AWS topology (single region, Terraform ≥1.6 / AWS provider 5.x)
 │   ├── versions.tf  variables.tf  main.tf  network.tf
 │   ├── database.tf  cache.tf  secrets.tf  app.tf  outputs.tf
+├── observability/             ← Prometheus, Alertmanager, Grafana provisioning
+│   ├── prometheus/            ← scrape config + 10 alert rules
+│   ├── alertmanager/          ← grouping, inhibition, internal receivers
+│   └── grafana/               ← datasource + 16-panel production dashboard
 └── helm/wmpc/                 ← Kubernetes chart (backend + frontend + migrate hook)
     ├── Chart.yaml  values.yaml  README.md
     └── templates/  (_helpers, configmap, secret, deployments, job, services, ingress, hpa)
@@ -56,6 +60,19 @@ The backend image builds the Prisma client **offline** (embedded WASM query
 compiler — no `binaries.prisma.sh` download), so it builds in egress-restricted
 CI. `frontend/next.config.mjs` uses `output: 'standalone'` for a minimal
 runtime image.
+
+## Observability
+
+```bash
+export GRAFANA_ADMIN_PASSWORD='from-your-secret-manager'
+docker compose --profile observability up -d
+npm --prefix backend run observability:check
+npm --prefix backend run observability:drill
+```
+
+Grafana is available on port 3001, Prometheus on 9090 and Alertmanager on 9093.
+See `docs/ops/observability-runbook.md` for production token, ingress, receiver,
+alert-response and evidence requirements.
 
 ## Kubernetes
 

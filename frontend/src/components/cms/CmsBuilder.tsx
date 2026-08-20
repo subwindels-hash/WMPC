@@ -5,7 +5,7 @@ export default function CmsBuilder() {
   const [landing, setLanding] = useState<any[]>([]);
   const [faq, setFaq] = useState<any[]>([]);
 
-  useEffect(()=>{ fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/cms/landing-pages`).then(r=>r.json()).then(d=>setLanding(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000'}/api/v1/cms/faq`).then(r=>r.json()).then(d=>setFaq(d.data??[])); },[]);
+  useEffect(()=>{ fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/cms/landing-pages`).then(r=>r.json()).then(d=>setLanding(d.data??[])); fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/cms/faq`).then(r=>r.json()).then(d=>setFaq(d.data??[])); },[]);
 
   return (
     <div className="space-y-4">

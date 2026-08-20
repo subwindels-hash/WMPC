@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
 // Step 181 pure helpers (mirror of backend/src/services/aiAgentOs.service.ts)
 function routeToAgent(intent: string, departments: Array<{ slug: string; routing_intents: string[] }>) {

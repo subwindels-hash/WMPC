@@ -37,7 +37,7 @@ export default function ProductTypeSelector({ value, onChange, onContinue }: Pro
   );
 
   useEffect(() => {
-    const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+    const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
     fetch(`${API}/api/v1/product-types`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}` },
     })

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '');
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
 // Step 165 pure helpers (mirror of backend/src/services/procurement.service.ts)
 function evaluateBid(bid: { amount: number; deliveryTimeDays?: number; qualityScore?: number }, criteria: { maxAmount?: number; maxDeliveryDays?: number; minQuality?: number }) {

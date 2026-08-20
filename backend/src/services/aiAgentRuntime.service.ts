@@ -1,0 +1,177 @@
+import { Prisma, PrismaClient } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { createError } from '../middleware/errorHandler.js';
+import { getServiceContext, withTenantContext, withTenantId } from '../config/database.js';
+import { getAiInferenceProvider, AiRuntimeUnavailableError, type AiInferenceProvider } from './aiInference.service.js';
+import { triggerWorkflow } from './workflow.service.js';
+
+const prisma = new PrismaClient(prismaClientOptions());
+
+export type AgentRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN';
+export interface AgentActor { userId: number; role: AgentRole; }
+export type Risk = 'READ' | 'WRITE' | 'IRREVERSIBLE';
+
+export interface AgentTool {
+  name: string;
+  description: string;
+  roles: AgentRole[];
+  risk: Risk;
+  approvalRequired: boolean;
+  execute: (args: Record<string, unknown>, actor: AgentActor, db: Prisma.TransactionClient) => Promise<unknown>;
+}
+
+const ALL_ROLES: AgentRole[] = ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN'];
+const STAFF_ROLES: AgentRole[] = ['VENDOR', 'ADMIN', 'SUPER_ADMIN'];
+const ADMIN_ROLES: AgentRole[] = ['ADMIN', 'SUPER_ADMIN'];
+
+/** Internal action registry. Every entry declares RBAC and risk before it can be planned. */
+export const WMPC_AGENT_TOOLS: AgentTool[] = [
+  {
+    name: 'catalog.search', description: 'Search active WMPC listings', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const query = String(args.query ?? '').slice(0, 120);
+      return db.product.findMany({ where: { status: 'ACTIVE', ...(query && { OR: [{ name: { contains: query, mode: 'insensitive' } }, { description: { contains: query, mode: 'insensitive' } }] }) }, select: { id: true, name: true, description: true, price: true, currency: true, stock: true, average_rating: true }, take: 10 });
+    },
+  },
+  {
+    name: 'orders.find', description: 'Find orders visible to the caller', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, actor, db) {
+      const number = String(args.orderNumber ?? '').trim();
+      const ownership = actor.role === 'CUSTOMER' ? { customer_id: actor.userId } : actor.role === 'VENDOR' ? { vendor_id: actor.userId } : {};
+      return db.order.findMany({ where: { ...ownership, ...(number && { order_number: { contains: number, mode: 'insensitive' } }) }, select: { id: true, order_number: true, status: true, total_amount: true, currency: true, created_at: true, delivered_at: true }, orderBy: { created_at: 'desc' }, take: 10 });
+    },
+  },
+  {
+    name: 'knowledge.search', description: 'Retrieve authorized WMPC knowledge articles (RAG)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const query = String(args.query ?? '').slice(0, 120);
+      if (!query) return [];
+      return db.knowledgeBaseArticle.findMany({ where: { OR: [{ title: { contains: query, mode: 'insensitive' } }, { body: { contains: query, mode: 'insensitive' } }, { tags: { has: query.toLowerCase() } }] }, select: { id: true, slug: true, title: true, body: true, tags: true }, take: 5 });
+    },
+  },
+  {
+    name: 'marketplace.summary', description: 'Summarize tenant marketplace products and orders', roles: STAFF_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, actor, db) {
+      const orderWhere = actor.role === 'VENDOR' ? { vendor_id: actor.userId } : {};
+      const productWhere = actor.role === 'VENDOR' ? { vendor_id: actor.userId } : {};
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const [orders, products, lowStock, revenue, recentOrders, byStatus, vendorCustomers, tenantUsers] = await Promise.all([
+        db.order.count({ where: orderWhere }), db.product.count({ where: productWhere }),
+        db.product.count({ where: { ...productWhere, stock: { lte: 5 } } }),
+        db.order.aggregate({ where: orderWhere, _sum: { total_amount: true } }),
+        db.order.count({ where: { ...orderWhere, created_at: { gte: since } } }),
+        db.order.groupBy({ by: ['status'], where: orderWhere, _count: { _all: true } }),
+        actor.role === 'VENDOR' ? db.order.groupBy({ by: ['customer_id'], where: orderWhere }) : Promise.resolve([]),
+        actor.role === 'VENDOR' ? Promise.resolve(null) : db.user.count(),
+      ]);
+      return { orders, products, lowStockProducts: lowStock, ordersLast30Days: recentOrders, ordersByStatus: byStatus.map(row => ({ status: row.status, count: row._count._all })), authorizedCustomerCount: actor.role === 'VENDOR' ? vendorCustomers.length : tenantUsers, grossOrderValue: revenue._sum.total_amount ?? 0 };
+    },
+  },
+  {
+    name: 'listing.create', description: 'Create a draft marketplace listing', roles: STAFF_ROLES, risk: 'WRITE', approvalRequired: true,
+    async execute(args, actor, db) {
+      const vendorId = actor.role === 'VENDOR' ? actor.userId : Number(args.vendorId);
+      if (!vendorId) throw createError(400, 'INVALID_TOOL_ARGUMENTS', 'vendorId is required for an admin listing');
+      const name = String(args.name ?? '').trim();
+      const price = Number(args.price);
+      if (!name || !Number.isFinite(price) || price < 0) throw createError(400, 'INVALID_TOOL_ARGUMENTS', 'A listing name and non-negative price are required');
+      return db.product.create({ data: withTenantId({ vendor_id: vendorId, name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now()}`, description: String(args.description ?? ''), price, currency: String(args.currency ?? 'NGN').slice(0, 3).toUpperCase(), status: 'DRAFT' }), select: { id: true, name: true, status: true, price: true, currency: true } });
+    },
+  },
+  {
+    name: 'workflow.trigger', description: 'Start an existing WMPC workflow', roles: ADMIN_ROLES, risk: 'WRITE', approvalRequired: true,
+    async execute(args) { return triggerWorkflow(String(args.trigger ?? 'MANUAL'), (args.context as Record<string, unknown>) ?? {}); },
+  },
+  {
+    name: 'agent.delegate', description: 'Delegate work to an active specialized WMPC agent', roles: ALL_ROLES, risk: 'WRITE', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const type = String(args.agentType ?? 'customer_support');
+      const agent = await db.aiAgent.findFirst({ where: { agent_type: type, status: 'ACTIVE' }, orderBy: { id: 'asc' } });
+      if (!agent) return { status: 'NOT_DELEGATED', reason: `No active ${type} agent is registered` };
+      return db.aiAgentTask.create({ data: withTenantId({ agent_id: agent.id, input: (args.task as Prisma.InputJsonValue) ?? {}, status: 'PENDING' }), select: { id: true, agent_id: true, status: true, created_at: true } });
+    },
+  },
+];
+
+export function toolMetadata() { return WMPC_AGENT_TOOLS.map(({ execute: _execute, ...tool }) => tool); }
+export function authorizeTool(tool: AgentTool, actor: AgentActor): void {
+  if (!tool.roles.includes(actor.role)) throw createError(403, 'AGENT_TOOL_FORBIDDEN', `Role ${actor.role} cannot use ${tool.name}`);
+}
+
+export interface AgentPlan { intent: string; confidence: number; steps: Array<{ tool: string; args: Record<string, unknown> }>; requiresApproval: boolean; }
+
+/** Deterministic safety planner remains available even while local inference is restarting. */
+export function planAgentRequest(message: string): AgentPlan {
+  const text = message.toLowerCase();
+  const quoted = message.match(/["“]([^"”]+)["”]/)?.[1];
+  let intent = 'answer_question'; let confidence = 0.62; const steps: AgentPlan['steps'] = [];
+  if (/(create|add|publish).*(listing|product)/.test(text)) {
+    intent = 'create_listing'; confidence = 0.9;
+    const price = Number(message.match(/(?:₦|ngn|price\s*)\s*([\d,.]+)/i)?.[1]?.replace(/,/g, ''));
+    steps.push({ tool: 'listing.create', args: { name: quoted ?? '', price, description: message } });
+  } else if (/(draft|write|compose|generate).*(email|message|report|description|announcement|content|listing)/.test(text)) {
+    intent = 'generate_content'; confidence = 0.88;
+    // Retrieve tenant knowledge first so the native model can ground the draft.
+    steps.push({ tool: 'knowledge.search', args: { query: message } });
+  } else if (/(order|tracking|delivery)/.test(text)) {
+    intent = 'find_orders'; confidence = 0.86;
+    steps.push({ tool: 'orders.find', args: { orderNumber: message.match(/(?:WMPC[-\w]+|order\s*#?\s*[-\w]+)/i)?.[0] ?? '' } });
+  } else if (/(sales|revenue|business|performance|report|trend)/.test(text)) {
+    intent = 'analyze_marketplace'; confidence = 0.82; steps.push({ tool: 'marketplace.summary', args: {} });
+  } else if (/(workflow|run process|start process)/.test(text)) {
+    intent = 'trigger_workflow'; confidence = 0.8; steps.push({ tool: 'workflow.trigger', args: { trigger: 'MANUAL', context: { request: message } } });
+  } else if (/(specialist|delegate|fraud agent|support agent)/.test(text)) {
+    intent = 'delegate_agent'; confidence = 0.78; steps.push({ tool: 'agent.delegate', args: { agentType: /fraud/.test(text) ? 'fraud' : 'customer_support', task: { request: message } } });
+  } else if (/(find|search|show|buy|product|listing)/.test(text)) {
+    intent = 'search_catalog'; confidence = 0.79; steps.push({ tool: 'catalog.search', args: { query: quoted ?? message.replace(/\b(find|search|show|buy|products?|listings?|me|for)\b/gi, ' ').trim() } });
+  } else {
+    steps.push({ tool: 'knowledge.search', args: { query: message } });
+  }
+  const requiresApproval = steps.some(step => WMPC_AGENT_TOOLS.find(tool => tool.name === step.tool)?.approvalRequired);
+  return { intent, confidence, steps, requiresApproval };
+}
+
+async function audit(db: Prisma.TransactionClient, actor: AgentActor, action: string, metadata: Record<string, unknown>) {
+  await db.auditLog.create({ data: withTenantId({ user_id: actor.userId, role: actor.role, action_type: action, entity_type: 'wmpc_ai_agent', metadata: metadata as Prisma.InputJsonValue }) });
+}
+
+export async function executePlan(plan: AgentPlan, actor: AgentActor, approved = false) {
+  return withTenantContext(getServiceContext('aiAgentRuntime.service'), async db => {
+    const results: Array<{ tool: string; status: string; data?: unknown }> = [];
+    for (const step of plan.steps) {
+      const tool = WMPC_AGENT_TOOLS.find(candidate => candidate.name === step.tool);
+      if (!tool) throw createError(400, 'UNKNOWN_AGENT_TOOL', step.tool);
+      authorizeTool(tool, actor);
+      if (tool.approvalRequired && !approved) { results.push({ tool: tool.name, status: 'AWAITING_APPROVAL', data: step.args }); continue; }
+      try {
+        const data = await tool.execute(step.args, actor, db);
+        results.push({ tool: tool.name, status: 'COMPLETED', data });
+        await audit(db, actor, 'agent_tool_executed', { tool: tool.name, risk: tool.risk, args: step.args });
+      } catch (error) {
+        results.push({ tool: tool.name, status: 'FAILED', data: { error: (error as Error).message } });
+        await audit(db, actor, 'agent_tool_failed', { tool: tool.name, error: (error as Error).message });
+      }
+    }
+    return results;
+  });
+}
+
+function systemPrompt(actor: AgentActor, contextType: string): string {
+  return `You are the native WMPC AI Agent in context ${contextType}. The caller role is ${actor.role}. Answer only from the supplied authorized WMPC tool results and conversation. Never invent records or claim an unexecuted action completed. Clearly identify pending approvals and failures. Be concise and useful.`;
+}
+
+export async function runAgentTurn(input: { message: string; contextType: string; actor: AgentActor; history?: Array<{ role: 'user' | 'assistant'; content: string }>; inference?: AiInferenceProvider; executePlanFn?: typeof executePlan; }) {
+  const plan = planAgentRequest(input.message);
+  const toolResults = await (input.executePlanFn ?? executePlan)(plan, input.actor, false);
+  const pendingApproval = toolResults.some(result => result.status === 'AWAITING_APPROVAL');
+  const provider = input.inference ?? getAiInferenceProvider();
+  try {
+    const generated = await provider.generate({ system: systemPrompt(input.actor, input.contextType), messages: [...(input.history ?? []).slice(-10), { role: 'user', content: `${input.message}\n\nAuthorized tool results:\n${JSON.stringify(toolResults)}` }], context: { plan } });
+    return { response: generated.text, plan, toolResults, pendingApproval, runtime: { available: true, provider: generated.provider, model: generated.model } };
+  } catch (error) {
+    const unavailable = error instanceof AiRuntimeUnavailableError || (error as { code?: string }).code === 'AI_RUNTIME_UNAVAILABLE';
+    return { response: pendingApproval ? 'Your request is ready but requires approval before WMPC will execute it.' : 'The authorized WMPC tools completed, but the local AI model is currently unavailable. Results are included below.', plan, toolResults, pendingApproval, runtime: { available: false, provider: provider.kind, model: provider.model, error: unavailable ? (error as Error).message : 'Local inference failed' } };
+  }
+}
+
+export async function runtimeHealth() { return getAiInferenceProvider().health(); }

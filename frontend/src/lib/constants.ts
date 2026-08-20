@@ -42,7 +42,7 @@ export const PAYMENT_METHODS = [
   { value: 'STRIPE', label: 'Stripe', icon: '💜' },
 ] as const;
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 export function formatNaira(amount: number): string {
   return `₦${amount.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;

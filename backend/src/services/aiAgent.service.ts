@@ -1,0 +1,76 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { createError } from '../middleware/errorHandler.js';
+import { getServiceContext, withTenantContext, withTenantId } from '../config/database.js';
+import { executePlan, runAgentTurn, type AgentActor, type AgentPlan } from './aiAgentRuntime.service.js';
+import { authIdentityContext } from './auth.service.js';
+
+const prisma = new PrismaClient(prismaClientOptions());
+const CONTEXTS = ['marketplace_assistant', 'product_discovery', 'order_support', 'content_studio', 'business_analytics', 'operations'] as const;
+
+function normalizeRole(role: string): AgentActor['role'] {
+  if (role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'VENDOR') return role;
+  return 'CUSTOMER';
+}
+
+/** Re-read RBAC from the database; a stale JWT role can never authorize an Agent tool. */
+async function verifiedActor(userId: number): Promise<AgentActor> {
+  const user = await withTenantContext(authIdentityContext(), db => db.user.findUnique({ where: { id: userId }, select: { role: { select: { name: true } } } }));
+  if (!user) throw createError(401, 'UNAUTHORIZED', 'User not found');
+  return { userId, role: normalizeRole(user.role.name) };
+}
+
+export async function createSession(actorInput: { userId: number; roleName: string }, contextType: string) {
+  if (!CONTEXTS.includes(contextType as typeof CONTEXTS[number])) throw createError(400, 'INVALID_AGENT_CONTEXT', `contextType must be one of: ${CONTEXTS.join(', ')}`);
+  const actor = await verifiedActor(actorInput.userId);
+  return withTenantContext(getServiceContext('aiAgent.service'), db => db.aiCopilotSession.create({
+    // Existing table names are retained as a zero-downtime storage migration detail.
+    data: withTenantId({ user_id: actor.userId, role: actor.role, context_type: contextType, status: 'ACTIVE' }),
+  }));
+}
+
+export async function listSessions(userId: number) {
+  return withTenantContext(getServiceContext('aiAgent.service'), db => db.aiCopilotSession.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 20, include: { messages: { take: 1, orderBy: { created_at: 'desc' } } } }));
+}
+
+async function ownedSession(db: Prisma.TransactionClient, sessionId: number, userId: number) {
+  const session = await db.aiCopilotSession.findFirst({ where: { id: sessionId, user_id: userId } });
+  if (!session) throw createError(404, 'AGENT_SESSION_NOT_FOUND', 'AI Agent session not found');
+  if (session.status !== 'ACTIVE') throw createError(409, 'AGENT_SESSION_CLOSED', 'AI Agent session is closed');
+  return session;
+}
+
+export async function sendMessage(sessionId: number, message: string, actorInput: { userId: number; roleName: string }) {
+  const actor = await verifiedActor(actorInput.userId);
+  return withTenantContext(getServiceContext('aiAgent.service'), async db => {
+    const session = await ownedSession(db, sessionId, actor.userId);
+    const previous = await db.aiCopilotMessage.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'desc' }, take: 10 });
+    const history = previous.reverse().filter(item => item.sender === 'user' || item.sender === 'ai').map(item => ({ role: item.sender === 'ai' ? 'assistant' as const : 'user' as const, content: item.message }));
+    const userMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'user', message }) });
+    const turn = await runAgentTurn({ message, contextType: session.context_type, actor, history });
+    const aiMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'ai', message: turn.response, intent: turn.plan.intent, tools_used: { plan: turn.plan, results: turn.toolResults, runtime: turn.runtime } as unknown as Prisma.InputJsonValue }) });
+    return { userMessage, aiMessage, ...turn };
+  });
+}
+
+export async function approveAction(sessionId: number, messageId: number, actorInput: { userId: number; roleName: string }) {
+  const actor = await verifiedActor(actorInput.userId);
+  return withTenantContext(getServiceContext('aiAgent.service'), async db => {
+    await ownedSession(db, sessionId, actor.userId);
+    const message = await db.aiCopilotMessage.findFirst({ where: { id: messageId, session_id: sessionId, sender: 'ai' } });
+    const metadata = message?.tools_used as unknown as { plan?: AgentPlan; results?: Array<{ status: string }> } | null;
+    if (!metadata?.plan || !metadata.results?.some(result => result.status === 'AWAITING_APPROVAL')) throw createError(409, 'NO_PENDING_APPROVAL', 'This AI Agent message has no pending action');
+    const results = await executePlan(metadata.plan, actor, true);
+    await db.aiCopilotMessage.update({ where: { id: messageId }, data: { tools_used: { ...metadata, approval: { approvedBy: actor.userId, approvedAt: new Date().toISOString() }, results } as unknown as Prisma.InputJsonValue } });
+    const failed = results.some(result => result.status === 'FAILED');
+    const confirmation = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'system', message: failed ? 'Approved action finished with an error. Review the tool result.' : 'Approved action completed.', intent: metadata.plan.intent, tools_used: results as unknown as Prisma.InputJsonValue }) });
+    return { status: failed ? 'FAILED' : 'COMPLETED', results, message: confirmation };
+  });
+}
+
+export async function history(sessionId: number, userId: number) {
+  return withTenantContext(getServiceContext('aiAgent.service'), async db => {
+    await ownedSession(db, sessionId, userId);
+    return db.aiCopilotMessage.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'asc' } });
+  });
+}

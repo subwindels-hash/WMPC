@@ -2,7 +2,7 @@
 
 > **Directive:** Move from Engineering Completion Phase into Production Readiness, Operational Execution, Security/Compliance Validation, and Final Certification Phase.
 > **Started:** 2026-08-16
-> **Last Updated:** 2026-08-16
+> **Last Updated:** 2026-08-19
 > **Status:** 🔴 NOT PRODUCTION CERTIFIED — All code modules complete; operational execution in progress.
 
 ---
@@ -154,35 +154,35 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | BLOCKED |
+| **Status** | VALIDATING — DEPLOYMENT PACKAGE COMPLETE |
 | **Owner** | SRE / Platform |
-| **Dependency** | Provisioned infrastructure, Prometheus/Grafana deployment |
-| **Required Action** | Deploy Prometheus + Grafana → configure dashboards → conduct incident drill |
-| **Evidence Required** | Dashboard screenshots, alert configuration, incident drill transcript |
-| **Date Completed** | — |
-| **Validation Result** | Health endpoints (`GET /health`) and `apiUsageMonitor` work. Prometheus scrape endpoint at `GET /observability/metrics` proven with 3 tests. |
+| **Dependency** | Provisioned Docker/Kubernetes runner for hosted evidence |
+| **Required Action** | Deploy the committed observability profile → attach hosted dashboard/alert screenshots → SRE sign-off |
+| **Evidence Required** | Hosted dashboard screenshots, firing/resolved alert evidence, incident drill transcript |
+| **Date Completed** | 2026-08-19 (implementation and isolated drill) |
+| **Validation Result** | ✅ Private Prometheus + Alertmanager + Grafana stack, PostgreSQL/Redis/Node exporters, 16-panel production dashboard, 10 alert rules, optional constant-time scrape-token protection, runbook and config validator committed. `observability:check` passes; isolated incident lifecycle drill PASS (Detection → Alert → Investigation → Recovery → Verification → Record), evidence at `operations/observability/incident-drill-latest.md`. |
 | **Sign-off Authority** | SRE lead |
-| **Blocking Issue** | ⛔ **No hosted monitoring infrastructure.** Health/metrics endpoints are ready but no Prometheus/Grafana deployed. |
+| **Blocking Issue** | ⛔ **Hosted deployment evidence only.** This sandbox has no Docker/Podman binary, so screenshots and a real firing/resolved alert cannot be fabricated. |
 
 **Blocker classification:** Infrastructure dependency
 
 ### Required Dashboards
 
-- [ ] API health dashboard
-- [ ] Infrastructure health dashboard
-- [ ] Database health dashboard
-- [ ] Redis health dashboard
-- [ ] Background workers dashboard
-- [ ] Payments dashboard
-- [ ] AI/LLM usage dashboard
-- [ ] Storage dashboard
-- [ ] Security events dashboard
-- [ ] Critical business operations dashboard
+- [x] API health dashboard
+- [x] Infrastructure health dashboard
+- [x] Database health dashboard
+- [x] Redis health dashboard
+- [x] Background workers dashboard
+- [x] Payments dashboard
+- [x] AI/LLM usage dashboard
+- [x] Storage dashboard
+- [x] Security events dashboard
+- [x] Critical business operations dashboard
 
 ### Incident Drill
 
-- [ ] Simulate critical service failure
-- [ ] Demonstrate Detection → Alert → Investigation → Recovery → Verification → Incident record
+- [x] Simulate critical service failure
+- [x] Demonstrate Detection → Alert → Investigation → Recovery → Verification → Incident record
 
 ---
 

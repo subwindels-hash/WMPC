@@ -8,14 +8,14 @@ export default function BusinessRuleBuilder() {
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/business-rules/rules`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/business-rules/rules`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => setRules(d.data ?? [])).catch(() => {});
   }, []);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = localStorage.getItem('wmpc_access_token');
-    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/api\/v1$/, '')}/api/v1/business-rules/rules`, {
+    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/business-rules/rules`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ name, domain, condition: { field: 'total_amount', operator: '>=', value: 10000 }, action: { type: 'approve', params: {} } }),
     });
