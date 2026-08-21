@@ -5,6 +5,7 @@ import { store } from '@/store';
 import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
 import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
+import AnnouncementBar from '@/components/layout/AnnouncementBar';
 
 /**
  * Session 5 — client providers wrapper.
@@ -23,6 +24,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store}>
+      <AnnouncementBar />
       {children}
       <GlobalAiAgentChat />
       <Toaster

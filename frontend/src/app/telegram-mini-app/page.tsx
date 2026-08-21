@@ -184,7 +184,7 @@ export default function TelegramMiniAppPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 pb-20">
-      <header className="sticky top-0 z-10 bg-white border-b px-4 py-3">
+      <header className="sticky top-[var(--wmpc-announcement-height)] z-10 bg-white border-b px-4 py-3">
         <div className="flex items-center justify-between">
           <div>
             <div className="font-bold text-base">🛍 WMPC</div>
