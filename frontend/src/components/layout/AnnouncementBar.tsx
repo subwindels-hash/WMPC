@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useAnnouncementBarSuppressed } from './announcementBarContext';
 
 export type AnnouncementBarProps = {
   /** Messages scrolled across the bar. */
@@ -39,8 +38,6 @@ export default function AnnouncementBar({
 }: AnnouncementBarProps) {
   const [dismissed, setDismissed] = useState(false);
   const [mounted, setMounted] = useState(false);
-  // A page-level campaign bar (e.g. the Christmas bar) owns the slot instead.
-  const suppressed = useAnnouncementBarSuppressed();
 
   useEffect(() => {
     setMounted(true);
@@ -63,7 +60,7 @@ export default function AnnouncementBar({
     }
   }
 
-  if (suppressed || dismissed || items.length === 0) return null;
+  if (dismissed || items.length === 0) return null;
 
   const track = (
     <div className="wmpc-marquee__group" aria-hidden={undefined}>

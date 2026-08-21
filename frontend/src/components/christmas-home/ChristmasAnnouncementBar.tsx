@@ -7,7 +7,6 @@ import type { RootState } from '@/store';
 import api from '@/lib/api';
 import type { ChristmasAnnouncement, ChristmasAnnouncementConfig } from './types';
 import { liveAnnouncements } from './campaign';
-import { useClaimAnnouncementSlot } from '@/components/layout/announcementBarContext';
 
 const DEFAULT_MESSAGES: ChristmasAnnouncement[] = [
   { icon: '🎁', text: 'Merry Christmas from WMPC! Enjoy up to 50% OFF across all categories. Free delivery on orders over ₦25,000!', ctaText: 'Shop Now', ctaUrl: '/products?deals=1' },
@@ -51,10 +50,6 @@ export default function ChristmasAnnouncementBar({ config }: { config?: Christma
   }, [rotate, rotationSeconds, messages.length]);
 
   useEffect(() => { setIndex(0); }, [messages.length]);
-
-  // While this seasonal bar is visible it owns the announcement slot, so the
-  // global marquee bar stands down and the user never sees two stacked bars.
-  useClaimAnnouncementSlot(!dismissed && messages.length > 0);
 
   if (dismissed || !messages.length) return null;
   const message = messages[Math.min(index, messages.length - 1)];

@@ -6,7 +6,6 @@ import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
 import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
 import AnnouncementBar from '@/components/layout/AnnouncementBar';
-import { AnnouncementBarProvider } from '@/components/layout/announcementBarContext';
 
 /**
  * Session 5 — client providers wrapper.
@@ -25,10 +24,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store}>
-      <AnnouncementBarProvider>
-        <AnnouncementBar />
-        {children}
-      </AnnouncementBarProvider>
+      <AnnouncementBar />
+      {children}
       <GlobalAiAgentChat />
       <Toaster
         position="top-right"
