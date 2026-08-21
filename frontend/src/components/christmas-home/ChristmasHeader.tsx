@@ -564,7 +564,7 @@ export default function ChristmasHeader({
   const wishlistCount = Array.isArray(wishlist) ? wishlist.length : 0;
 
   return (
-    <header className="sticky top-0 z-[60] border-b border-red-100 bg-white/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/85" aria-label="WMPC Christmas marketplace header">
+    <header className="sticky top-[var(--wmpc-announcement-height)] z-[60] border-b border-red-100 bg-white/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/85" aria-label="WMPC Christmas marketplace header">
       <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-5 lg:gap-5 lg:px-8">
         <button onClick={onMenuOpen} aria-label="Open menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-800 transition hover:bg-red-50 lg:hidden">
           <MarketplaceIcon name="menu" className="h-5 w-5" />

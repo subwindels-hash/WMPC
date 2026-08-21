@@ -20,6 +20,16 @@
    Moving announcement bar (AnnouncementBar.tsx)
    Black text on white background, seamless infinite horizontal scroll.
 --------------------------------------------------------------------------- */
+/* Fixed bar height — page-level sticky headers offset their `top` by this so
+   they dock underneath the always-visible bar instead of covering it. */
+:root {
+  --wmpc-announcement-height: 2.25rem;
+}
+
+.wmpc-announcement {
+  height: var(--wmpc-announcement-height);
+}
+
 .wmpc-marquee {
   --wmpc-marquee-duration: 40s;
   overflow: hidden;
@@ -32,6 +42,7 @@
 .wmpc-marquee__track {
   display: flex;
   width: max-content;
+  height: 100%;
   animation: wmpc-marquee-scroll var(--wmpc-marquee-duration) linear infinite;
 }
 
@@ -50,7 +61,6 @@
   display: inline-flex;
   align-items: center;
   gap: 1.5rem;
-  padding: 0.5rem 0;
   margin-right: 1.5rem;
   white-space: nowrap;
   font-size: 0.75rem;
@@ -70,21 +80,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wmpc-marquee__track {
-    animation: none;
-    width: 100%;
-  }
   .wmpc-marquee {
+    overflow-x: auto;
     -webkit-mask-image: none;
     mask-image: none;
   }
+  .wmpc-marquee__track {
+    animation: none;
+  }
+  /* The duplicate copy exists only to make the loop seamless. */
   .wmpc-marquee__track > .wmpc-marquee__group[aria-hidden='true'] {
     display: none;
-  }
-  .wmpc-marquee__group {
-    flex-wrap: wrap;
-    justify-content: center;
-    width: 100%;
   }
 }
 
