@@ -1808,7 +1808,7 @@
       "name": "SBOM (CycloneDX 1.5)",
       "path": "backend/docs/sbom/wmpc-sbom.json",
       "description": "2,657 components across backend/frontend/mobile/component-library (sbom:check).",
-      "size": 669952
+      "size": 712432
     },
     {
       "name": "Threat model / STRIDE",
@@ -1832,7 +1832,7 @@
       "name": "CI/CD pipeline",
       "path": ".github/workflows/ci.yml",
       "description": "7-job workflow, 26+ gates; active on GitHub Actions.",
-      "size": 17713
+      "size": 18490
     },
     {
       "name": "SDKs (5 languages)",

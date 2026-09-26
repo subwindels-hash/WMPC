@@ -25,8 +25,11 @@
 #                      → typecheck → lint → OpenAPI/events/GraphQL/IaC/SDK/
 #                      docs-portal drift guards → SBOM check/verify
 #                      → offline test suite
-#   frontend-gates     install → lint → typecheck → tokens/UI drift guards
-#                      → production build
+#   frontend-gates     install → lint → typecheck → unit tests (vitest/jsdom)
+#                      → tokens/UI drift guards → production build
+#                      NOTE: the job `name:` below is referenced verbatim by
+#                      branch protection as a required check — renaming it
+#                      silently blocks every PR on a check that never reports.
 #   mobile-gates       install → lint → typecheck → jest suite
 #   dependency-audit   npm audit (lockfile-level, no install) against the
 #                      committed exceptions registry; fails on any
@@ -204,6 +207,17 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+        working-directory: frontend
+
+      # Unit tests (vitest + Testing Library, jsdom). Placed before the drift
+      # guards and the production build so a logic regression reports in
+      # seconds rather than after a full Next.js build.
+      #
+      # Depends on the component-library install above: tests/components
+      # renders @wmpc/ui from source, which resolves react via the frontend's
+      # copy (see resolve.dedupe in frontend/vitest.config.ts).
+      - name: Unit tests
+        run: npm test
         working-directory: frontend
 
       # STEP 211/227 -- design tokens are derived from the live theme;
