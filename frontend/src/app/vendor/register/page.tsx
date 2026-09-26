@@ -8,7 +8,7 @@ import Alert from '@/components/ui/Alert';
 import Link from 'next/link';
 
 export default function VendorRegisterPage() {
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', vendorType: 'GENERAL' });
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL' });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -27,7 +27,9 @@ export default function VendorRegisterPage() {
           firstName: form.firstName,
           lastName: form.lastName,
           roleName: 'VENDOR',
-          vendor: { business_name: form.businessName, vendor_type: form.vendorType },
+          businessName: form.businessName,
+          whatAreYouSelling: form.whatAreYouSelling,
+          vendorType: form.vendorType,
         }),
       });
       const data = await res.json();
@@ -63,6 +65,7 @@ export default function VendorRegisterPage() {
               <Input id="last" label="Last name" value={form.lastName} onChange={(e) => setForm(p => ({ ...p, lastName: e.target.value }))} required />
             </div>
             <Input id="biz" label="Business name" value={form.businessName} onChange={(e) => setForm(p => ({ ...p, businessName: e.target.value }))} required />
+            <Input id="selling" label="What are you selling?" value={form.whatAreYouSelling} onChange={(e) => setForm(p => ({ ...p, whatAreYouSelling: e.target.value }))} required />
             <Input id="email" label="Email" type="email" value={form.email} onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))} required />
             <Input id="password" label="Password" type="password" value={form.password} onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))} required minLength={8} />
             <div>

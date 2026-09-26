@@ -22,6 +22,7 @@ router.get('/progress/:digitalProductId', creatorController.getProgress);
 // Onboarding
 router.get('/onboarding', creatorController.getOnboarding);
 router.post('/onboarding/complete', creatorController.completeStep);
+router.put('/onboarding/payment', creatorController.saveOnboardingPayment);
 
 // Analytics + leaderboard
 router.get('/stats', creatorController.myCreatorStats);

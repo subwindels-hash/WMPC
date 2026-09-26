@@ -79,6 +79,52 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     }
   });
 
+  test('guides a vendor through persisted store and settlement milestones', async ({ page }) => {
+    await authenticate(page);
+    const vendor = { ...customer, id: 77, email: 'vendor.e2e@example.test', roleName: 'VENDOR' };
+    let storeSaved = false;
+    let paymentSaved = false;
+    let storePayload: unknown;
+    let paymentPayload: unknown;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: vendor }) });
+      if (pathname === '/store/settings/GENERAL' && request.method() === 'PUT') {
+        storePayload = request.postDataJSON(); storeSaved = true;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: {} }) });
+      }
+      if (pathname === '/creator/onboarding/payment' && request.method() === 'PUT') {
+        paymentPayload = request.postDataJSON(); paymentSaved = true;
+      }
+      if (pathname === '/creator/onboarding' || (pathname === '/creator/onboarding/payment' && request.method() === 'PUT')) {
+        const completed = ['profile', ...(storeSaved ? ['store'] : []), ...(paymentSaved ? ['payment'] : [])];
+        const data = {
+          status: 'IN_PROGRESS', current_step: paymentSaved ? 'product' : storeSaved ? 'payment' : 'store', completed_steps: completed,
+          progress_pct: completed.length * 25,
+          steps: ['profile', 'store', 'payment', 'product'].map((id) => ({ id, label: id, complete: completed.includes(id), href: '#' })),
+        };
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.goto('/vendor/onboarding');
+    await expect(page.getByTestId('vendor-onboarding')).toBeVisible();
+    await page.getByLabel('Public store name').fill('Abuja Makers');
+    await page.getByRole('button', { name: 'Save store' }).click();
+    await expect(page.getByText('Store identity saved')).toBeVisible();
+    await page.getByLabel('Legal business name').fill('Abuja Makers Limited');
+    await page.getByLabel('Account holder').fill('Abuja Makers Limited');
+    await page.getByLabel('Bank name').fill('Test Bank');
+    await page.getByLabel('Account number / provider token').fill('0123456789');
+    await page.getByRole('button', { name: 'Submit settlement details' }).click();
+
+    await expect(page.getByText(/Settlement details submitted/)).toBeVisible();
+    expect(storePayload).toEqual({ value: { store_name: 'Abuja Makers' } });
+    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankAccountIdentifier: '0123456789' });
+  });
+
   test('creates and publishes a typed vendor product', async ({ page }) => {
     await authenticate(page);
     let published: Record<string, unknown> | undefined;

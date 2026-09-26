@@ -50,7 +50,7 @@ export const register = createAsyncThunk(
       });
       const { accessToken, refreshToken, user } = loginResponse.data.data;
       setTokens(accessToken, refreshToken);
-      return { user, redirectTo: DASHBOARD_ROUTES[user.roleName] || '/dashboard' };
+      return { user, redirectTo: user.roleName === 'VENDOR' ? '/vendor/onboarding' : (DASHBOARD_ROUTES[user.roleName] || '/dashboard') };
     } catch (error: any) {
       const message = error.response?.data?.error?.message || 'Registration failed';
       return rejectWithValue(message);

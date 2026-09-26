@@ -40,6 +40,11 @@ export default function NewProductPage() {
           onBack={() => {
             setStep('select');
           }}
+          onCreated={() => {
+            if (new URLSearchParams(window.location.search).get('onboarding') === '1') {
+              window.location.assign('/vendor/onboarding#product');
+            }
+          }}
         />
       )}
     </div>
