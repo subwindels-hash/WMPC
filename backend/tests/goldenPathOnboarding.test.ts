@@ -30,7 +30,7 @@ describe('vendor golden-path onboarding', () => {
     const page = read('frontend/src/app/vendor/onboarding/page.tsx');
     const product = read('frontend/src/app/vendor/products/new/page.tsx');
     expect(auth).toContain("user.roleName === 'VENDOR' ? '/vendor/onboarding'");
-    expect(page).toContain("api.put('/store/settings/GENERAL'");
+    expect(page).toContain("api.put('/store/settings'");
     expect(page).toContain("api.put('/creator/onboarding/payment'");
     expect(page).toContain('/vendor/products/new?onboarding=1');
     expect(product).toContain("window.location.assign('/vendor/onboarding#product')");

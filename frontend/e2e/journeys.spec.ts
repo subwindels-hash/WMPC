@@ -90,7 +90,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       const request = route.request();
       const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
       if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: vendor }) });
-      if (pathname === '/store/settings/GENERAL' && request.method() === 'PUT') {
+      if (pathname === '/store/settings' && request.method() === 'PUT') {
         storePayload = request.postDataJSON(); storeSaved = true;
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: {} }) });
       }
@@ -121,7 +121,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByRole('button', { name: 'Submit settlement details' }).click();
 
     await expect(page.getByText(/Settlement details submitted/)).toBeVisible();
-    expect(storePayload).toEqual({ value: { store_name: 'Abuja Makers' } });
+    expect(storePayload).toEqual({ category: 'GENERAL', value: { store_name: 'Abuja Makers' } });
     expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankAccountIdentifier: '0123456789' });
   });
 

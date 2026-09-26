@@ -2325,6 +2325,10 @@ class WmpcOperations:
         """POST /api/v1/creator/onboarding/complete · operationId: creator_completeStep · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/creator/onboarding/complete", body=body)
 
+    def creator_saveOnboardingPayment(self, body: object) -> object:
+        """PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/creator/onboarding/payment", body=body)
+
     def creator_upsertProgress(self, body: object) -> object:
         """POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/creator/progress", body=body)

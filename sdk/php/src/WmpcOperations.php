@@ -3475,6 +3475,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/creator/onboarding/complete', body: $body);
     }
 
+    /** PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function creator_saveOnboardingPayment(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/creator/onboarding/payment', body: $body);
+    }
+
     /** POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS) */
     public function creator_upsertProgress(array $body): mixed
     {

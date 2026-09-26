@@ -2330,6 +2330,10 @@ public sealed class WmpcOperations
     public Task<object?> CreatorCompleteStep(object? body) =>
         _client.Request("POST", "/api/v1/creator/onboarding/complete", body: body);
 
+    /// <summary>PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorSaveOnboardingPayment(object? body) =>
+        _client.Request("PUT", "/api/v1/creator/onboarding/payment", body: body);
+
     /// <summary>POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CreatorUpsertProgress(object? body) =>
         _client.Request("POST", "/api/v1/creator/progress", body: body);

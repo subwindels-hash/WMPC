@@ -39,7 +39,7 @@ function VendorOnboarding() {
   async function saveStore(e: FormEvent) {
     e.preventDefault(); setBusy('store'); setError('');
     try {
-      await api.put('/store/settings/GENERAL', { value: { store_name: storeName } });
+      await api.put('/store/settings', { category: 'GENERAL', value: { store_name: storeName } });
       await load();
     } catch (err: any) { setError(err?.response?.data?.error?.message || 'Could not save store'); }
     finally { setBusy(null); }

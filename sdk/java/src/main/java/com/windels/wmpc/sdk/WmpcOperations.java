@@ -3482,6 +3482,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/creator/onboarding/complete", Map.of(), Map.of(), body);
     }
 
+    /** PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object creator_saveOnboardingPayment(String body)
+    {
+        return client.request("PUT", "/api/v1/creator/onboarding/payment", Map.of(), Map.of(), body);
+    }
+
     /** POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object creator_upsertProgress(String body)
     {

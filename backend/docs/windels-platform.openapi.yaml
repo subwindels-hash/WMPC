@@ -11558,6 +11558,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/creator/onboarding/payment:
+    put:
+      operationId: creator_saveOnboardingPayment
+      summary: Save onboarding payment
+      tags: [Creator]
+      description: Handled by creator.controller.saveOnboardingPayment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/creator/progress:
     post:
       operationId: creator_upsertProgress

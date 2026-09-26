@@ -2897,6 +2897,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/creator/onboarding/complete', { method: 'POST', body });
   }
 
+  /** PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async creator_saveOnboardingPayment(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/creator/onboarding/payment', { method: 'PUT', body });
+  }
+
   /** POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS) */
   async creator_upsertProgress(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/creator/progress', { method: 'POST', body });
