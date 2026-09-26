@@ -8425,6 +8425,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/search/autocomplete');
     }
 
+    /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
+    public function search_recordClick(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/search/click', body: $body);
+    }
+
     /** GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS) */
     public function search_recentSearches(): mixed
     {
@@ -8453,6 +8459,12 @@ final class WmpcOperations
     public function search_reindexAllImages(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/search/image/reindex', body: $body);
+    }
+
+    /** GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_measurementSummary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/measurement');
     }
 
     /** GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required) */

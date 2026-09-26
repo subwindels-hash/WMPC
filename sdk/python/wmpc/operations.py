@@ -5625,6 +5625,10 @@ class WmpcOperations:
         """GET /api/v1/search/autocomplete · operationId: search_autocomplete · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/search/autocomplete")
 
+    def search_recordClick(self, body: object) -> object:
+        """POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/search/click", body=body)
+
     def search_recentSearches(self) -> object:
         """GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/search/history")
@@ -5644,6 +5648,10 @@ class WmpcOperations:
     def search_reindexAllImages(self, body: object) -> object:
         """POST /api/v1/search/image/reindex · operationId: search_reindexAllImages · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/search/image/reindex", body=body)
+
+    def search_measurementSummary(self) -> object:
+        """GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/search/measurement")
 
     def search_trending(self) -> object:
         """GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required)"""

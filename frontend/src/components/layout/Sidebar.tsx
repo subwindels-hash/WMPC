@@ -15,6 +15,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   SUPER_ADMIN: [
     { label: 'Dashboard', href: '/dashboard/super-admin', icon: '📊' },
     { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
+    { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
     { label: 'Admins', href: '/dashboard/super-admin#admins', icon: '👤' },
     { label: 'Users', href: '/dashboard/super-admin#users', icon: '👥' },
     { label: 'Telegram', href: '/dashboard/admin/telegram', icon: '✈️' },
@@ -30,6 +31,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   ADMIN: [
     { label: 'Dashboard', href: '/dashboard/admin', icon: '📊' },
     { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
+    { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
     { label: 'Reports', href: '/dashboard/admin/reports', icon: '📈' },
     { label: 'Settings', href: '/dashboard/admin/settings', icon: '⚙️' },
     { label: 'Feature Flags', href: '/dashboard/admin/feature-flags', icon: '🚩' },

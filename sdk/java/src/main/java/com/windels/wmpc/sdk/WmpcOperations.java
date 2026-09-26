@@ -8432,6 +8432,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/search/autocomplete", Map.of(), Map.of(), null);
     }
 
+    /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
+    public Object search_recordClick(String body)
+    {
+        return client.request("POST", "/api/v1/search/click", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object search_recentSearches()
     {
@@ -8460,6 +8466,12 @@ public final class WmpcOperations
     public Object search_reindexAllImages(String body)
     {
         return client.request("POST", "/api/v1/search/image/reindex", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object search_measurementSummary()
+    {
+        return client.request("GET", "/api/v1/search/measurement", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required) */

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as searchController from '../controllers/search.controller.js';
 import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
-import { requirePermission } from '../middleware/rbac.middleware.js';
+import { requirePermission, requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
@@ -9,6 +9,8 @@ const router = Router();
 router.get('/', optionalAuthenticate, searchController.search);
 router.get('/autocomplete', searchController.autocomplete);
 router.get('/trending', searchController.trending);
+router.post('/click', optionalAuthenticate, searchController.recordClick);
+router.get('/measurement', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), searchController.measurementSummary);
 
 // Session 6 — search history (authenticated)
 router.get('/history', authenticate, searchController.recentSearches);

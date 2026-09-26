@@ -13238,6 +13238,8 @@ type Query {
   search_autocomplete: JSON
   """GET /api/v1/search/history · operationId `search_recentSearches` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   search_recentSearches: JSON
+  """GET /api/v1/search/measurement · operationId `search_measurementSummary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  search_measurementSummary: JSON
   """GET /api/v1/search/trending · operationId `search_trending` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   search_trending: JSON
   """GET /api/v1/secrets/certificates · operationId `secretsKeyManagement_listCertificates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14997,6 +14999,8 @@ type Mutation {
   searchIntelligence_createSuggestion(input: JSON!): JSON
   """POST /api/v1/search-intelligence/synonyms · operationId `searchIntelligence_createSynonym` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   searchIntelligence_createSynonym(input: JSON!): JSON
+  """POST /api/v1/search/click · operationId `search_recordClick` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  search_recordClick(input: JSON!): JSON
   """DELETE /api/v1/search/history · operationId `search_clearSearchHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   search_clearSearchHistory: JSON
   """POST /api/v1/search/image · operationId `search_imageSearch` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

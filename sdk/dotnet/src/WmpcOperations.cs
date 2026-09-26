@@ -5630,6 +5630,10 @@ public sealed class WmpcOperations
     public Task<object?> SearchAutocomplete() =>
         _client.Request("GET", "/api/v1/search/autocomplete");
 
+    /// <summary>POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required)</summary>
+    public Task<object?> SearchRecordClick(object? body) =>
+        _client.Request("POST", "/api/v1/search/click", body: body);
+
     /// <summary>GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SearchRecentSearches() =>
         _client.Request("GET", "/api/v1/search/history");
@@ -5649,6 +5653,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/search/image/reindex · operationId: search_reindexAllImages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SearchReindexAllImages(object? body) =>
         _client.Request("POST", "/api/v1/search/image/reindex", body: body);
+
+    /// <summary>GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchMeasurementSummary() =>
+        _client.Request("GET", "/api/v1/search/measurement");
 
     /// <summary>GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required)</summary>
     public Task<object?> SearchTrending() =>

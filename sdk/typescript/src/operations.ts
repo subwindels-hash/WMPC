@@ -7022,6 +7022,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/search/autocomplete', { method: 'GET' });
   }
 
+  /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
+  async search_recordClick(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/search/click', { method: 'POST', body });
+  }
+
   /** GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS) */
   async search_recentSearches(): Promise<unknown> {
     return this.client.request('/api/v1/search/history', { method: 'GET' });
@@ -7045,6 +7050,11 @@ export class WmpcOperations {
   /** POST /api/v1/search/image/reindex · operationId: search_reindexAllImages · requires bearer JWT (tenant scoping server-side via RLS) */
   async search_reindexAllImages(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/search/image/reindex', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+  async search_measurementSummary(): Promise<unknown> {
+    return this.client.request('/api/v1/search/measurement', { method: 'GET' });
   }
 
   /** GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required) */

@@ -32,6 +32,29 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('wmpc_access_token'))).toBe('registered-access');
   });
 
+  test('measures a text search and attributes its first result click', async ({ page }) => {
+    await authenticate(page);
+    let clickPayload: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: customer }) });
+      if (pathname === '/search/click') {
+        clickPayload = request.postDataJSON();
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { recorded: true } }) });
+      }
+      if (pathname === '/search') return route.fulfill({
+        status: 200, contentType: 'application/json', body: JSON.stringify({ data: [products[0]], meta: { pagination: { page: 1, limit: 48, total: 1, totalPages: 1 }, searchTrackingToken: 'v1.42.signed-test-token' } }),
+      });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.goto('/search?q=market+basket');
+    await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
+    await page.getByRole('link', { name: new RegExp(products[0].name) }).click();
+    await expect.poll(() => clickPayload).toEqual({ trackingToken: 'v1.42.signed-test-token', productId: products[0].id, position: 1 });
+  });
+
   test('completes a tenant-aware multi-vendor checkout without duplicate group keys', async ({ page }) => {
     const createdOrders: any[] = [];
     await authenticate(page);

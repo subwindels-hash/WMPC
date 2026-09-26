@@ -32,25 +32,22 @@ function SearchResults() {
   // feed). Falls back to the redux product list on any failure.
   const [geoItems, setGeoItems] = useState<any[] | null>(null);
   const [geoFiltered, setGeoFiltered] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [trackingToken, setTrackingToken] = useState<string | null>(null);
 
   useEffect(() => {
     if (!q) return;
     const loc = loadCustomerLocation();
-    const hasLoc = Boolean(loc && (loc.country || loc.state || loc.city));
-    if (!hasLoc) {
-      setGeoItems(null);
-      setGeoFiltered(false);
-      dispatch(fetchProducts({ search: q }) as never);
-      return;
-    }
     let cancelled = false;
+    setSearching(true);
+    setTrackingToken(null);
+    // Every text search uses the measurable search endpoint. The generic
+    // product list remains a resilience fallback only, never the primary path.
     api
       .get('/search', {
         params: {
           q,
           limit: 48,
-          // Location selector stores names (S4/S10 design); the backend
-          // resolves them to location IDs before running the visibility engine.
           ...(loc?.country ? { country: loc.country } : {}),
           ...(loc?.state ? { state: loc.state } : {}),
           ...(loc?.city ? { city: loc.city } : {}),
@@ -60,15 +57,28 @@ function SearchResults() {
         if (cancelled) return;
         setGeoItems(res.data.data ?? []);
         setGeoFiltered(Boolean(res.data.meta?.geoFiltered));
+        setTrackingToken(res.data.meta?.searchTrackingToken ?? null);
       })
       .catch(() => {
         if (cancelled) return;
         setGeoItems(null);
         setGeoFiltered(false);
         dispatch(fetchProducts({ search: q }) as never);
-      });
+      })
+      .finally(() => { if (!cancelled) setSearching(false); });
     return () => { cancelled = true; };
   }, [dispatch, q]);
+
+  function trackClick(product: any, position: number) {
+    if (!trackingToken) return;
+    const payload = { trackingToken, productId: product.id, position };
+    const base = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+    if (typeof navigator.sendBeacon === 'function') {
+      navigator.sendBeacon(`${base}/search/click`, new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      return;
+    }
+    void api.post('/search/click', payload).catch(() => undefined);
+  }
 
   // AI image search (Step 25): matches handed over from the SearchBar upload
   useEffect(() => {
@@ -124,10 +134,10 @@ function SearchResults() {
           {geoFiltered && ' · filtered to your location 📍'}
         </p>
       </div>
-      {loading && geoItems === null ? (
+      {(searching || loading) && geoItems === null ? (
         <div className="text-center py-16 text-gray-500">Searching…</div>
       ) : (
-        <ProductGrid products={geoItems ?? items} emptyMessage={`No products found for “${q}”`} />
+        <ProductGrid products={geoItems ?? items} emptyMessage={`No products found for “${q}”`} onProductClick={trackClick} />
       )}
 
       {/* Session 36 Module 3 (§18) — AI product assistant: natural-language

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Product } from '@/types/product.types';
 import { formatNaira } from '@/lib/constants';
 
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({ product, onClick }: { product: Product; onClick?: () => void }) {
   const image = (product.images as { images?: string[] } | null)?.images?.[0];
 
   // Session 6 Deep Batch 2 — flash-sale display. display_price is the exact
@@ -17,6 +17,7 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/products/${product.id}`}
+      onClick={onClick}
       className="group bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow duration-200"
     >
       <div className="aspect-square bg-gray-100 overflow-hidden relative">
