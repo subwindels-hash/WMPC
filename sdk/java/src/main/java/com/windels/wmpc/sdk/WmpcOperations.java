@@ -3536,6 +3536,30 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/crm/support-tickets", Map.of(), Map.of(), body);
     }
 
+    /** PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_updateTicket(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/crm/support-tickets/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_escalateTicket(String id, String body)
+    {
+        return client.request("POST", "/api/v1/crm/support-tickets/{id}/escalate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_myTickets()
+    {
+        return client.request("GET", "/api/v1/crm/support-tickets/mine", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_supportQueue()
+    {
+        return client.request("GET", "/api/v1/crm/support-tickets/queue", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
     public Object currency_convert()
     {

@@ -133,6 +133,23 @@ export async function getTimeline(userId: number, limit = 50) {
   });
 }
 
+export const SUPPORT_TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
+export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
+
+export function canTransitionSupportTicket(from: string, to: string): boolean {
+  const transitions: Record<string, string[]> = {
+    OPEN: ['IN_PROGRESS', 'CLOSED'],
+    IN_PROGRESS: ['RESOLVED', 'CLOSED'],
+    RESOLVED: ['IN_PROGRESS', 'CLOSED'],
+    CLOSED: [],
+  };
+  return (transitions[from] ?? []).includes(to);
+}
+
+export function supportAdminContext(): RequestContext {
+  return { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'support.admin', requestId: undefined };
+}
+
 export async function createSupportTicket(userId: number, subject: string, description: string, priority = 'MEDIUM') {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -143,6 +160,64 @@ export async function createSupportTicket(userId: number, subject: string, descr
   await prisma.customer360Profile.update({ where: { user_id: userId }, data: { support_tickets_count: { increment: 1 } } }).catch(() => {});
   return ticket;
   });}
+
+export async function listOwnSupportTickets(userId: number) {
+  return withTenantContext(customer360UserContext(await resolveCustomer360UserTenant(userId)), async (dbtx) =>
+    dbtx.supportTicket.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' }, take: 100 }),
+  );
+}
+
+export async function listSupportQueue(filters: { status?: string; priority?: string } = {}) {
+  return withTenantContext(supportAdminContext(), async (dbtx) => {
+    const tickets = await dbtx.supportTicket.findMany({
+      where: { ...(filters.status ? { status: filters.status } : {}), ...(filters.priority ? { priority: filters.priority } : {}) },
+      orderBy: [{ priority: 'desc' }, { created_at: 'asc' }],
+      take: 200,
+    });
+    const users = await dbtx.user.findMany({ where: { id: { in: tickets.map((ticket) => ticket.user_id) } }, select: { id: true, email: true, first_name: true, last_name: true } });
+    const byId = new Map(users.map((user) => [user.id, user]));
+    return tickets.map((ticket) => ({ ...ticket, customer: byId.get(ticket.user_id) ?? null, age_seconds: Math.max(0, Math.round((Date.now() - ticket.created_at.getTime()) / 1000)) }));
+  });
+}
+
+export async function updateSupportTicket(ticketId: number, input: { status?: SupportTicketStatus; assignedTo?: number }, actorId: number) {
+  return withTenantContext(supportAdminContext(), async (dbtx) => {
+    const ticket = await dbtx.supportTicket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw createError(404, 'SUPPORT_TICKET_NOT_FOUND', 'Support ticket not found');
+    if (input.status && input.status !== ticket.status && !canTransitionSupportTicket(ticket.status, input.status)) {
+      throw createError(409, 'INVALID_TICKET_TRANSITION', `Cannot move support ticket from ${ticket.status} to ${input.status}`);
+    }
+    const status = input.status ?? (input.assignedTo != null && ticket.status === 'OPEN' ? 'IN_PROGRESS' : ticket.status);
+    const updated = await dbtx.supportTicket.update({
+      where: { id: ticketId },
+      data: { status, ...(input.assignedTo !== undefined ? { assigned_to: input.assignedTo } : {}), ...(status === 'RESOLVED' || status === 'CLOSED' ? { resolved_at: ticket.resolved_at ?? new Date() } : { resolved_at: null }) },
+    });
+    if (status === 'RESOLVED' || status === 'CLOSED') {
+      await dbtx.operationalAlert.updateMany({ where: { entity_type: 'support_ticket', entity_id: ticketId, status: { not: 'RESOLVED' } }, data: { status: 'RESOLVED', resolved_at: new Date() } });
+      const escalations = await dbtx.escalationCase.findMany({ where: { status: { in: ['OPEN', 'ASSIGNED'] } } });
+      const linkedIds = escalations.filter((item) => (item.references as Record<string, unknown> | null)?.supportTicketId === ticketId).map((item) => item.id);
+      if (linkedIds.length) await dbtx.escalationCase.updateMany({ where: { id: { in: linkedIds } }, data: { status: 'RESOLVED', resolved_at: new Date() } });
+    }
+    await dbtx.auditLog.create({ data: withTenantId({ tenant_id: ticket.tenant_id, user_id: actorId, role: 'ADMIN', action_type: 'support_ticket_update', entity_type: 'support_ticket', entity_id: ticketId, metadata: { from: ticket.status, to: status, assignedTo: input.assignedTo } }) });
+    return updated;
+  });
+}
+
+export async function escalateSupportTicket(ticketId: number, actorId: number, reason: string) {
+  return withTenantContext(supportAdminContext(), async (dbtx) => {
+    const ticket = await dbtx.supportTicket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw createError(404, 'SUPPORT_TICKET_NOT_FOUND', 'Support ticket not found');
+    if (ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') throw createError(409, 'TICKET_ALREADY_RESOLVED', 'Resolved tickets cannot be escalated');
+    const existingAlert = await dbtx.operationalAlert.findFirst({ where: { entity_type: 'support_ticket', entity_id: ticketId, status: { in: ['ACTIVE', 'ACKNOWLEDGED'] } } });
+    if (existingAlert) throw createError(409, 'TICKET_ALREADY_ESCALATED', 'Support ticket already has an active escalation');
+    const severity = ticket.priority === 'CRITICAL' ? 'CRITICAL' : ticket.priority === 'HIGH' ? 'HIGH' : 'MEDIUM';
+    const escalation = await dbtx.escalationCase.create({ data: withTenantId({ tenant_id: ticket.tenant_id, reason: 'HUMAN_REQUESTED', customer_info: { userId: ticket.user_id }, references: { supportTicketId: ticket.id }, ai_analysis: {}, recommended_action: reason, status: 'ASSIGNED', assigned_to: actorId }) });
+    const alert = await dbtx.operationalAlert.create({ data: withTenantId({ tenant_id: ticket.tenant_id, severity, source: 'support', title: `Escalated support ticket #${ticket.id}: ${ticket.subject}`, description: reason, entity_type: 'support_ticket', entity_id: ticket.id, status: 'ACTIVE' }) });
+    const updatedTicket = await dbtx.supportTicket.update({ where: { id: ticket.id }, data: { status: 'IN_PROGRESS', assigned_to: ticket.assigned_to ?? actorId } });
+    await dbtx.auditLog.create({ data: withTenantId({ tenant_id: ticket.tenant_id, user_id: actorId, role: 'ADMIN', action_type: 'support_ticket_escalate', entity_type: 'support_ticket', entity_id: ticket.id, metadata: { escalationId: escalation.id, alertId: alert.id, reason } }) });
+    return { ticket: updatedTicket, escalation, alert };
+  });
+}
 
 export async function updateChurnPrediction(userId: number, daysSinceLastOrder: number, avgDaysBetween: number, satisfaction: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

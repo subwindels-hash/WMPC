@@ -2942,6 +2942,26 @@ export class WmpcOperations {
     return this.client.request('/api/v1/crm/support-tickets', { method: 'POST', body });
   }
 
+  /** PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_updateTicket(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_escalateTicket(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/{id}/escalate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_myTickets(): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/mine', { method: 'GET' });
+  }
+
+  /** GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_supportQueue(): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/queue', { method: 'GET' });
+  }
+
   /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
   async currency_convert(): Promise<unknown> {
     return this.client.request('/api/v1/currency/convert', { method: 'GET' });

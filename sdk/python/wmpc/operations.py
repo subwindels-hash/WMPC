@@ -2361,6 +2361,22 @@ class WmpcOperations:
         """POST /api/v1/crm/support-tickets · operationId: customer360_createTicket · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/crm/support-tickets", body=body)
 
+    def customer360_updateTicket(self, id: str, body: object) -> object:
+        """PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/crm/support-tickets/{id}", path_params={"id": id}, body=body)
+
+    def customer360_escalateTicket(self, id: str, body: object) -> object:
+        """POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/crm/support-tickets/{id}/escalate", path_params={"id": id}, body=body)
+
+    def customer360_myTickets(self) -> object:
+        """GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/crm/support-tickets/mine")
+
+    def customer360_supportQueue(self) -> object:
+        """GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/crm/support-tickets/queue")
+
     def currency_convert(self) -> object:
         """GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/currency/convert")

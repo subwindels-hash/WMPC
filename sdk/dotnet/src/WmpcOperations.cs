@@ -2366,6 +2366,22 @@ public sealed class WmpcOperations
     public Task<object?> Customer360CreateTicket(object? body) =>
         _client.Request("POST", "/api/v1/crm/support-tickets", body: body);
 
+    /// <summary>PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360UpdateTicket(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/crm/support-tickets/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360EscalateTicket(string id, object? body) =>
+        _client.Request("POST", "/api/v1/crm/support-tickets/{id}/escalate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360MyTickets() =>
+        _client.Request("GET", "/api/v1/crm/support-tickets/mine");
+
+    /// <summary>GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360SupportQueue() =>
+        _client.Request("GET", "/api/v1/crm/support-tickets/queue");
+
     /// <summary>GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required)</summary>
     public Task<object?> CurrencyConvert() =>
         _client.Request("GET", "/api/v1/currency/convert");

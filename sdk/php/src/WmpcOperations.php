@@ -3529,6 +3529,30 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/crm/support-tickets', body: $body);
     }
 
+    /** PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_updateTicket(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/crm/support-tickets/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_escalateTicket(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/crm/support-tickets/{id}/escalate', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_myTickets(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/crm/support-tickets/mine');
+    }
+
+    /** GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_supportQueue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/crm/support-tickets/queue');
+    }
+
     /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
     public function currency_convert(): mixed
     {

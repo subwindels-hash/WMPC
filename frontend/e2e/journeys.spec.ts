@@ -179,6 +179,29 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await expect.poll(() => acknowledged).toBe(91);
   });
 
+  test('escalates a critical support ticket into the incident workflow', async ({ page }) => {
+    await authenticate(page);
+    let escalation: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { ...customer, id: 8, roleName: 'ADMIN' } }) });
+      if (pathname === '/crm/support-tickets/44/escalate') {
+        escalation = request.postDataJSON();
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { ticket: { id: 44, status: 'IN_PROGRESS' }, escalation: { id: 7 }, alert: { id: 9 } } }) });
+      }
+      if (pathname === '/crm/support-tickets/queue') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 44, subject: 'Payments unavailable', description: 'Every card payment is failing for customers.', priority: 'CRITICAL', status: escalation ? 'IN_PROGRESS' : 'OPEN', assigned_to: escalation ? 8 : null, age_seconds: 600, customer: { email: 'buyer@example.test', first_name: 'Buyer', last_name: 'One' } }] }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+    page.on('dialog', (dialog) => dialog.accept('Multiple customers affected; investigate payment provider immediately.'));
+
+    await page.goto('/dashboard/admin/support');
+    await expect(page.getByTestId('support-console')).toBeVisible();
+    await expect(page.getByText('Payments unavailable')).toBeVisible();
+    await page.getByRole('button', { name: 'Escalate incident' }).click();
+    await expect.poll(() => escalation).toEqual({ reason: 'Multiple customers affected; investigate payment provider immediately.' });
+  });
+
   test('creates and publishes a typed vendor product', async ({ page }) => {
     await authenticate(page);
     let published: Record<string, unknown> | undefined;
