@@ -46,6 +46,7 @@ Create a protected GitHub environment named `staging`, then add repository varia
 | `STAGING_DOMAIN` | `staging.example.com` |
 | `STAGING_ACM_CERTIFICATE_ARN` | Validated regional ACM certificate ARN |
 | `STAGING_ROUTE53_ZONE_ID` | Hosted zone ID; optional if DNS is managed elsewhere |
+| `STAGING_PROVIDER_SECRET_PARAMETER_ARNS` | JSON map of runtime environment names to SSM SecureString ARNs; see provider certification runbook |
 
 No static AWS access key is required. Restrict the environment to the `main` branch and require a reviewer for manual rollback runs.
 

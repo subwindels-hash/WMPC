@@ -49,7 +49,7 @@ variable "backend_cpu" {
 
 variable "backend_memory" {
   type    = number
-  default = 2048
+  default = 4096
 }
 
 variable "frontend_cpu" {
@@ -149,6 +149,12 @@ variable "route53_zone_id" {
   description = "Optional Route53 hosted-zone ID used to create the staging alias"
   type        = string
   default     = ""
+}
+
+variable "provider_secret_parameter_arns" {
+  description = "Runtime env-name to SSM SecureString ARN map (provider credentials never enter Terraform state)"
+  type        = map(string)
+  default     = {}
 }
 
 variable "db_password" {

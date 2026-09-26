@@ -38,7 +38,10 @@ data "aws_iam_policy_document" "ssm_read" {
       "ssm:GetParameters",
       "ssm:GetParameter",
     ]
-    resources = ["arn:aws:ssm:${var.region}:*:parameter/${local.name_prefix}/*"]
+    resources = concat(
+      ["arn:aws:ssm:${var.region}:*:parameter/${local.name_prefix}/*"],
+      values(var.provider_secret_parameter_arns),
+    )
   }
 }
 

@@ -16,3 +16,16 @@ backend_max_capacity     = 2
 frontend_min_capacity    = 1
 frontend_max_capacity    = 2
 worker_desired_count     = 1
+
+# Store values separately with `aws ssm put-parameter --type SecureString`.
+# Terraform receives ARNs only, never provider secret values.
+provider_secret_parameter_arns = {
+  PAYSTACK_SECRET_KEY               = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/PAYSTACK_SECRET_KEY"
+  FLUTTERWAVE_SECRET_KEY            = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/FLUTTERWAVE_SECRET_KEY"
+  FLUTTERWAVE_WEBHOOK_SECRET_HASH   = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/FLUTTERWAVE_WEBHOOK_SECRET_HASH"
+  STRIPE_SECRET_KEY                 = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/STRIPE_SECRET_KEY"
+  STRIPE_WEBHOOK_SECRET             = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/STRIPE_WEBHOOK_SECRET"
+  SMTP_HOST                         = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/SMTP_HOST"
+  SMTP_USER                         = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/SMTP_USER"
+  SMTP_PASS                         = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/SMTP_PASS"
+}

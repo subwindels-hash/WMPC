@@ -6,6 +6,7 @@ import type { RequestHandler } from 'express';
 import type { StorageEngine } from 'multer';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { env } from '../config/env.js';
+import { scanBufferForMalware } from '../services/malwareScanner.service.js';
 
 // Local disk is deliberately development-only. Staging/production set
 // STORAGE_PROVIDER=s3 and use the task role (AWS) or explicit endpoint
@@ -49,14 +50,18 @@ class S3MulterStorage implements StorageEngine {
     file.stream.once('error', cb);
     file.stream.once('end', () => {
       const filename = generatedFilename(file.originalname);
-      s3().send(new PutObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: objectKey(filename),
-        Body: Buffer.concat(chunks),
-        ContentType: file.mimetype,
-        ServerSideEncryption: env.S3_SERVER_SIDE_ENCRYPTION === 'none' ? undefined : 'AES256',
-        Metadata: { originalname: encodeURIComponent(file.originalname).slice(0, 1000) },
-      })).then(() => cb(null, { filename, size, path: objectKey(filename) })).catch((error: Error) => cb(error));
+      const body = Buffer.concat(chunks);
+      scanBufferForMalware(body)
+        .then(() => s3().send(new PutObjectCommand({
+          Bucket: env.S3_BUCKET,
+          Key: objectKey(filename),
+          Body: body,
+          ContentType: file.mimetype,
+          ServerSideEncryption: env.S3_SERVER_SIDE_ENCRYPTION === 'none' ? undefined : 'AES256',
+          Metadata: { originalname: encodeURIComponent(file.originalname).slice(0, 1000) },
+        })))
+        .then(() => cb(null, { filename, size, path: objectKey(filename) }))
+        .catch((error: Error) => cb(error));
     });
   }
 

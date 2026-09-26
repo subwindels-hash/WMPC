@@ -26,6 +26,8 @@ describe('hosted staging contract', () => {
     expect(app).toContain('command   = ["node", "dist/worker.js"]');
     expect(app).toContain('resource "aws_ecs_task_definition" "migration"');
     expect(app).toContain('{ name = "PROCESS_ROLE", value = "api" }');
+    expect(app).toContain('image             = "clamav/clamav:1.4.3"');
+    expect(app).toContain('condition = "HEALTHY"');
   });
 
   it('validates migration checksums and ships migration/seed scripts', () => {

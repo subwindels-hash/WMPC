@@ -57,8 +57,10 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              ForAnyValue:StringEquals:
                 token.actions.githubusercontent.com:sub:
-                  Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:staging'
+                  - Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:staging'
+                  - Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:provider-certification'
       # Use a dedicated staging account. This broad bootstrap permission is
       # required because Terraform creates VPC/IAM/RDS/ECS/ECR/S3 resources;
       # replace it with an organization-managed boundary before production.

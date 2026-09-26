@@ -28,6 +28,7 @@ env:
   AWS_REGION: ${{ vars.STAGING_AWS_REGION }}
   SOURCE_SHA: ${{ inputs.commit_sha || github.event.workflow_run.head_sha }}
   DEPLOY_MODE: ${{ inputs.mode || 'deploy' }}
+  TF_VAR_provider_secret_parameter_arns: ${{ vars.STAGING_PROVIDER_SECRET_PARAMETER_ARNS || '{}' }}
 
 concurrency:
   group: staging
@@ -49,7 +50,7 @@ jobs:
       url: https://${{ vars.STAGING_DOMAIN }}
     steps:
       - name: Check out certified source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ env.SOURCE_SHA }}
 

@@ -43,9 +43,14 @@ const envSchema = z.object({
   WMPC_AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   WMPC_AI_MAX_TOKENS: z.coerce.number().int().positive().default(800),
 
-  // Session 3 — Payment gateways (all optional; sandbox keys in dev)
+  // Payment/provider transport. POST retries are used only with provider
+  // idempotency keys/references.
+  PROVIDER_HTTP_TIMEOUT_MS: z.coerce.number().int().min(250).max(120_000).default(15_000),
+  PROVIDER_HTTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
+  WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
   PAYSTACK_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_SECRET_KEY: z.string().optional(),
+  FLUTTERWAVE_WEBHOOK_SECRET_HASH: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   PAYPAL_CLIENT_ID: z.string().optional(),
@@ -69,6 +74,9 @@ const envSchema = z.object({
   S3_ENDPOINT: z.string().url().optional(),
   S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('false'),
   S3_SERVER_SIDE_ENCRYPTION: z.enum(['AES256', 'none']).default('AES256'),
+  MALWARE_SCAN_HOST: z.string().default(''),
+  MALWARE_SCAN_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  MALWARE_SCAN_TIMEOUT_MS: z.coerce.number().int().min(500).max(120_000).default(15_000),
   PUBLIC_BASE_URL: z.string().default('http://localhost:5000'),
 
   // Session 3 — Live streaming placeholder (dev); real HLS/RTMP URL in prod
@@ -90,6 +98,9 @@ const envSchema = z.object({
 }).superRefine((value, ctx) => {
   if (value.STORAGE_PROVIDER === 's3' && !value.S3_BUCKET) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['S3_BUCKET'], message: 'S3_BUCKET is required when STORAGE_PROVIDER=s3' });
+  }
+  if (value.NODE_ENV === 'production' && value.PROCESS_ROLE !== 'worker' && value.STORAGE_PROVIDER === 's3' && !value.MALWARE_SCAN_HOST) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['MALWARE_SCAN_HOST'], message: 'MALWARE_SCAN_HOST is required for production object uploads' });
   }
   if (value.NODE_ENV === 'production' && !value.REDIS_URL) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['REDIS_URL'], message: 'REDIS_URL is required in production' });

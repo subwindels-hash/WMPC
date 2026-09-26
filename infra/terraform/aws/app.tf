@@ -92,14 +92,16 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "STORAGE_PROVIDER", value = "s3" },
         { name = "S3_BUCKET", value = aws_s3_bucket.uploads.bucket },
         { name = "S3_PREFIX", value = "uploads" },
+        { name = "MALWARE_SCAN_HOST", value = "127.0.0.1" },
+        { name = "MALWARE_SCAN_PORT", value = "3310" },
         { name = "FINANCIAL_EVENTS_ASYNC", value = "true" },
       ]
-      secrets = [
+      secrets = concat([
         { name = "DATABASE_URL", valueFrom = aws_ssm_parameter.database_url.arn },
         { name = "REDIS_URL", valueFrom = aws_ssm_parameter.redis_url.arn },
         { name = "JWT_ACCESS_SECRET", valueFrom = aws_ssm_parameter.jwt_access_secret.arn },
         { name = "JWT_REFRESH_SECRET", valueFrom = aws_ssm_parameter.jwt_refresh_secret.arn },
-      ]
+      ], [for name, arn in var.provider_secret_parameter_arns : { name = name, valueFrom = arn }])
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -114,6 +116,28 @@ resource "aws_ecs_task_definition" "backend" {
         timeout     = 5
         retries     = 3
         startPeriod = 60
+      }
+      dependsOn = [{ containerName = "clamav", condition = "HEALTHY" }]
+    },
+    {
+      name              = "clamav"
+      image             = "clamav/clamav:1.4.3"
+      essential         = true
+      memoryReservation = 1536
+      healthCheck = {
+        command     = ["CMD-SHELL", "clamdscan --ping=1 >/dev/null 2>&1"]
+        interval    = 30
+        timeout     = 10
+        retries     = 5
+        startPeriod = 120
+      }
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.backend.name
+          "awslogs-region"        = var.region
+          "awslogs-stream-prefix" = "clamav"
+        }
       }
     },
   ])
@@ -174,12 +198,12 @@ resource "aws_ecs_task_definition" "worker" {
       { name = "S3_PREFIX", value = "uploads" },
       { name = "FINANCIAL_EVENTS_ASYNC", value = "true" },
     ]
-    secrets = [
+    secrets = concat([
       { name = "DATABASE_URL", valueFrom = aws_ssm_parameter.database_url.arn },
       { name = "REDIS_URL", valueFrom = aws_ssm_parameter.redis_url.arn },
       { name = "JWT_ACCESS_SECRET", valueFrom = aws_ssm_parameter.jwt_access_secret.arn },
       { name = "JWT_REFRESH_SECRET", valueFrom = aws_ssm_parameter.jwt_refresh_secret.arn },
-    ]
+    ], [for name, arn in var.provider_secret_parameter_arns : { name = name, valueFrom = arn }])
     logConfiguration = {
       logDriver = "awslogs"
       options = {

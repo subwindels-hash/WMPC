@@ -35,7 +35,7 @@ Internet ──► Route53 ──► ALB (80→301→443, ACM)
         VPC: 2–3 AZs, public/private subnets, NAT ────────────────────┤
         RDS PostgreSQL 16 (TLS, encrypted gp3, backups)               │
         ElastiCache Redis 7 (TLS + auth) ──► independent ECS workers  │
-        Private versioned S3 uploads ◄────────────────────────────────┤
+        Private versioned S3 uploads ◄── ClamAV sidecar fail-closed scan ─┤
         One-off migration/seed ECS task runs before service update
         SSM SecureString parameters + task/execution-role IAM
         ECR immutable SHA images, scan-on-push; ECS circuit-breaker rollback
