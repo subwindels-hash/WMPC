@@ -18,7 +18,7 @@
 # A ready copy also exists (uncommitted) at .github/workflows/ci.yml
 # in the working tree. The standalone audit gate this workflow runs
 # (scripts/ci/audit-gate.mjs) is committed and executable locally
-# today:  node scripts/ci/audit-gate.mjs   (from backend/, frontend/, mobile/)
+# today:  node ../scripts/ci/audit-gate.mjs   (from backend/, frontend/, mobile/)
 #
 # Job map:
 #   backend-gates      install → generate client → baseline/schema drift
@@ -254,15 +254,15 @@ jobs:
       # justification, remediation plan and expiry). Moderate/low are
       # reported as warnings in the console report.
       - name: npm audit — backend
-        run: node ../../scripts/ci/audit-gate.mjs
+        run: node ../scripts/ci/audit-gate.mjs
         working-directory: backend
 
       - name: npm audit — frontend
-        run: node ../../scripts/ci/audit-gate.mjs
+        run: node ../scripts/ci/audit-gate.mjs
         working-directory: frontend
 
       - name: npm audit — mobile
-        run: node ../../scripts/ci/audit-gate.mjs
+        run: node ../scripts/ci/audit-gate.mjs
         working-directory: mobile
 
   secret-scan:

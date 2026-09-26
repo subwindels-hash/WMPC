@@ -51,7 +51,9 @@ try {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 } catch (err) {
-  raw = `${err.stdout ?? ''}${err.stderr ?? ''}`;
+  // npm writes human-readable notices to stderr even when stdout is valid JSON.
+  // Prefer the JSON stdout; only fall back to stderr when stdout is empty.
+  raw = String(err.stdout ?? '').trim() || String(err.stderr ?? '').trim();
 }
 
 let report;
