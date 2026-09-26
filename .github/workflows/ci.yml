@@ -75,6 +75,14 @@ jobs:
         run: npm ci
         working-directory: backend
 
+      # tests/designSystemPackage.test.ts shells out to tsc against
+      # packages/wmpc-ui/tsconfig.json, so the component library's own dev
+      # deps (react types) must be present wherever `npm test` runs — not
+      # just in the frontend job.
+      - name: Install component-library deps
+        run: npm ci
+        working-directory: packages/wmpc-ui
+
       - name: Generate Prisma client (offline/WASM)
         run: npm run db:generate:offline
         working-directory: backend
@@ -294,6 +302,11 @@ jobs:
       - name: Install backend deps
         run: npm ci
         working-directory: backend
+
+      # Required by tests/designSystemPackage.test.ts — see backend-gates.
+      - name: Install component-library deps
+        run: npm ci
+        working-directory: packages/wmpc-ui
 
       # A REAL PostgreSQL 17.10 server from the embedded-postgres npm binaries
       # (already a backend dependency). Deliberately not a service container:

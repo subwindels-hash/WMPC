@@ -108,7 +108,7 @@ const ARTIFACTS = [
   { name: 'AsyncAPI 3.0 (events)', path: 'backend/docs/asyncapi.yaml', description: '22 message types over the event bus (events:check).' },
   { name: 'Event catalog', path: 'backend/docs/event-catalog.md', description: 'Event types, consumers, envelope/retry/DLQ semantics.' },
   { name: 'ER / C4 / DDD / sequence diagrams', path: 'backend/docs/diagrams/', description: 'er.puml + er.mmd, domain-map.puml, context.puml, sequence-checkout.puml (diagrams:check).' },
-  { name: 'SBOM (CycloneDX 1.5)', path: 'backend/docs/sbom/wmpc-sbom.json', description: '2,515 components across backend/frontend/mobile (sbom:check).' },
+  { name: 'SBOM (CycloneDX 1.5)', path: 'backend/docs/sbom/wmpc-sbom.json', description: '2,657 components across backend/frontend/mobile/component-library (sbom:check).' },
   { name: 'Threat model / STRIDE', path: 'docs/security/threat-model.md', description: 'STRIDE per component + attack trees; residual risks marked PENDING.' },
   { name: 'Design tokens (W3C)', path: 'frontend/tokens/design-tokens.json', description: 'Design system tokens + --wmpc-* CSS variables (tokens:check).' },
   { name: 'IaC (Docker / Terraform / Helm)', path: 'infra/', description: 'Dockerfiles, AWS Terraform root, Helm chart (infra:check).' },
