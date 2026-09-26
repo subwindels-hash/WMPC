@@ -3,6 +3,7 @@
 // The embedded PostgreSQL is already running at the configured DATABASE_URL.
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import pg from 'pg';
 import { fileURLToPath } from 'node:url';
 
@@ -15,9 +16,10 @@ const url = new URL(databaseUrl);
 const client = new pg.Client({
   host: url.hostname || '127.0.0.1',
   port: parseInt(url.port || '5432'),
-  user: url.username || 'wmpc',
-  password: url.password || 'wmpc_dev',
+  user: decodeURIComponent(url.username || 'wmpc'),
+  password: decodeURIComponent(url.password || 'wmpc_dev'),
   database: url.pathname.replace(/^\//, '').replace(/\?.*$/, '') || 'wmpc',
+  ssl: url.searchParams.get('sslmode') === 'require' ? { rejectUnauthorized: false } : undefined,
 });
 
 async function main() {
@@ -44,18 +46,21 @@ async function main() {
     .sort();
 
   // Get already applied migrations
-  const { rows: applied } = await client.query('SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name');
-  const appliedSet = new Set(applied.map(r => r.migration_name));
+  const { rows: applied } = await client.query('SELECT migration_name, checksum FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name');
+  const appliedChecksums = new Map(applied.map(r => [r.migration_name, r.checksum]));
 
   let appliedCount = 0;
   for (const dir of dirs) {
-    if (appliedSet.has(dir)) {
-      console.log(`  ✓ ${dir} (already applied)`);
-      continue;
-    }
-
     const sqlPath = path.join(migrationsDir, dir, 'migration.sql');
     const sql = fs.readFileSync(sqlPath, 'utf8');
+    const checksum = crypto.createHash('sha256').update(sql).digest('hex');
+    if (appliedChecksums.has(dir)) {
+      if (appliedChecksums.get(dir) !== checksum) {
+        throw new Error(`Migration checksum mismatch for ${dir}; an applied migration was modified`);
+      }
+      console.log(`  ✓ ${dir} (already applied, checksum verified)`);
+      continue;
+    }
 
     const migrationId = crypto.randomUUID();
     console.log(`  → ${dir} ...`);
@@ -64,8 +69,7 @@ async function main() {
       await client.query('BEGIN');
       await client.query(`INSERT INTO _prisma_migrations (id, checksum, migration_name, started_at) VALUES ($1, $2, $3, NOW())`, [
         migrationId,
-        // Simple checksum: first 64 chars of sha256
-        Buffer.from(sql).toString('base64').slice(0, 64),
+        checksum,
         dir,
       ]);
       await client.query(sql);
@@ -80,7 +84,14 @@ async function main() {
     }
   }
 
-  console.log(`\n✅ Applied ${appliedCount} new migration(s). Total: ${dirs.length}`);
+  // Requests execute under SET LOCAL ROLE wmpc_runtime. Re-apply grants after
+  // every deployment because additive migrations may have created new tables
+  // and sequences after an earlier default/grant statement.
+  await client.query('GRANT ALL ON SCHEMA public TO wmpc_runtime');
+  await client.query('GRANT ALL ON ALL TABLES IN SCHEMA public TO wmpc_runtime');
+  await client.query('GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime');
+
+  console.log(`\n✅ Applied ${appliedCount} new migration(s). Total: ${dirs.length}; runtime grants refreshed`);
   await client.end();
 }
 

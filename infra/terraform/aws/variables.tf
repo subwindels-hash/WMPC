@@ -82,6 +82,28 @@ variable "frontend_max_capacity" {
   default = 3
 }
 
+variable "worker_cpu" {
+  type    = number
+  default = 512
+}
+
+variable "worker_memory" {
+  type    = number
+  default = 1024
+}
+
+variable "worker_desired_count" {
+  description = "Independent BullMQ worker tasks"
+  type        = number
+  default     = 1
+}
+
+variable "db_engine_version" {
+  description = "PostgreSQL major/minor accepted by RDS"
+  type        = string
+  default     = "16"
+}
+
 variable "db_instance_class" {
   description = "RDS instance class"
   type        = string
@@ -106,13 +128,25 @@ variable "redis_node_type" {
 }
 
 variable "domain_name" {
-  description = "Public domain for the ALB (empty = ALB DNS only)"
+  description = "Public staging/production domain for the ALB"
   type        = string
-  default     = ""
+  validation {
+    condition     = length(trimspace(var.domain_name)) > 3
+    error_message = "domain_name is required; WMPC hosted environments are TLS-only."
+  }
 }
 
 variable "acm_certificate_arn" {
   description = "ACM certificate ARN for the ALB HTTPS listener"
+  type        = string
+  validation {
+    condition     = can(regex("^arn:aws:acm:", var.acm_certificate_arn))
+    error_message = "A valid ACM certificate ARN is required."
+  }
+}
+
+variable "route53_zone_id" {
+  description = "Optional Route53 hosted-zone ID used to create the staging alias"
   type        = string
   default     = ""
 }

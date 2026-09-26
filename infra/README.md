@@ -28,25 +28,34 @@ infra/
 ## Topology (Terraform)
 
 ```
-Internet ──► ALB (80→301→443, ACM)
-                ├── /api/*, /health, /socket.io  ──► ECS Fargate backend (private subnets)
-                └── /*                          ──► ECS Fargate frontend (private subnets)
-                                                        │
-        VPC: 2–3 AZs, public/private subnets, NAT ─────┤
-        RDS PostgreSQL 16 (encrypted, backups, deletion-protection in prod)
-        ElastiCache Redis 7 (TLS + auth token)         │
-        SSM SecureString parameters (DATABASE_URL, REDIS_URL, JWT secrets)
-        ECS task role reads SSM via /wmpc-*/ IAM policy
-        CPU target-tracking autoscaling on both services
+Internet ──► Route53 ──► ALB (80→301→443, ACM)
+                              ├── /api/*, /health, /socket.io  ──► ECS API
+                              └── /*                          ──► ECS frontend
+                                                                      │
+        VPC: 2–3 AZs, public/private subnets, NAT ────────────────────┤
+        RDS PostgreSQL 16 (TLS, encrypted gp3, backups)               │
+        ElastiCache Redis 7 (TLS + auth) ──► independent ECS workers  │
+        Private versioned S3 uploads ◄────────────────────────────────┤
+        One-off migration/seed ECS task runs before service update
+        SSM SecureString parameters + task/execution-role IAM
+        ECR immutable SHA images, scan-on-push; ECS circuit-breaker rollback
 ```
 
-## Apply
+## Hosted staging deployment
+
+The credential-gated `.github/workflows/staging.yml` deployment builds and
+publishes immutable ECR images, provisions migration-ready dependencies, runs
+checksum-validated migrations and the idempotent staging seed, then starts the
+API/frontend/worker services and executes HTTPS smoke tests. See
+`docs/ops/staging-runbook.md` for the one-time AWS/OIDC/state bootstrap,
+required GitHub variables and rollback drill.
+
+For manual Terraform inspection:
 
 ```bash
-cd infra/terraform/aws
-terraform init          # + configure the s3 backend block in versions.tf
-terraform plan -var backend_image=... -var frontend_image=...
-terraform apply
+terraform -chdir=infra/terraform/aws init -backend=false
+terraform -chdir=infra/terraform/aws validate
+terraform -chdir=infra/terraform/aws plan -var-file=staging.tfvars
 ```
 
 ## Images
@@ -83,11 +92,10 @@ helm upgrade --install wmpc ./infra/helm/wmpc --namespace wmpc \
 
 See `helm/wmpc/README.md` for details (migrate hook, probes, HPA, hardening).
 
-## Honest validation note
+## Validation levels
 
-The sandbox has no `terraform`/`helm`/`docker` binaries and no egress to
-HashiCorp/Helm registries, so these files are **structurally verified, not
-executed**:
+The credential-free CI job structurally verifies these files without requiring
+Terraform, Helm, Docker or an AWS account:
 
 - `npm --prefix backend run infra:check` (`backend/scripts/validate-infra.mjs`)
   asserts every required file exists, parses all pure-YAML (Chart.yaml,
@@ -95,9 +103,10 @@ executed**:
   `{{ ... }}` expressions, checks Dockerfile hygiene (non-root USER, EXPOSE,
   HEALTHCHECK) and Terraform structure (terraform/provider blocks, balanced
   braces, resource/variable/output presence).
-- The same checks run as vitest guards (`tests/infrastructureAsCode.test.ts`)
-  and in CI + the release gate (criterion #13).
+- The same checks run as vitest guards (`tests/infrastructureAsCode.test.ts`
+  and `tests/stagingInfrastructure.test.ts`) and in CI + release gate #13.
 
-Real `terraform validate` / `helm template` / `docker build` must run on a
-provisioned runner before first deploy — that is operational evidence, not
-code, and stays on the release blockers list.
+The staging workflow provides the higher evidence level: real Terraform
+validation/apply, Docker builds, AWS migration/seed tasks, ECS stabilization and
+HTTPS smoke tests. Until a successful credentialed run exists, the environment
+must remain labelled **deployable, not hosted/certified**.

@@ -1,0 +1,218 @@
+name: Staging deployment
+
+on:
+  workflow_run:
+    workflows: [Release artifacts]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: Immutable commit SHA already present in ECR (or to build)
+        required: true
+        type: string
+      mode:
+        description: Deploy builds images; rollback reuses an existing SHA image
+        required: true
+        default: deploy
+        type: choice
+        options: [deploy, rollback]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  AWS_REGION: ${{ vars.STAGING_AWS_REGION }}
+  SOURCE_SHA: ${{ inputs.commit_sha || github.event.workflow_run.head_sha }}
+  DEPLOY_MODE: ${{ inputs.mode || 'deploy' }}
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Migrate and deploy staging
+    if: >-
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') &&
+      vars.STAGING_AWS_ROLE_ARN != '' &&
+      vars.STAGING_TF_STATE_BUCKET != '' &&
+      vars.STAGING_TF_LOCK_TABLE != '' &&
+      vars.STAGING_DOMAIN != '' &&
+      vars.STAGING_ACM_CERTIFICATE_ARN != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://${{ vars.STAGING_DOMAIN }}
+    steps:
+      - name: Check out certified source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+
+      - name: Configure AWS through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.STAGING_AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: Initialize remote Terraform state
+        working-directory: infra/terraform/aws
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.STAGING_TF_STATE_BUCKET }}" \
+            -backend-config="key=wmpc/staging/terraform.tfstate" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="dynamodb_table=${{ vars.STAGING_TF_LOCK_TABLE }}" \
+            -backend-config="encrypt=true"
+
+      - name: Validate Terraform
+        working-directory: infra/terraform/aws
+        run: terraform validate
+
+      - name: Select image coordinates
+        id: image
+        shell: bash
+        run: |
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          tag="sha-${SOURCE_SHA}"
+          echo "backend=${account}.dkr.ecr.${AWS_REGION}.amazonaws.com/wmpc-staging/backend:${tag}" >> "$GITHUB_OUTPUT"
+          echo "frontend=${account}.dkr.ecr.${AWS_REGION}.amazonaws.com/wmpc-staging/frontend:${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Bootstrap immutable ECR repositories
+        if: env.DEPLOY_MODE == 'deploy'
+        working-directory: infra/terraform/aws
+        run: >-
+          terraform apply -auto-approve
+          -target=aws_ecr_repository.backend
+          -target=aws_ecr_repository.frontend
+          -target=aws_ecr_lifecycle_policy.backend
+          -target=aws_ecr_lifecycle_policy.frontend
+          -var="backend_image=${{ steps.image.outputs.backend }}"
+          -var="frontend_image=${{ steps.image.outputs.frontend }}"
+          -var="domain_name=${{ vars.STAGING_DOMAIN }}"
+          -var="acm_certificate_arn=${{ vars.STAGING_ACM_CERTIFICATE_ARN }}"
+          -var="route53_zone_id=${{ vars.STAGING_ROUTE53_ZONE_ID }}"
+
+      - name: Log in to ECR
+        if: env.DEPLOY_MODE == 'deploy'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push staging images
+        if: env.DEPLOY_MODE == 'deploy'
+        shell: bash
+        run: |
+          tag="sha-${SOURCE_SHA}"
+          if ! aws ecr describe-images --repository-name wmpc-staging/backend --image-ids imageTag="$tag" >/dev/null 2>&1; then
+            docker build -f infra/docker/backend.Dockerfile -t "${{ steps.image.outputs.backend }}" .
+            docker push "${{ steps.image.outputs.backend }}"
+          else
+            echo "Reusing immutable backend image $tag"
+          fi
+          if ! aws ecr describe-images --repository-name wmpc-staging/frontend --image-ids imageTag="$tag" >/dev/null 2>&1; then
+            docker build -f infra/docker/frontend.Dockerfile \
+              --build-arg NEXT_PUBLIC_API_URL=/api/v1 \
+              -t "${{ steps.image.outputs.frontend }}" .
+            docker push "${{ steps.image.outputs.frontend }}"
+          else
+            echo "Reusing immutable frontend image $tag"
+          fi
+
+      - name: Verify rollback images exist
+        if: env.DEPLOY_MODE == 'rollback'
+        shell: bash
+        run: |
+          tag="sha-${SOURCE_SHA}"
+          aws ecr describe-images --repository-name wmpc-staging/backend --image-ids imageTag="$tag" >/dev/null
+          aws ecr describe-images --repository-name wmpc-staging/frontend --image-ids imageTag="$tag" >/dev/null
+
+      # Targeting the migration task first creates its transitive infrastructure
+      # (VPC, RDS, Redis, S3, IAM and cluster) without starting API services on
+      # an empty database. The final un-targeted apply reconciles the full stack.
+      - name: Provision migration-ready infrastructure
+        working-directory: infra/terraform/aws
+        run: >-
+          terraform apply -auto-approve
+          -target=aws_ecs_cluster.main
+          -target=aws_ecs_task_definition.migration
+          -var="backend_image=${{ steps.image.outputs.backend }}"
+          -var="frontend_image=${{ steps.image.outputs.frontend }}"
+          -var="domain_name=${{ vars.STAGING_DOMAIN }}"
+          -var="acm_certificate_arn=${{ vars.STAGING_ACM_CERTIFICATE_ARN }}"
+          -var="route53_zone_id=${{ vars.STAGING_ROUTE53_ZONE_ID }}"
+
+      - name: Run migrations and seed staging tenant
+        working-directory: infra/terraform/aws
+        shell: bash
+        run: |
+          cluster="$(terraform output -raw ecs_cluster_name)"
+          task_definition="$(terraform output -raw migration_task_definition_arn)"
+          subnets="$(terraform output -json private_subnet_ids | jq -r 'join(",")')"
+          security_group="$(terraform output -raw app_security_group_id)"
+          network="awsvpcConfiguration={subnets=[$subnets],securityGroups=[$security_group],assignPublicIp=DISABLED}"
+
+          run_and_assert() {
+            local overrides="${1:-}"
+            local args=(ecs run-task --cluster "$cluster" --task-definition "$task_definition" --launch-type FARGATE --network-configuration "$network")
+            if [[ -n "$overrides" ]]; then args+=(--overrides "$overrides"); fi
+            local task
+            task="$(aws "${args[@]}" --query 'tasks[0].taskArn' --output text)"
+            test "$task" != None
+            aws ecs wait tasks-stopped --cluster "$cluster" --tasks "$task"
+            local exit_code
+            exit_code="$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)"
+            if [[ "$exit_code" != 0 ]]; then
+              aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --output json
+              return 1
+            fi
+          }
+
+          run_and_assert
+          seed_overrides='{"containerOverrides":[{"name":"migration","command":["node","scripts/seed-staging.mjs"]}]}'
+          run_and_assert "$seed_overrides"
+
+      - name: Apply complete staging stack
+        working-directory: infra/terraform/aws
+        run: >-
+          terraform apply -auto-approve
+          -var="backend_image=${{ steps.image.outputs.backend }}"
+          -var="frontend_image=${{ steps.image.outputs.frontend }}"
+          -var="domain_name=${{ vars.STAGING_DOMAIN }}"
+          -var="acm_certificate_arn=${{ vars.STAGING_ACM_CERTIFICATE_ARN }}"
+          -var="route53_zone_id=${{ vars.STAGING_ROUTE53_ZONE_ID }}"
+
+      - name: Wait for ECS stabilization
+        working-directory: infra/terraform/aws
+        shell: bash
+        run: |
+          cluster="$(terraform output -raw ecs_cluster_name)"
+          aws ecs wait services-stable --cluster "$cluster" \
+            --services wmpc-staging-backend wmpc-staging-frontend wmpc-staging-worker
+
+      - name: Staging smoke tests
+        env:
+          STAGING_URL: https://${{ vars.STAGING_DOMAIN }}
+        run: scripts/staging-smoke.sh
+
+      - name: Record deployment evidence
+        working-directory: infra/terraform/aws
+        shell: bash
+        run: |
+          {
+            echo "### Staging ${DEPLOY_MODE} complete"
+            echo "- Commit: \`${SOURCE_SHA}\`"
+            echo "- URL: $(terraform output -raw staging_url)"
+            echo "- Backend: \`${{ steps.image.outputs.backend }}\`"
+            echo "- Frontend: \`${{ steps.image.outputs.frontend }}\`"
+            echo "- Storage: \`$(terraform output -raw uploads_bucket)\`"
+            echo "- Migration checksum validation and idempotent tenant seed: passed"
+          } >> "$GITHUB_STEP_SUMMARY"

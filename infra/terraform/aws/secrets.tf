@@ -46,3 +46,10 @@ resource "aws_iam_policy" "app_secrets" {
   name   = "${local.name_prefix}-app-secrets"
   policy = data.aws_iam_policy_document.ssm_read.json
 }
+
+# ECS resolves task-definition `secrets` before the container starts, so the
+# execution role (not only the application task role) must read SSM values.
+resource "aws_iam_role_policy_attachment" "ecs_execution_secrets" {
+  role       = aws_iam_role.ecs_execution.name
+  policy_arn = aws_iam_policy.app_secrets.arn
+}

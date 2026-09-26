@@ -1,0 +1,18 @@
+environment              = "staging"
+region                   = "eu-west-1"
+availability_zones       = ["eu-west-1a", "eu-west-1b"]
+domain_name              = "staging.example.com"
+acm_certificate_arn      = "arn:aws:acm:eu-west-1:123456789012:certificate/replace-me"
+route53_zone_id          = "Z_REPLACE_ME"
+backend_image            = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/wmpc-staging/backend:sha-replace-me"
+frontend_image           = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/wmpc-staging/frontend:sha-replace-me"
+
+db_instance_class        = "db.t4g.small"
+db_multi_az              = false
+db_backup_retention_days = 14
+redis_node_type          = "cache.t4g.small"
+backend_min_capacity     = 1
+backend_max_capacity     = 2
+frontend_min_capacity    = 1
+frontend_max_capacity    = 2
+worker_desired_count     = 1

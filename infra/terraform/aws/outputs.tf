@@ -23,3 +23,31 @@ output "ecs_cluster_name" {
   description = "ECS cluster name"
   value       = aws_ecs_cluster.main.name
 }
+
+output "migration_task_definition_arn" {
+  value = aws_ecs_task_definition.migration.arn
+}
+
+output "private_subnet_ids" {
+  value = aws_subnet.private[*].id
+}
+
+output "app_security_group_id" {
+  value = aws_security_group.app.id
+}
+
+output "uploads_bucket" {
+  value = aws_s3_bucket.uploads.bucket
+}
+
+output "backend_repository_url" {
+  value = aws_ecr_repository.backend.repository_url
+}
+
+output "frontend_repository_url" {
+  value = aws_ecr_repository.frontend.repository_url
+}
+
+output "staging_url" {
+  value = "https://${var.domain_name}"
+}

@@ -2,13 +2,14 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import type { RequestHandler } from 'express';
+import type { StorageEngine } from 'multer';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { env } from '../config/env.js';
 
-// ---- File uploads (dev: local disk; S3/R2 adapter in production) ----
-// Serves uploaded chat attachments / delivery proofs / avatars from
-// {FILE_STORAGE_DIR}, exposed at /uploads via the API.
-// NOTE: storage dir is resolved lazily (env must be loaded first — ESM
-// hoists imports above dotenv.config()).
+// Local disk is deliberately development-only. Staging/production set
+// STORAGE_PROVIDER=s3 and use the task role (AWS) or explicit endpoint
+// credentials (R2/S3-compatible) without writing uploads to ephemeral disk.
 
 export function getStorageDir(): string {
   const dir = path.resolve(env.FILE_STORAGE_DIR);
@@ -16,25 +17,110 @@ export function getStorageDir(): string {
   return dir;
 }
 
-const storage = multer.diskStorage({
+function generatedFilename(originalname: string): string {
+  const ext = path.extname(originalname).replace(/[^.a-zA-Z0-9]/g, '').slice(0, 10);
+  return `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${ext}`;
+}
+
+function objectKey(filename: string): string {
+  const prefix = env.S3_PREFIX.replace(/^\/+|\/+$/g, '');
+  return prefix ? `${prefix}/${filename}` : filename;
+}
+
+let s3Instance: S3Client | null = null;
+function s3(): S3Client {
+  if (!s3Instance) {
+    s3Instance = new S3Client({
+      region: env.AWS_REGION,
+      ...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT, forcePathStyle: env.S3_FORCE_PATH_STYLE === 'true' } : {}),
+    });
+  }
+  return s3Instance;
+}
+
+class S3MulterStorage implements StorageEngine {
+  _handleFile(_req: Express.Request, file: Express.Multer.File, cb: (error?: Error | null, info?: Partial<Express.Multer.File>) => void): void {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    file.stream.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+      size += chunk.length;
+    });
+    file.stream.once('error', cb);
+    file.stream.once('end', () => {
+      const filename = generatedFilename(file.originalname);
+      s3().send(new PutObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: objectKey(filename),
+        Body: Buffer.concat(chunks),
+        ContentType: file.mimetype,
+        ServerSideEncryption: env.S3_SERVER_SIDE_ENCRYPTION === 'none' ? undefined : 'AES256',
+        Metadata: { originalname: encodeURIComponent(file.originalname).slice(0, 1000) },
+      })).then(() => cb(null, { filename, size, path: objectKey(filename) })).catch((error: Error) => cb(error));
+    });
+  }
+
+  _removeFile(_req: Express.Request, file: Express.Multer.File, cb: (error: Error | null) => void): void {
+    if (!file.filename) return cb(null);
+    s3().send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: objectKey(file.filename) }))
+      .then(() => cb(null))
+      .catch((error: Error) => cb(error));
+  }
+}
+
+const localStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, getStorageDir()),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).slice(0, 10);
-    cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`);
-  },
+  filename: (_req, file, cb) => cb(null, generatedFilename(file.originalname)),
 });
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+const s3Storage = new S3MulterStorage();
+const runtimeStorage: StorageEngine = {
+  _handleFile(req, file, cb) {
+    const selected = env.STORAGE_PROVIDER === 's3' ? s3Storage : localStorage;
+    selected._handleFile(req, file, cb);
+  },
+  _removeFile(req, file, cb) {
+    const selected = env.STORAGE_PROVIDER === 's3' ? s3Storage : localStorage;
+    selected._removeFile(req, file, cb);
+  },
+};
 
 export const upload = multer({
-  storage,
+  storage: runtimeStorage,
   limits: { fileSize: MAX_FILE_SIZE, files: 4 },
   fileFilter: (_req, file, cb) => {
-    // Block executable/script payloads; allow common documents, images, audio, video
     const allowed = /^(image\/|application\/pdf|text\/plain|application\/json|audio\/|video\/)/;
     if (allowed.test(file.mimetype)) cb(null, true);
     else cb(new Error('File type not allowed'));
   },
 });
+
+// Maintains the existing /uploads/:filename contract while the S3 bucket stays
+// private. CloudFront can replace this API proxy later without changing stored
+// URLs. Streaming avoids loading downloaded objects into application memory.
+export const serveUpload: RequestHandler = async (req, res, next) => {
+  if (env.STORAGE_PROVIDER !== 's3') {
+    return next();
+  }
+  try {
+    const filename = path.basename(req.params.filename ?? '');
+    if (!filename) return res.status(404).end();
+    const object = await s3().send(new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: objectKey(filename) }));
+    if (object.ContentType) res.type(object.ContentType);
+    if (object.ContentLength !== undefined) res.setHeader('Content-Length', String(object.ContentLength));
+    if (object.ETag) res.setHeader('ETag', object.ETag);
+    res.setHeader('Cache-Control', object.CacheControl ?? 'public, max-age=604800, immutable');
+    const body = object.Body as NodeJS.ReadableStream | undefined;
+    if (!body?.pipe) return res.status(404).end();
+    body.on('error', next);
+    body.pipe(res);
+  } catch (error) {
+    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    if (status === 404 || status === 403) return res.status(404).end();
+    next(error);
+  }
+};
 
 export const storageDir = getStorageDir;

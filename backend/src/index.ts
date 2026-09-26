@@ -26,7 +26,7 @@ import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
 import { smmResellerRoutes } from './routes/smmReseller.routes.js';
 import { tenantMiddleware } from './middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
-import { getStorageDir } from './middleware/upload.middleware.js';
+import { getStorageDir, serveUpload } from './middleware/upload.middleware.js';
 import { initSocketServer } from './socket/index.js';
 import { startWorkers } from './queue/queue.js';
 
@@ -86,7 +86,12 @@ app.use('/api/v1', router);
 app.use('/api/v2/smm', express.urlencoded({ extended: false }), smmResellerRoutes);
 
 // ---- Uploaded files (chat attachments, delivery proofs) ----
-app.use('/uploads', express.static(getStorageDir(), { maxAge: '7d' }));
+// S3 remains private and is streamed by serveUpload; local disk is a
+// development fallback only.
+app.get('/uploads/:filename', serveUpload);
+if (env.STORAGE_PROVIDER === 'local') {
+  app.use('/uploads', express.static(getStorageDir(), { maxAge: '7d' }));
+}
 
 // ---- 404 Handler ----
 app.use((_req, res) => {
@@ -110,8 +115,9 @@ const server = http.createServer(app);
 // ---- Step 19 — Real-time Socket.io layer ----
 initSocketServer(server);
 
-// ---- Background workers (BullMQ: notifications, subscriptions, events) ----
-if (env.NODE_ENV !== 'test') {
+// Local development keeps the historical all-in-one process. Hosted
+// environments set PROCESS_ROLE=api and run dist/worker.js independently.
+if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'all') {
   startWorkers();
 }
 

@@ -9,6 +9,7 @@ export function isPrivateAiRuntimeUrl(value: string): boolean {
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PROCESS_ROLE: z.enum(['api', 'worker', 'all']).default('all'),
   APP_PORT: z.coerce.number().default(5000),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1),
@@ -59,8 +60,15 @@ const envSchema = z.object({
   SMS_API_KEY: z.string().optional(),
   SMS_SENDER: z.string().default('WMPC'),
 
-  // Session 3 — Local file uploads (dev storage; S3/R2 adapter in prod)
+  // Local disk in development; private S3/R2 object storage in staging/prod.
+  STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
   FILE_STORAGE_DIR: z.string().default('./uploads'),
+  AWS_REGION: z.string().default('eu-west-1'),
+  S3_BUCKET: z.string().default(''),
+  S3_PREFIX: z.string().default('uploads'),
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('false'),
+  S3_SERVER_SIDE_ENCRYPTION: z.enum(['AES256', 'none']).default('AES256'),
   PUBLIC_BASE_URL: z.string().default('http://localhost:5000'),
 
   // Session 3 — Live streaming placeholder (dev); real HLS/RTMP URL in prod
@@ -79,6 +87,13 @@ const envSchema = z.object({
   // Session 3 — AI voice search (server-side STT provider, e.g. Whisper)
   AI_STT_API_URL: z.string().optional(),
   AI_STT_API_KEY: z.string().optional(),
+}).superRefine((value, ctx) => {
+  if (value.STORAGE_PROVIDER === 's3' && !value.S3_BUCKET) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['S3_BUCKET'], message: 'S3_BUCKET is required when STORAGE_PROVIDER=s3' });
+  }
+  if (value.NODE_ENV === 'production' && !value.REDIS_URL) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['REDIS_URL'], message: 'REDIS_URL is required in production' });
+  }
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

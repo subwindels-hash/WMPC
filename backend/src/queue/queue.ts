@@ -127,6 +127,14 @@ export interface FinancialEventJobPayload {
   eventId: number;
 }
 
+export async function closeQueueConnection(): Promise<void> {
+  if (redisConnectionInstance) {
+    const connection = redisConnectionInstance;
+    redisConnectionInstance = null;
+    await connection.quit().catch(() => connection.disconnect());
+  }
+}
+
 export function startWorkers(): void {
   // Imported lazily to avoid circular deps at module load.
   import('../queue/notification.worker.js').then(({ startNotificationWorker }) => {

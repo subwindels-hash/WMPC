@@ -2,9 +2,9 @@
 /**
  * WMPC — IaC structural validator (STEP 206 / STEP 226 artifact guard).
  *
- * The sandbox/CI cannot run `terraform validate` / `helm template` /
- * `docker build` (no binaries, no HashiCorp/Helm egress), so this script
- * enforces the next best contract — structure:
+ * The fast CI gate does not install Terraform/Helm/Docker, so this script
+ * enforces their structural contract. The credential-gated staging workflow
+ * additionally runs real `terraform validate`, Docker builds and AWS apply:
  *
  *   1. every required IaC file exists;
  *   2. all pure-YAML files parse (Chart.yaml, values.yaml, docker-compose.yml);
@@ -39,8 +39,12 @@ const REQUIRED_FILES = [
   'terraform/aws/database.tf',
   'terraform/aws/cache.tf',
   'terraform/aws/secrets.tf',
+  'terraform/aws/storage.tf',
+  'terraform/aws/registry.tf',
   'terraform/aws/app.tf',
   'terraform/aws/outputs.tf',
+  'terraform/aws/staging.tfvars.example',
+  'bootstrap/aws-staging-state.yaml',
   'helm/wmpc/Chart.yaml',
   'helm/wmpc/values.yaml',
   'helm/wmpc/README.md',
@@ -71,6 +75,7 @@ for (const rel of REQUIRED_FILES) {
 /* ---------- 2. pure-YAML files ---------- */
 const pureYaml = [
   'docker-compose.yml',
+  'bootstrap/aws-staging-state.yaml',
   'helm/wmpc/Chart.yaml',
   'helm/wmpc/values.yaml',
 ];
@@ -188,6 +193,8 @@ const tfFiles = [
   'terraform/aws/database.tf',
   'terraform/aws/cache.tf',
   'terraform/aws/secrets.tf',
+  'terraform/aws/storage.tf',
+  'terraform/aws/registry.tf',
   'terraform/aws/app.tf',
   'terraform/aws/outputs.tf',
 ];
