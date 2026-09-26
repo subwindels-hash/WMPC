@@ -59,22 +59,90 @@ function parseTailwind(src) {
   return { colors, sans: font ? font[1].split(',').map((s) => s.trim().replace(/['"]/g, '')) : [] };
 }
 
-function parseGlobals(src) {
-  // Light = first `:root` block; dark = `:root` inside `prefers-color-scheme`.
-  const out = { light: {}, dark: {} };
-  const rootRe = /:root\s*\{([\s\S]*?)\n\s*\}/g;
-  const blocks = [...src.matchAll(rootRe)];
-  const lightBlock = blocks[0] ?? null;
-  const darkBlock = blocks[1] ?? null;
-  for (const entry of [['light', lightBlock], ['dark', darkBlock]]) {
-    const [key, block] = entry;
-    if (!block) continue;
-    for (const line of block[1].split('\n')) {
-      const m = line.match(/^\s*(--[\w-]+):\s*([\d\s]+);/);
-      if (m) out[key][m[1]] = m[2].trim().split(/\s+/).map(Number);
+// Semantic RGB-triple custom properties the token set is built from. Both the
+// light and the dark theme must define every one of them — see assertComplete.
+const SEMANTIC_VARS = [
+  '--background', '--foreground', '--border',
+  '--success', '--danger', '--warning', '--info',
+];
+
+// Returns the index just past the `}` that closes the block opened by the
+// first `{` at or after `from`, so nested rules (e.g. a `:root` inside an
+// `@media`) are skipped correctly instead of stopping at the first `}`.
+function blockEnd(src, from) {
+  const open = src.indexOf('{', from);
+  if (open < 0) return -1;
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}') {
+      depth--;
+      if (depth === 0) return i;
     }
   }
+  return -1;
+}
+
+function declarationsIn(body) {
+  const decls = {};
+  for (const line of body.split('\n')) {
+    const m = line.match(/^\s*(--[\w-]+):\s*([\d\s]+);/);
+    if (m) decls[m[1]] = m[2].trim().split(/\s+/).map(Number);
+  }
+  return decls;
+}
+
+function parseGlobals(src) {
+  // Dark = the `:root` nested inside `@media (prefers-color-scheme: dark)`.
+  // Light = every *other* `:root` block, merged in source order (later wins).
+  //
+  // These are located structurally rather than by ordinal position: globals.css
+  // carries several unrelated `:root` blocks (e.g. the announcement-bar height
+  // at the top of the file), so indexing into the Nth match silently mis-reads
+  // the theme the moment anyone adds one.
+  const out = { light: {}, dark: {} };
+
+  const darkMedia = /@media\s*\(\s*prefers-color-scheme:\s*dark\s*\)/.exec(src);
+  let darkRange = null;
+  if (darkMedia) {
+    const end = blockEnd(src, darkMedia.index);
+    if (end < 0) throw new Error('globals.css: unterminated @media (prefers-color-scheme: dark) block');
+    darkRange = [darkMedia.index, end];
+  }
+
+  const rootRe = /:root\s*(?=\{)/g;
+  let m;
+  while ((m = rootRe.exec(src))) {
+    const end = blockEnd(src, m.index);
+    if (end < 0) throw new Error(`globals.css: unterminated :root block at offset ${m.index}`);
+    const body = src.slice(src.indexOf('{', m.index) + 1, end);
+    const inDark = darkRange && m.index > darkRange[0] && end < darkRange[1];
+    Object.assign(out[inDark ? 'dark' : 'light'], declarationsIn(body));
+    rootRe.lastIndex = end;
+  }
+
+  assertComplete(out);
   return out;
+}
+
+// The generator's contract is that tokens can never silently diverge from the
+// theme. Falling back to hard-coded defaults for a variable we failed to parse
+// would do exactly that, so an incomplete parse is a hard error.
+function assertComplete({ light, dark }) {
+  const missing = [];
+  for (const [theme, decls] of [['light', light], ['dark', dark]]) {
+    for (const v of SEMANTIC_VARS) {
+      if (!Array.isArray(decls[v]) || decls[v].length !== 3 || decls[v].some(Number.isNaN)) {
+        missing.push(`${theme}${v}`);
+      }
+    }
+  }
+  if (missing.length) {
+    throw new Error(
+      `globals.css: could not parse semantic colour(s) ${missing.join(', ')} as RGB triples. ` +
+      'Tokens would fall back to stale defaults — fix globals.css or this parser.',
+    );
+  }
 }
 
 const tw = parseTailwind(readFileSync(TAILWIND, 'utf8'));

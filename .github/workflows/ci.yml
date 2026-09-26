@@ -1,0 +1,470 @@
+# ============================================================
+# WMPC — Production CI pipeline (Phase 1 of production-readiness
+# directive). Every check in this file is required: no pull
+# request or production deployment may bypass these gates.
+#
+# READY-TO-ACTIVATE — NOT YET LIVE (re-verified 2026-08-20)
+#
+# Activation: copy this file to .github/workflows/ci.yml and push.
+# The GitHub App currently connected to this repository lacks the
+# `workflows: Read and write` permission, and GitHub rejects the
+# ENTIRE push when a workflow file is present. One-command activation
+# once the App is reconnected with that scope:
+#
+#     cp docs/ops/ci-workflow.yml .github/workflows/ci.yml
+#     git add .github/workflows/ci.yml && git commit -m "ci: activate"
+#     git push
+#
+# A ready copy also exists (uncommitted) at .github/workflows/ci.yml
+# in the working tree. The standalone audit gate this workflow runs
+# (scripts/ci/audit-gate.mjs) is committed and executable locally
+# today:  node scripts/ci/audit-gate.mjs   (from backend/, frontend/, mobile/)
+#
+# Job map:
+#   backend-gates      install → generate client → baseline/schema drift
+#                      → typecheck → lint → OpenAPI/events/GraphQL/IaC/SDK/
+#                      docs-portal drift guards → SBOM check/verify
+#                      → offline test suite
+#   frontend-gates     install → lint → typecheck → unit tests (vitest/jsdom)
+#                      → tokens/UI drift guards → production build
+#                      NOTE: the job `name:` below is referenced verbatim by
+#                      branch protection as a required check — renaming it
+#                      silently blocks every PR on a check that never reports.
+#   mobile-gates       install → lint → typecheck → jest suite
+#   dependency-audit   npm audit (lockfile-level, no install) against the
+#                      committed exceptions registry; fails on any
+#                      high/critical not explicitly registered
+#   secret-scan        gitleaks scan of the full history
+#   rls-evidence       real PostgreSQL 17 (embedded binaries): migrations,
+#                      FORCE-RLS cutover, tenant-isolation negative tests,
+#                      DB-gated suites, read-posture probes, backfill census,
+#                      DR restore drill
+#   release-gate       codified 13-criteria production release gate
+#                      (scripts/release-gate.mjs) — runs only if every
+#                      upstream job is green
+# ============================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main, 'release/**', 'arena/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-gates:
+    name: Backend gates (baseline, typecheck, lint, drift guards, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Pure-WASM client generation (@prisma/internals) — no download from
+      # binaries.prisma.sh required; identical to the sandbox-verified client.
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+
+      # tests/designSystemPackage.test.ts shells out to tsc against BOTH
+      # packages/wmpc-ui/tsconfig.json and frontend/tsconfig.json, so those
+      # two workspaces' deps must be present wherever `npm test` runs — not
+      # just in the frontend job.
+      - name: Install component-library deps
+        run: npm ci
+        working-directory: packages/wmpc-ui
+
+      - name: Install frontend deps (for the design-system typecheck test)
+        run: npm ci
+        working-directory: frontend
+
+      - name: Generate Prisma client (offline/WASM)
+        run: npm run db:generate:offline
+        working-directory: backend
+
+      - name: Baseline schema drift check
+        run: npm run db:migrate:baseline:check
+        working-directory: backend
+
+      - name: Typecheck
+        run: npm run typecheck
+        working-directory: backend
+
+      - name: Lint
+        run: npm run lint
+        working-directory: backend
+
+      # STEP 201/222 -- the OpenAPI document is derived from the router tree.
+      # --check fails if a route was added without regenerating, which would
+      # otherwise ship a contract that silently no longer matches the server.
+      - name: OpenAPI spec drift check
+        run: npm run openapi:check
+        working-directory: backend
+
+      # STEP 202/224 -- same guarantee for the event catalog + AsyncAPI doc.
+      - name: Event catalog drift check
+        run: npm run events:check
+        working-directory: backend
+
+      # STEP 201/222 -- the GraphQL schema is derived from the Prisma schema
+      # + the OpenAPI document; --check fails if either drifted without
+      # regenerating the committed SDL.
+      - name: GraphQL schema drift check
+        run: npm run graphql:check
+        working-directory: backend
+
+      # STEP 206/226 -- IaC structural guard (Dockerfiles, Terraform, Helm).
+      # No terraform/helm binaries needed: structure is validated, drift is
+      # caught on push; real `terraform validate`/`helm template` run on a
+      # provisioned runner at deploy time.
+      - name: IaC structure check
+        run: npm run infra:check
+        working-directory: backend
+
+      # STEP 217/222 -- SDK drift guard: the five language SDKs are derived
+      # from the OpenAPI document; --check fails if the API surface changed
+      # without regenerating them.
+      - name: SDK drift check
+        run: npm run sdk:check
+        working-directory: backend
+
+      # STEP 212/233 -- documentation portal drift guard: the portal
+      # (docs/portal/*) is derived from the repository's markdown; --check
+      # fails if a doc changed without rebuilding it.
+      - name: Documentation portal drift check
+        run: npm run docs-portal:check
+        working-directory: backend
+
+      # STEP 209/231 -- SBOM generation + drift check: the committed SBOM
+      # must match the dependency tree; a changed dependency set without a
+      # regenerated SBOM fails CI.
+      - name: SBOM generation + drift check
+        run: npm run sbom:check
+        working-directory: backend
+
+      # Observability config validator (dashboards, alert rules, runbook).
+      - name: Observability config validation
+        run: npm run observability:check
+        working-directory: backend
+
+      # STEP 209/231 -- SBOM signature verification (key-gated): runs only
+      # when WMPC_SBOM_PUBLIC_KEY is provisioned in the runner env. Without
+      # a key this step is skipped, never faked.
+      - name: SBOM signature verification
+        if: env.WMPC_SBOM_PUBLIC_KEY != ''
+        run: npm run sbom:verify
+        working-directory: backend
+        env:
+          WMPC_SBOM_PUBLIC_KEY: ${{ secrets.WMPC_SBOM_PUBLIC_KEY }}
+
+      # WMPC_RUN_DB_TESTS is unset HERE on purpose — this job is the fast,
+      # database-free gate. The live-PostgreSQL suites now run for real in the
+      # rls-evidence job below (proven 2026-08-19: 237 files / 3,027 tests
+      # against embedded PostgreSQL 17.10, zero skipped). Worker heap is
+      # pinned at 3 GB in vitest.config.ts — GitHub runners provide 7 GB.
+      - name: Backend tests
+        run: npm test
+        working-directory: backend
+
+  frontend-gates:
+    name: Frontend gates (lint, typecheck, drift guards, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      # STEP 211/227 -- the component library is typechecked as part of the
+      # frontend project (tsconfig maps @wmpc/ui), so its own dev deps
+      # (react types) must be installed too.
+      - name: Install component-library deps
+        run: npm ci
+        working-directory: packages/wmpc-ui
+
+      - name: Lint
+        run: npm run lint
+        working-directory: frontend
+
+      - name: Typecheck
+        run: npm run typecheck
+        working-directory: frontend
+
+      # Unit tests (vitest + Testing Library, jsdom). Placed before the drift
+      # guards and the production build so a logic regression reports in
+      # seconds rather than after a full Next.js build.
+      #
+      # Depends on the component-library install above: tests/components
+      # renders @wmpc/ui from source, which resolves react via the frontend's
+      # copy (see resolve.dedupe in frontend/vitest.config.ts).
+      - name: Unit tests
+        run: npm test
+        working-directory: frontend
+
+      # STEP 211/227 -- design tokens are derived from the live theme;
+      # --check fails if the sources drifted without regenerating them.
+      - name: Design tokens drift check
+        run: npm run tokens:check
+        working-directory: frontend
+
+      # STEP 211/227 -- the component catalog is derived from the package
+      # sources; --check fails if a component changed without rebuilding it.
+      - name: Component catalog drift check
+        run: npm run ui:check
+        working-directory: frontend
+
+      - name: Build
+        run: npm run build
+        working-directory: frontend
+
+  mobile-gates:
+    name: Mobile gates (lint, typecheck, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile deps
+        run: npm ci
+        working-directory: mobile
+
+      - name: Lint
+        run: npm run lint
+        working-directory: mobile
+
+      - name: Typecheck
+        run: npm run typecheck
+        working-directory: mobile
+
+      - name: Tests
+        run: npm test -- --ci
+        working-directory: mobile
+
+  dependency-audit:
+    name: Dependency + security audit (committed exceptions registry)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Lockfile-level audit: no node_modules required. Fails on any
+      # high/critical advisory that is NOT explicitly registered in
+      # scripts/ci/audit-exceptions.json (registry entries carry owner,
+      # justification, remediation plan and expiry). Moderate/low are
+      # reported as warnings in the console report.
+      - name: npm audit — backend
+        run: node ../scripts/ci/audit-gate.mjs
+        working-directory: backend
+
+      - name: npm audit — frontend
+        run: node ../scripts/ci/audit-gate.mjs
+        working-directory: frontend
+
+      - name: npm audit — mobile
+        run: node ../scripts/ci/audit-gate.mjs
+        working-directory: mobile
+
+  secret-scan:
+    name: Secret scanning (gitleaks, full history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        id: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  rls-evidence:
+    name: Tenant isolation evidence (real PostgreSQL 17)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+
+      # Both required by tests/designSystemPackage.test.ts — see backend-gates.
+      - name: Install component-library deps
+        run: npm ci
+        working-directory: packages/wmpc-ui
+
+      - name: Install frontend deps (for the design-system typecheck test)
+        run: npm ci
+        working-directory: frontend
+
+      # A REAL PostgreSQL 17.10 server from the embedded-postgres npm binaries
+      # (already a backend dependency). Deliberately not a service container:
+      # this is the same path the sandbox evidence used, needs no Docker, and
+      # requires no egress to binaries.prisma.sh.
+      - name: Start embedded PostgreSQL 17
+        run: |
+          node scripts/pg-evidence/start-embedded-pg.mjs &
+          for i in $(seq 1 60); do
+            pg_isready -h 127.0.0.1 -p 5432 && break
+            sleep 1
+          done
+        working-directory: backend
+
+      # Faithful `prisma migrate deploy` equivalent (same _prisma_migrations
+      # bookkeeping + sha256 checksums); the real CLI needs the native engine,
+      # which cannot be downloaded here.
+      - name: Apply migrations to an empty database
+        run: node scripts/pg-evidence/apply-migrations.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+
+      # Phase 5b (runtime-role grant) + phase 6 (FORCE flips, 9 domains).
+      # Executed on every run so a regression that makes the cutover
+      # unapplicable fails CI instead of failing a staging maintenance window.
+      - name: FORCE-RLS cutover (phases 5b + 6)
+        run: node scripts/pg-evidence/run-sql-file.mjs scripts/force-rls-cutover.sql
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: Assert every RLS table is FORCE
+        run: |
+          node -e "
+          const pg=require('pg');
+          (async()=>{
+            const c=new pg.Client({connectionString:'postgresql://postgres:postgres@127.0.0.1:5432/wmpc'});
+            await c.connect();
+            const {rows}=await c.query(\"SELECT count(*) FILTER (WHERE relrowsecurity) e, count(*) FILTER (WHERE relforcerowsecurity) f FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'\");
+            console.log('ENABLE', rows[0].e, 'FORCE', rows[0].f);
+            await c.end();
+            if (rows[0].e !== rows[0].f) { console.error('FAIL: some RLS tables are not FORCE'); process.exit(1); }
+          })();"
+        working-directory: backend
+
+      - name: Two-tenant negative tests
+        run: node scripts/pg-evidence/two-tenant-negative-tests.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: RFQ negative tests
+        run: node scripts/pg-evidence/rfq-negative-tests.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      # The DB-gated suites (tests/dbGate.ts) against the real server started
+      # above — wallet movements, draft/publish lifecycles, cross-tenant
+      # refusals. Added 2026-08-19 after these were executed end-to-end in the
+      # sandbox; two real defects surfaced on first run (a product query
+      # scoped by the wrong id space, and a permission check that blocked
+      # merchants from saving forms), which is precisely why this step exists.
+      - name: Backend tests against real PostgreSQL (DB-gated suites)
+        run: npm test
+        working-directory: backend
+        env:
+          WMPC_RUN_DB_TESTS: '1'
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+
+      # All 43 domain read postures. Probes must be order-independent and must
+      # never leave a table weaker than they found it (both were real bugs
+      # fixed 2026-08-14) — running the whole set in one job pins that.
+      # All 43 domain read postures. The runner rebuilds a dedicated database
+      # (migrations + the same FORCE-RLS cutover) and seeds the fixture
+      # baseline every probe assumes, so the result depends on the probes
+      # alone — not on execution order, nor on rows the DB-gated suite above
+      # left behind at the same fixed primary keys. It also keeps the probes
+      # that toggle FORCE RLS on and off away from the evidence database.
+      - name: Read-posture probes (43 domains)
+        run: node scripts/pg-evidence/run-read-probes.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: Backfill classification (read-only census)
+        run: node scripts/pg-evidence/backfill-classify.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
+
+      - name: DR restore drill (backup → fresh DB → checksum verify)
+        run: node scripts/pg-evidence/dr-restore-drill.mjs
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+
+  release-gate:
+    name: Production release gate (13 criteria)
+    runs-on: ubuntu-latest
+    needs:
+      [backend-gates, frontend-gates, mobile-gates, dependency-audit, secret-scan, rls-evidence]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+
+      - name: Generate Prisma client (offline/WASM)
+        run: npm run db:generate:offline
+        working-directory: backend
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install component-library deps
+        run: npm ci
+        working-directory: packages/wmpc-ui
+
+      # The codified 13-criteria release gate (scripts/release-gate.mjs).
+      # Automatable criteria run live checks; human-governed criteria verify
+      # the required attestation markers exist in the repo. The gate never
+      # fabricates a human sign-off — it enforces that evidence is present.
+      - name: Release gate
+        run: npm run gate
