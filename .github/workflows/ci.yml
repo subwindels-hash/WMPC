@@ -391,15 +391,14 @@ jobs:
       # All 43 domain read postures. Probes must be order-independent and must
       # never leave a table weaker than they found it (both were real bugs
       # fixed 2026-08-14) — running the whole set in one job pins that.
+      # All 43 domain read postures. The runner rebuilds a dedicated database
+      # (migrations + the same FORCE-RLS cutover) and seeds the fixture
+      # baseline every probe assumes, so the result depends on the probes
+      # alone — not on execution order, nor on rows the DB-gated suite above
+      # left behind at the same fixed primary keys. It also keeps the probes
+      # that toggle FORCE RLS on and off away from the evidence database.
       - name: Read-posture probes (43 domains)
-        run: |
-          fail=0
-          for f in scripts/pg-evidence/*-read-probe.mjs; do
-            if ! node "$f" > /tmp/probe.log 2>&1; then
-              echo "::error::probe failed: $f"; tail -20 /tmp/probe.log; fail=1
-            fi
-          done
-          exit $fail
+        run: node scripts/pg-evidence/run-read-probes.mjs
         working-directory: backend
         env:
           DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
