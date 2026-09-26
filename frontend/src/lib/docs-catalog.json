@@ -1,9 +1,9 @@
 {
   "generatedFrom": "backend/scripts/generate-docs-portal.mjs",
-  "sourceHash": "b35be4f00e160b9f",
+  "sourceHash": "bcb82e8311f970f2",
   "stats": {
-    "files": 91,
-    "bytes": 1326470,
+    "files": 92,
+    "bytes": 1329424,
     "sections": 8,
     "artifacts": 11
   },
@@ -1512,6 +1512,21 @@
       "title": "Operations & Evidence",
       "entries": [
         {
+          "slug": "docs-ops-browser-e2e-runbook",
+          "title": "Browser E2E runbook",
+          "source": "docs/ops/browser-e2e-runbook.md",
+          "size": 2954,
+          "headings": [
+            "Browser E2E runbook",
+            "Evidence levels",
+            "Local deterministic run",
+            "Protected staging setup",
+            "Extending the suite"
+          ],
+          "excerpt": "Browser E2E runbook Evidence levels WMPC deliberately separates two kinds of browser evidence: 1. Deterministic browser journeys run on every CI change. A real Chromium browser exercises the real Next.js UI while Playwright intercepts API c…",
+          "html": "<h1>Browser E2E runbook</h1>\n<h2>Evidence levels</h2>\n<p>WMPC deliberately separates two kinds of browser evidence:</p>\n<ol>\n<li><strong>Deterministic browser journeys</strong> run on every CI change. A real Chromium browser exercises the real Next.js UI while Playwright intercepts API calls with explicit contract fixtures. These tests prove browser behavior, routing, accessibility locators, cart persistence, multi-vendor request construction, tenant/auth headers, and vendor product creation. They do <strong>not</strong> prove that a deployed backend, database, payment provider, email service, or shipping provider works.</li>\n<li><strong>Deployed staging smoke</strong> is a manually dispatched, credential-gated workflow against a hosted environment. It does not intercept requests. It proves that a seeded customer can authenticate through the deployed stack and load order history without API 5xx responses. It is intentionally a read-only smoke and does not charge cards or create orders.</li>\n</ol>\n<p>Never describe the deterministic suite as full-stack or provider certification. Provider evidence is governed separately by the provider certification runbook.</p>\n<h2>Local deterministic run</h2>\n<pre><code class=\"language-bash\">cd frontend\nnpm ci\nnpx playwright install --with-deps chromium\nnpm run test:e2e\n</code></pre>\n<p>The default config starts Next.js on port 3100. Set <code>CI=1</code> to use CI retries and one worker. Failure traces, screenshots, and videos are retained under <code>frontend/test-results</code>; the HTML report is in <code>frontend/playwright-report</code>.</p>\n<h2>Protected staging setup</h2>\n<p>Create a GitHub environment named <code>browser-staging-smoke</code>, restrict its allowed branches and reviewers, and configure:</p>\n<ul>\n<li>environment variable <code>E2E_BASE_URL</code>: HTTPS origin of the deployed staging frontend, with no path suffix;</li>\n<li>secret <code>E2E_CUSTOMER_EMAIL</code>: dedicated seeded customer account;</li>\n<li>secret <code>E2E_CUSTOMER_PASSWORD</code>: that account&#39;s rotated password.</li>\n</ul>\n<p>The account should be non-privileged, contain no personal or production data, and have at least permission to view an empty order history. Do not reuse an administrator, vendor, provider, or production credential.</p>\n<p>Dispatch <strong>Browser staging smoke</strong> from GitHub Actions after a staging deployment. Missing configuration fails closed. On failure, download the 14-day <code>playwright-staging-failure-*</code> artifact and inspect <code>trace.zip</code> with:</p>\n<pre><code class=\"language-bash\">cd frontend\nnpx playwright show-trace path/to/trace.zip\n</code></pre>\n<p>A green staging smoke is evidence only for the routes and assertions executed in that run. Record the workflow URL with release evidence; it is not a substitute for provider certification or production monitoring.</p>\n<h2>Extending the suite</h2>\n<ul>\n<li>Prefer role, label, and heading locators over CSS or implementation selectors.</li>\n<li>Keep deterministic fixture responses explicit and assert consequential outbound request bodies and headers.</li>\n<li>Add a deployed mutation only with isolated fixtures, an idempotent cleanup plan, and environment approval.</li>\n<li>Never place credentials, tokens, traces, screenshots, or videos in Git.</li>\n</ul>\n"
+        },
+        {
           "slug": "docs-ops-ci-cd-runbook",
           "title": "CI/CD operations runbook",
           "source": "docs/ops/ci-cd-runbook.md",
@@ -1861,7 +1876,7 @@
       "name": "SBOM (CycloneDX 1.5)",
       "path": "backend/docs/sbom/wmpc-sbom.json",
       "description": "2,657 components across backend/frontend/mobile/component-library (sbom:check).",
-      "size": 719496
+      "size": 720270
     },
     {
       "name": "Threat model / STRIDE",
@@ -1885,7 +1900,7 @@
       "name": "CI/CD pipeline",
       "path": ".github/workflows/ci.yml",
       "description": "7-job workflow, 26+ gates; active on GitHub Actions.",
-      "size": 18025
+      "size": 19624
     },
     {
       "name": "SDKs (5 languages)",

@@ -7,10 +7,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src/ tests/",
-    "lint:fix": "eslint src/ tests/ --fix",
+    "lint": "eslint src/ tests/ e2e/ playwright.config.ts",
+    "lint:fix": "eslint src/ tests/ e2e/ playwright.config.ts --fix",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:staging": "E2E_MODE=staging playwright test",
     "test:watch": "vitest",
     "tokens:check": "node scripts/generate-tokens.mjs --check",
     "ui:generate": "node scripts/generate-component-catalog.mjs",
@@ -28,6 +30,7 @@
     "socket.io-client": "^4.8.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

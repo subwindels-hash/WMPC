@@ -145,11 +145,12 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
 
   const renderField = (f: WorkflowField) => {
     const v = values[f.key];
+    const id = `product-field-${f.key}`;
     const baseCls = 'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm';
-    if (f.kind === 'textarea') return <textarea rows={3} placeholder={f.placeholder} className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)} />;
+    if (f.kind === 'textarea') return <textarea id={id} rows={3} placeholder={f.placeholder} className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)} />;
     if (f.kind === 'select')
       return (
-        <select className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)}>
+        <select id={id} className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)}>
           <option value="">Select…</option>
           {(f.options ?? []).map((o) => (
             <option key={o} value={o}>{o}</option>
@@ -159,13 +160,13 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
     if (f.kind === 'boolean')
       return (
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={v === true} onChange={(e) => set(f.key, e.target.checked)} />
+          <input id={id} type="checkbox" checked={v === true} onChange={(e) => set(f.key, e.target.checked)} />
           {f.label}
         </label>
       );
-    if (f.kind === 'list') return <textarea rows={3} placeholder={f.placeholder ?? 'One per line'} className={baseCls} value={Array.isArray(v) ? v.join('\n') : (v ?? '')} onChange={(e) => set(f.key, e.target.value.split('\n'))} />;
-    if (f.kind === 'json') return <textarea rows={4} placeholder={f.placeholder ?? '{}'} className={`${baseCls} font-mono text-xs`} value={typeof v === 'string' ? v : JSON.stringify(v ?? '', null, 2)} onChange={(e) => set(f.key, e.target.value)} />;
-    return <input type={f.kind === 'number' ? 'number' : 'text'} placeholder={f.placeholder} className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)} />;
+    if (f.kind === 'list') return <textarea id={id} rows={3} placeholder={f.placeholder ?? 'One per line'} className={baseCls} value={Array.isArray(v) ? v.join('\n') : (v ?? '')} onChange={(e) => set(f.key, e.target.value.split('\n'))} />;
+    if (f.kind === 'json') return <textarea id={id} rows={4} placeholder={f.placeholder ?? '{}'} className={`${baseCls} font-mono text-xs`} value={typeof v === 'string' ? v : JSON.stringify(v ?? '', null, 2)} onChange={(e) => set(f.key, e.target.value)} />;
+    return <input id={id} type={f.kind === 'number' ? 'number' : 'text'} placeholder={f.placeholder} className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)} />;
   };
 
   return (
@@ -182,7 +183,7 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
       <div className="grid md:grid-cols-2 gap-4">
         {core.map((f) => (
           <div key={f.key} className={f.kind === 'textarea' || f.kind === 'json' ? 'md:col-span-2' : ''}>
-            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
+            <label htmlFor={`product-field-${f.key}`} className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
               {f.label} {f.required && <span className="text-red-500">*</span>}
             </label>
             {renderField(f)}
@@ -196,7 +197,7 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
           <div className="grid md:grid-cols-2 gap-4">
             {typeFields.map((f) => (
               <div key={f.key} className={f.kind === 'textarea' || f.kind === 'json' || f.kind === 'list' ? 'md:col-span-2' : ''}>
-                <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                <label htmlFor={`product-field-${f.key}`} className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
                   {f.label} {f.required && <span className="text-red-500">*</span>}
                 </label>
                 {renderField(f)}
