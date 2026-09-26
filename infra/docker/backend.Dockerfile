@@ -45,6 +45,7 @@ COPY --from=build --chown=wmpc:wmpc /app/prisma ./prisma
 # Prisma adapter. They do not need the Prisma CLI or a downloaded engine.
 COPY backend/scripts/apply-migrations.mjs ./scripts/apply-migrations.mjs
 COPY backend/scripts/seed-staging.mjs ./scripts/seed-staging.mjs
+COPY backend/scripts/dr-hosted-verify.mjs ./scripts/dr-hosted-verify.mjs
 
 USER wmpc
 EXPOSE 5000

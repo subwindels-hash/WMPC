@@ -44,9 +44,11 @@ resource "aws_db_instance" "main" {
   publicly_accessible    = false
   auto_minor_version_upgrade = true
   backup_retention_period = var.db_backup_retention_days
-  backup_window       = "03:00-04:00"
-  maintenance_window  = "sun:04:30-sun:05:30"
-  deletion_protection = var.environment == "production"
+  backup_window             = "03:00-04:00"
+  maintenance_window        = "sun:04:30-sun:05:30"
+  copy_tags_to_snapshot     = true
+  delete_automated_backups  = false
+  deletion_protection       = var.environment == "production"
 
   skip_final_snapshot     = var.environment != "production"
   final_snapshot_identifier = var.environment == "production" ? "${local.name_prefix}-final" : null

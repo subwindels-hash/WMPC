@@ -123,8 +123,26 @@ variable "db_multi_az" {
 }
 
 variable "db_backup_retention_days" {
-  type    = number
-  default = 14
+  description = "Automated point-in-time recovery retention"
+  type        = number
+  default     = 14
+
+  validation {
+    condition     = var.db_backup_retention_days >= 7 && var.db_backup_retention_days <= 35
+    error_message = "db_backup_retention_days must be between 7 and 35 days."
+  }
+}
+
+variable "dr_backup_enabled" {
+  description = "Enable daily AWS Backup recovery points with cross-region copies"
+  type        = bool
+  default     = true
+}
+
+variable "dr_backup_region" {
+  description = "AWS region for encrypted off-site database recovery points"
+  type        = string
+  default     = "eu-central-1"
 }
 
 variable "redis_node_type" {

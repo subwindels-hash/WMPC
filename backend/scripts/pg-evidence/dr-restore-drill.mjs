@@ -60,9 +60,12 @@ const CRITICAL_TABLES = [
   'marketplace_rfqs', 'marketplace_rfq_quotes', 'notifications',
 ];
 
+const drillStartedAt = Date.now();
 const runId = `drill-${new Date().toISOString().replace(/[:.]/g, '-')}`;
 const backupDir = path.join(os.tmpdir(), 'wmpc-drill', runId, 'backup');
+const evidenceDir = process.env.DR_EVIDENCE_DIR || path.resolve(__dirname, '../../../docs/ops');
 fs.mkdirSync(backupDir, { recursive: true });
+fs.mkdirSync(evidenceDir, { recursive: true });
 
 function sha256File(file) {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -146,7 +149,11 @@ console.log(allTables
   ? `Scope: FULL CATALOG — ${TABLES.length} tables (FK-ordered, server-side COPY; no pg_dump required)\n`
   : `Scope: critical commerce subset — ${TABLES.length} tables\n`);
 
-// 1. BACKUP — server-side COPY TO csv + checksums (admin role: file access).
+// 1. BACKUP — one transactionally consistent snapshot. Without a repeatable-
+// read transaction, independent table COPY operations can represent different
+// points in time and produce a backup that never existed as a coherent state.
+const backupStartedAt = Date.now();
+await adminSource.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
 const checksums = {};
 for (const table of TABLES) {
   const file = path.join(backupDir, `${table}.csv`);
@@ -159,6 +166,9 @@ for (const table of TABLES) {
   const { rows } = await adminSource.query(`SELECT count(*)::int AS c FROM "${table}"`);
   counts[table] = rows[0].c;
 }
+await adminSource.query('COMMIT');
+const backupDurationMs = Date.now() - backupStartedAt;
+const restoreStartedAt = Date.now();
 
 // 2. RESTORE — fresh database + all migrations (same runner as staging).
 const admin = new pg.Client({ connectionString: adminUrl });
@@ -229,9 +239,12 @@ for (const table of TABLES) {
 }
 
 // 5. RECORD — BackupRecord + drill rows on the source database.
+const recoveryDurationMs = Date.now() - restoreStartedAt;
+const totalDurationMs = Date.now() - drillStartedAt;
+const backupSizeBytes = TABLES.reduce((sum, table) => sum + fs.statSync(path.join(backupDir, `${table}.csv`)).size, 0);
 await adminSource.query(`
   INSERT INTO backup_records (tenant_id, type, entity_type, location, size_bytes, encryption, checksum, status, verified_at, created_at, rpo_target, rto_target)
-  VALUES (NULL, 'full', 'database', '${backupDir}', ${Object.values(checksums).reduce((sum, c) => sum + c.length, 0) * 1024}, 'AES-256-GCM', '${checksums[Object.keys(checksums)[0]]}', 'SUCCESS', now(), now(), 15, 30)
+  VALUES (NULL, 'full', 'database', 'ephemeral://logical-drill/${runId}', ${backupSizeBytes}, 'none-local-ephemeral', '${checksums[Object.keys(checksums)[0]]}', 'SUCCESS', now(), now(), 15, 30)
   RETURNING id;
 `);
 const { rows: backupRows } = await adminSource.query(`SELECT id FROM backup_records ORDER BY id DESC LIMIT 1`);
@@ -244,33 +257,57 @@ await target.end();
 await source.end();
 await adminSource.end();
 
-// Transcript.
-const transcript = `# WMPC DR Restore Drill Transcript — ${new Date().toISOString()}
+const passed = mismatched === 0 && verified === TABLES.length;
+const evidence = {
+  schemaVersion: 1,
+  runId,
+  generatedAt: new Date().toISOString(),
+  scope: allTables ? 'full-catalog' : 'critical-commerce',
+  databaseEngine: 'PostgreSQL',
+  tableCount: TABLES.length,
+  verifiedTables: verified,
+  mismatchedTables: mismatched,
+  totalRows: Object.values(counts).reduce((sum, count) => sum + count, 0),
+  backupSizeBytes,
+  backupDurationMs,
+  recoveryDurationMs,
+  totalDurationMs,
+  snapshotConsistency: 'REPEATABLE READ, READ ONLY transaction',
+  rpoSeconds: 0,
+  rpoBasis: 'logical snapshot transaction start',
+  integrity: 'row counts and SHA-256 content equality for every table',
+  passed,
+};
+const transcript = `# WMPC DR Restore Drill Transcript — ${evidence.generatedAt}
 
 Run id: \`${runId}\`
-Scope: ${allTables ? 'FULL CATALOG' : 'critical commerce subset'} (${TABLES.length} tables) on real PostgreSQL 17.10 (embedded).
+Scope: ${evidence.scope} (${TABLES.length} tables) on real PostgreSQL.
 
-| Phase | Result |
+| Measurement | Result |
 |---|---|
-| Backup (server-side COPY + sha256) | ${TABLES.length}/${TABLES.length} captured |
-| Restore (fresh \`wmpc_drill\` + ${applied.stdout.match(/Applied: \d+/)?.[0] ?? 'all migrations'}) | ✅ |
-| Load (COPY with deferred FK triggers) | ${TABLES.length}/${TABLES.length} loaded |
-| Verify (row counts + content checksums) | **${verified}/${TABLES.length}** (${mismatched} mismatched) |
+| Backup consistency | ${evidence.snapshotConsistency} |
+| Backup | ${TABLES.length}/${TABLES.length} tables, ${backupSizeBytes} bytes, ${backupDurationMs} ms |
+| Restore into fresh database | ${recoveryDurationMs} ms |
+| Verify | **${verified}/${TABLES.length}**, ${mismatched} mismatched |
+| Data integrity | Row counts and SHA-256 content equality |
+| Measured logical RPO | ${evidence.rpoSeconds} seconds from snapshot boundary |
+| Total drill duration | ${totalDurationMs} ms |
 | BackupRecord id | ${backupRows[0]?.id ?? 'n/a'} |
+| Result | ${passed ? 'PASS' : 'FAIL'} |
 
-Tables: ${TABLES.join(', ')}
-Full-catalog dumps use pg_dump on staging; this drill proves the
-backup → restore → verify procedure end-to-end.
+This evidence proves a logical backup → fresh database → migration → load →
+full content verification cycle. It does not prove hosted RDS point-in-time or
+cross-region recovery; those require the protected hosted DR workflow.
 `;
-
-// The transcript is named for the day the drill ACTUALLY ran. It used to be a
-// hardcoded 2026-08-13 filename, so every later run silently overwrote an
-// older run's evidence with new content under a stale date (found 2026-08-19).
-const transcriptPath = path.resolve(
-  __dirname,
-  `../../../docs/ops/dr-drill-transcript-${new Date().toISOString().slice(0, 10)}.md`,
-);
+const evidenceStem = `dr-restore-${runId}`;
+const transcriptPath = path.join(evidenceDir, `${evidenceStem}.md`);
+const jsonPath = path.join(evidenceDir, `${evidenceStem}.json`);
 fs.writeFileSync(transcriptPath, transcript);
-console.log(`\n=== DRILL ${mismatched === 0 ? 'PASSED' : 'FAILED'}: ${verified}/${TABLES.length} tables verified ===`);
-console.log(`Transcript: ${path.relative(path.resolve(__dirname, '../../..'), transcriptPath)}`);
-process.exit(mismatched === 0 ? 0 : 1);
+fs.writeFileSync(jsonPath, `${JSON.stringify(evidence, null, 2)}\n`);
+// The CSVs are a transient test fixture, not an encrypted retained backup.
+// Remove them after durable evidence has been written so production-like data
+// is not left behind on a shared runner.
+fs.rmSync(path.dirname(backupDir), { recursive: true, force: true });
+console.log(`\n=== DRILL ${passed ? 'PASSED' : 'FAILED'}: ${verified}/${TABLES.length} tables verified ===`);
+console.log(`Evidence: ${transcriptPath} and ${jsonPath}`);
+process.exit(passed ? 0 : 1);

@@ -30,10 +30,21 @@ describe('DR restore drill — script contract', () => {
     expect(src).toContain('const sourceDbName = new URL(sourceUrl)');
   });
 
-  it('verifies content checksums, not just row counts', () => {
-    // A restore that produces the right NUMBER of wrong rows must fail.
+  it('takes a transactionally consistent snapshot and verifies content', () => {
+    // Independent COPY statements without a shared snapshot can capture a
+    // database state that never existed.
+    expect(src).toContain('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     expect(src).toContain('sha256File');
     expect(src).toMatch(/checksum match/);
+  });
+
+  it('emits measured machine-readable evidence outside the repository in CI', () => {
+    expect(src).toContain('DR_EVIDENCE_DIR');
+    expect(src).toContain('recoveryDurationMs');
+    expect(src).toContain('backupDurationMs');
+    expect(src).toContain('JSON.stringify(evidence');
+    expect(src).toContain("'none-local-ephemeral'");
+    expect(src).toContain('fs.rmSync(path.dirname(backupDir)');
   });
 
   it('excludes the migration bookkeeping table from the catalog sweep', () => {

@@ -466,12 +466,22 @@ jobs:
           DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
           PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
 
-      - name: DR restore drill (backup → fresh DB → checksum verify)
-        run: node scripts/pg-evidence/dr-restore-drill.mjs
+      - name: Full-catalog DR restore drill (backup → fresh DB → checksum verify)
+        run: node scripts/pg-evidence/dr-restore-drill.mjs --all-tables
         working-directory: backend
         env:
           DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
           PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          DR_EVIDENCE_DIR: /tmp/wmpc-dr-evidence
+
+      - name: Upload DR drill evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dr-full-catalog-${{ github.run_attempt }}
+          path: /tmp/wmpc-dr-evidence
+          if-no-files-found: error
+          retention-days: 30
 
   release-gate:
     name: Production release gate (13 criteria)
