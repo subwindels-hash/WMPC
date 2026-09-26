@@ -1826,19 +1826,19 @@
       "name": "IaC (Docker / Terraform / Helm)",
       "path": "infra/",
       "description": "Dockerfiles, AWS Terraform root, Helm chart (infra:check).",
-      "size": 68450
+      "size": 55374
     },
     {
       "name": "CI/CD pipeline",
-      "path": "docs/ops/ci-workflow.yml",
-      "description": "3-job workflow, 26+ gates; activation blocked on GitHub App workflows permission.",
+      "path": ".github/workflows/ci.yml",
+      "description": "7-job workflow, 26+ gates; active on GitHub Actions.",
       "size": 16661
     },
     {
       "name": "SDKs (5 languages)",
       "path": "sdk/",
       "description": "TypeScript/Python/PHP/Java/.NET clients, 1,548 operations each (sdk:check).",
-      "size": 2718713
+      "size": 2717141
     }
   ]
 }

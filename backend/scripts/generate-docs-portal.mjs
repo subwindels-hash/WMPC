@@ -112,7 +112,7 @@ const ARTIFACTS = [
   { name: 'Threat model / STRIDE', path: 'docs/security/threat-model.md', description: 'STRIDE per component + attack trees; residual risks marked PENDING.' },
   { name: 'Design tokens (W3C)', path: 'frontend/tokens/design-tokens.json', description: 'Design system tokens + --wmpc-* CSS variables (tokens:check).' },
   { name: 'IaC (Docker / Terraform / Helm)', path: 'infra/', description: 'Dockerfiles, AWS Terraform root, Helm chart (infra:check).' },
-  { name: 'CI/CD pipeline', path: 'docs/ops/ci-workflow.yml', description: '3-job workflow, 26+ gates; activation blocked on GitHub App workflows permission.' },
+  { name: 'CI/CD pipeline', path: '.github/workflows/ci.yml', description: '7-job workflow, 26+ gates; active on GitHub Actions.' },
   { name: 'SDKs (5 languages)', path: 'sdk/', description: 'TypeScript/Python/PHP/Java/.NET clients, 1,548 operations each (sdk:check).' },
 ];
 
@@ -195,8 +195,17 @@ function buildModel() {
     let size = 0;
     try {
       const p = path.join(REPO, a.path.replace(/\/$/, ''));
+      // Sum regular files only. `readdirSync(recursive)` also yields the
+      // directory entries themselves, and a directory's reported st_size is a
+      // property of the filesystem (ext4, overlayfs, tmpfs and the GitHub
+      // Actions runner all differ), not of the repository contents. Including
+      // them made the committed size non-reproducible, so the drift check
+      // failed on CI while passing locally.
       size = statSync(p).isDirectory()
-        ? readdirSync(p, { recursive: true }).reduce((acc, f) => acc + statSync(path.join(p, f)).size, 0)
+        ? readdirSync(p, { recursive: true }).reduce((acc, f) => {
+          const st = statSync(path.join(p, f));
+          return st.isFile() ? acc + st.size : acc;
+        }, 0)
         : statSync(p).size;
     } catch {
       size = 0;
