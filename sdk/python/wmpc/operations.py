@@ -173,6 +173,10 @@ class WmpcOperations:
         """PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId: admin_adminModerateReview · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/admin/moderation/reviews/{reviewId}", path_params={"reviewId": reviewId}, body=body)
 
+    def admin_getOperationsOverview(self) -> object:
+        """GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/operations-overview")
+
     def admin_getPermissionMatrix(self) -> object:
         """GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/permissions")

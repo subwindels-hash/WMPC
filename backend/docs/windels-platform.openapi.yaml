@@ -1214,6 +1214,23 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/operations-overview:
+    get:
+      operationId: admin_getOperationsOverview
+      summary: Get operations overview
+      tags: [Admin]
+      description: Handled by admin.controller.getOperationsOverview
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/permissions:
     get:
       operationId: admin_getPermissionMatrix

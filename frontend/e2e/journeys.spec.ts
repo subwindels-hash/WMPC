@@ -125,6 +125,37 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankAccountIdentifier: '0123456789' });
   });
 
+  test('triages degraded operations and acknowledges an alert', async ({ page }) => {
+    await authenticate(page);
+    let acknowledged: number | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { ...customer, roleName: 'ADMIN' } }) });
+      if (pathname === '/commerce-os/alerts/91/acknowledge') {
+        acknowledged = 91;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { id: 91, status: 'ACKNOWLEDGED' } }) });
+      }
+      if (pathname === '/admin/operations-overview') return route.fulfill({
+        status: 200, contentType: 'application/json', body: JSON.stringify({ data: {
+          generatedAt: new Date().toISOString(), status: 'DEGRADED', reasons: ['2 failed queue job(s)'],
+          database: { reachable: true, latencyMs: 12 }, queueSummary: { failedJobs: 2, unavailable: 0 },
+          queues: { notifications: { name: 'notifications', counts: { active: 1, waiting: 3, delayed: 0, failed: 2 }, oldestWaitingAgeMs: 4000 } },
+          alerts: { critical: 0, high: 1, active: [{ id: 91, severity: 'HIGH', source: 'monitor', title: 'Queue retries elevated', description: 'Notification retries crossed threshold', status: acknowledged ? 'ACKNOWLEDGED' : 'ACTIVE', createdAt: new Date().toISOString() }] },
+          support: { open: 4, critical: 0 }, providers: [{ provider: 'paystack', availability: 99.8, failureRate: 0.2, latencyMs: 120, period: '5m', recordedAt: new Date().toISOString(), degraded: false }],
+        } }),
+      });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.goto('/dashboard/admin/operations');
+    await expect(page.getByTestId('operations-dashboard')).toBeVisible();
+    await expect(page.getByText('DEGRADED', { exact: true })).toBeVisible();
+    await expect(page.getByText('2 failed queue job(s)')).toBeVisible();
+    await page.getByRole('button', { name: 'Acknowledge' }).click();
+    await expect.poll(() => acknowledged).toBe(91);
+  });
+
   test('creates and publishes a typed vendor product', async ({ page }) => {
     await authenticate(page);
     let published: Record<string, unknown> | undefined;

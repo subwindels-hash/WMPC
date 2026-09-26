@@ -207,6 +207,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/moderation/reviews/{reviewId}', { method: 'PUT', pathParams: { reviewId }, body });
   }
 
+  /** GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getOperationsOverview(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/operations-overview', { method: 'GET' });
+  }
+
   /** GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_getPermissionMatrix(): Promise<unknown> {
     return this.client.request('/api/v1/admin/permissions', { method: 'GET' });

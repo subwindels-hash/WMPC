@@ -297,6 +297,80 @@ export async function replayDeadLetterJob(req: Request, res: Response, next: Nex
   } catch (e) { next(e); }
 }
 
+export async function getOperationsOverview(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const generatedAt = new Date();
+    const databaseStartedAt = Date.now();
+    let databaseReachable = false;
+    try {
+      await s6Prisma.$queryRaw`SELECT 1`;
+      databaseReachable = true;
+    } catch {
+      databaseReachable = false;
+    }
+    const databaseLatencyMs = Date.now() - databaseStartedAt;
+
+    let queues: Record<string, unknown> = {};
+    let queueUnavailable = 0;
+    let failedJobs = 0;
+    try {
+      const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
+      queues = await getQueueOperationsSnapshot();
+      for (const value of Object.values(queues)) {
+        const snapshot = value as { counts?: { failed?: number } };
+        failedJobs += snapshot.counts?.failed ?? 0;
+      }
+    } catch {
+      queueUnavailable = 5;
+      queues = { unavailable: { error: 'Queue telemetry unavailable' } };
+    }
+
+    const [activeAlerts, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, openSupportTickets, providerRows] = databaseReachable
+      ? await Promise.all([
+          s6Prisma.operationalAlert.findMany({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] } }, orderBy: { created_at: 'desc' }, take: 20 }),
+          s6Prisma.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'CRITICAL' } }),
+          s6Prisma.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'HIGH' } }),
+          s6Prisma.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] }, priority: 'CRITICAL' } }),
+          s6Prisma.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+          s6Prisma.providerHealthMetric.findMany({ orderBy: { created_at: 'desc' }, take: 200 }),
+        ])
+      : [[], 0, 0, 0, 0, []] as const;
+
+    const latestProviders = new Map<string, { provider: string; availability: number; failureRate: number; latencyMs: number | null; period: string; recordedAt: Date }>();
+    for (const row of providerRows) {
+      if (!latestProviders.has(row.provider)) latestProviders.set(row.provider, {
+        provider: row.provider,
+        availability: Number(row.availability),
+        failureRate: Number(row.failure_rate),
+        latencyMs: row.avg_latency_ms,
+        period: row.period,
+        recordedAt: row.created_at,
+      });
+    }
+    const { deriveOperationsStatus, isProviderDegraded } = await import('../services/operationsOverview.service.js');
+    const providers = [...latestProviders.values()].map((provider) => ({ ...provider, degraded: isProviderDegraded(provider) }));
+    const degradedProviders = providers.filter((provider) => provider.degraded).length;
+    const health = deriveOperationsStatus({ databaseReachable, queueUnavailable, failedJobs, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, degradedProviders });
+
+    successResponse(res, {
+      generatedAt,
+      status: health.status,
+      reasons: health.reasons,
+      database: { reachable: databaseReachable, latencyMs: databaseLatencyMs },
+      queues,
+      queueSummary: { failedJobs, unavailable: queueUnavailable },
+      alerts: {
+        active: activeAlerts.map((alert) => ({ id: alert.id, severity: alert.severity, source: alert.source, title: alert.title, description: alert.description, status: alert.status, createdAt: alert.created_at })),
+        critical: activeCriticalAlerts,
+        high: activeHighAlerts,
+      },
+      support: { open: openSupportTickets, critical: criticalSupportTickets },
+      providers,
+    });
+  } catch (e) { next(e); }
+}
+
 export async function getLaunchReadiness(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);

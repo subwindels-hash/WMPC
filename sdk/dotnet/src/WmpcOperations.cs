@@ -178,6 +178,10 @@ public sealed class WmpcOperations
     public Task<object?> AdminAdminModerateReview(string reviewId, object? body) =>
         _client.Request("PUT", "/api/v1/admin/moderation/reviews/{reviewId}", new Dictionary<string, object?> { ["reviewId"] = reviewId }, body: body);
 
+    /// <summary>GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetOperationsOverview() =>
+        _client.Request("GET", "/api/v1/admin/operations-overview");
+
     /// <summary>GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminGetPermissionMatrix() =>
         _client.Request("GET", "/api/v1/admin/permissions");

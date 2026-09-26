@@ -254,6 +254,12 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/admin/moderation/reviews/{reviewId}", WmpcClient.of("reviewId", reviewId), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getOperationsOverview()
+    {
+        return client.request("GET", "/api/v1/admin/operations-overview", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_getPermissionMatrix()
     {

@@ -12032,6 +12032,8 @@ type Query {
   admin_getLaunchReadiness: JSON
   """GET /api/v1/admin/moderation · operationId `admin_moderationQueueHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_moderationQueueHandler: JSON
+  """GET /api/v1/admin/operations-overview · operationId `admin_getOperationsOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getOperationsOverview: JSON
   """GET /api/v1/admin/permissions · operationId `admin_getPermissionMatrix` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getPermissionMatrix: JSON
   """GET /api/v1/admin/queue-status · operationId `admin_getQueueStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

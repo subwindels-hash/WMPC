@@ -247,6 +247,12 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/admin/moderation/reviews/{reviewId}', ['reviewId' => $reviewId], body: $body);
     }
 
+    /** GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getOperationsOverview(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/operations-overview');
+    }
+
     /** GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_getPermissionMatrix(): mixed
     {
