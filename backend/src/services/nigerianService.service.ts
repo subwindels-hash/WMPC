@@ -6,7 +6,10 @@ import { withTenantId, withTenantContext, withFreshTenantContext, getServiceCont
 import type { RequestContext } from '../config/database.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
-import { getProvider, providerCapabilities } from './nigeria-providers/index.js';
+import {
+  getProvider, providerCapabilities, providerOperationCapabilities, providerSupportsOperation,
+  type ProviderOperation,
+} from './nigeria-providers/index.js';
 import {
   certificationSummary, certifyPlatform, certifyProvider, healthPeriodKey, healthSeverity,
   rollupProviderHealth, type CertificationCheck,
@@ -308,6 +311,25 @@ async function decryptFulfillmentData(order: NigerianServiceOrder): Promise<Reco
   }
 }
 
+export function availableNigerianServiceActions(order: Pick<NigerianServiceOrder, 'provider' | 'service_type' | 'status' | 'resource_status'>): ProviderOperation[] {
+  const supported = providerOperationCapabilities(order.provider);
+  const actions: ProviderOperation[] = [];
+  if (order.service_type === 'OTP' && ['INITIATED', 'PROCESSING'].includes(order.status) && supported.includes('OTP_VERIFY')) actions.push('OTP_VERIFY');
+  if (order.service_type === 'VIRTUAL_NUMBER' && order.resource_status === 'ACTIVE' && supported.includes('NUMBER_RELEASE')) actions.push('NUMBER_RELEASE');
+  if (order.service_type === 'ESIM' && order.status === 'SUCCESS') {
+    if (supported.includes('ESIM_USAGE')) actions.push('ESIM_USAGE');
+    if (supported.includes('ESIM_INSTRUCTIONS')) actions.push('ESIM_INSTRUCTIONS');
+    if (supported.includes('RESOURCE_TOP_UP')) actions.push('RESOURCE_TOP_UP');
+  }
+  return actions;
+}
+
+function requireProviderOperation(provider: ServiceProvider, operation: ProviderOperation): void {
+  if (!providerSupportsOperation(provider, operation)) {
+    throw createError(422, 'PROVIDER_CAPABILITY_UNAVAILABLE', `${provider} does not support ${operation.toLowerCase().replaceAll('_', ' ')}`);
+  }
+}
+
 async function customerOrderView(order: NigerianServiceOrder) {
   const fulfillment = await decryptFulfillmentData(order);
   const {
@@ -318,7 +340,7 @@ async function customerOrderView(order: NigerianServiceOrder) {
     idempotency_key: _idempotencyKey,
     ...customerSafeOrder
   } = order;
-  return { ...customerSafeOrder, fulfillment };
+  return { ...customerSafeOrder, fulfillment, available_actions: availableNigerianServiceActions(order) };
 }
 
 function purchaseFingerprint(input: ServicePurchaseInput, quote: ServiceQuote): string {
@@ -1240,6 +1262,7 @@ export async function verifyServiceOtp(userId: number, orderId: number, code: st
   if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   if (order.service_type !== 'OTP') throw createError(400, 'NOT_OTP_ORDER', 'This order is not an OTP verification');
+  requireProviderOperation(order.provider, 'OTP_VERIFY');
   if (order.status === 'SUCCESS') return { approved: true, order: await customerOrderView(order), replay: true };
   if (order.status !== 'PROCESSING' && order.status !== 'INITIATED') throw createError(409, 'OTP_NOT_ACTIVE', `OTP cannot be checked while order is ${order.status}`);
 
@@ -1257,7 +1280,7 @@ export async function verifyServiceOtp(userId: number, orderId: number, code: st
     const { checkSandboxOtp } = await import('./nigeria-providers/sandbox.provider.js');
     checked = await checkSandboxOtp(order.destination, code);
   } else {
-    throw createError(501, 'OTP_PROVIDER_UNSUPPORTED', `${order.provider} OTP check is not implemented`);
+    throw createError(422, 'PROVIDER_CAPABILITY_UNAVAILABLE', `${order.provider} cannot verify OTP orders`);
   }
   if (!checked.approved) return { approved: false, order: await customerOrderView(order) };
   const updated = await prisma.nigerianServiceOrder.update({
@@ -1289,7 +1312,7 @@ export async function searchCommunicationNumbers(input: { provider: string; coun
     const { searchSandboxNumbers } = await import('./nigeria-providers/sandbox.provider.js');
     return searchSandboxNumbers({ country: input.country, type: input.type, contains: input.contains, limit: input.limit });
   }
-  throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${input.provider} number search is not implemented`);
+  throw createError(422, 'PROVIDER_CAPABILITY_UNAVAILABLE', `${input.provider} does not support number search`);
 }
 
 export async function listEsimPackages(input: { provider: string; country?: string; limit?: number }) {
@@ -1309,7 +1332,7 @@ export async function listEsimPackages(input: { provider: string; country?: stri
     const { listSandboxEsimPackages } = await import('./nigeria-providers/sandbox.provider.js');
     return listSandboxEsimPackages({ country: input.country, limit: input.limit });
   }
-  throw createError(400, 'ESIM_PROVIDER_UNSUPPORTED', 'eSIM provider must be AIRALO, TRUPHONE or SANDBOX');
+  throw createError(422, 'PROVIDER_CAPABILITY_UNAVAILABLE', `${input.provider} does not support eSIM package discovery`);
 }
 
 async function ownedEsimOrder(userId: number, orderId: number) {
@@ -1328,6 +1351,7 @@ async function ownedEsimOrder(userId: number, orderId: number) {
 
 export async function getEsimUsage(userId: number, orderId: number) {
   const { order, fulfillment } = await ownedEsimOrder(userId, orderId);
+  requireProviderOperation(order.provider, 'ESIM_USAGE');
   if (order.provider === 'AIRALO') {
     const iccid = String(fulfillment.iccid ?? '');
     const { getAiraloUsage } = await import('./nigeria-providers/airalo.provider.js');
@@ -1345,11 +1369,12 @@ export async function getEsimUsage(userId: number, orderId: number) {
     const { getSandboxEsimUsage } = await import('./nigeria-providers/sandbox.provider.js');
     return { provider: order.provider, identifier, usage: await getSandboxEsimUsage(identifier) };
   }
-  throw createError(501, 'ESIM_USAGE_UNSUPPORTED', `${order.provider} usage lookup is not implemented`);
+  throw createError(422, 'PROVIDER_CAPABILITY_UNAVAILABLE', `${order.provider} does not support eSIM usage lookup`);
 }
 
 export async function getEsimInstructions(userId: number, orderId: number, language = 'en') {
   const { order, fulfillment } = await ownedEsimOrder(userId, orderId);
+  requireProviderOperation(order.provider, 'ESIM_INSTRUCTIONS');
   if (order.provider === 'AIRALO') {
     const { getAiraloInstructions } = await import('./nigeria-providers/airalo.provider.js');
     return { provider: order.provider, fulfillment, instructions: await getAiraloInstructions(String(fulfillment.iccid ?? ''), language) };
@@ -1371,6 +1396,7 @@ export async function releaseVirtualNumber(userId: number, orderId: number) {
   if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   if (order.service_type !== 'VIRTUAL_NUMBER') throw createError(400, 'NOT_VIRTUAL_NUMBER_ORDER', 'This order does not own a virtual number');
+  requireProviderOperation(order.provider, 'NUMBER_RELEASE');
   if (order.resource_status === 'RELEASED') return { released: true, replay: true, order: await customerOrderView(order) };
   if (order.resource_status !== 'ACTIVE' || !order.external_ref) throw createError(409, 'NUMBER_NOT_ACTIVE', 'Virtual number is not active');
   if (order.provider === 'TWILIO') {
@@ -1384,7 +1410,7 @@ export async function releaseVirtualNumber(userId: number, orderId: number) {
     const { releaseSandboxNumber } = await import('./nigeria-providers/sandbox.provider.js');
     await releaseSandboxNumber(order.external_ref);
   } else {
-    throw createError(501, 'NUMBER_PROVIDER_UNSUPPORTED', `${order.provider} number release is not implemented`);
+    throw createError(422, 'PROVIDER_CAPABILITY_UNAVAILABLE', `${order.provider} does not support number release`);
   }
   const updated = await prisma.nigerianServiceOrder.update({
     where: { id: orderId }, data: { resource_status: 'RELEASED', released_at: new Date() },
@@ -1658,7 +1684,7 @@ export async function certificationReport() {
   const healthByProvider = new Map(health.map((row) => [row.provider, row]));
 
   const providerChecks: CertificationCheck[] = [];
-  const providers: Array<{ provider: string; configured: boolean; capabilities: string[] }> = [];
+  const providers: Array<{ provider: string; configured: boolean; capabilities: string[]; operationCapabilities: readonly ProviderOperation[] }> = [];
 
   for (const name of NIGERIAN_PROVIDER_NAMES) {
     if (name === 'SANDBOX') continue; // the sandbox is never "certified"
@@ -1675,7 +1701,7 @@ export async function certificationReport() {
     );
     const snapshot = healthByProvider.get(name);
 
-    providers.push({ provider: name, configured, capabilities });
+    providers.push({ provider: name, configured, capabilities, operationCapabilities: providerOperationCapabilities(name) });
     providerChecks.push(...certifyProvider({
       provider: name,
       configured,
@@ -1721,10 +1747,12 @@ export async function topUpServiceResource(userId: number, orderId: number, inpu
   );
   if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
   if (order.status !== 'SUCCESS') throw createError(409, 'ORDER_NOT_FULFILLED', 'Only a fulfilled order can be topped up');
+  if (order.service_type !== 'ESIM') throw createError(422, 'RESOURCE_NOT_TOPPABLE', 'Only an eSIM order can be topped up through this endpoint');
 
+  requireProviderOperation(order.provider, 'RESOURCE_TOP_UP');
   const provider = getProvider(order.provider, order.service_type);
   if (!provider.topUpResource) {
-    throw createError(501, 'TOPUP_UNSUPPORTED', `${order.provider} does not support top-ups`);
+    throw createError(422, 'PROVIDER_CAPABILITY_MISCONFIGURED', `${order.provider} advertises top-up without implementing it`);
   }
   if (!(await Promise.resolve(provider.isConfigured()))) {
     throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${order.provider} is not configured; no wallet debit was attempted`);
@@ -1761,9 +1789,10 @@ export async function requestProviderRefund(adminId: number, orderId: number, re
   if (order.status !== 'SUCCESS') throw createError(409, 'ORDER_NOT_REFUNDABLE', 'Only a fulfilled order can be refunded');
   if (order.refunded_at) return { orderId, alreadyRefunded: true };
 
+  requireProviderOperation(order.provider, 'PROVIDER_REFUND');
   const provider = getProvider(order.provider, order.service_type);
   if (!provider.refundOrder) {
-    throw createError(501, 'REFUND_UNSUPPORTED', `${order.provider} does not support provider-side refunds`);
+    throw createError(422, 'PROVIDER_CAPABILITY_MISCONFIGURED', `${order.provider} advertises refunds without implementing them`);
   }
 
   const result = await provider.refundOrder({

@@ -1,0 +1,57 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { availableNigerianServiceActions } from '../src/services/nigerianService.service.js';
+import {
+  NIGERIAN_PROVIDER_NAMES,
+  getProvider,
+  providerOperationCapabilities,
+  providerSupportsOperation,
+} from '../src/services/nigeria-providers/index.js';
+
+const root = path.resolve(__dirname, '../..');
+const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+
+function order(provider: 'SANDBOX' | 'VTPASS' | 'TWILIO' | 'VONAGE' | 'AIRALO' | 'TRUPHONE' | 'RELOADLY', service_type: string, status: string, resource_status: string | null = null) {
+  return { provider, service_type, status, resource_status } as Parameters<typeof availableNigerianServiceActions>[0];
+}
+
+describe('Nigerian-service provider capability routing', () => {
+  it('publishes an explicit operation matrix for every registered provider', () => {
+    expect(NIGERIAN_PROVIDER_NAMES.map((provider) => [provider, providerOperationCapabilities(provider)])).toEqual([
+      ['SANDBOX', ['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE', 'ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP', 'PROVIDER_REFUND']],
+      ['VTPASS', []],
+      ['TWILIO', ['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE']],
+      ['VONAGE', ['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE']],
+      ['AIRALO', ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'PROVIDER_REFUND']],
+      ['TRUPHONE', ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP']],
+      ['RELOADLY', []],
+    ]);
+  });
+
+  it('keeps optional adapter methods consistent with advertised money-moving operations', () => {
+    for (const provider of NIGERIAN_PROVIDER_NAMES) {
+      const adapter = getProvider(provider);
+      expect(Boolean(adapter.topUpResource), `${provider} top-up drift`).toBe(providerSupportsOperation(provider, 'RESOURCE_TOP_UP'));
+      expect(Boolean(adapter.refundOrder), `${provider} refund drift`).toBe(providerSupportsOperation(provider, 'PROVIDER_REFUND'));
+    }
+  });
+
+  it('derives only valid customer actions from provider capability and order lifecycle', () => {
+    expect(availableNigerianServiceActions(order('TWILIO', 'OTP', 'PROCESSING'))).toEqual(['OTP_VERIFY']);
+    expect(availableNigerianServiceActions(order('VTPASS', 'OTP', 'PROCESSING'))).toEqual([]);
+    expect(availableNigerianServiceActions(order('VONAGE', 'VIRTUAL_NUMBER', 'SUCCESS', 'ACTIVE'))).toEqual(['NUMBER_RELEASE']);
+    expect(availableNigerianServiceActions(order('AIRALO', 'ESIM', 'SUCCESS'))).toEqual(['ESIM_USAGE', 'ESIM_INSTRUCTIONS']);
+    expect(availableNigerianServiceActions(order('TRUPHONE', 'ESIM', 'SUCCESS'))).toEqual(['ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP']);
+    expect(availableNigerianServiceActions(order('TRUPHONE', 'ESIM', 'PROCESSING'))).toEqual([]);
+  });
+
+  it('removes dead-end HTTP 501 paths and makes the UI consume server-derived actions', () => {
+    const service = read('backend/src/services/nigerianService.service.ts');
+    const customer = read('frontend/src/app/services/page.tsx');
+    expect(service).not.toContain('createError(501');
+    expect(service).toContain('available_actions: availableNigerianServiceActions(order)');
+    expect(customer).toContain("available_actions?.includes('RESOURCE_TOP_UP')");
+    expect(customer).toContain("available_actions?.includes('NUMBER_RELEASE')");
+  });
+});

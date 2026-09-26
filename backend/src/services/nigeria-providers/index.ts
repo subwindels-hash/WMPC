@@ -11,6 +11,22 @@ import { reloadlyProvider } from './reloadly.provider.js';
 
 export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'RELOADLY'] as const;
 
+export const PROVIDER_OPERATIONS = [
+  'OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE', 'ESIM_PACKAGES',
+  'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP', 'PROVIDER_REFUND',
+] as const;
+export type ProviderOperation = (typeof PROVIDER_OPERATIONS)[number];
+
+const OPERATION_CAPABILITIES: Record<ServiceProvider, readonly ProviderOperation[]> = {
+  SANDBOX: PROVIDER_OPERATIONS,
+  VTPASS: [],
+  TWILIO: ['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE'],
+  VONAGE: ['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE'],
+  AIRALO: ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'PROVIDER_REFUND'],
+  TRUPHONE: ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP'],
+  RELOADLY: [],
+};
+
 const CAPABILITIES: Record<ServiceProvider, readonly string[] | '*'> = {
   SANDBOX: '*',
   VTPASS: ['AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'CABLE_TV', 'INTERNET', 'EDUCATION'],
@@ -42,4 +58,12 @@ export function getProvider(name: ServiceProvider, serviceType?: string): Provid
 
 export function providerCapabilities(name: ServiceProvider): readonly string[] | '*' {
   return CAPABILITIES[name];
+}
+
+export function providerOperationCapabilities(name: ServiceProvider): readonly ProviderOperation[] {
+  return OPERATION_CAPABILITIES[name];
+}
+
+export function providerSupportsOperation(name: ServiceProvider, operation: ProviderOperation): boolean {
+  return OPERATION_CAPABILITIES[name].includes(operation);
 }

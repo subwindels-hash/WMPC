@@ -71,7 +71,7 @@ export interface Provider {
   /**
    * Top up an existing provider-managed resource (1GLOBAL/Airalo eSIM data
    * bundles). Optional: adapters that cannot top up simply omit it, and the
-   * service layer fails closed with 501 rather than pretending.
+   * service layer rejects the capability before charging rather than pretending.
    */
   topUpResource?(input: ResourceTopUpInput): Promise<ProviderResult>;
   /**

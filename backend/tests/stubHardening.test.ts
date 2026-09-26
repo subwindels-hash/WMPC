@@ -458,11 +458,11 @@ describe('SANDBOX provider covers post-purchase operations', () => {
     );
   });
 
-  it('keeps the 501 for genuinely unsupported providers', () => {
-    // The guard must remain for providers with no adapter at all.
-    expect(svc).toContain("501, 'OTP_PROVIDER_UNSUPPORTED'");
-    expect(svc).toContain("501, 'ESIM_USAGE_UNSUPPORTED'");
-    expect(svc).toContain("501, 'NUMBER_PROVIDER_UNSUPPORTED'");
+  it('fails closed with a capability error for genuinely unsupported providers', () => {
+    // Provider limitations are 422 capability failures, not misleading HTTP
+    // 501 responses that imply the WMPC endpoint itself is unimplemented.
+    expect(svc).toContain("422, 'PROVIDER_CAPABILITY_UNAVAILABLE'");
+    expect(svc).not.toContain('createError(501');
   });
 });
 

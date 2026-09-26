@@ -202,6 +202,34 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await expect.poll(() => escalation).toEqual({ reason: 'Multiple customers affected; investigate payment provider immediately.' });
   });
 
+  test('offers only provider-supported Nigerian service lifecycle actions', async ({ page }) => {
+    await authenticate(page);
+    let topUp: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: customer }) });
+      if (pathname === '/ng/services') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      if (pathname === '/payments/gateways') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      if (pathname === '/ng/orders/302/top-up') {
+        topUp = request.postDataJSON();
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { id: 303, status: 'SUCCESS' } }) });
+      }
+      if (pathname === '/ng/orders') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [
+        { id: 301, service_type: 'ESIM', destination: 'a***@example.test', amount: '1500', currency: 'NGN', status: 'SUCCESS', external_ref: 'AIRALO-301', available_actions: ['ESIM_USAGE', 'ESIM_INSTRUCTIONS'], created_at: new Date().toISOString() },
+        { id: 302, service_type: 'ESIM', destination: 'b***@example.test', amount: '2500', currency: 'NGN', status: 'SUCCESS', external_ref: 'ONEGLOBAL-302', available_actions: ['ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP'], created_at: new Date().toISOString() },
+      ] }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+    page.on('dialog', (dialog) => dialog.accept(dialog.message().includes('package code') ? 'DATA-3GB' : '2500'));
+
+    await page.goto('/services');
+    await expect(page.getByRole('button', { name: 'Top up' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Top up' }).click();
+    await expect.poll(() => topUp).toMatchObject({ packageCode: 'DATA-3GB', amount: 2500 });
+    expect(String(topUp?.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
   test('creates and publishes a typed vendor product', async ({ page }) => {
     await authenticate(page);
     let published: Record<string, unknown> | undefined;
