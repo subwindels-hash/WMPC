@@ -1832,7 +1832,7 @@
       "name": "CI/CD pipeline",
       "path": ".github/workflows/ci.yml",
       "description": "7-job workflow, 26+ gates; active on GitHub Actions.",
-      "size": 17211
+      "size": 17479
     },
     {
       "name": "SDKs (5 languages)",

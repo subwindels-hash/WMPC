@@ -75,13 +75,17 @@ jobs:
         run: npm ci
         working-directory: backend
 
-      # tests/designSystemPackage.test.ts shells out to tsc against
-      # packages/wmpc-ui/tsconfig.json, so the component library's own dev
-      # deps (react types) must be present wherever `npm test` runs — not
+      # tests/designSystemPackage.test.ts shells out to tsc against BOTH
+      # packages/wmpc-ui/tsconfig.json and frontend/tsconfig.json, so those
+      # two workspaces' deps must be present wherever `npm test` runs — not
       # just in the frontend job.
       - name: Install component-library deps
         run: npm ci
         working-directory: packages/wmpc-ui
+
+      - name: Install frontend deps (for the design-system typecheck test)
+        run: npm ci
+        working-directory: frontend
 
       - name: Generate Prisma client (offline/WASM)
         run: npm run db:generate:offline
@@ -262,15 +266,15 @@ jobs:
       # justification, remediation plan and expiry). Moderate/low are
       # reported as warnings in the console report.
       - name: npm audit — backend
-        run: node ../../scripts/ci/audit-gate.mjs
+        run: node ../scripts/ci/audit-gate.mjs
         working-directory: backend
 
       - name: npm audit — frontend
-        run: node ../../scripts/ci/audit-gate.mjs
+        run: node ../scripts/ci/audit-gate.mjs
         working-directory: frontend
 
       - name: npm audit — mobile
-        run: node ../../scripts/ci/audit-gate.mjs
+        run: node ../scripts/ci/audit-gate.mjs
         working-directory: mobile
 
   secret-scan:
@@ -303,10 +307,14 @@ jobs:
         run: npm ci
         working-directory: backend
 
-      # Required by tests/designSystemPackage.test.ts — see backend-gates.
+      # Both required by tests/designSystemPackage.test.ts — see backend-gates.
       - name: Install component-library deps
         run: npm ci
         working-directory: packages/wmpc-ui
+
+      - name: Install frontend deps (for the design-system typecheck test)
+        run: npm ci
+        working-directory: frontend
 
       # A REAL PostgreSQL 17.10 server from the embedded-postgres npm binaries
       # (already a backend dependency). Deliberately not a service container:
