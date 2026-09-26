@@ -1248,6 +1248,61 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/queues/{queue}/dead-letter:
+    parameters:
+      - name: queue
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: admin_getDeadLetterJobs
+      summary: Get dead letter jobs
+      tags: [Admin]
+      description: Handled by admin.controller.getDeadLetterJobs
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay:
+    parameters:
+      - name: queue
+        in: path
+        required: true
+        schema: { type: string }
+      - name: jobId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: admin_replayDeadLetterJob
+      summary: Replay dead letter job
+      tags: [Admin]
+      description: Handled by admin.controller.replayDeadLetterJob
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/reports/financial-summary.csv:
     get:
       operationId: admin_exportFinancialSummaryCsv

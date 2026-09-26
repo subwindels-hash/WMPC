@@ -266,6 +266,18 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/admin/queue-status", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getDeadLetterJobs(String queue)
+    {
+        return client.request("GET", "/api/v1/admin/queues/{queue}/dead-letter", WmpcClient.of("queue", queue), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_replayDeadLetterJob(String queue, String jobId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay", WmpcClient.of("queue", "jobId", queue, jobId), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_exportFinancialSummaryCsv()
     {

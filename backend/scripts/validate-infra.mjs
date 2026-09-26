@@ -42,6 +42,7 @@ const REQUIRED_FILES = [
   'terraform/aws/storage.tf',
   'terraform/aws/registry.tf',
   'terraform/aws/app.tf',
+  'terraform/aws/worker-scaling.tf',
   'terraform/aws/outputs.tf',
   'terraform/aws/staging.tfvars.example',
   'bootstrap/aws-staging-state.yaml',
@@ -52,6 +53,7 @@ const REQUIRED_FILES = [
   'helm/wmpc/templates/configmap.yaml',
   'helm/wmpc/templates/secret.yaml',
   'helm/wmpc/templates/backend-deployment.yaml',
+  'helm/wmpc/templates/worker-deployment.yaml',
   'helm/wmpc/templates/frontend-deployment.yaml',
   'helm/wmpc/templates/migrate-job.yaml',
   'helm/wmpc/templates/services.yaml',
@@ -129,6 +131,7 @@ for (const rel of [
   'helm/wmpc/templates/configmap.yaml',
   'helm/wmpc/templates/secret.yaml',
   'helm/wmpc/templates/backend-deployment.yaml',
+  'helm/wmpc/templates/worker-deployment.yaml',
   'helm/wmpc/templates/frontend-deployment.yaml',
   'helm/wmpc/templates/migrate-job.yaml',
   'helm/wmpc/templates/services.yaml',
@@ -196,6 +199,7 @@ const tfFiles = [
   'terraform/aws/storage.tf',
   'terraform/aws/registry.tf',
   'terraform/aws/app.tf',
+  'terraform/aws/worker-scaling.tf',
   'terraform/aws/outputs.tf',
 ];
 for (const rel of tfFiles) {

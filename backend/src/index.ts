@@ -118,7 +118,9 @@ initSocketServer(server);
 // Local development keeps the historical all-in-one process. Hosted
 // environments set PROCESS_ROLE=api and run dist/worker.js independently.
 if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'all') {
-  startWorkers();
+  void startWorkers().catch((error) => {
+    console.error('[queue] worker startup failed:', (error as Error).message);
+  });
 }
 
 // ---- Platform Feature Control System — sync registry, run schedule materializer ----

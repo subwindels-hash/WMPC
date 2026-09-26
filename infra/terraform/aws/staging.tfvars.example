@@ -16,6 +16,7 @@ backend_max_capacity     = 2
 frontend_min_capacity    = 1
 frontend_max_capacity    = 2
 worker_desired_count     = 1
+worker_max_capacity      = 2
 
 # Store values separately with `aws ssm put-parameter --type SecureString`.
 # Terraform receives ARNs only, never provider secret values.

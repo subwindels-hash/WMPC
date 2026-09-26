@@ -255,26 +255,45 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
 export async function getQueueStatus(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
-    const queues: Record<string, unknown> = {};
-    try {
-      const { QUEUES, getNotificationQueue, getSubscriptionQueue, getEventQueue } = await import('../queue/queue.js');
-      const grab = async (name: string, q: { getJobCounts?: () => Promise<unknown> } | null) => {
-        if (q && typeof q.getJobCounts === 'function') {
-          queues[name] = await q.getJobCounts();
-        } else {
-          queues[name] = { note: 'queue not connected (optional)' };
-        }
-      };
-      void QUEUES;
-      await Promise.all([
-        grab('notification', getNotificationQueue() as { getJobCounts?: () => Promise<unknown> } | null),
-        grab('subscription', getSubscriptionQueue() as { getJobCounts?: () => Promise<unknown> } | null),
-        grab('event', getEventQueue() as { getJobCounts?: () => Promise<unknown> } | null),
-      ]);
-    } catch {
-      queues.note = 'queue module not connected (optional)';
-    }
+    const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
+    const queues = await getQueueOperationsSnapshot();
     successResponse(res, { queues });
+  } catch (e) { next(e); }
+}
+
+const operationalQueueSchema = z.enum(['notifications', 'subscriptions', 'events', 'windelsEvents', 'financialEvents']);
+
+export async function getDeadLetterJobs(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const queueKey = operationalQueueSchema.parse(req.params.queue);
+    const limit = z.coerce.number().int().min(1).max(100).default(50).parse(req.query.limit);
+    const { listDeadLetterJobs } = await import('../queue/queue.js');
+    successResponse(res, { queue: queueKey, jobs: await listDeadLetterJobs(queueKey, limit) });
+  } catch (e) { next(e); }
+}
+
+export async function replayDeadLetterJob(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const queueKey = operationalQueueSchema.parse(req.params.queue);
+    const jobId = z.string().min(1).max(200).parse(req.params.jobId);
+    const { replayDeadLetterJob: replay } = await import('../queue/queue.js');
+    let job;
+    try {
+      job = await replay(queueKey, jobId);
+    } catch (error) {
+      const message = (error as Error).message;
+      if (message === 'QUEUE_JOB_NOT_FOUND') throw createError(404, 'QUEUE_JOB_NOT_FOUND', 'Queue job not found');
+      if (message.startsWith('QUEUE_JOB_NOT_FAILED:')) throw createError(409, 'QUEUE_JOB_NOT_FAILED', 'Only failed jobs can be replayed');
+      throw error;
+    }
+    const { recordAdminAudit } = await import('../services/adminAudit.service.js');
+    void recordAdminAudit(req.user?.userId, 'queue_dead_letter_replay', 'queue_job', null, { queue: queueKey, jobId }).catch((error) => {
+      console.error('[queue-admin] replay audit failed:', (error as Error).message);
+    });
+    console.warn(`[queue-admin] user=${req.user?.userId} replayed queue=${queueKey} job=${jobId}`);
+    successResponse(res, { queue: queueKey, replayed: job });
   } catch (e) { next(e); }
 }
 

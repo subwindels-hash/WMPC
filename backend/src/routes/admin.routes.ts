@@ -50,6 +50,8 @@ router.get('/system-health', requireRoles('ADMIN', 'SUPER_ADMIN'), adminControll
 
 // Session 6 follow-up — queue status + DR/launch-readiness audit
 router.get('/queue-status', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getQueueStatus);
+router.get('/queues/:queue/dead-letter', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getDeadLetterJobs);
+router.post('/queues/:queue/dead-letter/:jobId/replay', requireRoles('SUPER_ADMIN'), adminController.replayDeadLetterJob);
 router.get('/launch-readiness', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getLaunchReadiness);
 
 // Session 7 — content moderation + financial CSV

@@ -12036,6 +12036,8 @@ type Query {
   admin_getPermissionMatrix: JSON
   """GET /api/v1/admin/queue-status · operationId `admin_getQueueStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getQueueStatus: JSON
+  """GET /api/v1/admin/queues/{queue}/dead-letter · operationId `admin_getDeadLetterJobs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getDeadLetterJobs(queue: String!): JSON
   """GET /api/v1/admin/reports/financial-summary.csv · operationId `admin_exportFinancialSummaryCsv` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_exportFinancialSummaryCsv: JSON
   """GET /api/v1/admin/reports/payouts · operationId `admin_getPayoutSummary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13471,6 +13473,8 @@ type Mutation {
   admin_adminModerateMessage(messageId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId `admin_adminModerateReview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_adminModerateReview(reviewId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId `admin_replayDeadLetterJob` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_replayDeadLetterJob(queue: String!, jobId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/settings/{key} · operationId `admin_upsertSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_upsertSetting(key: String!, input: JSON!): JSON
   """POST /api/v1/admin/sweep/abandoned-carts · operationId `admin_sweepAbandonedCarts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

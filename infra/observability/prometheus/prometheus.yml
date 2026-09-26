@@ -25,6 +25,14 @@ scrape_configs:
     # authorization:
     #   credentials_file: /run/secrets/metrics_token
 
+  - job_name: wmpc-worker
+    metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets: [host.docker.internal:5001]
+        labels:
+          service: worker
+
   - job_name: postgres
     static_configs:
       - targets: [postgres-exporter:9187]

@@ -11,6 +11,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PROCESS_ROLE: z.enum(['api', 'worker', 'all']).default('all'),
   APP_PORT: z.coerce.number().default(5000),
+  WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(5001),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),

@@ -32,14 +32,19 @@ export const QUEUES = {
   notifications: 'wmpc-notifications',
   subscriptions: 'wmpc-subscriptions',
   events: 'wmpc-events',
+  windelsEvents: 'wmpc-windels-events',
   financialEvents: 'wmpc:financial-events',
 } as const;
+
+export type QueueKey = keyof typeof QUEUES;
+export const QUEUE_KEYS = Object.freeze(Object.keys(QUEUES) as QueueKey[]);
 
 // ---- Queue instances (lazy) ----
 
 let notificationQueueInstance: Queue | null = null;
 let subscriptionQueueInstance: Queue | null = null;
 let eventQueueInstance: Queue | null = null;
+let windelsEventQueueInstance: Queue | null = null;
 
 export function getNotificationQueue(): Queue {
   if (!notificationQueueInstance) {
@@ -64,6 +69,7 @@ export function getSubscriptionQueue(): Queue {
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
         removeOnComplete: { count: 500 },
+        removeOnFail: { count: 500 },
       },
     });
   }
@@ -78,10 +84,32 @@ export function getEventQueue(): Queue {
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
         removeOnComplete: { count: 500 },
+        removeOnFail: { count: 500 },
       },
     });
   }
   return eventQueueInstance;
+}
+
+/**
+ * Integration deliveries must not share a queue with event reminders. BullMQ
+ * dispatches a job to one arbitrary worker subscribed to a queue; job-name
+ * checks inside processors do not provide routing and can silently acknowledge
+ * work in the wrong worker.
+ */
+export function getWindelsEventQueue(): Queue {
+  if (!windelsEventQueueInstance) {
+    windelsEventQueueInstance = new Queue(QUEUES.windelsEvents, {
+      connection: getRedisConnection(),
+      defaultJobOptions: {
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 5000 },
+        removeOnComplete: { count: 1000 },
+        removeOnFail: { count: 1000 },
+      },
+    });
+  }
+  return windelsEventQueueInstance;
 }
 
 let financialEventQueueInstance: Queue | null = null;
@@ -127,7 +155,100 @@ export interface FinancialEventJobPayload {
   eventId: number;
 }
 
+export function getQueue(queueKey: QueueKey): Queue {
+  switch (queueKey) {
+    case 'notifications': return getNotificationQueue();
+    case 'subscriptions': return getSubscriptionQueue();
+    case 'events': return getEventQueue();
+    case 'windelsEvents': return getWindelsEventQueue();
+    case 'financialEvents': return getFinancialEventQueue();
+  }
+}
+
+export interface DeadLetterJob {
+  id: string;
+  name: string;
+  attemptsMade: number;
+  failedReason: string | null;
+  finishedOn: number | null;
+  timestamp: number;
+}
+
+export function serializeDeadLetterJob(job: {
+  id?: string;
+  name: string;
+  attemptsMade: number;
+  failedReason?: string;
+  finishedOn?: number;
+  timestamp: number;
+}): DeadLetterJob {
+  return {
+    id: String(job.id ?? ''),
+    name: job.name,
+    attemptsMade: job.attemptsMade,
+    failedReason: job.failedReason ?? null,
+    finishedOn: job.finishedOn ?? null,
+    timestamp: job.timestamp,
+  };
+}
+
+export async function getQueueOperationsSnapshot() {
+  const entries = await Promise.all(QUEUE_KEYS.map(async (key) => {
+    const queue = getQueue(key);
+    const counts = await queue.getJobCounts('active', 'waiting', 'delayed', 'failed', 'completed');
+    const oldestWaiting = (await queue.getJobs(['waiting', 'delayed'], 0, 0, true))[0];
+    return [key, {
+      name: QUEUES[key],
+      counts,
+      oldestWaitingAgeMs: oldestWaiting ? Math.max(0, Date.now() - oldestWaiting.timestamp) : 0,
+    }] as const;
+  }));
+  return Object.fromEntries(entries);
+}
+
+export async function listDeadLetterJobs(queueKey: QueueKey, limit = 50): Promise<DeadLetterJob[]> {
+  const jobs = await getQueue(queueKey).getJobs(['failed'], 0, Math.max(0, limit - 1), false);
+  return jobs.map(serializeDeadLetterJob);
+}
+
+export async function replayDeadLetterJob(queueKey: QueueKey, jobId: string): Promise<DeadLetterJob> {
+  const job = await getQueue(queueKey).getJob(jobId);
+  if (!job) throw new Error('QUEUE_JOB_NOT_FOUND');
+  const state = await job.getState();
+  if (state !== 'failed') throw new Error(`QUEUE_JOB_NOT_FAILED:${state}`);
+  await job.retry('failed');
+  return serializeDeadLetterJob(job);
+}
+
+const workerRegistry = new Map<string, Worker>();
+let workerStartupPromise: Promise<Worker[]> | null = null;
+
+function registerWorker(name: string, worker: Worker | null | void): void {
+  if (worker) workerRegistry.set(name, worker);
+}
+
+export function getWorkerRuntimeStatus() {
+  return {
+    started: workerStartupPromise !== null,
+    workers: [...workerRegistry.keys()].sort(),
+    count: workerRegistry.size,
+  };
+}
+
 export async function closeQueueConnection(): Promise<void> {
+  const workers = [...workerRegistry.values()];
+  workerRegistry.clear();
+  workerStartupPromise = null;
+  await Promise.allSettled(workers.map((worker) => worker.close(false)));
+
+  const queues = [notificationQueueInstance, subscriptionQueueInstance, eventQueueInstance, windelsEventQueueInstance, financialEventQueueInstance].filter((queue): queue is Queue => Boolean(queue));
+  notificationQueueInstance = null;
+  subscriptionQueueInstance = null;
+  eventQueueInstance = null;
+  windelsEventQueueInstance = null;
+  financialEventQueueInstance = null;
+  await Promise.allSettled(queues.map((queue) => queue.close()));
+
   if (redisConnectionInstance) {
     const connection = redisConnectionInstance;
     redisConnectionInstance = null;
@@ -135,51 +256,35 @@ export async function closeQueueConnection(): Promise<void> {
   }
 }
 
-export function startWorkers(): void {
-  // Imported lazily to avoid circular deps at module load.
-  import('../queue/notification.worker.js').then(({ startNotificationWorker }) => {
-    startNotificationWorker();
-  }).catch((err) => {
-    console.warn('[queue] notification worker failed to start:', err.message);
+export function startWorkers(): Promise<Worker[]> {
+  if (workerStartupPromise) return workerStartupPromise;
+  workerStartupPromise = (async () => {
+    // Imported lazily to avoid circular dependencies at module load. A failed
+    // import rejects startup: a hosted worker must never report ready with a
+    // silently missing processor.
+    const [notification, financial, subscription, event, escrow, fraud, sweeps, windels] = await Promise.all([
+      import('../queue/notification.worker.js'),
+      import('../queue/financialEvents.worker.js'),
+      import('../jobs/subscriptionRenewal.job.js'),
+      import('../jobs/eventReminder.job.js'),
+      import('../jobs/escrowRelease.job.js'),
+      import('../jobs/fraudScan.job.js'),
+      import('../jobs/sweeps.job.js'),
+      import('../queue/windels.events.worker.js'),
+    ]);
+
+    registerWorker('notifications', notification.startNotificationWorker());
+    registerWorker('financialEvents', financial.startFinancialEventsWorker());
+    registerWorker('subscriptions', subscription.startSubscriptionWorker());
+    registerWorker('events', event.startEventWorker());
+    escrow.startEscrowReleaseWorker();
+    fraud.startFraudScanWorker();
+    sweeps.startSweepSchedulers();
+    registerWorker('windelsEvents', windels.startWindelsEventsWorker());
+    return [...workerRegistry.values()];
+  })().catch((error) => {
+    workerStartupPromise = null;
+    throw error;
   });
-  import('../queue/financialEvents.worker.js').then(({ startFinancialEventsWorker }) => {
-    startFinancialEventsWorker();
-  }).catch((err) => {
-    console.warn('[queue] financial-events worker failed to start:', err.message);
-  });
-  import('../jobs/subscriptionRenewal.job.js').then(({ startSubscriptionWorker }) => {
-    startSubscriptionWorker();
-  }).catch((err) => {
-    console.warn('[queue] subscription worker failed to start:', err.message);
-  });
-  import('../jobs/eventReminder.job.js').then(({ startEventWorker }) => {
-    startEventWorker();
-  }).catch((err) => {
-    console.warn('[queue] event worker failed to start:', err.message);
-  });
-  // Session 2 Deep Batch 2 — escrow lifecycle (release + failed-delivery
-  // refund trigger) and fraud scan schedulers; previously dead code.
-  import('../jobs/escrowRelease.job.js').then(({ startEscrowReleaseWorker }) => {
-    startEscrowReleaseWorker();
-  }).catch((err) => {
-    console.warn('[queue] escrow-release worker failed to start:', err.message);
-  });
-  import('../jobs/fraudScan.job.js').then(({ startFraudScanWorker }) => {
-    startFraudScanWorker();
-  }).catch((err) => {
-    console.warn('[queue] fraud-scan worker failed to start:', err.message);
-  });
-  // Session 11 — automated sweep schedulers (abandoned-cart recovery + auto-
-  // delete out-of-stock). Previously manual-only admin endpoints.
-  import('../jobs/sweeps.job.js').then(({ startSweepSchedulers }) => {
-    startSweepSchedulers();
-  }).catch((err) => {
-    console.warn('[queue] sweep schedulers failed to start:', err.message);
-  });
-  // Session 34 — WINDELS integration event delivery (WMPC → WINDELS).
-  import('../queue/windels.events.worker.js').then(({ startWindelsEventsWorker }) => {
-    startWindelsEventsWorker();
-  }).catch((err) => {
-    console.warn('[queue] windels-events worker failed to start:', err.message);
-  });
+  return workerStartupPromise;
 }

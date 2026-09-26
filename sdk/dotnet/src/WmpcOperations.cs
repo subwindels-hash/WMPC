@@ -186,6 +186,14 @@ public sealed class WmpcOperations
     public Task<object?> AdminGetQueueStatus() =>
         _client.Request("GET", "/api/v1/admin/queue-status");
 
+    /// <summary>GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetDeadLetterJobs(string queue) =>
+        _client.Request("GET", "/api/v1/admin/queues/{queue}/dead-letter", new Dictionary<string, object?> { ["queue"] = queue });
+
+    /// <summary>POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminReplayDeadLetterJob(string queue, string jobId, object? body) =>
+        _client.Request("POST", "/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay", new Dictionary<string, object?> { ["queue"] = queue, ["jobId"] = jobId }, body: body);
+
     /// <summary>GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminExportFinancialSummaryCsv() =>
         _client.Request("GET", "/api/v1/admin/reports/financial-summary.csv");

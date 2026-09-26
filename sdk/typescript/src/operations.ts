@@ -217,6 +217,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/queue-status', { method: 'GET' });
   }
 
+  /** GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getDeadLetterJobs(queue: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/queues/{queue}/dead-letter', { method: 'GET', pathParams: { queue } });
+  }
+
+  /** POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_replayDeadLetterJob(queue: string, jobId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay', { method: 'POST', pathParams: { queue, jobId }, body });
+  }
+
   /** GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_exportFinancialSummaryCsv(): Promise<unknown> {
     return this.client.request('/api/v1/admin/reports/financial-summary.csv', { method: 'GET' });

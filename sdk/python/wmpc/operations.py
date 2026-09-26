@@ -181,6 +181,14 @@ class WmpcOperations:
         """GET /api/v1/admin/queue-status · operationId: admin_getQueueStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/queue-status")
 
+    def admin_getDeadLetterJobs(self, queue: str) -> object:
+        """GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/queues/{queue}/dead-letter", path_params={"queue": queue})
+
+    def admin_replayDeadLetterJob(self, queue: str, jobId: str, body: object) -> object:
+        """POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay", path_params={"queue": queue, "jobId": jobId}, body=body)
+
     def admin_exportFinancialSummaryCsv(self) -> object:
         """GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/reports/financial-summary.csv")

@@ -73,7 +73,7 @@ async function getChannelPrefs(userId: number): Promise<ChannelPrefs> {
 // Retry with exponential backoff is configured on the queue (attempts: 5);
 // on final failure the job is retained (removeOnFail) as a dead-letter record.
 
-export function startNotificationWorker(): void {
+export function startNotificationWorker(): Worker<NotificationJobPayload> {
   const worker = new Worker<NotificationJobPayload>(
     QUEUES.notifications,
     async (job: Job<NotificationJobPayload>) => {
@@ -216,4 +216,5 @@ export function startNotificationWorker(): void {
   worker.on('completed', (job) => {
     console.log(`[queue] notification job ${job.id} delivered (${job.returnvalue})`);
   });
+  return worker;
 }

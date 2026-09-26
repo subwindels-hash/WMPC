@@ -1,17 +1,17 @@
 import { Worker, Job } from 'bullmq';
-import { QUEUES, getRedisConnection, getEventQueue } from './queue.js';
+import { QUEUES, getRedisConnection, getWindelsEventQueue } from './queue.js';
 import { deliverWindelsEvent } from '../services/windels/windels.events.service.js';
 
 /**
  * WINDELS integration event delivery worker.
- * Runs on the EXISTING BullMQ `events` queue (jobs named `windels:event:*`),
- * reusing the queue's retry + exponential backoff for reliable delivery.
+ * Runs on a dedicated integration-delivery queue. Sharing the reminder queue
+ * allowed an unrelated worker to claim and acknowledge these jobs.
  * A temporary WINDELS outage does not silently drop a critical commerce event —
  * BullMQ retries, and undelivered rows stay PENDING in the audit table for replay.
  */
 export function startWindelsEventsWorker(): Worker | null {
   const worker = new Worker<{ deliveryId: number }>(
-    QUEUES.events,
+    QUEUES.windelsEvents,
     async (job: Job<{ deliveryId: number }>) => {
       // Only process WINDELS jobs on this queue.
       if (!job.name.startsWith('windels:event:')) return;
@@ -41,5 +41,5 @@ export function startWindelsEventsWorker(): Worker | null {
 
 /** Ensure the shared events queue exists (no-op initializer for tests). */
 export function ensureWindelsQueue() {
-  return getEventQueue();
+  return getWindelsEventQueue();
 }

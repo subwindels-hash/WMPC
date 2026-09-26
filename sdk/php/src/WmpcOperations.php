@@ -259,6 +259,18 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/admin/queue-status');
     }
 
+    /** GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getDeadLetterJobs(string $queue): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/queues/{queue}/dead-letter', ['queue' => $queue]);
+    }
+
+    /** POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_replayDeadLetterJob(string $queue, string $jobId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay', ['queue' => $queue, 'jobId' => $jobId], body: $body);
+    }
+
     /** GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_exportFinancialSummaryCsv(): mixed
     {

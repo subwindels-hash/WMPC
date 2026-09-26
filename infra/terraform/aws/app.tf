@@ -187,9 +187,12 @@ resource "aws_ecs_task_definition" "worker" {
     image     = var.backend_image
     essential = true
     command   = ["node", "dist/worker.js"]
+    stopTimeout = 60
+    portMappings = [{ containerPort = 5001, protocol = "tcp" }]
     environment = [
       { name = "NODE_ENV", value = "production" },
       { name = "PROCESS_ROLE", value = "worker" },
+      { name = "WORKER_HEALTH_PORT", value = "5001" },
       { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
       { name = "PUBLIC_BASE_URL", value = "https://${var.domain_name}" },
       { name = "AWS_REGION", value = var.region },
@@ -211,6 +214,13 @@ resource "aws_ecs_task_definition" "worker" {
         "awslogs-region"        = var.region
         "awslogs-stream-prefix" = "worker"
       }
+    }
+    healthCheck = {
+      command     = ["CMD-SHELL", "wget -qO- http://127.0.0.1:5001/ready >/dev/null 2>&1 || exit 1"]
+      interval    = 30
+      timeout     = 5
+      retries     = 3
+      startPeriod = 60
     }
   }])
 }

@@ -28,6 +28,13 @@ describe('hosted staging contract', () => {
     expect(app).toContain('{ name = "PROCESS_ROLE", value = "api" }');
     expect(app).toContain('image             = "clamav/clamav:1.4.3"');
     expect(app).toContain('condition = "HEALTHY"');
+    expect(app).toContain('http://127.0.0.1:5001/ready');
+
+    const helmApi = read('infra/helm/wmpc/templates/backend-deployment.yaml');
+    const helmWorker = read('infra/helm/wmpc/templates/worker-deployment.yaml');
+    expect(helmApi).toContain('value: api');
+    expect(helmWorker).toContain('value: worker');
+    expect(helmWorker).toContain('path: /ready');
   });
 
   it('validates migration checksums and ships migration/seed scripts', () => {

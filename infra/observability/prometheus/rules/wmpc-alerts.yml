@@ -33,6 +33,28 @@ groups:
         annotations:
           summary: WMPC backend heap use exceeds 1.5 GB
 
+  - name: wmpc-workers
+    rules:
+      - alert: WmpcWorkerDown
+        expr: up{job="wmpc-worker"} == 0 or wmpc_worker_up == 0
+        for: 2m
+        labels: { severity: critical, team: platform }
+        annotations:
+          summary: WMPC worker is not ready
+          runbook_url: https://www.windelslife.com/docs/worker-queue-runbook
+      - alert: WmpcQueueDeadLetters
+        expr: sum by (queue) (wmpc_queue_jobs{state="failed"}) > 0
+        for: 5m
+        labels: { severity: warning, team: platform }
+        annotations:
+          summary: WMPC queue has terminally failed jobs
+      - alert: WmpcQueueBacklogOld
+        expr: max by (queue) (wmpc_queue_oldest_waiting_age_ms) > 300000
+        for: 10m
+        labels: { severity: critical, team: platform }
+        annotations:
+          summary: WMPC queue oldest waiting job exceeds five minutes
+
   - name: wmpc-dependencies
     rules:
       - alert: WmpcPostgresDown

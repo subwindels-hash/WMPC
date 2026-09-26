@@ -93,9 +93,15 @@ variable "worker_memory" {
 }
 
 variable "worker_desired_count" {
-  description = "Independent BullMQ worker tasks"
+  description = "Minimum independent BullMQ worker tasks"
   type        = number
   default     = 1
+}
+
+variable "worker_max_capacity" {
+  description = "Maximum worker tasks for ECS target tracking"
+  type        = number
+  default     = 4
 }
 
 variable "db_engine_version" {
