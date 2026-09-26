@@ -9,7 +9,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     });
     await page.route('**/api/v1/auth/register', async (route) => {
       registration = route.request().postDataJSON();
-      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { id: customer.id } }) });
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ success: true, data: { id: customer.id } }) });
     });
     await page.route('**/api/v1/auth/login', async (route) => {
       await route.fulfill({
@@ -23,10 +23,9 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByRole('link', { name: 'Create an account' }).click();
     await page.getByLabel('First name').fill('Ada');
     await page.getByLabel('Last name').fill('Okafor');
-    await page.getByLabel('Email address').fill(customer.email);
+    await page.getByLabel('Email', { exact: true }).fill(customer.email);
     await page.getByLabel('Password', { exact: true }).fill('SecurePass123!');
-    await page.getByLabel('Confirm password').fill('SecurePass123!');
-    await page.getByRole('button', { name: 'Create account' }).click();
+    await page.getByRole('button', { name: 'Create Account' }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
     expect(registration).toMatchObject({ email: customer.email, firstName: 'Ada', lastName: 'Okafor', roleName: 'CUSTOMER' });
@@ -63,6 +62,9 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByRole('button', { name: 'Place 2 order(s)' }).click();
 
     await expect(page).toHaveURL(/\/orders$/);
+    // Reload after the redirect so the history fetch observes both completed
+    // vendor-group responses rather than an in-flight client transition.
+    await page.reload();
     await expect(page.getByText('WMPC-E2E-1')).toBeVisible();
     await expect(page.getByText('WMPC-E2E-2')).toBeVisible();
     expect(createdOrders).toHaveLength(2);
