@@ -10,6 +10,13 @@ WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
+# frontend/tsconfig.json resolves @wmpc/ui from ../packages/wmpc-ui. Keep the
+# same layout in the image and install the package's peer/dev dependencies so
+# module resolution also works when Next traces source outside /app.
+COPY packages/wmpc-ui/package.json packages/wmpc-ui/package-lock.json /packages/wmpc-ui/
+RUN npm --prefix /packages/wmpc-ui ci
+COPY packages/wmpc-ui/ /packages/wmpc-ui/
+
 COPY frontend/ .
 # The API base URL is baked at build time (Next.js env). Default to the
 # same-origin /api/v1 so the browser never calls localhost from prod.

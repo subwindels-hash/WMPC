@@ -1,9 +1,9 @@
 {
   "generatedFrom": "backend/scripts/generate-docs-portal.mjs",
-  "sourceHash": "a86835c62458a9cf",
+  "sourceHash": "3e08892c1a915cea",
   "stats": {
-    "files": 88,
-    "bytes": 1311190,
+    "files": 89,
+    "bytes": 1315420,
     "sections": 8,
     "artifacts": 11
   },
@@ -1512,6 +1512,22 @@
       "title": "Operations & Evidence",
       "entries": [
         {
+          "slug": "docs-ops-ci-cd-runbook",
+          "title": "CI/CD operations runbook",
+          "source": "docs/ops/ci-cd-runbook.md",
+          "size": 4230,
+          "headings": [
+            "CI/CD operations runbook",
+            "Current pipeline",
+            "Required branch checks",
+            "Hosted frontend previews",
+            "Release verification and rollback",
+            "Operational ownership"
+          ],
+          "excerpt": "CI/CD operations runbook Current pipeline The active workflows are: Workflow Trigger Purpose --- --- --- CI pushes to main , release/ , arena/ ; PRs to main Lint, typecheck, tests, contract drift, dependency/secret scanning, real-PostgreSQL…",
+          "html": "<h1>CI/CD operations runbook</h1>\n<h2>Current pipeline</h2>\n<p>The active workflows are:</p>\n<table>\n<thead>\n<tr>\n<th>Workflow</th>\n<th>Trigger</th>\n<th>Purpose</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>CI</code></td>\n<td>pushes to <code>main</code>, <code>release/**</code>, <code>arena/**</code>; PRs to <code>main</code></td>\n<td>Lint, typecheck, tests, contract drift, dependency/secret scanning, real-PostgreSQL migration and tenant-isolation evidence, and the 13-criterion release gate.</td>\n</tr>\n<tr>\n<td><code>Frontend preview</code></td>\n<td>PRs that change frontend/UI files</td>\n<td>Builds the production bundle on every matching PR, retains a standalone artifact for 14 days, and deploys a hosted Vercel preview when repository preview credentials are configured.</td>\n</tr>\n<tr>\n<td><code>Release artifacts</code></td>\n<td>successful <code>CI</code> push run on <code>main</code></td>\n<td>Builds backend/frontend OCI images, publishes immutable SHA tags and <code>main</code> tags to GHCR, creates SPDX SBOMs, keyless-signs image digests, attaches SBOM attestations and GitHub build provenance, and retains the SBOM evidence for 90 days.</td>\n</tr>\n</tbody></table>\n<p>Release publication uses <code>workflow_run</code> and checks the source event, repository, branch, commit, and CI conclusion. It therefore cannot publish an image for a failed PR or a failed/directly bypassed CI run.</p>\n<h2>Required branch checks</h2>\n<p>Run the following once with a repository administrator identity:</p>\n<pre><code class=\"language-bash\">scripts/configure-main-protection.sh subwindels-hash/WMPC\n</code></pre>\n<p>The script makes all seven CI jobs required, requires the branch to be current, requires one non-stale approval and resolved review conversations, applies the rule to administrators, and disables force pushes/deletion.</p>\n<p>The automation identity used during implementation had only <code>Administration:read</code>. GitHub also reported that protected branches/rulesets require GitHub Pro for this private repository. Consequently the workflow is active, but applying the server-side protection remains an account/plan operation. Do not describe the checks as <em>required</em> until the script succeeds and the rule is visible under <strong>Settings → Branches</strong>.</p>\n<h2>Hosted frontend previews</h2>\n<p>The preview build needs no credentials. To turn on hosted deployments, create:</p>\n<ul>\n<li>Repository variable <code>VERCEL_ORG_ID</code></li>\n<li>Repository variable <code>VERCEL_PROJECT_ID</code></li>\n<li>Repository secret <code>VERCEL_TOKEN</code></li>\n<li>Optional repository variable <code>PREVIEW_API_URL</code> (defaults to same-origin <code>/api/v1</code>)</li>\n</ul>\n<p>Configure the Vercel project root as <code>frontend</code>. The workflow never exposes deployment credentials to forked pull requests. The <code>pr-preview</code> GitHub environment records the deployment URL. Configure the preview platform to route <code>/api/v1</code>, <code>/socket.io</code>, and <code>/uploads</code> to a non-production backend; a frontend URL backed by production data is not an acceptable preview.</p>\n<p>After credentials are added, verify with a frontend-only PR:</p>\n<ol>\n<li><code>Frontend preview build</code> is green.</li>\n<li>The uploaded <code>frontend-preview-pr-N</code> artifact can start with <code>node server.js</code> after extraction.</li>\n<li><code>Frontend preview deployment</code> records a unique HTTPS URL.</li>\n<li>The URL can reach the preview API and does not call browser-side <code>localhost</code>.</li>\n<li>Closing/removing previews follows the hosting provider&#39;s retention policy.</li>\n</ol>\n<h2>Release verification and rollback</h2>\n<p>Use image digests, never mutable tags, in staging/production:</p>\n<pre><code class=\"language-bash\">cosign verify \\\n  --certificate-identity-regexp &#39;https://github.com/subwindels-hash/WMPC/.github/workflows/release.yml@refs/heads/main&#39; \\\n  --certificate-oidc-issuer https://token.actions.githubusercontent.com \\\n  ghcr.io/subwindels-hash/wmpc-backend@sha256:&lt;digest&gt;\n</code></pre>\n<p>Verify both the signature and attestations before promotion. Keep the previously deployed backend/frontend digest pair in deployment history. Rollback means redeploying that pair; it does <strong>not</strong> mean rebuilding an old source tag. Database rollback remains forward-fix only unless a migration-specific, tested rollback procedure says otherwise.</p>\n<h2>Operational ownership</h2>\n<ul>\n<li>A failed CI gate blocks merge/release; do not rerun until the failure is understood.</li>\n<li>Expired dependency exceptions fail the audit gate and require remediation or a reviewed extension.</li>\n<li>A release workflow failure leaves the prior digest deployed and must alert release engineering.</li>\n<li>Treat unsigned images, missing provenance, or missing SBOM attestations as non-releasable.</li>\n<li>Pin changes to job display names: branch protection refers to those names verbatim.</li>\n</ul>\n"
+        },
+        {
           "slug": "docs-ops-dr-drill-transcript-2026-08-13",
           "title": "WMPC DR Restore Drill Transcript — 2026-08-14T21:53:24.352Z",
           "source": "docs/ops/dr-drill-transcript-2026-08-13.md",
@@ -1826,13 +1842,13 @@
       "name": "IaC (Docker / Terraform / Helm)",
       "path": "infra/",
       "description": "Dockerfiles, AWS Terraform root, Helm chart (infra:check).",
-      "size": 55374
+      "size": 55769
     },
     {
       "name": "CI/CD pipeline",
       "path": ".github/workflows/ci.yml",
       "description": "7-job workflow, 26+ gates; active on GitHub Actions.",
-      "size": 18490
+      "size": 18025
     },
     {
       "name": "SDKs (5 languages)",

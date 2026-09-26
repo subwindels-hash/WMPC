@@ -3,22 +3,13 @@
 # directive). Every check in this file is required: no pull
 # request or production deployment may bypass these gates.
 #
-# READY-TO-ACTIVATE — NOT YET LIVE (re-verified 2026-08-20)
+# REFERENCE COPY. The active workflow is .github/workflows/ci.yml and was
+# verified by a successful hosted run on 2026-09-26. Do not activate this
+# historical/reference copy: operational changes belong in the active file.
+# See docs/ops/ci-cd-runbook.md for branch protection, previews and releases.
 #
-# Activation: copy this file to .github/workflows/ci.yml and push.
-# The GitHub App currently connected to this repository lacks the
-# `workflows: Read and write` permission, and GitHub rejects the
-# ENTIRE push when a workflow file is present. One-command activation
-# once the App is reconnected with that scope:
-#
-#     cp docs/ops/ci-workflow.yml .github/workflows/ci.yml
-#     git add .github/workflows/ci.yml && git commit -m "ci: activate"
-#     git push
-#
-# A ready copy also exists (uncommitted) at .github/workflows/ci.yml
-# in the working tree. The standalone audit gate this workflow runs
-# (scripts/ci/audit-gate.mjs) is committed and executable locally
-# today:  node scripts/ci/audit-gate.mjs   (from backend/, frontend/, mobile/)
+# The standalone dependency gate is executable locally:
+#   node ../scripts/ci/audit-gate.mjs   (from backend/, frontend/, mobile/)
 #
 # Job map:
 #   backend-gates      install → generate client → baseline/schema drift
