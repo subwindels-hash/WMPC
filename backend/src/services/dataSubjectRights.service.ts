@@ -380,10 +380,50 @@ type RawCapable = {
   $executeRawUnsafe: (sql: string, ...params: unknown[]) => Promise<number>;
 };
 
-/** Postgres identifier quoting. Names originate in the registry, not input. */
+/**
+ * Postgres identifier quoting.
+ *
+ * Postgres cannot bind an identifier, so table and column names have to be
+ * written into the statement text. Every name here originates in
+ * PERSONAL_DATA_REGISTRY — code, never a request — and is re-validated
+ * anyway: defence in depth costs one regex.
+ */
+const SAFE_IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
+
 function ident(name: string): string {
-  if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`unsafe identifier: ${name}`);
-  return `"${name}"`;
+  if (!SAFE_IDENTIFIER.test(name)) throw new Error(`unsafe identifier: ${name}`);
+  return '"' + name + '"';
+}
+
+// ------------------------------------------------------------------
+// SQL builders.
+//
+// The statements are assembled here rather than at the call sites so that
+// every raw-SQL call in this file receives a plain string built from
+// validated identifiers, with all VALUES bound as parameters. The security
+// gate (scripts/validate-security.mjs) enforces that shape: raw SQL calls
+// may only be handed a literal or one of these named builders, and the
+// builders must validate identifiers and throw.
+// ------------------------------------------------------------------
+
+/** SELECT every row a person owns in one table. Value bound as $1. */
+export function buildSelectOwnedRowsSql(table: string, column: string): string {
+  return 'SELECT * FROM ' + ident(table) + ' WHERE ' + ident(column) + ' = $1';
+}
+
+/** DELETE every row a person owns in one table. Value bound as $1. */
+export function buildDeleteOwnedRowsSql(table: string, column: string): string {
+  return 'DELETE FROM ' + ident(table) + ' WHERE ' + ident(column) + ' = $1';
+}
+
+/**
+ * Overwrite the columns that copy personal data inline. $1 is the owner;
+ * the replacement values are bound from $2 upwards.
+ */
+export function buildScrubColumnsSql(table: string, column: string, columns: string[]): string {
+  if (columns.length === 0) throw new Error('buildScrubColumnsSql: no columns to scrub');
+  const assignments = columns.map((name, index) => ident(name) + ' = $' + String(index + 2)).join(', ');
+  return 'UPDATE ' + ident(table) + ' SET ' + assignments + ' WHERE ' + ident(column) + ' = $1';
 }
 
 export interface SubjectAccessExport {
@@ -421,7 +461,7 @@ export async function buildSubjectAccessExport(userId: number): Promise<SubjectA
     for (const table of tables) {
       const column = linkColumn(table) as string;
       const rows = await db.$queryRawUnsafe<unknown[]>(
-        `SELECT * FROM ${ident(table)} WHERE ${ident(column)} = $1`,
+        buildSelectOwnedRowsSql(table, column),
         userId,
       );
       data[table] = Array.isArray(rows) ? rows : [];
@@ -465,7 +505,7 @@ export async function eraseUserData(userId: number): Promise<ErasureReceipt> {
     for (const table of eraseTables) {
       const column = linkColumn(table) as string;
       rowsErased += await db.$executeRawUnsafe(
-        `DELETE FROM ${ident(table)} WHERE ${ident(column)} = $1`,
+        buildDeleteOwnedRowsSql(table, column),
         userId,
       );
     }
@@ -479,9 +519,8 @@ export async function eraseUserData(userId: number): Promise<ErasureReceipt> {
       const columns = DENORMALISED_PERSONAL_COLUMNS[table];
       if (!columns?.length) continue;
       const column = linkColumn(table) as string;
-      const assignments = columns.map((name, index) => `${ident(name)} = $${index + 2}`).join(', ');
       rowsAnonymised += await db.$executeRawUnsafe(
-        `UPDATE ${ident(table)} SET ${assignments} WHERE ${ident(column)} = $1`,
+        buildScrubColumnsSql(table, column, columns),
         userId,
         ...columns.map(() => null),
       );

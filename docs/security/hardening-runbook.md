@@ -59,7 +59,7 @@ builds the statement. The GUCs are the input to every RLS policy, so this is
 the last place to rely on luck.
 
 **Fix:** values are no longer interpolated. `buildGucBindings` emits
-`SELECT set_config($1, $2, true)` with bind parameters; only the constant
+`SELECT set_config($1, $2, $3)` with bind parameters; only the constant
 `SET LOCAL ROLE "wmpc_runtime"` is sent as literal SQL. Verified against real
 PostgreSQL that hostile values (quote at the truncation boundary,
 `'; DROP TABLE users; --`, embedded semicolons and newlines, backslashes)
@@ -70,6 +70,44 @@ The previous unit test re-implemented the sanitiser inside the test file "for
 unit-test parity". That is false assurance: it asserted the behaviour of a
 copy, so production could be wrong while the suite stayed green — and it was.
 The test now imports the real builder.
+
+#### Correction (2026-09-27): this fix shipped broken, and the tests said fine
+
+The replacement statement was written as `SELECT set_config($1, $2, true)` —
+two placeholders — while **three** parameters were bound. PostgreSQL rejected
+every tenant-scoped transaction:
+
+```
+08P01 — bind message supplies 3 parameters, but prepared statement "" requires 2
+```
+
+That is every write and every read in the application. It was caught only when
+CI ran the real-PostgreSQL job, where **51 of 256 suites failed in their
+setup hooks**.
+
+Two failures let it through, and both are worth naming:
+
+1. **The unit test asserted the SQL string verbatim** —
+   `expect(binding.sql).toBe('SELECT set_config($1, $2, true)')`. It was a
+   transcription of the code, so it agreed with the bug. Exactly the failure
+   mode the paragraph above describes, reintroduced one section later in the
+   same change.
+2. **The offline suite skips every database-backed test**, so "does this
+   statement execute" was never asked locally. A statement can only be proven
+   by a database.
+
+Now enforced by:
+
+- `tests/tenantGucExecution.test.ts` (DB-gated) — executes the bindings,
+  reads the GUCs back, and checks they do not leak past the transaction.
+  Confirmed to fail with the original two-placeholder statement.
+- The unit tests assert a **property** instead of a literal: the number of
+  distinct `$n` placeholders must equal `params.length`. A string comparison
+  cannot see a bind-arity error; a count can.
+
+**Rule of thumb this earned:** a test that pins a literal your code also
+produces is a copy, not a check. Assert the relationship the value must
+satisfy.
 
 ### 2. Proxy trust was never declared (live, high impact)
 

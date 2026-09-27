@@ -102,9 +102,9 @@ function clampGucValue(v: string | number | null): string {
 //
 // `app.tenant_id` and friends are read by every RLS policy, so the way they
 // are set IS the isolation mechanism. They are therefore set with
-// `set_config($1, $2, true)` — a parameterised call — rather than by building
+// `set_config($1, $2, $3)` — a fully parameterised call — rather than building
 // `SET LOCAL "app.tenant_id" = '<value>'` strings. SET does not accept bind
-// parameters; set_config() does, and is exactly equivalent (`true` = local to
+// parameters; set_config() does, and is exactly equivalent ($3 = is_local, local to
 // the transaction). No user-influenced value is ever concatenated into SQL,
 // so quoting bugs in this file cannot become isolation or availability bugs.
 //
@@ -135,7 +135,13 @@ export function buildGucBindings(ctx: RequestContext): GucBinding[] {
     'app.service_identity': ctx.serviceIdentity ?? '',
   };
   return GUC_KEYS.map((key) => ({
-    sql: 'SELECT set_config($1, $2, true)',
+    // $3 is the `is_local` flag. It was written as a literal `true` while
+    // three parameters were still being bound, so Postgres rejected every
+    // transaction with 08P01 "bind message supplies 3 parameters, but
+    // prepared statement requires 2". Nothing caught it: the unit test
+    // asserted this string verbatim rather than that it could execute, and
+    // the offline suite skips every database-backed test.
+    sql: 'SELECT set_config($1, $2, $3)',
     params: [key, clampGucValue(values[key]), true],
   }));
 }

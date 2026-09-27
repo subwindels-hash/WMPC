@@ -29,7 +29,11 @@ describe('tenant GUC bindings (database.ts)', () => {
     });
     expect(bindings.map((binding) => binding.params[0])).toEqual([...GUC_KEYS]);
     for (const binding of bindings) {
-      expect(binding.sql).toBe('SELECT set_config($1, $2, true)');
+      // Property, not literal: the placeholder count must match the number
+      // of bound parameters. Pinning the string is what let a 3-parameter
+      // call against a 2-placeholder statement ship.
+      expect(binding.sql).toMatch(/^SELECT set_config\(/);
+      expect(new Set(binding.sql.match(/\$\d+/g) ?? []).size).toBe(binding.params.length);
       expect(binding.params[2]).toBe(true);
     }
   });
@@ -78,7 +82,8 @@ describe('tenant GUC bindings (database.ts)', () => {
     });
     expect(tenant.params[1]).toHaveLength(128);
     expect(tenant.params[1].endsWith("'")).toBe(true);
-    expect(tenant.sql).toBe('SELECT set_config($1, $2, true)');
+    expect(tenant.sql).toMatch(/^SELECT set_config\(/);
+    expect(new Set(tenant.sql.match(/\$\d+/g) ?? []).size).toBe(tenant.params.length);
   });
 
   it('runs SET LOCAL ROLE as a constant with no interpolation', () => {

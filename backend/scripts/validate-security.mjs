@@ -83,6 +83,79 @@ check('interpolated raw SQL', () => {
 });
 
 // ---------------------------------------------------------------
+// 2b. Raw SQL must not be concatenated at the call site either.
+//
+// The rule above only ever looked for a template literal. Found while
+// closing a legitimate identifier case: `$executeRawUnsafe('DELETE FROM ' +
+// table, ...)` was never a template literal, so it passed a gate whose
+// stated purpose is that interpolation "is the only way this codebase can
+// grow a SQL injection". It was not the only way.
+//
+// Postgres cannot bind an identifier, so table and column names genuinely
+// have to reach the statement as text. That is allowed only through a named
+// builder (rule 2c below proves the builders validate), never inline.
+// ---------------------------------------------------------------
+const SQL_BUILDER_NAMES = ['buildSelectOwnedRowsSql', 'buildDeleteOwnedRowsSql', 'buildScrubColumnsSql'];
+
+check('concatenated raw SQL', () => {
+  const violations = [];
+  for (const file of sourceFiles) {
+    const source = read(file);
+    const pattern = /\$(?:query|execute)RawUnsafe\s*(?:<[^>]*>)?\s*\(\s*([\s\S]*?)(?:,\s*\n|\n\s*\)|\))/g;
+    let match;
+    while ((match = pattern.exec(source)) !== null) {
+      const firstArg = match[1].split('\n')[0].trim();
+      if (!firstArg.includes('+')) continue;
+      const line = source.slice(0, match.index).split('\n').length;
+      violations.push(
+        `${rel(file)}:${line} concatenates raw SQL at the call site; bind the value, or build the statement in a validated builder (${SQL_BUILDER_NAMES.join(', ')})`,
+      );
+    }
+  }
+  return violations;
+});
+
+// ---------------------------------------------------------------
+// 2c. The SQL builders must validate every identifier they embed.
+//
+// The builders are the one sanctioned route for text into a statement, so
+// the exemption is only worth what their validation is worth. Each must
+// test against an anchored identifier pattern and throw on failure.
+// ---------------------------------------------------------------
+check('sql builders validate identifiers', () => {
+  const violations = [];
+  const builderFile = path.join(backendDir, 'src', 'services', 'dataSubjectRights.service.ts');
+  if (!fs.existsSync(builderFile)) return ['backend/src/services/dataSubjectRights.service.ts is missing; the SQL builders it defines are referenced by the security gate'];
+  const source = read(builderFile);
+  if (!/const SAFE_IDENTIFIER = \/\^\[a-z_\]\[a-z0-9_\]\*\$\//.test(source)) {
+    violations.push('backend/src/services/dataSubjectRights.service.ts no longer anchors SAFE_IDENTIFIER; an unanchored pattern would admit "users; DROP"');
+  }
+  if (!/if \(!SAFE_IDENTIFIER\.test\(name\)\) throw/.test(source)) {
+    violations.push('backend/src/services/dataSubjectRights.service.ts ident() no longer throws on an invalid identifier');
+  }
+  for (const builder of SQL_BUILDER_NAMES) {
+    const start = source.indexOf(`export function ${builder}`);
+    if (start === -1) {
+      violations.push(`${builder} is named in the security gate but no longer exists; the gate would be exempting nothing`);
+      continue;
+    }
+    const body = source.slice(start, source.indexOf('\n}', start));
+    // Everything concatenated into the statement must be a validated
+    // identifier, a fragment already built from them, or a bind-parameter
+    // ordinal. Anything else is a value reaching statement text.
+    const ALLOWED_OPERAND = /^(?:ident\(|assignments\b|String\(|'[^']*'$)/;
+    const operands = [...body.matchAll(/\+\s*([A-Za-z_'][^+;)\n]*)/g)].map((m) => m[1].trim());
+    for (const operand of operands) {
+      if (ALLOWED_OPERAND.test(operand)) continue;
+      // `index + 2` inside a bind ordinal is arithmetic, not SQL text.
+      if (/^\d+\b/.test(operand)) continue;
+      violations.push(`${builder} concatenates ${operand} into statement text without ident(); only validated identifiers may reach SQL`);
+    }
+  }
+  return violations;
+});
+
+// ---------------------------------------------------------------
 // 3. Every JWT verification pins its algorithm.
 //
 // Without `algorithms`, the token gets to influence how it is checked.
@@ -185,5 +258,5 @@ if (failures.length > 0) {
 
 console.log(
   `✅ Security posture OK — ${scanned} source files scanned · ${checks.length} rules enforced ` +
-    '(parameterised GUCs · no interpolated raw SQL · pinned JWT algorithms · proxy hop count · deployment config · baseline middleware · distinct JWT secrets)',
+    '(parameterised GUCs · no interpolated or concatenated raw SQL · validated SQL builders · pinned JWT algorithms · proxy hop count · deployment config · baseline middleware · distinct JWT secrets)',
 );

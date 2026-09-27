@@ -212,7 +212,18 @@ describe('tenant GUCs are never built from SQL text', () => {
       tenantRole: 'OWNER',
       serviceIdentity: 'api',
     })) {
-      expect(binding.sql).toBe('SELECT set_config($1, $2, true)');
+      // Assert the PROPERTY, not the literal. The previous version of this
+      // test pinned the exact string — including a placeholder/parameter
+      // mismatch that made every tenant-scoped transaction fail against a
+      // real database. A transcription of the code cannot detect the code
+      // being wrong.
+      expect(binding.sql).toMatch(/^SELECT set_config\(/);
+      expect(binding.sql).not.toMatch(/SET LOCAL/);
+      const placeholders = new Set(binding.sql.match(/\$\d+/g) ?? []);
+      expect(
+        placeholders.size,
+        `${binding.sql} declares ${placeholders.size} placeholders but ${binding.params.length} parameters are bound`,
+      ).toBe(binding.params.length);
     }
   });
 
