@@ -76,26 +76,68 @@ export function runWithTenantContext<T>(ctx: RequestContext, fn: () => T): T {
 // All values are coerced to safe SQL literals (digits / identifiers).
 // ------------------------------------------------------------------
 
-function sanitizeGucValue(v: string | number | null): string {
+/**
+ * Clamp a GUC value to a sane length.
+ *
+ * This is a HYGIENE limit, not a security boundary. Quote escaping used to
+ * live here and was unsound: it doubled `'` and then truncated to 128 chars,
+ * so a value whose escaped form straddled the boundary was cut between the
+ * two quotes of a `''` pair and emitted an unterminated SQL literal. Proven
+ * 2026-09-27 against PostgreSQL 17 with 127 × 'a' + a single quote:
+ *
+ *   ERROR: unterminated quoted string at or near "'aaa…a''"
+ *
+ * Every transaction opened with such a context failed. Only upstream typing
+ * (numeric tenant/user ids, enum-derived roles) kept it unreachable — the
+ * sanitiser itself never made it safe, which is the wrong thing to rely on.
+ *
+ * Values are no longer interpolated at all; see buildSetLocalStatements.
+ */
+function clampGucValue(v: string | number | null): string {
   if (v === null || v === undefined) return '';
-  const s = String(v).replace(/'/g, "''").replace(/;/g, '');
-  return s.slice(0, 128);
+  return String(v).slice(0, 128);
 }
 
-// Build the SET LOCAL statements for the current context.
-// Uses `app.tenant_id` etc. — read by PostgreSQL RLS policies
-// defined in the additive RLS migration.
-// `SET LOCAL ROLE "wmpc_runtime"` is issued first so that
-// table-level RLS policies are evaluated against the runtime role.
-function buildSetLocalStatements(ctx: RequestContext): string[] {
-  const stmts: string[] = [];
-  stmts.push(`SET LOCAL ROLE "wmpc_runtime"`);
-  stmts.push(`SET LOCAL "app.tenant_id" = '${sanitizeGucValue(ctx.tenantId ?? '')}'`);
-  stmts.push(`SET LOCAL "app.user_id" = '${sanitizeGucValue(ctx.userId ?? '')}'`);
-  stmts.push(`SET LOCAL "app.platform_role" = '${sanitizeGucValue(ctx.platformRole ?? '')}'`);
-  stmts.push(`SET LOCAL "app.tenant_role" = '${sanitizeGucValue(ctx.tenantRole ?? '')}'`);
-  stmts.push(`SET LOCAL "app.service_identity" = '${sanitizeGucValue(ctx.serviceIdentity ?? '')}'`);
-  return stmts;
+// Build the statements that establish the request's database identity.
+//
+// `app.tenant_id` and friends are read by every RLS policy, so the way they
+// are set IS the isolation mechanism. They are therefore set with
+// `set_config($1, $2, true)` — a parameterised call — rather than by building
+// `SET LOCAL "app.tenant_id" = '<value>'` strings. SET does not accept bind
+// parameters; set_config() does, and is exactly equivalent (`true` = local to
+// the transaction). No user-influenced value is ever concatenated into SQL,
+// so quoting bugs in this file cannot become isolation or availability bugs.
+//
+// `SET LOCAL ROLE` cannot be parameterised, but "wmpc_runtime" is a compile-
+// time constant with no input path, and it must run first so that the
+// policies are evaluated against the runtime role.
+export const RUNTIME_ROLE_STATEMENT = 'SET LOCAL ROLE "wmpc_runtime"';
+
+export const GUC_KEYS = [
+  'app.tenant_id',
+  'app.user_id',
+  'app.platform_role',
+  'app.tenant_role',
+  'app.service_identity',
+] as const;
+
+export interface GucBinding {
+  sql: string;
+  params: [string, string, boolean];
+}
+
+export function buildGucBindings(ctx: RequestContext): GucBinding[] {
+  const values: Record<(typeof GUC_KEYS)[number], string | number | null> = {
+    'app.tenant_id': ctx.tenantId ?? '',
+    'app.user_id': ctx.userId ?? '',
+    'app.platform_role': ctx.platformRole ?? '',
+    'app.tenant_role': ctx.tenantRole ?? '',
+    'app.service_identity': ctx.serviceIdentity ?? '',
+  };
+  return GUC_KEYS.map((key) => ({
+    sql: 'SELECT set_config($1, $2, true)',
+    params: [key, clampGucValue(values[key]), true],
+  }));
 }
 
 // ------------------------------------------------------------------
@@ -124,10 +166,14 @@ async function executeInTx<T>(
   return postCommitHooksStorage.run(hooks, async () => {
     const result = await (client as unknown as { $transaction: (fn: (tx: Prisma.TransactionClient) => Promise<T>, opts?: unknown) => Promise<T> }).$transaction(
       async (tx: Prisma.TransactionClient) => {
-        const stmts = buildSetLocalStatements(ctx);
-        for (const sql of stmts) {
-          // Use $executeRawUnsafe with already-sanitized literals — no user input interpolation beyond ctx fields.
-          await (tx as unknown as { $executeRawUnsafe: (sql: string) => Promise<unknown> }).$executeRawUnsafe(sql);
+        const raw = tx as unknown as {
+          $executeRawUnsafe: (sql: string, ...params: unknown[]) => Promise<unknown>;
+        };
+        // Constant statement, no input path.
+        await raw.$executeRawUnsafe(RUNTIME_ROLE_STATEMENT);
+        // Parameterised: the values travel as bind parameters, never as SQL text.
+        for (const binding of buildGucBindings(ctx)) {
+          await raw.$executeRawUnsafe(binding.sql, ...binding.params);
         }
         return callback(tx);
       },

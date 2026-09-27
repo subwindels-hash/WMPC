@@ -169,6 +169,14 @@ jobs:
         run: npm run observability:check
         working-directory: backend
 
+      # Repo-wide scan for the defect classes fixed in phase 7: SQL text built
+      # from tenant GUCs, interpolated raw SQL, unpinned JWT algorithms, and a
+      # missing/over-broad proxy hop count. Tests cover today's code; this
+      # covers code nobody has written yet.
+      - name: Security posture gate
+        run: npm run security:check
+        working-directory: backend
+
       # STEP 209/231 -- SBOM signature verification (key-gated): runs only
       # when WMPC_SBOM_PUBLIC_KEY is provisioned in the runner env. Without
       # a key this step is skipped, never faked.

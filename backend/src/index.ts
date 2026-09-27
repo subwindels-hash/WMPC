@@ -33,6 +33,14 @@ import { startWorkers } from './queue/queue.js';
 const app = express();
 
 // ---- Security & Parsing ----
+// Express must know how many proxies sit in front of it BEFORE anything reads
+// req.ip. In production the ALB terminates the connection, so without this
+// every request looks like it came from the load balancer: one shared bucket
+// for the whole platform, meaning a single client can exhaust the global
+// limit and lock everyone out, while genuine per-IP throttling never happens.
+// A hop count is used rather than `true` so a forged X-Forwarded-For cannot
+// let a caller invent a new identity per request.
+app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.use(helmet());
 app.use(cors({
   origin: env.FRONTEND_URL,

@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+/**
+ * WMPC — Security posture gate.
+ *
+ * Unit tests prove that today's code behaves correctly. This gate proves that
+ * tomorrow's code cannot quietly reintroduce a whole CLASS of defect: it
+ * scans the entire backend source tree rather than the few modules a test
+ * happens to import.
+ *
+ * Each rule below was written because the corresponding mistake was actually
+ * found in this repository, not because it appears on a checklist.
+ *
+ * Usage: node scripts/validate-security.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const repoDir = path.resolve(backendDir, '..');
+
+function walk(dir, files = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (['node_modules', 'dist', 'coverage', '.git'].includes(entry.name)) continue;
+      walk(full, files);
+    } else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')) {
+      files.push(full);
+    }
+  }
+  return files;
+}
+
+const sourceFiles = walk(path.join(backendDir, 'src'));
+const read = (file) => fs.readFileSync(file, 'utf8');
+const rel = (file) => path.relative(repoDir, file);
+
+const failures = [];
+const checks = [];
+
+function check(name, fn) {
+  const found = fn() ?? [];
+  checks.push({ name, violations: found.length });
+  for (const violation of found) failures.push(`${name}: ${violation}`);
+}
+
+// ---------------------------------------------------------------
+// 1. Tenant GUCs must never be assembled as SQL text.
+//
+// The GUCs are what every RLS policy reads, so the statement that sets them
+// is the isolation mechanism itself. Building it by interpolation once
+// produced an unterminated literal from a value whose escaped form straddled
+// the 128-character truncation boundary.
+// ---------------------------------------------------------------
+check('interpolated SET LOCAL statement', () =>
+  sourceFiles
+    .filter((file) => /SET LOCAL\s+("?app\.[a-z_]+"?)\s*=\s*['`].*\$\{/.test(read(file)))
+    .map((file) => `${rel(file)} builds a GUC assignment from a template literal; use set_config($1, $2, true)`),
+);
+
+// ---------------------------------------------------------------
+// 2. Raw SQL must not interpolate variables.
+//
+// Prisma's $queryRawUnsafe/$executeRawUnsafe accept bind parameters. A
+// template literal containing ${...} in one of these calls is the only way
+// this codebase can grow a SQL injection, so it is banned outright.
+// ---------------------------------------------------------------
+check('interpolated raw SQL', () => {
+  const violations = [];
+  for (const file of sourceFiles) {
+    const source = read(file);
+    const pattern = /\$(?:query|execute)RawUnsafe\s*[<(][\s\S]{0,40}?`([\s\S]*?)`/g;
+    let match;
+    while ((match = pattern.exec(source)) !== null) {
+      if (match[1].includes('${')) {
+        const line = source.slice(0, match.index).split('\n').length;
+        violations.push(`${rel(file)}:${line} interpolates a value into raw SQL; pass it as a bind parameter instead`);
+      }
+    }
+  }
+  return violations;
+});
+
+// ---------------------------------------------------------------
+// 3. Every JWT verification pins its algorithm.
+//
+// Without `algorithms`, the token gets to influence how it is checked.
+// ---------------------------------------------------------------
+check('unpinned jwt.verify', () => {
+  const violations = [];
+  for (const file of sourceFiles) {
+    const source = read(file);
+    const pattern = /jwt\.verify\s*\(([\s\S]*?)\)\s*as|jwt\.verify\s*\(([\s\S]*?)\);/g;
+    let match;
+    while ((match = pattern.exec(source)) !== null) {
+      const call = match[1] ?? match[2] ?? '';
+      if (!/algorithms\s*:/.test(call)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        violations.push(`${rel(file)}:${line} calls jwt.verify without an algorithms allowlist`);
+      }
+    }
+  }
+  return violations;
+});
+
+// ---------------------------------------------------------------
+// 4. Proxy trust is a hop count, declared before anything reads req.ip.
+//
+// `trust proxy = true` believes the left-most X-Forwarded-For entry, which
+// the client controls, so rate limits can be bypassed one forged header at a
+// time. With no trust at all, every request looks like the load balancer and
+// all per-IP limits merge into a single global bucket.
+// ---------------------------------------------------------------
+check('proxy trust configuration', () => {
+  const index = read(path.join(backendDir, 'src', 'index.ts'));
+  const violations = [];
+  if (/trust proxy'\s*,\s*(true|'true')/.test(index)) {
+    violations.push('backend/src/index.ts trusts every proxy hop; use a hop count so a forged X-Forwarded-For cannot pick its own identity');
+  }
+  if (!index.includes("app.set('trust proxy'")) {
+    violations.push('backend/src/index.ts never declares trust proxy; behind a load balancer all per-IP rate limits collapse into one bucket');
+  }
+  const trustAt = index.indexOf("app.set('trust proxy'");
+  const limiterAt = index.indexOf('app.use(rateLimiter)');
+  if (trustAt > -1 && limiterAt > -1 && trustAt > limiterAt) {
+    violations.push('backend/src/index.ts declares trust proxy after the rate limiter, which has already read req.ip');
+  }
+  return violations;
+});
+
+// ---------------------------------------------------------------
+// 5. The deployment targets must actually set the hop count.
+//
+// A config the platform validates but no environment supplies is a boot
+// failure waiting for the next deploy.
+// ---------------------------------------------------------------
+check('deployment proxy configuration', () => {
+  const targets = [
+    'infra/terraform/aws/app.tf',
+    'infra/helm/wmpc/values.yaml',
+    'backend/.env.example',
+    '.env.example',
+  ];
+  return targets
+    .filter((target) => {
+      const full = path.join(repoDir, target);
+      return fs.existsSync(full) && !read(full).includes('TRUST_PROXY_HOPS');
+    })
+    .map((target) => `${target} does not set TRUST_PROXY_HOPS`);
+});
+
+// ---------------------------------------------------------------
+// 6. Baseline HTTP middleware is present.
+// ---------------------------------------------------------------
+check('baseline http hardening', () => {
+  const index = read(path.join(backendDir, 'src', 'index.ts'));
+  const violations = [];
+  if (!index.includes('helmet(')) violations.push('backend/src/index.ts does not apply helmet');
+  if (!index.includes('cors(')) violations.push('backend/src/index.ts does not apply a CORS policy');
+  if (/cors\(\s*\{[^}]*origin:\s*(true|'\*'|"\*")/.test(index)) {
+    violations.push('backend/src/index.ts allows any CORS origin while sending credentials');
+  }
+  if (!index.includes('app.use(rateLimiter)')) violations.push('backend/src/index.ts does not apply the global rate limiter');
+  return violations;
+});
+
+// ---------------------------------------------------------------
+// 7. JWT secrets must be validated as distinct.
+// ---------------------------------------------------------------
+check('jwt secret separation', () => {
+  const env = read(path.join(backendDir, 'src', 'config', 'env.ts'));
+  return env.includes('JWT_REFRESH_SECRET must differ')
+    ? []
+    : ['backend/src/config/env.ts does not reject a shared access/refresh secret, which would let a refresh token be replayed as an access token'];
+});
+
+const scanned = sourceFiles.length;
+if (failures.length > 0) {
+  console.error(`\n❌ SECURITY CHECK FAILED — ${failures.length} violation(s) across ${scanned} source files\n`);
+  for (const failure of failures) console.error(`  • ${failure}`);
+  console.error('');
+  process.exit(1);
+}
+
+console.log(
+  `✅ Security posture OK — ${scanned} source files scanned · ${checks.length} rules enforced ` +
+    '(parameterised GUCs · no interpolated raw SQL · pinned JWT algorithms · proxy hop count · deployment config · baseline middleware · distinct JWT secrets)',
+);

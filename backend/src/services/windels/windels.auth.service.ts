@@ -170,7 +170,7 @@ export async function issueServiceToken(clientId: string, clientSecret: string):
 export function verifyServiceToken(token: string): ServiceIdentity {
   let payload: ServiceTokenPayload;
   try {
-    payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { issuer: 'wmpc', audience: 'wmpc-service' }) as ServiceTokenPayload;
+    payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'], issuer: 'wmpc', audience: 'wmpc-service' }) as ServiceTokenPayload;
   } catch {
     throw createError(401, 'UNAUTHORIZED', 'Invalid or expired service token');
   }

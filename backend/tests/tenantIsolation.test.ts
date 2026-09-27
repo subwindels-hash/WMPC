@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { buildGucBindings, GUC_KEYS, RUNTIME_ROLE_STATEMENT } from '../src/config/database.js';
 
 // ============================================================
 // WMPC Tenant Isolation Foundation — Session 2026-08-11
@@ -7,39 +8,82 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 // tenant middleware resolution logic, and RLS migration contracts.
 // ============================================================
 
-// --- 1) Database context helpers (re-implement sanitize logic for unit test parity) ---
+// --- 1) Database context helpers (the REAL implementation, imported) ---
+//
+// This block used to re-implement the sanitiser inside the test file "for
+// unit-test parity". That is false assurance: it asserted the behaviour of a
+// copy, so production could drift or be wrong and these tests would still be
+// green. They were — the copied sanitiser escaped quotes and then truncated,
+// which emits unterminated SQL literals at the boundary.
+//
+// The GUCs are now set with bind parameters and the real builder is imported.
 
-function sanitizeGucValue(v: string | number | null): string {
-  if (v === null || v === undefined) return '';
-  const s = String(v).replace(/'/g, "''").replace(/;/g, '');
-  return s.slice(0, 128);
-}
+describe('tenant GUC bindings (database.ts)', () => {
+  it('sets every documented GUC through a parameterised set_config call', () => {
+    const bindings = buildGucBindings({
+      tenantId: 7,
+      userId: 42,
+      platformRole: 'VENDOR',
+      tenantRole: null,
+      serviceIdentity: 'web',
+    });
+    expect(bindings.map((binding) => binding.params[0])).toEqual([...GUC_KEYS]);
+    for (const binding of bindings) {
+      expect(binding.sql).toBe('SELECT set_config($1, $2, true)');
+      expect(binding.params[2]).toBe(true);
+    }
+  });
 
-describe('tenant GUC sanitization (database.ts)', () => {
-  it('escapes single quotes and strips semicolons', () => {
-    expect(sanitizeGucValue(`a'b`)).toBe(`a''b`);
-    expect(sanitizeGucValue(`1; DROP TABLE`)).toBe(`1 DROP TABLE`);
-    expect(sanitizeGucValue(null)).toBe('');
-    expect(sanitizeGucValue(42)).toBe('42');
+  it('carries values as parameters, never as SQL text', () => {
+    const hostile = `'; DROP TABLE users; --`;
+    const bindings = buildGucBindings({
+      tenantId: null,
+      userId: null,
+      platformRole: hostile,
+      tenantRole: null,
+      serviceIdentity: null,
+    });
+    const role = bindings.find((binding) => binding.params[0] === 'app.platform_role');
+    // Passed through untouched — and harmless, because it is a bind parameter.
+    expect(role?.params[1]).toBe(hostile);
+    for (const binding of bindings) {
+      expect(binding.sql).not.toContain(hostile);
+      expect(binding.sql).not.toContain("'");
+    }
   });
-  it('truncates to 128 chars', () => {
-    const long = 'x'.repeat(200);
-    expect(sanitizeGucValue(long).length).toBe(128);
+
+  it('coerces nulls to empty strings and stringifies numbers', () => {
+    const bindings = buildGucBindings({
+      tenantId: 7,
+      userId: null,
+      platformRole: null,
+      tenantRole: null,
+      serviceIdentity: null,
+    });
+    expect(bindings[0].params[1]).toBe('7');
+    expect(bindings[1].params[1]).toBe('');
   });
-  it('builds SET LOCAL statements for the documented GUCs', () => {
-    const ctx = { tenantId: 7, userId: 42, platformRole: 'VENDOR', tenantRole: null, serviceIdentity: 'web' };
-    const stmts = [
-      `SET LOCAL ROLE "wmpc_runtime"`,
-      `SET LOCAL "app.tenant_id" = '${sanitizeGucValue(ctx.tenantId)}'`,
-      `SET LOCAL "app.user_id" = '${sanitizeGucValue(ctx.userId)}'`,
-      `SET LOCAL "app.platform_role" = '${sanitizeGucValue(ctx.platformRole)}'`,
-      `SET LOCAL "app.tenant_role" = '${sanitizeGucValue(ctx.tenantRole)}'`,
-      `SET LOCAL "app.service_identity" = '${sanitizeGucValue(ctx.serviceIdentity)}'`,
-    ];
-    expect(stmts[0]).toBe('SET LOCAL ROLE "wmpc_runtime"');
-    expect(stmts[1]).toContain(`'7'`);
-    expect(stmts[3]).toContain(`'VENDOR'`);
-    expect(stmts[4]).toContain(`''`); // null tenantRole → empty
+
+  it('clamps over-long values without ever splitting an escape sequence', () => {
+    // The historic failure: 127 chars + a quote, escaped to 129 and cut
+    // between the two quotes of the '' pair. There is no escaping now, so a
+    // trailing quote survives intact as data.
+    const hostile = `${'a'.repeat(127)}'`;
+    const [tenant] = buildGucBindings({
+      tenantId: hostile as unknown as number,
+      userId: null,
+      platformRole: null,
+      tenantRole: null,
+      serviceIdentity: null,
+    });
+    expect(tenant.params[1]).toHaveLength(128);
+    expect(tenant.params[1].endsWith("'")).toBe(true);
+    expect(tenant.sql).toBe('SELECT set_config($1, $2, true)');
+  });
+
+  it('runs SET LOCAL ROLE as a constant with no interpolation', () => {
+    expect(RUNTIME_ROLE_STATEMENT).toBe('SET LOCAL ROLE "wmpc_runtime"');
+    expect(RUNTIME_ROLE_STATEMENT).not.toContain('$');
   });
 });
 
