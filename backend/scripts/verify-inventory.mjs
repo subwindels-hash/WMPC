@@ -105,9 +105,24 @@ const DERIVED = {
  * MEASURED — only exist once something has actually been run.
  * ---------------------------------------------------------------- */
 
+/**
+ * Strip ANSI escapes before parsing.
+ *
+ * Locally a redirected run is not a TTY, so vitest and Next emit plain text
+ * and any regex works. On GitHub Actions `CI=true` makes their colour
+ * library emit escapes anyway, so the summary arrives as
+ * `Tests  \x1b[1m\x1b[32m2463 passed` — and `/Tests\s+(\d+)/` no longer
+ * matches, because an escape sequence is not whitespace. The parser then
+ * throws on evidence that is perfectly valid.
+ */
+function stripAnsi(text) {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\u001B\[[0-9;]*[A-Za-z]/g, '');
+}
+
 /** Last "Tests  N passed" line of a vitest run, text or JSON report. */
 function vitestPassed(logPath) {
-  const raw = fs.readFileSync(logPath, 'utf8');
+  const raw = stripAnsi(fs.readFileSync(logPath, 'utf8'));
   if (logPath.endsWith('.json')) {
     const report = JSON.parse(raw);
     if (typeof report.numPassedTests === 'number') return report.numPassedTests;
@@ -120,7 +135,7 @@ function vitestPassed(logPath) {
 
 /** Next.js prints the final page total as "Generating static pages (N/N)". */
 function nextStaticPages(logPath) {
-  const raw = fs.readFileSync(logPath, 'utf8');
+  const raw = stripAnsi(fs.readFileSync(logPath, 'utf8'));
   const matches = [...raw.matchAll(/Generating static pages \((\d+)\/(\d+)\)/g)];
   if (!matches.length) throw new Error(`${logPath}: no "Generating static pages" line found`);
   return Number(matches[matches.length - 1][2]);
@@ -161,7 +176,15 @@ for (const [key, spec] of Object.entries(MEASURED_SOURCES)) {
     unverified.push(`${key} (needs ${spec.flag} <${spec.how} output>)`);
     continue;
   }
-  const actual = spec.read(path.resolve(logPath));
+  let actual;
+  try {
+    actual = spec.read(path.resolve(logPath));
+  } catch (error) {
+    // A stack trace here reads as "the gate is broken" when the real
+    // message is "this evidence file is not what I expected".
+    failures.push(`${key}: could not read ${spec.how} output from ${logPath} — ${error.message}`);
+    continue;
+  }
   if (claimed[key] !== actual) {
     failures.push(`${key}: claims ${claimed[key]}, ${spec.how} produced ${actual}`);
   } else {

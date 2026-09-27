@@ -277,8 +277,8 @@ const CHECKS = [
         .join(' ');
       const inventory = sh(`node scripts/verify-inventory.mjs ${inventoryArgs}`, path.join(root, 'backend'), { allowFail: true });
       if (!inventory.ok) return fail(`verified inventory does not match its sources:\n${inventory.out.slice(-1000)}`);
-      const confirmed = inventory.out.match(/(\d+\/9) values confirmed/)?.[1] ?? '?';
-      pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves · inventory ${confirmed} confirmed against source`);
+      const confirmed = inventory.out.match(/(\d+) values confirmed/)?.[1] ?? '?';
+      pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves · inventory ${confirmed} values confirmed against source`);
     },
   },
 ];
@@ -317,6 +317,36 @@ for (const check of CHECKS) {
 }
 
 const failed = results.filter((r) => !r.pass);
+
+// On GitHub Actions, emit each failure as a workflow annotation.
+//
+// Without this the job reports nothing but "Process completed with exit
+// code 1": the reason lives only inside the step log, which is not
+// available through the API and is unreadable from a restricted network.
+// A gate whose verdict cannot be read is only half a gate — annotations
+// surface the failing criterion on the pull request itself.
+if (process.env.GITHUB_ACTIONS === 'true') {
+  const escape = (text) => String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  for (const f of failed) {
+    const detail = f.detail.split('\n').filter(Boolean).slice(0, 6).join('\n');
+    console.log(`::error title=Release gate criterion #${f.criterion} failed::${escape(detail)}`);
+  }
+  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+  if (summaryFile) {
+    const lines = [
+      `## Release gate — ${results.length - failed.length}/${results.length} criteria passed`,
+      '',
+      '| # | Criterion | Result | Detail |',
+      '|---|---|---|---|',
+      ...results.map((r) => {
+        const detail = r.detail.split('\n')[0].replace(/\|/g, '\\|').slice(0, 160);
+        return `| ${r.criterion} | ${CHECKS.find((c) => c.id === r.criterion)?.criterion ?? ''} | ${r.pass ? '✅' : '❌'} | ${detail} |`;
+      }),
+    ];
+    try { fs.appendFileSync(summaryFile, lines.join('\n') + '\n'); } catch { /* summary is best-effort */ }
+  }
+}
+
 console.log('\n══════════════════════════════════════════════════════════');
 console.log(` RESULT: ${results.length - failed.length}/14 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
 for (const f of failed) console.log(`   ✗ criterion #${f.criterion}`);
