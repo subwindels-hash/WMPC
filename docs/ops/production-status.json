@@ -18,7 +18,7 @@
     "openApiOperations": 1651,
     "graphQlQueries": 720,
     "graphQlMutations": 931,
-    "backendTestsPassed": 2369,
+    "backendTestsPassed": 2376,
     "frontendTestsPassed": 90,
     "frontendStaticPages": 304
   },
@@ -80,8 +80,8 @@
     {
       "id": "provider-certification",
       "owner": "integration-operations",
-      "action": "Provision approved sandbox or production credentials and execute provider certification workflows.",
-      "requiredEvidence": "Credentialed certification reports for payments, Nigerian services, storage, malware scanning, and AI services."
+      "action": "Provision approved sandbox credentials for payments, Nigerian services (VTPass, Twilio, Vonage, Airalo, 1GLOBAL, Reloadly), storage, malware scanning, email, and AI in the protected provider-certification environment, then execute the certification workflow.",
+      "requiredEvidence": "Credentialed certification reports for all seven targets: payments, Nigerian services, storage, malware scanning, email, and AI services. Missing configuration is reported as a failure, never a silent pass."
     },
     {
       "id": "hosted-disaster-recovery",

@@ -103,7 +103,7 @@ which is the correct reading while hosted blockers remain open.
 | Route modules | 202 | `backend/src/routes/*.routes.ts` |
 | Service modules | 298 | `backend/src/services/` |
 | Queue workers | 3 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 250 | `backend/tests/` |
+| Backend test files | 251 | `backend/tests/` |
 | Frontend test files | 6 | `frontend/tests/` |
 | Browser E2E specs | 2 | `frontend/e2e/` |
 | Frontend pages | 211 | `frontend/src/app/**/page.tsx` |
@@ -129,7 +129,7 @@ which is the correct reading while hosted blockers remain open.
 | Blocker | Owner | Required evidence |
 |---|---|---|
 | `hosted-staging` | platform-operations | Successful staging workflow URL, Terraform outputs, deployment health, and staging smoke report. |
-| `provider-certification` | integration-operations | Credentialed certification reports for payments, Nigerian services, storage, malware scanning, and AI services. |
+| `provider-certification` | integration-operations | Credentialed certification reports for all seven targets: payments, Nigerian services, storage, malware scanning, email, and AI services. Missing configuration is reported as a failure, never a silent pass. |
 | `hosted-disaster-recovery` | database-operations | Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts. |
 | `accessibility-compliance` | governance | Approved audit reports, remediation dispositions, and signed release attestations. |
 

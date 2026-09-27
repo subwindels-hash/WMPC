@@ -47,7 +47,7 @@ Storage malware and private AI endpoints must be reachable from the runner. Pref
 Use **Actions → Provider certification → Run workflow**:
 
 1. Run `connectivity` first.
-2. Review all six provider artifacts. Missing configuration is a failure, not a silent pass.
+2. Review all seven provider artifacts. Missing configuration is a failure, not a silent pass.
 3. Complete sandbox checkout fixtures for refund tests.
 4. Run `full`, check `allow_mutations`, and obtain environment approval.
 5. Attach the workflow URL and downloaded reports to release evidence.
@@ -73,6 +73,74 @@ Terraform receives only ARNs. ECS resolves values with its execution role, so se
 ## Malware scanning
 
 Hosted API tasks include a pinned ClamAV sidecar. S3 uploads are buffered within the existing 10 MiB upload limit, scanned with clamd `INSTREAM`, and written only after an `OK` result. `FOUND`, timeout, scanner outage, or malformed responses fail closed; an object is never created. Certification verifies a clean file and the standard EICAR test string.
+
+## Nigerian services (`nigeria`)
+
+Nigerian service adapters are the regional core of the product and now have
+their own certification target. They differ from the payment gateways in one
+important way: **their credentials live in encrypted database rows**
+(`SecretEntry` + `PlatformSetting`), not in the environment. Certification runs
+without a database, so it injects env-backed sandbox configuration into the
+same adapter code paths that serve production traffic. It does not
+re-implement any provider protocol — re-implementation would certify a copy.
+
+### Credentials (all secrets, never repository variables)
+
+| Provider | Secrets | Optional fixtures |
+|---|---|---|
+| VTPass | `NG_CERT_VTPASS_API_KEY`, `NG_CERT_VTPASS_PUBLIC_KEY`, `NG_CERT_VTPASS_SECRET_KEY` | `NG_CERT_VTPASS_PHONE` (full mode only) |
+| Twilio | `NG_CERT_TWILIO_ACCOUNT_SID`, `NG_CERT_TWILIO_AUTH_TOKEN` | `NG_CERT_TWILIO_VERIFY_SERVICE_SID` |
+| Vonage | `NG_CERT_VONAGE_API_KEY`, `NG_CERT_VONAGE_API_SECRET` | — |
+| Airalo | `NG_CERT_AIRALO_CLIENT_ID`, `NG_CERT_AIRALO_CLIENT_SECRET` | `NG_CERT_AIRALO_ICCID` |
+| 1GLOBAL/Truphone | `NG_CERT_TRUPHONE_CLIENT_ID`, `NG_CERT_TRUPHONE_CLIENT_SECRET` | `NG_CERT_TRUPHONE_SUBSCRIPTION_ID` |
+| Reloadly | `NG_CERT_RELOADLY_CLIENT_ID`, `NG_CERT_RELOADLY_CLIENT_SECRET` | — |
+
+Non-secret tuning uses variables: `NG_CERT_TWILIO_COUNTRY`,
+`NG_CERT_VONAGE_COUNTRY`, `NG_CERT_VTPASS_PRODUCT_CODE`,
+`NG_CERT_VTPASS_AMOUNT`, `NG_CERT_TRUPHONE_API_BASE`.
+
+### Live-credential refusal
+
+The workflow pins `NG_CERT_VTPASS_ENVIRONMENT` and `NG_CERT_AIRALO_ENVIRONMENT`
+to sandbox, and the runner refuses both live values outright rather than
+warning. A malformed Twilio account SID is rejected before any request is sent.
+
+### What is never executed
+
+Four operations are recorded as permanent skips, *before any credential is
+inspected*, so the boundary stays visible even when nothing is configured:
+
+- `nigeria.twilio.number-provision-release`
+- `nigeria.vonage.number-provision-release`
+- `nigeria.airalo.order-issue`
+- `nigeria.reloadly.topup`
+
+They provision numbers, issue eSIMs, or move money. Exercise them in a
+supervised staging drill, never in an automated schedule.
+
+### Capability-registry truthfulness
+
+`nigeria.capability-registry-has-evidence-path` fails when
+`providerOperationCapabilities()` advertises an operation that has no
+certification check behind it. This is the guard against the failure mode
+this repository already hit once: a capability that looks active in the API
+while nothing proves it works. Adding a capability to the registry without
+an evidence path now turns the certification run red.
+
+### Interpreting the Nigerian report
+
+- VTPass `balance` and `service-categories` prove authenticated sandbox
+  access, not that a top-up will succeed.
+- `idempotency-key-stability` is a pure-function proof that a transport retry
+  cannot become a second airtime purchase. It is the most financially
+  important check in this target.
+- A zero-inventory number search is a valid provider answer, not a failure.
+- A skipped eSIM usage lookup means no ICCID fixture was configured; the
+  capability remains uncertified.
+
+The deterministic behaviour of this harness — unconfigured providers failing
+rather than passing, live credentials refused, mutations never executed — is
+covered offline by `backend/tests/providerCertificationNigeria.test.ts`.
 
 ## Interpreting gaps
 
