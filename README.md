@@ -3,6 +3,9 @@
 > The Enterprise Commerce Operating System — marketplace, fintech, AI, cybersecurity, governance, and everything in between.
 
 > **Production status (2026-09-27):** **NOT PRODUCTION CERTIFIED**. The sequential completion directive is currently at **Phase 2 — real staging infrastructure**. CI and deployable staging automation are complete, but approved AWS/DNS/environment configuration and hosted evidence are still required. See [`docs/ops/production-readiness-status-2026-09-27.md`](docs/ops/production-readiness-status-2026-09-27.md) and its machine-readable [`production-status.json`](docs/ops/production-status.json).
+> The current plan is [`docs/ROADMAP.md`](docs/ROADMAP.md) and the code-generated status surface is
+> [`docs/CAPABILITY_MATRIX.md`](docs/CAPABILITY_MATRIX.md) (`npm run capability:matrix`). Both are enforced by
+> CI — see [`docs/ops/documentation-governance-runbook.md`](docs/ops/documentation-governance-runbook.md).
 
 ## Quick Start
 
@@ -59,7 +62,7 @@ The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
 (see `next.config.mjs`), so the browser only ever talks to port 3000 and
 `NEXT_PUBLIC_API_URL` can stay unset.
 
-**Tenant context.** 685 tables enforce row-level security. Requests carry
+**Tenant context.** 699 tables enforce row-level security. Requests carry
 their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
 seeded default tenant); without it, tenant-scoped reads are empty by design.
 

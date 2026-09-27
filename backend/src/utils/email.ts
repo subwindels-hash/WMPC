@@ -1,5 +1,6 @@
 import nodemailer, { Transporter } from 'nodemailer';
 import { env } from '../config/env.js';
+import { redactError } from './redact.js';
 
 // ---- Email transport (SMTP) ----
 // Provider abstraction per spec §16: transport is swappable (SMTP/SES/SendGrid)
@@ -42,7 +43,9 @@ export async function sendEmail(message: EmailMessage): Promise<boolean> {
     });
     return true;
   } catch (error) {
-    console.error('[email] send failed:', error);
+    // nodemailer rejections carry the envelope (recipient, sometimes the
+    // body). Logging the raw object publishes it.
+    console.error('[email] send failed:', redactError(error));
     return false;
   }
 }

@@ -7,10 +7,20 @@ export function isPrivateAiRuntimeUrl(value: string): boolean {
   } catch { return false; }
 }
 
-const envSchema = z.object({
+export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PROCESS_ROLE: z.enum(['api', 'worker', 'all']).default('all'),
   APP_PORT: z.coerce.number().default(5000),
+  // Number of reverse proxies in front of the API, used verbatim as Express's
+  // `trust proxy` hop count. 0 = no proxy (direct exposure / local dev).
+  // Behind the ALB defined in infra/terraform/aws/app.tf this is 1.
+  //
+  // It is a COUNT and never `true`, deliberately: `trust proxy = true` makes
+  // Express believe the left-most X-Forwarded-For entry, which any client can
+  // forge, letting an attacker mint a fresh rate-limit bucket per request.
+  // A hop count makes Express skip exactly the proxies that exist and read
+  // the address they observed.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(5001),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1),
@@ -102,6 +112,25 @@ const envSchema = z.object({
   }
   if (value.NODE_ENV === 'production' && value.PROCESS_ROLE !== 'worker' && value.STORAGE_PROVIDER === 's3' && !value.MALWARE_SCAN_HOST) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['MALWARE_SCAN_HOST'], message: 'MALWARE_SCAN_HOST is required for production object uploads' });
+  }
+  // Distinct secrets are what stop a refresh token from being replayed as an
+  // access token: both are signed with issuer 'wmpc' and audience 'wmpc-api',
+  // so if the secrets ever matched, a long-lived refresh token would verify
+  // as a short-lived access token and privilege boundaries would silently
+  // collapse. Cheap to misconfigure by copy-paste, so it is enforced here.
+  if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['JWT_REFRESH_SECRET'],
+      message: 'JWT_REFRESH_SECRET must differ from JWT_ACCESS_SECRET (a shared secret lets a refresh token be replayed as an access token)',
+    });
+  }
+  if (value.NODE_ENV === 'production' && value.TRUST_PROXY_HOPS === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['TRUST_PROXY_HOPS'],
+      message: 'TRUST_PROXY_HOPS must be set in production (1 behind the ALB): with 0 hops every request appears to come from the load balancer, collapsing all per-IP rate limits into one shared bucket',
+    });
   }
   if (value.NODE_ENV === 'production' && !value.REDIS_URL) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['REDIS_URL'], message: 'REDIS_URL is required in production' });

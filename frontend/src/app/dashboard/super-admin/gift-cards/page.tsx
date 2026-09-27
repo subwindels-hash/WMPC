@@ -517,8 +517,8 @@ function GiftCardConsole() {
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label className="block text-xs text-gray-500">Expiration period (months)</label>
-                <select
+                <label htmlFor="expiration-period-months" className="block text-xs text-gray-500">Expiration period (months)</label>
+                <select id="expiration-period-months"
                   value={policyDraft.expirationMonths}
                   onChange={(e) => setPolicyDraft({ ...policyDraft, expirationMonths: e.target.value })}
                   className="rounded border border-gray-200 px-2 py-1.5 text-sm"
@@ -530,8 +530,8 @@ function GiftCardConsole() {
                   <option value="">No expiration (special policy)</option>
                 </select>
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input
+              <label htmlFor="setpolicydraft-policydraft-allownone-e-t" className="flex items-center gap-2 text-sm">
+                <input id="setpolicydraft-policydraft-allownone-e-t"
                   type="checkbox"
                   checked={policyDraft.allowNone}
                   onChange={(e) => setPolicyDraft({ ...policyDraft, allowNone: e.target.checked })}

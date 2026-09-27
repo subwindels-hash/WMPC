@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
+import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 import toast from 'react-hot-toast';
 
 // Media library picker (spec §38). Opened from any image/video prop in the
@@ -18,6 +19,9 @@ export default function MediaPicker({ open, onClose, onSelect }: {
   onClose: () => void;
   onSelect: (asset: MediaAsset) => void;
 }) {
+  // Backdrop click is pointer-only; Escape is what a keyboard user gets,
+  // and is what makes role="presentation" on the backdrop honest.
+  useEscapeToClose(open, onClose);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [folders, setFolders] = useState<Array<{ folder: string; count: number }>>([]);
   const [folder, setFolder] = useState('');
@@ -61,10 +65,15 @@ export default function MediaPicker({ open, onClose, onSelect }: {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="flex h-[80vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-xl" onClick={(event) => event.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div
+        className="flex h-[80vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="media-picker-title"
+      >
         <div className="flex items-center justify-between border-b border-gray-200 p-3">
-          <h2 className="text-base font-semibold text-gray-900">Media library</h2>
+          <h2 id="media-picker-title" className="text-base font-semibold text-gray-900">Media library</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded px-2 text-gray-400 hover:bg-gray-100">✕</button>
         </div>
 

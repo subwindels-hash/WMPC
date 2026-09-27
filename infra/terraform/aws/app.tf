@@ -84,6 +84,10 @@ resource "aws_ecs_task_definition" "backend" {
       portMappings = [{ containerPort = 5000, protocol = "tcp" }]
       environment = [
         { name = "NODE_ENV", value = "production" },
+        # One hop: the ALB in this file. Express trusts exactly that many
+        # proxies, so per-IP rate limiting sees the real client address and a
+        # forged X-Forwarded-For cannot mint a new bucket.
+        { name = "TRUST_PROXY_HOPS", value = "1" },
         { name = "PROCESS_ROLE", value = "api" },
         { name = "APP_PORT", value = "5000" },
         { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
@@ -159,6 +163,10 @@ resource "aws_ecs_task_definition" "frontend" {
       portMappings = [{ containerPort = 3000, protocol = "tcp" }]
       environment = [
         { name = "NODE_ENV", value = "production" },
+        # One hop: the ALB in this file. Express trusts exactly that many
+        # proxies, so per-IP rate limiting sees the real client address and a
+        # forged X-Forwarded-For cannot mint a new bucket.
+        { name = "TRUST_PROXY_HOPS", value = "1" },
         { name = "PORT", value = "3000" },
       ]
       logConfiguration = {
@@ -191,6 +199,10 @@ resource "aws_ecs_task_definition" "worker" {
     portMappings = [{ containerPort = 5001, protocol = "tcp" }]
     environment = [
       { name = "NODE_ENV", value = "production" },
+        # One hop: the ALB in this file. Express trusts exactly that many
+        # proxies, so per-IP rate limiting sees the real client address and a
+        # forged X-Forwarded-For cannot mint a new bucket.
+        { name = "TRUST_PROXY_HOPS", value = "1" },
       { name = "PROCESS_ROLE", value = "worker" },
       { name = "WORKER_HEALTH_PORT", value = "5001" },
       { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
@@ -242,6 +254,10 @@ resource "aws_ecs_task_definition" "migration" {
     command   = ["node", "scripts/apply-migrations.mjs"]
     environment = [
       { name = "NODE_ENV", value = "production" },
+        # One hop: the ALB in this file. Express trusts exactly that many
+        # proxies, so per-IP rate limiting sees the real client address and a
+        # forged X-Forwarded-For cannot mint a new bucket.
+        { name = "TRUST_PROXY_HOPS", value = "1" },
       { name = "PROCESS_ROLE", value = "worker" },
       { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
       { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },

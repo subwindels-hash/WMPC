@@ -1,6 +1,13 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
+// Both token families are HMAC-signed. Pinning the algorithm on verify stops a
+// token from choosing how it is checked: without it, verification accepts any
+// algorithm the library supports for the given key type, which is the entry
+// point for algorithm-confusion attacks. Signing pins it too so the two sides
+// can never drift apart.
+const JWT_ALGORITHM = 'HS256' as const;
+
 export interface AccessTokenPayload {
   userId: number;
   email: string;
@@ -17,6 +24,7 @@ export interface RefreshTokenPayload {
 
 export function signAccessToken(payload: AccessTokenPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
+    algorithm: JWT_ALGORITHM,
     expiresIn: env.JWT_ACCESS_EXPIRY as any,
     issuer: 'wmpc',
     audience: 'wmpc-api',
@@ -25,6 +33,7 @@ export function signAccessToken(payload: AccessTokenPayload): string {
 
 export function verifyAccessToken(token: string): AccessTokenPayload {
   return jwt.verify(token, env.JWT_ACCESS_SECRET, {
+    algorithms: [JWT_ALGORITHM],
     issuer: 'wmpc',
     audience: 'wmpc-api',
   }) as AccessTokenPayload;
@@ -34,6 +43,7 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
 
 export function signRefreshToken(payload: RefreshTokenPayload): string {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
+    algorithm: JWT_ALGORITHM,
     expiresIn: env.JWT_REFRESH_EXPIRY as any,
     issuer: 'wmpc',
     audience: 'wmpc-api',
@@ -42,6 +52,7 @@ export function signRefreshToken(payload: RefreshTokenPayload): string {
 
 export function verifyRefreshToken(token: string): RefreshTokenPayload {
   return jwt.verify(token, env.JWT_REFRESH_SECRET, {
+    algorithms: [JWT_ALGORITHM],
     issuer: 'wmpc',
     audience: 'wmpc-api',
   }) as RefreshTokenPayload;

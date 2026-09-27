@@ -407,8 +407,20 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Session persistence, runtime tools, approvals and audit execute under
     // tenant context. SEO settings added two wrappers; the newsletter builder
     // adds seven scoped operations and campaign audience/preference reads add two.
-    expect(spans).toBe(1029);
-    expect(files).toBe(231);
+    // Re-pinned 2026-09-27 (business observability metrics): 1029 -> 1030
+    // spans, 231 -> 232 files. businessMetrics.service.ts aggregates payments,
+    // settlements, refunds, fulfilment and provider health for the Prometheus
+    // exporter; it reads cross-tenant operational totals under an explicit
+    // observability service identity so RLS cannot make a platform-wide
+    // outage look like zero problems.
+    // Re-pinned 2026-09-27 (phase 9, data subject rights): 1030 -> 1032
+    // spans; file count is unchanged at 232 because the new
+    // dataSubjectRights.service.ts deliberately uses NO platform service
+    // context — a rights request always runs under the subject's own tenant.
+    // fulfillDataRequest and completePrivacyRequest each gained a read
+    // transaction so they can refuse to re-run a completed erasure.
+    expect(spans).toBe(1032);
+    expect(files).toBe(232);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -3547,7 +3559,9 @@ describe('module 52 — legal/compliance pages read posture', () => {
   it('legal.service: documents/acceptance/admin-requests platform; my-requests + export record-derived', () => {
     const svc = read('src/services/legal.service.ts');
     expect((svc.match(/withTenantContext\(legalPlatformContext\(\)/g) ?? []).length).toBe(4);
-    expect((svc.match(/withTenantContext\(legalUserContext\(await resolveLegalUserTenant\(/g) ?? []).length).toBe(2);
+    // 1 after phase 9: exportUserData delegates to dataSubjectRights.service,
+    // which derives the subject's tenant itself (asserted below).
+    expect((svc.match(/withTenantContext\(legalUserContext\(await resolveLegalUserTenant\(/g) ?? []).length).toBe(1);
     expect(svc).toContain("serviceIdentity: 'legal.public'");
     expect(svc).toContain("serviceIdentity: 'legal.user'");
     expect(svc).toContain('export async function resolveLegalUserTenant(userId: number): Promise<number | null>');
@@ -3558,13 +3572,36 @@ describe('module 52 — legal/compliance pages read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 2500);
       expect(body, `${fn} must enter legalPlatformContext`).toContain('withTenantContext(legalPlatformContext()');
     }
-    for (const fn of ['listMyDataRequests', 'exportUserData']) {
+    // Phase 9: exportUserData now delegates to the registry-driven export in
+    // dataSubjectRights.service, so the record-derived invariant moved with
+    // it rather than disappearing. Both halves are asserted.
+    {
+      const start = svc.indexOf('export async function exportUserData');
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 2500);
+      expect(body, 'exportUserData must delegate to the registry-driven export').toContain(
+        'buildSubjectAccessExport',
+      );
+      const dsr = read('src/services/dataSubjectRights.service.ts');
+      expect(
+        (dsr.match(/withTenantContext\(subjectContext\(await resolveSubjectTenant\(/g) ?? []).length,
+        'export and erasure must both run under the subject record-derived tenant',
+      ).toBe(2);
+      expect(dsr).toContain("serviceIdentity: 'dataSubjectRights.subject'");
+      expect(dsr).toContain('withTenantContext(authIdentityContext()');
+      // A rights request must never widen to a platform-wide context.
+      expect(dsr).not.toContain("getServiceContext('dataSubjectRights");
+    }
+    for (const fn of ['listMyDataRequests']) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 2500);
       expect(body, `${fn} must enter legalUserContext`).toContain('withTenantContext(legalUserContext(');
     }
-    expect((svc.match(/withTenantContext\(getServiceContext\('legal\.service'\)/g) ?? []).length).toBe(4);
+    // 5 after phase 9: fulfillDataRequest reads the request, performs the
+    // real erasure/export, then closes it in a separate scoped transaction;
+    // exportUserData's own wrapper moved into dataSubjectRights.service.
+    expect((svc.match(/withTenantContext\(getServiceContext\('legal\.service'\)/g) ?? []).length).toBe(5);
   });
 
   it('consentPrivacy.service: consents + privacy requests run under the record-derived tenant', () => {
@@ -3579,7 +3616,9 @@ describe('module 52 — legal/compliance pages read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 2000);
       expect(body, `${fn} must enter consentUserContext`).toContain('withTenantContext(consentUserContext(');
     }
-    expect((svc.match(/withTenantContext\(getServiceContext\('consentPrivacy\.service'\)/g) ?? []).length).toBe(4);
+    // 5 after phase 9: completePrivacyRequest reads the request before doing
+    // the work, so it can refuse to re-run a completed erasure.
+    expect((svc.match(/withTenantContext\(getServiceContext\('consentPrivacy\.service'\)/g) ?? []).length).toBe(5);
   });
 
   it('accessibility + commerceOS contracts: catalogs platform-scoped; writers stay ambient', () => {

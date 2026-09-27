@@ -45,7 +45,7 @@ export function CategorySidebar() {
         ))}
       </ul>
       {current && (
-        <div className="absolute left-full top-0 z-[85] ml-2 flex min-h-full w-[560px] gap-6 rounded-xl border border-slate-200 bg-white p-5 shadow-2xl" role="menu" aria-label={`${current.label} categories`} onMouseEnter={() => undefined}>
+        <div className="absolute left-full top-0 z-[85] ml-2 flex min-h-full w-[560px] gap-6 rounded-xl border border-slate-200 bg-white p-5 shadow-2xl" role="menu" aria-label={`${current.label} categories`}>
           {current.columns.map(column => (
             <div key={column.heading} className="min-w-0 flex-1">
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{column.heading}</p>

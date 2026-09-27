@@ -14,24 +14,62 @@
   "verifiedInventory": {
     "prismaModels": 718,
     "prismaEnums": 79,
+    "rlsTenantTables": 699,
     "openApiPaths": 1270,
     "openApiOperations": 1651,
     "graphQlQueries": 720,
     "graphQlMutations": 931,
-    "backendTestsPassed": 2369,
-    "frontendTestsPassed": 90,
-    "frontendStaticPages": 304
+    "backendTestsPassed": 2463,
+    "frontendTestsPassed": 120,
+    "frontendStaticPages": 311
   },
+  "certifiedCapabilities": [],
   "phases": [
-    { "number": 1, "name": "CI/CD and automated deployment", "status": "COMPLETE" },
-    { "number": 2, "name": "Real staging infrastructure", "status": "EXTERNAL_CONFIGURATION_REQUIRED" },
-    { "number": 3, "name": "Real external services", "status": "CREDENTIAL_CERTIFICATION_REQUIRED" },
-    { "number": 4, "name": "Redis, workers, and queues", "status": "COMPLETE" },
-    { "number": 5, "name": "Observability", "status": "HOSTED_EVIDENCE_REQUIRED" },
-    { "number": 6, "name": "Disaster recovery", "status": "HOSTED_EVIDENCE_REQUIRED" },
-    { "number": 7, "name": "Security hardening", "status": "EXTERNAL_REVIEW_REQUIRED" },
-    { "number": 8, "name": "Accessibility", "status": "FORMAL_AUDIT_REQUIRED" },
-    { "number": 9, "name": "Compliance and legal readiness", "status": "ORGANIZATIONAL_SIGNOFF_REQUIRED" }
+    {
+      "number": 1,
+      "name": "CI/CD and automated deployment",
+      "status": "COMPLETE"
+    },
+    {
+      "number": 2,
+      "name": "Real staging infrastructure",
+      "status": "EXTERNAL_CONFIGURATION_REQUIRED"
+    },
+    {
+      "number": 3,
+      "name": "Real external services",
+      "status": "CREDENTIAL_CERTIFICATION_REQUIRED"
+    },
+    {
+      "number": 4,
+      "name": "Redis, workers, and queues",
+      "status": "COMPLETE"
+    },
+    {
+      "number": 5,
+      "name": "Observability",
+      "status": "HOSTED_EVIDENCE_REQUIRED"
+    },
+    {
+      "number": 6,
+      "name": "Disaster recovery",
+      "status": "HOSTED_EVIDENCE_REQUIRED"
+    },
+    {
+      "number": 7,
+      "name": "Security hardening",
+      "status": "EXTERNAL_REVIEW_REQUIRED"
+    },
+    {
+      "number": 8,
+      "name": "Accessibility",
+      "status": "FORMAL_AUDIT_REQUIRED"
+    },
+    {
+      "number": 9,
+      "name": "Compliance and legal readiness",
+      "status": "ORGANIZATIONAL_SIGNOFF_REQUIRED"
+    }
   ],
   "releaseBlockers": [
     {
@@ -43,8 +81,8 @@
     {
       "id": "provider-certification",
       "owner": "integration-operations",
-      "action": "Provision approved sandbox or production credentials and execute provider certification workflows.",
-      "requiredEvidence": "Credentialed certification reports for payments, Nigerian services, storage, malware scanning, and AI services."
+      "action": "Provision approved sandbox credentials for payments, Nigerian services (VTPass, Twilio, Vonage, Airalo, 1GLOBAL, Reloadly), storage, malware scanning, email, and AI in the protected provider-certification environment, then execute the certification workflow.",
+      "requiredEvidence": "Credentialed certification reports for all seven targets: payments, Nigerian services, storage, malware scanning, email, and AI services. Missing configuration is reported as a failure, never a silent pass."
     },
     {
       "id": "hosted-disaster-recovery",

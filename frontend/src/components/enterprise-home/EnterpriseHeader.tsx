@@ -51,6 +51,7 @@ export function EnterpriseLocation() {
       {editing && (
         <div className="absolute left-0 top-full z-[75] mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
           <label className="text-xs font-semibold text-slate-700">Delivery city and country
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- this field is inside a popover the user has just deliberately opened, and focusing it is the reason they opened it. Autofocus is harmful when it moves focus unrequested on page load; here it prevents an extra tab for keyboard users rather than stealing focus from them. */}
             <input autoFocus value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500" />
           </label>
           <p className="mt-1.5 text-[10px] text-slate-400">Your location tailors availability, delivery estimates and nearby sellers.</p>

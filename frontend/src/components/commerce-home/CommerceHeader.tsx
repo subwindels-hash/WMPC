@@ -51,6 +51,7 @@ export function CommerceLocation() {
       {editing && (
         <div className="absolute left-0 top-full z-[75] mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
           <label className="text-xs font-semibold text-slate-700">Delivery city and country
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- this field is inside a popover the user has just deliberately opened, and focusing it is the reason they opened it. Autofocus is harmful when it moves focus unrequested on page load; here it prevents an extra tab for keyboard users rather than stealing focus from them. */}
             <input autoFocus value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500" />
           </label>
           <p className="mt-1.5 text-[10px] text-slate-400">Controls availability, delivery estimates and nearby sellers.</p>
@@ -133,6 +134,7 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
       <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
         <button onClick={onClose} aria-label="Close search" className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
         <form onSubmit={event => { event.preventDefault(); submit(); }} className="flex h-11 min-w-0 flex-1 overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm focus-within:border-violet-500">
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- this field is inside a popover the user has just deliberately opened, and focusing it is the reason they opened it. Autofocus is harmful when it moves focus unrequested on page load; here it prevents an extra tab for keyboard users rather than stealing focus from them. */}
           <input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="What are you looking for?" aria-label="Search the marketplace" className="min-w-0 flex-1 px-4 text-sm outline-none" />
           <button type="submit" aria-label="Search" className="flex w-12 items-center justify-center bg-violet-700 text-white"><MarketplaceIcon name="search" /></button>
         </form>

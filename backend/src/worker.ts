@@ -12,6 +12,7 @@ import {
   startWorkers,
 } from './queue/queue.js';
 import { initAiInference } from './services/aiInference.service.js';
+import { redactError } from './utils/redact.js';
 
 validateEnv();
 if (env.PROCESS_ROLE !== 'worker' && env.PROCESS_ROLE !== 'all') {
@@ -98,11 +99,11 @@ async function main(): Promise<void> {
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 process.on('unhandledRejection', (error) => {
-  console.error('[worker] unhandled rejection', error);
+  console.error('[worker] unhandled rejection', redactError(error));
   void shutdown('unhandledRejection');
 });
 
 main().catch((error) => {
-  console.error('[worker] startup failed', error);
+  console.error('[worker] startup failed', redactError(error));
   process.exit(1);
 });

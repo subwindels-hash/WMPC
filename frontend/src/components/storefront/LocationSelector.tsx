@@ -108,16 +108,16 @@ export default function LocationSelector({ compact = false }: { compact?: boolea
       {expanded && (
         <div className="absolute mt-1 z-50 bg-white rounded-lg border border-gray-200 shadow-lg p-4 space-y-3 min-w-[280px]">
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Country</label>
-            <select value={loc?.country || ''} onChange={(e) => pickCountry(e.target.value)} className="block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm">
+            <label htmlFor="country" className="block text-xs font-medium text-gray-500 mb-1">Country</label>
+            <select id="country" value={loc?.country || ''} onChange={(e) => pickCountry(e.target.value)} className="block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm">
               <option value="">Select…</option>
               {countries.map((c) => <option key={c.id} value={c.iso2}>{c.name}</option>)}
             </select>
           </div>
           {states.length > 0 && (
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">State / Region</label>
-              <select value="" onChange={(e) => { const s = states.find((x) => x.id === Number(e.target.value)); if (s) pickState(s.id, s.name); }} className="block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm">
+              <label htmlFor="state-region" className="block text-xs font-medium text-gray-500 mb-1">State / Region</label>
+              <select id="state-region" value="" onChange={(e) => { const s = states.find((x) => x.id === Number(e.target.value)); if (s) pickState(s.id, s.name); }} className="block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm">
                 <option value="">All states</option>
                 {states.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -125,8 +125,8 @@ export default function LocationSelector({ compact = false }: { compact?: boolea
           )}
           {cities.length > 0 && (
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">City</label>
-              <select value="" onChange={(e) => pickCity(e.target.value)} className="block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm">
+              <label htmlFor="city" className="block text-xs font-medium text-gray-500 mb-1">City</label>
+              <select id="city" value="" onChange={(e) => pickCity(e.target.value)} className="block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm">
                 <option value="">All cities</option>
                 {cities.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
               </select>

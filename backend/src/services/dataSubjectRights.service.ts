@@ -1,0 +1,541 @@
+// ============================================================
+// WMPC — Data subject rights (access, portability, erasure).
+//
+// The platform already had a privacy-request inbox and an "export". Neither
+// did the thing the law asks for:
+//
+//   • `completePrivacyRequest` set status = COMPLETED and stored whatever the
+//     caller passed. A request could be marked fulfilled while nothing
+//     happened to any data.
+//   • `exportUserData` returned SEVEN hand-picked tables, each capped at 500
+//     rows. This schema has 120 tables holding personal data, so roughly 94%
+//     of what the platform knows about a person was missing from their own
+//     subject access response — and the cap truncated the rest in silence.
+//   • There was no erasure at all.
+//
+// The core problem was not the missing code, it was that nothing knew WHERE
+// personal data lives. A hand-written list goes stale the first time someone
+// adds a table, and nothing complains. So the registry below is the source of
+// truth, and `scripts/validate-personal-data-registry.mjs` fails the build if
+// any table carrying personal data is missing from it.
+//
+// Erasure is NOT "delete the rows". Nigerian tax law and the Companies and
+// Allied Matters Act require transaction records to be kept; an audit log a
+// subject can delete is not an audit log; and disclosing a suspicion report
+// to its subject is unlawful tipping-off. Each table therefore carries a
+// disposition and the legal reason for it, and the plan is auditable before
+// anything is executed.
+// ============================================================
+
+/** What happens to a table when a person exercises their rights. */
+export type Disposition =
+  /** Rows deleted outright. No retention duty. */
+  | 'ERASE'
+  /** Row kept, identity severed. Used where the record must survive the person. */
+  | 'ANONYMISE'
+  /** Row kept and identifiable, under a legal obligation or legitimate interest. */
+  | 'RETAIN';
+
+export interface RegistryEntry {
+  table: string;
+  disposition: Disposition;
+  /** Whether the row is included in a subject access export. */
+  exportable: boolean;
+  /** Why this disposition, in law. Recorded so the choice can be challenged. */
+  basis: string;
+}
+
+interface GroupSpec {
+  disposition: Disposition;
+  exportable: boolean;
+  basis: string;
+  tables: string[];
+}
+
+const GROUPS: GroupSpec[] = [
+  {
+    // Financial, tax and contractual records.
+    disposition: 'ANONYMISE',
+    exportable: true,
+    basis:
+      'Retention required by Nigerian tax law and CAMA record-keeping duties; GDPR Art. 17(3)(b) exempts erasure where processing is necessary for a legal obligation. The transaction survives, the person is severed from it.',
+    tables: [
+      'ce_credits', 'certificates', 'coupon_usages', 'course_enrollments', 'digital_access',
+      'digital_certificates', 'flight_bookings', 'gift_card_authorizations',
+      'gift_card_redemptions', 'gift_card_wallet_redemptions', 'loyalty_accounts',
+      'loyalty_transactions', 'nigerian_service_orders', 'payment_transactions',
+      'promotion_usages', 'return_requests', 'smm_orders', 'smm_subscriptions', 'tax_exemptions',
+      'ticket_purchases', 'user_subscriptions', 'wallets',
+    ],
+  },
+  {
+    // Fraud, AML and sanctions material.
+    disposition: 'RETAIN',
+    exportable: false,
+    basis:
+      'Retained under AML/CFT obligations. Deliberately excluded from export: disclosing a suspicion report to its subject is unlawful tipping-off, and returning fraud heuristics to the person they scored teaches evasion. GDPR Art. 23 permits restricting access for crime prevention.',
+    tables: [
+      'aml_transaction_monitorings', 'behavior_profiles', 'compliance_checks',
+      'customer_churn_predictions', 'device_fingerprints', 'device_trusts',
+      'gift_card_redemption_attempts', 'network_analyses', 'risk_adaptive_auths', 'risk_scorings',
+      'suspicious_activity_reports', 'verification_attempts',
+    ],
+  },
+  {
+    // Security and accountability logs.
+    disposition: 'RETAIN',
+    exportable: true,
+    basis:
+      'Legitimate interest in security and accountability: an audit trail the subject can delete is not an audit trail. Exported, because the subject is entitled to know what was recorded about them.',
+    tables: [
+      'animal_policy_audits', 'announcement_audit_logs', 'audit_logs', 'command_executions',
+      'document_access_logs', 'login_activity', 'platform_feature_audits', 'session_managements',
+      'temporary_elevations',
+    ],
+  },
+  {
+    // Evidence that rights were honoured.
+    disposition: 'RETAIN',
+    exportable: true,
+    basis:
+      'Proof of compliance. Erasing consent and request records would destroy the evidence that the platform honoured the very request being made.',
+    tables: ['consent_records', 'data_requests', 'legal_acceptances', 'privacy_requests'],
+  },
+  {
+    // Credentials and session material.
+    disposition: 'ERASE',
+    exportable: false,
+    basis:
+      'Authentication material. Deleted first and never exported — a subject access response must not become a credential dump.',
+    tables: [
+      'api_keys', 'calendar_syncs', 'credential_wallets', 'digital_identities',
+      'identity_federations', 'oauth_apps', 'password_reset_tokens', 'refresh_tokens',
+      'webhook_endpoints',
+    ],
+  },
+  {
+    // Published content.
+    disposition: 'ANONYMISE',
+    exportable: true,
+    basis:
+      'Content other people relied on. Deleting reviews and answers would silently rewrite ratings and break threads, so authorship is severed and the content stands.',
+    tables: [
+      'app_reviews', 'collaboration_messages', 'community_members', 'form_submissions',
+      'product_answers', 'product_questions', 'review_helpful', 'reviews',
+    ],
+  },
+  {
+    // Identity records.
+    disposition: 'ANONYMISE',
+    exportable: true,
+    basis:
+      'The root identity. Anonymised rather than deleted so the financial records retained above keep referential integrity; the natural person is no longer identifiable from them.',
+    tables: ['developer_accounts', 'drivers', 'suppliers', 'users', 'vendor_profiles'],
+  },
+  {
+    // Everything else: ordinary personal data with no retention duty.
+    disposition: 'ERASE',
+    exportable: true,
+    basis: 'Ordinary personal data with no retention duty; erased on request under GDPR Art. 17 / NDPA 2023 s.34.',
+    tables: [
+      'agent_installations', 'ai_copilot_sessions', 'ai_gift_card_recommendations',
+      'ai_learning_assistants', 'ai_recommendations', 'analytics_events', 'announcement_clicks',
+      'announcement_dismissals', 'announcement_frequency_states', 'announcement_impressions',
+      'announcement_notifications', 'app_installations', 'assessment_results', 'cart_sessions',
+      'charter_members', 'commerce_assistant_sessions', 'conversation_participants',
+      'customer_360_profiles', 'customer_interactions', 'device_profiles',
+      'digital_course_progress', 'event_waitlists', 'learning_progresses', 'marketplace_rfqs',
+      'notification_inboxes', 'notification_preferences', 'notification_preferences_enhanced',
+      'notifications', 'organization_members', 'playback_events', 'product_compare',
+      'product_favorites', 'product_likes', 'product_views', 'recommendation_feedback',
+      'recommendation_sessions', 'reputation_scores', 'saved_searches', 'search_analytics',
+      'search_history', 'search_queries', 'smm_favorite_services', 'smm_user_prices',
+      'support_tickets', 'user_badges', 'vendor_follows', 'warehouse_staff', 'warehouses',
+      'wishlist_items', 'wishlists', 'workspace_members',
+    ],
+  },
+];
+
+function buildRegistry(): Record<string, RegistryEntry> {
+  const registry: Record<string, RegistryEntry> = {};
+  for (const group of GROUPS) {
+    for (const table of group.tables) {
+      if (registry[table]) {
+        throw new Error(`personal-data registry: ${table} is classified twice`);
+      }
+      registry[table] = {
+        table,
+        disposition: group.disposition,
+        exportable: group.exportable,
+        basis: group.basis,
+      };
+    }
+  }
+  return registry;
+}
+
+export const PERSONAL_DATA_REGISTRY: Record<string, RegistryEntry> = buildRegistry();
+
+export const REGISTERED_TABLES: string[] = Object.keys(PERSONAL_DATA_REGISTRY).sort();
+
+/**
+ * How each table is reached from a user id.
+ *
+ * Most carry `user_id`. `users` is reached by its primary key. Audit tables
+ * record the person as an actor under a different name. Six tables hold
+ * personal data with NO path from a user id at all — they are listed here as
+ * `null` rather than quietly omitted, because "we cannot reach it
+ * automatically" and "it does not exist" must not look the same to whoever
+ * signs off a rights request.
+ */
+export const TABLE_LINKS: Record<string, string | null> = {
+  users: 'id',
+  platform_feature_audits: 'admin_id',
+  announcement_audit_logs: 'actor_id',
+  animal_policy_audits: 'changed_by',
+  // Reachable only through a vendor or a gift card, not a natural person.
+  warehouses: null,
+  suppliers: null,
+  gift_card_authorizations: null,
+};
+
+/** Columns holding personal data inline, which anonymisation must overwrite. */
+export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
+  users: ['email', 'first_name', 'last_name', 'phone'],
+  suppliers: ['email', 'phone'],
+  identity_federations: ['email'],
+  warehouses: ['address'],
+  gift_card_authorizations: ['ip_address'],
+};
+
+/** The column to filter on for a table, defaulting to the common case. */
+export function linkColumn(table: string): string | null {
+  return table in TABLE_LINKS ? TABLE_LINKS[table] : 'user_id';
+}
+
+/** Tables a rights request cannot action automatically, with the reason. */
+export function manualReviewTables(registry = PERSONAL_DATA_REGISTRY): Array<{ table: string; basis: string }> {
+  return Object.values(registry)
+    .filter((entry) => linkColumn(entry.table) === null)
+    .map((entry) => ({ table: entry.table, basis: entry.basis }))
+    .sort((a, b) => a.table.localeCompare(b.table));
+}
+
+// ------------------------------------------------------------------
+// Planning — pure, so a rights request can be reviewed before it runs.
+// ------------------------------------------------------------------
+
+export interface ErasurePlan {
+  erase: string[];
+  anonymise: string[];
+  retain: Array<{ table: string; basis: string }>;
+}
+
+/**
+ * What an erasure would do, without doing it.
+ *
+ * Deliberately returns the RETAINED tables too. A subject has the right to be
+ * told what is being kept and why; a plan that only listed deletions would
+ * let the platform quietly keep data while reporting a complete erasure.
+ */
+export function planErasure(registry = PERSONAL_DATA_REGISTRY): ErasurePlan {
+  const entries = Object.values(registry);
+  return {
+    erase: entries.filter((e) => e.disposition === 'ERASE').map((e) => e.table).sort(),
+    anonymise: entries.filter((e) => e.disposition === 'ANONYMISE').map((e) => e.table).sort(),
+    retain: entries
+      .filter((e) => e.disposition === 'RETAIN')
+      .map((e) => ({ table: e.table, basis: e.basis }))
+      .sort((a, b) => a.table.localeCompare(b.table)),
+  };
+}
+
+/** Tables that belong in a subject access export. */
+export function planExport(registry = PERSONAL_DATA_REGISTRY): string[] {
+  return Object.values(registry)
+    .filter((entry) => entry.exportable)
+    .map((entry) => entry.table)
+    .sort();
+}
+
+/** Tables withheld from export, with the reason. Disclosed to the subject. */
+export function exportExclusions(registry = PERSONAL_DATA_REGISTRY): Array<{ table: string; basis: string }> {
+  return Object.values(registry)
+    .filter((entry) => !entry.exportable)
+    .map((entry) => ({ table: entry.table, basis: entry.basis }))
+    .sort((a, b) => a.table.localeCompare(b.table));
+}
+
+/**
+ * Credentials must be destroyed before anything else: erasure can take a
+ * while over 120 tables, and a live session during that window can keep
+ * writing new personal data behind the process that is trying to remove it.
+ */
+export function erasureOrder(plan: ErasurePlan, registry = PERSONAL_DATA_REGISTRY): string[] {
+  const credentials = plan.erase.filter((table) => registry[table]?.basis.startsWith('Authentication material'));
+  const rest = plan.erase.filter((table) => !credentials.includes(table));
+  return [...credentials.sort(), ...rest.sort()];
+}
+
+// ------------------------------------------------------------------
+// Anonymisation values
+// ------------------------------------------------------------------
+
+/**
+ * Replacement values for an anonymised identity.
+ *
+ * The email must stay unique (it is a unique column) and must not be
+ * reversible to the original, so it is derived from the user id rather than
+ * from any personal value. Hashing the old email would keep a rainbow-table
+ * link back to the person.
+ */
+export function anonymisedIdentity(userId: number): {
+  email: string;
+  first_name: string;
+  last_name: string;
+  phone: null;
+} {
+  return {
+    email: `erased-${userId}@erased.invalid`,
+    first_name: 'Erased',
+    last_name: 'User',
+    phone: null,
+  };
+}
+
+/** A completed erasure, recorded as evidence. */
+export interface ErasureReceipt {
+  userId: number;
+  executedAt: string;
+  erasedTables: string[];
+  anonymisedTables: string[];
+  retainedTables: Array<{ table: string; basis: string }>;
+  /** Holds personal data but is not reachable from a user id — needs a human. */
+  manualReview: Array<{ table: string; basis: string }>;
+  rowsErased: number;
+  rowsAnonymised: number;
+}
+
+export function buildReceipt(
+  userId: number,
+  plan: ErasurePlan,
+  counts: { rowsErased: number; rowsAnonymised: number },
+  now = new Date(),
+): ErasureReceipt {
+  const manual = new Set(manualReviewTables().map((entry) => entry.table));
+  return {
+    userId,
+    executedAt: now.toISOString(),
+    erasedTables: plan.erase.filter((table) => !manual.has(table)),
+    anonymisedTables: plan.anonymise.filter((table) => !manual.has(table)),
+    retainedTables: plan.retain,
+    manualReview: manualReviewTables(),
+    rowsErased: counts.rowsErased,
+    rowsAnonymised: counts.rowsAnonymised,
+  };
+}
+
+// ------------------------------------------------------------------
+// Execution
+//
+// Raw SQL rather than 120 Prisma delegates: the registry is the allowlist,
+// every table name here comes from code (never from a request), and the user
+// id is always bound as a parameter. Running through the tenant-scoped
+// transaction keeps FORCE ROW LEVEL SECURITY in effect, so a rights request
+// cannot reach across tenants even if the registry were wrong.
+// ------------------------------------------------------------------
+
+import { withTenantContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
+
+/**
+ * A rights request is scoped to the subject's OWN tenant, derived from their
+ * user record — never run under a platform-wide context. Under FORCE ROW
+ * LEVEL SECURITY that is what stops an export from reaching across tenants
+ * if the registry or a link column is ever wrong, and it is what stops an
+ * erasure from deleting a same-named row belonging to someone else.
+ */
+export function subjectContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'dataSubjectRights.subject',
+    requestId: undefined,
+  };
+}
+
+export async function resolveSubjectTenant(userId: number): Promise<number | null> {
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return user?.tenant_id ?? null;
+}
+
+type RawCapable = {
+  $queryRawUnsafe: <T = unknown>(sql: string, ...params: unknown[]) => Promise<T>;
+  $executeRawUnsafe: (sql: string, ...params: unknown[]) => Promise<number>;
+};
+
+/**
+ * Postgres identifier quoting.
+ *
+ * Postgres cannot bind an identifier, so table and column names have to be
+ * written into the statement text. Every name here originates in
+ * PERSONAL_DATA_REGISTRY — code, never a request — and is re-validated
+ * anyway: defence in depth costs one regex.
+ */
+const SAFE_IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
+
+function ident(name: string): string {
+  if (!SAFE_IDENTIFIER.test(name)) throw new Error(`unsafe identifier: ${name}`);
+  return '"' + name + '"';
+}
+
+// ------------------------------------------------------------------
+// SQL builders.
+//
+// The statements are assembled here rather than at the call sites so that
+// every raw-SQL call in this file receives a plain string built from
+// validated identifiers, with all VALUES bound as parameters. The security
+// gate (scripts/validate-security.mjs) enforces that shape: raw SQL calls
+// may only be handed a literal or one of these named builders, and the
+// builders must validate identifiers and throw.
+// ------------------------------------------------------------------
+
+/** SELECT every row a person owns in one table. Value bound as $1. */
+export function buildSelectOwnedRowsSql(table: string, column: string): string {
+  return 'SELECT * FROM ' + ident(table) + ' WHERE ' + ident(column) + ' = $1';
+}
+
+/** DELETE every row a person owns in one table. Value bound as $1. */
+export function buildDeleteOwnedRowsSql(table: string, column: string): string {
+  return 'DELETE FROM ' + ident(table) + ' WHERE ' + ident(column) + ' = $1';
+}
+
+/**
+ * Overwrite the columns that copy personal data inline. $1 is the owner;
+ * the replacement values are bound from $2 upwards.
+ */
+export function buildScrubColumnsSql(table: string, column: string, columns: string[]): string {
+  if (columns.length === 0) throw new Error('buildScrubColumnsSql: no columns to scrub');
+  const assignments = columns.map((name, index) => ident(name) + ' = $' + String(index + 2)).join(', ');
+  return 'UPDATE ' + ident(table) + ' SET ' + assignments + ' WHERE ' + ident(column) + ' = $1';
+}
+
+export interface SubjectAccessExport {
+  userId: number;
+  generatedAt: string;
+  /** table -> rows. Every exportable table appears, empty ones included. */
+  data: Record<string, unknown[]>;
+  /** Tables withheld, and why. Disclosed rather than silently dropped. */
+  withheld: Array<{ table: string; basis: string }>;
+  /** Tables holding personal data that no automated query can reach. */
+  manualReview: Array<{ table: string; basis: string }>;
+  rowCount: number;
+}
+
+/**
+ * A complete subject access export.
+ *
+ * No row cap. The previous implementation took the first 500 rows of seven
+ * tables; a truncated export is a non-compliant export, and one that
+ * truncates without saying so is worse than one that fails.
+ */
+export async function buildSubjectAccessExport(userId: number): Promise<SubjectAccessExport> {
+  const tables = planExport().filter((table) => linkColumn(table) !== null);
+
+  return withTenantContext(subjectContext(await resolveSubjectTenant(userId)), async (dbtx) => {
+    const db = dbtx as unknown as RawCapable;
+
+    const exists = await db.$queryRawUnsafe<unknown[]>('SELECT id FROM "users" WHERE id = $1', userId);
+    if (!Array.isArray(exists) || exists.length === 0) {
+      throw createError(404, 'NOT_FOUND', 'User not found');
+    }
+
+    const data: Record<string, unknown[]> = {};
+    let rowCount = 0;
+    for (const table of tables) {
+      const column = linkColumn(table) as string;
+      const rows = await db.$queryRawUnsafe<unknown[]>(
+        buildSelectOwnedRowsSql(table, column),
+        userId,
+      );
+      data[table] = Array.isArray(rows) ? rows : [];
+      rowCount += data[table].length;
+    }
+
+    return {
+      userId,
+      generatedAt: new Date().toISOString(),
+      data,
+      withheld: exportExclusions(),
+      manualReview: manualReviewTables(),
+      rowCount,
+    };
+  });
+}
+
+/**
+ * Execute an erasure.
+ *
+ * Order matters: credentials first (see `erasureOrder`), then ordinary data,
+ * then the identity itself. The whole thing runs in one transaction, so a
+ * failure halfway cannot leave a person half-erased — a state in which they
+ * are neither a customer nor gone, and which no later request can describe.
+ */
+export async function eraseUserData(userId: number): Promise<ErasureReceipt> {
+  const plan = planErasure();
+  const manual = new Set(manualReviewTables().map((entry) => entry.table));
+  const eraseTables = erasureOrder(plan).filter((table) => !manual.has(table));
+  const anonymiseTables = plan.anonymise.filter((table) => !manual.has(table));
+
+  return withTenantContext(subjectContext(await resolveSubjectTenant(userId)), async (dbtx) => {
+    const db = dbtx as unknown as RawCapable;
+
+    const exists = await db.$queryRawUnsafe<unknown[]>('SELECT id FROM "users" WHERE id = $1', userId);
+    if (!Array.isArray(exists) || exists.length === 0) {
+      throw createError(404, 'NOT_FOUND', 'User not found');
+    }
+
+    let rowsErased = 0;
+    for (const table of eraseTables) {
+      const column = linkColumn(table) as string;
+      rowsErased += await db.$executeRawUnsafe(
+        buildDeleteOwnedRowsSql(table, column),
+        userId,
+      );
+    }
+
+    // Anonymisation is mostly achieved by scrubbing the identity record the
+    // retained rows point at. Only tables that copy personal data inline
+    // need touching directly.
+    let rowsAnonymised = 0;
+    for (const table of anonymiseTables) {
+      if (table === 'users') continue;
+      const columns = DENORMALISED_PERSONAL_COLUMNS[table];
+      if (!columns?.length) continue;
+      const column = linkColumn(table) as string;
+      rowsAnonymised += await db.$executeRawUnsafe(
+        buildScrubColumnsSql(table, column, columns),
+        userId,
+        ...columns.map(() => null),
+      );
+    }
+
+    const identity = anonymisedIdentity(userId);
+    rowsAnonymised += await db.$executeRawUnsafe(
+      'UPDATE "users" SET "email" = $2, "first_name" = $3, "last_name" = $4, "phone" = $5 WHERE "id" = $1',
+      userId,
+      identity.email,
+      identity.first_name,
+      identity.last_name,
+      identity.phone,
+    );
+
+    return buildReceipt(userId, plan, { rowsErased, rowsAnonymised });
+  });
+}

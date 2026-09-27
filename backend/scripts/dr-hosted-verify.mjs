@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DR_INVARIANTS, summarizeIntegrity, invariantExecutionFailure } from './dr-invariants.mjs';
 
 const required = ['DATABASE_URL', 'DR_EVIDENCE_BUCKET', 'DR_EVIDENCE_KEY', 'DR_RUN_ID', 'DR_RESTORE_MODE', 'DR_RESTORE_TARGET_TIME'];
 for (const name of required) {
@@ -56,10 +57,35 @@ for (const migration of repoMigrations) {
   if (!appliedNames.has(migration)) migrationProblems.push(`${migration}:missing`);
 }
 
+// Structural fidelity (above) proves the rows came back. It cannot prove the
+// BUSINESS came back: balances still agreeing with ledgers, paid orders still
+// having payments, tenant isolation still enforced by the database. Those are
+// checked here, against the restored database, before the drill may pass.
+const integrityResults = [];
+for (const invariant of DR_INVARIANTS) {
+  try {
+    const { rows } = await client.query(invariant.sql);
+    const outcome = invariant.evaluate(rows);
+    integrityResults.push({
+      id: invariant.id,
+      title: invariant.title,
+      category: invariant.category,
+      severity: invariant.severity,
+      passed: outcome.passed,
+      detail: outcome.detail,
+    });
+  } catch (error) {
+    // A check that could not run is a failure, never a skip: "we could not
+    // verify the money" must never be recorded as "the money is fine".
+    integrityResults.push(invariantExecutionFailure(invariant, error));
+  }
+}
+const integrity = summarizeIntegrity(integrityResults);
+
 await client.end();
 const targetTime = Date.parse(process.env.DR_RESTORE_TARGET_TIME);
 const rpoSeconds = Math.max(0, Math.round((Date.now() - targetTime) / 1000));
-const passed = manifests.length > 0 && invalidConstraints.length === 0 && migrationProblems.length === 0;
+const passed = manifests.length > 0 && invalidConstraints.length === 0 && migrationProblems.length === 0 && integrity.overallPassed;
 const evidence = {
   schemaVersion: 1,
   runId: process.env.DR_RUN_ID,
@@ -76,7 +102,15 @@ const evidence = {
   invalidConstraints: invalidConstraints.map((row) => row.conname),
   migrationCount: migrationRows.length,
   migrationProblems,
-  integrityMethod: 'all-table row counts and deterministic row-hash manifest; migration checksums; validated constraints',
+  integrityMethod: 'all-table row counts and deterministic row-hash manifest; migration checksums; validated constraints; business invariants (wallet/ledger reconciliation, settlement arithmetic, paid-order payment backing, RLS enforcement and tenant isolation)',
+  businessIntegrity: {
+    total: integrity.total,
+    passed: integrity.passed,
+    failed: integrity.failed,
+    criticalFailures: integrity.criticalFailures,
+    warnings: integrity.warnings,
+    results: integrity.results,
+  },
   passed,
 };
 
@@ -88,5 +122,16 @@ await new S3Client({ region: process.env.AWS_REGION }).send(new PutObjectCommand
   ContentType: 'application/json',
   ServerSideEncryption: 'AES256',
 }));
-console.log(JSON.stringify({ runId: evidence.runId, passed, tableCount: evidence.tableCount, migrationCount: evidence.migrationCount }));
+console.log(JSON.stringify({
+  runId: evidence.runId,
+  passed,
+  tableCount: evidence.tableCount,
+  migrationCount: evidence.migrationCount,
+  businessInvariants: `${integrity.passed}/${integrity.total} passed`,
+  criticalFailures: integrity.criticalFailures,
+  warnings: integrity.warnings,
+}));
+for (const result of integrity.results.filter((item) => !item.passed)) {
+  console.error(`[${result.severity}] ${result.id}: ${result.detail}`);
+}
 if (!passed) process.exit(1);

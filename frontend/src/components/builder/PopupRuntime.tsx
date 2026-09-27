@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 import BuilderRenderer from './BuilderRenderer';
 import type { RenderedDocument } from '@/lib/builder/types';
 
@@ -68,6 +69,12 @@ const SIZE_CLASS: Record<string, string> = { sm: 'max-w-sm', md: 'max-w-lg', lg:
 
 export default function PopupRuntime({ popups }: { popups: PopupPayload[] }) {
   const [active, setActive] = useState<PopupPayload | null>(null);
+
+  // The popup dismisses on backdrop click. Escape gives keyboard users the
+  // same exit, which is the precondition for treating the backdrop as
+  // decoration rather than a control.
+  const dismiss = useCallback(() => setActive(null), []);
+  useEscapeToClose(Boolean(active), dismiss);
   const eligible = useMemo(() => popups ?? [], [popups]);
 
   const show = useCallback((popup: PopupPayload) => {
@@ -139,14 +146,14 @@ export default function PopupRuntime({ popups }: { popups: PopupPayload[] }) {
   return (
     <div
       className={`fixed inset-0 z-50 flex bg-black/50 ${POSITION_CLASS[active.settings.position] ?? POSITION_CLASS.center}`}
-      role="dialog"
-      aria-modal="true"
-      aria-label={active.title}
-      onClick={() => setActive(null)}
+      role="presentation"
+      onClick={(event) => { if (event.target === event.currentTarget) setActive(null); }}
     >
       <div
         className={`relative w-full ${SIZE_CLASS[active.settings.size] ?? SIZE_CLASS.md} rounded-2xl bg-white p-6 shadow-xl`}
-        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={active.title}
       >
         <button
           type="button"

@@ -91,7 +91,7 @@
     },
     {
       "file": "Input.tsx",
-      "description": "Text input with optional label, error and hint. Error state uses the --wmpc-danger semantic token for the border and message.",
+      "description": "Text input with optional label, error and hint. Error state uses the --wmpc-danger semantic token for the border and message. The label is associated by a generated id when neither `id` nor `name` is supplied. Falling back to `name` alone silently produced `htmlFor=undefined`, which renders a label ",
       "name": "Input",
       "propsInterface": "InputProps",
       "tokens": [
@@ -101,11 +101,11 @@
         "--wmpc-font-sans",
         "--wmpc-foreground"
       ],
-      "lines": 47
+      "lines": 65
     },
     {
       "file": "Modal.tsx",
-      "description": "Overlay dialog. Fixed-position backdrop + centered panel built on the semantic tokens; Escape closes; scroll is locked while open.",
+      "description": "Overlay dialog. Fixed-position backdrop + centered panel built on the semantic tokens; Escape closes; scroll is locked while open. Accessibility, all of which was missing and none of which `aria-modal` provides on its own: - The dialog is NAMED via aria-labelledby, so it is announced as \"<title> dia",
       "name": "Modal",
       "propsInterface": "ModalProps",
       "tokens": [
@@ -114,7 +114,7 @@
         "--wmpc-font-sans",
         "--wmpc-foreground"
       ],
-      "lines": 106
+      "lines": 193
     },
     {
       "file": "Select.tsx",
@@ -128,7 +128,7 @@
         "--wmpc-font-sans",
         "--wmpc-foreground"
       ],
-      "lines": 52
+      "lines": 60
     },
     {
       "file": "Skeleton.tsx",

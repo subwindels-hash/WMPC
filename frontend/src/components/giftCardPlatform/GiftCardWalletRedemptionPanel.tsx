@@ -330,8 +330,8 @@ export default function GiftCardWalletRedemptionPanel() {
             <p className="mt-1 text-xs text-gray-500">A 4–6 digit activation PIN is required at redemption once set. It is stored only as a hash.</p>
             <div className="mt-4 space-y-2">
               <div className="flex items-center gap-2">
-                <label className="text-xs text-gray-500">Mode</label>
-                <select value={pinForm.mode} onChange={(e) => setPinForm({ ...pinForm, mode: e.target.value as 'set' | 'change' })} className="rounded border border-gray-200 px-2 py-1 text-sm">
+                <label htmlFor="mode" className="text-xs text-gray-500">Mode</label>
+                <select id="mode" value={pinForm.mode} onChange={(e) => setPinForm({ ...pinForm, mode: e.target.value as 'set' | 'change' })} className="rounded border border-gray-200 px-2 py-1 text-sm">
                   <option value="set">Set new PIN</option>
                   <option value="change">Change PIN (verify current)</option>
                 </select>

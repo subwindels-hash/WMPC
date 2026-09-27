@@ -87,8 +87,8 @@ function Forum() {
         <Card title="Start a topic">
           <form onSubmit={createTopic} className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-              <select
+              <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <select id="category"
                 value={draft.categoryId}
                 onChange={(e) => setDraft({ ...draft, categoryId: Number(e.target.value) })}
                 className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
@@ -101,8 +101,8 @@ function Forum() {
             </div>
             <Input label="Title" value={draft.title} onChange={(e: any) => setDraft({ ...draft, title: e.target.value })} />
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Body</label>
-              <textarea
+              <label htmlFor="body" className="block text-sm font-medium text-gray-700 mb-1">Body</label>
+              <textarea id="body"
                 value={draft.body}
                 onChange={(e) => setDraft({ ...draft, body: e.target.value })}
                 rows={5}

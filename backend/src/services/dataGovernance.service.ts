@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
+import { maskValue } from '../utils/redact.js';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
@@ -91,26 +92,14 @@ export function checkResidency(entityType: string, countryCode: string, residenc
   return { allowed: true };
 }
 
+/**
+ * Re-exported from `utils/redact.ts`. The masking logic moved there so the
+ * platform's own log redaction and this merchant-facing feature share one
+ * implementation — the platform used to sell masking without applying it to
+ * its own output. Signature and behaviour are unchanged.
+ */
 export function maskField(value: string, maskingType: string, pattern?: string): string {
-  switch (maskingType) {
-    case 'full': return '*'.repeat(value.length);
-    case 'partial': {
-      if (value.length <= 4) return '*'.repeat(value.length);
-      return value.slice(0, 2) + '*'.repeat(value.length - 4) + value.slice(-2);
-    }
-    case 'hash':
-      return `sha256_${sha256(value).slice(0, 32)}`;
-    case 'email': {
-      const [name, domain] = value.includes('@') ? value.split('@') : [value, ''];
-      if (!domain) return maskField(value, 'partial');
-      return `${name.slice(0, 2)}${'*'.repeat(Math.max(2, name.length - 2))}@${domain}`;
-    }
-    case 'phone': {
-      const digits = value.replace(/\D/g, '');
-      return digits.length > 4 ? `${'*'.repeat(digits.length - 4)}${digits.slice(-4)}` : '*'.repeat(digits.length);
-    }
-    default: return pattern ? pattern.replace('{value}', value.slice(-4)) : value;
-  }
+  return maskValue(value, maskingType, pattern);
 }
 
 export function anonymize(value: string): { original_hash: string; anonymized: string } {

@@ -26,7 +26,7 @@
 
 | # | API | Provider / Endpoint | Why it's needed | Repo status |
 |---|---|---|---|---|
-| 1 | **Paystack API** | `api.paystack.co` | Primary Nigerian card/bank payment gateway. Checkout, payment intents, webhook verification, refunds. | ✅ Adapter: `backend/src/services/payment/gateways/paystack.gateway.ts` |
+| 1 | **Paystack API** | `api.paystack.co` | Primary Nigerian card/bank payment gateway. Checkout, payment intents, webhook verification, refunds. | ✅ Adapter: `backend/src/services/gateways/paystack.gateway.ts` |
 | 2 | **Flutterwave API** | `api.flutterwave.com` | Primary Nigerian gateway per README (cards, bank transfer, USSD, mobile money). Backend must verify payment server-side — client "paid" flags are ignored. | ✅ Adapter: `flutterwave.gateway.ts` |
 | 3 | **Stripe API** | `api.stripe.com` | International card payments for non-Nigerian customers. | ✅ Adapter: `stripe.gateway.ts` |
 | 4 | **PayPal API** | `api-m.paypal.com` (live) / `api-m.sandbox.paypal.com` | International wallet payments; requires `PAYPAL_WEBHOOK_ID` to verify webhook signatures (Session 30 DB2). | ✅ Adapter: `paypal.gateway.ts` |

@@ -45,6 +45,9 @@ const MD_DIRS = [
   { dir: path.join(REPO, 'docs', 'part-xvi'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/part-xvi' },
   { dir: path.join(REPO, 'docs', 'part-xxi'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/part-xxi' },
   { dir: path.join(REPO, 'docs', 'security'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/security' },
+  // Added phase 9: compliance documentation lived outside the portal's scan
+  // list, so a runbook could be written and never appear in the index.
+  { dir: path.join(REPO, 'docs', 'legal'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/legal' },
   { dir: path.join(BACKEND, 'docs'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'backend/docs' },
   { dir: path.join(BACKEND, 'docs', 'graphql'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'backend/docs/graphql' },
 ];
@@ -81,6 +84,7 @@ function sectionFor(rel) {
   if (rel.startsWith('docs/part-xvi') || rel.startsWith('docs/part-xxi') || rel === 'docs/part-xvi-xvii-specification.md') return 'specs';
   if (rel.startsWith('docs/ops')) return 'ops';
   if (rel.startsWith('docs/security')) return 'security';
+  if (rel.startsWith('docs/legal')) return 'legal';
   if (rel.startsWith('sdk/')) return 'sdks';
   if (rel.startsWith('backend/docs')) return 'api';
   if (rel.endsWith('HOMEPAGE.md') || rel === 'EXTERNAL_GIFT_CARD_MARKETPLACE.md' || rel === 'TELEGRAM_COMMERCE.md' || rel === 'WHATSAPP_COMMERCE.md' || rel === 'NIGERIAN_SERVICES.md' || rel === 'SMM_PANEL.md' || rel === 'STORE_BUILDER.md' || rel === 'MOBILE_APP.md' || rel === 'GIFT_CARD_PLATFORM_AUDIT.md') return 'commerce';
@@ -97,6 +101,7 @@ const SECTIONS = [
   { id: 'sdks', title: 'SDKs' },
   { id: 'ops', title: 'Operations & Evidence' },
   { id: 'security', title: 'Security' },
+  { id: 'legal', title: 'Legal, Privacy & Compliance' },
 ];
 
 /* ------------------------------------------------------------------ *

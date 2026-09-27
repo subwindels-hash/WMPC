@@ -96,33 +96,33 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        <div><label className="text-sm font-medium">Name *</label><input className="w-full border rounded p-2" value={name} onChange={e => setName(e.target.value)} required /></div>
-        <div><label className="text-sm font-medium">Price (NGN) *</label><input type="number" className="w-full border rounded p-2" value={price} onChange={e => setPrice(e.target.value as any)} required /></div>
-        <div><label className="text-sm font-medium">SKU</label><input className="w-full border rounded p-2" value={sku} onChange={e => setSku(e.target.value)} placeholder="WMPC-SKU-001" /></div>
-        <div><label className="text-sm font-medium">Stock</label><input type="number" className="w-full border rounded p-2" value={stock} onChange={e => setStock(e.target.value as any)} /></div>
+        <div><label htmlFor="name" className="text-sm font-medium">Name *</label><input id="name" className="w-full border rounded p-2" value={name} onChange={e => setName(e.target.value)} required /></div>
+        <div><label htmlFor="price-ngn" className="text-sm font-medium">Price (NGN) *</label><input id="price-ngn" type="number" className="w-full border rounded p-2" value={price} onChange={e => setPrice(e.target.value as any)} required /></div>
+        <div><label htmlFor="sku" className="text-sm font-medium">SKU</label><input id="sku" className="w-full border rounded p-2" value={sku} onChange={e => setSku(e.target.value)} placeholder="WMPC-SKU-001" /></div>
+        <div><label htmlFor="stock" className="text-sm font-medium">Stock</label><input id="stock" type="number" className="w-full border rounded p-2" value={stock} onChange={e => setStock(e.target.value as any)} /></div>
       </div>
 
-      <div><label className="text-sm font-medium">Description</label><textarea className="w-full border rounded p-2 h-24" value={description} onChange={e => setDescription(e.target.value)} /></div>
+      <div><label htmlFor="description" className="text-sm font-medium">Description</label><textarea id="description" className="w-full border rounded p-2 h-24" value={description} onChange={e => setDescription(e.target.value)} /></div>
 
       {type === 'SERVICE' && (
         <div className="border rounded p-4 bg-gray-50 dark:bg-gray-800 space-y-3">
           <h4 className="font-semibold">Professional Service — intake form + milestones (reuses File Upload + Messaging Step 126)</h4>
-          <div><label className="text-xs">Intake Form JSON</label><textarea className="w-full border rounded p-2 h-20 font-mono text-xs" value={intakeForm} onChange={e => setIntakeForm(e.target.value)} /></div>
-          <div><label className="text-xs">Milestones JSON</label><textarea className="w-full border rounded p-2 h-20 font-mono text-xs" value={milestones} onChange={e => setMilestones(e.target.value)} /></div>
+          <div><label htmlFor="intake-form-json" className="text-xs">Intake Form JSON</label><textarea id="intake-form-json" className="w-full border rounded p-2 h-20 font-mono text-xs" value={intakeForm} onChange={e => setIntakeForm(e.target.value)} /></div>
+          <div><label htmlFor="milestones-json" className="text-xs">Milestones JSON</label><textarea id="milestones-json" className="w-full border rounded p-2 h-20 font-mono text-xs" value={milestones} onChange={e => setMilestones(e.target.value)} /></div>
         </div>
       )}
 
       {type === 'COURSE' && (
         <div className="border rounded p-4 bg-blue-50 dark:bg-blue-900/10 space-y-3">
           <h4 className="font-semibold">Hosted Course — chapters/lessons/quizzes (reuses Step 167 certificates + Step 181 AI tutor)</h4>
-          <div><label className="text-xs">Lessons JSON [{'{'} title, duration_min {'}'}]</label><textarea className="w-full border rounded p-2 h-20 font-mono text-xs" value={lessons} onChange={e => setLessons(e.target.value)} /></div>
+          <div><label htmlFor="lessons-json-title-duration-min" className="text-xs">Lessons JSON [{'{'} title, duration_min {'}'}]</label><textarea id="lessons-json-title-duration-min" className="w-full border rounded p-2 h-20 font-mono text-xs" value={lessons} onChange={e => setLessons(e.target.value)} /></div>
         </div>
       )}
 
       {type === 'BOOKING' && (
         <div className="border rounded p-4 bg-green-50 dark:bg-green-900/10 space-y-3">
           <h4 className="font-semibold">Appointment Booking — availability + timezone (reuses Step 174 Calendar + Step 152 Notification Center)</h4>
-          <div><label className="text-xs">Availability JSON</label><textarea className="w-full border rounded p-2 h-20 font-mono text-xs" value={availability} onChange={e => setAvailability(e.target.value)} /></div>
+          <div><label htmlFor="availability-json" className="text-xs">Availability JSON</label><textarea id="availability-json" className="w-full border rounded p-2 h-20 font-mono text-xs" value={availability} onChange={e => setAvailability(e.target.value)} /></div>
         </div>
       )}
 

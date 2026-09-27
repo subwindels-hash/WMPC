@@ -87,8 +87,8 @@ function FlashSales() {
       <Card title="Create flash sale">
         <form onSubmit={create} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Product</label>
-            <select value={draft.productId} onChange={(e) => setDraft({ ...draft, productId: Number(e.target.value) })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            <label htmlFor="product" className="block text-sm font-medium text-gray-700 mb-1">Product</label>
+            <select id="product" value={draft.productId} onChange={(e) => setDraft({ ...draft, productId: Number(e.target.value) })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
               <option value={0}>Select…</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>{p.name} ({formatNaira(Number(p.price))})</option>

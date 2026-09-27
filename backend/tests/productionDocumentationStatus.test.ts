@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 const root = path.resolve(__dirname, '../..');
@@ -51,17 +52,37 @@ describe('current production documentation status', () => {
     }
   });
 
-  it('pins the generated and tested inventory from the evidence run', () => {
-    expect(status.verifiedInventory).toEqual({
-      prismaModels: 718,
-      prismaEnums: 79,
-      openApiPaths: 1270,
-      openApiOperations: 1651,
-      graphQlQueries: 720,
-      graphQlMutations: 931,
-      backendTestsPassed: 2369,
-      frontendTestsPassed: 90,
-      frontendStaticPages: 304,
+  it('verifies the inventory against its sources instead of a copy of itself', () => {
+    // This test used to assert `status.verifiedInventory` equalled a
+    // hardcoded copy of the same nine numbers. That detects an edit; it
+    // cannot detect a number being wrong, and two of them were:
+    // frontendTestsPassed said 90 when the suite ran 120, and
+    // frontendStaticPages said 304 when the build produced 310. Both guards
+    // stayed green for two phases. The numbers are now computed from the
+    // artifacts they describe.
+    const output = execFileSync('node', [path.join(__dirname, '..', 'scripts', 'verify-inventory.mjs')], {
+      encoding: 'utf8',
     });
+    expect(output).toContain('verifiedInventory checked against source');
   });
+
+  it('refuses to call a number verified when nothing measured it', () => {
+    // The release gate runs --strict. Without run output for the three
+    // measured values, presenting them as verified must fail.
+    expect(() =>
+      execFileSync('node', [path.join(__dirname, '..', 'scripts', 'verify-inventory.mjs'), '--strict'], {
+        encoding: 'utf8',
+        stdio: 'pipe',
+      }),
+    ).toThrow();
+  });
+
+  it('every inventory key has a verification source', () => {
+    // A key with no way to check it is a claim, not an inventory item.
+    const script = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-inventory.mjs'), 'utf8');
+    for (const key of Object.keys(status.verifiedInventory)) {
+      expect(script, `${key} must be derivable or measurable`).toContain(key);
+    }
+  });
+
 });

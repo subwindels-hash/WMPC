@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [paystack, flutterwave, stripe, storage, email, ai]
+        provider: [paystack, flutterwave, stripe, storage, email, ai, nigeria]
     env:
       CERTIFICATION_PROVIDER: ${{ matrix.provider }}
       CERTIFICATION_LEVEL: ${{ inputs.level || 'connectivity' }}
@@ -69,6 +69,35 @@ jobs:
       WMPC_AI_BASE_URL: ${{ vars.CERTIFICATION_AI_BASE_URL }}
       WMPC_AI_MODEL: ${{ vars.CERTIFICATION_AI_MODEL || 'qwen2.5:7b-instruct' }}
       WMPC_AI_TIMEOUT_MS: '30000'
+      # Nigerian services. These adapters read encrypted credentials from the
+      # database in production; certification injects sandbox credentials from
+      # the protected environment into the same adapter code paths. Every value
+      # is a secret: none of them may become a repository variable.
+      NG_CERT_TIMEOUT_MS: '15000'
+      NG_CERT_VTPASS_API_KEY: ${{ secrets.NG_CERT_VTPASS_API_KEY }}
+      NG_CERT_VTPASS_PUBLIC_KEY: ${{ secrets.NG_CERT_VTPASS_PUBLIC_KEY }}
+      NG_CERT_VTPASS_SECRET_KEY: ${{ secrets.NG_CERT_VTPASS_SECRET_KEY }}
+      NG_CERT_VTPASS_ENVIRONMENT: sandbox
+      NG_CERT_VTPASS_PHONE: ${{ secrets.NG_CERT_VTPASS_PHONE }}
+      NG_CERT_VTPASS_PRODUCT_CODE: ${{ vars.NG_CERT_VTPASS_PRODUCT_CODE }}
+      NG_CERT_VTPASS_AMOUNT: ${{ vars.NG_CERT_VTPASS_AMOUNT || '50' }}
+      NG_CERT_TWILIO_ACCOUNT_SID: ${{ secrets.NG_CERT_TWILIO_ACCOUNT_SID }}
+      NG_CERT_TWILIO_AUTH_TOKEN: ${{ secrets.NG_CERT_TWILIO_AUTH_TOKEN }}
+      NG_CERT_TWILIO_VERIFY_SERVICE_SID: ${{ secrets.NG_CERT_TWILIO_VERIFY_SERVICE_SID }}
+      NG_CERT_TWILIO_COUNTRY: ${{ vars.NG_CERT_TWILIO_COUNTRY || 'NG' }}
+      NG_CERT_VONAGE_API_KEY: ${{ secrets.NG_CERT_VONAGE_API_KEY }}
+      NG_CERT_VONAGE_API_SECRET: ${{ secrets.NG_CERT_VONAGE_API_SECRET }}
+      NG_CERT_VONAGE_COUNTRY: ${{ vars.NG_CERT_VONAGE_COUNTRY || 'NG' }}
+      NG_CERT_AIRALO_CLIENT_ID: ${{ secrets.NG_CERT_AIRALO_CLIENT_ID }}
+      NG_CERT_AIRALO_CLIENT_SECRET: ${{ secrets.NG_CERT_AIRALO_CLIENT_SECRET }}
+      NG_CERT_AIRALO_ENVIRONMENT: sandbox
+      NG_CERT_AIRALO_ICCID: ${{ secrets.NG_CERT_AIRALO_ICCID }}
+      NG_CERT_TRUPHONE_CLIENT_ID: ${{ secrets.NG_CERT_TRUPHONE_CLIENT_ID }}
+      NG_CERT_TRUPHONE_CLIENT_SECRET: ${{ secrets.NG_CERT_TRUPHONE_CLIENT_SECRET }}
+      NG_CERT_TRUPHONE_API_BASE: ${{ vars.NG_CERT_TRUPHONE_API_BASE }}
+      NG_CERT_TRUPHONE_SUBSCRIPTION_ID: ${{ secrets.NG_CERT_TRUPHONE_SUBSCRIPTION_ID }}
+      NG_CERT_RELOADLY_CLIENT_ID: ${{ secrets.NG_CERT_RELOADLY_CLIENT_ID }}
+      NG_CERT_RELOADLY_CLIENT_SECRET: ${{ secrets.NG_CERT_RELOADLY_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v5
 

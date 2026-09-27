@@ -2,6 +2,7 @@ import { Worker, Job } from 'bullmq';
 import { QUEUES, getRedisConnection, SubscriptionRenewalJobPayload } from '../queue/queue.js';
 import { renewSubscription, scheduleRenewal } from '../services/subscription.service.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
+import { redactError } from '../utils/redact.js';
 
 // ---- Step 11 — Recurring billing sweep ----
 // Runs on an interval: finds subscriptions whose next_billing_date has passed,
@@ -109,7 +110,7 @@ export function startSubscriptionWorker(): Worker<SubscriptionRenewalJobPayload>
         console.log(`[jobs] subscription sweep: ${result.processed} due, ${result.renewed} renewed`);
       }
     } catch (error) {
-      console.error('[jobs] subscription sweep failed:', error);
+      console.error('[jobs] subscription sweep failed:', redactError(error));
     }
   };
 

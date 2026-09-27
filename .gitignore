@@ -50,3 +50,6 @@ npm-debug.log*
 
 # Uploads
 backend/uploads/
+
+# CI-generated inventory evidence (run output, not source)
+operations/evidence/

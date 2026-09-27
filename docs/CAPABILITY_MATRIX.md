@@ -1,0 +1,139 @@
+# WMPC capability and status matrix
+
+<!-- GENERATED FILE — DO NOT EDIT BY HAND.
+     Source: scripts/generate-capability-matrix.mjs
+     Regenerate: npm run capability:matrix
+     Drift guard: npm run capability:check (runs in CI and the release gate) -->
+
+Every figure below is measured from the repository at generation time.
+No count in this file is maintained by hand, and no status tier can be
+claimed without the evidence described in "How a tier is earned".
+
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-09-27.
+
+## How a tier is earned
+
+| Tier | Evidence required | Where the generator looks |
+|---|---|---|
+| `IMPLEMENTED` | The HTTP surface is mounted in code | `backend/src/routes/` |
+| `TESTED` | An automated test exercises the capability | `backend/tests/`, `frontend/tests/` |
+| `STAGED` | A browser journey or hosted workflow exercises it | `frontend/e2e/`, `.github/workflows/`, staging scripts |
+| `PRODUCTION_CERTIFIED` | Explicit sign-off recorded against the capability id | `certifiedCapabilities` in `docs/ops/production-status.json` |
+
+Tiers are cumulative: a capability cannot be `STAGED` without being `TESTED`.
+An empty `certifiedCapabilities` list means nothing is production-certified yet —
+which is the correct reading while hosted blockers remain open.
+
+## Capabilities
+
+### Core commerce
+
+| Capability | Implemented | Tested | Staged | Certified | Tier |
+|---|---|---|---|---|---|
+| Authentication & sessions (`auth`) | yes | yes | yes | no | `STAGED` |
+| Product catalog (`catalog`) | yes | yes | yes | no | `STAGED` |
+| Search & discovery (`search`) | yes | yes | yes | no | `STAGED` |
+| Multi-vendor cart (`cart`) | yes | yes | yes | no | `STAGED` |
+| Orders & fulfillment (`orders`) | yes | yes | yes | no | `STAGED` |
+
+### Money movement
+
+| Capability | Implemented | Tested | Staged | Certified | Tier |
+|---|---|---|---|---|---|
+| Payments (`payments`) | yes | yes | yes | no | `STAGED` |
+| Wallet (`wallet`) | yes | yes | yes | no | `STAGED` |
+| Escrow (`escrow`) | yes | yes | no | no | `TESTED` |
+| Settlements & payouts (`settlements`) | yes | yes | yes | no | `STAGED` |
+| Refunds & disputes (`refunds`) | yes | yes | yes | no | `STAGED` |
+
+### Golden path
+
+| Capability | Implemented | Tested | Staged | Certified | Tier |
+|---|---|---|---|---|---|
+| Vendor onboarding (`vendor-onboarding`) | yes | yes | yes | no | `STAGED` |
+| Checkout (`checkout`) | yes | yes | yes | no | `STAGED` |
+
+### Operations
+
+| Capability | Implemented | Tested | Staged | Certified | Tier |
+|---|---|---|---|---|---|
+| Logistics & delivery (`logistics`) | yes | yes | yes | no | `STAGED` |
+| Support & incidents (`support`) | yes | yes | yes | no | `STAGED` |
+| Operations command center (`ops-center`) | yes | yes | no | no | `TESTED` |
+| Notifications (`notifications`) | yes | yes | yes | no | `STAGED` |
+
+### Regional
+
+| Capability | Implemented | Tested | Staged | Certified | Tier |
+|---|---|---|---|---|---|
+| Nigerian services (`nigerian-services`) | yes | yes | yes | no | `STAGED` |
+
+### Segments
+
+| Capability | Implemented | Tested | Staged | Certified | Tier |
+|---|---|---|---|---|---|
+| B2B commerce (`b2b`) | yes | yes | no | no | `TESTED` |
+| Creator tools (`creator`) | yes | yes | yes | no | `STAGED` |
+
+### Intelligence
+
+| Capability | Implemented | Tested | Staged | Certified | Tier |
+|---|---|---|---|---|---|
+| AI services (`ai`) | yes | yes | yes | no | `STAGED` |
+| Analytics & reporting (`analytics`) | yes | yes | no | no | `TESTED` |
+
+### Tier totals
+
+| Tier | Capabilities |
+|---|---|
+| `PRODUCTION_CERTIFIED` | 0 |
+| `STAGED` | 17 |
+| `TESTED` | 4 |
+| `IMPLEMENTED` | 0 |
+| `ABSENT` | 0 |
+
+## Measured inventory
+
+| Artifact | Count | Measured from |
+|---|---|---|
+| Prisma models | 718 | `backend/prisma/schema.prisma` |
+| Prisma enums | 79 | `backend/prisma/schema.prisma` |
+| Migrations | 83 | `backend/prisma/migrations/` |
+| Mounted API route groups | 202 | `backend/src/routes/index.ts` |
+| Route modules | 202 | `backend/src/routes/*.routes.ts` |
+| Service modules | 300 | `backend/src/services/` |
+| Queue workers | 3 | `backend/src/queue/*.worker.ts` |
+| Backend test files | 257 | `backend/tests/` |
+| Frontend test files | 8 | `frontend/tests/` |
+| Browser E2E specs | 2 | `frontend/e2e/` |
+| Frontend pages | 211 | `frontend/src/app/**/page.tsx` |
+| CI/CD workflows | 7 | `.github/workflows/` |
+| Operational runbooks | 14 | `docs/ops/*-runbook.md` |
+
+## Release phases
+
+| # | Phase | Status |
+|---|---|---|
+| 1 | CI/CD and automated deployment | `COMPLETE` |
+| 2 | Real staging infrastructure | `EXTERNAL_CONFIGURATION_REQUIRED` |
+| 3 | Real external services | `CREDENTIAL_CERTIFICATION_REQUIRED` |
+| 4 | Redis, workers, and queues | `COMPLETE` |
+| 5 | Observability | `HOSTED_EVIDENCE_REQUIRED` |
+| 6 | Disaster recovery | `HOSTED_EVIDENCE_REQUIRED` |
+| 7 | Security hardening | `EXTERNAL_REVIEW_REQUIRED` |
+| 8 | Accessibility | `FORMAL_AUDIT_REQUIRED` |
+| 9 | Compliance and legal readiness | `ORGANIZATIONAL_SIGNOFF_REQUIRED` |
+
+## Open release blockers
+
+| Blocker | Owner | Required evidence |
+|---|---|---|
+| `hosted-staging` | platform-operations | Successful staging workflow URL, Terraform outputs, deployment health, and staging smoke report. |
+| `provider-certification` | integration-operations | Credentialed certification reports for all seven targets: payments, Nigerian services, storage, malware scanning, email, and AI services. Missing configuration is reported as a failure, never a silent pass. |
+| `hosted-disaster-recovery` | database-operations | Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts. |
+| `accessibility-compliance` | governance | Approved audit reports, remediation dispositions, and signed release attestations. |
+
+---
+
+Blockers, phases, and certification sign-offs live in
+`docs/ops/production-status.json`. Edit that file — never this one.

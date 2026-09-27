@@ -200,17 +200,30 @@ export const WIDGET_RENDERERS: Record<string, Renderer> = {
     const href = prop(node, 'href', '');
     return href ? <Link href={href}>{img}</Link> : img;
   },
-  video: ({ node }) => (
-    <video
-      src={prop(node, 'src', '')}
-      poster={prop(node, 'poster', undefined as unknown as string)}
-      controls={prop(node, 'controls', true)}
-      autoPlay={prop(node, 'autoplay', false)}
-      loop={prop(node, 'loop', false)}
-      muted={prop(node, 'muted', true)}
-      className="w-full rounded-lg"
-    />
-  ),
+  // Captions are a WCAG 1.2.2 obligation for prerecorded video. Code cannot
+  // author them, but it can stop being the reason they are impossible: the
+  // widget now renders a captions track whenever the merchant supplies one.
+  // Where none is supplied the <video> is left uncaptioned rather than given
+  // an empty track that would claim captions exist.
+  video: ({ node }) => {
+    const captions = prop(node, 'captions', '');
+    return (
+      // eslint-disable-next-line jsx-a11y/media-has-caption -- a <track kind="captions"> is rendered whenever the author supplied a captions file (see the conditional below); the rule cannot see a conditional child. Video without captions is a content obligation on the author, tracked in docs/ops/accessibility-runbook.md.
+      <video
+        src={prop(node, 'src', '')}
+        poster={prop(node, 'poster', undefined as unknown as string)}
+        controls={prop(node, 'controls', true)}
+        autoPlay={prop(node, 'autoplay', false)}
+        loop={prop(node, 'loop', false)}
+        muted={prop(node, 'muted', true)}
+        className="w-full rounded-lg"
+      >
+        {captions ? (
+          <track kind="captions" src={captions} srcLang={prop(node, 'captionsLang', 'en')} label={prop(node, 'captionsLabel', 'Captions')} default />
+        ) : null}
+      </video>
+    );
+  },
   button: ({ node }) => (
     <Link
       href={prop(node, 'href', '#')}

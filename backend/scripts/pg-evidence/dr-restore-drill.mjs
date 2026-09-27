@@ -6,7 +6,9 @@
  *   1. BACKUP: server-side `COPY … TO` CSV for the critical commerce tables
  *      into a timestamped backup directory; sha256 checksums recorded.
  *   2. RESTORE: a fresh database (`wmpc_drill`) receives all migrations via
- *      the same faithful runner used for staging (apply-migrations.mjs).
+ *      the same faithful runner used for staging (apply-migrations.mjs), and
+ *      then the FORCE-RLS cutover — recovering the isolation posture is part
+ *      of recovering the database, not a separate act of memory.
  *   3. LOAD: CSV files are loaded with `session_replication_role = replica`
  *      (FK triggers deferred — the documented load strategy).
  *   4. VERIFY: row counts match AND the restored tables re-dump to the same
@@ -198,6 +200,30 @@ if (applied.status !== 0) {
   process.exit(1);
 }
 console.log(`RESTORE migrations applied to ${targetName}`);
+
+// 2b. RESTORE THE SECURITY POSTURE, not just the schema.
+//
+// Proven 2026-09-27 by running the business invariants against a freshly
+// restored wmpc_drill: the restore passed 718/718 structural checks while
+// FORCE row-level security was present on only 29 of ~699 tenant-scoped
+// tables. Migrations ENABLE RLS and create the tenant_isolation policies, but
+// the FORCE flips live in the cutover script — so a database recovered by the
+// documented path is structurally perfect and silently unisolated for any
+// connection owning its tables.
+//
+// A disaster recovery that returns the data but not the isolation guarantees
+// is not a recovery. The cutover is therefore part of RESTORE, not an
+// afterthought performed by whoever remembers.
+const cutover = spawnSync(
+  process.execPath,
+  [path.join(__dirname, 'run-sql-file.mjs'), path.join(__dirname, '..', 'force-rls-cutover.sql')],
+  { env: { ...process.env, DATABASE_URL: swapDatabase(adminUrl, targetName) }, encoding: 'utf8' },
+);
+if (cutover.status !== 0) {
+  console.error('restore FORCE-RLS cutover failed:\n', cutover.stdout, cutover.stderr);
+  process.exit(1);
+}
+console.log(`RESTORE FORCE-RLS cutover applied to ${targetName}`);
 
 // 3. LOAD — session_replication_role = replica (FK triggers deferred).
 const targetAdminUrl = swapDatabase(adminUrl, targetName);

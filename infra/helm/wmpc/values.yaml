@@ -23,6 +23,10 @@ backend:
       memory: 1Gi
   env:
     NODE_ENV: production
+    # Hops between the client and the API (ingress controller). Required in
+    # production: with 0, every request appears to originate from the proxy
+    # and all per-IP rate limits collapse into one shared bucket.
+    TRUST_PROXY_HOPS: "1"
     APP_PORT: "5000"
     FRONTEND_URL: https://app.windels.com
     AWS_REGION: eu-west-1
@@ -60,6 +64,10 @@ frontend:
       memory: 512Mi
   env:
     NODE_ENV: production
+    # Hops between the client and the API (ingress controller). Required in
+    # production: with 0, every request appears to originate from the proxy
+    # and all per-IP rate limits collapse into one shared bucket.
+    TRUST_PROXY_HOPS: "1"
     PORT: "3000"
     NEXT_PUBLIC_API_URL: /api/v1
   autoscaling:

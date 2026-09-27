@@ -451,6 +451,21 @@ function CanvasNode({ node, device, selectedId, widgets, onSelect, onDropWidget,
         onDropWidget(node.id, node.children?.length ?? 0);
       }}
       onClick={(event) => { event.stopPropagation(); onSelect(node.id); }}
+      // Selecting a node on the canvas was pointer-only. It is the entry
+      // point to every editing action, so without this a keyboard user
+      // cannot edit anything at all. Reordering by DRAG still has no
+      // keyboard equivalent — that is a known gap, tracked in
+      // docs/ops/accessibility-runbook.md, not something this role hides.
+      role="button"
+      tabIndex={0}
+      aria-pressed={isSelected}
+      aria-label={`Select ${definition?.label ?? node.type}`}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();
+        onSelect(node.id);
+      }}
       style={inlineStylesFor(node, device)}
       className={`relative ${isSelected ? 'outline outline-2 outline-primary-500' : 'hover:outline hover:outline-1 hover:outline-primary-200'} ${over ? 'bg-primary-50' : ''}`}
     >

@@ -30,6 +30,7 @@ function LocationControl() {
     <button onClick={() => setEditing(value => !value)} className="flex items-center gap-2 text-left" aria-expanded={editing} aria-label={`Delivery location: ${location}`}>
       <MarketplaceIcon name="pin" className="h-5 w-5 text-slate-800"/><span><span className="block text-[10px] leading-none text-slate-500">Deliver to</span><strong className="block max-w-36 truncate text-xs text-slate-900">{location}</strong></span>
     </button>
+    {/* eslint-disable-next-line jsx-a11y/no-autofocus -- this field is inside a popover the user has just deliberately opened, and focusing it is the reason they opened it. Autofocus is harmful when it moves focus unrequested on page load; here it prevents an extra tab for keyboard users rather than stealing focus from them. */}
     {editing && <div className="absolute left-0 top-full z-[70] mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"><label className="text-xs font-semibold text-slate-700">Delivery city and country<input autoFocus value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"/></label><button onClick={save} className="mt-2 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-bold text-white">Use location</button></div>}
   </div>;
 }

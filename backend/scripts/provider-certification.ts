@@ -9,6 +9,7 @@ import { flutterwaveGateway } from '../src/services/gateways/flutterwave.gateway
 import { stripeGateway } from '../src/services/gateways/stripe.gateway.js';
 import { createNativeInferenceProvider } from '../src/services/aiInference.service.js';
 import { scanBufferForMalware } from '../src/services/malwareScanner.service.js';
+import { certifyNigeria } from './provider-certification-nigeria.js';
 
 const provider = (process.env.CERTIFICATION_PROVIDER ?? 'all').toLowerCase();
 const full = process.env.CERTIFICATION_LEVEL === 'full';
@@ -217,6 +218,14 @@ async function certifyAi(): Promise<void> {
   results.push({ check: 'ai.timeout-fallback-contract', status: 'passed', durationMs: 0, detail: `bounded timeout=${process.env.WMPC_AI_TIMEOUT_MS ?? 30000}ms; deterministic fault test passed in CI` });
 }
 
+async function certifyNigerianServices(): Promise<void> {
+  if (!selected('nigeria')) return;
+  // The Nigerian adapters load credentials from the database in production,
+  // so certification injects env-backed sandbox configs into the same
+  // adapter code paths. See provider-certification-nigeria.ts.
+  await certifyNigeria({ check, skip, full, allowMutations });
+}
+
 async function main(): Promise<void> {
 await certifyPaystack();
 await certifyFlutterwave();
@@ -224,6 +233,7 @@ await certifyStripe();
 await certifyStorage();
 await certifyEmail();
 await certifyAi();
+await certifyNigerianServices();
 
 const endedAt = new Date();
 const summary = {

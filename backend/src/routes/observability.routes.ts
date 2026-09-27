@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { Router, Request, Response, NextFunction } from 'express';
 import * as c from '../controllers/observability.controller.js';
 import { prometheusMetricsText } from '../services/observability.service.js';
+import { businessMetricsText } from '../services/businessMetrics.service.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { env } from '../config/env.js';
 const router = Router();
@@ -16,7 +17,17 @@ export function metricsTokenValid(authorization: string | undefined, configuredT
 }
 
 // Prometheus scrape endpoint. Production can require a dedicated bearer token.
-router.get('/metrics', (req: Request, res: Response, next: NextFunction) => { try { if (!metricsTokenValid(req.headers.authorization)) return res.status(401).json({ success: false, error: { code: 'METRICS_UNAUTHORIZED', message: 'Valid metrics scrape token required' } }); res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8'); return res.send(prometheusMetricsText()); } catch (error) { return next(error); } });
+router.get('/metrics', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!metricsTokenValid(req.headers.authorization)) return res.status(401).json({ success: false, error: { code: 'METRICS_UNAUTHORIZED', message: 'Valid metrics scrape token required' } });
+    res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+    // Technical metrics are in-memory and cannot fail. Business metrics read
+    // financial tables, so they are cached, timeout-bounded and degrade to
+    // explicit staleness gauges — a scrape never fails because of them.
+    const business = await businessMetricsText();
+    return res.send(`${prometheusMetricsText()}${business}`);
+  } catch (error) { return next(error); }
+});
 router.use(authenticate);
 router.get('/summary', c.summary);
 router.post('/logs', c.createLog);

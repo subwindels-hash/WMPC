@@ -55,6 +55,104 @@ groups:
         annotations:
           summary: WMPC queue oldest waiting job exceeds five minutes
 
+  # ----------------------------------------------------------------
+  # Commercial health. Every rule above this point can be green while
+  # the business is broken: the API can serve 200s at 40ms while no
+  # payment succeeds and no vendor is paid. These rules page on money
+  # and customer promises, not on infrastructure.
+  # ----------------------------------------------------------------
+  - name: wmpc-commerce
+    rules:
+      # Volume-guarded: a quiet night must never page anyone. The rate is
+      # only meaningful once enough payments have settled in the window.
+      - alert: WmpcPaymentFailureRateHigh
+        expr: wmpc_payment_failure_rate > 20 and (wmpc_payments_total{outcome="succeeded"} + wmpc_payments_total{outcome="failed"}) >= 10
+        for: 10m
+        labels: { severity: critical, team: payments }
+        annotations:
+          summary: More than 20 percent of recent payments are failing
+          description: Check gateway status, provider health gauges and recent deploys before touching the ledger.
+          runbook_url: https://www.windelslife.com/docs/observability-runbook
+      - alert: WmpcPaymentsAllFailing
+        expr: wmpc_payments_total{outcome="succeeded"} == 0 and wmpc_payments_total{outcome="failed"} >= 5
+        for: 5m
+        labels: { severity: critical, team: payments }
+        annotations:
+          summary: No payment has succeeded while failures continue
+          description: Treat as a revenue outage. Verify gateway credentials, webhook delivery and provider availability.
+      - alert: WmpcSettlementsStuck
+        expr: wmpc_settlements_stuck > 0
+        for: 30m
+        labels: { severity: critical, team: finance-operations }
+        annotations:
+          summary: Vendor settlements have not moved past the stuck threshold
+          description: Vendors are unpaid. Inspect the settlement engine, transfer instructions and provider transfer state.
+      - alert: WmpcSettlementFailures
+        expr: increase(wmpc_settlements_by_state{state="failed"}[1h]) > 0
+        for: 5m
+        labels: { severity: critical, team: finance-operations }
+        annotations:
+          summary: Vendor settlements have entered a failed or reversed state
+      - alert: WmpcSettlementsOnHold
+        expr: wmpc_settlements_by_state{state="on_hold"} > 0
+        for: 2h
+        labels: { severity: warning, team: finance-operations }
+        annotations:
+          summary: Settlements are held for review and need a human decision
+      - alert: WmpcRefundBacklogAging
+        expr: wmpc_refunds_aged > 0
+        for: 1h
+        labels: { severity: warning, team: customer-operations }
+        annotations:
+          summary: Refunds have aged past the customer promise
+          description: Each aged refund is a customer waiting on money that was taken from them.
+      - alert: WmpcFulfilmentBacklogAging
+        expr: wmpc_orders_fulfilment_aged > 0
+        for: 2h
+        labels: { severity: warning, team: customer-operations }
+        annotations:
+          summary: Paid orders have passed the fulfilment promise without shipping
+      - alert: WmpcProviderDegraded
+        expr: wmpc_provider_availability < 99 or wmpc_provider_success_rate < 90
+        for: 15m
+        labels: { severity: warning, team: integrations }
+        annotations:
+          summary: A service provider is degraded
+          description: Check the provider health feed and consider routing away before customer impact widens.
+          runbook_url: https://www.windelslife.com/docs/provider-certification-runbook
+      - alert: WmpcProviderOutage
+        expr: wmpc_provider_availability < 90
+        for: 5m
+        labels: { severity: critical, team: integrations }
+        annotations:
+          summary: A service provider is effectively unavailable
+      - alert: WmpcCriticalOperationalAlerts
+        expr: wmpc_operational_alerts_active{severity="CRITICAL"} > 0
+        for: 5m
+        labels: { severity: critical, team: operations }
+        annotations:
+          summary: Unresolved critical operational alerts exist in the platform
+          runbook_url: https://www.windelslife.com/docs/support-incident-runbook
+
+  # The meta-rule. Without it, a broken collector produces flat, empty
+  # graphs that read as "no problems" — the most dangerous possible
+  # failure mode for financial monitoring.
+  - name: wmpc-observability-integrity
+    rules:
+      - alert: WmpcBusinessMetricsStale
+        expr: wmpc_business_metrics_stale == 1
+        for: 10m
+        labels: { severity: critical, team: platform }
+        annotations:
+          summary: Business metrics are stale or have never been collected
+          description: Commercial alerting is blind. Treat every green commerce panel as unverified until this clears.
+      - alert: WmpcBusinessMetricsCollectionFailing
+        expr: increase(wmpc_business_metrics_collection_errors_total[15m]) > 3
+        for: 5m
+        labels: { severity: warning, team: platform }
+        annotations:
+          summary: Business metric collection is repeatedly failing
+
   - name: wmpc-dependencies
     rules:
       - alert: WmpcPostgresDown

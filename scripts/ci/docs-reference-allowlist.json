@@ -1,0 +1,47 @@
+{
+  "$comment": [
+    "Justified exceptions for scripts/docs-reference-check.mjs.",
+    "An entry here is a claim that the reference is intentionally absent from",
+    "the working tree (build output, runtime directory, vendored artifact, or",
+    "a historical statement). Every entry carries a justification. A reference",
+    "that is simply wrong must be fixed in the document, not registered here."
+  ],
+  "paths": [
+    {
+      "reference": ".github/workflows/release-gate.yml",
+      "justification": "Historical record in CLAUDE (1).md describing a workflow that was found missing during an audit. The narrative is about its absence; the active pipeline lives in .github/workflows/ci.yml.",
+      "owner": "platform-engineering"
+    },
+    {
+      "reference": "backend/prisma/migrations/20260811011356_tenant_rls_batch_09..34/migration.sql",
+      "justification": "Range notation in GAP_ANALYSIS.md covering tenant-RLS migration batches 09 through 34, not a single directory on disk.",
+      "owner": "database-operations"
+    },
+    {
+      "reference": "runtime/query_compiler_bg.postgresql.wasm-base64.js",
+      "justification": "Prisma client runtime artifact inside node_modules; produced by client generation and never tracked.",
+      "owner": "backend-platform"
+    },
+    {
+      "reference": "uploads",
+      "justification": "Runtime storage directory created on first upload (local dev) or a private S3/R2 prefix in hosted environments. Intentionally untracked.",
+      "owner": "platform-operations"
+    },
+    {
+      "reference": "dist/worker.js",
+      "justification": "Compiled worker entrypoint produced by the backend build; referenced by the worker/queue runbook as a deploy-time artifact.",
+      "owner": "platform-operations"
+    },
+    {
+      "reference": "src/operations.ts",
+      "justification": "Generated SDK source. Present under sdk/typescript/src/ after generation; sdk/README.md cites it language-agnostically for every SDK target.",
+      "owner": "developer-experience"
+    },
+    {
+      "reference": "operations/evidence",
+      "justification": "Inventory evidence directory created by CI: the backend suite, frontend suite and next build tee their output here so the release gate can verify measured counts against a real run. Gitignored on purpose \u2014 committing run logs would let a stale log stand in for an execution, which is the failure mode the inventory gate exists to prevent.",
+      "owner": "platform-engineering"
+    }
+  ],
+  "scripts": []
+}

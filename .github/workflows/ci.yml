@@ -13,7 +13,8 @@
 # Job map:
 #   backend-gates      install → generate client → baseline/schema drift
 #                      → typecheck → lint → OpenAPI/events/GraphQL/IaC/SDK/
-#                      docs-portal drift guards → SBOM check/verify
+#                      docs-portal drift guards → capability-matrix +
+#                      documentation-reference checks → SBOM check/verify
 #                      → offline test suite
 #   frontend-gates     install → lint → typecheck → unit tests (vitest/jsdom)
 #                      → tokens/UI drift guards → production build
@@ -31,7 +32,7 @@
 #                      FORCE-RLS cutover, tenant-isolation negative tests,
 #                      DB-gated suites, read-posture probes, backfill census,
 #                      DR restore drill
-#   release-gate       codified 13-criteria production release gate
+#   release-gate       codified 14-criteria production release gate
 #                      (scripts/release-gate.mjs) — runs only if every
 #                      upstream job is green
 # ============================================================
@@ -100,6 +101,9 @@ jobs:
         run: npm run typecheck
         working-directory: backend
 
+      # Lint includes the jsx-a11y recommended ruleset, which is the only
+      # accessibility check that reaches all 211 pages; the axe tests below
+      # cover rendered DOM for the shared primitives.
       - name: Lint
         run: npm run lint
         working-directory: backend
@@ -145,6 +149,28 @@ jobs:
         run: npm run docs-portal:check
         working-directory: backend
 
+      # Documentation truthfulness gates. The capability matrix is generated
+      # from code, so a stale copy means the published status surface no
+      # longer describes the repository. The reference check fails when any
+      # documented path, npm command, or relative link stops resolving —
+      # runbooks are followed during incidents and must not rot silently.
+      - name: Capability matrix drift check
+        run: npm run capability:check
+
+      - name: Documentation reference check
+        run: npm run docs:check
+
+      # Verified-inventory gate. The nine numbers in
+      # docs/ops/production-status.json used to be guarded by a test that
+      # compared them to a hardcoded copy of themselves -- which detects an
+      # edit but never a falsehood, and two of them were false for two
+      # phases. This derives each one from the artifact it describes. The
+      # three measured values are checked later, in the release gate, from
+      # the actual run output of this pipeline.
+      - name: Verified inventory check
+        run: npm run inventory:check
+        working-directory: backend
+
       # STEP 209/231 -- SBOM generation + drift check: the committed SBOM
       # must match the dependency tree; a changed dependency set without a
       # regenerated SBOM fails CI.
@@ -155,6 +181,25 @@ jobs:
       # Observability config validator (dashboards, alert rules, runbook).
       - name: Observability config validation
         run: npm run observability:check
+        working-directory: backend
+
+      # Repo-wide scan for the defect classes fixed in phase 7: SQL text built
+      # from tenant GUCs, interpolated raw SQL, unpinned JWT algorithms, and a
+      # missing/over-broad proxy hop count. Tests cover today's code; this
+      # covers code nobody has written yet.
+      - name: Security posture gate
+        run: npm run security:check
+        working-directory: backend
+
+      # Personal-data registry gate: fails when a table holding personal data
+      # is not classified for erasure and export. Before this existed, the
+      # subject access export named seven tables while 120 held personal data,
+      # and nothing could notice the gap widening. Adding a table that stores
+      # personal data now breaks the build until someone decides what happens
+      # to it when a person asks to be forgotten -- which is a cheaper moment
+      # to decide than a regulator's deadline.
+      - name: Personal data registry gate
+        run: npm run privacy:check
         working-directory: backend
 
       # STEP 209/231 -- SBOM signature verification (key-gated): runs only
@@ -172,9 +217,26 @@ jobs:
       # rls-evidence job below (proven 2026-08-19: 237 files / 3,027 tests
       # against embedded PostgreSQL 17.10, zero skipped). Worker heap is
       # pinned at 3 GB in vitest.config.ts — GitHub runners provide 7 GB.
+      # Output is teed to an evidence log so the release gate can verify the
+      # published backendTestsPassed count against a real run in THIS
+      # pipeline, rather than against whatever number was last typed into
+      # production-status.json. pipefail keeps a test failure fatal through
+      # the tee.
       - name: Backend tests
-        run: npm test
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/operations/evidence"
+          set -o pipefail
+          npm test 2>&1 | tee "$GITHUB_WORKSPACE/operations/evidence/backend-tests.log"
         working-directory: backend
+
+      - name: Upload backend test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-evidence-backend-${{ github.run_attempt }}
+          path: operations/evidence/backend-tests.log
+          if-no-files-found: error
+          retention-days: 30
 
   frontend-gates:
     name: Frontend gates (lint, typecheck, drift guards, build)
@@ -215,7 +277,10 @@ jobs:
       # renders @wmpc/ui from source, which resolves react via the frontend's
       # copy (see resolve.dedupe in frontend/vitest.config.ts).
       - name: Unit tests
-        run: npm test
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/operations/evidence"
+          set -o pipefail
+          npm test 2>&1 | tee "$GITHUB_WORKSPACE/operations/evidence/frontend-tests.log"
         working-directory: frontend
 
       # STEP 211/227 -- design tokens are derived from the live theme;
@@ -231,8 +296,22 @@ jobs:
         working-directory: frontend
 
       - name: Build
-        run: npm run build
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/operations/evidence"
+          set -o pipefail
+          npm run build 2>&1 | tee "$GITHUB_WORKSPACE/operations/evidence/frontend-build.log"
         working-directory: frontend
+
+      # Feeds frontendTestsPassed and frontendStaticPages to the release
+      # gate's --strict inventory check.
+      - name: Upload frontend inventory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-evidence-frontend-${{ github.run_attempt }}
+          path: operations/evidence/
+          if-no-files-found: error
+          retention-days: 30
 
   browser-e2e:
     name: Browser E2E (deterministic critical journeys)
@@ -484,6 +563,18 @@ jobs:
           PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
           DR_EVIDENCE_DIR: /tmp/wmpc-dr-evidence
 
+      # The restore above proves the DATA came back. This proves the BUSINESS
+      # came back: wallet/ledger reconciliation, settlement arithmetic, paid
+      # orders backed by payments, and tenant isolation still FORCED on the
+      # restored database. It runs the same invariant module the hosted drill
+      # executes inside the VPC, so invariant SQL can never rot unnoticed
+      # until the middle of a real recovery.
+      - name: Post-restore business integrity invariants
+        run: node scripts/pg-evidence/dr-business-invariants.mjs --context embedded-restore --evidence /tmp/wmpc-dr-evidence/business-invariants.json
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc_drill
+
       - name: Upload DR drill evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -523,7 +614,23 @@ jobs:
         run: npm ci
         working-directory: packages/wmpc-ui
 
-      # The codified 13-criteria release gate (scripts/release-gate.mjs).
+      # Measured inventory evidence from the upstream jobs. Criterion 14
+      # verifies the published test/page counts against these real run
+      # outputs; without them those three numbers are reported as unverified
+      # rather than assumed correct.
+      - name: Download inventory evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: inventory-evidence-*-${{ github.run_attempt }}
+          merge-multiple: true
+          path: operations/evidence
+
+      # The codified 14-criteria release gate (scripts/release-gate.mjs).
+      # NOTE: the job `name:` above still reads "(13 criteria)" and is frozen
+      # on purpose — branch protection requires that exact context string
+      # (scripts/configure-main-protection.sh). Renaming it would block every
+      # PR on a check that never reports. Change both together, then re-run
+      # the protection script.
       # Automatable criteria run live checks; human-governed criteria verify
       # the required attestation markers exist in the repo. The gate never
       # fabricates a human sign-off — it enforces that evidence is present.
