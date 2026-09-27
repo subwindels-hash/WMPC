@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
+import { redactError } from '../utils/redact.js';
 
 interface AppError extends Error {
   statusCode?: number;
@@ -53,7 +54,11 @@ export function globalErrorHandler(
 
   // Log internal errors
   if (statusCode >= 500) {
-    console.error(`[${new Date().toISOString()}] Internal Error:`, err);
+    // Every unhandled 500 lands here. The raw error frequently carries the
+  // request payload that caused it — addresses, emails, card metadata — so
+  // this one line could publish more personal data than all the others
+  // combined.
+  console.error(`[${new Date().toISOString()}] Internal Error:`, redactError(err));
   }
 
   const response: Record<string, unknown> = {

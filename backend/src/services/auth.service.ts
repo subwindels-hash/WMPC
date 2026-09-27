@@ -10,6 +10,7 @@ import {
 } from '../utils/token.js';
 import { hashPassword, verifyPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
+import { maskEmail, redactError } from '../utils/redact.js';
 import { sendEmail } from '../utils/email.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -536,9 +537,15 @@ export async function requestPasswordReset(email: string): Promise<string> {
       subject: rendered.subject,
       text: rendered.body,
     });
-    console.log(`📧 Password reset email sent to ${user.email}`);
+    // Masked: a password-reset log line names an account that exists, and
+    // stdout is copied into log storage nobody classified as personal data.
+    console.log(`📧 Password reset email sent to ${maskEmail(user.email)}`);
   } catch (err) {
-    console.warn(`📧 Password reset email failed for ${user.email} (${err instanceof Error ? err.message : err}) — token remains valid`, process.env.NODE_ENV === 'development' ? `link: ${resetLink}` : '');
+    // The reset link carries a live credential. It was printed in
+    // development, which is also where screen shares and shipped-off dev
+    // log aggregators live; the token is recoverable from the database by
+    // anyone entitled to it, so the log does not need to carry it.
+    console.warn(`📧 Password reset email failed for ${maskEmail(user.email)} (${redactError(err)}) — token remains valid`);
   }
 
   return 'If an account with that email exists, a reset link has been sent';

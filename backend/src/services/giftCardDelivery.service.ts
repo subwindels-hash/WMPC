@@ -4,6 +4,7 @@ import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
+import { maskPhone, redactError } from '../utils/redact.js';
 
 // ============================================================
 // Gift card DELIVERY (STEP 283).
@@ -118,7 +119,7 @@ export function renderGiftCardMessage(input: {
 async function sendSms(phone: string, message: string): Promise<boolean> {
   if (!env.SMS_API_URL || !env.SMS_API_KEY) {
     // Mirrors the notification worker: a no-op log in dev rather than a crash.
-    console.log(`[giftcard-sms] (dev, no provider) to=${phone}`);
+    console.log(`[giftcard-sms] (dev, no provider) to=${maskPhone(phone)}`);
     return true;
   }
   try {
@@ -129,7 +130,7 @@ async function sendSms(phone: string, message: string): Promise<boolean> {
     });
     return res.ok;
   } catch (error) {
-    console.error('[giftcard-sms] send failed:', error);
+    console.error('[giftcard-sms] send failed:', redactError(error));
     return false;
   }
 }
@@ -237,7 +238,7 @@ export async function processQueuedDistributions(limit = 50) {
       results.push({ id: dist.id, delivered: r.delivered, status: r.status ?? 'UNKNOWN' });
     } catch (error) {
       results.push({ id: dist.id, delivered: false, status: 'ERROR' });
-      console.error(`[giftcard-delivery] distribution ${dist.id} failed:`, error);
+      console.error(`[giftcard-delivery] distribution ${dist.id} failed:`, redactError(error));
     }
   }
   return { processed: results.length, delivered: results.filter((r) => r.delivered).length, results };

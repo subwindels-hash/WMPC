@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as orderService from '../services/order.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { redactError } from '../utils/redact.js';
 
 const createOrderSchema = z.object({
   vendorId: z.number().int().positive(),
@@ -80,14 +81,14 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       try {
         const { grantAccessForOrder } = await import('../services/digitalProduct.service.js');
         await grantAccessForOrder(order.id);
-      } catch (e) { console.error('[digital] grant failed:', e); }
+      } catch (e) { console.error('[digital] grant failed:', redactError(e)); }
 
       // Session 6 follow-up — accrue loyalty points (best-effort, idempotent)
       try {
         const loyalty = await import('../services/loyalty.service.js');
         await loyalty.accrueForOrder(req.user.userId, order.id, totalAmount);
       } catch (e) {
-        console.error('[loyalty] accrue failed:', e);
+        console.error('[loyalty] accrue failed:', redactError(e));
       }
     }
 
@@ -108,7 +109,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         const { createPaymentIntentForOrder } = await import('../services/order.service.js');
         await createPaymentIntentForOrder(order);
       } catch (e) {
-        console.error('[payment-intent] legacy checkout wiring failed:', e);
+        console.error('[payment-intent] legacy checkout wiring failed:', redactError(e));
       }
     }
   } catch (error) {

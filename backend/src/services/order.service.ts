@@ -10,6 +10,7 @@ import { authIdentityContext } from './auth.service.js';
 // Session 36 Module 2 — pure initial-payment helper (no cycle: checkoutEntitlement
 // does not import order.service).
 import { installmentInitialPayment } from './checkoutEntitlement.service.js';
+import { redactError } from '../utils/redact.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -641,7 +642,7 @@ export async function createOrder(input: CreateOrderInput) {
     try {
       await recordPromotionUsage(promotion.promotionId, input.customerId, order.id, promotionDiscount, { code: promotion.code, vendorId: input.vendorId });
     } catch (error) {
-      console.error('[promotion] usage record failed:', error);
+      console.error('[promotion] usage record failed:', redactError(error));
     }
   }
 
@@ -667,7 +668,7 @@ export async function createOrder(input: CreateOrderInput) {
       categoryId: product?.category_id ?? null,
     });
   } catch (error) {
-    console.error('[commission] record failed at order creation:', error);
+    console.error('[commission] record failed at order creation:', redactError(error));
   }
 
   // WMPC Animal & Livestock: specialized fulfillment record while still
@@ -838,7 +839,7 @@ export async function payOrderWithWallet(input: {
     const { ensureKitchenOrderForPaidOrder } = await import('./food.service.js');
     await ensureKitchenOrderForPaidOrder(input.orderId);
   } catch (e) {
-    console.error('[kitchen] post-payment hook failed:', e);
+    console.error('[kitchen] post-payment hook failed:', redactError(e));
   }
 
   // Session 36 Module 2 (spec §20) — unified per-type entitlement dispatch runs

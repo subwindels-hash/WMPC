@@ -4,6 +4,7 @@ import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
 import { renderTemplate, sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
+import { maskPhone, redactError } from '../utils/redact.js';
 
 // ------------------------------------------------------------------
 // FORCE-RLS phase 5a (2026-08-12): queue workers have NO request ALS
@@ -20,7 +21,25 @@ import { withTenantContext, getServiceContext } from '../config/database.js';
 
 async function sendSms(phone: string, message: string): Promise<boolean> {
   if (!env.SMS_API_URL || !env.SMS_API_KEY) {
-    console.log(`[sms] (dev, no provider) to=${phone} :: ${message}`);
+    // This used to log the number and the full message body and then
+    // `return true`. Two defects in three lines:
+    //
+    //  1. SMS_API_URL/SMS_API_KEY are optional in EVERY environment, so a
+    //     production deploy that forgot them took this branch. The caller
+    //     pushed 'sms' onto the delivered channels and the audit log
+    //     recorded a dispatch. Password resets, verification codes and
+    //     order updates were dropped while the evidence said delivered —
+    //     the same failure as marking an erasure complete without erasing.
+    //  2. The message body is exactly where one-time codes live, so the
+    //     credential was written to stdout alongside the number.
+    //
+    // Unconfigured is now a failure in production, and the dev sink logs a
+    // masked number and the message LENGTH, never its contents.
+    if (env.NODE_ENV === 'production') {
+      console.error('[sms] no provider configured — message not sent (set SMS_API_URL and SMS_API_KEY)');
+      return false;
+    }
+    console.log(`[sms] (dev, no provider) to=${maskPhone(phone)} :: ${message.length} chars`);
     return true;
   }
   try {
@@ -38,7 +57,7 @@ async function sendSms(phone: string, message: string): Promise<boolean> {
     });
     return res.ok;
   } catch (error) {
-    console.error('[sms] send failed:', error);
+    console.error('[sms] send failed:', redactError(error));
     return false;
   }
 }
@@ -93,6 +112,16 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
       if (!user) return;
 
       const results: string[] = [];
+
+      // Channels that were requested and attempted but did not go out. The
+
+      // audit row used to record only successes, so a total delivery failure
+
+      // and a successful dispatch produced the same evidence: an empty or
+
+      // partial `channels` list with nothing saying anything was attempted.
+
+      const failed: string[] = [];
 
       // 1. In-app (always persisted; read by NotificationCenter)
       if (requested.includes('IN_APP') && prefs.inApp) {
@@ -171,12 +200,14 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
           html: newsletterHtml,
         });
         if (ok) results.push('email');
+        else failed.push('email');
       }
 
       // 3. SMS
       if (requested.includes('SMS') && prefs.sms && user.phone) {
         const ok = await sendSms(user.phone, `${title}${body ? ` — ${body}` : ''}`);
         if (ok) results.push('sms');
+        else failed.push('sms');
       }
 
       // Audit trail for multi-channel dispatch. Explicit tenant stamp:
@@ -198,6 +229,7 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
                 type,
                 title,
                 channels: results,
+                failedChannels: failed,
                 jobId: job.id,
                 attempts: job.attemptsMade,
               } as Prisma.InputJsonValue,
@@ -210,7 +242,7 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
   );
 
   worker.on('failed', (job, err) => {
-    console.error(`[queue] notification job ${job?.id} failed after retries:`, err.message);
+    console.error(`[queue] notification job ${job?.id} failed after retries:`, redactError(err));
   });
 
   worker.on('completed', (job) => {

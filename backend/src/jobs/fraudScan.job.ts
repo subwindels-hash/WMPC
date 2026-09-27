@@ -1,5 +1,6 @@
 import * as fraudService from '../services/fraud.service.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
+import { redactError } from '../utils/redact.js';
 
 /**
  * Fraud Scan Job
@@ -109,7 +110,7 @@ export async function runFraudScanJob() {
       }
     }
   } catch (err) {
-    console.error('[FraudScanJob] Error:', err);
+    console.error('[FraudScanJob] Error:', redactError(err));
   }
 
   // 4. Deep Batch 2 — gift-card abuse detection (Step 10)
