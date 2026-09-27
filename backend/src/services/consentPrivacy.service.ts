@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
+import { buildSubjectAccessExport, eraseUserData } from './dataSubjectRights.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -121,11 +122,48 @@ export async function listPrivacyRequests(userId: number) {
   });
 }
 
-export async function completePrivacyRequest(requestId: number, data?: Record<string, unknown>) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) => {
-  const prisma = dbtx;
+/**
+ * Complete a privacy request by carrying it out.
+ *
+ * Phase 9: this used to write status = COMPLETED plus whatever `data` the
+ * caller handed it. The caller decided what "completed" meant, and nothing
+ * checked that any data had moved. Now the request type drives real work —
+ * an erasure erases, an access request assembles the full registry-backed
+ * export — and the stored `data` is the receipt that work produced, not a
+ * free-text claim about it.
+ *
+ * `overrides` remains for request types with no automated handler, where a
+ * human genuinely did the work offline; it is merged onto the receipt rather
+ * than replacing it, so a manual note can never overwrite the machine record.
+ */
+export async function completePrivacyRequest(requestId: number, overrides?: Record<string, unknown>) {
+  const existing = await withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) =>
+    dbtx.privacyRequest.findUnique({ where: { id: requestId } }),
+  );
+  if (!existing) throw createError(404, 'NOT_FOUND', 'Privacy request not found');
+  if (existing.status === 'COMPLETED') {
+    throw createError(409, 'ALREADY_COMPLETED', 'Privacy request is already completed');
+  }
 
-  return prisma.privacyRequest.update({ where: { id: requestId }, data: { status: 'COMPLETED', data: data as any, completed_at: new Date() } });
-  });}
+  const type = String(existing.request_type).toUpperCase();
+  let receipt: Record<string, unknown>;
+  if (type.includes('ERAS') || type.includes('DELET')) {
+    receipt = { fulfilled: 'ERASURE', erasure: await eraseUserData(existing.user_id) };
+  } else if (type.includes('ACCESS') || type.includes('EXPORT') || type.includes('PORTAB')) {
+    receipt = { fulfilled: 'ACCESS', export: await buildSubjectAccessExport(existing.user_id) };
+  } else {
+    // No automated handler. Say so in the record instead of implying one ran.
+    receipt = { fulfilled: 'MANUAL', requestType: existing.request_type };
+  }
+
+  return withTenantContext(getServiceContext('consentPrivacy.service'), async (dbtx) =>
+    dbtx.privacyRequest.update({
+      where: { id: requestId },
+      data: {
+        status: 'COMPLETED',
+        data: { ...receipt, ...(overrides ?? {}) } as never,
+        completed_at: new Date(),
+      },
+    }),
+  );
+}

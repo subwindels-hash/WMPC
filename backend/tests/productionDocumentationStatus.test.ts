@@ -59,7 +59,7 @@ describe('current production documentation status', () => {
       openApiOperations: 1651,
       graphQlQueries: 720,
       graphQlMutations: 931,
-      backendTestsPassed: 2428,
+      backendTestsPassed: 2448,
       frontendTestsPassed: 90,
       frontendStaticPages: 304,
     });

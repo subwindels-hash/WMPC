@@ -180,6 +180,17 @@ jobs:
         run: npm run security:check
         working-directory: backend
 
+      # Personal-data registry gate: fails when a table holding personal data
+      # is not classified for erasure and export. Before this existed, the
+      # subject access export named seven tables while 120 held personal data,
+      # and nothing could notice the gap widening. Adding a table that stores
+      # personal data now breaks the build until someone decides what happens
+      # to it when a person asks to be forgotten -- which is a cheaper moment
+      # to decide than a regulator's deadline.
+      - name: Personal data registry gate
+        run: npm run privacy:check
+        working-directory: backend
+
       # STEP 209/231 -- SBOM signature verification (key-gated): runs only
       # when WMPC_SBOM_PUBLIC_KEY is provisioned in the runner env. Without
       # a key this step is skipped, never faked.

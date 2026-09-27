@@ -4,6 +4,7 @@ import { PrismaClient, LegalDocumentType, DataRequestType } from '@prisma/client
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
+import { buildSubjectAccessExport, eraseUserData } from './dataSubjectRights.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -189,38 +190,50 @@ export async function listAllDataRequests() {
   });
 }
 
+/**
+ * Fulfil a data request — by actually fulfilling it.
+ *
+ * Phase 9: this used to set status = COMPLETED and nothing else. An ERASE
+ * request could be closed while every row survived, and the database would
+ * show a tidy record of compliance that had never happened. The status is
+ * now a consequence of the work rather than a substitute for it: the
+ * erasure or export runs first, and only a successful run closes the
+ * request. A failure leaves it open, which is the honest state.
+ */
 export async function fulfillDataRequest(requestId: number, adminId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('legal.service'), async (dbtx) => {
-  const prisma = dbtx;
+  const existing = await withTenantContext(getServiceContext('legal.service'), async (dbtx) =>
+    dbtx.dataRequest.findUnique({ where: { id: requestId } }),
+  );
+  if (!existing) throw createError(404, 'NOT_FOUND', 'Data request not found');
+  if (existing.status === 'COMPLETED') {
+    throw createError(409, 'ALREADY_COMPLETED', 'Data request is already completed');
+  }
 
-  return prisma.dataRequest.update({
-    where: { id: requestId },
-    data: { status: 'COMPLETED', handled_by: adminId, updated_at: new Date() },
-  });
-  });}
+  let result: Record<string, unknown>;
+  if (existing.type === 'ERASE') {
+    result = { erasure: await eraseUserData(existing.user_id) };
+  } else {
+    // ACCESS and PORTABLE both answer "what do you hold about me"; the
+    // difference is the delivery format, not the contents.
+    result = { export: await buildSubjectAccessExport(existing.user_id) };
+  }
+
+  const updated = await withTenantContext(getServiceContext('legal.service'), async (dbtx) =>
+    dbtx.dataRequest.update({
+      where: { id: requestId },
+      data: { status: 'COMPLETED', handled_by: adminId, updated_at: new Date() },
+    }),
+  );
+  return { ...updated, result };
+}
 
 // ---- GDPR export: assemble a user's data into a JSON object ----
 
 export async function exportUserData(userId: number) {
-  // Module 52 — the user's OWN GDPR export (record-derived tenant).
-  return withTenantContext(legalUserContext(await resolveLegalUserTenant(userId)), async (dbtx) => {
-  const prisma = dbtx;
-  const [user, orders, reviews, wallet, wishlist, notifications, searchHistory] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, first_name: true, last_name: true, phone: true, created_at: true, role: { select: { name: true } } },
-    }),
-    prisma.order.findMany({ where: { customer_id: userId }, include: { items: true }, take: 500 }),
-    prisma.review.findMany({ where: { user_id: userId }, take: 500 }),
-    prisma.wallet.findUnique({ where: { user_id: userId } }),
-    prisma.wishlistItem.findMany({ where: { user_id: userId }, take: 500 }),
-    prisma.notification.findMany({ where: { user_id: userId }, take: 500 }),
-    prisma.searchHistory.findMany({ where: { user_id: userId }, take: 200 }),
-  ]);
-  if (!user) throw createError(404, 'NOT_FOUND', 'User not found');
-  return { user, orders, reviews, wallet, wishlist, notifications, searchHistory, exportedAt: new Date().toISOString() };
-  });
+  // Phase 9: was seven hand-picked tables capped at 500 rows each, out of the
+  // 120 that hold personal data. Delegates to the registry-driven export so
+  // there is exactly one answer to "what do we hold about this person", and
+  // one place that has to stay current.
+  return buildSubjectAccessExport(userId);
 }
 
