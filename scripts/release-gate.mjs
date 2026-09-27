@@ -195,7 +195,14 @@ const CHECKS = [
       if (!exists('TEST_REPORT.md')) return fail('TEST_REPORT.md missing');
       if (!fileContains('GAP_ANALYSIS.md', /191|271/)) return fail('spec-gap registry (191–200 / 271–280) missing from GAP_ANALYSIS.md');
       if (!fileContains('PRODUCTION_READINESS.md', /NDPR|GDPR|PCI/i)) return fail('compliance evidence (NDPR/GDPR/PCI) missing in readiness doc');
-      pass('test report + spec-gap registry + NDPR/GDPR/PCI evidence present');
+      // The checks above only prove a document mentions a regulation. This
+      // one proves the code can answer a data subject: every table holding
+      // personal data must be classified for export and erasure, or the
+      // subject access response is silently incomplete.
+      const privacy = sh('node scripts/validate-personal-data-registry.mjs', path.join(root, 'backend'), { allowFail: true });
+      if (!privacy.ok) return fail(`personal-data registry out of date:\n${privacy.out.slice(-800)}`);
+      const classified = privacy.out.match(/(\d+) tables holding personal data/)?.[1] ?? '?';
+      pass(`test report + spec-gap registry + NDPR/GDPR/PCI evidence present · ${classified} personal-data tables classified for erasure and export`);
     },
   },
   {
@@ -254,7 +261,24 @@ const CHECKS = [
       const refs = sh('node scripts/docs-reference-check.mjs', root, { allowFail: true });
       if (!refs.ok) return fail(`documentation references broken:\n${refs.out.slice(-1200)}`);
       const scanned = refs.out.match(/markdown files scanned\s*:\s*(\d+)/)?.[1] ?? '?';
-      pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves`);
+      // Paths and commands resolving is not the same as the published
+      // numbers being true. verifiedInventory was previously guarded by a
+      // test that compared it to a hardcoded copy of itself, and two of its
+      // nine values were wrong for two phases. --strict additionally
+      // refuses to accept a measured value that no run in this pipeline
+      // produced.
+      const inventoryArgs = [
+        ['--backend-tests', 'operations/evidence/backend-tests.log'],
+        ['--frontend-tests', 'operations/evidence/frontend-tests.log'],
+        ['--build-log', 'operations/evidence/frontend-build.log'],
+      ]
+        .filter(([, file]) => exists(file))
+        .map(([flagName, file]) => `${flagName} ${path.join(root, file)}`)
+        .join(' ');
+      const inventory = sh(`node scripts/verify-inventory.mjs ${inventoryArgs}`, path.join(root, 'backend'), { allowFail: true });
+      if (!inventory.ok) return fail(`verified inventory does not match its sources:\n${inventory.out.slice(-1000)}`);
+      const confirmed = inventory.out.match(/(\d+\/9) values confirmed/)?.[1] ?? '?';
+      pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves · inventory ${confirmed} confirmed against source`);
     },
   },
 ];

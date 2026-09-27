@@ -160,6 +160,17 @@ jobs:
       - name: Documentation reference check
         run: npm run docs:check
 
+      # Verified-inventory gate. The nine numbers in
+      # docs/ops/production-status.json used to be guarded by a test that
+      # compared them to a hardcoded copy of themselves -- which detects an
+      # edit but never a falsehood, and two of them were false for two
+      # phases. This derives each one from the artifact it describes. The
+      # three measured values are checked later, in the release gate, from
+      # the actual run output of this pipeline.
+      - name: Verified inventory check
+        run: npm run inventory:check
+        working-directory: backend
+
       # STEP 209/231 -- SBOM generation + drift check: the committed SBOM
       # must match the dependency tree; a changed dependency set without a
       # regenerated SBOM fails CI.
@@ -206,9 +217,26 @@ jobs:
       # rls-evidence job below (proven 2026-08-19: 237 files / 3,027 tests
       # against embedded PostgreSQL 17.10, zero skipped). Worker heap is
       # pinned at 3 GB in vitest.config.ts — GitHub runners provide 7 GB.
+      # Output is teed to an evidence log so the release gate can verify the
+      # published backendTestsPassed count against a real run in THIS
+      # pipeline, rather than against whatever number was last typed into
+      # production-status.json. pipefail keeps a test failure fatal through
+      # the tee.
       - name: Backend tests
-        run: npm test
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/operations/evidence"
+          set -o pipefail
+          npm test 2>&1 | tee "$GITHUB_WORKSPACE/operations/evidence/backend-tests.log"
         working-directory: backend
+
+      - name: Upload backend test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-evidence-backend-${{ github.run_attempt }}
+          path: operations/evidence/backend-tests.log
+          if-no-files-found: error
+          retention-days: 30
 
   frontend-gates:
     name: Frontend gates (lint, typecheck, drift guards, build)
@@ -249,7 +277,10 @@ jobs:
       # renders @wmpc/ui from source, which resolves react via the frontend's
       # copy (see resolve.dedupe in frontend/vitest.config.ts).
       - name: Unit tests
-        run: npm test
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/operations/evidence"
+          set -o pipefail
+          npm test 2>&1 | tee "$GITHUB_WORKSPACE/operations/evidence/frontend-tests.log"
         working-directory: frontend
 
       # STEP 211/227 -- design tokens are derived from the live theme;
@@ -265,8 +296,22 @@ jobs:
         working-directory: frontend
 
       - name: Build
-        run: npm run build
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/operations/evidence"
+          set -o pipefail
+          npm run build 2>&1 | tee "$GITHUB_WORKSPACE/operations/evidence/frontend-build.log"
         working-directory: frontend
+
+      # Feeds frontendTestsPassed and frontendStaticPages to the release
+      # gate's --strict inventory check.
+      - name: Upload frontend inventory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-evidence-frontend-${{ github.run_attempt }}
+          path: operations/evidence/
+          if-no-files-found: error
+          retention-days: 30
 
   browser-e2e:
     name: Browser E2E (deterministic critical journeys)
@@ -568,6 +613,17 @@ jobs:
       - name: Install component-library deps
         run: npm ci
         working-directory: packages/wmpc-ui
+
+      # Measured inventory evidence from the upstream jobs. Criterion 14
+      # verifies the published test/page counts against these real run
+      # outputs; without them those three numbers are reported as unverified
+      # rather than assumed correct.
+      - name: Download inventory evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: inventory-evidence-*-${{ github.run_attempt }}
+          merge-multiple: true
+          path: operations/evidence
 
       # The codified 14-criteria release gate (scripts/release-gate.mjs).
       # NOTE: the job `name:` above still reads "(13 criteria)" and is frozen

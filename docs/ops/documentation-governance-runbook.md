@@ -13,6 +13,46 @@ Two automated gates make documentation falsifiable. Both run in CI
 |---|---|---|
 | Capability matrix drift | `npm run capability:check` | `docs/CAPABILITY_MATRIX.md` no longer matches what the code generates |
 | Documentation references | `npm run docs:check` | A documented repository path, `npm run` command, or relative markdown link does not resolve |
+| Verified inventory | `npm run inventory:check` | A number in `verifiedInventory` disagrees with the artifact it describes |
+
+## Why the inventory gate exists
+
+The first two gates check that documentation *points* at things that exist.
+Neither checks whether what it *says* is true.
+
+`verifiedInventory` in `production-status.json` was guarded by a test that
+asserted the block equalled a hardcoded copy of the same nine numbers. That
+detects an edit. It cannot detect a number being wrong, because nothing ever
+compared it to the system it described. Two of the nine were false:
+
+| Value | Claimed | Actual | Wrong since |
+|---|---:|---:|---|
+| `frontendTestsPassed` | 90 | 120 | phase 8 added 30 a11y tests |
+| `frontendStaticPages` | 304 | 310 | a docs section was added |
+
+Both guards stayed green throughout. `backend/scripts/verify-inventory.mjs`
+now computes each number from its source.
+
+### Derived vs measured
+
+| Kind | Values | Checked |
+|---|---|---|
+| **Derived** | `prismaModels`, `prismaEnums`, `openApiPaths`, `openApiOperations`, `graphQlQueries`, `graphQlMutations` | Always — parsed from committed artifacts |
+| **Measured** | `backendTestsPassed`, `frontendTestsPassed`, `frontendStaticPages` | Only against real run output |
+
+A measured value cannot be confirmed by reading the repository; it only
+exists once something is executed. CI tees the backend suite, frontend suite
+and `next build` to `operations/evidence/` and uploads them; the release gate
+downloads them and runs the check with `--strict`, which **fails if a
+measured number has no run behind it**. A number nobody measured must not be
+presented as verified.
+
+### When this gate fails
+
+Find out which side is wrong before touching anything. If the system changed,
+the number is stale — update `production-status.json`. If the number was
+always wrong, say so in the commit. Do not re-pin a value to make the gate
+quiet; that is precisely the failure mode the old test institutionalised.
 
 ## The status surfaces
 

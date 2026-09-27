@@ -33,6 +33,7 @@
     "observability:check": "node scripts/validate-observability.mjs",
     "security:check": "node scripts/validate-security.mjs",
     "privacy:check": "node scripts/validate-personal-data-registry.mjs",
+    "inventory:check": "node scripts/verify-inventory.mjs",
     "observability:drill": "node scripts/observability-incident-drill.mjs",
     "sdk:generate": "node scripts/generate-sdk.mjs",
     "sdk:check": "node scripts/generate-sdk.mjs --check",
