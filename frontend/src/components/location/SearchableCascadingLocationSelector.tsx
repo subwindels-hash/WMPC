@@ -175,8 +175,8 @@ export default function SearchableCascadingLocationSelector({
     <div className="border rounded-xl p-5 space-y-4">
       <div className="flex justify-between items-center">
         <div className="font-semibold">{mode} Locations</div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={worldwide} onChange={e => handleWorldwideChange(e.target.checked)} />
+        <label htmlFor="handleworldwidechange-e-target-checked-w" className="flex items-center gap-2 text-sm">
+          <input id="handleworldwidechange-e-target-checked-w" type="checkbox" checked={worldwide} onChange={e => handleWorldwideChange(e.target.checked)} />
           Worldwide
         </label>
       </div>
@@ -197,8 +197,8 @@ export default function SearchableCascadingLocationSelector({
 
           {/* Country */}
           <div>
-            <label className="text-sm font-medium">Country</label>
-            <input
+            <label htmlFor="country" className="text-sm font-medium">Country</label>
+            <input id="country"
               type="text"
               value={countrySearch}
               onChange={e => handleCountrySearch(e.target.value)}
@@ -221,8 +221,8 @@ export default function SearchableCascadingLocationSelector({
           {/* State */}
           {selection.country && (
             <div>
-              <label className="text-sm font-medium">State / Province</label>
-              <input
+              <label htmlFor="state-province" className="text-sm font-medium">State / Province</label>
+              <input id="state-province"
                 type="text"
                 value={stateSearch}
                 onChange={e => setStateSearch(e.target.value)}
@@ -246,8 +246,8 @@ export default function SearchableCascadingLocationSelector({
           {/* City */}
           {selection.state && (
             <div>
-              <label className="text-sm font-medium">City</label>
-              <input
+              <label htmlFor="city" className="text-sm font-medium">City</label>
+              <input id="city"
                 type="text"
                 value={citySearch}
                 onChange={e => setCitySearch(e.target.value)}

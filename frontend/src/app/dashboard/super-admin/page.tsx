@@ -128,8 +128,8 @@ export default function SuperAdminDashboard() {
                   minLength={8}
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
-                  <select
+                  <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                  <select id="role"
                     value={createForm.roleName}
                     onChange={(e) => setCreateForm((p) => ({ ...p, roleName: e.target.value as any }))}
                     className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"

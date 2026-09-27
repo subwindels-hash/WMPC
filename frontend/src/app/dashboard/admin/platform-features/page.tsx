@@ -7,6 +7,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import api from '@/lib/api';
+import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 import toast from 'react-hot-toast';
 
 // ============================================================
@@ -98,6 +99,16 @@ function Manager() {
   const [enableAt, setEnableAt] = useState('');
   const [disableAt, setDisableAt] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Each overlay below dismisses on backdrop click, which is pointer-only.
+  // Escape is what makes them reachable-and-leavable from the keyboard, and
+  // is why the backdrops can be marked role="presentation".
+  const closeAction = useCallback(() => { if (!busy) setActionTarget(null); }, [busy]);
+  const closeSchedule = useCallback(() => { if (!busy) setScheduleTarget(null); }, [busy]);
+  const closeAudit = useCallback(() => setAuditTarget(null), []);
+  useEscapeToClose(Boolean(actionTarget), closeAction);
+  useEscapeToClose(Boolean(scheduleTarget), closeSchedule);
+  useEscapeToClose(Boolean(auditTarget), closeAudit);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -388,8 +399,8 @@ function Manager() {
 
       {/* ---- Action confirmation modal ---- */}
       {actionTarget && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => !busy && setActionTarget(null)}>
-          <div className="max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) setActionTarget(null); }}>
+          <div className="max-w-lg w-full" role="dialog" aria-modal="true" aria-label={`${actionTarget.action} ${actionTarget.feature.name}`}>
           <Card className="p-6 space-y-4">
             <h3 className="text-lg font-bold text-gray-900 capitalize">
               {actionTarget.action} — {actionTarget.feature.name}
@@ -437,8 +448,8 @@ function Manager() {
 
       {/* ---- Schedule modal ---- */}
       {scheduleTarget && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => !busy && setScheduleTarget(null)}>
-          <div className="max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) setScheduleTarget(null); }}>
+          <div className="max-w-lg w-full" role="dialog" aria-modal="true" aria-label={`Schedule ${scheduleTarget.name}`}>
           <Card className="p-6 space-y-4">
             <h3 className="text-lg font-bold text-gray-900">Schedule — {scheduleTarget.name}</h3>
             <p className="font-mono text-xs text-gray-400">{scheduleTarget.key} · {env} · times are stored server-side as UTC</p>
@@ -475,8 +486,8 @@ function Manager() {
 
       {/* ---- Audit drawer ---- */}
       {auditTarget && (
-        <div className="fixed inset-0 bg-black/40 z-50" onClick={() => setAuditTarget(null)}>
-          <div className="absolute right-0 top-0 h-full w-full max-w-xl bg-white shadow-xl overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/40 z-50" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setAuditTarget(null); }}>
+          <div className="absolute right-0 top-0 h-full w-full max-w-xl bg-white shadow-xl overflow-y-auto" role="dialog" aria-modal="true" aria-label={`Audit ${auditTarget.name}`}>
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-gray-900">Audit — {auditTarget.name}</h3>

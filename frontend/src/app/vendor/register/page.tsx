@@ -69,8 +69,8 @@ export default function VendorRegisterPage() {
             <Input id="email" label="Email" type="email" value={form.email} onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))} required />
             <Input id="password" label="Password" type="password" value={form.password} onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))} required minLength={8} />
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Vendor type</label>
-              <select value={form.vendorType} onChange={(e) => setForm(p => ({ ...p, vendorType: e.target.value }))} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <label htmlFor="vendor-type" className="block text-sm font-medium text-gray-700 mb-1">Vendor type</label>
+              <select id="vendor-type" value={form.vendorType} onChange={(e) => setForm(p => ({ ...p, vendorType: e.target.value }))} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                 <option value="GENERAL">General</option>
                 <option value="FOOD">Food</option>
                 <option value="DIGITAL">Digital</option>

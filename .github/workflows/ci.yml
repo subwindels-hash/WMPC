@@ -101,6 +101,9 @@ jobs:
         run: npm run typecheck
         working-directory: backend
 
+      # Lint includes the jsx-a11y recommended ruleset, which is the only
+      # accessibility check that reaches all 211 pages; the axe tests below
+      # cover rendered DOM for the shared primitives.
       - name: Lint
         run: npm run lint
         working-directory: backend

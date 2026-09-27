@@ -262,9 +262,9 @@ function Checkout() {
 
           {/* Coupon (Session 6) */}
           <div className="mt-4 pt-4 border-t border-gray-100">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Coupon code</label>
+            <label htmlFor="coupon-code" className="block text-sm font-medium text-gray-700 mb-1">Coupon code</label>
             <div className="flex gap-2">
-              <input
+              <input id="coupon-code"
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                 placeholder="SAVE10"

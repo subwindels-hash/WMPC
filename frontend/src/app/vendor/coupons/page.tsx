@@ -74,8 +74,8 @@ function Coupons() {
         <form onSubmit={create} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <Input label="Code" value={draft.code} onChange={(e: any) => setDraft({ ...draft, code: e.target.value.toUpperCase() })} />
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-            <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as 'PERCENT' | 'FIXED' })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+            <select id="type" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as 'PERCENT' | 'FIXED' })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
               <option value="PERCENT">Percent (%)</option>
               <option value="FIXED">Fixed amount</option>
             </select>

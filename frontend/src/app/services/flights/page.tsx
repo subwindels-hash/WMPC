@@ -136,30 +136,30 @@ function FlightsPage() {
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-xs text-gray-500">From</label>
-            <select value={origin} onChange={(e) => setOrigin(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
+            <label htmlFor="from" className="block text-xs text-gray-500">From</label>
+            <select id="from" value={origin} onChange={(e) => setOrigin(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
               {AIRPORTS.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs text-gray-500">To</label>
-            <select value={destination} onChange={(e) => setDestination(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
+            <label htmlFor="to" className="block text-xs text-gray-500">To</label>
+            <select id="to" value={destination} onChange={(e) => setDestination(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
               {AIRPORTS.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs text-gray-500">Date</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+            <label htmlFor="date" className="block text-xs text-gray-500">Date</label>
+            <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
           </div>
           <div>
-            <label className="block text-xs text-gray-500">Cabin</label>
-            <select value={cabin} onChange={(e) => setCabin(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
+            <label htmlFor="cabin" className="block text-xs text-gray-500">Cabin</label>
+            <select id="cabin" value={cabin} onChange={(e) => setCabin(e.target.value)} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
               {['ECONOMY', 'BUSINESS', 'FIRST'].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs text-gray-500">Adults</label>
-            <select value={adults} onChange={(e) => setAdults(Number(e.target.value))} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
+            <label htmlFor="adults" className="block text-xs text-gray-500">Adults</label>
+            <select id="adults" value={adults} onChange={(e) => setAdults(Number(e.target.value))} className="rounded border border-gray-200 px-2 py-1.5 text-sm">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>

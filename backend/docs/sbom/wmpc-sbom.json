@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:f8eb50146ea4",
+  "serialNumber": "urn:uuid:9f25d641faa0",
   "metadata": {
     "component": {
       "type": "application",
@@ -9276,8 +9276,8 @@
     {
       "type": "library",
       "name": "axe-core",
-      "version": "4.12.1",
-      "purl": "pkg:npm/axe-core@4.12.1",
+      "version": "4.13.0",
+      "purl": "pkg:npm/axe-core@4.13.0",
       "licenses": [
         {
           "license": "MPL-2.0"

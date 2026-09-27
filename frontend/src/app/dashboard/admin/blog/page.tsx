@@ -48,14 +48,14 @@ function BlogAdmin() {
           <Input label="Title" value={draft.title} onChange={(e: any) => setDraft({ ...draft, title: e.target.value })} />
           <Input label="Excerpt" value={draft.excerpt} onChange={(e: any) => setDraft({ ...draft, excerpt: e.target.value })} />
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Body</label>
-            <textarea value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={10} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono" />
+            <label htmlFor="body" className="block text-sm font-medium text-gray-700 mb-1">Body</label>
+            <textarea id="body" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={10} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Tags (comma-separated)" value={draft.tags} onChange={(e: any) => setDraft({ ...draft, tags: e.target.value })} />
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-              <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as 'DRAFT' | 'PUBLISHED' })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select id="status" value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as 'DRAFT' | 'PUBLISHED' })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                 <option value="DRAFT">Draft</option>
                 <option value="PUBLISHED">Publish</option>
               </select>

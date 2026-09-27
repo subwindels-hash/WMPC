@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { SelectHTMLAttributes, ReactNode } from 'react';
 import { cn } from '../cn';
 
@@ -11,8 +12,12 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 /**
  * Select dropdown with label/error support, styled with the semantic tokens.
  */
-export function Select({ label, error, options, placeholder, className, style, id, ...rest }: SelectProps) {
-  const selectId = id ?? rest.name;
+export function Select({ label, error, options, placeholder, className, style, id, 'aria-describedby': describedBy, ...rest }: SelectProps) {
+  const generatedId = useId();
+  // See Input: falling back to `name` alone leaves htmlFor undefined.
+  const selectId = id ?? rest.name ?? generatedId;
+  const errorId = `${selectId}-error`;
+  const describedByIds = [describedBy, error ? errorId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontFamily: 'var(--wmpc-font-sans)' }}>
       {label ? (
@@ -23,6 +28,7 @@ export function Select({ label, error, options, placeholder, className, style, i
       <select
         id={selectId}
         aria-invalid={error ? true : undefined}
+        aria-describedby={describedByIds}
         className={cn('wmpc-select', className)}
         style={{
           padding: '8px 12px',
@@ -44,7 +50,9 @@ export function Select({ label, error, options, placeholder, className, style, i
         ))}
       </select>
       {error ? (
-        <span style={{ color: 'var(--wmpc-danger)', fontSize: 12 }}>{error}</span>
+        <span id={errorId} role="alert" style={{ color: 'var(--wmpc-danger)', fontSize: 12 }}>
+          {error}
+        </span>
       ) : null}
     </div>
   );

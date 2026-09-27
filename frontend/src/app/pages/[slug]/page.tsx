@@ -89,8 +89,16 @@ function BlockRenderer({ block }: { block: PageBlock }) {
         <img src={String(cfg.src)} alt={String(cfg.alt ?? '')} className="w-full rounded-xl object-cover max-h-96" />
       ) : null;
     case 'VIDEO':
+      // See widgets.tsx: a captions track is rendered when the page author
+      // supplied one. An uncaptioned video is a content gap the platform
+      // surfaces rather than papers over with an empty track.
       return cfg.src ? (
-        <video src={String(cfg.src)} controls className="w-full rounded-xl bg-black aspect-video" />
+        // eslint-disable-next-line jsx-a11y/media-has-caption -- a <track kind="captions"> is rendered whenever the author supplied a captions file (see the conditional below); the rule cannot see a conditional child. Video without captions is a content obligation on the author, tracked in docs/ops/accessibility-runbook.md.
+        <video src={String(cfg.src)} controls className="w-full rounded-xl bg-black aspect-video">
+          {cfg.captions ? (
+            <track kind="captions" src={String(cfg.captions)} srcLang={String(cfg.captionsLang ?? 'en')} label="Captions" default />
+          ) : null}
+        </video>
       ) : null;
     case 'FAQ':
       return (

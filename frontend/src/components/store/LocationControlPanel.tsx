@@ -83,8 +83,8 @@ export default function LocationControlPanel({ value, onSave }: LocationControlP
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Shipping mode</label>
-          <select
+          <label htmlFor="shipping-mode" className="block text-sm font-medium text-gray-700 mb-1">Shipping mode</label>
+          <select id="shipping-mode"
             value={draft.shipping_mode}
             onChange={(e) => setDraft({ ...draft, shipping_mode: e.target.value })}
             className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
@@ -114,8 +114,8 @@ export default function LocationControlPanel({ value, onSave }: LocationControlP
       <div className="rounded-lg border border-gray-200 p-4">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-gray-700">Where products are displayed</p>
-          <label className="inline-flex items-center gap-2 text-sm">
-            <input
+          <label htmlFor="setdraft-draft-display-locations-draft-d" className="inline-flex items-center gap-2 text-sm">
+            <input id="setdraft-draft-display-locations-draft-d"
               type="checkbox"
               checked={draft.display_locations?.worldwide ?? true}
               onChange={(e) =>

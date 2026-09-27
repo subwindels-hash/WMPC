@@ -256,7 +256,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
         >
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Selected image preview" className="h-24 w-24 rounded-xl object-cover shadow" />
+            <img src={preview} alt="Selected preview" className="h-24 w-24 rounded-xl object-cover shadow" />
           ) : (
             <span className="text-3xl" aria-hidden="true">📷</span>
           )}

@@ -67,16 +67,16 @@ function Campaigns() {
             <Input label="Name" value={draft.name} onChange={(e: any) => setDraft({ ...draft, name: e.target.value })} />
             <Input label="Subject" value={draft.subject} onChange={(e: any) => setDraft({ ...draft, subject: e.target.value })} />
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Segment</label>
-              <select value={draft.segment} onChange={(e) => setDraft({ ...draft, segment: e.target.value })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <label htmlFor="segment" className="block text-sm font-medium text-gray-700 mb-1">Segment</label>
+              <select id="segment" value={draft.segment} onChange={(e) => setDraft({ ...draft, segment: e.target.value })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                 <option value="ALL_CUSTOMERS">All customers</option>
                 <option value="ALL_VENDORS">All vendors</option>
                 <option value="ALL">Everyone</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Channel</label>
-              <select value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: e.target.value })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <label htmlFor="channel" className="block text-sm font-medium text-gray-700 mb-1">Channel</label>
+              <select id="channel" value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: e.target.value })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                 <option value="IN_APP">In-app</option>
                 <option value="EMAIL">Email</option>
                 <option value="SMS">SMS</option>
@@ -84,8 +84,8 @@ function Campaigns() {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Body</label>
-            <textarea value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={4} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            <label htmlFor="body" className="block text-sm font-medium text-gray-700 mb-1">Body</label>
+            <textarea id="body" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={4} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
           </div>
           <Button type="submit">Create campaign</Button>
         </form>

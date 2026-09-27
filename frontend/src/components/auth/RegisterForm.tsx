@@ -89,10 +89,18 @@ export default function RegisterForm() {
               <>
                 {/* Role Selection */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {/* A group caption, not a field label: it describes the
+                      radiogroup below rather than a single control, so it is
+                      a span referenced by aria-labelledby. A <label> here
+                      would point at nothing. */}
+                  <span id="role-selection-label" className="block text-sm font-medium text-gray-700 mb-2">
                     I am a
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  </span>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="role-selection-label"
+                    className="grid grid-cols-3 gap-2"
+                  >
                     {[
                       { value: 'CUSTOMER', label: 'Customer', icon: '🛒' },
                       { value: 'VENDOR', label: 'Vendor', icon: '🏪' },
@@ -101,6 +109,12 @@ export default function RegisterForm() {
                       <button
                         key={value}
                         type="button"
+                        // These buttons are a single-choice group. Without the
+                        // radio role and checked state, assistive technology
+                        // announces three unrelated buttons and never says
+                        // which one is selected.
+                        role="radio"
+                        aria-checked={form.roleName === value}
                         onClick={() => setForm((p) => ({ ...p, roleName: value as any }))}
                         className={`p-3 rounded-lg border text-center transition-colors ${
                           form.roleName === value
@@ -108,7 +122,11 @@ export default function RegisterForm() {
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >
-                        <span className="text-2xl">{icon}</span>
+                        {/* Decorative: the adjacent text already names the
+                            option, so announcing the emoji adds noise. */}
+                        <span className="text-2xl" aria-hidden="true">
+                          {icon}
+                        </span>
                         <span className="block text-sm font-medium mt-1">{label}</span>
                       </button>
                     ))}
@@ -185,10 +203,10 @@ export default function RegisterForm() {
               <>
                 {/* Vendor Step */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="vendor-type" className="block text-sm font-medium text-gray-700 mb-2">
                     Vendor Type
                   </label>
-                  <select
+                  <select id="vendor-type"
                     name="vendorType"
                     value={form.vendorType}
                     onChange={handleChange}

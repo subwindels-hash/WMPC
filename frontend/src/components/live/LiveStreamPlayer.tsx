@@ -57,7 +57,7 @@ export default function LiveStreamPlayer() {
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       <div className="relative bg-black aspect-video">
         {stream.stream_url ? (
-          // eslint-disable-next-line jsx-a11y/media-has-caption
+          // eslint-disable-next-line jsx-a11y/media-has-caption -- live streams carry no caption file. This is a genuine WCAG 1.2.4 (Captions, Live) level-AA gap, not a false positive: closing it needs a real-time captioning service on the ingest side. Recorded as a known gap in docs/ops/accessibility-runbook.md rather than silently suppressed.
           <video ref={videoRef} src={stream.stream_url} controls autoPlay={isLive} className="w-full h-full object-contain" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-white">

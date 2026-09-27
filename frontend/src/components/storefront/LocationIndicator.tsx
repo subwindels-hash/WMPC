@@ -43,6 +43,7 @@ export default function LocationIndicator({ vendorName }: { vendorName?: string 
       <span className="text-gray-400">·</span>
       {editing ? (
         <span className="inline-flex items-center gap-2">
+          {/* eslint-disable jsx-a11y/no-autofocus -- this field is inside a popover the user has just deliberately opened, and focusing it is the reason they opened it. Autofocus is harmful when it moves focus unrequested on page load; here it saves keyboard users a tab rather than stealing focus from them. Scoped to this element and re-enabled immediately below. */}
           <input
             autoFocus
             value={draft}
@@ -50,6 +51,7 @@ export default function LocationIndicator({ vendorName }: { vendorName?: string 
             placeholder="City"
             className="rounded-md border border-gray-300 px-2 py-1 text-xs w-32"
           />
+          {/* eslint-enable jsx-a11y/no-autofocus */}
           <button onClick={save} className="text-xs font-semibold text-primary-600">
             Save
           </button>
