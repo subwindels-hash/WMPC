@@ -117,6 +117,37 @@ intact at every `redactError` call site. `redactText` now strips credentials
 before masking identities, in that order, so masking digits cannot leave a
 mangled-but-usable fragment that no later pattern matches.
 
+A third defect surfaced while restructuring those fixtures (ADR-PH.5): the
+JSON-literal pattern required a closing quote, so `{"access_token":"ya29.…`
+truncated mid-value — exactly what a log shipper writing a size-capped line
+produces — matched nothing and shipped the token intact. The closing quote is
+now optional (`(["']|$)`) and a truncated-value fixture holds the line.
+
+### ADR-PH.5 — A secret scanner firing on a test fixture is fixed in the fixture, not in the scanner
+
+**Context.** `logRedaction.test.ts` has to feed `redactText` credentials that
+look real, or it proves nothing about the patterns it claims to test. Two
+fixtures were realistic enough to be indistinguishable from live keys —
+an `AKIA…` access-key id and an `sk_live_…` Stripe key — and the full-history
+gitleaks job failed the PR on both.
+
+**Decision.** The fixtures keep their realism at run time and lose it at rest:
+a `cred(prefix, body)` helper joins the halves when the test executes, so
+`redactText` still receives a complete, correctly-shaped credential while the
+repository stores no live-looking literal. Suppression was rejected in both
+available forms — an inline `gitleaks:allow` comment and a `.gitleaksignore`
+entry — because each one buys a green scan by teaching the scanner to skip a
+line, and the next real credential committed to that line inherits the
+exemption. The default ruleset stays unmodified; no config override was added.
+
+**Consequences.** Scanner findings cannot be reproduced locally from this
+environment — Actions blob storage and GitHub release assets are both
+unreachable, so neither the SARIF artifact nor the gitleaks binary can be
+downloaded. Offenders were located instead by grepping the PR diff with
+gitleaks' own published rule regexes, which is the reproduction path to use
+when a future scan fails: the annotations API gives the verdict, the published
+rules give the location.
+
 ---
 
 ## Session 42 — Parts XVI & XXI proper implementation (2026-08-15)
