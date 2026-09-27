@@ -35,13 +35,19 @@
 name: CI
 
 on:
+  # Feature branches are validated by pull_request only. Running both push and
+  # pull_request for the same commit duplicates every expensive gate and can
+  # race the full-history scanner. Main/release pushes retain post-merge proof.
   push:
-    branches: [main, 'release/**', 'arena/**']
+    branches: [main, 'release/**']
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+  # Gitleaks resolves the pull-request commit range through the PR API. Read
+  # access is sufficient; comments remain disabled and no write grant is used.
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -269,6 +275,10 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The workflow intentionally has read-only repository permissions.
+          # Disable PR comments so a clean scan cannot fail while attempting a
+          # write that the least-privilege token is not allowed to perform.
+          GITLEAKS_ENABLE_COMMENTS: false
 
   rls-evidence:
     name: Tenant isolation evidence (real PostgreSQL 17)

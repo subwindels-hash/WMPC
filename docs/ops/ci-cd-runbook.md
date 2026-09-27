@@ -6,7 +6,7 @@ The active workflows are:
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `CI` | pushes to `main`, `release/**`, `arena/**`; PRs to `main` | Lint, typecheck, tests, contract drift, dependency/secret scanning, real-PostgreSQL migration and tenant-isolation evidence, and the 13-criterion release gate. |
+| `CI` | pushes to `main` and `release/**`; PRs to `main` | Lint, typecheck, tests, contract drift, dependency/secret scanning, real-PostgreSQL migration and tenant-isolation evidence, and the 13-criterion release gate. Feature branches with open PRs run once through the PR event rather than duplicating the full pipeline on both push and PR events. |
 | `Frontend preview` | PRs that change frontend/UI files | Builds the production bundle on every matching PR, retains a standalone artifact for 14 days, and deploys a hosted Vercel preview when repository preview credentials are configured. |
 | `Release artifacts` | successful `CI` push run on `main` | Builds backend/frontend OCI images, publishes immutable SHA tags and `main` tags to GHCR, creates SPDX SBOMs, keyless-signs image digests, attaches SBOM attestations and GitHub build provenance, and retains the SBOM evidence for 90 days. |
 | `Staging deployment` | successful release on `main`, or manual deploy/rollback | Uses AWS OIDC and remote Terraform state, publishes immutable ECR images, migrates and seeds RDS before service rollout, deploys separate API/frontend/worker tasks, then runs HTTPS smoke tests. See `staging-runbook.md`. |
@@ -64,4 +64,5 @@ Verify both the signature and attestations before promotion. Keep the previously
 - Expired dependency exceptions fail the audit gate and require remediation or a reviewed extension.
 - A release workflow failure leaves the prior digest deployed and must alert release engineering.
 - Treat unsigned images, missing provenance, or missing SBOM attestations as non-releasable.
+- Secret-scanner PR comments are disabled. Its token grants only `contents: read` and `pull-requests: read` (needed to resolve the PR commit range); findings still fail the check and appear in its summary. Do not add write permission or broad scanner exclusions.
 - Pin changes to job display names: branch protection refers to those names verbatim.
