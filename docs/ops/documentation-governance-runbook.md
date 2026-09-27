@@ -47,6 +47,20 @@ downloads them and runs the check with `--strict`, which **fails if a
 measured number has no run behind it**. A number nobody measured must not be
 presented as verified.
 
+### `frontendStaticPages` moves when you add a document
+
+The docs portal renders one static page per markdown document, so adding a
+runbook changes the built page count. That is not drift to be suppressed —
+it is the number genuinely changing — but it does mean a documentation-only
+change can turn the release gate red. Re-measure and update the pin:
+
+```bash
+cd frontend && npm run build   # read the final "Generating static pages (N/N)"
+```
+
+This has already happened once: a 310 pin was measured before a runbook was
+added, CI measured 311, and the gate correctly refused the stale value.
+
 ### When this gate fails
 
 Find out which side is wrong before touching anything. If the system changed,
