@@ -66,6 +66,19 @@ The workflow retains `staging-preflight-<commit>.json` for 90 days even when val
 
 After OIDC authentication, the deployment separately proves that the caller account matches the configured role, the state bucket is reachable, the DynamoDB lock table is active, the ACM certificate is issued and the optional hosted zone exists.
 
+## Immutable deployment evidence
+
+After services stabilize and smoke checks pass, `scripts/staging-evidence.mjs` validates and writes `staging-deployment-evidence.json`. The workflow retains it as `staging-deployment-evidence-<commit>` for 90 days. The bundle records:
+
+- source commit, deploy/rollback mode, workflow run and attempt;
+- AWS account and region plus the HTTPS staging URL;
+- backend/frontend immutable image URIs and SHA-256 ECR digests;
+- API, frontend and worker task-definition ARNs, desired/running/pending counts and completed rollout state;
+- successful migration and seed ECS task ARNs and exit codes;
+- smoke-check results and non-sensitive Terraform state coordinates.
+
+The evidence validator fails closed for mutable tags, missing digests, unstable services, failed tasks, incomplete smoke proof, or any secret-bearing field name. A valid report uses `HOSTED_STAGING_DEPLOYMENT_OBSERVED` but always keeps `productionAuthorized: false`: staging evidence is necessary for Phase 2, not permission to deploy production. Pair a rollback-mode report with the original deploy report to evidence the rollback drill.
+
 Operators can reproduce the credential-free contract check before configuring GitHub:
 
 ```bash
@@ -94,6 +107,7 @@ A successful `CI` run on `main` produces signed release artifacts. A successful 
 7. Idempotently create the staging certification tenant.
 8. Reconcile the complete stack and wait for API/frontend/worker stability.
 9. Run HTTPS smoke tests.
+10. Validate and retain the immutable deployment evidence bundle.
 
 Database migration failure stops deployment before services receive the new task definition. Applied migrations are forward-only.
 

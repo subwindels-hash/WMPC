@@ -204,6 +204,7 @@ jobs:
           -var="route53_zone_id=${{ vars.STAGING_ROUTE53_ZONE_ID }}"
 
       - name: Run migrations and seed staging tenant
+        id: database_tasks
         working-directory: infra/terraform/aws
         shell: bash
         run: |
@@ -220,18 +221,21 @@ jobs:
             local task
             task="$(aws "${args[@]}" --query 'tasks[0].taskArn' --output text)"
             test "$task" != None
-            aws ecs wait tasks-stopped --cluster "$cluster" --tasks "$task"
+            aws ecs wait tasks-stopped --cluster "$cluster" --tasks "$task" >&2
             local exit_code
             exit_code="$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)"
             if [[ "$exit_code" != 0 ]]; then
-              aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --output json
+              aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --output json >&2
               return 1
             fi
+            printf '%s' "$task"
           }
 
-          run_and_assert
+          migration_task="$(run_and_assert)"
           seed_overrides='{"containerOverrides":[{"name":"migration","command":["node","scripts/seed-staging.mjs"]}]}'
-          run_and_assert "$seed_overrides"
+          seed_task="$(run_and_assert "$seed_overrides")"
+          echo "migration_task=$migration_task" >> "$GITHUB_OUTPUT"
+          echo "seed_task=$seed_task" >> "$GITHUB_OUTPUT"
 
       - name: Apply complete staging stack
         working-directory: infra/terraform/aws
@@ -256,6 +260,68 @@ jobs:
           STAGING_URL: https://${{ vars.STAGING_DOMAIN }}
         run: scripts/staging-smoke.sh
 
+      - name: Build immutable deployment evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          cluster="$(terraform -chdir=infra/terraform/aws output -raw ecs_cluster_name)"
+          staging_url="$(terraform -chdir=infra/terraform/aws output -raw staging_url)"
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          tag="sha-${SOURCE_SHA}"
+          backend_digest="$(aws ecr describe-images --repository-name wmpc-staging/backend --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
+          frontend_digest="$(aws ecr describe-images --repository-name wmpc-staging/frontend --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
+          services="$(aws ecs describe-services --cluster "$cluster" \
+            --services wmpc-staging-backend wmpc-staging-frontend wmpc-staging-worker \
+            --query 'services[].{name:serviceName,taskDefinition:taskDefinition,desiredCount:desiredCount,runningCount:runningCount,pendingCount:pendingCount,rolloutState:deployments[?status==`PRIMARY`]|[0].rolloutState}' \
+            --output json)"
+
+          jq -n \
+            --arg sourceSha "$SOURCE_SHA" \
+            --arg mode "$DEPLOY_MODE" \
+            --arg runId "$GITHUB_RUN_ID" \
+            --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg accountId "$account" \
+            --arg region "$AWS_REGION" \
+            --arg stagingUrl "$staging_url" \
+            --arg backendUri "${{ steps.image.outputs.backend }}" \
+            --arg backendDigest "$backend_digest" \
+            --arg frontendUri "${{ steps.image.outputs.frontend }}" \
+            --arg frontendDigest "$frontend_digest" \
+            --arg migrationTask "${{ steps.database_tasks.outputs.migration_task }}" \
+            --arg seedTask "${{ steps.database_tasks.outputs.seed_task }}" \
+            --arg stateBucket "$STAGING_TF_STATE_BUCKET" \
+            --arg lockTable "$STAGING_TF_LOCK_TABLE" \
+            --argjson services "$services" \
+            '{
+              sourceSha: $sourceSha,
+              mode: $mode,
+              workflow: {runId: $runId, runAttempt: $runAttempt, repository: $repository},
+              aws: {accountId: $accountId, region: $region},
+              stagingUrl: $stagingUrl,
+              images: [
+                {component: "backend", uri: $backendUri, digest: $backendDigest},
+                {component: "frontend", uri: $frontendUri, digest: $frontendDigest}
+              ],
+              services: $services,
+              tasks: {
+                migration: {arn: $migrationTask, exitCode: 0},
+                seed: {arn: $seedTask, exitCode: 0}
+              },
+              smoke: {passed: true, securityHeaders: true, apiRouting: true},
+              terraform: {stateBucket: $stateBucket, lockTable: $lockTable, workspace: "default"}
+            }' > staging-evidence-input.json
+          node scripts/staging-evidence.mjs
+          rm staging-evidence-input.json
+
+      - name: Retain deployment evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-deployment-evidence-${{ env.SOURCE_SHA }}
+          path: staging-deployment-evidence.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Record deployment evidence
         working-directory: infra/terraform/aws
         shell: bash
@@ -268,4 +334,5 @@ jobs:
             echo "- Frontend: \`${{ steps.image.outputs.frontend }}\`"
             echo "- Storage: \`$(terraform output -raw uploads_bucket)\`"
             echo "- Migration checksum validation and idempotent tenant seed: passed"
+            echo "- Evidence: \`staging-deployment-evidence-${SOURCE_SHA}\` (90-day retention)"
           } >> "$GITHUB_STEP_SUMMARY"
