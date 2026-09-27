@@ -29,21 +29,57 @@ env:
   SOURCE_SHA: ${{ inputs.commit_sha || github.event.workflow_run.head_sha }}
   DEPLOY_MODE: ${{ inputs.mode || 'deploy' }}
   TF_VAR_provider_secret_parameter_arns: ${{ vars.STAGING_PROVIDER_SECRET_PARAMETER_ARNS || '{}' }}
+  STAGING_AWS_ROLE_ARN: ${{ vars.STAGING_AWS_ROLE_ARN }}
+  STAGING_TF_STATE_BUCKET: ${{ vars.STAGING_TF_STATE_BUCKET }}
+  STAGING_TF_LOCK_TABLE: ${{ vars.STAGING_TF_LOCK_TABLE }}
+  STAGING_DOMAIN: ${{ vars.STAGING_DOMAIN }}
+  STAGING_ACM_CERTIFICATE_ARN: ${{ vars.STAGING_ACM_CERTIFICATE_ARN }}
+  STAGING_ROUTE53_ZONE_ID: ${{ vars.STAGING_ROUTE53_ZONE_ID }}
 
 concurrency:
   group: staging
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Validate staging configuration
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out certified source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+
+      - name: Validate configuration contract
+        run: node scripts/staging-preflight.mjs
+
+      - name: Publish preflight summary
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f staging-preflight-report.json ]]; then
+            {
+              echo '### Staging configuration preflight'
+              echo "- Status: \`$(jq -r .releaseStatus staging-preflight-report.json)\`"
+              echo "- Checks: $(jq -r '.summary.passed | tostring' staging-preflight-report.json) passed / $(jq -r '.summary.failed | tostring' staging-preflight-report.json) failed"
+              echo '- This validates configuration shape only; it does not prove resources exist or authorize deployment.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Retain preflight evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-preflight-${{ env.SOURCE_SHA }}
+          path: staging-preflight-report.json
+          if-no-files-found: error
+          retention-days: 90
+
   deploy:
     name: Migrate and deploy staging
-    if: >-
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') &&
-      vars.STAGING_AWS_ROLE_ARN != '' &&
-      vars.STAGING_TF_STATE_BUCKET != '' &&
-      vars.STAGING_TF_LOCK_TABLE != '' &&
-      vars.STAGING_DOMAIN != '' &&
-      vars.STAGING_ACM_CERTIFICATE_ARN != ''
+    needs: preflight
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: staging
@@ -59,6 +95,22 @@ jobs:
         with:
           role-to-assume: ${{ vars.STAGING_AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify connected AWS prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          role_account="$(sed -E 's#^arn:[^:]+:iam::([0-9]{12}):role/.+$#\1#' <<< "$STAGING_AWS_ROLE_ARN")"
+          test "$account" = "$role_account"
+          aws s3api head-bucket --bucket "$STAGING_TF_STATE_BUCKET"
+          status="$(aws dynamodb describe-table --table-name "$STAGING_TF_LOCK_TABLE" --query 'Table.TableStatus' --output text)"
+          test "$status" = ACTIVE
+          certificate_status="$(aws acm describe-certificate --certificate-arn "$STAGING_ACM_CERTIFICATE_ARN" --query 'Certificate.Status' --output text)"
+          test "$certificate_status" = ISSUED
+          if [[ -n "$STAGING_ROUTE53_ZONE_ID" ]]; then
+            aws route53 get-hosted-zone --id "$STAGING_ROUTE53_ZONE_ID" >/dev/null
+          fi
 
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3

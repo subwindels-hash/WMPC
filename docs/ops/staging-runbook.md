@@ -15,6 +15,8 @@ The stack provides:
 - ECR repositories with immutable tags and scan-on-push
 - CloudWatch logs and ECS deployment circuit-breaker rollback
 - Idempotent `staging-certification` tenant bootstrap
+- Fail-closed configuration preflight with retained machine-readable evidence
+- Connected AWS prerequisite checks before Terraform mutates infrastructure
 - Post-deployment health, security-header, frontend and API-routing smoke tests
 
 ## One-time AWS bootstrap
@@ -50,18 +52,48 @@ Create a protected GitHub environment named `staging`, then add repository varia
 
 No static AWS access key is required. Restrict the environment to the `main` branch and require a reviewer for manual rollback runs.
 
+## Preflight contract
+
+Every automatic or manual staging run now starts with `scripts/staging-preflight.mjs`. The preflight fails closed before AWS authentication when required configuration is missing or inconsistent. It validates:
+
+- a full immutable source commit and an allowed deploy/rollback mode;
+- AWS region, OIDC role, state bucket, lock table, staging hostname and certificate formats;
+- matching AWS partition, account and region across the role, certificate and provider SSM parameters;
+- provider secret-map JSON, uppercase runtime variable names and SSM ARN shape;
+- optional Route53 hosted-zone ID shape.
+
+The workflow retains `staging-preflight-<commit>.json` for 90 days even when validation fails. The report intentionally contains identifiers and counts only, never provider secret values. Its `deploymentAuthorized` field is always `false`: structural preflight evidence is not hosted-infrastructure evidence and cannot authorize production.
+
+After OIDC authentication, the deployment separately proves that the caller account matches the configured role, the state bucket is reachable, the DynamoDB lock table is active, the ACM certificate is issued and the optional hosted zone exists.
+
+Operators can reproduce the credential-free contract check before configuring GitHub:
+
+```bash
+SOURCE_SHA=<40-character-commit> \
+DEPLOY_MODE=deploy \
+STAGING_AWS_ROLE_ARN=arn:aws:iam::<account>:role/wmpc-staging-deploy \
+AWS_REGION=eu-west-1 \
+STAGING_TF_STATE_BUCKET=<state-bucket> \
+STAGING_TF_LOCK_TABLE=wmpc-staging-terraform-lock \
+STAGING_DOMAIN=staging.example.com \
+STAGING_ACM_CERTIFICATE_ARN=arn:aws:acm:eu-west-1:<account>:certificate/<uuid> \
+TF_VAR_provider_secret_parameter_arns='{}' \
+node scripts/staging-preflight.mjs
+```
+
 ## Deployment sequence
 
 A successful `CI` run on `main` produces signed release artifacts. A successful `Release artifacts` run then starts `Staging deployment`:
 
-1. Assume the staging role through GitHub OIDC.
-2. Initialize encrypted, locked remote Terraform state.
-3. Bootstrap immutable ECR repositories and publish commit-SHA images.
-4. Provision the migration task and its transitive VPC/RDS/Redis/S3 dependencies without starting the API.
-5. Apply every migration with SHA-256 drift detection.
-6. Idempotently create the staging certification tenant.
-7. Reconcile the complete stack and wait for API/frontend/worker stability.
-8. Run HTTPS smoke tests.
+1. Validate the configuration contract and retain the preflight report.
+2. Assume the staging role through GitHub OIDC and verify connected AWS prerequisites.
+3. Initialize encrypted, locked remote Terraform state.
+4. Bootstrap immutable ECR repositories and publish commit-SHA images.
+5. Provision the migration task and its transitive VPC/RDS/Redis/S3 dependencies without starting the API.
+6. Apply every migration with SHA-256 drift detection.
+7. Idempotently create the staging certification tenant.
+8. Reconcile the complete stack and wait for API/frontend/worker stability.
+9. Run HTTPS smoke tests.
 
 Database migration failure stops deployment before services receive the new task definition. Applied migrations are forward-only.
 

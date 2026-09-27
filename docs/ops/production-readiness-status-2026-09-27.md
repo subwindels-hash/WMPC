@@ -29,7 +29,7 @@ Current locally verified/generated inventory (the documentation-status guard add
 | Prisma models / enums | 718 / 79 |
 | OpenAPI paths / operations | 1,270 / 1,651 |
 | GraphQL queries / mutations | 720 / 931 |
-| Backend tests | 2,361 passed |
+| Backend tests | 2,365 passed |
 | Frontend unit tests | 90 passed |
 | Deterministic browser journeys | 8 passed |
 | Frontend generated routes | 304 |
