@@ -496,6 +496,18 @@ jobs:
           PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
           DR_EVIDENCE_DIR: /tmp/wmpc-dr-evidence
 
+      # The restore above proves the DATA came back. This proves the BUSINESS
+      # came back: wallet/ledger reconciliation, settlement arithmetic, paid
+      # orders backed by payments, and tenant isolation still FORCED on the
+      # restored database. It runs the same invariant module the hosted drill
+      # executes inside the VPC, so invariant SQL can never rot unnoticed
+      # until the middle of a real recovery.
+      - name: Post-restore business integrity invariants
+        run: node scripts/pg-evidence/dr-business-invariants.mjs --context embedded-restore --evidence /tmp/wmpc-dr-evidence/business-invariants.json
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc_drill
+
       - name: Upload DR drill evidence
         if: always()
         uses: actions/upload-artifact@v4

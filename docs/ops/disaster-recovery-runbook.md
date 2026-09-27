@@ -61,6 +61,42 @@ node scripts/pg-evidence/dr-restore-drill.mjs --all-tables
 
 A pass requires every discovered application table to match its restored row count and content checksum. The evidence reports measured backup, restore, and total durations. Its zero-second logical RPO is relative to the repeatable-read snapshot boundary; it is not a hosted PITR claim.
 
+The restore step applies the FORCE-RLS cutover to the restored database before verification. This is deliberate: migrations enable RLS and create the `tenant_isolation` policies, but the FORCE flips live in `backend/scripts/force-rls-cutover.sql`, so a database recovered by migrations alone is structurally perfect and **silently unisolated** for any connection that owns its tables. Recovering the isolation posture is part of recovering the database, not a later act of memory.
+
+## Post-restore business integrity
+
+Structural verification — row counts, content checksums, validated constraints, migration checksums — proves the rows came back. It cannot prove the *business* came back. A restore can satisfy every structural check while wallet balances disagree with their ledgers, orders sit PAID with no payment behind them, settlements are COMPLETED with no disbursement, or row-level security is no longer enforced.
+
+`backend/scripts/dr-invariants.mjs` holds the shared invariant registry. Each invariant carries its SQL, a severity, and a pure `evaluate` function, and both verification paths import the same module — the hosted verifier inside the VPC and the CI step against the embedded restore:
+
+```bash
+cd backend
+DATABASE_URL=postgresql://wmpc:.../wmpc_drill \
+node scripts/pg-evidence/dr-business-invariants.mjs --context embedded-restore
+```
+
+| Category | Invariant | Severity |
+| --- | --- | --- |
+| financial | Wallet balances reconcile with completed ledger entries | CRITICAL |
+| financial | No negative available, pending or frozen balance | CRITICAL |
+| financial | Ledger `balance_before`/`balance_after` move by exactly the amount | WARNING |
+| financial | COMPLETED settlements record a payment timestamp | CRITICAL |
+| financial | Settlement net equals gross minus recorded deductions | CRITICAL |
+| financial | Refunds never exceed their order total | CRITICAL |
+| commerce | Paid and fulfilled orders have a successful payment or wallet debit | CRITICAL |
+| commerce | No record is dated after the restore point | WARNING |
+| tenancy | RLS is ENABLED **and** FORCED on every `tenant_id` table | CRITICAL |
+| tenancy | Every `tenant_id` table still carries an isolation policy | CRITICAL |
+| tenancy | Tenant-scoped orders reference a tenant that exists | WARNING |
+
+Rules that the drill depends on:
+
+- **A CRITICAL failure fails the drill.** The verifier exits non-zero and the evidence records `passed: false`. Do not promote the restore.
+- **A query that cannot run is a failure, not a skip.** "We could not verify the money" must never be recorded the same way as "the money is intact".
+- **Warnings are recorded, not fatal.** They describe conditions that need an owner before the next drill, not conditions that block recovery.
+
+Running the invariants in CI against the embedded restore is what stops invariant SQL from rotting. A renamed column or dropped table would otherwise surface for the first time during a real recovery — the worst possible moment to learn that recovery verification is broken.
+
 ## Hosted restore drill
 
 Dispatch **Hosted disaster recovery drill**, select `hosted-restore`, choose `snapshot` or `point-in-time`, and type `DRILL`.
@@ -73,8 +109,9 @@ The workflow:
 4. creates a short-lived SecureString target URL;
 5. runs the exact release image as an ECS verifier task inside the VPC;
 6. reads every restored table, computes a deterministic full-catalog manifest, validates migration checksums and confirms database constraints are validated;
-7. records measured RPO/RTO and stores redacted JSON evidence for 90 days;
-8. deletes the restored instance, temporary SSM parameter and task definition; snapshots are deleted unless explicitly retained.
+7. runs the post-restore business integrity invariants (see above) against the restored database and fails the drill on any CRITICAL breach;
+8. records measured RPO/RTO, the per-invariant integrity results, and stores redacted JSON evidence for 90 days;
+9. deletes the restored instance, temporary SSM parameter and task definition; snapshots are deleted unless explicitly retained.
 
 If verification or cleanup fails, treat the drill as failed. Confirm cleanup manually before retrying.
 
