@@ -352,6 +352,298 @@
           "legendFormat": "responses"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "Commercial health (money and customer promises)",
+      "id": 17,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Payment failure rate %",
+      "id": 18,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "wmpc_payment_failure_rate",
+          "legendFormat": "failure %"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Payments succeeded",
+      "id": 19,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "wmpc_payments_total{outcome=\"succeeded\"}",
+          "legendFormat": "succeeded"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Payments failed",
+      "id": 20,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "wmpc_payments_total{outcome=\"failed\"}",
+          "legendFormat": "failed"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Settlements stuck",
+      "id": 21,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "wmpc_settlements_stuck",
+          "legendFormat": "stuck"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Refunds past promise",
+      "id": 22,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "wmpc_refunds_aged",
+          "legendFormat": "aged"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Orders past fulfilment promise",
+      "id": 23,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 25
+      },
+      "targets": [
+        {
+          "expr": "wmpc_orders_fulfilment_aged",
+          "legendFormat": "aged"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Payment outcomes",
+      "id": 24,
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "expr": "wmpc_payments_total",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Settlement and refund backlog",
+      "id": 25,
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 30
+      },
+      "targets": [
+        {
+          "expr": "wmpc_settlements_stuck",
+          "legendFormat": "settlements stuck"
+        },
+        {
+          "expr": "wmpc_refunds_pending",
+          "legendFormat": "refunds pending"
+        },
+        {
+          "expr": "wmpc_orders_awaiting_fulfilment",
+          "legendFormat": "orders awaiting fulfilment"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Provider availability",
+      "id": 26,
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "wmpc_provider_availability",
+          "legendFormat": "{{provider}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Provider success rate",
+      "id": 27,
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "wmpc_provider_success_rate",
+          "legendFormat": "{{provider}}"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Oldest unpaid settlement (s)",
+      "id": 28,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "wmpc_settlement_oldest_unpaid_age_seconds",
+          "legendFormat": "age"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Oldest pending refund (s)",
+      "id": 29,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "wmpc_refund_oldest_pending_age_seconds",
+          "legendFormat": "age"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Open support tickets",
+      "id": 30,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "wmpc_support_tickets_open",
+          "legendFormat": "open"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Active CRITICAL alerts",
+      "id": 31,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "wmpc_operational_alerts_active{severity=\"CRITICAL\"}",
+          "legendFormat": "critical"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Business metrics stale",
+      "id": 32,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "wmpc_business_metrics_stale",
+          "legendFormat": "stale"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Business metrics age (s)",
+      "id": 33,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "wmpc_business_metrics_age_seconds",
+          "legendFormat": "age"
+        }
+      ]
     }
   ],
   "refresh": "15s",
@@ -371,5 +663,5 @@
   "timezone": "browser",
   "title": "WMPC Production Overview",
   "uid": "wmpc-production-overview",
-  "version": 1
+  "version": 2
 }

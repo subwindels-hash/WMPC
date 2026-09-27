@@ -407,8 +407,14 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Session persistence, runtime tools, approvals and audit execute under
     // tenant context. SEO settings added two wrappers; the newsletter builder
     // adds seven scoped operations and campaign audience/preference reads add two.
-    expect(spans).toBe(1029);
-    expect(files).toBe(231);
+    // Re-pinned 2026-09-27 (business observability metrics): 1029 -> 1030
+    // spans, 231 -> 232 files. businessMetrics.service.ts aggregates payments,
+    // settlements, refunds, fulfilment and provider health for the Prometheus
+    // exporter; it reads cross-tenant operational totals under an explicit
+    // observability service identity so RLS cannot make a platform-wide
+    // outage look like zero problems.
+    expect(spans).toBe(1030);
+    expect(files).toBe(232);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
