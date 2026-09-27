@@ -91,6 +91,21 @@ export async function completeStep(req: Request, res: Response, next: NextFuncti
   } catch (e) { next(e); }
 }
 
+const settlementAccountSchema = z.object({
+  legalBusinessName: z.string().trim().min(2).max(200),
+  bankName: z.string().trim().min(2).max(120),
+  bankAccountIdentifier: z.string().trim().min(6).max(64),
+  accountHolderName: z.string().trim().min(2).max(200),
+});
+export async function saveOnboardingPayment(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = settlementAccountSchema.parse(req.body);
+    await onboarding.saveSettlementAccount(req.user.userId, data);
+    successResponse(res, await onboarding.getOnboarding(req.user.userId));
+  } catch (e) { next(e); }
+}
+
 // ---- Creator analytics + leaderboard ----
 export async function myCreatorStats(req: Request, res: Response, next: NextFunction) {
   try {

@@ -254,6 +254,12 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/admin/moderation/reviews/{reviewId}", WmpcClient.of("reviewId", reviewId), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getOperationsOverview()
+    {
+        return client.request("GET", "/api/v1/admin/operations-overview", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_getPermissionMatrix()
     {
@@ -264,6 +270,18 @@ public final class WmpcOperations
     public Object admin_getQueueStatus()
     {
         return client.request("GET", "/api/v1/admin/queue-status", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getDeadLetterJobs(String queue)
+    {
+        return client.request("GET", "/api/v1/admin/queues/{queue}/dead-letter", WmpcClient.of("queue", queue), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_replayDeadLetterJob(String queue, String jobId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay", WmpcClient.of("queue", "jobId", queue, jobId), Map.of(), body);
     }
 
     /** GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3470,6 +3488,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/creator/onboarding/complete", Map.of(), Map.of(), body);
     }
 
+    /** PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object creator_saveOnboardingPayment(String body)
+    {
+        return client.request("PUT", "/api/v1/creator/onboarding/payment", Map.of(), Map.of(), body);
+    }
+
     /** POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object creator_upsertProgress(String body)
     {
@@ -3510,6 +3534,30 @@ public final class WmpcOperations
     public Object customer360_createTicket(String body)
     {
         return client.request("POST", "/api/v1/crm/support-tickets", Map.of(), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_updateTicket(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/crm/support-tickets/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_escalateTicket(String id, String body)
+    {
+        return client.request("POST", "/api/v1/crm/support-tickets/{id}/escalate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_myTickets()
+    {
+        return client.request("GET", "/api/v1/crm/support-tickets/mine", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customer360_supportQueue()
+    {
+        return client.request("GET", "/api/v1/crm/support-tickets/queue", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
@@ -8408,6 +8456,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/search/autocomplete", Map.of(), Map.of(), null);
     }
 
+    /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
+    public Object search_recordClick(String body)
+    {
+        return client.request("POST", "/api/v1/search/click", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object search_recentSearches()
     {
@@ -8436,6 +8490,12 @@ public final class WmpcOperations
     public Object search_reindexAllImages(String body)
     {
         return client.request("POST", "/api/v1/search/image/reindex", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object search_measurementSummary()
+    {
+        return client.request("GET", "/api/v1/search/measurement", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required) */

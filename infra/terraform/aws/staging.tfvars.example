@@ -1,0 +1,34 @@
+environment              = "staging"
+region                   = "eu-west-1"
+availability_zones       = ["eu-west-1a", "eu-west-1b"]
+domain_name              = "staging.example.com"
+acm_certificate_arn      = "arn:aws:acm:eu-west-1:123456789012:certificate/replace-me"
+route53_zone_id          = "Z_REPLACE_ME"
+backend_image            = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/wmpc-staging/backend:sha-replace-me"
+frontend_image           = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/wmpc-staging/frontend:sha-replace-me"
+
+db_instance_class        = "db.t4g.small"
+db_multi_az              = false
+db_backup_retention_days = 14
+dr_backup_enabled        = true
+dr_backup_region         = "eu-central-1"
+redis_node_type          = "cache.t4g.small"
+backend_min_capacity     = 1
+backend_max_capacity     = 2
+frontend_min_capacity    = 1
+frontend_max_capacity    = 2
+worker_desired_count     = 1
+worker_max_capacity      = 2
+
+# Store values separately with `aws ssm put-parameter --type SecureString`.
+# Terraform receives ARNs only, never provider secret values.
+provider_secret_parameter_arns = {
+  PAYSTACK_SECRET_KEY               = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/PAYSTACK_SECRET_KEY"
+  FLUTTERWAVE_SECRET_KEY            = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/FLUTTERWAVE_SECRET_KEY"
+  FLUTTERWAVE_WEBHOOK_SECRET_HASH   = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/FLUTTERWAVE_WEBHOOK_SECRET_HASH"
+  STRIPE_SECRET_KEY                 = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/STRIPE_SECRET_KEY"
+  STRIPE_WEBHOOK_SECRET             = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/STRIPE_WEBHOOK_SECRET"
+  SMTP_HOST                         = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/SMTP_HOST"
+  SMTP_USER                         = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/SMTP_USER"
+  SMTP_PASS                         = "arn:aws:ssm:eu-west-1:123456789012:parameter/wmpc-staging/SMTP_PASS"
+}

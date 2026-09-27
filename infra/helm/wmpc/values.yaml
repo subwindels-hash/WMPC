@@ -26,12 +26,27 @@ backend:
     APP_PORT: "5000"
     FRONTEND_URL: https://app.windels.com
     AWS_REGION: eu-west-1
-  # BullMQ workers start in-process (see backend/src/index.ts startWorkers).
   autoscaling:
     enabled: true
     minReplicas: 1
     maxReplicas: 4
     targetCPUUtilizationPercentage: 70
+
+worker:
+  replicaCount: 1
+  healthPort: 5001
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 60
 
 frontend:
   replicaCount: 1

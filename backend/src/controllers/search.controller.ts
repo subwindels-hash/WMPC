@@ -33,6 +33,7 @@ const searchSchema = z.object({
 });
 
 export async function search(req: Request, res: Response, next: NextFunction) {
+  const startedAt = Date.now();
   try {
     const query = searchSchema.parse(req.query);
 
@@ -48,10 +49,43 @@ export async function search(req: Request, res: Response, next: NextFunction) {
       ...query,
       tags: query.tags?.split(',').filter(Boolean),
     });
-    successResponse(res, result.items, 200, result.meta);
+    const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
+    const searchTrackingToken = await recordSearchMeasurement({
+      query: query.q ?? '',
+      userId: req.user?.userId,
+      resultsCount: result.meta.pagination.total,
+      durationMs: Date.now() - startedAt,
+      resultIds: result.items.map((item) => Number((item as { id: unknown }).id)).filter((id) => Number.isSafeInteger(id) && id > 0),
+      filters: {
+        ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+        ...(query.sort ? { sort: query.sort } : {}),
+        ...(query.country ? { country: query.country } : {}),
+        ...(query.state ? { state: query.state } : {}),
+        ...(query.city ? { city: query.city } : {}),
+      },
+    }).catch(() => null);
+    successResponse(res, result.items, 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
   } catch (error) {
     next(error);
   }
+}
+
+export async function recordClick(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({ trackingToken: z.string().min(10).max(2000), productId: z.number().int().positive(), position: z.number().int().min(1).max(100) }).parse(req.body);
+    const { recordSearchClick } = await import('../services/searchMeasurement.service.js');
+    const recorded = await recordSearchClick(data.trackingToken, data.productId, data.position);
+    if (!recorded) throw createError(400, 'INVALID_SEARCH_TRACKING', 'Search click could not be attributed');
+    successResponse(res, { recorded: true });
+  } catch (error) { next(error); }
+}
+
+export async function measurementSummary(req: Request, res: Response, next: NextFunction) {
+  try {
+    const days = z.coerce.number().int().min(1).max(90).default(30).parse(req.query.days);
+    const { getSearchMeasurementSummary } = await import('../services/searchMeasurement.service.js');
+    successResponse(res, await getSearchMeasurementSummary(days));
+  } catch (error) { next(error); }
 }
 
 export async function autocomplete(req: Request, res: Response, next: NextFunction) {

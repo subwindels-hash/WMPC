@@ -207,6 +207,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/moderation/reviews/{reviewId}', { method: 'PUT', pathParams: { reviewId }, body });
   }
 
+  /** GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getOperationsOverview(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/operations-overview', { method: 'GET' });
+  }
+
   /** GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_getPermissionMatrix(): Promise<unknown> {
     return this.client.request('/api/v1/admin/permissions', { method: 'GET' });
@@ -215,6 +220,16 @@ export class WmpcOperations {
   /** GET /api/v1/admin/queue-status · operationId: admin_getQueueStatus · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_getQueueStatus(): Promise<unknown> {
     return this.client.request('/api/v1/admin/queue-status', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getDeadLetterJobs(queue: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/queues/{queue}/dead-letter', { method: 'GET', pathParams: { queue } });
+  }
+
+  /** POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_replayDeadLetterJob(queue: string, jobId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay', { method: 'POST', pathParams: { queue, jobId }, body });
   }
 
   /** GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2887,6 +2902,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/creator/onboarding/complete', { method: 'POST', body });
   }
 
+  /** PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async creator_saveOnboardingPayment(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/creator/onboarding/payment', { method: 'PUT', body });
+  }
+
   /** POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS) */
   async creator_upsertProgress(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/creator/progress', { method: 'POST', body });
@@ -2920,6 +2940,26 @@ export class WmpcOperations {
   /** POST /api/v1/crm/support-tickets · operationId: customer360_createTicket · requires bearer JWT (tenant scoping server-side via RLS) */
   async customer360_createTicket(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/crm/support-tickets', { method: 'POST', body });
+  }
+
+  /** PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_updateTicket(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_escalateTicket(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/{id}/escalate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_myTickets(): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/mine', { method: 'GET' });
+  }
+
+  /** GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customer360_supportQueue(): Promise<unknown> {
+    return this.client.request('/api/v1/crm/support-tickets/queue', { method: 'GET' });
   }
 
   /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
@@ -7002,6 +7042,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/search/autocomplete', { method: 'GET' });
   }
 
+  /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
+  async search_recordClick(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/search/click', { method: 'POST', body });
+  }
+
   /** GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS) */
   async search_recentSearches(): Promise<unknown> {
     return this.client.request('/api/v1/search/history', { method: 'GET' });
@@ -7025,6 +7070,11 @@ export class WmpcOperations {
   /** POST /api/v1/search/image/reindex · operationId: search_reindexAllImages · requires bearer JWT (tenant scoping server-side via RLS) */
   async search_reindexAllImages(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/search/image/reindex', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+  async search_measurementSummary(): Promise<unknown> {
+    return this.client.request('/api/v1/search/measurement', { method: 'GET' });
   }
 
   /** GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required) */

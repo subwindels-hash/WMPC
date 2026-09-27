@@ -1,8 +1,8 @@
 /**
  * WMPC WINDELS Integration Gateway — event publishing + delivery.
  *
- * Reuses the EXISTING WMPC queue infrastructure (BullMQ `events` queue) for
- * reliable, retryable delivery to WINDELS, and the existing `WebhookGateway`
+ * Uses the WMPC BullMQ infrastructure with a dedicated integration-delivery
+ * queue, plus the existing `WebhookGateway`
  * registry (name='WINDELS_AI_OS') for the outbound endpoint + signing secret.
  * The delivery audit trail lives in `WebhookInboundEvent` (provider='windels').
  *
@@ -15,7 +15,7 @@ import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
-import { getEventQueue } from '../../queue/queue.js';
+import { getWindelsEventQueue } from '../../queue/queue.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 
@@ -78,7 +78,7 @@ export async function publishWindelsEvent(
     // Session 36 — fire-and-forget: Bull buffers the job offline (unbounded
     // command retries), so not awaiting preserves delivery during outages
     // without blocking the event enqueue path.
-    void getEventQueue()
+    void getWindelsEventQueue()
       .add(`windels:event:${row.id}`, job as never, {
         attempts: 5,
         backoff: { type: 'exponential', delay: 2000 },

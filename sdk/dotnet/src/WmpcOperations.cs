@@ -178,6 +178,10 @@ public sealed class WmpcOperations
     public Task<object?> AdminAdminModerateReview(string reviewId, object? body) =>
         _client.Request("PUT", "/api/v1/admin/moderation/reviews/{reviewId}", new Dictionary<string, object?> { ["reviewId"] = reviewId }, body: body);
 
+    /// <summary>GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetOperationsOverview() =>
+        _client.Request("GET", "/api/v1/admin/operations-overview");
+
     /// <summary>GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminGetPermissionMatrix() =>
         _client.Request("GET", "/api/v1/admin/permissions");
@@ -185,6 +189,14 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/admin/queue-status · operationId: admin_getQueueStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminGetQueueStatus() =>
         _client.Request("GET", "/api/v1/admin/queue-status");
+
+    /// <summary>GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetDeadLetterJobs(string queue) =>
+        _client.Request("GET", "/api/v1/admin/queues/{queue}/dead-letter", new Dictionary<string, object?> { ["queue"] = queue });
+
+    /// <summary>POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminReplayDeadLetterJob(string queue, string jobId, object? body) =>
+        _client.Request("POST", "/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay", new Dictionary<string, object?> { ["queue"] = queue, ["jobId"] = jobId }, body: body);
 
     /// <summary>GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminExportFinancialSummaryCsv() =>
@@ -2322,6 +2334,10 @@ public sealed class WmpcOperations
     public Task<object?> CreatorCompleteStep(object? body) =>
         _client.Request("POST", "/api/v1/creator/onboarding/complete", body: body);
 
+    /// <summary>PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorSaveOnboardingPayment(object? body) =>
+        _client.Request("PUT", "/api/v1/creator/onboarding/payment", body: body);
+
     /// <summary>POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CreatorUpsertProgress(object? body) =>
         _client.Request("POST", "/api/v1/creator/progress", body: body);
@@ -2349,6 +2365,22 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/crm/support-tickets · operationId: customer360_createTicket · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> Customer360CreateTicket(object? body) =>
         _client.Request("POST", "/api/v1/crm/support-tickets", body: body);
+
+    /// <summary>PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360UpdateTicket(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/crm/support-tickets/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360EscalateTicket(string id, object? body) =>
+        _client.Request("POST", "/api/v1/crm/support-tickets/{id}/escalate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360MyTickets() =>
+        _client.Request("GET", "/api/v1/crm/support-tickets/mine");
+
+    /// <summary>GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> Customer360SupportQueue() =>
+        _client.Request("GET", "/api/v1/crm/support-tickets/queue");
 
     /// <summary>GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required)</summary>
     public Task<object?> CurrencyConvert() =>
@@ -5614,6 +5646,10 @@ public sealed class WmpcOperations
     public Task<object?> SearchAutocomplete() =>
         _client.Request("GET", "/api/v1/search/autocomplete");
 
+    /// <summary>POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required)</summary>
+    public Task<object?> SearchRecordClick(object? body) =>
+        _client.Request("POST", "/api/v1/search/click", body: body);
+
     /// <summary>GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SearchRecentSearches() =>
         _client.Request("GET", "/api/v1/search/history");
@@ -5633,6 +5669,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/search/image/reindex · operationId: search_reindexAllImages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SearchReindexAllImages(object? body) =>
         _client.Request("POST", "/api/v1/search/image/reindex", body: body);
+
+    /// <summary>GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SearchMeasurementSummary() =>
+        _client.Request("GET", "/api/v1/search/measurement");
 
     /// <summary>GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required)</summary>
     public Task<object?> SearchTrending() =>

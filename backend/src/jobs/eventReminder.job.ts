@@ -15,7 +15,7 @@ import { withTenantContext, getServiceContext } from '../config/database.js';
 //    WITH CHECK passes after FORCE.
 //  • `notify` (Redis enqueue) is never called inside a PG tx.
 
-export function startEventWorker(): void {
+export function startEventWorker(): Worker<EventReminderJobPayload> {
   const worker = new Worker<EventReminderJobPayload>(
     QUEUES.events,
     async (job: Job<EventReminderJobPayload>) => {
@@ -85,4 +85,5 @@ export function startEventWorker(): void {
   worker.on('failed', (job, err) => {
     console.error(`[queue] event reminder job ${job?.id} failed:`, err.message);
   });
+  return worker;
 }

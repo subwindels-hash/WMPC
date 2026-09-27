@@ -41,9 +41,11 @@ COPY --from=build --chown=wmpc:wmpc /app/node_modules ./node_modules
 COPY --from=build --chown=wmpc:wmpc /app/dist ./dist
 COPY --from=build --chown=wmpc:wmpc /app/prisma ./prisma
 
-# Prisma migrate deploy needs the migrations + the CLI at deploy time
-# (run via the migrate Helm job); keep migrations in the image for that.
-COPY backend/scripts/generate-client.mjs ./scripts/generate-client.mjs
+# Runtime migration/seed commands use the pg driver already retained by the
+# Prisma adapter. They do not need the Prisma CLI or a downloaded engine.
+COPY backend/scripts/apply-migrations.mjs ./scripts/apply-migrations.mjs
+COPY backend/scripts/seed-staging.mjs ./scripts/seed-staging.mjs
+COPY backend/scripts/dr-hosted-verify.mjs ./scripts/dr-hosted-verify.mjs
 
 USER wmpc
 EXPOSE 5000

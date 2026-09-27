@@ -91,7 +91,7 @@
 
 ## 2.1 REST API — the full platform (`/api/v1`)
 
-**1,194 paths · 1,559 operations** — generated OpenAPI: `backend/docs/windels-platform.openapi.yaml`. Every feature is here: auth/RBAC, catalog, cart, checkout, orders, escrow, wallet, gift cards (native + external merchant network), payments (5 gateways), subscriptions, affiliate, loyalty, events/tickets, livestream, community, AI (copilot/assistant/SOC/recommendation), Nigerian services, WhatsApp/Telegram, admin console, analytics, fraud, AML, KYC, enterprise modules (ERP/CRM/POS), and more.
+**1,270 paths · 1,651 operations** — generated OpenAPI: `backend/docs/windels-platform.openapi.yaml` (verified 2026-09-27). Every feature is here: auth/RBAC, catalog, cart, checkout, orders, escrow, wallet, gift cards (native + external merchant network), payments (5 gateways), subscriptions, affiliate, loyalty, events/tickets, livestream, community, AI (copilot/assistant/SOC/recommendation), Nigerian services, WhatsApp/Telegram, admin console, analytics, fraud, AML, KYC, enterprise modules (ERP/CRM/POS), and more.
 
 **Why:** this is the primary integration surface for the web storefront, mobile app, dashboards, and third parties.
 
@@ -103,7 +103,7 @@ Machine-to-machine gateway (spec in `backend/docs/windels.openapi.yaml`): **`cli
 
 ## 2.3 GraphQL API
 
-**704 models · 73 enums · 681 queries · 878 mutations** (`scripts/generate-graphql.mjs`, drift-guarded).
+**718 models · 79 enums · 720 queries · 931 mutations** (`scripts/generate-graphql.mjs`, drift-guarded; verified 2026-09-27).
 
 **Why:** flexible, typed reads/writes for clients that prefer GraphQL over REST; mirrors the Prisma schema exactly.
 

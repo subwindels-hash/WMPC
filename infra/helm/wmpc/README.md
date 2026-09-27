@@ -1,7 +1,7 @@
 # WMPC Helm Chart
 
-Deploys the WMPC backend API (with in-process BullMQ workers) and the Next.js
-frontend, plus a one-shot `prisma migrate deploy` hook job.
+Deploys the WMPC backend API, an independently scalable BullMQ worker service,
+and the Next.js frontend, plus a one-shot `prisma migrate deploy` hook job.
 
 ## Install
 
@@ -24,7 +24,8 @@ it re-runnable.
 
 | Template | Purpose |
 |---|---|
-| `backend-deployment.yaml` | API + workers (BullMQ starts in-process), `/health` probes, non-root |
+| `backend-deployment.yaml` | API-only process, `/health` probes, non-root |
+| `worker-deployment.yaml` | BullMQ processors, Redis readiness, queue metrics and graceful draining |
 | `frontend-deployment.yaml` | Next.js standalone server |
 | `migrate-job.yaml` | Prisma migrations, pre-deploy hook |
 | `configmap.yaml` / `secret.yaml` | non-secret env vs `values.secrets` (override or use External Secrets) |

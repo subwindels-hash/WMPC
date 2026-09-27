@@ -1,5 +1,7 @@
 # WMPC Test Report — 2026-08-11
 
+> **Current evidence pointer (2026-09-27):** this file preserves the original 2026-08-11 test narrative. The current verified baseline is commit `92faf42`, hosted CI [run 36276839836](https://github.com/subwindels-hash/WMPC/actions/runs/36276839836): backend 2,357 tests, frontend 90 tests, eight deterministic browser journeys, backend/frontend/mobile gates, real PostgreSQL tenant/DR evidence, and the 13-criterion release gate all passed. These results do not certify hosted staging. Current phase and blockers: [`docs/ops/production-readiness-status-2026-09-27.md`](docs/ops/production-readiness-status-2026-09-27.md).
+
 ## Summary
 
 | Suite | Result |

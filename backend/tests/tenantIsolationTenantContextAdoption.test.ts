@@ -2975,7 +2975,8 @@ describe('module 45 — image/voice search read posture', () => {
 describe('module 46 — customer care/ai workforce/support tickets read posture', () => {
   it('customer360 + crm360: timeline/360 record-derived; segments platform; getOrCreate stays writer', () => {
     const c360 = read('src/services/customer360.service.ts');
-    expect((c360.match(/withTenantContext\(customer360UserContext\(await resolveCustomer360UserTenant\(/g) ?? []).length).toBe(1);
+    // getTimeline and listOwnSupportTickets are both user-owned reads.
+    expect((c360.match(/withTenantContext\(customer360UserContext\(await resolveCustomer360UserTenant\(/g) ?? []).length).toBe(2);
     expect(c360).toContain("serviceIdentity: 'customer360.user'");
     expect(c360).toContain('export async function resolveCustomer360UserTenant(userId: number): Promise<number | null>');
     expect(c360).toContain('withTenantContext(authIdentityContext()');

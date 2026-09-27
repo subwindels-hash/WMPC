@@ -15,11 +15,7 @@ terraform {
     }
   }
 
-  # State is remote and locked. Configure the backend per environment:
-  #   backend "s3" {
-  #     bucket         = "wmpc-tfstate"
-  #     key            = "wmpc/production/terraform.tfstate"
-  #     region         = "eu-west-1"
-  #     dynamodb_table = "wmpc-tfstate-lock"
-  #   }
+  # Values are supplied by CI with -backend-config so credentials and account-
+  # specific names never enter source control.
+  backend "s3" {}
 }

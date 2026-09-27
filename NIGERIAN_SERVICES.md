@@ -305,10 +305,10 @@ Full journey after the fix — discover → purchase → install → usage:
 6. NON-RESRC : AIRTIME carries no fulfillment = true
 ```
 
-**The four HTTP 501s are retained deliberately.** Every provider that declares
-`OTP`, `VIRTUAL_NUMBER` or `ESIM` in the capability map now has a handled
-branch; the 501 remains the fail-closed guard for a provider with no adapter,
-which is correct behaviour rather than an unfinished path.
+Every provider that declares `OTP`, `VIRTUAL_NUMBER` or `ESIM` in the service
+capability map now has a handled branch. These guards originally returned HTTP
+501 for a provider with no operation adapter; the 2026-09-26 capability-routing
+update below supersedes that behavior with an explicit 422 capability response.
 
 **Verification:** 12 new regression tests in `tests/stubHardening.test.ts` —
 **8 of them fail against the pre-fix code** (verified by reverting the fix, not
@@ -448,7 +448,8 @@ only by the system being in the required state.
 
 Both were missing from the `Provider` interface entirely. Added as **optional**
 capabilities (`topUpResource`, `refundOrder`) so an adapter that cannot do
-them omits the method and the service layer returns 501 instead of pretending:
+them omits the method. The capability router now rejects those requests with
+422 before money movement instead of pretending the operation succeeded:
 
 * **1GLOBAL top-up** — `POST /esims/{iccid}/top-ups`. A transport failure
   returns PROCESSING with an `UNCERTAIN` ref, never FAILED: a top-up that may
@@ -471,3 +472,15 @@ Verification: `tests/nigerianProviderHealth.test.ts` — 15 tests over the
 rollup arithmetic (including the pending-order and availability rules),
 severity grading, error classification, the certification matrix and the
 sandbox top-up/refund contract.
+
+## Update 2026-09-26 — capability-routed lifecycle actions
+
+Provider product support and post-purchase operation support are now separate,
+explicit contracts. Customer order responses carry server-derived
+`available_actions`; the services UI uses those actions instead of assuming
+that every OTP, virtual number, or eSIM provider implements the same lifecycle.
+Unsupported optional provider operations fail before money movement with
+`422 PROVIDER_CAPABILITY_UNAVAILABLE`, not a misleading HTTP 501. Top-up is
+restricted to fulfilled eSIM orders, and top-up/refund declarations are pinned
+to real adapter methods. Operational guidance:
+`docs/ops/nigerian-service-capability-runbook.md`.

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-09-27",
+  "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
+  "currentDirectivePhase": 2,
+  "currentPhaseName": "Build and validate real staging infrastructure",
+  "lastVerifiedCommit": "92faf42",
+  "hostedCi": {
+    "runId": 36276839836,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/36276839836",
+    "result": "SUCCESS",
+    "browserJourneys": 8
+  },
+  "verifiedInventory": {
+    "prismaModels": 718,
+    "prismaEnums": 79,
+    "openApiPaths": 1270,
+    "openApiOperations": 1651,
+    "graphQlQueries": 720,
+    "graphQlMutations": 931,
+    "backendTestsPassed": 2369,
+    "frontendTestsPassed": 90,
+    "frontendStaticPages": 304
+  },
+  "phases": [
+    { "number": 1, "name": "CI/CD and automated deployment", "status": "COMPLETE" },
+    { "number": 2, "name": "Real staging infrastructure", "status": "EXTERNAL_CONFIGURATION_REQUIRED" },
+    { "number": 3, "name": "Real external services", "status": "CREDENTIAL_CERTIFICATION_REQUIRED" },
+    { "number": 4, "name": "Redis, workers, and queues", "status": "COMPLETE" },
+    { "number": 5, "name": "Observability", "status": "HOSTED_EVIDENCE_REQUIRED" },
+    { "number": 6, "name": "Disaster recovery", "status": "HOSTED_EVIDENCE_REQUIRED" },
+    { "number": 7, "name": "Security hardening", "status": "EXTERNAL_REVIEW_REQUIRED" },
+    { "number": 8, "name": "Accessibility", "status": "FORMAL_AUDIT_REQUIRED" },
+    { "number": 9, "name": "Compliance and legal readiness", "status": "ORGANIZATIONAL_SIGNOFF_REQUIRED" }
+  ],
+  "releaseBlockers": [
+    {
+      "id": "hosted-staging",
+      "owner": "platform-operations",
+      "action": "Connect the approved AWS account, DNS zone, GitHub staging environment, and secrets; apply Terraform and deploy Helm releases.",
+      "requiredEvidence": "Successful staging workflow URL, Terraform outputs, deployment health, and staging smoke report."
+    },
+    {
+      "id": "provider-certification",
+      "owner": "integration-operations",
+      "action": "Provision approved sandbox or production credentials and execute provider certification workflows.",
+      "requiredEvidence": "Credentialed certification reports for payments, Nigerian services, storage, malware scanning, and AI services."
+    },
+    {
+      "id": "hosted-disaster-recovery",
+      "owner": "database-operations",
+      "action": "Execute RDS snapshot restore and point-in-time recovery drills in the hosted environment.",
+      "requiredEvidence": "Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts."
+    },
+    {
+      "id": "accessibility-compliance",
+      "owner": "governance",
+      "action": "Complete independent accessibility, privacy, compliance, and legal reviews.",
+      "requiredEvidence": "Approved audit reports, remediation dispositions, and signed release attestations."
+    }
+  ]
+}

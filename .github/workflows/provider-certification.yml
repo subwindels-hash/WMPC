@@ -1,0 +1,107 @@
+name: Provider certification
+
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Connectivity is non-mutating; full executes configured sandbox refunds
+        type: choice
+        options: [connectivity, full]
+        default: connectivity
+      allow_mutations:
+        description: Explicitly permit sandbox refund mutations in full mode
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 4 * * 2'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: provider-certification
+  cancel-in-progress: false
+
+jobs:
+  certify:
+    name: Certify ${{ matrix.provider }}
+    runs-on: ubuntu-latest
+    environment: provider-certification
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [paystack, flutterwave, stripe, storage, email, ai]
+    env:
+      CERTIFICATION_PROVIDER: ${{ matrix.provider }}
+      CERTIFICATION_LEVEL: ${{ inputs.level || 'connectivity' }}
+      CERTIFICATION_ALLOW_MUTATIONS: ${{ inputs.allow_mutations || 'false' }}
+      CERTIFICATION_OUTPUT_DIR: provider-certification
+      CERTIFICATION_CUSTOMER_EMAIL: ${{ vars.CERTIFICATION_CUSTOMER_EMAIL }}
+      NODE_ENV: test
+      DATABASE_URL: postgresql://certification:certification@127.0.0.1:5432/certification
+      JWT_ACCESS_SECRET: certification-access-secret-not-used-000000
+      JWT_REFRESH_SECRET: certification-refresh-secret-not-used-00000
+      FRONTEND_URL: ${{ vars.STAGING_URL || 'https://staging.invalid' }}
+      PROVIDER_HTTP_TIMEOUT_MS: '15000'
+      PROVIDER_HTTP_MAX_ATTEMPTS: '3'
+      PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+      PAYSTACK_CERTIFICATION_TRANSACTION: ${{ secrets.PAYSTACK_CERTIFICATION_TRANSACTION }}
+      FLUTTERWAVE_SECRET_KEY: ${{ secrets.FLUTTERWAVE_SECRET_KEY }}
+      FLUTTERWAVE_WEBHOOK_SECRET_HASH: ${{ secrets.FLUTTERWAVE_WEBHOOK_SECRET_HASH }}
+      FLUTTERWAVE_CERTIFICATION_TRANSACTION_ID: ${{ secrets.FLUTTERWAVE_CERTIFICATION_TRANSACTION_ID }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      STRIPE_CERTIFICATION_PAYMENT_INTENT: ${{ secrets.STRIPE_CERTIFICATION_PAYMENT_INTENT }}
+      AWS_REGION: ${{ vars.STAGING_AWS_REGION }}
+      S3_BUCKET: ${{ vars.CERTIFICATION_S3_BUCKET }}
+      MALWARE_SCAN_HOST: ${{ vars.CERTIFICATION_MALWARE_SCAN_HOST }}
+      MALWARE_SCAN_PORT: ${{ vars.CERTIFICATION_MALWARE_SCAN_PORT || '3310' }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+      CERTIFICATION_EMAIL_TO: ${{ vars.CERTIFICATION_EMAIL_TO }}
+      EMAIL_BOUNCE_EVIDENCE_URL: ${{ secrets.EMAIL_BOUNCE_EVIDENCE_URL }}
+      EMAIL_BOUNCE_EVIDENCE_TOKEN: ${{ secrets.EMAIL_BOUNCE_EVIDENCE_TOKEN }}
+      WMPC_AI_PROVIDER: LOCAL
+      WMPC_AI_BASE_URL: ${{ vars.CERTIFICATION_AI_BASE_URL }}
+      WMPC_AI_MODEL: ${{ vars.CERTIFICATION_AI_MODEL || 'qwen2.5:7b-instruct' }}
+      WMPC_AI_TIMEOUT_MS: '30000'
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Configure AWS OIDC for storage certification
+        if: matrix.provider == 'storage'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.STAGING_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.STAGING_AWS_REGION }}
+
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend
+
+      - name: Generate Prisma client
+        run: npm run db:generate:offline
+        working-directory: backend
+
+      - name: Run live sandbox certification
+        run: npx tsx scripts/provider-certification.ts
+        working-directory: backend
+
+      - name: Upload redacted certification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-certification-${{ matrix.provider }}-${{ github.run_id }}
+          path: backend/provider-certification/
+          if-no-files-found: warn
+          retention-days: 90

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateLicenseKey } from '../src/services/digitalProduct.service.js';
-import { ONBOARDING_STEPS, isValidStep, progressPct } from '../src/services/creatorOnboarding.service.js';
+import { ONBOARDING_STEPS, deriveOnboardingProgress, isValidStep, progressPct } from '../src/services/creatorOnboarding.service.js';
 import { clampProgress } from '../src/services/courseProgress.service.js';
 
 describe('digital products: license key generation', () => {
@@ -40,6 +40,15 @@ describe('creator onboarding: steps + progress', () => {
 
   it('progressPct ignores invalid step names', () => {
     expect(progressPct(['profile', 'nope'])).toBe(25);
+  });
+
+  it('derives completion and next action from source-system signals', () => {
+    expect(deriveOnboardingProgress({ profile: true, store: false, payment: true, product: false })).toEqual({
+      completedSteps: ['profile', 'payment'], currentStep: 'store', status: 'IN_PROGRESS', progressPct: 50,
+    });
+    expect(deriveOnboardingProgress({ profile: true, store: true, payment: true, product: true })).toEqual({
+      completedSteps: ['profile', 'store', 'payment', 'product'], currentStep: 'product', status: 'COMPLETED', progressPct: 100,
+    });
   });
 });
 

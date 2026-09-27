@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: One-time WMPC staging Terraform state and GitHub Actions OIDC role
+Parameters:
+  StateBucketName:
+    Type: String
+    Description: Globally unique private S3 bucket name
+  GitHubOrg:
+    Type: String
+    Default: subwindels-hash
+  GitHubRepository:
+    Type: String
+    Default: WMPC
+Resources:
+  StateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: { Ref: StateBucketName }
+      VersioningConfiguration: { Status: Enabled }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  StateLockTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: wmpc-staging-terraform-lock
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: LockID, AttributeType: S }
+      KeySchema:
+        - { AttributeName: LockID, KeyType: HASH }
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList: [6938fd4d98bab03faadb97b34396831e3780aea1]
+  DeploymentRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wmpc-staging-github-deployer
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: { Ref: GitHubOidcProvider }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              ForAnyValue:StringEquals:
+                token.actions.githubusercontent.com:sub:
+                  - Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:staging'
+                  - Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:provider-certification'
+      # Use a dedicated staging account. This broad bootstrap permission is
+      # required because Terraform creates VPC/IAM/RDS/ECS/ECR/S3 resources;
+      # replace it with an organization-managed boundary before production.
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess
+Outputs:
+  StateBucketName:
+    Value: { Ref: StateBucket }
+  StateLockTableName:
+    Value: { Ref: StateLockTable }
+  DeploymentRoleArn:
+    Value:
+      Fn::GetAtt: [DeploymentRole, Arn]

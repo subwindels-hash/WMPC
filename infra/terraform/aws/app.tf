@@ -55,6 +55,16 @@ resource "aws_cloudwatch_log_group" "frontend" {
   retention_in_days = 30
 }
 
+resource "aws_cloudwatch_log_group" "worker" {
+  name              = "/ecs/${local.name_prefix}/worker"
+  retention_in_days = 30
+}
+
+resource "aws_cloudwatch_log_group" "migration" {
+  name              = "/ecs/${local.name_prefix}/migration"
+  retention_in_days = 30
+}
+
 # ---- task definitions ----
 
 resource "aws_ecs_task_definition" "backend" {
@@ -74,16 +84,24 @@ resource "aws_ecs_task_definition" "backend" {
       portMappings = [{ containerPort = 5000, protocol = "tcp" }]
       environment = [
         { name = "NODE_ENV", value = "production" },
+        { name = "PROCESS_ROLE", value = "api" },
         { name = "APP_PORT", value = "5000" },
-        { name = "FRONTEND_URL", value = "https://${var.domain_name != "" ? var.domain_name : "localhost"}" },
+        { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
+        { name = "PUBLIC_BASE_URL", value = "https://${var.domain_name}" },
         { name = "AWS_REGION", value = var.region },
+        { name = "STORAGE_PROVIDER", value = "s3" },
+        { name = "S3_BUCKET", value = aws_s3_bucket.uploads.bucket },
+        { name = "S3_PREFIX", value = "uploads" },
+        { name = "MALWARE_SCAN_HOST", value = "127.0.0.1" },
+        { name = "MALWARE_SCAN_PORT", value = "3310" },
+        { name = "FINANCIAL_EVENTS_ASYNC", value = "true" },
       ]
-      secrets = [
+      secrets = concat([
         { name = "DATABASE_URL", valueFrom = aws_ssm_parameter.database_url.arn },
         { name = "REDIS_URL", valueFrom = aws_ssm_parameter.redis_url.arn },
         { name = "JWT_ACCESS_SECRET", valueFrom = aws_ssm_parameter.jwt_access_secret.arn },
         { name = "JWT_REFRESH_SECRET", valueFrom = aws_ssm_parameter.jwt_refresh_secret.arn },
-      ]
+      ], [for name, arn in var.provider_secret_parameter_arns : { name = name, valueFrom = arn }])
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -98,6 +116,28 @@ resource "aws_ecs_task_definition" "backend" {
         timeout     = 5
         retries     = 3
         startPeriod = 60
+      }
+      dependsOn = [{ containerName = "clamav", condition = "HEALTHY" }]
+    },
+    {
+      name              = "clamav"
+      image             = "clamav/clamav:1.4.3"
+      essential         = true
+      memoryReservation = 1536
+      healthCheck = {
+        command     = ["CMD-SHELL", "clamdscan --ping=1 >/dev/null 2>&1"]
+        interval    = 30
+        timeout     = 10
+        retries     = 5
+        startPeriod = 120
+      }
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.backend.name
+          "awslogs-region"        = var.region
+          "awslogs-stream-prefix" = "clamav"
+        }
       }
     },
   ])
@@ -133,6 +173,96 @@ resource "aws_ecs_task_definition" "frontend" {
   ])
 }
 
+resource "aws_ecs_task_definition" "worker" {
+  family                   = "${local.name_prefix}-worker"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = var.worker_cpu
+  memory                   = var.worker_memory
+  execution_role_arn       = aws_iam_role.ecs_execution.arn
+  task_role_arn            = aws_iam_role.ecs_task.arn
+
+  container_definitions = jsonencode([{
+    name      = "worker"
+    image     = var.backend_image
+    essential = true
+    command   = ["node", "dist/worker.js"]
+    stopTimeout = 60
+    portMappings = [{ containerPort = 5001, protocol = "tcp" }]
+    environment = [
+      { name = "NODE_ENV", value = "production" },
+      { name = "PROCESS_ROLE", value = "worker" },
+      { name = "WORKER_HEALTH_PORT", value = "5001" },
+      { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
+      { name = "PUBLIC_BASE_URL", value = "https://${var.domain_name}" },
+      { name = "AWS_REGION", value = var.region },
+      { name = "STORAGE_PROVIDER", value = "s3" },
+      { name = "S3_BUCKET", value = aws_s3_bucket.uploads.bucket },
+      { name = "S3_PREFIX", value = "uploads" },
+      { name = "FINANCIAL_EVENTS_ASYNC", value = "true" },
+    ]
+    secrets = concat([
+      { name = "DATABASE_URL", valueFrom = aws_ssm_parameter.database_url.arn },
+      { name = "REDIS_URL", valueFrom = aws_ssm_parameter.redis_url.arn },
+      { name = "JWT_ACCESS_SECRET", valueFrom = aws_ssm_parameter.jwt_access_secret.arn },
+      { name = "JWT_REFRESH_SECRET", valueFrom = aws_ssm_parameter.jwt_refresh_secret.arn },
+    ], [for name, arn in var.provider_secret_parameter_arns : { name = name, valueFrom = arn }])
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = aws_cloudwatch_log_group.worker.name
+        "awslogs-region"        = var.region
+        "awslogs-stream-prefix" = "worker"
+      }
+    }
+    healthCheck = {
+      command     = ["CMD-SHELL", "wget -qO- http://127.0.0.1:5001/ready >/dev/null 2>&1 || exit 1"]
+      interval    = 30
+      timeout     = 5
+      retries     = 3
+      startPeriod = 60
+    }
+  }])
+}
+
+# One-off task invoked by the deployment workflow before ECS services update.
+resource "aws_ecs_task_definition" "migration" {
+  family                   = "${local.name_prefix}-migration"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = 512
+  memory                   = 1024
+  execution_role_arn       = aws_iam_role.ecs_execution.arn
+  task_role_arn            = aws_iam_role.ecs_task.arn
+
+  container_definitions = jsonencode([{
+    name      = "migration"
+    image     = var.backend_image
+    essential = true
+    command   = ["node", "scripts/apply-migrations.mjs"]
+    environment = [
+      { name = "NODE_ENV", value = "production" },
+      { name = "PROCESS_ROLE", value = "worker" },
+      { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
+      { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },
+    ]
+    secrets = [
+      { name = "DATABASE_URL", valueFrom = aws_ssm_parameter.database_url.arn },
+      { name = "REDIS_URL", valueFrom = aws_ssm_parameter.redis_url.arn },
+      { name = "JWT_ACCESS_SECRET", valueFrom = aws_ssm_parameter.jwt_access_secret.arn },
+      { name = "JWT_REFRESH_SECRET", valueFrom = aws_ssm_parameter.jwt_refresh_secret.arn },
+    ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = aws_cloudwatch_log_group.migration.name
+        "awslogs-region"        = var.region
+        "awslogs-stream-prefix" = "migration"
+      }
+    }
+  }])
+}
+
 # ---- ALB ----
 
 resource "aws_lb" "main" {
@@ -141,6 +271,18 @@ resource "aws_lb" "main" {
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
   subnets            = aws_subnet.public[*].id
+}
+
+resource "aws_route53_record" "app" {
+  count   = var.route53_zone_id != "" ? 1 : 0
+  zone_id = var.route53_zone_id
+  name    = var.domain_name
+  type    = "A"
+  alias {
+    name                   = aws_lb.main.dns_name
+    zone_id                = aws_lb.main.zone_id
+    evaluate_target_health = true
+  }
 }
 
 resource "aws_lb_target_group" "backend" {
@@ -189,7 +331,6 @@ resource "aws_lb_listener" "http" {
 }
 
 resource "aws_lb_listener" "https" {
-  count             = var.acm_certificate_arn != "" ? 1 : 0
   load_balancer_arn = aws_lb.main.arn
   port              = 443
   protocol          = "HTTPS"
@@ -202,8 +343,7 @@ resource "aws_lb_listener" "https" {
 }
 
 resource "aws_lb_listener_rule" "backend" {
-  count        = var.acm_certificate_arn != "" ? 1 : 0
-  listener_arn = aws_lb_listener.https[0].arn
+  listener_arn = aws_lb_listener.https.arn
   priority     = 10
 
   action {
@@ -213,7 +353,7 @@ resource "aws_lb_listener_rule" "backend" {
 
   condition {
     path_pattern {
-      values = ["/api/*", "/health", "/socket.io/*"]
+      values = ["/api/*", "/health", "/socket.io/*", "/uploads/*"]
     }
   }
 }
@@ -226,6 +366,11 @@ resource "aws_ecs_service" "backend" {
   task_definition = aws_ecs_task_definition.backend.arn
   desired_count   = var.backend_min_capacity
   launch_type     = "FARGATE"
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   network_configuration {
     subnets          = aws_subnet.private[*].id
@@ -249,6 +394,11 @@ resource "aws_ecs_service" "frontend" {
   desired_count   = var.frontend_min_capacity
   launch_type     = "FARGATE"
 
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
   network_configuration {
     subnets          = aws_subnet.private[*].id
     security_groups  = [aws_security_group.app.id]
@@ -259,6 +409,25 @@ resource "aws_ecs_service" "frontend" {
     target_group_arn = aws_lb_target_group.frontend.arn
     container_name   = "frontend"
     container_port   = 3000
+  }
+}
+
+resource "aws_ecs_service" "worker" {
+  name            = "${local.name_prefix}-worker"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.worker.arn
+  desired_count   = var.worker_desired_count
+  launch_type     = "FARGATE"
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.app.id]
+    assign_public_ip = false
   }
 }
 

@@ -247,6 +247,12 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/admin/moderation/reviews/{reviewId}', ['reviewId' => $reviewId], body: $body);
     }
 
+    /** GET /api/v1/admin/operations-overview · operationId: admin_getOperationsOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getOperationsOverview(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/operations-overview');
+    }
+
     /** GET /api/v1/admin/permissions · operationId: admin_getPermissionMatrix · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_getPermissionMatrix(): mixed
     {
@@ -257,6 +263,18 @@ final class WmpcOperations
     public function admin_getQueueStatus(): mixed
     {
         return $this->client->request('GET', '/api/v1/admin/queue-status');
+    }
+
+    /** GET /api/v1/admin/queues/{queue}/dead-letter · operationId: admin_getDeadLetterJobs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getDeadLetterJobs(string $queue): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/queues/{queue}/dead-letter', ['queue' => $queue]);
+    }
+
+    /** POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_replayDeadLetterJob(string $queue, string $jobId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay', ['queue' => $queue, 'jobId' => $jobId], body: $body);
     }
 
     /** GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3463,6 +3481,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/creator/onboarding/complete', body: $body);
     }
 
+    /** PUT /api/v1/creator/onboarding/payment · operationId: creator_saveOnboardingPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function creator_saveOnboardingPayment(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/creator/onboarding/payment', body: $body);
+    }
+
     /** POST /api/v1/creator/progress · operationId: creator_upsertProgress · requires bearer JWT (tenant scoping server-side via RLS) */
     public function creator_upsertProgress(array $body): mixed
     {
@@ -3503,6 +3527,30 @@ final class WmpcOperations
     public function customer360_createTicket(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/crm/support-tickets', body: $body);
+    }
+
+    /** PATCH /api/v1/crm/support-tickets/{id} · operationId: customer360_updateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_updateTicket(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/crm/support-tickets/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/crm/support-tickets/{id}/escalate · operationId: customer360_escalateTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_escalateTicket(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/crm/support-tickets/{id}/escalate', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/crm/support-tickets/mine · operationId: customer360_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_myTickets(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/crm/support-tickets/mine');
+    }
+
+    /** GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customer360_supportQueue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/crm/support-tickets/queue');
     }
 
     /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
@@ -8401,6 +8449,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/search/autocomplete');
     }
 
+    /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
+    public function search_recordClick(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/search/click', body: $body);
+    }
+
     /** GET /api/v1/search/history · operationId: search_recentSearches · requires bearer JWT (tenant scoping server-side via RLS) */
     public function search_recentSearches(): mixed
     {
@@ -8429,6 +8483,12 @@ final class WmpcOperations
     public function search_reindexAllImages(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/search/image/reindex', body: $body);
+    }
+
+    /** GET /api/v1/search/measurement · operationId: search_measurementSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_measurementSummary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/measurement');
     }
 
     /** GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required) */

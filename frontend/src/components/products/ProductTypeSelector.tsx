@@ -101,6 +101,7 @@ export default function ProductTypeSelector({ value, onChange, onContinue }: Pro
               {onContinue && (
                 <button
                   type="button"
+                  aria-label={`Continue with ${t.name}`}
                   onClick={() => onContinue(t.type as ProductType)}
                   className="flex-1 text-xs font-semibold bg-black text-white px-3 py-1.5 rounded-lg hover:bg-gray-800"
                 >

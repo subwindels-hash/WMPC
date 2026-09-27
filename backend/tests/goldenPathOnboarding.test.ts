@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { deriveOnboardingProgress } from '../src/services/creatorOnboarding.service.js';
+
+const root = path.resolve(__dirname, '../..');
+const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+
+describe('vendor golden-path onboarding', () => {
+  it('derives progress from persisted milestones rather than client claims', () => {
+    expect(deriveOnboardingProgress({ profile: true, store: true, payment: false, product: false })).toMatchObject({
+      completedSteps: ['profile', 'store'], currentStep: 'payment', progressPct: 50, status: 'IN_PROGRESS',
+    });
+    const service = read('backend/src/services/creatorOnboarding.service.ts');
+    expect(service).toContain("'ONBOARDING_PREREQUISITE'");
+    expect(service).toContain('dbtx.product.count');
+    expect(service).toContain('dbtx.vendorSettlementAccount.findUnique');
+  });
+
+  it('binds settlement setup to the authenticated user and does not return bank details', () => {
+    const controller = read('backend/src/controllers/creator.controller.ts');
+    expect(controller).toContain('saveSettlementAccount(req.user.userId, data)');
+    expect(controller).toContain('await onboarding.getOnboarding(req.user.userId)');
+    const route = read('backend/src/routes/creator.routes.ts');
+    expect(route).toContain("router.put('/onboarding/payment'");
+  });
+
+  it('provides a connected registration-to-first-product browser path', () => {
+    const auth = read('frontend/src/store/authSlice.ts');
+    const page = read('frontend/src/app/vendor/onboarding/page.tsx');
+    const product = read('frontend/src/app/vendor/products/new/page.tsx');
+    expect(auth).toContain("user.roleName === 'VENDOR' ? '/vendor/onboarding'");
+    expect(page).toContain("api.put('/store/settings'");
+    expect(page).toContain("api.put('/creator/onboarding/payment'");
+    expect(page).toContain('/vendor/products/new?onboarding=1');
+    expect(product).toContain("window.location.assign('/vendor/onboarding#product')");
+  });
+
+  it('sends the dedicated vendor registration API contract expected by the backend', () => {
+    const page = read('frontend/src/app/vendor/register/page.tsx');
+    expect(page).toContain('businessName: form.businessName');
+    expect(page).toContain('whatAreYouSelling: form.whatAreYouSelling');
+    expect(page).not.toContain('vendor: { business_name');
+  });
+});

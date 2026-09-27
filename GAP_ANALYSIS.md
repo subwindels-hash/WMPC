@@ -1,5 +1,7 @@
 # WMPC Gap Analysis — 2026-08-11
 
+> **Superseded snapshot notice (2026-09-27):** the inventory below is retained as historical audit evidence. Current code-level hardening includes active CI/CD, deployable staging IaC, provider certification harnesses, worker/queue operations, full-catalog DR evidence, onboarding, operations/search/support workflows, and capability-routed Nigerian services. The sequential directive remains at **Phase 2** because approved hosted staging has not been provisioned. Current blockers and owners are authoritative in [`docs/ops/production-readiness-status-2026-09-27.md`](docs/ops/production-readiness-status-2026-09-27.md) and [`docs/ops/production-status.json`](docs/ops/production-status.json).
+
 > Snapshot: branch `arena/019fed99-shop` branched from `73d8459` (main).
 > Previous session's `arena/019feab8-shop` (14 additive tenant migrations, 108 test files, 1136 tests, 228 RLS policies) was **not available remotely** due to GitHub App `workflows` permission rejection. The new sandbox started from `origin/main` only, so unpushed commits were lost. This document re-baselines from the actual workspace state and maps the remaining gaps.
 

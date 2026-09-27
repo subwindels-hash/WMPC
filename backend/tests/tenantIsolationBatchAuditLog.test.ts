@@ -57,14 +57,14 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (37/37)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (39/39)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
-    // Re-pinned 2026-08-19: 35 → 36 for the WMPC Agent tool audit, then
-    // 36 → 37 for audited SEO setting changes. Both use withTenantId inside
-    // tenant-scoped transactions; the census still permits zero unattributed writes.
-    expect(sites.length).toBe(37);
+    // Re-pinned 2026-09-26: 37 → 39 for support assignment/status and
+    // escalation audit evidence. Both use withTenantId inside a scoped
+    // transaction; the census still permits zero unattributed writes.
+    expect(sites.length).toBe(39);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

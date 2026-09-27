@@ -20,6 +20,10 @@ export default function VendorDashboard() {
             <p className="mt-1 text-gray-500">Manage your store, products, and sales.</p>
           </div>
 
+          <a href="/vendor/onboarding" className="block rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900 hover:border-primary-400">
+            <strong>Seller launch checklist</strong><span className="ml-2">Verify your store, settlement account, and first product →</span>
+          </a>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { label: 'Products', value: '—', icon: '📦', color: 'bg-blue-50' },
@@ -43,7 +47,7 @@ export default function VendorDashboard() {
             <Card title="Quick Actions">
               <div className="space-y-3">
                 {[
-                  { label: 'Add New Product', href: '/products/new', icon: '➕' },
+                  { label: 'Add New Product', href: '/vendor/products/new', icon: '➕' },
                   { label: 'View Orders', href: '/orders', icon: '📋' },
                   { label: 'Manage Inventory', href: '/inventory', icon: '📊' },
                   { label: 'Create Livestream', href: '/livestreams/new', icon: '📺' },

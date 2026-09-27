@@ -1,0 +1,274 @@
+import { expect, test } from '@playwright/test';
+import { authenticate, customer, installCustomerApi, products } from './fixtures';
+
+test.describe('deterministic browser journeys (API contract stubs)', () => {
+  test('registers a customer and routes them to the customer dashboard', async ({ page }) => {
+    let registration: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+    await page.route('**/api/v1/auth/register', async (route) => {
+      registration = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ success: true, data: { id: customer.id } }) });
+    });
+    await page.route('**/api/v1/auth/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { accessToken: 'registered-access', refreshToken: 'registered-refresh', user: customer } }),
+      });
+    });
+
+    await page.goto('/portal');
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await page.getByLabel('First name').fill('Ada');
+    await page.getByLabel('Last name').fill('Okafor');
+    await page.getByLabel('Email', { exact: true }).fill(customer.email);
+    await page.getByLabel('Password', { exact: true }).fill('SecurePass123!');
+    await page.getByRole('button', { name: 'Create Account' }).click();
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(registration).toMatchObject({ email: customer.email, firstName: 'Ada', lastName: 'Okafor', roleName: 'CUSTOMER' });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('wmpc_access_token'))).toBe('registered-access');
+  });
+
+  test('measures a text search and attributes its first result click', async ({ page }) => {
+    await authenticate(page);
+    let clickPayload: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: customer }) });
+      if (pathname === '/search/click') {
+        clickPayload = request.postDataJSON();
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { recorded: true } }) });
+      }
+      if (pathname === '/search') return route.fulfill({
+        status: 200, contentType: 'application/json', body: JSON.stringify({ data: [products[0]], meta: { pagination: { page: 1, limit: 48, total: 1, totalPages: 1 }, searchTrackingToken: 'v1.42.signed-test-token' } }),
+      });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.goto('/search?q=market+basket');
+    await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
+    await page.getByRole('link', { name: new RegExp(products[0].name) }).click();
+    await expect.poll(() => clickPayload).toEqual({ trackingToken: 'v1.42.signed-test-token', productId: products[0].id, position: 1 });
+  });
+
+  test('completes a tenant-aware multi-vendor checkout without duplicate group keys', async ({ page }) => {
+    const createdOrders: any[] = [];
+    await authenticate(page);
+    await installCustomerApi(page, createdOrders);
+
+    await page.goto('/products');
+    await expect(page.getByRole('heading', { name: 'Browse products' })).toBeVisible();
+
+    for (const product of products) {
+      await page.getByRole('link', { name: new RegExp(product.name) }).click();
+      await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
+      await page.getByRole('button', { name: 'Add to cart' }).click();
+      await page.goto('/products');
+    }
+
+    await page.goto('/cart');
+    await expect(page.getByText(products[0].name, { exact: true })).toBeVisible();
+    await expect(page.getByText(products[1].name, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Increase quantity' }).first().click();
+    await page.getByRole('button', { name: 'Proceed to checkout' }).click();
+
+    await page.getByLabel('Full name').fill('Ada Okafor');
+    await page.getByLabel('Phone').fill('+2348012345678');
+    await page.getByLabel('Address').fill('12 Constitution Avenue');
+    await page.getByLabel('City').fill('Abuja');
+    await page.getByLabel('State / Region').fill('FCT');
+    await page.getByRole('button', { name: /Paystack/ }).click();
+    await page.getByRole('button', { name: 'Place 2 order(s)' }).click();
+
+    await expect(page).toHaveURL(/\/orders$/);
+    // Reload after the redirect so the history fetch observes both completed
+    // vendor-group responses rather than an in-flight client transition.
+    await page.reload();
+    await expect(page.getByText('WMPC-E2E-1')).toBeVisible();
+    // Outbound requests, rather than the paginated history projection, are
+    // the authoritative assertion for multi-vendor splitting.
+    expect(createdOrders).toHaveLength(2);
+    expect(createdOrders.map((order) => order.requestBody.vendorId)).toEqual([701, 702]);
+    expect(new Set(createdOrders.map((order) => order.requestBody.idempotencyKey)).size).toBe(2);
+    for (const order of createdOrders) {
+      expect(order.requestHeaders.authorization).toBe('Bearer e2e-access-token');
+      expect(order.requestHeaders['x-tenant-id']).toBe('tenant-e2e-abuja');
+      expect(order.requestBody.shippingAddress).toMatchObject({ city: 'Abuja', country: 'NG' });
+      expect(order.requestBody.paymentMethod).toBe('PAYSTACK');
+    }
+  });
+
+  test('guides a vendor through persisted store and settlement milestones', async ({ page }) => {
+    await authenticate(page);
+    const vendor = { ...customer, id: 77, email: 'vendor.e2e@example.test', roleName: 'VENDOR' };
+    let storeSaved = false;
+    let paymentSaved = false;
+    let storePayload: unknown;
+    let paymentPayload: unknown;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: vendor }) });
+      if (pathname === '/store/settings' && request.method() === 'PUT') {
+        storePayload = request.postDataJSON(); storeSaved = true;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: {} }) });
+      }
+      if (pathname === '/creator/onboarding/payment' && request.method() === 'PUT') {
+        paymentPayload = request.postDataJSON(); paymentSaved = true;
+      }
+      if (pathname === '/creator/onboarding' || (pathname === '/creator/onboarding/payment' && request.method() === 'PUT')) {
+        const completed = ['profile', ...(storeSaved ? ['store'] : []), ...(paymentSaved ? ['payment'] : [])];
+        const data = {
+          status: 'IN_PROGRESS', current_step: paymentSaved ? 'product' : storeSaved ? 'payment' : 'store', completed_steps: completed,
+          progress_pct: completed.length * 25,
+          steps: ['profile', 'store', 'payment', 'product'].map((id) => ({ id, label: id, complete: completed.includes(id), href: '#' })),
+        };
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.goto('/vendor/onboarding');
+    await expect(page.getByTestId('vendor-onboarding')).toBeVisible();
+    await page.getByLabel('Public store name').fill('Abuja Makers');
+    await page.getByRole('button', { name: 'Save store' }).click();
+    await expect(page.getByText('Store identity saved')).toBeVisible();
+    await page.getByLabel('Legal business name').fill('Abuja Makers Limited');
+    await page.getByLabel('Account holder').fill('Abuja Makers Limited');
+    await page.getByLabel('Bank name').fill('Test Bank');
+    await page.getByLabel('Account number / provider token').fill('0123456789');
+    await page.getByRole('button', { name: 'Submit settlement details' }).click();
+
+    await expect(page.getByText(/Settlement details submitted/)).toBeVisible();
+    expect(storePayload).toEqual({ category: 'GENERAL', value: { store_name: 'Abuja Makers' } });
+    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankAccountIdentifier: '0123456789' });
+  });
+
+  test('triages degraded operations and acknowledges an alert', async ({ page }) => {
+    await authenticate(page);
+    let acknowledged: number | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { ...customer, roleName: 'ADMIN' } }) });
+      if (pathname === '/commerce-os/alerts/91/acknowledge') {
+        acknowledged = 91;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { id: 91, status: 'ACKNOWLEDGED' } }) });
+      }
+      if (pathname === '/admin/operations-overview') return route.fulfill({
+        status: 200, contentType: 'application/json', body: JSON.stringify({ data: {
+          generatedAt: new Date().toISOString(), status: 'DEGRADED', reasons: ['2 failed queue job(s)'],
+          database: { reachable: true, latencyMs: 12 }, queueSummary: { failedJobs: 2, unavailable: 0 },
+          queues: { notifications: { name: 'notifications', counts: { active: 1, waiting: 3, delayed: 0, failed: 2 }, oldestWaitingAgeMs: 4000 } },
+          alerts: { critical: 0, high: 1, active: [{ id: 91, severity: 'HIGH', source: 'monitor', title: 'Queue retries elevated', description: 'Notification retries crossed threshold', status: acknowledged ? 'ACKNOWLEDGED' : 'ACTIVE', createdAt: new Date().toISOString() }] },
+          support: { open: 4, critical: 0 }, providers: [{ provider: 'paystack', availability: 99.8, failureRate: 0.2, latencyMs: 120, period: '5m', recordedAt: new Date().toISOString(), degraded: false }],
+        } }),
+      });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+
+    await page.goto('/dashboard/admin/operations');
+    await expect(page.getByTestId('operations-dashboard')).toBeVisible();
+    await expect(page.getByText('DEGRADED', { exact: true })).toBeVisible();
+    await expect(page.getByText('2 failed queue job(s)')).toBeVisible();
+    await page.getByRole('button', { name: 'Acknowledge' }).click();
+    await expect.poll(() => acknowledged).toBe(91);
+  });
+
+  test('escalates a critical support ticket into the incident workflow', async ({ page }) => {
+    await authenticate(page);
+    let escalation: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { ...customer, id: 8, roleName: 'ADMIN' } }) });
+      if (pathname === '/crm/support-tickets/44/escalate') {
+        escalation = request.postDataJSON();
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { ticket: { id: 44, status: 'IN_PROGRESS' }, escalation: { id: 7 }, alert: { id: 9 } } }) });
+      }
+      if (pathname === '/crm/support-tickets/queue') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 44, subject: 'Payments unavailable', description: 'Every card payment is failing for customers.', priority: 'CRITICAL', status: escalation ? 'IN_PROGRESS' : 'OPEN', assigned_to: escalation ? 8 : null, age_seconds: 600, customer: { email: 'buyer@example.test', first_name: 'Buyer', last_name: 'One' } }] }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+    page.on('dialog', (dialog) => dialog.accept('Multiple customers affected; investigate payment provider immediately.'));
+
+    await page.goto('/dashboard/admin/support');
+    await expect(page.getByTestId('support-console')).toBeVisible();
+    await expect(page.getByText('Payments unavailable')).toBeVisible();
+    await page.getByRole('button', { name: 'Escalate incident' }).click();
+    await expect.poll(() => escalation).toEqual({ reason: 'Multiple customers affected; investigate payment provider immediately.' });
+  });
+
+  test('offers only provider-supported Nigerian service lifecycle actions', async ({ page }) => {
+    await authenticate(page);
+    let topUp: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+      if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: customer }) });
+      if (pathname === '/ng/services') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      if (pathname === '/payments/gateways') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      if (pathname === '/ng/orders/302/top-up') {
+        topUp = request.postDataJSON();
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ data: { id: 303, status: 'SUCCESS' } }) });
+      }
+      if (pathname === '/ng/orders') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [
+        { id: 301, service_type: 'ESIM', destination: 'a***@example.test', amount: '1500', currency: 'NGN', status: 'SUCCESS', external_ref: 'AIRALO-301', available_actions: ['ESIM_USAGE', 'ESIM_INSTRUCTIONS'], created_at: new Date().toISOString() },
+        { id: 302, service_type: 'ESIM', destination: 'b***@example.test', amount: '2500', currency: 'NGN', status: 'SUCCESS', external_ref: 'ONEGLOBAL-302', available_actions: ['ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP'], created_at: new Date().toISOString() },
+      ] }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+    page.on('dialog', (dialog) => dialog.accept(dialog.message().includes('package code') ? 'DATA-3GB' : '2500'));
+
+    await page.goto('/services');
+    await expect(page.getByRole('button', { name: 'Top up' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Top up' }).click();
+    await expect.poll(() => topUp).toMatchObject({ packageCode: 'DATA-3GB', amount: 2500 });
+    expect(String(topUp?.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test('creates and publishes a typed vendor product', async ({ page }) => {
+    await authenticate(page);
+    let published: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/product-types', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    });
+    await page.route('**/api/v1/product-types/PHYSICAL**', async (route) => {
+      if (route.request().method() === 'POST') {
+        published = route.request().postDataJSON();
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { product: { id: 501, name: 'E2E Ankara Tote', product_type: 'PHYSICAL', status: 'ACTIVE' } } }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: {
+          type: 'PHYSICAL', name: 'Physical Product', icon: '📦', description: 'A shipped item', isActive: true,
+          fields: [
+            { key: 'name', label: 'Product name', kind: 'text', required: true, group: 'core' },
+            { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+            { key: 'stock', label: 'Stock', kind: 'number', required: true, group: 'type' },
+          ],
+        } }),
+      });
+    });
+
+    await page.goto('/vendor/products/new');
+    await page.getByRole('button', { name: 'Continue with Physical Product' }).click();
+    await expect(page.getByText('A shipped item')).toBeVisible();
+    await page.getByLabel('Product name').fill('E2E Ankara Tote');
+    await page.getByLabel('Price').fill('15000');
+    await page.getByLabel('Stock').fill('8');
+    await page.getByRole('button', { name: 'Publish product' }).click();
+
+    await expect(page.getByText(/Created E2E Ankara Tote as PHYSICAL \(ACTIVE\)/)).toBeVisible();
+    expect(published).toEqual({ name: 'E2E Ankara Tote', price: 15000, stock: 8, publish: true });
+  });
+});

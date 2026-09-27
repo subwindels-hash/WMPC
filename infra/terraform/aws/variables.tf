@@ -49,7 +49,7 @@ variable "backend_cpu" {
 
 variable "backend_memory" {
   type    = number
-  default = 2048
+  default = 4096
 }
 
 variable "frontend_cpu" {
@@ -82,6 +82,34 @@ variable "frontend_max_capacity" {
   default = 3
 }
 
+variable "worker_cpu" {
+  type    = number
+  default = 512
+}
+
+variable "worker_memory" {
+  type    = number
+  default = 1024
+}
+
+variable "worker_desired_count" {
+  description = "Minimum independent BullMQ worker tasks"
+  type        = number
+  default     = 1
+}
+
+variable "worker_max_capacity" {
+  description = "Maximum worker tasks for ECS target tracking"
+  type        = number
+  default     = 4
+}
+
+variable "db_engine_version" {
+  description = "PostgreSQL major/minor accepted by RDS"
+  type        = string
+  default     = "16"
+}
+
 variable "db_instance_class" {
   description = "RDS instance class"
   type        = string
@@ -95,8 +123,26 @@ variable "db_multi_az" {
 }
 
 variable "db_backup_retention_days" {
-  type    = number
-  default = 14
+  description = "Automated point-in-time recovery retention"
+  type        = number
+  default     = 14
+
+  validation {
+    condition     = var.db_backup_retention_days >= 7 && var.db_backup_retention_days <= 35
+    error_message = "db_backup_retention_days must be between 7 and 35 days."
+  }
+}
+
+variable "dr_backup_enabled" {
+  description = "Enable daily AWS Backup recovery points with cross-region copies"
+  type        = bool
+  default     = true
+}
+
+variable "dr_backup_region" {
+  description = "AWS region for encrypted off-site database recovery points"
+  type        = string
+  default     = "eu-central-1"
 }
 
 variable "redis_node_type" {
@@ -106,15 +152,33 @@ variable "redis_node_type" {
 }
 
 variable "domain_name" {
-  description = "Public domain for the ALB (empty = ALB DNS only)"
+  description = "Public staging/production domain for the ALB"
   type        = string
-  default     = ""
+  validation {
+    condition     = length(trimspace(var.domain_name)) > 3
+    error_message = "domain_name is required; WMPC hosted environments are TLS-only."
+  }
 }
 
 variable "acm_certificate_arn" {
   description = "ACM certificate ARN for the ALB HTTPS listener"
   type        = string
+  validation {
+    condition     = can(regex("^arn:aws:acm:", var.acm_certificate_arn))
+    error_message = "A valid ACM certificate ARN is required."
+  }
+}
+
+variable "route53_zone_id" {
+  description = "Optional Route53 hosted-zone ID used to create the staging alias"
+  type        = string
   default     = ""
+}
+
+variable "provider_secret_parameter_arns" {
+  description = "Runtime env-name to SSM SecureString ARN map (provider credentials never enter Terraform state)"
+  type        = map(string)
+  default     = {}
 }
 
 variable "db_password" {

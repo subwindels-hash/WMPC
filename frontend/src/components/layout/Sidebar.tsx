@@ -14,6 +14,9 @@ interface NavItem {
 const navItemsByRole: Record<string, NavItem[]> = {
   SUPER_ADMIN: [
     { label: 'Dashboard', href: '/dashboard/super-admin', icon: '📊' },
+    { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
+    { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
+    { label: 'Support', href: '/dashboard/admin/support', icon: '🎧' },
     { label: 'Admins', href: '/dashboard/super-admin#admins', icon: '👤' },
     { label: 'Users', href: '/dashboard/super-admin#users', icon: '👥' },
     { label: 'Telegram', href: '/dashboard/admin/telegram', icon: '✈️' },
@@ -28,6 +31,9 @@ const navItemsByRole: Record<string, NavItem[]> = {
   ],
   ADMIN: [
     { label: 'Dashboard', href: '/dashboard/admin', icon: '📊' },
+    { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
+    { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
+    { label: 'Support', href: '/dashboard/admin/support', icon: '🎧' },
     { label: 'Reports', href: '/dashboard/admin/reports', icon: '📈' },
     { label: 'Settings', href: '/dashboard/admin/settings', icon: '⚙️' },
     { label: 'Feature Flags', href: '/dashboard/admin/feature-flags', icon: '🚩' },
@@ -77,6 +83,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Events', href: '/events', icon: '🎪' },
     { label: 'Live', href: '/live', icon: '📺' },
     { label: 'Messages', href: '/messages', icon: '💬' },
+    { label: 'Support', href: '/support', icon: '🎧' },
   ],
   CUSTOMER: [
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
@@ -95,6 +102,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Forum', href: '/forum', icon: '💬' },
     { label: 'Affiliate', href: '/affiliate', icon: '🔗' },
     { label: 'Messages', href: '/messages', icon: '✉️' },
+    { label: 'Support', href: '/support', icon: '🎧' },
     { label: 'Security', href: '/security', icon: '🔐' },
     { label: 'Blog', href: '/blog', icon: '📝' },
     { label: 'Privacy', href: '/dashboard/legal', icon: '⚖️' },

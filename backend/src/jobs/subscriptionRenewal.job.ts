@@ -73,7 +73,7 @@ export async function processDueRenewals(): Promise<{ processed: number; renewed
   return { processed: due.length, renewed };
 }
 
-export function startSubscriptionWorker(): void {
+export function startSubscriptionWorker(): Worker<SubscriptionRenewalJobPayload> {
   const worker = new Worker<SubscriptionRenewalJobPayload>(
     QUEUES.subscriptions,
     async (job: Job<SubscriptionRenewalJobPayload>) => {
@@ -118,4 +118,5 @@ export function startSubscriptionWorker(): void {
   // graceful shutdown — every other scheduler in src/jobs and src/queue does
   // this; this one was the sole outlier.
   setInterval(sweep, 24 * 60 * 60 * 1000).unref();
+  return worker;
 }

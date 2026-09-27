@@ -29,6 +29,9 @@ spec:
             - name: http
               containerPort: {{ .Values.backend.port }}
               protocol: TCP
+          env:
+            - name: PROCESS_ROLE
+              value: api
           envFrom:
             - configMapRef:
                 name: {{ include "wmpc.fullname" . }}-config

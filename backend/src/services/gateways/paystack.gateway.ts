@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { env } from '../../config/env.js';
 import { GatewayAdapter, InitializeInput, InitializeResult, VerifyResult } from './types.js';
 import { createError } from '../../middleware/errorHandler.js';
+import { providerFetch, timingSafeStringEqual } from './providerHttp.js';
 
 // ---- Paystack (primary Nigerian gateway) ----
 // Docs: initialize + verify transactions; webhooks signed with HMAC-SHA512
@@ -18,11 +19,12 @@ export const paystackGateway: GatewayAdapter = {
 
   async initialize(input: InitializeInput): Promise<InitializeResult> {
     if (!this.isConfigured()) throw createError(503, 'GATEWAY_NOT_CONFIGURED', 'Paystack is not configured');
-    const res = await fetch(`${BASE}/transaction/initialize`, {
+    const res = await providerFetch(`${BASE}/transaction/initialize`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
         'Content-Type': 'application/json',
+        'Idempotency-Key': input.reference,
       },
       body: JSON.stringify({
         email: input.email,
@@ -31,7 +33,7 @@ export const paystackGateway: GatewayAdapter = {
         reference: input.reference,
         metadata: input.metadata,
       }),
-    });
+    }, { provider: 'Paystack', operation: 'initialize', retryable: true });
     const json = await res.json() as any;
     if (!res.ok || !json.status) {
       throw createError(502, 'GATEWAY_ERROR', json.message || 'Paystack initialization failed');
@@ -41,9 +43,9 @@ export const paystackGateway: GatewayAdapter = {
 
   async verify(reference: string): Promise<VerifyResult> {
     if (!this.isConfigured()) throw createError(503, 'GATEWAY_NOT_CONFIGURED', 'Paystack is not configured');
-    const res = await fetch(`${BASE}/transaction/verify/${encodeURIComponent(reference)}`, {
+    const res = await providerFetch(`${BASE}/transaction/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}` },
-    });
+    }, { provider: 'Paystack', operation: 'verify', retryable: true });
     const json = await res.json() as any;
     if (!res.ok || !json.status) {
       throw createError(502, 'GATEWAY_ERROR', json.message || 'Paystack verification failed');
@@ -63,7 +65,7 @@ export const paystackGateway: GatewayAdapter = {
     const signature = headers['x-paystack-signature'];
     if (!signature) throw createError(400, 'INVALID_WEBHOOK', 'Missing Paystack signature');
     const expected = crypto.createHmac('sha512', env.PAYSTACK_SECRET_KEY!).update(rawBody).digest('hex');
-    if (signature !== expected) throw createError(401, 'INVALID_SIGNATURE', 'Invalid Paystack webhook signature');
+    if (!timingSafeStringEqual(signature, expected)) throw createError(401, 'INVALID_SIGNATURE', 'Invalid Paystack webhook signature');
 
     const event = JSON.parse(rawBody) as any;
     if (event.event === 'charge.success' && event.data?.reference) {

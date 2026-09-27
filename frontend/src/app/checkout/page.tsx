@@ -163,14 +163,14 @@ function Checkout() {
         <div className="space-y-6">
           <Card title="Shipping address" subtitle="Validated against vendor shipping zones at checkout">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Full name" value={shipping.fullName} onChange={(e: any) => setShipping({ ...shipping, fullName: e.target.value })} />
-              <Input label="Phone" value={shipping.phone} onChange={(e: any) => setShipping({ ...shipping, phone: e.target.value })} />
+              <Input id="shipping-full-name" label="Full name" value={shipping.fullName} onChange={(e: any) => setShipping({ ...shipping, fullName: e.target.value })} />
+              <Input id="shipping-phone" label="Phone" value={shipping.phone} onChange={(e: any) => setShipping({ ...shipping, phone: e.target.value })} />
               <div className="sm:col-span-2">
-                <Input label="Address" value={shipping.address} onChange={(e: any) => setShipping({ ...shipping, address: e.target.value })} />
+                <Input id="shipping-address" label="Address" value={shipping.address} onChange={(e: any) => setShipping({ ...shipping, address: e.target.value })} />
               </div>
-              <Input label="City" value={shipping.city} onChange={(e: any) => setShipping({ ...shipping, city: e.target.value })} />
-              <Input label="State / Region" value={shipping.state} onChange={(e: any) => setShipping({ ...shipping, state: e.target.value })} />
-              <Input label="Country" value={shipping.country} onChange={(e: any) => setShipping({ ...shipping, country: e.target.value })} />
+              <Input id="shipping-city" label="City" value={shipping.city} onChange={(e: any) => setShipping({ ...shipping, city: e.target.value })} />
+              <Input id="shipping-state" label="State / Region" value={shipping.state} onChange={(e: any) => setShipping({ ...shipping, state: e.target.value })} />
+              <Input id="shipping-country" label="Country" value={shipping.country} onChange={(e: any) => setShipping({ ...shipping, country: e.target.value })} />
             </div>
           </Card>
 

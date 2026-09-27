@@ -25,7 +25,7 @@ resource "aws_db_parameter_group" "main" {
 resource "aws_db_instance" "main" {
   identifier     = "${local.name_prefix}-db"
   engine         = "postgres"
-  engine_version = "16.4"
+  engine_version = var.db_engine_version
   instance_class = var.db_instance_class
 
   db_name              = "wmpc"
@@ -36,12 +36,19 @@ resource "aws_db_instance" "main" {
   vpc_security_group_ids = [aws_security_group.database.id]
   parameter_group_name   = aws_db_parameter_group.main.name
 
-  multi_az            = var.db_multi_az
-  storage_encrypted   = true
+  multi_az               = var.db_multi_az
+  storage_encrypted      = true
+  storage_type           = "gp3"
+  allocated_storage      = 30
+  max_allocated_storage  = 100
+  publicly_accessible    = false
+  auto_minor_version_upgrade = true
   backup_retention_period = var.db_backup_retention_days
-  backup_window       = "03:00-04:00"
-  maintenance_window  = "sun:04:30-sun:05:30"
-  deletion_protection = var.environment == "production"
+  backup_window             = "03:00-04:00"
+  maintenance_window        = "sun:04:30-sun:05:30"
+  copy_tags_to_snapshot     = true
+  delete_automated_backups  = false
+  deletion_protection       = var.environment == "production"
 
   skip_final_snapshot     = var.environment != "production"
   final_snapshot_identifier = var.environment == "production" ? "${local.name_prefix}-final" : null
@@ -56,5 +63,5 @@ resource "aws_db_instance" "main" {
 resource "aws_ssm_parameter" "database_url" {
   name  = "/${local.name_prefix}/DATABASE_URL"
   type  = "SecureString"
-  value = "postgresql://wmpc:${urlencode(coalesce(var.db_password, random_password.db.result))}@${aws_db_instance.main.address}:5432/wmpc?schema=public"
+  value = "postgresql://wmpc:${urlencode(coalesce(var.db_password, random_password.db.result))}@${aws_db_instance.main.address}:5432/wmpc?schema=public&sslmode=require"
 }

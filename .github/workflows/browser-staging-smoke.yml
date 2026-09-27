@@ -1,0 +1,75 @@
+name: Browser staging smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-staging-smoke
+  cancel-in-progress: false
+
+jobs:
+  customer-smoke:
+    name: Deployed customer login and order-history smoke
+    runs-on: ubuntu-latest
+    environment: browser-staging-smoke
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Require protected staging configuration
+        env:
+          E2E_BASE_URL: ${{ vars.E2E_BASE_URL }}
+          E2E_CUSTOMER_EMAIL: ${{ secrets.E2E_CUSTOMER_EMAIL }}
+          E2E_CUSTOMER_PASSWORD: ${{ secrets.E2E_CUSTOMER_PASSWORD }}
+        run: |
+          test -n "$E2E_BASE_URL" || { echo 'Missing environment variable E2E_BASE_URL'; exit 1; }
+          test -n "$E2E_CUSTOMER_EMAIL" || { echo 'Missing environment secret E2E_CUSTOMER_EMAIL'; exit 1; }
+          test -n "$E2E_CUSTOMER_PASSWORD" || { echo 'Missing environment secret E2E_CUSTOMER_PASSWORD'; exit 1; }
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+        working-directory: frontend
+
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+        working-directory: frontend
+
+      - name: Run deployed smoke
+        run: npm run test:e2e:staging
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: ${{ vars.E2E_BASE_URL }}
+          E2E_CUSTOMER_EMAIL: ${{ secrets.E2E_CUSTOMER_EMAIL }}
+          E2E_CUSTOMER_PASSWORD: ${{ secrets.E2E_CUSTOMER_PASSWORD }}
+
+      - name: Upload Playwright failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-staging-failure-${{ github.run_attempt }}
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 14

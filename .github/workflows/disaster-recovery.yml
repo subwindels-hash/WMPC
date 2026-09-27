@@ -1,0 +1,252 @@
+name: Hosted disaster recovery drill
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Drill to execute against the protected non-production environment
+        required: true
+        type: choice
+        options: [hosted-restore, server-failure, worker-failure, redis-failure, database-failure]
+      restore_mode:
+        description: Restore source for hosted-restore
+        required: true
+        type: choice
+        options: [snapshot, point-in-time]
+        default: point-in-time
+      retain_snapshot:
+        description: Retain the manual snapshot after evidence collection
+        required: true
+        type: boolean
+        default: false
+      confirmation:
+        description: Type DRILL to authorize disruptive non-production actions
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: hosted-disaster-recovery
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: inputs.operation == 'hosted-restore'
+    name: RDS restore and full-catalog verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: disaster-recovery
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Require explicit approval and configuration
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          ROLE: ${{ vars.DR_AWS_ROLE_ARN }}
+          DB: ${{ vars.DR_SOURCE_DB_IDENTIFIER }}
+          CLUSTER: ${{ vars.DR_ECS_CLUSTER }}
+          SERVICE: ${{ vars.DR_ECS_WORKER_SERVICE }}
+          TASK: ${{ vars.DR_VERIFY_TASK_FAMILY }}
+          PARAM: ${{ vars.DR_DATABASE_URL_PARAMETER }}
+          BUCKET: ${{ vars.DR_EVIDENCE_BUCKET }}
+        run: |
+          test "$CONFIRMATION" = DRILL || { echo 'confirmation must be DRILL'; exit 1; }
+          for value in "$ROLE" "$DB" "$CLUSTER" "$SERVICE" "$TASK" "$PARAM" "$BUCKET"; do
+            test -n "$value" || { echo 'protected DR environment configuration is incomplete'; exit 1; }
+          done
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DR_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.DR_AWS_REGION }}
+
+      - name: Preflight backup posture
+        id: preflight
+        env:
+          SOURCE_DB: ${{ vars.DR_SOURCE_DB_IDENTIFIER }}
+        run: |
+          set -euo pipefail
+          RUN_ID="dr-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          STARTED_AT="$(date +%s)"
+          DB_JSON="$(aws rds describe-db-instances --db-instance-identifier "$SOURCE_DB" --query 'DBInstances[0]')"
+          test "$(jq -r '.StorageEncrypted' <<<"$DB_JSON")" = true
+          RETENTION="$(jq -r '.BackupRetentionPeriod' <<<"$DB_JSON")"
+          test "$RETENTION" -ge 7 || { echo "backup retention is below seven days: $RETENTION"; exit 1; }
+          RESTORE_TIME="$(jq -r '.LatestRestorableTime // empty' <<<"$DB_JSON")"
+          test -n "$RESTORE_TIME" || { echo 'RDS has no latest restorable time'; exit 1; }
+          echo "DR_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          echo "DR_STARTED_AT=$STARTED_AT" >> "$GITHUB_ENV"
+          echo "DR_RESTORE_TIME=$RESTORE_TIME" >> "$GITHUB_ENV"
+          echo "DR_TARGET_DB=${RUN_ID}-restore" >> "$GITHUB_ENV"
+          echo "DR_SNAPSHOT_ID=${RUN_ID}-snapshot" >> "$GITHUB_ENV"
+          echo "DR_TEMP_PARAMETER=/wmpc/dr/$RUN_ID/DATABASE_URL" >> "$GITHUB_ENV"
+          echo "DR_EVIDENCE_KEY=dr-evidence/$RUN_ID.json" >> "$GITHUB_ENV"
+          jq '{StorageEncrypted,BackupRetentionPeriod,LatestRestorableTime,DBInstanceClass,DBSubnetGroup,VpcSecurityGroups}' <<<"$DB_JSON" > preflight.json
+
+      - name: Create recovery point and restore isolated database
+        env:
+          SOURCE_DB: ${{ vars.DR_SOURCE_DB_IDENTIFIER }}
+          MODE: ${{ inputs.restore_mode }}
+        run: |
+          set -euo pipefail
+          DB_JSON="$(aws rds describe-db-instances --db-instance-identifier "$SOURCE_DB" --query 'DBInstances[0]')"
+          CLASS="$(jq -r '.DBInstanceClass' <<<"$DB_JSON")"
+          SUBNET_GROUP="$(jq -r '.DBSubnetGroup.DBSubnetGroupName' <<<"$DB_JSON")"
+          mapfile -t SGS < <(jq -r '.VpcSecurityGroups[].VpcSecurityGroupId' <<<"$DB_JSON")
+          if [ "$MODE" = snapshot ]; then
+            aws rds create-db-snapshot --db-instance-identifier "$SOURCE_DB" --db-snapshot-identifier "$DR_SNAPSHOT_ID" >/dev/null
+            aws rds wait db-snapshot-completed --db-snapshot-identifier "$DR_SNAPSHOT_ID"
+            # Snapshot mode measures RPO from the recovery point itself, not
+            # from the source instance's earlier LatestRestorableTime.
+            DR_RESTORE_TIME="$(aws rds describe-db-snapshots --db-snapshot-identifier "$DR_SNAPSHOT_ID" --query 'DBSnapshots[0].SnapshotCreateTime' --output text)"
+            echo "DR_RESTORE_TIME=$DR_RESTORE_TIME" >> "$GITHUB_ENV"
+            aws rds restore-db-instance-from-db-snapshot \
+              --db-instance-identifier "$DR_TARGET_DB" --db-snapshot-identifier "$DR_SNAPSHOT_ID" \
+              --db-instance-class "$CLASS" --db-subnet-group-name "$SUBNET_GROUP" \
+              --vpc-security-group-ids "${SGS[@]}" --no-publicly-accessible --no-multi-az >/dev/null
+          else
+            aws rds restore-db-instance-to-point-in-time \
+              --source-db-instance-identifier "$SOURCE_DB" --target-db-instance-identifier "$DR_TARGET_DB" \
+              --restore-time "$DR_RESTORE_TIME" --db-instance-class "$CLASS" \
+              --db-subnet-group-name "$SUBNET_GROUP" --vpc-security-group-ids "${SGS[@]}" \
+              --no-publicly-accessible --no-multi-az >/dev/null
+          fi
+          aws rds wait db-instance-available --db-instance-identifier "$DR_TARGET_DB"
+
+      - name: Register and run isolated verifier task
+        env:
+          SOURCE_PARAMETER: ${{ vars.DR_DATABASE_URL_PARAMETER }}
+          CLUSTER: ${{ vars.DR_ECS_CLUSTER }}
+          SERVICE: ${{ vars.DR_ECS_WORKER_SERVICE }}
+          TASK_FAMILY: ${{ vars.DR_VERIFY_TASK_FAMILY }}
+          BUCKET: ${{ vars.DR_EVIDENCE_BUCKET }}
+          MODE: ${{ inputs.restore_mode }}
+          AWS_REGION_VALUE: ${{ vars.DR_AWS_REGION }}
+        run: |
+          set -euo pipefail
+          TARGET_ENDPOINT="$(aws rds describe-db-instances --db-instance-identifier "$DR_TARGET_DB" --query 'DBInstances[0].Endpoint.Address' --output text)"
+          SOURCE_URL="$(aws ssm get-parameter --name "$SOURCE_PARAMETER" --with-decryption --query 'Parameter.Value' --output text)"
+          TARGET_URL="$(SOURCE_URL="$SOURCE_URL" TARGET_ENDPOINT="$TARGET_ENDPOINT" node -e "const u=new URL(process.env.SOURCE_URL);u.hostname=process.env.TARGET_ENDPOINT;process.stdout.write(u.toString())")"
+          aws ssm put-parameter --name "$DR_TEMP_PARAMETER" --type SecureString --value "$TARGET_URL" --overwrite >/dev/null
+          PARAM_ARN="$(aws ssm get-parameter --name "$DR_TEMP_PARAMETER" --query 'Parameter.ARN' --output text)"
+          aws ecs describe-task-definition --task-definition "$TASK_FAMILY" --query taskDefinition > task.json
+          jq --arg family "$DR_RUN_ID-verifier" --arg param "$PARAM_ARN" --arg bucket "$BUCKET" \
+             --arg key "$DR_EVIDENCE_KEY" --arg run "$DR_RUN_ID" --arg mode "$MODE" \
+             --arg target "$DR_RESTORE_TIME" --arg region "$AWS_REGION_VALUE" '
+            del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy) |
+            .family=$family |
+            .containerDefinitions[0].command=["node","scripts/dr-hosted-verify.mjs"] |
+            .containerDefinitions[0].secrets=((.containerDefinitions[0].secrets // []) | map(select(.name != "DATABASE_URL")) + [{name:"DATABASE_URL",valueFrom:$param}]) |
+            .containerDefinitions[0].environment=((.containerDefinitions[0].environment // []) + [
+              {name:"DR_EVIDENCE_BUCKET",value:$bucket},{name:"DR_EVIDENCE_KEY",value:$key},
+              {name:"DR_RUN_ID",value:$run},{name:"DR_RESTORE_MODE",value:$mode},
+              {name:"DR_RESTORE_TARGET_TIME",value:$target},{name:"AWS_REGION",value:$region}
+            ])' task.json > verifier-task.json
+          TASK_ARN="$(aws ecs register-task-definition --cli-input-json file://verifier-task.json --query 'taskDefinition.taskDefinitionArn' --output text)"
+          echo "DR_TASK_ARN=$TASK_ARN" >> "$GITHUB_ENV"
+          NETWORK="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].networkConfiguration' --output json)"
+          RUN_TASK="$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_ARN" --launch-type FARGATE --network-configuration "$NETWORK")"
+          TASK="$(jq -r '.tasks[0].taskArn // empty' <<<"$RUN_TASK")"
+          test -n "$TASK" || { jq '.failures' <<<"$RUN_TASK"; exit 1; }
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK"
+          EXIT="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].containers[0].exitCode' --output text)"
+          test "$EXIT" = 0 || { aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK"; exit 1; }
+
+      - name: Collect measured evidence
+        env:
+          BUCKET: ${{ vars.DR_EVIDENCE_BUCKET }}
+        run: |
+          mkdir -p dr-evidence
+          aws s3 cp "s3://$BUCKET/$DR_EVIDENCE_KEY" dr-evidence/restore.json
+          RTO_SECONDS="$(( $(date +%s) - DR_STARTED_AT ))"
+          jq --argjson rto "$RTO_SECONDS" --arg workflow "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '. + {measuredRtoSeconds:$rto,workflowUrl:$workflow}' dr-evidence/restore.json > dr-evidence/evidence.json
+          jq -e '.passed == true and .tableCount > 0 and (.migrationProblems|length) == 0' dr-evidence/evidence.json
+
+      - name: Upload restore evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-dr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dr-evidence
+            preflight.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Cleanup isolated recovery resources
+        if: always()
+        env:
+          RETAIN_SNAPSHOT: ${{ inputs.retain_snapshot }}
+        run: |
+          set +e
+          [ -n "${DR_TARGET_DB:-}" ] && aws rds delete-db-instance --db-instance-identifier "$DR_TARGET_DB" --skip-final-snapshot >/dev/null
+          [ -n "${DR_TEMP_PARAMETER:-}" ] && aws ssm delete-parameter --name "$DR_TEMP_PARAMETER" >/dev/null
+          [ -n "${DR_TASK_ARN:-}" ] && aws ecs deregister-task-definition --task-definition "$DR_TASK_ARN" >/dev/null
+          if [ "$RETAIN_SNAPSHOT" != true ] && [ "${{ inputs.restore_mode }}" = snapshot ] && [ -n "${DR_SNAPSHOT_ID:-}" ]; then
+            aws rds delete-db-snapshot --db-snapshot-identifier "$DR_SNAPSHOT_ID" >/dev/null
+          fi
+
+  failure-injection:
+    if: inputs.operation != 'hosted-restore'
+    name: Controlled infrastructure failure and recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: disaster-recovery
+    steps:
+      - name: Require explicit approval
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: test "$CONFIRMATION" = DRILL || { echo 'confirmation must be DRILL'; exit 1; }
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DR_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.DR_AWS_REGION }}
+
+      - name: Inject failure and wait for recovery
+        env:
+          OPERATION: ${{ inputs.operation }}
+          CLUSTER: ${{ vars.DR_ECS_CLUSTER }}
+          API_SERVICE: ${{ vars.DR_ECS_API_SERVICE }}
+          WORKER_SERVICE: ${{ vars.DR_ECS_WORKER_SERVICE }}
+          DB: ${{ vars.DR_SOURCE_DB_IDENTIFIER }}
+          REDIS: ${{ vars.DR_REDIS_CLUSTER_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p dr-evidence
+          START="$(date +%s)"
+          case "$OPERATION" in
+            server-failure|worker-failure)
+              SERVICE="$API_SERVICE"; [ "$OPERATION" = worker-failure ] && SERVICE="$WORKER_SERVICE"
+              TASK="$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE" --query 'taskArns[0]' --output text)"
+              test "$TASK" != None
+              aws ecs stop-task --cluster "$CLUSTER" --task "$TASK" --reason "approved DR drill $GITHUB_RUN_ID" >/dev/null
+              aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+              ;;
+            redis-failure)
+              aws elasticache reboot-cache-cluster --cache-cluster-id "$REDIS" --cache-node-ids-to-reboot 0001 >/dev/null
+              aws elasticache wait cache-cluster-available --cache-cluster-id "$REDIS"
+              aws ecs wait services-stable --cluster "$CLUSTER" --services "$API_SERVICE" "$WORKER_SERVICE"
+              ;;
+            database-failure)
+              aws rds reboot-db-instance --db-instance-identifier "$DB" >/dev/null
+              aws rds wait db-instance-available --db-instance-identifier "$DB"
+              aws ecs wait services-stable --cluster "$CLUSTER" --services "$API_SERVICE" "$WORKER_SERVICE"
+              ;;
+          esac
+          END="$(date +%s)"
+          jq -n --arg operation "$OPERATION" --arg run "$GITHUB_RUN_ID" --argjson duration "$((END-START))" \
+            '{schemaVersion:1,operation:$operation,runId:$run,recoveryDurationSeconds:$duration,recovered:true}' > dr-evidence/evidence.json
+
+      - name: Upload failure-recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: infrastructure-dr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dr-evidence
+          if-no-files-found: warn
+          retention-days: 90

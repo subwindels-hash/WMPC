@@ -174,8 +174,8 @@ describe('nigerian providers: top-up and refund capabilities', () => {
 
   it('keeps the capability optional so an adapter without it fails closed', async () => {
     const { getProvider } = await import('../src/services/nigeria-providers/index.js');
-    // VTPass has no top-up contract; the service layer returns 501 rather
-    // than pretending the call succeeded.
+    // VTPass has no top-up contract; capability routing rejects the request
+    // before any wallet debit rather than pretending the call succeeded.
     expect(getProvider('VTPASS').topUpResource).toBeUndefined();
     expect(getProvider('VTPASS').refundOrder).toBeUndefined();
   });

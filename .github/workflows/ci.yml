@@ -3,22 +3,12 @@
 # directive). Every check in this file is required: no pull
 # request or production deployment may bypass these gates.
 #
-# READY-TO-ACTIVATE — NOT YET LIVE (re-verified 2026-08-20)
+# ACTIVE on GitHub Actions. A successful hosted run was verified on
+# 2026-09-26. Keep job display names stable: main-branch protection refers
+# to them verbatim (see scripts/configure-main-protection.sh).
 #
-# Activation: copy this file to .github/workflows/ci.yml and push.
-# The GitHub App currently connected to this repository lacks the
-# `workflows: Read and write` permission, and GitHub rejects the
-# ENTIRE push when a workflow file is present. One-command activation
-# once the App is reconnected with that scope:
-#
-#     cp docs/ops/ci-workflow.yml .github/workflows/ci.yml
-#     git add .github/workflows/ci.yml && git commit -m "ci: activate"
-#     git push
-#
-# A ready copy also exists (uncommitted) at .github/workflows/ci.yml
-# in the working tree. The standalone audit gate this workflow runs
-# (scripts/ci/audit-gate.mjs) is committed and executable locally
-# today:  node scripts/ci/audit-gate.mjs   (from backend/, frontend/, mobile/)
+# The standalone dependency gate is also executable locally:
+#   node ../scripts/ci/audit-gate.mjs   (from backend/, frontend/, mobile/)
 #
 # Job map:
 #   backend-gates      install → generate client → baseline/schema drift
@@ -30,6 +20,8 @@
 #                      NOTE: the job `name:` below is referenced verbatim by
 #                      branch protection as a required check — renaming it
 #                      silently blocks every PR on a check that never reports.
+#   browser-e2e        Chromium journeys with deterministic API contracts;
+#                      failure traces/screenshots/videos retained for 14 days
 #   mobile-gates       install → lint → typecheck → jest suite
 #   dependency-audit   npm audit (lockfile-level, no install) against the
 #                      committed exceptions registry; fails on any
@@ -47,13 +39,19 @@
 name: CI
 
 on:
+  # Feature branches are validated by pull_request only. Running both push and
+  # pull_request for the same commit duplicates every expensive gate and can
+  # race the full-history scanner. Main/release pushes retain post-merge proof.
   push:
-    branches: [main, 'release/**', 'arena/**']
+    branches: [main, 'release/**']
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+  # Gitleaks resolves the pull-request commit range through the PR API. Read
+  # access is sufficient; comments remain disabled and no write grant is used.
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -64,9 +62,9 @@ jobs:
     name: Backend gates (baseline, typecheck, lint, drift guards, tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -182,9 +180,9 @@ jobs:
     name: Frontend gates (lint, typecheck, drift guards, build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -236,13 +234,62 @@ jobs:
         run: npm run build
         working-directory: frontend
 
+  browser-e2e:
+    name: Browser E2E (deterministic critical journeys)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      # System libraries are runner state and must be installed even when the
+      # versioned Chromium binary was restored from cache.
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+        working-directory: frontend
+
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+        working-directory: frontend
+
+      - name: Critical browser journeys (contract-stubbed APIs)
+        run: npm run test:e2e
+        working-directory: frontend
+
+      - name: Upload Playwright failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-failure-${{ github.run_attempt }}
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
   mobile-gates:
     name: Mobile gates (lint, typecheck, tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -268,9 +315,9 @@ jobs:
     name: Dependency + security audit (committed exceptions registry)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -295,7 +342,7 @@ jobs:
     name: Secret scanning (gitleaks, full history)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -304,14 +351,18 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The workflow intentionally has read-only repository permissions.
+          # Disable PR comments so a clean scan cannot fail while attempting a
+          # write that the least-privilege token is not allowed to perform.
+          GITLEAKS_ENABLE_COMMENTS: false
 
   rls-evidence:
     name: Tenant isolation evidence (real PostgreSQL 17)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -425,22 +476,32 @@ jobs:
           DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
           PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/wmpc
 
-      - name: DR restore drill (backup → fresh DB → checksum verify)
-        run: node scripts/pg-evidence/dr-restore-drill.mjs
+      - name: Full-catalog DR restore drill (backup → fresh DB → checksum verify)
+        run: node scripts/pg-evidence/dr-restore-drill.mjs --all-tables
         working-directory: backend
         env:
           DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
           PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          DR_EVIDENCE_DIR: /tmp/wmpc-dr-evidence
+
+      - name: Upload DR drill evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dr-full-catalog-${{ github.run_attempt }}
+          path: /tmp/wmpc-dr-evidence
+          if-no-files-found: error
+          retention-days: 30
 
   release-gate:
     name: Production release gate (13 criteria)
     runs-on: ubuntu-latest
     needs:
-      [backend-gates, frontend-gates, mobile-gates, dependency-audit, secret-scan, rls-evidence]
+      [backend-gates, frontend-gates, browser-e2e, mobile-gates, dependency-audit, secret-scan, rls-evidence]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm

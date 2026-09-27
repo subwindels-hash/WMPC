@@ -39,6 +39,7 @@ interface NgOrder {
   payment_status?: string;
   payment_authorization_url?: string | null;
   fulfillment?: Record<string, unknown>;
+  available_actions?: string[];
   created_at: string;
 }
 interface ServiceQuote {
@@ -257,6 +258,18 @@ function Services() {
     catch (error: any) { toast.error(error?.response?.data?.error?.message || `Unable to load eSIM ${kind}`); }
   }
 
+  async function topUpEsim(id: number) {
+    const packageCode = globalThis.prompt('Enter the provider top-up package code:')?.trim();
+    if (!packageCode) return;
+    const amount = Number(globalThis.prompt('Enter the top-up amount:'));
+    if (!Number.isFinite(amount) || amount <= 0) { toast.error('Enter a positive top-up amount'); return; }
+    try {
+      await api.post(`/ng/orders/${id}/top-up`, { packageCode, amount, idempotencyKey: globalThis.crypto.randomUUID() });
+      toast.success('eSIM top-up accepted');
+      await load();
+    } catch (error: any) { toast.error(error?.response?.data?.error?.message || 'eSIM top-up failed'); }
+  }
+
   const products = active?.config?.products ?? [];
   const vtpassVerificationRequired = active?.provider === 'VTPASS' && ['ELECTRICITY', 'WATER', 'CABLE_TV', 'EDUCATION'].includes(active.service_type);
 
@@ -388,7 +401,7 @@ function Services() {
                   {esimDetails[order.id] !== undefined && <pre className="mt-1 max-w-xl overflow-x-auto whitespace-pre-wrap rounded bg-blue-50 p-2 text-xs text-blue-900">{JSON.stringify(esimDetails[order.id], null, 2)}</pre>}
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  {order.service_type === 'OTP' && order.status === 'PROCESSING' && (
+                  {order.available_actions?.includes('OTP_VERIFY') && (
                     <>
                       <input className="w-28 rounded border border-gray-300 px-2 py-1.5 text-sm" inputMode="numeric" placeholder="OTP code" value={otpCodes[order.id] ?? ''} onChange={(event) => setOtpCodes({ ...otpCodes, [order.id]: event.target.value })} />
                       <Button size="sm" onClick={() => verifyOtp(order.id)}>Verify</Button>
@@ -397,8 +410,10 @@ function Services() {
                   {order.payment_authorization_url && order.payment_status === 'REQUIRES_ACTION' && <a className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white" href={order.payment_authorization_url}>Pay now</a>}
                   {['REQUIRES_ACTION', 'PROCESSING'].includes(order.payment_status ?? '') && <Button size="sm" variant="secondary" onClick={() => confirmGatewayPayment(order.id)}>Check payment</Button>}
                   {order.payment_status === 'SUCCEEDED' && order.status === 'PENDING' && <Button size="sm" onClick={() => resumeGatewayService(order.id)}>Resume fulfilment</Button>}
-                  {order.service_type === 'VIRTUAL_NUMBER' && order.resource_status === 'ACTIVE' && <Button size="sm" variant="danger" onClick={() => releaseNumber(order.id)}>Release</Button>}
-                  {order.service_type === 'ESIM' && order.status === 'SUCCESS' && <><Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'usage')}>Usage</Button><Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'instructions')}>Install</Button></>}
+                  {order.available_actions?.includes('NUMBER_RELEASE') && <Button size="sm" variant="danger" onClick={() => releaseNumber(order.id)}>Release</Button>}
+                  {order.available_actions?.includes('ESIM_USAGE') && <Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'usage')}>Usage</Button>}
+                  {order.available_actions?.includes('ESIM_INSTRUCTIONS') && <Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'instructions')}>Install</Button>}
+                  {order.available_actions?.includes('RESOURCE_TOP_UP') && <Button size="sm" variant="secondary" onClick={() => topUpEsim(order.id)}>Top up</Button>}
                   {(order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}
                 </div>
               </div>

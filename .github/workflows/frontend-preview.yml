@@ -1,0 +1,128 @@
+name: Frontend preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'frontend/**'
+      - 'packages/wmpc-ui/**'
+      - 'infra/docker/frontend.Dockerfile'
+      - '.github/workflows/frontend-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Frontend preview build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            packages/wmpc-ui/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install component-library dependencies
+        run: npm ci
+        working-directory: packages/wmpc-ui
+
+      - name: Build production preview bundle
+        run: npm run build
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.PREVIEW_API_URL || '/api/v1' }}
+          NEXT_PUBLIC_SITE_URL: https://preview.invalid
+
+      - name: Package standalone preview artifact
+        shell: bash
+        run: |
+          mkdir -p preview/.next
+          cp -R frontend/.next/standalone/. preview/
+          cp -R frontend/.next/static preview/.next/static
+          cp -R frontend/public preview/public
+          tar -czf frontend-preview-${{ github.event.pull_request.number }}.tar.gz -C preview .
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-preview-pr-${{ github.event.pull_request.number }}
+          path: frontend-preview-${{ github.event.pull_request.number }}.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Frontend preview deployment
+    needs: build
+    # Secrets are intentionally unavailable to forked PRs. The build gate still
+    # runs there, while hosted previews remain restricted to trusted branches.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.VERCEL_ORG_ID != '' &&
+      vars.VERCEL_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: pr-preview
+      url: ${{ steps.deploy.outputs.url }}
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            packages/wmpc-ui/package-lock.json
+
+      - name: Install build dependencies
+        run: |
+          npm --prefix frontend ci
+          npm --prefix packages/wmpc-ui ci
+
+      - name: Pull Vercel preview configuration
+        working-directory: frontend
+        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@48.1.0 pull --yes --environment=preview --token="$VERCEL_TOKEN"
+
+      - name: Build Vercel preview
+        working-directory: frontend
+        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          NEXT_PUBLIC_API_URL: ${{ vars.PREVIEW_API_URL || '/api/v1' }}
+        run: npx --yes vercel@48.1.0 build --token="$VERCEL_TOKEN"
+
+      - name: Deploy prebuilt preview
+        id: deploy
+        working-directory: frontend
+        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: bash
+        run: |
+          url="$(npx --yes vercel@48.1.0 deploy --prebuilt --token="$VERCEL_TOKEN")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Frontend preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"

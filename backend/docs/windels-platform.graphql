@@ -12032,10 +12032,14 @@ type Query {
   admin_getLaunchReadiness: JSON
   """GET /api/v1/admin/moderation · operationId `admin_moderationQueueHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_moderationQueueHandler: JSON
+  """GET /api/v1/admin/operations-overview · operationId `admin_getOperationsOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getOperationsOverview: JSON
   """GET /api/v1/admin/permissions · operationId `admin_getPermissionMatrix` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getPermissionMatrix: JSON
   """GET /api/v1/admin/queue-status · operationId `admin_getQueueStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getQueueStatus: JSON
+  """GET /api/v1/admin/queues/{queue}/dead-letter · operationId `admin_getDeadLetterJobs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getDeadLetterJobs(queue: String!): JSON
   """GET /api/v1/admin/reports/financial-summary.csv · operationId `admin_exportFinancialSummaryCsv` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_exportFinancialSummaryCsv: JSON
   """GET /api/v1/admin/reports/payouts · operationId `admin_getPayoutSummary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -12526,6 +12530,10 @@ type Query {
   customer360_getProfile(userId: String!): JSON
   """GET /api/v1/crm/profiles/{userId}/timeline · operationId `customer360_timeline` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customer360_timeline(userId: String!): JSON
+  """GET /api/v1/crm/support-tickets/mine · operationId `customer360_myTickets` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  customer360_myTickets: JSON
+  """GET /api/v1/crm/support-tickets/queue · operationId `customer360_supportQueue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  customer360_supportQueue: JSON
   """GET /api/v1/currency/convert · operationId `currency_convert` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   currency_convert: JSON
   """GET /api/v1/currency/rates · operationId `currency_rates` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -13234,6 +13242,8 @@ type Query {
   search_autocomplete: JSON
   """GET /api/v1/search/history · operationId `search_recentSearches` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   search_recentSearches: JSON
+  """GET /api/v1/search/measurement · operationId `search_measurementSummary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  search_measurementSummary: JSON
   """GET /api/v1/search/trending · operationId `search_trending` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   search_trending: JSON
   """GET /api/v1/secrets/certificates · operationId `secretsKeyManagement_listCertificates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13471,6 +13481,8 @@ type Mutation {
   admin_adminModerateMessage(messageId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId `admin_adminModerateReview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_adminModerateReview(reviewId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId `admin_replayDeadLetterJob` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_replayDeadLetterJob(queue: String!, jobId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/settings/{key} · operationId `admin_upsertSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_upsertSetting(key: String!, input: JSON!): JSON
   """POST /api/v1/admin/sweep/abandoned-carts · operationId `admin_sweepAbandonedCarts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14057,12 +14069,18 @@ type Mutation {
   creator_verifyLicense(input: JSON!): JSON
   """POST /api/v1/creator/onboarding/complete · operationId `creator_completeStep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   creator_completeStep(input: JSON!): JSON
+  """PUT /api/v1/creator/onboarding/payment · operationId `creator_saveOnboardingPayment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  creator_saveOnboardingPayment(input: JSON!): JSON
   """POST /api/v1/creator/progress · operationId `creator_upsertProgress` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   creator_upsertProgress(input: JSON!): JSON
   """POST /api/v1/crm/churn/{userId} · operationId `customer360_churn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customer360_churn(userId: String!, input: JSON!): JSON
   """POST /api/v1/crm/support-tickets · operationId `customer360_createTicket` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customer360_createTicket(input: JSON!): JSON
+  """PATCH /api/v1/crm/support-tickets/{id} · operationId `customer360_updateTicket` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  customer360_updateTicket(id: String!, input: JSON!): JSON
+  """POST /api/v1/crm/support-tickets/{id}/escalate · operationId `customer360_escalateTicket` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  customer360_escalateTicket(id: String!, input: JSON!): JSON
   """POST /api/v1/customer-care/analytics · operationId `customerCareWorkforce_upsertAnalytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customerCareWorkforce_upsertAnalytics(input: JSON!): JSON
   """POST /api/v1/customer-care/conversations · operationId `customerCareWorkforce_createConversation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14989,6 +15007,8 @@ type Mutation {
   searchIntelligence_createSuggestion(input: JSON!): JSON
   """POST /api/v1/search-intelligence/synonyms · operationId `searchIntelligence_createSynonym` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   searchIntelligence_createSynonym(input: JSON!): JSON
+  """POST /api/v1/search/click · operationId `search_recordClick` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  search_recordClick(input: JSON!): JSON
   """DELETE /api/v1/search/history · operationId `search_clearSearchHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   search_clearSearchHistory: JSON
   """POST /api/v1/search/image · operationId `search_imageSearch` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

@@ -255,26 +255,119 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
 export async function getQueueStatus(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
-    const queues: Record<string, unknown> = {};
-    try {
-      const { QUEUES, getNotificationQueue, getSubscriptionQueue, getEventQueue } = await import('../queue/queue.js');
-      const grab = async (name: string, q: { getJobCounts?: () => Promise<unknown> } | null) => {
-        if (q && typeof q.getJobCounts === 'function') {
-          queues[name] = await q.getJobCounts();
-        } else {
-          queues[name] = { note: 'queue not connected (optional)' };
-        }
-      };
-      void QUEUES;
-      await Promise.all([
-        grab('notification', getNotificationQueue() as { getJobCounts?: () => Promise<unknown> } | null),
-        grab('subscription', getSubscriptionQueue() as { getJobCounts?: () => Promise<unknown> } | null),
-        grab('event', getEventQueue() as { getJobCounts?: () => Promise<unknown> } | null),
-      ]);
-    } catch {
-      queues.note = 'queue module not connected (optional)';
-    }
+    const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
+    const queues = await getQueueOperationsSnapshot();
     successResponse(res, { queues });
+  } catch (e) { next(e); }
+}
+
+const operationalQueueSchema = z.enum(['notifications', 'subscriptions', 'events', 'windelsEvents', 'financialEvents']);
+
+export async function getDeadLetterJobs(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const queueKey = operationalQueueSchema.parse(req.params.queue);
+    const limit = z.coerce.number().int().min(1).max(100).default(50).parse(req.query.limit);
+    const { listDeadLetterJobs } = await import('../queue/queue.js');
+    successResponse(res, { queue: queueKey, jobs: await listDeadLetterJobs(queueKey, limit) });
+  } catch (e) { next(e); }
+}
+
+export async function replayDeadLetterJob(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const queueKey = operationalQueueSchema.parse(req.params.queue);
+    const jobId = z.string().min(1).max(200).parse(req.params.jobId);
+    const { replayDeadLetterJob: replay } = await import('../queue/queue.js');
+    let job;
+    try {
+      job = await replay(queueKey, jobId);
+    } catch (error) {
+      const message = (error as Error).message;
+      if (message === 'QUEUE_JOB_NOT_FOUND') throw createError(404, 'QUEUE_JOB_NOT_FOUND', 'Queue job not found');
+      if (message.startsWith('QUEUE_JOB_NOT_FAILED:')) throw createError(409, 'QUEUE_JOB_NOT_FAILED', 'Only failed jobs can be replayed');
+      throw error;
+    }
+    const { recordAdminAudit } = await import('../services/adminAudit.service.js');
+    void recordAdminAudit(req.user?.userId, 'queue_dead_letter_replay', 'queue_job', null, { queue: queueKey, jobId }).catch((error) => {
+      console.error('[queue-admin] replay audit failed:', (error as Error).message);
+    });
+    console.warn(`[queue-admin] user=${req.user?.userId} replayed queue=${queueKey} job=${jobId}`);
+    successResponse(res, { queue: queueKey, replayed: job });
+  } catch (e) { next(e); }
+}
+
+export async function getOperationsOverview(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const generatedAt = new Date();
+    const databaseStartedAt = Date.now();
+    let databaseReachable = false;
+    try {
+      await s6Prisma.$queryRaw`SELECT 1`;
+      databaseReachable = true;
+    } catch {
+      databaseReachable = false;
+    }
+    const databaseLatencyMs = Date.now() - databaseStartedAt;
+
+    let queues: Record<string, unknown> = {};
+    let queueUnavailable = 0;
+    let failedJobs = 0;
+    try {
+      const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
+      queues = await getQueueOperationsSnapshot();
+      for (const value of Object.values(queues)) {
+        const snapshot = value as { counts?: { failed?: number } };
+        failedJobs += snapshot.counts?.failed ?? 0;
+      }
+    } catch {
+      queueUnavailable = 5;
+      queues = { unavailable: { error: 'Queue telemetry unavailable' } };
+    }
+
+    const [activeAlerts, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, openSupportTickets, providerRows] = databaseReachable
+      ? await Promise.all([
+          s6Prisma.operationalAlert.findMany({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] } }, orderBy: { created_at: 'desc' }, take: 20 }),
+          s6Prisma.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'CRITICAL' } }),
+          s6Prisma.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'HIGH' } }),
+          s6Prisma.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] }, priority: 'CRITICAL' } }),
+          s6Prisma.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+          s6Prisma.providerHealthMetric.findMany({ orderBy: { created_at: 'desc' }, take: 200 }),
+        ])
+      : [[], 0, 0, 0, 0, []] as const;
+
+    const latestProviders = new Map<string, { provider: string; availability: number; failureRate: number; latencyMs: number | null; period: string; recordedAt: Date }>();
+    for (const row of providerRows) {
+      if (!latestProviders.has(row.provider)) latestProviders.set(row.provider, {
+        provider: row.provider,
+        availability: Number(row.availability),
+        failureRate: Number(row.failure_rate),
+        latencyMs: row.avg_latency_ms,
+        period: row.period,
+        recordedAt: row.created_at,
+      });
+    }
+    const { deriveOperationsStatus, isProviderDegraded } = await import('../services/operationsOverview.service.js');
+    const providers = [...latestProviders.values()].map((provider) => ({ ...provider, degraded: isProviderDegraded(provider) }));
+    const degradedProviders = providers.filter((provider) => provider.degraded).length;
+    const health = deriveOperationsStatus({ databaseReachable, queueUnavailable, failedJobs, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, degradedProviders });
+
+    successResponse(res, {
+      generatedAt,
+      status: health.status,
+      reasons: health.reasons,
+      database: { reachable: databaseReachable, latencyMs: databaseLatencyMs },
+      queues,
+      queueSummary: { failedJobs, unavailable: queueUnavailable },
+      alerts: {
+        active: activeAlerts.map((alert) => ({ id: alert.id, severity: alert.severity, source: alert.source, title: alert.title, description: alert.description, status: alert.status, createdAt: alert.created_at })),
+        critical: activeCriticalAlerts,
+        high: activeHighAlerts,
+      },
+      support: { open: openSupportTickets, critical: criticalSupportTickets },
+      providers,
+    });
   } catch (e) { next(e); }
 }
 
