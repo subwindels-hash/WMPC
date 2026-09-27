@@ -1,0 +1,91 @@
+# Documentation governance runbook
+
+## Why this exists
+
+The repository carries a large documentation surface. Prose rots silently: a
+file is renamed, a script is replaced, a count becomes wrong — and nobody
+notices until an operator follows a runbook during an incident and it fails.
+
+Two automated gates make documentation falsifiable. Both run in CI
+(`backend-gates`) and as criterion 14 of the release gate.
+
+| Gate | Command | Fails when |
+|---|---|---|
+| Capability matrix drift | `npm run capability:check` | `docs/CAPABILITY_MATRIX.md` no longer matches what the code generates |
+| Documentation references | `npm run docs:check` | A documented repository path, `npm run` command, or relative markdown link does not resolve |
+
+## The status surfaces
+
+There are exactly three, and they have distinct jobs:
+
+| Surface | Job | Maintained by |
+|---|---|---|
+| `docs/ops/production-status.json` | Machine-readable release state, phases, blockers, certification sign-offs | Humans, by review |
+| `docs/CAPABILITY_MATRIX.md` | Measured inventory and per-capability status tiers | Generated — never edited |
+| `docs/ROADMAP.md` | The single current plan | Humans, by review |
+
+Everything else is either a runbook (operational instructions) or history
+(session logs, audits, drill transcripts). History is never updated in place.
+
+## Status tiers
+
+The generator can only observe evidence; it cannot assert status.
+
+| Tier | Earned by |
+|---|---|
+| `IMPLEMENTED` | The HTTP surface is mounted in `backend/src/routes/` |
+| `TESTED` | A test in `backend/tests/` or `frontend/tests/` exercises it |
+| `STAGED` | A browser journey or hosted workflow exercises it |
+| `PRODUCTION_CERTIFIED` | Its id appears in `certifiedCapabilities` in `production-status.json` |
+
+Tiers are cumulative. `certifiedCapabilities` is currently empty, which is
+correct: no capability has hosted certification evidence yet.
+
+### Recording a certification
+
+1. Complete the hosted evidence required by the relevant release blocker.
+2. Attach the evidence (workflow run URL, report artifact) to the change.
+3. Add the capability id to `certifiedCapabilities`.
+4. Run `npm run capability:matrix` and commit the regenerated matrix.
+
+Never add an id without linked evidence. The gate cannot detect a false
+sign-off — this step is governed by review, and that is the point.
+
+## Adding or renaming a capability
+
+Edit the `CAPABILITIES` table in `scripts/generate-capability-matrix.mjs`:
+give the capability a stable `id`, a `surface` regex that matches its real
+mount, and a `match` regex for evidence discovery. Then regenerate. A wrong
+`surface` shows up immediately as an unexpected `ABSENT` row.
+
+## When the reference check fails
+
+It reports the document and the reference. Choose one:
+
+1. **The document is wrong** — fix the document. This is the usual case and
+   the reason the gate exists.
+2. **The artifact should exist but does not** — restore or generate it.
+3. **The reference is intentionally absent** (build output, runtime
+   directory, vendored artifact, historical statement) — add an entry to
+   `scripts/ci/docs-reference-allowlist.json` with a justification and an
+   owner.
+
+Never widen the matcher to make a failure disappear. An allowlist entry is a
+reviewed claim; a loosened matcher is an invisible loss of coverage.
+
+## What the checks deliberately do not do
+
+- **External URLs are not fetched.** Network state is not a property of this
+  repository, and checking it would make the gate flaky.
+- **Bare filenames in prose are ignored.** `page.tsx` is shorthand, not a
+  location. Only slash-bearing paths are treated as claims.
+- **Counts in historical documents are not policed.** Session logs and audits
+  are records of a moment. Current counts belong in the generated matrix.
+
+## Release smoke
+
+```bash
+npm run capability:matrix   # regenerate
+npm run capability:check    # must pass with no diff
+npm run docs:check          # must pass
+```

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ============================================================
 // WMPC — Production Release Gate (Session 32.4)
-// Codifies the 12 enterprise production-readiness criteria
+// Codifies the 14 enterprise production-readiness criteria
 // (DELIVERY_FRAMEWORK.md §Production-readiness gate, extending the
 // Session 22 `releaseReadiness` helper) as one command:
 //
@@ -12,7 +12,7 @@
 // audit, DR drill, runbook approval, executive review) verify the
 // required attestation markers exist in the repo — the gate never
 // fabricates a human sign-off, it enforces that evidence is present.
-// Exit code 0 = all 13 criteria pass; 1 = at least one failure.
+// Exit code 0 = all 14 criteria pass; 1 = at least one failure.
 // ============================================================
 
 import { execSync } from 'node:child_process';
@@ -69,7 +69,7 @@ async function schemaStats() {
 }
 
 // ============================================================
-// The 12 enterprise criteria
+// The 14 enterprise criteria
 // ============================================================
 const CHECKS = [
   {
@@ -242,17 +242,32 @@ const CHECKS = [
       pass('graphql:check · infra:check · sdk:check · docs-portal:check · tokens:check · ui:check all green');
     },
   },
+  {
+    id: 14,
+    criterion: 'Documentation is verifiable (capability matrix current + every documented reference resolves)',
+    async run() {
+      const matrix = sh('node scripts/generate-capability-matrix.mjs --check', root, { allowFail: true });
+      if (!matrix.ok) return fail(`capability matrix stale — run npm run capability:matrix and commit:\n${matrix.out.slice(-600)}`);
+      if (!exists('docs/CAPABILITY_MATRIX.md')) return fail('docs/CAPABILITY_MATRIX.md missing — run npm run capability:matrix');
+      if (!exists('docs/ops/production-status.json')) return fail('docs/ops/production-status.json missing — release status has no machine-readable source');
+      if (!exists('docs/ROADMAP.md')) return fail('docs/ROADMAP.md missing — the single current roadmap is required');
+      const refs = sh('node scripts/docs-reference-check.mjs', root, { allowFail: true });
+      if (!refs.ok) return fail(`documentation references broken:\n${refs.out.slice(-1200)}`);
+      const scanned = refs.out.match(/markdown files scanned\s*:\s*(\d+)/)?.[1] ?? '?';
+      pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves`);
+    },
+  },
 ];
 
-if (CHECKS.length !== 13) {
-  console.error(`release gate misconfigured: expected 13 criteria, found ${CHECKS.length}`);
+if (CHECKS.length !== 14) {
+  console.error(`release gate misconfigured: expected 14 criteria, found ${CHECKS.length}`);
   process.exit(2);
 }
 
 // ---------- runner ----------
 const startedAt = Date.now();
 console.log('══════════════════════════════════════════════════════════');
-console.log(' WMPC PRODUCTION RELEASE GATE — 13 enterprise criteria');
+console.log(' WMPC PRODUCTION RELEASE GATE — 14 enterprise criteria');
 console.log('══════════════════════════════════════════════════════════');
 
 try {
@@ -279,8 +294,8 @@ for (const check of CHECKS) {
 
 const failed = results.filter((r) => !r.pass);
 console.log('\n══════════════════════════════════════════════════════════');
-console.log(` RESULT: ${results.length - failed.length}/13 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
+console.log(` RESULT: ${results.length - failed.length}/14 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
 for (const f of failed) console.log(`   ✗ criterion #${f.criterion}`);
-console.log(failed.length === 0 ? ' 🟢 RELEASE GATE GREEN — production-ready per the 12-criteria checklist' : ' 🔴 RELEASE GATE RED — resolve failed criteria before release');
+console.log(failed.length === 0 ? ' 🟢 RELEASE GATE GREEN — production-ready per the 14-criteria checklist' : ' 🔴 RELEASE GATE RED — resolve failed criteria before release');
 console.log('══════════════════════════════════════════════════════════');
 process.exit(failed.length === 0 ? 0 : 1);

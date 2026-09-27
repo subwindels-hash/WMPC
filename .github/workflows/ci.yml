@@ -13,7 +13,8 @@
 # Job map:
 #   backend-gates      install → generate client → baseline/schema drift
 #                      → typecheck → lint → OpenAPI/events/GraphQL/IaC/SDK/
-#                      docs-portal drift guards → SBOM check/verify
+#                      docs-portal drift guards → capability-matrix +
+#                      documentation-reference checks → SBOM check/verify
 #                      → offline test suite
 #   frontend-gates     install → lint → typecheck → unit tests (vitest/jsdom)
 #                      → tokens/UI drift guards → production build
@@ -31,7 +32,7 @@
 #                      FORCE-RLS cutover, tenant-isolation negative tests,
 #                      DB-gated suites, read-posture probes, backfill census,
 #                      DR restore drill
-#   release-gate       codified 13-criteria production release gate
+#   release-gate       codified 14-criteria production release gate
 #                      (scripts/release-gate.mjs) — runs only if every
 #                      upstream job is green
 # ============================================================
@@ -144,6 +145,17 @@ jobs:
       - name: Documentation portal drift check
         run: npm run docs-portal:check
         working-directory: backend
+
+      # Documentation truthfulness gates. The capability matrix is generated
+      # from code, so a stale copy means the published status surface no
+      # longer describes the repository. The reference check fails when any
+      # documented path, npm command, or relative link stops resolving —
+      # runbooks are followed during incidents and must not rot silently.
+      - name: Capability matrix drift check
+        run: npm run capability:check
+
+      - name: Documentation reference check
+        run: npm run docs:check
 
       # STEP 209/231 -- SBOM generation + drift check: the committed SBOM
       # must match the dependency tree; a changed dependency set without a
@@ -523,7 +535,12 @@ jobs:
         run: npm ci
         working-directory: packages/wmpc-ui
 
-      # The codified 13-criteria release gate (scripts/release-gate.mjs).
+      # The codified 14-criteria release gate (scripts/release-gate.mjs).
+      # NOTE: the job `name:` above still reads "(13 criteria)" and is frozen
+      # on purpose — branch protection requires that exact context string
+      # (scripts/configure-main-protection.sh). Renaming it would block every
+      # PR on a check that never reports. Change both together, then re-run
+      # the protection script.
       # Automatable criteria run live checks; human-governed criteria verify
       # the required attestation markers exist in the repo. The gate never
       # fabricates a human sign-off — it enforces that evidence is present.

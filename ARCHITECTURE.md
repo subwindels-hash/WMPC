@@ -25,7 +25,7 @@ Prisma Client (PostgreSQL)  ← withTenantContext() wraps tx with SET LOCAL GUCs
 
 External integrations (abstraction seams; most stubbed in sandbox):
   Payments: Paystack / Flutterwave / Stripe / PayPal / Blockonomics (gateway abstraction)
-  Storage: S3 / R2 via objectStorage.service + mediaStorage.service
+  Storage: S3 / R2 or local disk via middleware/upload.middleware
   Search: PostgreSQL keyword (authoritative filters) + Meilisearch relevance-backend seam (searchBackends/ router: SEARCH_BACKEND=postgres|meilisearch, graceful SQL fallback; post-commit product indexing + maintenance reindex), AI image/voice search
   Nigerian Services: airtime/data/bills/cable/internet/education/eSIM provider abstraction
 ```
@@ -92,7 +92,7 @@ tenantMiddleware → databaseContextMiddleware → route → service
 - **Payments**: 5 provider adapters (`backend/src/services/gateways/`) + Payment Intent Engine (`paymentIntents` + `providerAccounts` + `geoBillingRules` + `paymentDisputes` + `reconciliationCases`) + Vendor Settlement (12-gate eligibility, `vendor_settlement_accounts` / `vendor_settlement_rules` / `vendor_settlements` / `bank_transfer_instructions`, idempotent, batched, risk holds).
 - **Financial Domain Events**: `financial_domain_events` (durable, `event_key` deduped, `deliveries[]` audit) + registry `financialEventConsumers` + `paymentExecution` sandbox/real modes.
 - **Storefront**: multi-homepage templates, weighted shuffle, location-aware product visibility, SEO (Metadata API, robots/sitemap/manifest, JSON-LD), PWA.
-- **Media**: authoritative `DigitalAsset` (no duplicate file store — `backend/src/services/mediaStorage.service.ts` + `objectStorage.service.ts` + `media.controller.ts` + `media.routes.ts`). Files stored under `uploads/` in dev, S3/R2 in prod via abstraction.
+- **Media**: authoritative `DigitalAsset` (no duplicate file store). Upload, storage-provider selection, and authorised retrieval are implemented in `backend/src/middleware/upload.middleware.ts` (`getStorageDir`, `serveUpload`), mounted at `/uploads/:filename` in `backend/src/index.ts`. Files are written to the local storage directory in dev and to a private S3/R2 bucket in prod through the same abstraction.
 
 ## 5. Trust Boundaries & Auth
 

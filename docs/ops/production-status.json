@@ -22,16 +22,53 @@
     "frontendTestsPassed": 90,
     "frontendStaticPages": 304
   },
+  "certifiedCapabilities": [],
   "phases": [
-    { "number": 1, "name": "CI/CD and automated deployment", "status": "COMPLETE" },
-    { "number": 2, "name": "Real staging infrastructure", "status": "EXTERNAL_CONFIGURATION_REQUIRED" },
-    { "number": 3, "name": "Real external services", "status": "CREDENTIAL_CERTIFICATION_REQUIRED" },
-    { "number": 4, "name": "Redis, workers, and queues", "status": "COMPLETE" },
-    { "number": 5, "name": "Observability", "status": "HOSTED_EVIDENCE_REQUIRED" },
-    { "number": 6, "name": "Disaster recovery", "status": "HOSTED_EVIDENCE_REQUIRED" },
-    { "number": 7, "name": "Security hardening", "status": "EXTERNAL_REVIEW_REQUIRED" },
-    { "number": 8, "name": "Accessibility", "status": "FORMAL_AUDIT_REQUIRED" },
-    { "number": 9, "name": "Compliance and legal readiness", "status": "ORGANIZATIONAL_SIGNOFF_REQUIRED" }
+    {
+      "number": 1,
+      "name": "CI/CD and automated deployment",
+      "status": "COMPLETE"
+    },
+    {
+      "number": 2,
+      "name": "Real staging infrastructure",
+      "status": "EXTERNAL_CONFIGURATION_REQUIRED"
+    },
+    {
+      "number": 3,
+      "name": "Real external services",
+      "status": "CREDENTIAL_CERTIFICATION_REQUIRED"
+    },
+    {
+      "number": 4,
+      "name": "Redis, workers, and queues",
+      "status": "COMPLETE"
+    },
+    {
+      "number": 5,
+      "name": "Observability",
+      "status": "HOSTED_EVIDENCE_REQUIRED"
+    },
+    {
+      "number": 6,
+      "name": "Disaster recovery",
+      "status": "HOSTED_EVIDENCE_REQUIRED"
+    },
+    {
+      "number": 7,
+      "name": "Security hardening",
+      "status": "EXTERNAL_REVIEW_REQUIRED"
+    },
+    {
+      "number": 8,
+      "name": "Accessibility",
+      "status": "FORMAL_AUDIT_REQUIRED"
+    },
+    {
+      "number": 9,
+      "name": "Compliance and legal readiness",
+      "status": "ORGANIZATIONAL_SIGNOFF_REQUIRED"
+    }
   ],
   "releaseBlockers": [
     {
