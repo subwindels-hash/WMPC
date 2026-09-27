@@ -8,6 +8,117 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Production hardening — release-pipeline honesty (2026-09-27)
+
+### ADR-PH.1 — Provenance comes from the path that works, not the path that is fashionable
+
+**Context.** `Release artifacts` failed on every push to `main`. Both matrix
+legs died at `actions/attest-build-provenance` with *"Failed to persist
+attestation: Feature not available for user-owned private repositories"*
+(runs 36305685627 and 36322578515). The step sits after the image push, so
+the images were correct each time; what the failure destroyed was the SBOM
+evidence upload and the release summary — skipped as downstream steps — and
+the `Staging deployment` run, which requires a successful release and was
+skipped. CI run 36321715468 was green in all seven jobs plus the release
+gate; the delivery chain behind it was broken end to end.
+
+**Decision.** Attempt the GitHub attestation only when the repository is
+public, and produce SLSA v0.2 provenance unconditionally with cosign, over
+the same keyless path that already carries the SPDX SBOM successfully here.
+
+The condition tests visibility alone and therefore under-attests on purpose.
+Provenance for a non-public repository is an entitlement rather than a
+feature, so an organisation-owned private repository on a plan without it
+fails identically; a narrower "private **and** user-owned" test would read as
+precision and still break those releases. Skipping an attestation a
+repository could have had costs provenance that cosign has already supplied.
+Attempting one it cannot have costs the whole release, and only one of those
+is recoverable inside the run.
+
+**Consequences.** Provenance is now a predicate this repository generates
+(`scripts/ci/build-provenance-predicate.mjs`) rather than a service it asks
+for. That means owning its honesty: it declares `reproducible: false` and
+incomplete environment/materials, because the build reaches the network and
+does not enumerate its inputs. The workflow also runs the operator's own
+`cosign verify` / `verify-attestation` against the digest it just published,
+so "the image carries attestations" is checked rather than printed into a job
+summary — which is what the previous workflow did, during the very runs where
+the attestation had just failed. A skipped GitHub attestation emits a
+`::notice::`; a green run never implies provenance it does not have.
+
+### ADR-PH.2 — A gate that degrades quietly is not a gate
+
+**Context.** Three places stated that the release gate runs
+`verify-inventory.mjs --strict`: the script's own usage text, the
+documentation-governance runbook, and a test literally named *"refuses to
+call a number verified when nothing measured it"*. Criterion 14 assembled the
+evidence flags and never passed the flag. A failed artifact download
+therefore degraded in silence to checking the eight derived values and still
+printed `inventory N values confirmed`. `actions/download-artifact` does not
+fail on a pattern that matches nothing, so nothing would have reported it.
+
+**Decision.** Pass `--strict` unconditionally; fail the `release-gate` CI job
+when the evidence files do not arrive; and make the gate self-sufficient
+outside CI by reusing the runs it already performs — criterion 4 executes the
+backend suite and criterion 5 executes `next build`, so their output becomes
+the evidence rather than a reason to skip the check.
+
+**Consequences.** `sh()` now merges stderr on the success path as well as the
+failure path. It had to: vitest and Next.js print their summaries there, so a
+*passing* criterion 4 could never read its own test count and rendered
+`(? tests)` on every green run. The same blindness is why criterion 14 could
+not have reused those runs before.
+
+### ADR-PH.3 — Guard the surface a person actually reads
+
+**Context.** The inventory gate guarded `production-status.json` and nothing
+else. On 2026-09-27 that file carried the corrected 2,463 / 120 / 311 while
+`production-readiness-status-2026-09-27.md`, published the same day and
+linked from it, still read 2,369 / 90 / 304 — every value pre-correction.
+`TEST_REPORT.md` cited a third set. The runbook documenting the fix recorded
+the wrong corrected value (310) for the defect it was written to describe.
+
+**Decision.** `PROSE_CLAIMS` in `verify-inventory.mjs` now matches the
+inventory sentences in the living documents and fails when they disagree with
+the guarded value. Prose is compared against `verifiedInventory` rather than
+against a fresh measurement: that block is already checked against the system,
+and the invariant worth enforcing here is that no living document contradicts
+it — which holds without run output and so runs on every push.
+
+**Consequences.** The hosted-CI evidence pointer was also frozen by a test
+asserting the literal run id `36276839836`, so refreshing it meant editing the
+guard. It had stayed on a push run from a feature branch that was since merged
+and deleted while two newer green runs on `main` went uncited. The assertion
+now checks properties — real id, derived url, `main`, push-triggered — and
+that every document citing a run cites the same one.
+
+### ADR-PH.4 — Hardening one copy of a duplicated primitive is not hardening
+
+**Context.** Phase 11 made an unconfigured SMS provider a production failure
+and stopped the dev sink printing message bodies, and proved it with a test
+that read `notification.worker.ts` as a string. There were two `sendSms`
+implementations. `giftCardDelivery.service.ts` still returned `true` with no
+provider configured, in every environment; `deliverDistribution` read that as
+success, set the distribution to SENT and wrote a lifecycle event. A gift card
+is a bearer instrument: the platform recorded a code as delivered to a
+recipient who was never sent it, and the evidence trail agreed.
+
+**Decision.** One transport in `src/utils/sms.ts`, shared by both callers. The
+guard counts implementations across `src/` instead of naming a file, so a
+third copy fails the build; `smsTransport.test.ts` runs the transport rather
+than reading it.
+
+**Consequences.** Writing that behavioural test surfaced a second defect in
+the phase-11 primitive itself: `redactText` masked identities but not
+credentials, and `SECRET_KEYS` only reaches values held under a key in an
+object. The string a failed provider call actually produces —
+`POST … failed with Bearer eyJ…`, `…?api_key=sk_live_…` — went to the log
+intact at every `redactError` call site. `redactText` now strips credentials
+before masking identities, in that order, so masking digits cannot leave a
+mangled-but-usable fragment that no later pattern matches.
+
+---
+
 ## Session 42 — Parts XVI & XXI proper implementation (2026-08-15)
 
 ### ADR-42.1 — Spec steps are implemented by mapping to existing modules and building only the genuine gaps

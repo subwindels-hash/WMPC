@@ -31,14 +31,41 @@ describe('current production documentation status', () => {
   });
 
   it('links the latest green hosted evidence without treating it as staging certification', () => {
+    // The run id used to be asserted as the literal 36276839836. That froze
+    // the evidence pointer to one specific run: refreshing it meant editing
+    // the test that was supposed to be checking it, so the pointer stayed on
+    // a push run from a feature branch that had since been merged and
+    // deleted, while two newer green runs on main went uncited. Pinning a
+    // literal is the same mistake the inventory block made — the guard
+    // asserts a copy of the value rather than a property of it.
+    //
+    // What actually matters is checked instead: the id is a real run id, the
+    // url is derived from it, the evidence is from `main` (a branch run
+    // proves the branch, not the trunk), and the human-readable report cites
+    // the same run.
     expect(status.lastVerifiedCommit).toMatch(/^[0-9a-f]{7,12}$/);
-    expect(status.hostedCi).toMatchObject({ runId: 36276839836, result: 'SUCCESS', browserJourneys: 8 });
+    expect(status.hostedCi.runId).toBeGreaterThan(0);
+    expect(Number.isInteger(status.hostedCi.runId)).toBe(true);
+    expect(status.hostedCi).toMatchObject({ result: 'SUCCESS', branch: 'main', event: 'push', browserJourneys: 8 });
     expect(status.hostedCi.url).toBe(`https://github.com/subwindels-hash/WMPC/actions/runs/${status.hostedCi.runId}`);
+
     const report = read('docs/ops/production-readiness-status-2026-09-27.md');
     expect(report).toContain('Phase 2 — Build and validate real staging infrastructure');
     expect(report).toContain('NOT PRODUCTION CERTIFIED');
     expect(report).toContain(String(status.hostedCi.runId));
+    expect(report).toContain(`Verified commit: \`${status.lastVerifiedCommit}\``);
     expect(report).toMatch(/do(?:es)? not certify hosted production infrastructure/i);
+
+    // Every document that names a run id must name the same one. Before this,
+    // four documents cited the pointer and nothing checked they agreed.
+    for (const file of ['PRODUCTION_READINESS.md', 'TEST_REPORT.md', 'SESSION_TRACKER.md']) {
+      const cited = [...read(file).matchAll(/actions\/runs\/(\d+)|CI run `(\d+)`/g)].map((m) => m[1] ?? m[2]);
+      for (const id of cited) {
+        expect(id, `${file} cites run ${id} but the status pointer is ${status.hostedCi.runId}`).toBe(
+          String(status.hostedCi.runId),
+        );
+      }
+    }
   });
 
   it('records actionable owners and required evidence for every release blocker', () => {
@@ -75,6 +102,20 @@ describe('current production documentation status', () => {
         stdio: 'pipe',
       }),
     ).toThrow();
+  });
+
+  it('checks every living document that restates an inventory number', () => {
+    // Guarding production-status.json alone let the prose rot beside it: on
+    // the same day the JSON carried 2463 / 120 / 311, the status report
+    // published 2,369 / 90 / 304. A reader reaches the prose first, so the
+    // prose is now matched too. This asserts the coverage exists rather than
+    // re-deriving the numbers, which verify-inventory.mjs already does.
+    const script = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'verify-inventory.mjs'), 'utf8');
+    const prose = /const PROSE_CLAIMS = \[(.*?)^\];/sm.exec(script);
+    expect(prose, 'PROSE_CLAIMS block not found').toBeTruthy();
+    for (const file of ['README.md', 'docs/ops/production-readiness-status-2026-09-27.md', 'docs/ops/documentation-governance-runbook.md']) {
+      expect(prose![1], `${file} restates inventory numbers and must be guarded`).toContain(file);
+    }
   });
 
   it('every inventory key has a verification source', () => {

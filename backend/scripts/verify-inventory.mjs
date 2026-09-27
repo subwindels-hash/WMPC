@@ -215,7 +215,76 @@ const PROSE_CLAIMS = [
     expected: () => DERIVED.rlsTenantTables,
     label: 'README tenant-context RLS table count',
   },
+
+  // The three measured values below are restated in prose in the current
+  // status documents. Guarding only the JSON left those tables free to rot,
+  // and they did: on 2026-09-27 `production-status.json` carried the
+  // corrected 2463 / 120 / 311 while the status report published on the SAME
+  // DAY still read 2,369 / 90 / 304 -- every one of them a pre-phase-8
+  // number. A reader reaches the prose first.
+  //
+  // These are compared against `verifiedInventory`, not against a fresh
+  // measurement, and deliberately so: that block is already checked against
+  // the system above, and the invariant worth enforcing here is that no
+  // living document contradicts the guarded number. It therefore holds
+  // without run output, which is what lets it run on every push.
+  {
+    file: 'docs/ops/production-readiness-status-2026-09-27.md',
+    pattern: /\| Backend tests \| ([\d,]+) passed \|/,
+    expected: () => claimedValue('backendTestsPassed'),
+    label: 'status report backend test count',
+  },
+  {
+    file: 'docs/ops/production-readiness-status-2026-09-27.md',
+    pattern: /\| Frontend unit tests \| ([\d,]+) passed \|/,
+    expected: () => claimedValue('frontendTestsPassed'),
+    label: 'status report frontend test count',
+  },
+  {
+    file: 'docs/ops/production-readiness-status-2026-09-27.md',
+    pattern: /\| Frontend generated routes \| ([\d,]+) \|/,
+    expected: () => claimedValue('frontendStaticPages'),
+    label: 'status report frontend route count',
+  },
+  {
+    file: 'docs/ops/production-readiness-status-2026-09-27.md',
+    pattern: /\| Prisma models \/ enums \| ([\d,]+) \/ [\d,]+ \|/,
+    expected: () => DERIVED.prismaModels,
+    label: 'status report Prisma model count',
+  },
+  {
+    file: 'docs/ops/production-readiness-status-2026-09-27.md',
+    pattern: /\| OpenAPI paths \/ operations \| ([\d,]+) \/ [\d,]+ \|/,
+    expected: () => DERIVED.openApiPaths,
+    label: 'status report OpenAPI path count',
+  },
+  {
+    file: 'docs/ops/production-readiness-status-2026-09-27.md',
+    pattern: /\| GraphQL queries \/ mutations \| ([\d,]+) \/ [\d,]+ \|/,
+    expected: () => DERIVED.graphQlQueries,
+    label: 'status report GraphQL query count',
+  },
+
+  // The runbook that documents this gate stated the wrong corrected value
+  // (310) for the very defect it was written to describe, while asserting a
+  // paragraph later that CI measured 311. A governance document that cannot
+  // keep its own worked example straight teaches the wrong lesson.
+  {
+    file: 'docs/ops/documentation-governance-runbook.md',
+    pattern: /\| `frontendStaticPages` \| 304 \| (\d+) \|/,
+    expected: () => claimedValue('frontendStaticPages'),
+    label: 'documentation-governance runbook corrected page count',
+  },
 ];
+
+/** A measured value as published in verifiedInventory (itself gate-checked). */
+function claimedValue(key) {
+  const value = claimed[key];
+  if (typeof value !== 'number') {
+    throw new Error(`verifiedInventory.${key} is missing — prose cannot be checked against it`);
+  }
+  return value;
+}
 
 for (const claim of PROSE_CLAIMS) {
   const source = read(claim.file);
@@ -224,9 +293,15 @@ for (const claim of PROSE_CLAIMS) {
     failures.push(`${claim.label}: sentence not found in ${claim.file} — the claim moved or was reworded, so it is no longer guarded`);
     continue;
   }
-  const expected = claim.expected();
-  if (Number(found[1]) !== expected) {
-    failures.push(`${claim.label}: ${claim.file} says ${found[1]}, census says ${expected}`);
+  let expected;
+  try {
+    expected = claim.expected();
+  } catch (error) {
+    failures.push(`${claim.label}: ${error.message}`);
+    continue;
+  }
+  if (Number(found[1].replace(/,/g, '')) !== expected) {
+    failures.push(`${claim.label}: ${claim.file} says ${found[1]}, verified source says ${expected}`);
   } else {
     checked.push(`${claim.label} = ${expected}`);
   }

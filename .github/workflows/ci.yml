@@ -625,6 +625,29 @@ jobs:
           merge-multiple: true
           path: operations/evidence
 
+      # download-artifact does not fail when its pattern matches nothing; it
+      # logs a warning and succeeds. Without this step a broken artifact name
+      # would leave the gate to re-measure everything itself — still strict,
+      # but no longer evidence from THIS pipeline, and nothing would say so.
+      # The claim being enforced is "criterion 14 checks the published numbers
+      # against the runs in this workflow", so the wiring is checked here.
+      - name: Assert the measured evidence actually arrived
+        run: |
+          set -euo pipefail
+          missing=0
+          for f in backend-tests.log frontend-tests.log frontend-build.log; do
+            if [[ -s "operations/evidence/$f" ]]; then
+              echo "  ✅ operations/evidence/$f ($(wc -l < "operations/evidence/$f") lines)"
+            else
+              echo "  ❌ operations/evidence/$f missing or empty"
+              missing=1
+            fi
+          done
+          if [[ $missing -ne 0 ]]; then
+            echo "::error title=Inventory evidence missing::The backend-gates/frontend-gates jobs did not deliver their run output, so the release gate cannot verify the published inventory against this pipeline. Check the inventory-evidence-* artifact names."
+            exit 1
+          fi
+
       # The codified 14-criteria release gate (scripts/release-gate.mjs).
       # NOTE: the job `name:` above still reads "(13 criteria)" and is frozen
       # on purpose — branch protection requires that exact context string

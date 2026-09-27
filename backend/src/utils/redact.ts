@@ -103,8 +103,51 @@ const PERSONAL_KEYS: Record<string, 'email' | 'phone' | 'partial'> = {
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const LONG_DIGITS = /\b\d{7,}\b/g;
 
+/**
+ * Credentials embedded in free text.
+ *
+ * `SECRET_KEYS` only reaches values held under a key in an object. The thing
+ * a failed provider call actually produces is a *string*:
+ *
+ *   POST https://sms.example/send failed with Bearer eyJhbGciOiJIUzI1NiJ9...
+ *   getaddrinfo ENOTFOUND api.vendor.test/v1/send?api_key=sk_live_9f3c...
+ *
+ * `redactText` masked the recipient in those messages and printed the
+ * credential beside it, so the primitive that phase 11 introduced to stop
+ * leaks was itself leaking the highest-value field in the line. Every
+ * `redactError` call site inherited it.
+ *
+ * Ordered most specific first; each replacement keeps the label so a log
+ * reader can still tell WHICH credential failed.
+ */
+const CREDENTIAL_PATTERNS: Array<[RegExp, string]> = [
+  // Authorization header values, however they were stringified.
+  [/\b(Bearer|Basic|Token|ApiKey)\s+[A-Za-z0-9._~+/=-]{8,}/gi, '$1 [redacted]'],
+  // Query-string and form credentials.
+  [/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|secret|password|passwd|signature|sig|token|auth)=([^&\s"'`]{4,})/gi, '$1=[redacted]'],
+  // JSON/JS object literals inside a message string. The closing quote is
+  // optional: log lines are truncated mid-object all the time, and an
+  // unterminated value is still a credential.
+  [/(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|password|token|authorization)["']?\s*[:=]\s*["'])([^"']{4,})(["']|$)/gi, '$1[redacted]$3'],
+  // JWTs, which appear bare in provider errors and callback URLs.
+  [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/g, '[redacted-jwt]'],
+  // Vendor-prefixed keys that are recognisable on their own.
+  [/\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{6,}/g, '$1_$2_[redacted]'],
+  [/\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{16,}/g, '$1_[redacted]'],
+  [/\bxox[baprs]-[A-Za-z0-9-]{10,}/g, 'xox?-[redacted]'],
+  [/\bAKIA[0-9A-Z]{16}\b/g, 'AKIA[redacted]'],
+  [/\bFLWSECK_[A-Za-z0-9-]{6,}/g, 'FLWSECK_[redacted]'],
+  [/-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/g, '[redacted-private-key]'],
+];
+
 export function redactText(value: string): string {
-  return value
+  let output = value;
+  // Credentials first: masking digits or emails inside a token would leave a
+  // partially-mangled secret that is still usable and no longer matchable.
+  for (const [pattern, replacement] of CREDENTIAL_PATTERNS) {
+    output = output.replace(pattern, replacement);
+  }
+  return output
     .replace(EMAIL_PATTERN, (match) => maskValue(match, 'email'))
     .replace(LONG_DIGITS, (match) => maskValue(match, 'phone'));
 }

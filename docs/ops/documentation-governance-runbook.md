@@ -28,10 +28,19 @@ compared it to the system it described. Two of the nine were false:
 | Value | Claimed | Actual | Wrong since |
 |---|---:|---:|---|
 | `frontendTestsPassed` | 90 | 120 | phase 8 added 30 a11y tests |
-| `frontendStaticPages` | 304 | 310 | a docs section was added |
+| `frontendStaticPages` | 304 | 311 | docs sections were added |
 
 Both guards stayed green throughout. `backend/scripts/verify-inventory.mjs`
 now computes each number from its source.
+
+The same rot then happened one level out. The gate guarded
+`production-status.json` and nothing else, so on 2026-09-27
+`production-readiness-status-2026-09-27.md` published 2,369 backend tests,
+90 frontend tests and 304 routes — all three pre-correction — on the same day
+the JSON beside it carried 2,463 / 120 / 311. A machine-readable file is not
+the surface a person reads. Prose that restates an inventory number is now
+matched by `PROSE_CLAIMS` in the same script and fails the build when it
+disagrees with the guarded value.
 
 ### Derived vs measured
 
@@ -46,6 +55,20 @@ and `next build` to `operations/evidence/` and uploads them; the release gate
 downloads them and runs the check with `--strict`, which **fails if a
 measured number has no run behind it**. A number nobody measured must not be
 presented as verified.
+
+> This paragraph described the intended design for two phases while
+> `scripts/release-gate.mjs` passed the evidence flags **without `--strict`**.
+> A download that produced nothing therefore degraded in silence to checking
+> the eight derived values, and the gate still printed
+> `inventory N values confirmed`. The flag is now passed unconditionally, the
+> `release-gate` CI job fails when the evidence files do not arrive, and
+> `releaseGateInventoryStrictness.test.ts` fails if either is removed.
+
+Run the gate outside CI and there is no uploaded evidence to download. It does
+not skip the check and it does not ask you to run the suites again: criterion 4
+already executes the backend suite and criterion 5 already executes
+`next build`, so the gate writes that output to `operations/evidence/` and runs
+the frontend unit suite for the third value. `--strict` holds everywhere.
 
 ### `frontendStaticPages` moves when you add a document
 

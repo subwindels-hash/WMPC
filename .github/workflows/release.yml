@@ -44,6 +44,16 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # SLSA provenance records when the build began. Captured before the
+      # build rather than guessed afterwards.
+      - name: Record build start
+        id: started
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -104,18 +114,125 @@ jobs:
           --predicate "${{ matrix.component }}.spdx.json"
           "$IMAGE@$DIGEST"
 
+      # SLSA v0.2 provenance, attached to the digest by the same keyless path
+      # that carries the SBOM above. This is the provenance that actually
+      # exists for this repository: the GitHub attestations API below is an
+      # entitlement that a private repository may not have, and the pipeline
+      # must not depend on a service it cannot reach for its only proof of
+      # where an image came from.
+      - name: Build SLSA provenance predicate
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          COMPONENT: ${{ matrix.component }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          BUILD_STARTED_ON: ${{ steps.started.outputs.at }}
+        run: node scripts/ci/build-provenance-predicate.mjs --out ${{ matrix.component }}.provenance.json
+
+      - name: Attest SLSA provenance on immutable image digest
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: >-
+          cosign attest --yes --type slsaprovenance
+          --predicate "${{ matrix.component }}.provenance.json"
+          "$IMAGE@$DIGEST"
+
+      # GitHub's attestations API refuses to persist an attestation for a
+      # private repository without the entitlement, and the action turns that
+      # refusal into a job failure:
+      #
+      #   Failed to persist attestation: Feature not available for user-owned
+      #   private repositories.
+      #
+      # Runs 36305685627 and 36322578515 both died here, after the image had
+      # already been pushed — so every release on main was red, retained no
+      # SBOM evidence (the upload below was skipped) and blocked staging,
+      # while the images themselves were fine.
+      #
+      # The condition tests visibility alone, deliberately. Attestation for a
+      # non-public repository is an entitlement, not a universal feature: an
+      # organisation-owned private repository on a plan without it fails
+      # identically, so a narrower `private && owner is a User` test would
+      # read as precision and still break those releases. This deliberately
+      # under-attests. Skipping an attestation a repository could have had
+      # costs provenance — which cosign has already supplied above; attempting
+      # one it cannot have costs the whole release, and only one of those is
+      # recoverable inside the run. It is written as a positive test for
+      # `public` so that an unexpected payload skips rather than fails.
       - name: Create GitHub build provenance attestation
+        if: ${{ github.event.repository.visibility == 'public' }}
         uses: actions/attest-build-provenance@v2
         with:
           subject-name: ${{ steps.image.outputs.name }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-      - name: Upload SBOM release evidence
+      # A skipped step is easy to miss in a green run. "This release has no
+      # GitHub-hosted provenance" should be stated, not inferred from absence.
+      - name: Note that GitHub-hosted provenance was not issued
+        if: ${{ github.event.repository.visibility != 'public' }}
+        run: |
+          echo "::notice title=GitHub provenance attestation skipped::${{ matrix.component }}: the GitHub attestations API is not available to this private repository. SLSA v0.2 provenance is attached to the image digest with cosign instead and is verified in the next step."
+
+      # The runbook tells operators to "verify both the signature and
+      # attestations before promotion". Until now nothing checked that they
+      # were actually there — the pipeline asserted it in a summary line. This
+      # runs the operator's own verification against the digest it just
+      # published, so a release that produced no usable attestation fails here
+      # rather than at promotion time.
+      - name: Verify the published digest carries its signature and attestations
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          IDENTITY: ${{ github.server_url }}/${{ github.workflow_ref }}
+          OIDC_ISSUER: https://token.actions.githubusercontent.com
+        run: |
+          set -euo pipefail
+          echo "Verifying $IMAGE@$DIGEST against identity $IDENTITY"
+
+          # Registry reads can lag a write by a few seconds. Retry the read,
+          # never the verdict: a genuine verification failure still fails.
+          verify() {
+            local label="$1"; shift
+            for attempt in 1 2 3 4 5; do
+              if "$@" > /dev/null 2>/tmp/cosign-err; then
+                echo "  ✅ $label"
+                return 0
+              fi
+              echo "  … $label not readable yet (attempt $attempt/5)"
+              sleep 6
+            done
+            echo "  ❌ $label failed to verify"
+            cat /tmp/cosign-err
+            return 1
+          }
+
+          verify "keyless digest signature" \
+            cosign verify \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "$OIDC_ISSUER" \
+            "$IMAGE@$DIGEST"
+          verify "SPDX SBOM attestation" \
+            cosign verify-attestation --type spdxjson \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "$OIDC_ISSUER" \
+            "$IMAGE@$DIGEST"
+          verify "SLSA v0.2 provenance attestation" \
+            cosign verify-attestation --type slsaprovenance \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "$OIDC_ISSUER" \
+            "$IMAGE@$DIGEST"
+          echo "✅ signature + SPDX SBOM attestation + SLSA provenance attestation all verify"
+
+      - name: Upload SBOM and provenance release evidence
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.component }}-sbom-${{ github.event.workflow_run.head_sha }}
-          path: ${{ matrix.component }}.spdx.json
+          path: |
+            ${{ matrix.component }}.spdx.json
+            ${{ matrix.component }}.provenance.json
           if-no-files-found: error
           retention-days: 90
 
@@ -123,6 +240,7 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
+          GITHUB_PROVENANCE: ${{ github.event.repository.visibility == 'public' && 'issued and pushed to the registry' || 'not issued — the GitHub attestations API is unavailable to this repository' }}
         run: |
           {
             echo "### ${{ matrix.component }} release artifact"
@@ -130,5 +248,11 @@ jobs:
             echo "$IMAGE@$DIGEST"
             echo '```'
             echo "Source commit: \`${{ github.event.workflow_run.head_sha }}\`"
-            echo "The digest is keyless-signed and carries SPDX + GitHub provenance attestations."
+            echo ""
+            echo "| Attestation | State |"
+            echo "|---|---|"
+            echo "| Keyless digest signature (cosign) | verified in this run |"
+            echo "| SPDX SBOM (cosign, \`spdxjson\`) | verified in this run |"
+            echo "| SLSA v0.2 provenance (cosign, \`slsaprovenance\`) | verified in this run |"
+            echo "| GitHub build provenance | $GITHUB_PROVENANCE |"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -4,7 +4,8 @@ import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
 import { renderTemplate, sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
-import { maskPhone, redactError } from '../utils/redact.js';
+import { redactError } from '../utils/redact.js';
+import { sendSms } from '../utils/sms.js';
 
 // ------------------------------------------------------------------
 // FORCE-RLS phase 5a (2026-08-12): queue workers have NO request ALS
@@ -14,53 +15,6 @@ import { maskPhone, redactError } from '../utils/redact.js';
 // per-domain FORCE flips. Email/SMS network calls are NEVER made while
 // holding a PG transaction.
 // ------------------------------------------------------------------
-
-// ---- SMS provider abstraction (spec: multi-channel email/in-app/SMS) ----
-// Any HTTP SMS provider can be wired here via SMS_API_URL + SMS_API_KEY.
-// Falls back to a no-op log in dev when unconfigured.
-
-async function sendSms(phone: string, message: string): Promise<boolean> {
-  if (!env.SMS_API_URL || !env.SMS_API_KEY) {
-    // This used to log the number and the full message body and then
-    // `return true`. Two defects in three lines:
-    //
-    //  1. SMS_API_URL/SMS_API_KEY are optional in EVERY environment, so a
-    //     production deploy that forgot them took this branch. The caller
-    //     pushed 'sms' onto the delivered channels and the audit log
-    //     recorded a dispatch. Password resets, verification codes and
-    //     order updates were dropped while the evidence said delivered —
-    //     the same failure as marking an erasure complete without erasing.
-    //  2. The message body is exactly where one-time codes live, so the
-    //     credential was written to stdout alongside the number.
-    //
-    // Unconfigured is now a failure in production, and the dev sink logs a
-    // masked number and the message LENGTH, never its contents.
-    if (env.NODE_ENV === 'production') {
-      console.error('[sms] no provider configured — message not sent (set SMS_API_URL and SMS_API_KEY)');
-      return false;
-    }
-    console.log(`[sms] (dev, no provider) to=${maskPhone(phone)} :: ${message.length} chars`);
-    return true;
-  }
-  try {
-    const res = await fetch(env.SMS_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.SMS_API_KEY}`,
-      },
-      body: JSON.stringify({
-        to: phone,
-        from: env.SMS_SENDER,
-        message,
-      }),
-    });
-    return res.ok;
-  } catch (error) {
-    console.error('[sms] send failed:', redactError(error));
-    return false;
-  }
-}
 
 // ---- Channel preference resolution ----
 

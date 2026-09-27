@@ -8,7 +8,7 @@ The active workflows are:
 |---|---|---|
 | `CI` | pushes to `main` and `release/**`; PRs to `main` | Lint, typecheck, tests, contract drift, dependency/secret scanning, real-PostgreSQL migration and tenant-isolation evidence, and the 13-criterion release gate. Feature branches with open PRs run once through the PR event rather than duplicating the full pipeline on both push and PR events. |
 | `Frontend preview` | PRs that change frontend/UI files | Builds the production bundle on every matching PR, retains a standalone artifact for 14 days, and deploys a hosted Vercel preview when repository preview credentials are configured. |
-| `Release artifacts` | successful `CI` push run on `main` | Builds backend/frontend OCI images, publishes immutable SHA tags and `main` tags to GHCR, creates SPDX SBOMs, keyless-signs image digests, attaches SBOM attestations and GitHub build provenance, and retains the SBOM evidence for 90 days. |
+| `Release artifacts` | successful `CI` push run on `main` | Builds backend/frontend OCI images, publishes immutable SHA tags and `main` tags to GHCR, creates SPDX SBOMs, keyless-signs image digests, attaches SPDX and SLSA v0.2 provenance attestations with cosign, verifies all three against the published digest, and retains the SBOM and provenance evidence for 90 days. |
 | `Staging deployment` | successful release on `main`, or manual deploy/rollback | Uses AWS OIDC and remote Terraform state, publishes immutable ECR images, migrates and seeds RDS before service rollout, deploys separate API/frontend/worker tasks, then runs HTTPS smoke tests. See `staging-runbook.md`. |
 | `Provider certification` | weekly or manual | Makes real sandbox/provider calls for payments, storage/malware, email and private AI; full mode performs explicitly approved sandbox refunds. See `provider-certification-runbook.md`. |
 
@@ -56,7 +56,61 @@ cosign verify \
   ghcr.io/subwindels-hash/wmpc-backend@sha256:<digest>
 ```
 
-Verify both the signature and attestations before promotion. Keep the previously deployed backend/frontend digest pair in deployment history. Rollback means redeploying that pair; it does **not** mean rebuilding an old source tag. Database rollback remains forward-fix only unless a migration-specific, tested rollback procedure says otherwise.
+Verify both the signature and attestations before promotion:
+
+```bash
+IDENTITY='https://github.com/subwindels-hash/WMPC/.github/workflows/release.yml@refs/heads/main'
+ISSUER='https://token.actions.githubusercontent.com'
+IMAGE='ghcr.io/subwindels-hash/wmpc-backend@sha256:<digest>'
+
+cosign verify-attestation --type spdxjson \
+  --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE"
+cosign verify-attestation --type slsaprovenance \
+  --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE"
+```
+
+The release workflow runs these same three verifications against the digest it
+has just published, so a release that produced no usable attestation fails in
+the pipeline rather than at promotion. Keep the previously deployed backend/frontend digest pair in deployment history. Rollback means redeploying that pair; it does **not** mean rebuilding an old source tag. Database rollback remains forward-fix only unless a migration-specific, tested rollback procedure says otherwise.
+
+### Where provenance comes from, and why not from GitHub
+
+`actions/attest-build-provenance` is attempted **only when the repository is
+public**. GitHub's attestations API refuses to persist an attestation for a
+repository without the entitlement and the action turns that refusal into a job
+failure:
+
+```text
+Failed to persist attestation: Feature not available for user-owned private
+repositories. To enable this feature, please make this repository public.
+```
+
+That failed every release this repository has produced — runs
+[36305685627](https://github.com/subwindels-hash/WMPC/actions/runs/36305685627)
+and
+[36322578515](https://github.com/subwindels-hash/WMPC/actions/runs/36322578515),
+both matrix legs, in both cases *after* the images had been pushed. The images
+were fine; what the failure destroyed was the SBOM evidence upload and the
+release summary (skipped as downstream steps) and the staging deployment, which
+requires a successful release run.
+
+The condition tests visibility alone and therefore deliberately under-attests:
+provenance for a non-public repository is an entitlement, so an
+organisation-owned private repository on a plan without it fails identically,
+and a narrower "private and user-owned" test would read as precision while
+still breaking those releases.
+
+Provenance itself is not skipped. `scripts/ci/build-provenance-predicate.mjs`
+emits a SLSA v0.2 predicate — builder identity, source commit, entry point,
+build window — and cosign attaches it to the immutable digest over the same
+keyless path that already carries the SBOM. The predicate declares
+`reproducible: false` and incomplete environment/materials, because the build
+reaches the network and does not enumerate its inputs. A provenance document
+that overstated that would be worse than none.
+
+When the GitHub attestation is skipped the run emits a `::notice::` saying so,
+and the job summary states which attestations exist. A green run never implies
+provenance it does not have.
 
 ## Operational ownership
 

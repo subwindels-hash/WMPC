@@ -4,7 +4,8 @@ import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
-import { maskPhone, redactError } from '../utils/redact.js';
+import { redactError } from '../utils/redact.js';
+import { sendSms } from '../utils/sms.js';
 
 // ============================================================
 // Gift card DELIVERY (STEP 283).
@@ -116,25 +117,6 @@ export function renderGiftCardMessage(input: {
   return { subject, text, html };
 }
 
-async function sendSms(phone: string, message: string): Promise<boolean> {
-  if (!env.SMS_API_URL || !env.SMS_API_KEY) {
-    // Mirrors the notification worker: a no-op log in dev rather than a crash.
-    console.log(`[giftcard-sms] (dev, no provider) to=${maskPhone(phone)}`);
-    return true;
-  }
-  try {
-    const res = await fetch(env.SMS_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.SMS_API_KEY}` },
-      body: JSON.stringify({ to: phone, from: env.SMS_SENDER, message }),
-    });
-    return res.ok;
-  } catch (error) {
-    console.error('[giftcard-sms] send failed:', redactError(error));
-    return false;
-  }
-}
-
 /**
  * Deliver one pending distribution.
  *
@@ -190,7 +172,7 @@ export async function deliverDistribution(distributionId: number) {
     ok =
       dist.channel.toLowerCase() === 'email'
         ? await sendEmail({ to: dist.recipient!, subject: body.subject, text: body.text, html: body.html })
-        : await sendSms(dist.recipient!, body.text);
+        : await sendSms(dist.recipient!, body.text, 'giftcard-sms');
   }
 
   // 3. Record the outcome.

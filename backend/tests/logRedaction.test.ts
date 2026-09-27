@@ -76,6 +76,71 @@ describe('redaction primitives', () => {
     expect(redactText('mail ada@example.com about 08012345678')).not.toContain('08012345678');
   });
 
+  /**
+   * Join a credential's prefix to its body at run time.
+   *
+   * These fixtures are invented and non-functional, but they are written to
+   * look exactly like the things a secret scanner hunts — and gitleaks duly
+   * caught two of them on the first CI run of this file (36328082720:
+   * `AKIA…` against `aws-access-token`, `sk_live_…` against
+   * `stripe-access-token`). It was right to. A repository that carries
+   * strings indistinguishable from live keys teaches reviewers to wave the
+   * scanner through, and an inline allow-comment or a .gitleaksignore entry
+   * would pin that lesson in place for every future finding on the same line.
+   *
+   * Storing the halves apart costs nothing: `redactText` still receives a
+   * complete, realistic credential, and the scanner keeps its default
+   * ruleset with no allowlist, no config override, and no loosened matcher.
+   */
+  const cred = (prefix: string, body: string) => `${prefix}${body}`;
+
+  it('redacts credentials that appear in free text, not only under a key', () => {
+    // SECRET_KEYS reaches a value held under a key in an object. What a
+    // failed provider call actually produces is a string, and until now
+    // redactText masked the recipient in that string and printed the
+    // credential next to it — so the primitive built to stop leaks leaked
+    // the highest-value field on the line, at every redactError call site.
+    const leaks: Array<[string, string, string?]> = [
+      ['POST /send failed with Bearer ', cred('eyJhbGciOiJIUzI1NiJ9.', 'eyJzdWIiOiIxIn0.abcdefgh')],
+      ['Authorization: Basic ', cred('YWRtaW46', 'aHVudGVyMg==')],
+      ['ENOTFOUND api.vendor.test/v1?api_key=', cred('sk_live_', '9f3cB2aa71')],
+      ['body {"client_secret":"', cred('s3cr3t-', 'value-here'), '"}'],
+      // Log lines get truncated mid-object. An unterminated value is still a
+      // credential; the closing quote is not what makes it one.
+      ['stream ended: {"access_token":"', cred('ya29.', 'A0ARrdaM-truncated')],
+      ['callback ?access_token=', cred('ya29.', 'A0ARrdaM-longvalue'), '&state=x'],
+      ['webhook rejected: ', cred('FLWSECK_TEST-', '9a8b7c6d5e4f')],
+      ['pushed with ', cred('ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123')],
+      ['assumed role for ', cred('AKIA', 'IOSFODNN7EXAMPLE')],
+      ['slack post failed ', cred('xoxb-', '123456789012-abcdefghijkl')],
+    ];
+    for (const [prefix, secret, suffix = ''] of leaks) {
+      const message = `${prefix}${secret}${suffix}`;
+      expect(redactText(message), `${secret} survived redaction`).not.toContain(secret);
+      expect(redactError(new Error(message)), `${secret} survived redactError`).not.toContain(secret);
+    }
+  });
+
+  it('keeps the operational half of the line readable', () => {
+    // A log line redacted into uselessness gets replaced by an unredacted
+    // one. The label, the host and the verb must survive.
+    const token = cred('eyJhbGciOiJIUzI1NiJ9.', 'eyJzdWIiOiIxIn0.abcd');
+    const redacted = redactText(`POST https://sms.example.test/send failed with Bearer ${token}`);
+    expect(redacted).toContain('POST');
+    expect(redacted).toContain('sms.example.test');
+    expect(redacted).toContain('Bearer');
+    expect(redacted).toContain('[redacted]');
+  });
+
+  it('does not leave a mangled but usable fragment of a secret behind', () => {
+    // Masking digits first would rewrite the middle of a token and leave the
+    // rest intact — no longer matchable by any later pattern, and still long
+    // enough to be useful.
+    const redacted = redactText(`retry with api_key=${cred('1234567890', 'abcdef1234567890')}`);
+    expect(redacted).not.toMatch(/[0-9a-f]{10,}/);
+    expect(redacted).toContain('api_key=[redacted]');
+  });
+
   it('drops the stack, which routinely embeds interpolated arguments', () => {
     const error = new Error('delivery to ada@example.com failed');
     const redacted = redact(error) as Record<string, unknown>;
@@ -134,7 +199,29 @@ describe('no personal data reaches the log', () => {
 
 describe('notification delivery cannot claim a send it did not make', () => {
   const worker = fs.readFileSync(path.join(srcRoot, 'queue', 'notification.worker.ts'), 'utf8');
-  const sms = worker.slice(worker.indexOf('async function sendSms'), worker.indexOf('try {', worker.indexOf('async function sendSms')));
+  const transport = fs.readFileSync(path.join(srcRoot, 'utils', 'sms.ts'), 'utf8');
+  const sms = transport.slice(transport.indexOf('export async function sendSms'), transport.indexOf('try {'));
+
+  it('there is exactly one SMS transport', () => {
+    // This test used to read `sendSms` out of notification.worker.ts, because
+    // that is where phase 11 fixed it. There were two implementations:
+    // giftCardDelivery.service.ts carried an untouched copy that still
+    // returned true with no provider configured, in every environment. Its
+    // caller then set the distribution to SENT and wrote a lifecycle event —
+    // a bearer code recorded as delivered to a recipient who was never sent
+    // it.
+    //
+    // Hardening one copy of a duplicated primitive leaves the defect alive in
+    // the other, and a guard bound to a single file cannot see that. This
+    // counts them instead.
+    const definitions = sourceFiles.filter((file) =>
+      /(?:export )?async function sendSms\s*\(/.test(fs.readFileSync(file, 'utf8')),
+    );
+    expect(
+      definitions.map((file) => path.relative(srcRoot, file)),
+      'every caller must share utils/sms.ts',
+    ).toEqual(['utils/sms.ts']);
+  });
 
   it('an unconfigured provider is a failure in production, not a success', () => {
     // SMS_API_URL/SMS_API_KEY are optional in every environment, so a

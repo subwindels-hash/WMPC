@@ -10,9 +10,9 @@ Machine-readable status: [`production-status.json`](production-status.json).
 
 ## Verified code and CI baseline
 
-Verified commit: `92faf42`
+Verified commit: `d215a09`
 
-Hosted CI evidence: [run 36276839836](https://github.com/subwindels-hash/WMPC/actions/runs/36276839836)
+Hosted CI evidence: [run 36321715468](https://github.com/subwindels-hash/WMPC/actions/runs/36321715468) — `main`, push-triggered, all seven gate jobs plus the release gate green
 
 The successful push-triggered run proves:
 
@@ -22,17 +22,22 @@ The successful push-triggered run proves:
 - eight deterministic browser journeys;
 - all 13 repository production-release criteria.
 
-Current locally verified/generated inventory (the documentation-status guard adds four backend tests and one documentation route beyond the cited hosted baseline):
+Current inventory. Every number here is machine-checked against its source by
+`npm --prefix backend run inventory:check`; the table below and
+[`production-status.json`](production-status.json) cannot disagree without
+failing CI. Until 2026-09-27 they could, and did: this table published
+2,369 / 90 / 304 while the JSON carried the corrected 2,463 / 120 / 311, because
+the gate guarded the JSON and left the prose unread.
 
 | Measure | Verified value |
 |---|---:|
 | Prisma models / enums | 718 / 79 |
 | OpenAPI paths / operations | 1,270 / 1,651 |
 | GraphQL queries / mutations | 720 / 931 |
-| Backend tests | 2,369 passed |
-| Frontend unit tests | 90 passed |
+| Backend tests | 2,485 passed |
+| Frontend unit tests | 120 passed |
 | Deterministic browser journeys | 8 passed |
-| Frontend generated routes | 304 |
+| Frontend generated routes | 311 |
 
 These results certify repository behavior and ephemeral CI evidence. They do not certify hosted production infrastructure or real provider accounts.
 

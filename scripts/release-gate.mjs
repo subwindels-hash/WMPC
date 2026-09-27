@@ -31,9 +31,14 @@ function pass(detail) { results.push({ criterion: currentCriterion, pass: true, 
 function fail(detail) { results.push({ criterion: currentCriterion, pass: false, detail }); }
 function warn(msg) { console.log(`   ⚠️  ${msg}`); }
 
+// stderr is merged into the returned output on BOTH paths. It used to be
+// captured only on failure, which meant every tool that reports to stderr was
+// invisible to a passing gate: vitest prints "Tests N passed" there, so
+// criterion 4's own summary line rendered "(? tests)" on every green run and
+// criterion 14 could not have re-used the run it had just performed.
 function sh(cmd, cwd, { allowFail = false } = {}) {
   try {
-    const out = execSync(cmd, { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
+    const out = execSync(`${cmd} 2>&1`, { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
     return { ok: true, out };
   } catch (err) {
     if (allowFail) return { ok: false, out: `${err.stdout ?? ''}\n${err.stderr ?? ''}` };
@@ -124,6 +129,9 @@ const CHECKS = [
       if (!fileContains('backend/src/services/revenueGuardian.service.ts', /permissionGuard/)) return fail('permissionGuard missing — AI agents must not bypass financial controls');
       if (!fileContains('backend/src/services/financialEvents.service.ts', /never ledger|AI_MUST_NOT|never touches|AI never/i)) return fail('event bus AI-safety documentation/guard missing');
       const tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true });
+      // Retained so criterion 14 can verify the published backendTestsPassed
+      // against this execution instead of asking for a second one.
+      stage.backendTests = tests.out;
       if (!tests.ok) return fail(`backend test suite failing:\n${tests.out.slice(-800)}`);
       if (!/session32\.test\.ts/.test(tests.out)) return fail('session32 AI-safety test file did not run');
       const summary = tests.out.match(/Tests\s+(\d+) passed/);
@@ -137,6 +145,7 @@ const CHECKS = [
       const be = sh('npm run build', path.join(root, 'backend'), { allowFail: true });
       if (!be.ok) return fail(`backend build failed:\n${be.out.slice(-600)}`);
       const fe = sh('npm run build', path.join(root, 'frontend'), { allowFail: true });
+      stage.frontendBuild = fe.out;
       if (!fe.ok) return fail(`frontend build failed:\n${fe.out.slice(-600)}`);
       const m = fe.out.match(/First Load JS shared by all\s+([\d.]+)\s*kB/i);
       if (m && Number(m[1]) > 250) return fail(`shared First Load JS ${m[1]} kB exceeds 250 kB budget`);
@@ -264,21 +273,59 @@ const CHECKS = [
       // Paths and commands resolving is not the same as the published
       // numbers being true. verifiedInventory was previously guarded by a
       // test that compared it to a hardcoded copy of itself, and two of its
-      // nine values were wrong for two phases. --strict additionally
-      // refuses to accept a measured value that no run in this pipeline
-      // produced.
-      const inventoryArgs = [
-        ['--backend-tests', 'operations/evidence/backend-tests.log'],
-        ['--frontend-tests', 'operations/evidence/frontend-tests.log'],
-        ['--build-log', 'operations/evidence/frontend-build.log'],
-      ]
-        .filter(([, file]) => exists(file))
-        .map(([flagName, file]) => `${flagName} ${path.join(root, file)}`)
-        .join(' ');
-      const inventory = sh(`node scripts/verify-inventory.mjs ${inventoryArgs}`, path.join(root, 'backend'), { allowFail: true });
-      if (!inventory.ok) return fail(`verified inventory does not match its sources:\n${inventory.out.slice(-1000)}`);
+      // nine values were wrong for two phases.
+      //
+      // --strict refuses to accept a measured value that no run produced. It
+      // is passed unconditionally. It previously was not passed at all,
+      // while three documents — the script's own usage text, the
+      // documentation-governance runbook, and the test named "refuses to
+      // call a number verified when nothing measured it" — all stated that
+      // "the release gate runs --strict". Under the old code a failed
+      // artifact download degraded silently to checking the eight derived
+      // values and still printed "inventory N values confirmed", which is
+      // the same substitution of the record of the work for the work that
+      // this gate exists to catch.
+      //
+      // Evidence comes from CI's uploaded run output when present. When it
+      // is absent, the gate uses the runs it has ALREADY performed in this
+      // process (criterion 4's backend suite, criterion 5's frontend build)
+      // rather than declining to check or asking for a second execution.
+      const evidenceDir = path.join(root, 'operations', 'evidence');
+      fs.mkdirSync(evidenceDir, { recursive: true });
+
+      const evidence = [
+        ['--backend-tests', 'backend-tests.log', 'backend vitest suite', () => stage.backendTests],
+        ['--build-log', 'frontend-build.log', 'frontend next build', () => stage.frontendBuild],
+        [
+          '--frontend-tests',
+          'frontend-tests.log',
+          'frontend vitest suite',
+          () => {
+            const run = sh('npm test', path.join(root, 'frontend'), { allowFail: true });
+            return run.ok ? run.out : null;
+          },
+        ],
+      ];
+
+      const inventoryArgs = [];
+      const sources = [];
+      for (const [flagName, file, label, produce] of evidence) {
+        const target = path.join(evidenceDir, file);
+        if (exists(path.join('operations', 'evidence', file))) {
+          sources.push(`${label}: CI run output`);
+        } else {
+          const output = produce();
+          if (!output) return fail(`could not produce ${label} output to verify the published inventory against`);
+          fs.writeFileSync(target, output);
+          sources.push(`${label}: this run`);
+        }
+        inventoryArgs.push(`${flagName} ${target}`);
+      }
+
+      const inventory = sh(`node scripts/verify-inventory.mjs --strict ${inventoryArgs.join(' ')}`, path.join(root, 'backend'), { allowFail: true });
+      if (!inventory.ok) return fail(`verified inventory does not match its sources:\n${inventory.out.slice(-1200)}`);
       const confirmed = inventory.out.match(/(\d+) values confirmed/)?.[1] ?? '?';
-      pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves · inventory ${confirmed} values confirmed against source`);
+      pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves · inventory ${confirmed} values confirmed against source (--strict; ${sources.join(', ')})`);
     },
   },
 ];
