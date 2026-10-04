@@ -49,6 +49,7 @@ following were verified present and were **not** rebuilt:
 | §34 | No share affordance | `ShareWmpc` — native share sheet, clipboard fallback, no hard-coded store URLs; wired into product pages, vendor stores and About |
 | §6 | Banners could only be created and deleted — no edit, no reversible pause | Edit form + Pause/Resume on `/dashboard/admin/monetization` over `PUT /monetization/admin/banners/:id` |
 | §18/§20 | Web checkout collected a gift card code but never showed the split | `/checkout` now previews gift card → wallet → remaining via `POST /checkout/quote`, matching mobile |
+| §18/§42 | **Introduced by this update.** `POST /checkout/quote` accepts a gift card code and reports the balance it would cover, but shipped with no gift-card rate limit. Being read-only it has none of a real checkout's friction, making it a *cheaper* brute-force oracle for codes and PINs than redemption | `giftCardRedemptionLimiter` applied (30/min/IP). 5 tests, one of which fails any future route that accepts a gift card code without a limiter |
 | §42 | **Security — introduced by this update, found by auditing my own code.** The new admin contact queue ran in a platform-wide context that bypasses RLS, but `GET /contact/admin` and `PUT /contact/admin/:id/status` allow `ADMIN` as well as `SUPER_ADMIN`. A tenant admin could therefore read and re-status every other tenant's contact messages, including reporter name, email, phone and order number | Scoped to the caller's tenant unless they are a platform SUPER_ADMIN; cross-tenant update returns 404 (not 403) so ids cannot be probed; the update runs under the ambient context so RLS remains the enforcement point. 7 tests |
 | §37/§42 | **Security.** Both channel webhooks authenticated **fail-open**. Telegram's `verifyWebhookSecret` returned `true` when no secret token was configured ("allow in sandbox" — but nothing distinguished sandbox from production), and WhatsApp treated a missing `rawBody` as a valid Meta signature. Both payloads carry the sender's identity, so an accepted forgery lets an attacker impersonate a customer and drive the shopping assistant — cart, checkout, address — on their behalf | Both fail closed. 7 tests, including a positive control proving correctly-signed traffic still processes |
 | §42 | **Security.** The WINDELS outbound webhook gateway generated its HMAC-SHA256 signing secret with `Math.random()` + `Date.now()` — not a CSPRNG, and a guessable tail. An attacker able to predict it could forge a validly-signed WINDELS event | `randomBytes(32)`. 5 tests, including one asserting the weak generator is absent from the source |
@@ -94,8 +95,8 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 
 | Area | Result |
 |---|---|
-| Backend suite | **2529 passed**, 0 failed, 203 skipped (264 files) |
-| New backend tests | 67 added across 7 files (payment plan, banner targeting, vendor discovery, settings/contact, webhook signing secret, channel webhook fail-closed, contact tenant isolation) |
+| Backend suite | **2534 passed**, 0 failed, 203 skipped (265 files) |
+| New backend tests | 72 added across 8 files (payment plan, banner targeting, vendor discovery, settings/contact, webhook signing secret, channel webhook fail-closed, contact tenant isolation, gift card code exposure) |
 | Backend lint + typecheck | clean |
 | Frontend tests | **132 passed** (7 ShareWmpc, 5 stock limits) |
 | Every endpoint added by this update | has at least one web or mobile consumer (re-checked by grep) |
