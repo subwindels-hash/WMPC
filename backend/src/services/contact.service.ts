@@ -168,13 +168,40 @@ export async function listOwnContactMessages(userId: number) {
   );
 }
 
-/** Admin queue. */
-export async function listContactMessages(filters: { status?: string; category?: string } = {}) {
+export interface ContactActor {
+  userId: number;
+  roleName: string;
+}
+
+/**
+ * Which tenant's messages may this admin see? Pure decision, resolved data.
+ *
+ * A platform SUPER_ADMIN sees everything. Any other admin is confined to
+ * their own tenant: the route allows ADMIN as well as SUPER_ADMIN, and the
+ * queue originally ran in a platform-wide context, so a tenant admin could
+ * read (and re-status) every other tenant's contact messages (§42).
+ */
+async function contactTenantScope(actor: ContactActor): Promise<{ platformWide: boolean; tenantId: number | null }> {
+  if (actor.roleName === 'SUPER_ADMIN') return { platformWide: true, tenantId: null };
+  const row = await withTenantContext(contactPlatformContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: actor.userId }, select: { tenant_id: true } })
+  );
+  return { platformWide: false, tenantId: row?.tenant_id ?? null };
+}
+
+/** Admin queue, scoped to the caller's tenant unless they are a platform SUPER_ADMIN. */
+export async function listContactMessages(
+  filters: { status?: string; category?: string } = {},
+  actor?: ContactActor
+) {
+  if (!actor) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+  const scope = await contactTenantScope(actor);
   return withTenantContext(contactPlatformContext(), async (dbtx) =>
     dbtx.contactMessage.findMany({
       where: {
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.category ? { category: filters.category } : {}),
+        ...(scope.platformWide ? {} : { tenant_id: scope.tenantId }),
       },
       orderBy: { created_at: 'desc' },
       take: 200,
@@ -184,13 +211,23 @@ export async function listContactMessages(filters: { status?: string; category?:
 
 export const CONTACT_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 
-export async function updateContactStatus(id: number, status: string) {
+export async function updateContactStatus(id: number, status: string, actor?: ContactActor) {
   if (!CONTACT_STATUSES.includes(status as (typeof CONTACT_STATUSES)[number])) {
     throw createError(400, 'STATUS_INVALID', 'Unknown contact status');
   }
+  if (!actor) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+  const scope = await contactTenantScope(actor);
+  // Ambient request context, so RLS itself confines the row to the caller's
+  // tenant. The explicit tenant_id check below is defence in depth, not the
+  // primary control — the database stays the enforcement point.
   return withTenantContext(getServiceContext('contact.service'), async (dbtx) => {
     const existing = await dbtx.contactMessage.findUnique({ where: { id } });
     if (!existing) throw createError(404, 'CONTACT_NOT_FOUND', 'Contact message not found');
+    // Same 404 for "not yours" as for "absent" — a cross-tenant admin must
+    // not be able to probe which message ids exist.
+    if (!scope.platformWide && existing.tenant_id !== scope.tenantId) {
+      throw createError(404, 'CONTACT_NOT_FOUND', 'Contact message not found');
+    }
     const updated = await dbtx.contactMessage.update({ where: { id }, data: { status } });
     if (existing.user_id) {
       await notify(existing.user_id, {

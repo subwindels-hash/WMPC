@@ -37,13 +37,27 @@ export async function adminList(req: Request, res: Response, next: NextFunction)
   try {
     const status = typeof req.query.status === 'string' ? req.query.status : undefined;
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
-    successResponse(res, await contactService.listContactMessages({ status, category }));
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(
+      res,
+      await contactService.listContactMessages(
+        { status, category },
+        { userId: req.user.userId, roleName: req.user.roleName }
+      )
+    );
   } catch (e) { next(e); }
 }
 
 export async function adminUpdateStatus(req: Request, res: Response, next: NextFunction) {
   try {
     const status = z.object({ status: z.enum(contactService.CONTACT_STATUSES) }).parse(req.body).status;
-    successResponse(res, await contactService.updateContactStatus(Number(req.params.id), status));
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(
+      res,
+      await contactService.updateContactStatus(Number(req.params.id), status, {
+        userId: req.user.userId,
+        roleName: req.user.roleName,
+      })
+    );
   } catch (e) { next(e); }
 }
