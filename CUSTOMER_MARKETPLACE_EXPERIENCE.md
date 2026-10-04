@@ -29,7 +29,7 @@ following were verified present and were **not** rebuilt:
 | §22–§26 Payments, checkout, orders | `paymentGateway.service.ts` (multi-provider), `order.service.ts`, `/orders` |
 | §27 Notifications | `notification.service.ts` + WhatsApp/Telegram/SMS/email providers |
 | §28 Wishlist, §29 Filter & sort | `wishlist.service.ts`, `search.service.ts` |
-| §30 Profile, §31/§32 Payment & wallet history | `/profile`, `GET /payments/transactions`, `GET /wallet/transactions` |
+| §30 Profile, §32 Wallet history | `/profile`, `/wallet`, `GET /wallet/transactions` |
 | §37 WhatsApp & Telegram | `whatsapp/`, `telegram/`, `/checkout/wa`, `/checkout/tg` |
 | §38 AI discovery | `aiRecommendation.service.ts`, `productDiscovery.service.ts` |
 | §41 Super Admin control | `platformFeatureControl` registry (167 → **168** capabilities) |
@@ -44,8 +44,9 @@ following were verified present and were **not** rebuilt:
 | §18/§20/§22 | No single authority for the gift-card → wallet → provider split; no wallet auto-deduct anywhere | `checkoutPaymentPlan.service.ts` (`planCheckoutPayment`, `availablePaymentMethods`) + `POST /checkout/quote` |
 | §20/§35 | No customer preferences: no currency, language or auto-deduct setting | `CustomerPreference` model, `customerPreference.service.ts`, `GET/PUT /customer/preferences` |
 | §22/§41 | Cash on Delivery was not a Super Admin switch | `payments.methods.cash_on_delivery` added to the feature catalog |
+| §31 | No payment-history page (the API existed, nothing consumed it) | `/account/payments`, kept distinct from the wallet ledger at `/wallet` |
 | §33 | No About WMPC page | `/about` (server-rendered, indexable) |
-| §34 | No share affordance | `ShareWmpc` component — native share sheet, clipboard fallback, no hard-coded store URLs |
+| §34 | No share affordance | `ShareWmpc` — native share sheet, clipboard fallback, no hard-coded store URLs; wired into product pages, vendor stores and About |
 | §36 | No contact form; support tickets required an account | `ContactMessage` model, `contact.service.ts`, `POST /contact` (guest-capable, rate-limited), reference numbers, admin + customer notifications |
 | §40 | Mobile Wishlist and Settings were placeholder shells | Real `WishlistScreen` and `SettingsScreen` against the existing APIs |
 
@@ -85,8 +86,15 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 | Backend suite | **2509 passed**, 0 failed, 203 skipped (261 files) |
 | New backend tests | 48 added across 4 files (payment plan, banner targeting, vendor discovery, settings/contact) |
 | Backend lint + typecheck | clean |
+| Frontend tests | **127 passed** (7 new for ShareWmpc) |
 | Frontend typecheck + lint | clean (0 errors) |
+| Frontend build | green · 102 kB shared First Load JS (budget 250) |
 | Mobile typecheck + test | clean, 12 passed |
+
+New customer routes, all building as static pages: `/about`, `/contact`,
+`/settings`, `/stores`, `/account/payments`. All are reachable — the customer
+sidebar gained Vendors, Payments, Contact WMPC and Settings, and the public
+navbar gained Vendors, About and Contact.
 
 ### Census/artifact guards re-pinned (with reasons)
 

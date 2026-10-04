@@ -10,6 +10,7 @@ import { addToCart } from '@/store/cartSlice';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import WishlistButton from '@/components/wishlist/WishlistButton';
+import ShareWmpc from '@/components/share/ShareWmpc';
 import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ReviewList from '@/components/reviews/ReviewList';
 import Recommendations from '@/components/storefront/Recommendations';
@@ -249,6 +250,13 @@ export default function ProductDetailPage() {
                 Buy now · {formatNaira(unitPrice * qty)}
               </Button>
               <WishlistButton productId={product.id} />
+              {/* §34 — share this product via the platform-native share sheet */}
+              <ShareWmpc
+                url={`/products/${product.id}`}
+                title={product.name}
+                text={`${product.name} on WMPC`}
+                label="Share"
+              />
             </div>
             {/* Session 8 — Show Love (like / follow / gift) */}
             <ShowLoveButton productId={product.id} vendorId={product.vendor_id} />

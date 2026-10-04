@@ -42,6 +42,15 @@ export default function Navbar() {
             <Link href="/store" className="hidden sm:inline text-sm text-gray-600 hover:text-gray-900 transition-colors">
               Store
             </Link>
+            <Link href="/stores" className="hidden lg:inline text-sm text-gray-600 hover:text-gray-900 transition-colors">
+              Vendors
+            </Link>
+            <Link href="/about" className="hidden lg:inline text-sm text-gray-600 hover:text-gray-900 transition-colors">
+              About
+            </Link>
+            <Link href="/contact" className="hidden lg:inline text-sm text-gray-600 hover:text-gray-900 transition-colors">
+              Contact
+            </Link>
             <div className="hidden md:flex items-center gap-2">
               <CurrencySwitcher />
               <LanguageSwitcher />

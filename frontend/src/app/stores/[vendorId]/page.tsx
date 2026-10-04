@@ -7,6 +7,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import StorefrontGrid from '@/components/storefront/StorefrontGrid';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
+import ShareWmpc from '@/components/share/ShareWmpc';
 import Card from '@/components/ui/Card';
 import { formatNaira } from '@/lib/constants';
 import api from '@/lib/api';
@@ -75,7 +76,17 @@ function Store() {
               <LocationIndicator vendorName={vendorName} />
             </div>
           </div>
-          <CurrencySwitcher />
+          <div className="flex items-center gap-3">
+            {/* §34 — share this vendor store */}
+            <ShareWmpc
+              url={`/stores/${vendorId}`}
+              title={vendorName}
+              text={`Shop ${vendorName} on WMPC`}
+              label="Share store"
+              className="[&>button]:border-white/40 [&>button]:text-white"
+            />
+            <CurrencySwitcher />
+          </div>
         </div>
       </div>
 

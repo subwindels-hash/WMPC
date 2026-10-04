@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import ShareWmpc from '@/components/share/ShareWmpc';
 import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/seo';
 
 // Customer Marketplace Experience §33 — About WMPC.
@@ -91,6 +92,8 @@ export default function AboutPage() {
         <Link href="/contact" className="rounded-lg border px-5 py-2.5 font-medium">
           Contact WMPC
         </Link>
+        {/* §34 — share WMPC itself */}
+        <ShareWmpc url="/" label="Share WMPC" className="[&>button]:px-5 [&>button]:py-2.5" />
       </section>
     </main>
   );
