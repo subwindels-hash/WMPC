@@ -10,7 +10,7 @@
  * HMAC signature, retries with exponential backoff, dead-letter handling via
  * BullMQ, and monitoring rows in the audit table.
  */
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
@@ -18,6 +18,18 @@ import { createError } from '../../middleware/errorHandler.js';
 import { getWindelsEventQueue } from '../../queue/queue.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
+
+/**
+ * Signing key for outbound WINDELS webhooks.
+ *
+ * Must be cryptographically random: this value is the HMAC-SHA256 key used
+ * to sign outbound payloads and to verify inbound ones. It was previously
+ * built from Math.random() + Date.now(), which is predictable and would let
+ * an attacker forge a validly-signed WINDELS event.
+ */
+export function newWebhookSigningSecret(): string {
+  return `wdel_${randomBytes(32).toString('hex')}`;
+}
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -166,7 +178,7 @@ export async function configureWindelsWebhook(input: {
   const allowed = input.events.filter((e) => (WINDELS_EVENT_TYPES as readonly string[]).includes(e));
   const gateway = await prisma.webhookGateway.upsert({
     where: { name: WINDELS_WEBHOOK_NAME },
-    create: { name: WINDELS_WEBHOOK_NAME, url: input.url, events: allowed, secret: `wdel_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`, is_active: true },
+    create: { name: WINDELS_WEBHOOK_NAME, url: input.url, events: allowed, secret: newWebhookSigningSecret(), is_active: true },
     update: { url: input.url, events: allowed, is_active: true },
   });
   await recordAdminAudit(input.actorId ?? undefined, 'WINDELS_WEBHOOK_CONFIGURE', 'integration_windels', gateway.id, { url: input.url});

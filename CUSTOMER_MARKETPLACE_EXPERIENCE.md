@@ -49,6 +49,7 @@ following were verified present and were **not** rebuilt:
 | §34 | No share affordance | `ShareWmpc` — native share sheet, clipboard fallback, no hard-coded store URLs; wired into product pages, vendor stores and About |
 | §6 | Banners could only be created and deleted — no edit, no reversible pause | Edit form + Pause/Resume on `/dashboard/admin/monetization` over `PUT /monetization/admin/banners/:id` |
 | §18/§20 | Web checkout collected a gift card code but never showed the split | `/checkout` now previews gift card → wallet → remaining via `POST /checkout/quote`, matching mobile |
+| §42 | **Security.** The WINDELS outbound webhook gateway generated its HMAC-SHA256 signing secret with `Math.random()` + `Date.now()` — not a CSPRNG, and a guessable tail. An attacker able to predict it could forge a validly-signed WINDELS event | `randomBytes(32)`. 5 tests, including one asserting the weak generator is absent from the source |
 | §38 (and the no-fabrication rule generally) | The mobile service substituted a bundled `DEMO_*` catalogue — invented products, prices, `stock: 20`, `4.8` ratings, invented vendors — whenever an endpoint failed **or returned an empty list**, across feed, categories, search, image search, voice search and product-by-id. A customer could search, see "In stock (20)" and add a product that does not exist to their cart | All substitutions gated behind `DEMO_MODE`, a default-off flag. Normal builds return the honest empty result; `getProduct` returns `null` rather than a fabricated product. 8 tests pin this |
 | §13 | The product page clamped the quantity stepper to `product.stock \|\| 99`, so unknown stock allowed 99 units | `maxOrderableQty()` — real stock, 0 when out of stock, 1 when unknown |
 | §12 | The vendor product form pre-filled `stock` with `10` | Defaults to `0`; availability is never invented on the vendor's behalf |
@@ -91,8 +92,8 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 
 | Area | Result |
 |---|---|
-| Backend suite | **2509 passed**, 0 failed, 203 skipped (261 files) |
-| New backend tests | 48 added across 4 files (payment plan, banner targeting, vendor discovery, settings/contact) |
+| Backend suite | **2515 passed**, 0 failed, 203 skipped (262 files) |
+| New backend tests | 53 added across 5 files (payment plan, banner targeting, vendor discovery, settings/contact, webhook signing secret) |
 | Backend lint + typecheck | clean |
 | Frontend tests | **132 passed** (7 ShareWmpc, 5 stock limits) |
 | Every endpoint added by this update | has at least one web or mobile consumer (re-checked by grep) |
@@ -143,3 +144,13 @@ npx prisma migrate deploy   # 20261004120000_customer_marketplace_experience
 ```
 
 Rollback: `backend/scripts/customer-marketplace-experience-rollback.sql`.
+
+
+## Required operator action (not something code can do safely)
+
+The WINDELS webhook signing secret is only generated on **create**. A gateway
+already registered before this fix keeps its weak `Math.random()` secret in
+`webhook_gateways.secret`. Rotating it automatically would silently break
+signature verification for the configured peer, so it is deliberately left
+alone. An operator should rotate that row and re-share the secret with the
+WINDELS AI OS endpoint during a maintenance window.
