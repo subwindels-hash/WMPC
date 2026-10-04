@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -31,6 +31,22 @@ export default function ContactPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reference, setReference] = useState('');
+  // §36 — a signed-in customer's own history. The page is public, so a 401
+  // here just means "guest" and is deliberately swallowed.
+  const [mine, setMine] = useState<Array<{ id: number; reference: string; category: string; status: string; created_at: string }>>([]);
+
+  async function loadMine() {
+    try {
+      const response = await api.get('/contact/mine');
+      setMine(response.data.data ?? []);
+    } catch {
+      setMine([]);
+    }
+  }
+
+  useEffect(() => {
+    loadMine();
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -47,6 +63,7 @@ export default function ContactPage() {
       if (form.orderNumber) payload.orderNumber = form.orderNumber;
       const response = await api.post('/contact', payload);
       setReference(response.data.data?.reference ?? '');
+      loadMine();
       setForm({ name: '', email: '', phone: '', category: 'GENERAL', orderNumber: '', message: '' });
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'We could not send your message. Please try again.');
@@ -163,6 +180,24 @@ export default function ContactPage() {
           </Button>
         </div>
       </form>
+
+      {mine.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-lg font-semibold text-gray-900">Your previous messages</h2>
+          <ul className="mt-4 divide-y rounded-xl border">
+            {mine.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <span className="font-mono font-medium text-gray-900">{m.reference}</span>
+                <span className="text-gray-500">{m.category}</span>
+                <span className="text-gray-500">{new Date(m.created_at).toLocaleDateString()}</span>
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+                  {m.status.replace('_', ' ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

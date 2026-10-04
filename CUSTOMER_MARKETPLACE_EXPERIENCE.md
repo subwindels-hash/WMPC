@@ -47,6 +47,8 @@ following were verified present and were **not** rebuilt:
 | §31 | No payment-history page (the API existed, nothing consumed it) | `/account/payments`, kept distinct from the wallet ledger at `/wallet` |
 | §33 | No About WMPC page | `/about` (server-rendered, indexable) |
 | §34 | No share affordance | `ShareWmpc` — native share sheet, clipboard fallback, no hard-coded store URLs; wired into product pages, vendor stores and About |
+| §6 | Banners could only be created and deleted — no edit, no reversible pause | Edit form + Pause/Resume on `/dashboard/admin/monetization` over `PUT /monetization/admin/banners/:id` |
+| §18/§20 | Web checkout collected a gift card code but never showed the split | `/checkout` now previews gift card → wallet → remaining via `POST /checkout/quote`, matching mobile |
 | §36 | No contact form; support tickets required an account | `ContactMessage` model, `contact.service.ts`, `POST /contact` (guest-capable, rate-limited), reference numbers, admin + customer notifications |
 | §40 | Mobile Wishlist and Settings were placeholder shells | Real `WishlistScreen` and `SettingsScreen` against the existing APIs |
 
@@ -87,6 +89,7 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 | New backend tests | 48 added across 4 files (payment plan, banner targeting, vendor discovery, settings/contact) |
 | Backend lint + typecheck | clean |
 | Frontend tests | **127 passed** (7 new for ShareWmpc) |
+| Every endpoint added by this update | has at least one web or mobile consumer (re-checked by grep) |
 | Frontend typecheck + lint | clean (0 errors) |
 | Frontend build | green · 102 kB shared First Load JS (budget 250) |
 | Mobile typecheck + test | clean, 12 passed |
@@ -94,7 +97,9 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 New customer routes, all building as static pages: `/about`, `/contact`,
 `/settings`, `/stores`, `/account/payments`. All are reachable — the customer
 sidebar gained Vendors, Payments, Contact WMPC and Settings, and the public
-navbar gained Vendors, About and Contact.
+navbar gained Vendors, About and Contact. Admin sidebars gained a Contact
+queue at `/dashboard/admin/contact` (§36 triage for guest messages, which
+cannot open a user-scoped support ticket).
 
 ### Census/artifact guards re-pinned (with reasons)
 

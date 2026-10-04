@@ -41,10 +41,45 @@ function Checkout() {
     phone: '',
   });
   const [placing, setPlacing] = useState(false);
+  // §18/§20 — server-computed split of gift card → wallet → provider.
+  // Read-only: /checkout/quote never moves money, so it is safe to re-run
+  // as the customer edits the code or switches method.
+  const [plan, setPlan] = useState<{
+    orderTotal: number;
+    giftCardApplied: number;
+    giftCardRemaining: number;
+    walletApplied: number;
+    amountDue: number;
+    fullyCovered: boolean;
+  } | null>(null);
 
   const walletBalance = Number(wallet?.balance ?? 0);
   const grandTotal = Math.max(0, total - discount);
   const insufficientWallet = paymentMethod === 'WALLET' && walletBalance < grandTotal;
+
+  // Re-quote whenever the inputs that affect the split change. Debounced so
+  // typing a gift card code does not fire a request per keystroke.
+  useEffect(() => {
+    if (grandTotal <= 0) {
+      setPlan(null);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.post('/checkout/quote', {
+          orderTotal: grandTotal,
+          giftCardCode: giftCardCode.trim() || undefined,
+          useWallet: paymentMethod === 'WALLET',
+        });
+        setPlan(res.data?.data ?? null);
+      } catch {
+        // A bad/expired gift card simply means we show no split; the
+        // authoritative check still happens when the order is placed.
+        setPlan(null);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [grandTotal, giftCardCode, paymentMethod]);
 
   async function applyCoupon() {
     if (!couponCode.trim()) return;
@@ -210,7 +245,38 @@ function Checkout() {
               </p>
             </div>
 
-            {insufficientWallet && (
+            {plan && (plan.giftCardApplied > 0 || plan.walletApplied > 0) && (
+              <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm">
+                <p className="font-medium text-gray-900">How this order will be paid</p>
+                <dl className="mt-2 space-y-1">
+                  {plan.giftCardApplied > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-gray-600">Gift card</dt>
+                      <dd className="font-medium">−{formatNaira(plan.giftCardApplied)}</dd>
+                    </div>
+                  )}
+                  {plan.walletApplied > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-gray-600">Wallet</dt>
+                      <dd className="font-medium">−{formatNaira(plan.walletApplied)}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-gray-200 pt-1">
+                    <dt className="text-gray-900">
+                      {plan.fullyCovered ? 'Nothing left to pay' : 'Remaining to pay'}
+                    </dt>
+                    <dd className="font-semibold">{formatNaira(plan.amountDue)}</dd>
+                  </div>
+                </dl>
+                {plan.giftCardRemaining > 0 && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    {formatNaira(plan.giftCardRemaining)} will stay on the gift card.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {insufficientWallet && !plan?.fullyCovered && (
               <p className="mt-3 text-sm text-rose-600">
                 Wallet balance is {formatNaira(walletBalance)} — you need {formatNaira(grandTotal)}.{' '}
                 <button className="underline" onClick={() => router.push('/wallet')}>

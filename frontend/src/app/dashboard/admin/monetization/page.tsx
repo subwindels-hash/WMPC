@@ -31,6 +31,8 @@ function Monetization() {
   const [banners, setBanners] = useState<BannerAd[]>([]);
   const [featured, setFeatured] = useState<Featured[]>([]);
   const [draft, setDraft] = useState({ title: '', imageUrl: '', targetUrl: '', endAt: '' });
+  // §6 — edit an existing banner's copy, destination and schedule in place.
+  const [editing, setEditing] = useState<{ id: number; title: string; imageUrl: string; targetUrl: string; endAt: string } | null>(null);
 
   async function load() {
     const [b, f] = await Promise.all([
@@ -55,6 +57,42 @@ function Monetization() {
       await api.post('/monetization/admin/banners', { ...draft, endAt: new Date(draft.endAt).toISOString() });
       toast.success('Banner created');
       setDraft({ title: '', imageUrl: '', targetUrl: '', endAt: '' });
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Failed');
+    }
+  }
+
+  function startEdit(b: BannerAd) {
+    setEditing({
+      id: b.id,
+      title: b.title,
+      imageUrl: b.image_url,
+      targetUrl: b.target_url,
+      // datetime-local wants local time without the zone suffix.
+      endAt: new Date(b.end_at).toISOString().slice(0, 16),
+    });
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    try {
+      const { id, endAt, ...rest } = editing;
+      await api.put(`/monetization/admin/banners/${id}`, { ...rest, endAt: new Date(endAt).toISOString() });
+      toast.success('Banner updated');
+      setEditing(null);
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Failed');
+    }
+  }
+
+  // Reversible pause, preferred over deletion so reporting keeps its history.
+  async function toggleActive(b: BannerAd) {
+    try {
+      await api.put(`/monetization/admin/banners/${b.id}`, { isActive: !b.is_active });
+      toast.success(b.is_active ? 'Banner paused' : 'Banner resumed');
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Failed');
@@ -90,6 +128,21 @@ function Monetization() {
         </form>
       </Card>
 
+      {editing && (
+        <Card title={`Edit banner #${editing.id}`}>
+          <form onSubmit={saveEdit} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <Input label="Title" value={editing.title} onChange={(e: any) => setEditing({ ...editing, title: e.target.value })} />
+            <Input label="Image URL" value={editing.imageUrl} onChange={(e: any) => setEditing({ ...editing, imageUrl: e.target.value })} />
+            <Input label="Target URL" value={editing.targetUrl} onChange={(e: any) => setEditing({ ...editing, targetUrl: e.target.value })} />
+            <Input label="Ends at" type="datetime-local" value={editing.endAt} onChange={(e: any) => setEditing({ ...editing, endAt: e.target.value })} />
+            <div className="sm:col-span-4 flex gap-2">
+              <Button type="submit">Save changes</Button>
+              <Button type="button" variant="secondary" onClick={() => setEditing(null)}>Cancel</Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
       <Card title="Banner ads">
         {banners.length === 0 ? (
           <p className="text-sm text-gray-500">No banners yet.</p>
@@ -101,7 +154,13 @@ function Monetization() {
                   <p className="font-medium text-gray-900">{b.title}</p>
                   <p className="text-xs text-gray-500">{b.placement} · until {formatDate(b.end_at)} · {b.is_active ? 'active' : 'inactive'}</p>
                 </div>
-                <Button size="sm" variant="danger" onClick={() => deleteBanner(b.id)}>Delete</Button>
+                <div className="flex shrink-0 gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => startEdit(b)}>Edit</Button>
+                  <Button size="sm" variant="secondary" onClick={() => toggleActive(b)}>
+                    {b.is_active ? 'Pause' : 'Resume'}
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => deleteBanner(b.id)}>Delete</Button>
+                </div>
               </div>
             ))}
           </div>
