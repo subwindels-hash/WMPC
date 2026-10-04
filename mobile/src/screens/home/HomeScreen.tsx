@@ -27,7 +27,7 @@ import {
   fetchLiveStreams,
   fetchStorefrontFeed,
   trackAnalytics,
-  vendorsFromProducts,
+  fetchVendors,
 } from '../../services/wmpc.service';
 import type { HomeAnnouncement, HomeLiveStream, HomeVendor, Product, ProductCategory } from '../../types';
 import { colors, spacing, typography } from '../../theme/tokens';
@@ -51,19 +51,20 @@ export function HomeScreen() {
   const [vendors, setVendors] = useState<HomeVendor[]>([]);
 
   const load = useCallback(async () => {
-    const [b, cats, feed, live, anns] = await Promise.all([
+    const [b, cats, feed, live, anns, vendorList] = await Promise.all([
       fetchHomepageBar(),
       fetchCategories(),
       fetchStorefrontFeed(12),
       fetchLiveStreams(),
       fetchAnnouncements(),
+      fetchVendors({ limit: 8 }),
     ]);
     setBar(b);
     setCategories(cats);
     setProducts(feed);
     setStreams(live);
     setAnnouncements(anns);
-    setVendors(vendorsFromProducts(feed));
+    setVendors(vendorList);
     void trackAnalytics('VIEW', { screen: 'home' });
   }, []);
 
@@ -227,7 +228,7 @@ export function HomeScreen() {
                   {v.name}
                 </Text>
                 <Text style={styles.vendorRating}>
-                  ⭐ {v.rating.toFixed(1)} ({v.reviews || '—'})
+                  {v.rating === null ? 'No reviews yet' : `⭐ ${v.rating.toFixed(1)} (${v.reviews})`}
                 </Text>
                 <Button title="Follow" size="sm" variant="secondary" style={{ marginTop: 6 }} />
               </Pressable>

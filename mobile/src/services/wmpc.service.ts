@@ -6,6 +6,7 @@ import api, { unwrap } from '../api/client';
 import type {
   HomeAnnouncement,
   HomeLiveStream,
+  HomeVendor,
   OrderSummary,
   Product,
   ProductCategory,
@@ -299,22 +300,63 @@ export async function initiatePayment(orderId: number): Promise<{ link?: string;
   }
 }
 
-export function vendorsFromProducts(products: Product[]) {
-  const map = new Map<number, { id: number; name: string; rating: number; reviews: number; logo?: string | null; initials: string }>();
-  for (const p of products) {
-    const id = p.vendor_id || p.vendor?.id || 0;
-    if (!id || map.has(id)) continue;
-    const name = p.vendor?.vendor_profile?.business_name || 'WMPC Store';
-    map.set(id, {
-      id,
-      name,
-      rating: Number(p.average_rating ?? 4.5),
-      reviews: Number(p.rating_count ?? 0),
-      logo: p.vendor?.vendor_profile?.logo_url ?? null,
-      initials: initials(name),
-    });
+/**
+ * Vendor discovery (§8). Comes from GET /vendors — the same ranked,
+ * location-scoped query the web uses — so the app does not re-derive
+ * vendors from whatever products happen to be in the feed (§39, one
+ * backend of record).
+ *
+ * The previous client-side derivation inferred a vendor's rating from a
+ * single product and defaulted it to 4.5, i.e. it showed customers review
+ * scores that did not exist. Ratings now come from the server and stay
+ * null when a vendor has no reviews.
+ */
+export async function fetchVendors(
+  params: { q?: string; sort?: string; limit?: number } = {}
+): Promise<HomeVendor[]> {
+  try {
+    const data = await unwrap<any>(
+      await api.get('/vendors', { params: { limit: params.limit ?? 12, ...params } })
+    );
+    const vendors = data?.vendors ?? [];
+    return vendors.map((v: any) => ({
+      id: v.vendorId,
+      name: v.name,
+      rating: v.rating ?? null,
+      reviews: Number(v.reviewCount ?? 0),
+      logo: v.logoUrl ?? null,
+      initials: initials(v.name ?? 'WMPC Store'),
+      isVerified: Boolean(v.isVerified),
+    }));
+  } catch {
+    return [];
   }
-  return Array.from(map.values());
+}
+
+export interface PaymentTransaction {
+  id: number;
+  order_id: number | null;
+  gateway: string;
+  gateway_reference: string | null;
+  amount: string | number;
+  currency: string;
+  status: string;
+  created_at: string;
+}
+
+/**
+ * §31 payment history — money charged through a provider. Deliberately a
+ * different list from the wallet ledger (§32): a wallet top-up appears in
+ * both, but as two different events, and merging them would misstate what
+ * the customer actually paid.
+ */
+export async function fetchPaymentTransactions(limit = 30): Promise<PaymentTransaction[]> {
+  try {
+    const data = await unwrap<any>(await api.get('/payments/transactions', { params: { limit } }));
+    return Array.isArray(data) ? data : (data?.transactions ?? []);
+  } catch {
+    return [];
+  }
 }
 
 export async function trackAnalytics(eventType: string, metadata: Record<string, unknown> = {}) {

@@ -99,10 +99,12 @@ export interface HomeAnnouncement {
 export interface HomeVendor {
   id: number;
   name: string;
-  rating: number;
+  /** null when the vendor has no reviews yet — never defaulted to a number. */
+  rating: number | null;
   reviews: number;
   logo?: string | null;
   initials: string;
+  isVerified?: boolean;
 }
 
 export interface OrderSummary {

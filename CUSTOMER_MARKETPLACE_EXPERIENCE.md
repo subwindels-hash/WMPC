@@ -49,6 +49,9 @@ following were verified present and were **not** rebuilt:
 | §34 | No share affordance | `ShareWmpc` — native share sheet, clipboard fallback, no hard-coded store URLs; wired into product pages, vendor stores and About |
 | §6 | Banners could only be created and deleted — no edit, no reversible pause | Edit form + Pause/Resume on `/dashboard/admin/monetization` over `PUT /monetization/admin/banners/:id` |
 | §18/§20 | Web checkout collected a gift card code but never showed the split | `/checkout` now previews gift card → wallet → remaining via `POST /checkout/quote`, matching mobile |
+| §8/§39 | The mobile home screen derived its vendor list from the product feed, inferring each vendor's rating from one product and **defaulting it to 4.5** — review scores that did not exist | `fetchVendors()` calls the same `GET /vendors` the web uses; an unreviewed vendor now shows "No reviews yet", not a number |
+| §31 | Mobile had a wallet ledger but no payment history | Wallet screen gained a Wallet ledger / Payments toggle — two lists, never merged |
+| §34 | Share existed on web only | `shareWmpc()` using the OS share sheet, URL built from the configured `WEB_BASE_URL` |
 | §36 | No contact form; support tickets required an account | `ContactMessage` model, `contact.service.ts`, `POST /contact` (guest-capable, rate-limited), reference numbers, admin + customer notifications |
 | §40 | Mobile Wishlist and Settings were placeholder shells | Real `WishlistScreen` and `SettingsScreen` against the existing APIs |
 
@@ -92,7 +95,8 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 | Every endpoint added by this update | has at least one web or mobile consumer (re-checked by grep) |
 | Frontend typecheck + lint | clean (0 errors) |
 | Frontend build | green · 102 kB shared First Load JS (budget 250) |
-| Mobile typecheck + test | clean, 12 passed |
+| Mobile typecheck + test | clean, **19 passed** (7 new: vendor discovery + share URL) |
+| Mobile lint | 0 errors, 3 warnings (all pre-existing, unchanged) |
 
 New customer routes, all building as static pages: `/about`, `/contact`,
 `/settings`, `/stores`, `/account/payments`. All are reachable — the customer

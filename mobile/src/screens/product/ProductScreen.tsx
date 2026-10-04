@@ -17,6 +17,7 @@ import { getProduct, trackAnalytics } from '../../services/wmpc.service';
 import { useAppDispatch } from '../../store';
 import { addToCart } from '../../store/cartSlice';
 import type { Product } from '../../types';
+import { shareWmpc } from '../../utils/share';
 import { colors, radius, spacing, typography } from '../../theme/tokens';
 import { formatNaira, productImage } from '../../utils/format';
 
@@ -135,6 +136,17 @@ export function ProductScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <Button
+          title="Share"
+          variant="secondary"
+          onPress={() =>
+            shareWmpc({
+              path: `/products/${product.id}`,
+              title: product.name,
+              message: `${product.name} on WMPC`,
+            })
+          }
+        />
         <Button title="Add to Cart" variant="secondary" onPress={handleAdd} style={{ flex: 1 }} disabled={product.stock <= 0} />
         <Button
           title="Buy Now"
