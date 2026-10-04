@@ -170,8 +170,12 @@ describe('telegram utils — webhook secret & mini app HMAC', () => {
     expect(verifyWebhookSecret('abc', 'abc')).toBe(true);
     expect(verifyWebhookSecret('abc', 'xyz')).toBe(false);
     expect(verifyWebhookSecret(undefined, 'abc')).toBe(false);
-    // No secret configured → allow (sandbox)
-    expect(verifyWebhookSecret(undefined, undefined)).toBe(true);
+    // No secret configured → REJECT. Previously this allowed the request
+    // "for sandbox", but nothing separated sandbox from production, so an
+    // unconfigured deployment accepted forged updates from anyone.
+    expect(verifyWebhookSecret(undefined, undefined)).toBe(false);
+    expect(verifyWebhookSecret('anything', undefined)).toBe(false);
+    expect(verifyWebhookSecret('', '')).toBe(false);
   });
 
   it('verifies Telegram Mini App initData HMAC', () => {

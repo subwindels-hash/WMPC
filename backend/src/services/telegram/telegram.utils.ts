@@ -305,11 +305,18 @@ export function productActionKeyboard(productId: number): Array<Array<{ text: st
  * `X-Telegram-Bot-Api-Secret-Token` must match the configured secret.
  * Constant-time compare.
  */
+/**
+ * Verify Telegram's X-Telegram-Bot-Api-Secret-Token, constant-time.
+ *
+ * Fails CLOSED when no secret is configured. This previously returned true
+ * in that case ("allow in sandbox"), but nothing distinguished sandbox from
+ * production: a deployment that had simply not set the secret accepted any
+ * unauthenticated POST as a genuine Telegram update. Because the payload
+ * carries the sender's identity, a forger could impersonate any Telegram
+ * user and drive the shopping assistant on their behalf.
+ */
 export function verifyWebhookSecret(headerValue: string | undefined, expectedSecret: string | undefined): boolean {
-  if (!expectedSecret) {
-    // If no secret is configured, allow in sandbox (still logged by caller).
-    return true;
-  }
+  if (!expectedSecret) return false;
   if (!headerValue) return false;
   const a = Buffer.from(String(headerValue), 'utf8');
   const b = Buffer.from(String(expectedSecret), 'utf8');

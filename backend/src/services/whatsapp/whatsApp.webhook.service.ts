@@ -114,7 +114,11 @@ export async function processWhatsAppWebhook(input: {
 }): Promise<ProcessResult[]> {
   const { rawBody, signatureHeader, payload, deps } = input;
   const appSecret = await deps.getAppSecret();
-  const signatureValid = rawBody !== undefined ? verifyWebhookSignature(rawBody, signatureHeader, appSecret ?? '') : true;
+  // Fail CLOSED. This used to treat a missing rawBody as a valid signature,
+  // so any path that did not capture the exact bytes silently disabled Meta
+  // signature verification altogether.
+  const signatureValid =
+    rawBody !== undefined && verifyWebhookSignature(rawBody, signatureHeader, appSecret ?? '');
   const messages = extractMessages(payload);
   const results: ProcessResult[] = [];
   const seen = new Set<string>();

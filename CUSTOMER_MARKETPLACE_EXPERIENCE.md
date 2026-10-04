@@ -49,6 +49,7 @@ following were verified present and were **not** rebuilt:
 | §34 | No share affordance | `ShareWmpc` — native share sheet, clipboard fallback, no hard-coded store URLs; wired into product pages, vendor stores and About |
 | §6 | Banners could only be created and deleted — no edit, no reversible pause | Edit form + Pause/Resume on `/dashboard/admin/monetization` over `PUT /monetization/admin/banners/:id` |
 | §18/§20 | Web checkout collected a gift card code but never showed the split | `/checkout` now previews gift card → wallet → remaining via `POST /checkout/quote`, matching mobile |
+| §37/§42 | **Security.** Both channel webhooks authenticated **fail-open**. Telegram's `verifyWebhookSecret` returned `true` when no secret token was configured ("allow in sandbox" — but nothing distinguished sandbox from production), and WhatsApp treated a missing `rawBody` as a valid Meta signature. Both payloads carry the sender's identity, so an accepted forgery lets an attacker impersonate a customer and drive the shopping assistant — cart, checkout, address — on their behalf | Both fail closed. 7 tests, including a positive control proving correctly-signed traffic still processes |
 | §42 | **Security.** The WINDELS outbound webhook gateway generated its HMAC-SHA256 signing secret with `Math.random()` + `Date.now()` — not a CSPRNG, and a guessable tail. An attacker able to predict it could forge a validly-signed WINDELS event | `randomBytes(32)`. 5 tests, including one asserting the weak generator is absent from the source |
 | §38 (and the no-fabrication rule generally) | The mobile service substituted a bundled `DEMO_*` catalogue — invented products, prices, `stock: 20`, `4.8` ratings, invented vendors — whenever an endpoint failed **or returned an empty list**, across feed, categories, search, image search, voice search and product-by-id. A customer could search, see "In stock (20)" and add a product that does not exist to their cart | All substitutions gated behind `DEMO_MODE`, a default-off flag. Normal builds return the honest empty result; `getProduct` returns `null` rather than a fabricated product. 8 tests pin this |
 | §13 | The product page clamped the quantity stepper to `product.stock \|\| 99`, so unknown stock allowed 99 units | `maxOrderableQty()` — real stock, 0 when out of stock, 1 when unknown |
@@ -92,8 +93,8 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 
 | Area | Result |
 |---|---|
-| Backend suite | **2515 passed**, 0 failed, 203 skipped (262 files) |
-| New backend tests | 53 added across 5 files (payment plan, banner targeting, vendor discovery, settings/contact, webhook signing secret) |
+| Backend suite | **2522 passed**, 0 failed, 203 skipped (263 files) |
+| New backend tests | 60 added across 6 files (payment plan, banner targeting, vendor discovery, settings/contact, webhook signing secret, channel webhook fail-closed) |
 | Backend lint + typecheck | clean |
 | Frontend tests | **132 passed** (7 ShareWmpc, 5 stock limits) |
 | Every endpoint added by this update | has at least one web or mobile consumer (re-checked by grep) |
@@ -145,6 +146,15 @@ npx prisma migrate deploy   # 20261004120000_customer_marketplace_experience
 
 Rollback: `backend/scripts/customer-marketplace-experience-rollback.sql`.
 
+
+## Behaviour change operators must know about
+
+Telegram webhook processing now **rejects** updates when no
+`X-Telegram-Bot-Api-Secret-Token` secret is configured, where it previously
+accepted them. Any deployment running the Telegram channel without a
+configured secret will stop processing updates until one is set. That is the
+intended outcome — such a deployment was accepting forged updates from
+anyone — but it is a live behaviour change, not a silent internal fix.
 
 ## Required operator action (not something code can do safely)
 
