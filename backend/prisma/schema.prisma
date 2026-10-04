@@ -234,6 +234,8 @@ model User {
 
   // Session 6 relations
   search_history        SearchHistory[]
+  customer_preference   CustomerPreference?
+  contact_messages      ContactMessage[]
   coupon_usages         CouponUsage[]
   loyalty_account       LoyaltyAccount?
   banner_ads            BannerAd[]                       @relation("BannerAdOwner")
@@ -2354,6 +2356,17 @@ model BannerAd {
   image_url   String    @map("image_url")
   target_url  String    @map("target_url")
   placement   String    @default("STOREFRONT_TOP") // STOREFRONT_TOP | CATEGORY | SIDEBAR
+  // Customer Marketplace Update §6 — admin-managed banner advertisements.
+  // Destination resolves to a real WMPC entity (product/vendor/category) or a
+  // raw URL; targeting narrows who/where the banner is served to.
+  description      String?  @db.Text
+  destination_type String   @default("URL") @map("destination_type") // URL | PRODUCT | VENDOR | CATEGORY
+  destination_id   Int?     @map("destination_id")
+  priority         Int      @default(0)
+  target_audience  String   @default("ALL") @map("target_audience") // ALL | NEW_CUSTOMERS | RETURNING_CUSTOMERS | GUESTS
+  target_countries String[] @default([]) @map("target_countries")
+  target_states    String[] @default([]) @map("target_states")
+  target_cities    String[] @default([]) @map("target_cities")
   start_at    DateTime  @default(now()) @map("start_at")
   end_at      DateTime  @map("end_at")
   is_active   Boolean   @default(true) @map("is_active")
@@ -2365,6 +2378,7 @@ model BannerAd {
   owner       User?     @relation("BannerAdOwner", fields: [vendor_id], references: [id], onDelete: SetNull)
 
   @@index([placement, is_active])
+  @@index([is_active, start_at, end_at])
   @@index([tenant_id])
   @@map("banner_ads")
 
@@ -15335,5 +15349,62 @@ model FrequentlyPurchasedWith {
   @@index([paired_product_id])
   @@index([tenant_id])
   @@map("frequently_purchased_withs")
+
+}
+
+// ============================================================
+// Customer Marketplace Experience update
+// §20 auto-deduct wallet · §35 settings (currency/language) · §36 contact
+// One authoritative preferences row per customer; the checkout planner and
+// the storefront both read it. No second settings system is introduced —
+// notification channel prefs stay in NotificationPreference.
+// ============================================================
+
+model CustomerPreference {
+
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  user_id             Int      @unique @map("user_id")
+  currency            String   @default("NGN")
+  language            String   @default("en")
+  // §20 — when true, available wallet balance is applied automatically at
+  // checkout and only the remainder is charged to a payment provider.
+  wallet_auto_deduct  Boolean  @default(false) @map("wallet_auto_deduct")
+  // §9/§16 — customer opted into sharing coarse location for nearby vendors.
+  location_sharing    Boolean  @default(false) @map("location_sharing")
+  marketing_opt_in    Boolean  @default(true)  @map("marketing_opt_in")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  user                User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@map("customer_preferences")
+
+}
+
+model ContactMessage {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  reference   String   @unique
+  user_id     Int?     @map("user_id")
+  name        String
+  email       String
+  phone       String?
+  category    String   @default("GENERAL") // GENERAL | ORDER | PAYMENT | VENDOR | TECHNICAL | OTHER
+  order_number String? @map("order_number")
+  message     String   @db.Text
+  status      String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  ticket_id   Int?     @map("ticket_id")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  user        User?    @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@index([status, created_at])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("contact_messages")
 
 }

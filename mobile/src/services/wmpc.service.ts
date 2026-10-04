@@ -344,3 +344,95 @@ export async function trackAnalytics(eventType: string, metadata: Record<string,
     /* non-fatal */
   }
 }
+
+// ============================================================
+// Customer Marketplace Experience §28 (wishlist), §35 (settings).
+// Thin transport over the EXISTING WMPC endpoints — no business logic
+// lives in the app (§40).
+// ============================================================
+
+export interface WishlistEntry {
+  id: number;
+  product_id: number;
+  product?: {
+    id: number;
+    name: string;
+    price: number | string;
+    vendor_id?: number;
+    vendor?: { business_name?: string } | null;
+    images?: { url: string }[];
+  } | null;
+  created_at?: string;
+}
+
+export async function fetchWishlist(): Promise<WishlistEntry[]> {
+  try {
+    const res = await api.get('/wishlist');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function removeFromWishlist(productId: number): Promise<boolean> {
+  try {
+    await api.delete(`/wishlist/${productId}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface CustomerPreferences {
+  currency: string;
+  language: string;
+  wallet_auto_deduct: boolean;
+  location_sharing: boolean;
+  marketing_opt_in: boolean;
+}
+
+export interface PreferenceOptions {
+  currencies: { code: string; symbol: string; label: string }[];
+  languages: string[];
+}
+
+export async function fetchPreferences(): Promise<CustomerPreferences | null> {
+  try {
+    return unwrap<CustomerPreferences>(await api.get('/customer/preferences'));
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPreferenceOptions(): Promise<PreferenceOptions> {
+  try {
+    return unwrap<PreferenceOptions>(await api.get('/customer/preferences/options'));
+  } catch {
+    return { currencies: [], languages: ['en'] };
+  }
+}
+
+export async function updatePreferences(patch: Record<string, unknown>): Promise<CustomerPreferences | null> {
+  try {
+    return unwrap<CustomerPreferences>(await api.put('/customer/preferences', patch));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * §18/§19/§20 — ask the backend what the order will actually cost and which
+ * instruments cover it. The app never computes the split itself.
+ */
+export async function quoteCheckout(input: {
+  orderTotal: number;
+  giftCardCode?: string;
+  useWallet?: boolean;
+}): Promise<any | null> {
+  try {
+    return unwrap<any>(await api.post('/checkout/quote', input));
+  } catch {
+    return null;
+  }
+}

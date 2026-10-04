@@ -2905,6 +2905,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/chat/upload', body: $body);
     }
 
+    /** POST /api/v1/checkout/quote · operationId: checkoutPaymentPlan_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function checkoutPaymentPlan_quote(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/checkout/quote', body: $body);
+    }
+
     /** POST /api/v1/cms/ab-tests · operationId: cms_createAbTest · requires bearer JWT (tenant scoping server-side via RLS) */
     public function cms_createAbTest(array $body): mixed
     {
@@ -3277,6 +3283,30 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/consent-center/privacy-requests', body: $body);
     }
 
+    /** POST /api/v1/contact · operationId: contact_submit · public endpoint (no bearer token required) */
+    public function contact_submit(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/contact', body: $body);
+    }
+
+    /** GET /api/v1/contact/admin · operationId: contact_adminList · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function contact_adminList(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/contact/admin');
+    }
+
+    /** PUT /api/v1/contact/admin/{id}/status · operationId: contact_adminUpdateStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function contact_adminUpdateStatus(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/contact/admin/{id}/status', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/contact/mine · operationId: contact_listMine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function contact_listMine(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/contact/mine');
+    }
+
     /** GET /api/v1/content-intelligence/assets · operationId: contentIntelligence_listAssets · requires bearer JWT (tenant scoping server-side via RLS) */
     public function contentIntelligence_listAssets(): mixed
     {
@@ -3647,6 +3677,24 @@ final class WmpcOperations
     public function customerCareWorkforce_visualDiscoveryConversational(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/customer-care/visual-discovery', body: $body);
+    }
+
+    /** GET /api/v1/customer/preferences · operationId: customerPreference_getMyPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customerPreference_getMyPreferences(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/customer/preferences');
+    }
+
+    /** PUT /api/v1/customer/preferences · operationId: customerPreference_updateMyPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function customerPreference_updateMyPreferences(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/customer/preferences', body: $body);
+    }
+
+    /** GET /api/v1/customer/preferences/options · operationId: customerPreference_getOptions · public endpoint (no bearer token required) */
+    public function customerPreference_getOptions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/customer/preferences/options');
     }
 
     /** GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -6793,6 +6841,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/monetization/admin/banners', body: $body);
     }
 
+    /** PUT /api/v1/monetization/admin/banners/{id} · operationId: monetization_updateBanner · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_updateBanner(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/monetization/admin/banners/{id}', ['id' => $id], body: $body);
+    }
+
     /** DELETE /api/v1/monetization/admin/banners/{id} · operationId: monetization_deleteBanner · requires bearer JWT (tenant scoping server-side via RLS) */
     public function monetization_deleteBanner(string $id): mixed
     {
@@ -9671,6 +9725,12 @@ final class WmpcOperations
     public function vendorSuccess_record(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/vendor-success/performance', body: $body);
+    }
+
+    /** GET /api/v1/vendors · operationId: vendorDiscovery_discover · public endpoint (no bearer token required) */
+    public function vendorDiscovery_discover(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendors');
     }
 
     /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -222,6 +222,121 @@ export async function createFeaturedPlacement(
 
 // ---- Banner ads ----
 
+// ============================================================
+// Customer Marketplace Experience §6 — admin-managed banners.
+// Targeting and ranking are PURE (unit-tested); the DB layer only narrows
+// by placement + live window. Expired banners can never reach a customer
+// because the window filter is applied in SQL *and* re-asserted here.
+// ============================================================
+
+export const BANNER_AUDIENCES = ['ALL', 'NEW_CUSTOMERS', 'RETURNING_CUSTOMERS', 'GUESTS'] as const;
+export type BannerAudience = (typeof BANNER_AUDIENCES)[number];
+
+export const BANNER_DESTINATION_TYPES = ['URL', 'PRODUCT', 'VENDOR', 'CATEGORY'] as const;
+export type BannerDestinationType = (typeof BANNER_DESTINATION_TYPES)[number];
+
+export interface BannerTargeting {
+  target_audience: string;
+  target_countries: string[];
+  target_states: string[];
+  target_cities: string[];
+}
+
+export interface BannerViewer {
+  /** null = signed-out visitor. */
+  audience?: 'NEW_CUSTOMERS' | 'RETURNING_CUSTOMERS' | 'GUESTS' | null;
+  country?: string | null;
+  state?: string | null;
+  city?: string | null;
+}
+
+function geoMatches(allowed: string[], value: string | null | undefined): boolean {
+  // An empty target list means "no restriction" — the banner is global.
+  if (!allowed || allowed.length === 0) return true;
+  if (!value) return false; // restricted banner + unknown location → do not serve
+  const needle = value.trim().toLowerCase();
+  return allowed.some((entry) => entry.trim().toLowerCase() === needle);
+}
+
+/**
+ * Does this banner target the given viewer? Pure (unit-tested).
+ * Audience 'ALL' matches everyone; geographic lists are AND-ed and each
+ * empty list is unrestricted.
+ */
+export function bannerMatchesViewer(banner: BannerTargeting, viewer: BannerViewer = {}): boolean {
+  const audience = banner.target_audience || 'ALL';
+  if (audience !== 'ALL') {
+    const viewerAudience = viewer.audience ?? 'GUESTS';
+    if (audience !== viewerAudience) return false;
+  }
+  return (
+    geoMatches(banner.target_countries, viewer.country) &&
+    geoMatches(banner.target_states, viewer.state) &&
+    geoMatches(banner.target_cities, viewer.city)
+  );
+}
+
+/**
+ * Highest priority first, newest first as the tie-break. Pure (unit-tested).
+ * Does not mutate the input array.
+ */
+export function rankBanners<T extends { priority: number; created_at: Date }>(banners: T[]): T[] {
+  return [...banners].sort(
+    (a, b) => (b.priority ?? 0) - (a.priority ?? 0) || b.created_at.getTime() - a.created_at.getTime()
+  );
+}
+
+/**
+ * Customer-facing destination for a banner. Pure (unit-tested).
+ * Entity destinations resolve to canonical WMPC routes so admins never have
+ * to hard-code storefront URLs (§34: no hard-coded outdated URLs).
+ */
+export function resolveBannerDestination(banner: {
+  destination_type: string;
+  destination_id: number | null;
+  target_url: string;
+}): string {
+  switch (banner.destination_type) {
+    case 'PRODUCT':
+      return banner.destination_id ? `/products/${banner.destination_id}` : banner.target_url;
+    case 'VENDOR':
+      return banner.destination_id ? `/stores/${banner.destination_id}` : banner.target_url;
+    case 'CATEGORY':
+      return banner.destination_id ? `/search?category=${banner.destination_id}` : banner.target_url;
+    default:
+      return banner.target_url;
+  }
+}
+
+/**
+ * Public homepage banner feed (§5/§6): live window only, targeted to the
+ * viewer, ranked by priority, with resolved destinations.
+ */
+export async function listCustomerBanners(
+  opts: { placement?: string; viewer?: BannerViewer; limit?: number } = {}
+) {
+  const banners = await listBanners({ activeOnly: true, placement: opts.placement });
+  const now = new Date();
+  const eligible = banners
+    .filter((b) => isWindowLive(b, now))
+    .filter((b) => bannerMatchesViewer(b as unknown as BannerTargeting, opts.viewer ?? {}));
+  return rankBanners(eligible)
+    .slice(0, opts.limit ?? 20)
+    .map((b) => ({
+      id: b.id,
+      title: b.title,
+      description: b.description,
+      imageUrl: b.image_url,
+      placement: b.placement,
+      priority: b.priority,
+      destinationType: b.destination_type,
+      destinationId: b.destination_id,
+      href: resolveBannerDestination(b),
+      startAt: b.start_at,
+      endAt: b.end_at,
+    }));
+}
+
 export async function listBanners(opts: { activeOnly?: boolean; placement?: string } = {}) {
   // Module 53 — public banner mall + admin console (spans tenants).
   return withTenantContext(monetizationPlatformContext(), async (dbtx) => {
@@ -237,10 +352,35 @@ export async function listBanners(opts: { activeOnly?: boolean; placement?: stri
   });
 }
 
-export async function createBanner(
-  creatorId: number,
-  input: { title: string; imageUrl: string; targetUrl: string; placement?: string; startAt?: Date; endAt: Date; vendorId?: number }
-) {
+export interface BannerWriteInput {
+  title: string;
+  imageUrl: string;
+  targetUrl: string;
+  placement?: string;
+  startAt?: Date;
+  endAt: Date;
+  vendorId?: number;
+  description?: string;
+  destinationType?: BannerDestinationType;
+  destinationId?: number;
+  priority?: number;
+  targetAudience?: BannerAudience;
+  targetCountries?: string[];
+  targetStates?: string[];
+  targetCities?: string[];
+}
+
+/**
+ * An entity destination is meaningless without its id — fail closed rather
+ * than silently serving a banner that links nowhere. Pure (unit-tested).
+ */
+export function assertBannerDestination(destinationType: string, destinationId?: number | null): void {
+  if (destinationType !== 'URL' && !destinationId) {
+    throw createError(400, 'BANNER_DESTINATION_REQUIRED', `destinationId is required for ${destinationType} destinations`);
+  }
+}
+
+export async function createBanner(creatorId: number, input: BannerWriteInput) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('monetization.service'), async (dbtx) => {
@@ -248,6 +388,8 @@ export async function createBanner(
 
   const startAt = input.startAt ?? new Date();
   if (input.endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
+  const destinationType = input.destinationType ?? 'URL';
+  assertBannerDestination(destinationType, input.destinationId);
   const banner = await prisma.bannerAd.create({
     data: withTenantId({
       title: input.title,
@@ -258,6 +400,14 @@ export async function createBanner(
       end_at: input.endAt,
       vendor_id: input.vendorId ?? null,
       created_by: creatorId,
+      description: input.description ?? null,
+      destination_type: destinationType,
+      destination_id: input.destinationId ?? null,
+      priority: input.priority ?? 0,
+      target_audience: input.targetAudience ?? 'ALL',
+      target_countries: input.targetCountries ?? [],
+      target_states: input.targetStates ?? [],
+      target_cities: input.targetCities ?? [],
     }),
   });
   // Step 61 audit row — admin-created monetization inventory.
@@ -272,6 +422,59 @@ export async function createBanner(
   });
   return banner;
   });}
+
+/**
+ * Update an existing banner (§6: admins must be able to *manage*, not only
+ * create and deactivate). Audited like creation; the active window is
+ * re-validated so an edit can never produce end_at <= start_at.
+ */
+export async function updateBanner(id: number, actorId: number, input: Partial<BannerWriteInput> & { isActive?: boolean }) {
+  return withTenantContext(getServiceContext('monetization.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const existing = await prisma.bannerAd.findUnique({ where: { id } });
+    if (!existing) throw createError(404, 'BANNER_NOT_FOUND', 'Banner not found');
+
+    const startAt = input.startAt ?? existing.start_at;
+    const endAt = input.endAt ?? existing.end_at;
+    if (endAt <= startAt) throw createError(400, 'INVALID_WINDOW', 'endAt must be after startAt');
+
+    const destinationType = input.destinationType ?? existing.destination_type;
+    const destinationId = input.destinationId ?? existing.destination_id;
+    assertBannerDestination(destinationType, destinationId);
+
+    const banner = await prisma.bannerAd.update({
+      where: { id },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.imageUrl !== undefined ? { image_url: input.imageUrl } : {}),
+        ...(input.targetUrl !== undefined ? { target_url: input.targetUrl } : {}),
+        ...(input.placement !== undefined ? { placement: input.placement } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.priority !== undefined ? { priority: input.priority } : {}),
+        ...(input.targetAudience !== undefined ? { target_audience: input.targetAudience } : {}),
+        ...(input.targetCountries !== undefined ? { target_countries: input.targetCountries } : {}),
+        ...(input.targetStates !== undefined ? { target_states: input.targetStates } : {}),
+        ...(input.targetCities !== undefined ? { target_cities: input.targetCities } : {}),
+        ...(input.isActive !== undefined ? { is_active: input.isActive } : {}),
+        destination_type: destinationType,
+        destination_id: destinationType === 'URL' ? null : destinationId,
+        start_at: startAt,
+        end_at: endAt,
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: withTenantId({
+        user_id: actorId,
+        action_type: 'banner_updated',
+        entity_type: 'banner_ad',
+        entity_id: banner.id,
+        metadata: { title: banner.title, placement: banner.placement, start_at: banner.start_at, end_at: banner.end_at, is_active: banner.is_active },
+      }),
+    });
+    return banner;
+  });
+}
 
 /**
  * Deactivate a banner (deep Batch 2, Session 6): DELETES are destructive and

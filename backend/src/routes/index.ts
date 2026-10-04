@@ -53,6 +53,11 @@ import { couponRoutes } from './coupon.routes.js';
 import { flashSaleRoutes } from './flashSale.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
 import { loyaltyRoutes } from './loyalty.routes.js';
+// Customer Marketplace Experience update (§18-§20, §35, §36)
+import { checkoutRoutes } from './checkoutPaymentPlan.routes.js';
+import { customerPreferenceRoutes } from './customerPreference.routes.js';
+import { contactRoutes } from './contact.routes.js';
+import { vendorDiscoveryRoutes } from './vendorDiscovery.routes.js';
 import { legalRoutes } from './legal.routes.js';
 import { blogRoutes } from './blog.routes.js';
 import { disputeRoutes } from './dispute.routes.js';
@@ -279,6 +284,10 @@ router.use('/coupons', couponRoutes);
 router.use('/flash-sales', flashSaleRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
+router.use('/checkout', checkoutRoutes);
+router.use('/customer/preferences', customerPreferenceRoutes);
+router.use('/contact', contactRoutes);
+router.use('/vendors', vendorDiscoveryRoutes);
 // Session 7 routes — governance, content, compliance
 router.use('/legal', legalRoutes);
 router.use('/blog', blogRoutes);

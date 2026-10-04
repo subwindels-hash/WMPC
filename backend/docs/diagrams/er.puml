@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (718 models).
+' Machine-derived from prisma/schema.prisma (720 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -926,6 +926,14 @@ entity "banner_ads" as BannerAd {
   * image_url : String
   * target_url : String
   * placement : String
+  * description : String
+  * destination_type : String
+  * destination_id : Int
+  * priority : Int
+  * target_audience : String
+  * target_countries : String[]
+  * target_states : String[]
+  * target_cities : String[]
   * start_at : DateTime
   * end_at : DateTime
   * is_active : Boolean
@@ -8451,6 +8459,34 @@ entity "frequently_purchased_withs" as FrequentlyPurchasedWith {
   * frequency : Int
   * created_at : DateTime
 }
+entity "customer_preferences" as CustomerPreference {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * currency : String
+  * language : String
+  * wallet_auto_deduct : Boolean
+  * location_sharing : Boolean
+  * marketing_opt_in : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "contact_messages" as ContactMessage {
+  * id : Int
+  * tenant_id : Int
+  * reference : String
+  * user_id : Int
+  * name : String
+  * email : String
+  * phone : String
+  * category : String
+  * order_number : String
+  * message : String
+  * status : String
+  * ticket_id : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -8497,6 +8533,8 @@ User ||--o{ RecommendationFeedback : "recommendation_feedback"
 User ||--o{ ForumTopic : "forum_topics"
 User ||--o{ ForumPost : "forum_posts"
 User ||--o{ SearchHistory : "search_history"
+User ||--o| CustomerPreference : "customer_preference"
+User ||--o{ ContactMessage : "contact_messages"
 User ||--o{ CouponUsage : "coupon_usages"
 User ||--o| LoyaltyAccount : "loyalty_account"
 User ||--o{ BannerAd : "banner_ads"
@@ -9069,4 +9107,6 @@ ExternalGiftCardWebhookEvent ||--|| ExternalGiftCardProvider : "provider"
 ExternalGiftCardCatalogSync ||--|| ExternalGiftCardProvider : "provider"
 CommerceAssistantSession ||--o{ CommerceAssistantMessage : "messages"
 CommerceAssistantMessage ||--|| CommerceAssistantSession : "session"
+CustomerPreference ||--|| User : "user"
+ContactMessage ||--o| User : "user"
 @enduml

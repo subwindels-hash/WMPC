@@ -358,7 +358,7 @@ describe('financial integrity invariants (toggle never corrupts)', () => {
 
 describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () => {
   it('pins the controllable-capability count', () => {
-    expect(FEATURE_CATALOG.length).toBe(167);
+    expect(FEATURE_CATALOG.length).toBe(168);
   });
 
   it('pins the top-level module count', () => {
@@ -367,7 +367,7 @@ describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () 
   });
 
   it('pins the financial-safeguard tier', () => {
-    expect(FEATURE_CATALOG.filter((e) => e.financial).length).toBe(38);
+    expect(FEATURE_CATALOG.filter((e) => e.financial).length).toBe(39);
   });
 
   it('every key is unique (no shadowed capability)', () => {

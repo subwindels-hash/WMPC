@@ -76,3 +76,21 @@ export const giftCardRedemptionLimiter = rateLimit({
     return req.ip || 'unknown';
   },
 });
+
+// Customer Marketplace Experience §36/§42 — the Contact WMPC form is
+// unauthenticated and writes rows + fans out admin notifications, so it is
+// abusable by definition. Hard cap per IP.
+export const contactFormLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'CONTACT_RATE_LIMIT',
+      message: 'Too many contact submissions, please try again later',
+    },
+  },
+  keyGenerator: (req) => req.ip || 'unknown',
+});

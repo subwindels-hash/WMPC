@@ -39,6 +39,7 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-visual-store-builder-backfill-audit.sql',
   'tenant-rls-smm-phase2-backfill-audit.sql',
   'tenant-rls-visual-builder-phase2-backfill-audit.sql',
+  'tenant-rls-customer-marketplace-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

@@ -1950,6 +1950,10 @@ public sealed class WmpcOperations
     public Task<object?> ChatUploadAttachment(object? body) =>
         _client.Request("POST", "/api/v1/chat/upload", body: body);
 
+    /// <summary>POST /api/v1/checkout/quote · operationId: checkoutPaymentPlan_quote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CheckoutPaymentPlanQuote(object? body) =>
+        _client.Request("POST", "/api/v1/checkout/quote", body: body);
+
     /// <summary>POST /api/v1/cms/ab-tests · operationId: cms_createAbTest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CmsCreateAbTest(object? body) =>
         _client.Request("POST", "/api/v1/cms/ab-tests", body: body);
@@ -2198,6 +2202,22 @@ public sealed class WmpcOperations
     public Task<object?> ConsentPrivacyCreateRequest(object? body) =>
         _client.Request("POST", "/api/v1/consent-center/privacy-requests", body: body);
 
+    /// <summary>POST /api/v1/contact · operationId: contact_submit · public endpoint (no bearer token required)</summary>
+    public Task<object?> ContactSubmit(object? body) =>
+        _client.Request("POST", "/api/v1/contact", body: body);
+
+    /// <summary>GET /api/v1/contact/admin · operationId: contact_adminList · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContactAdminList() =>
+        _client.Request("GET", "/api/v1/contact/admin");
+
+    /// <summary>PUT /api/v1/contact/admin/{id}/status · operationId: contact_adminUpdateStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContactAdminUpdateStatus(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/contact/admin/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/contact/mine · operationId: contact_listMine · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ContactListMine() =>
+        _client.Request("GET", "/api/v1/contact/mine");
+
     /// <summary>GET /api/v1/content-intelligence/assets · operationId: contentIntelligence_listAssets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ContentIntelligenceListAssets() =>
         _client.Request("GET", "/api/v1/content-intelligence/assets");
@@ -2445,6 +2465,18 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/customer-care/visual-discovery · operationId: customerCareWorkforce_visualDiscoveryConversational · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CustomerCareWorkforceVisualDiscoveryConversational(object? body) =>
         _client.Request("POST", "/api/v1/customer-care/visual-discovery", body: body);
+
+    /// <summary>GET /api/v1/customer/preferences · operationId: customerPreference_getMyPreferences · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerPreferenceGetMyPreferences() =>
+        _client.Request("GET", "/api/v1/customer/preferences");
+
+    /// <summary>PUT /api/v1/customer/preferences · operationId: customerPreference_updateMyPreferences · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CustomerPreferenceUpdateMyPreferences(object? body) =>
+        _client.Request("PUT", "/api/v1/customer/preferences", body: body);
+
+    /// <summary>GET /api/v1/customer/preferences/options · operationId: customerPreference_getOptions · public endpoint (no bearer token required)</summary>
+    public Task<object?> CustomerPreferenceGetOptions() =>
+        _client.Request("GET", "/api/v1/customer/preferences/options");
 
     /// <summary>GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> DataGovernanceListCatalog() =>
@@ -4542,6 +4574,10 @@ public sealed class WmpcOperations
     public Task<object?> MonetizationCreateBanner(object? body) =>
         _client.Request("POST", "/api/v1/monetization/admin/banners", body: body);
 
+    /// <summary>PUT /api/v1/monetization/admin/banners/{id} · operationId: monetization_updateBanner · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationUpdateBanner(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/monetization/admin/banners/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>DELETE /api/v1/monetization/admin/banners/{id} · operationId: monetization_deleteBanner · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> MonetizationDeleteBanner(string id) =>
         _client.Request("DELETE", "/api/v1/monetization/admin/banners/{id}", new Dictionary<string, object?> { ["id"] = id });
@@ -6461,6 +6497,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/vendor-success/performance · operationId: vendorSuccess_record · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VendorSuccessRecord(object? body) =>
         _client.Request("POST", "/api/v1/vendor-success/performance", body: body);
+
+    /// <summary>GET /api/v1/vendors · operationId: vendorDiscovery_discover · public endpoint (no bearer token required)</summary>
+    public Task<object?> VendorDiscoveryDiscover() =>
+        _client.Request("GET", "/api/v1/vendors");
 
     /// <summary>GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VoiceCallListMyCalls() =>

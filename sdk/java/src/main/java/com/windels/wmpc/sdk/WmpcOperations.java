@@ -2912,6 +2912,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/chat/upload", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/checkout/quote · operationId: checkoutPaymentPlan_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object checkoutPaymentPlan_quote(String body)
+    {
+        return client.request("POST", "/api/v1/checkout/quote", Map.of(), Map.of(), body);
+    }
+
     /** POST /api/v1/cms/ab-tests · operationId: cms_createAbTest · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object cms_createAbTest(String body)
     {
@@ -3284,6 +3290,30 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/consent-center/privacy-requests", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/contact · operationId: contact_submit · public endpoint (no bearer token required) */
+    public Object contact_submit(String body)
+    {
+        return client.request("POST", "/api/v1/contact", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/contact/admin · operationId: contact_adminList · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object contact_adminList()
+    {
+        return client.request("GET", "/api/v1/contact/admin", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/contact/admin/{id}/status · operationId: contact_adminUpdateStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object contact_adminUpdateStatus(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/contact/admin/{id}/status", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/contact/mine · operationId: contact_listMine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object contact_listMine()
+    {
+        return client.request("GET", "/api/v1/contact/mine", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/content-intelligence/assets · operationId: contentIntelligence_listAssets · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object contentIntelligence_listAssets()
     {
@@ -3654,6 +3684,24 @@ public final class WmpcOperations
     public Object customerCareWorkforce_visualDiscoveryConversational(String body)
     {
         return client.request("POST", "/api/v1/customer-care/visual-discovery", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/customer/preferences · operationId: customerPreference_getMyPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customerPreference_getMyPreferences()
+    {
+        return client.request("GET", "/api/v1/customer/preferences", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/customer/preferences · operationId: customerPreference_updateMyPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object customerPreference_updateMyPreferences(String body)
+    {
+        return client.request("PUT", "/api/v1/customer/preferences", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/customer/preferences/options · operationId: customerPreference_getOptions · public endpoint (no bearer token required) */
+    public Object customerPreference_getOptions()
+    {
+        return client.request("GET", "/api/v1/customer/preferences/options", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -6800,6 +6848,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/monetization/admin/banners", Map.of(), Map.of(), body);
     }
 
+    /** PUT /api/v1/monetization/admin/banners/{id} · operationId: monetization_updateBanner · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_updateBanner(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/monetization/admin/banners/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** DELETE /api/v1/monetization/admin/banners/{id} · operationId: monetization_deleteBanner · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object monetization_deleteBanner(String id)
     {
@@ -9678,6 +9732,12 @@ public final class WmpcOperations
     public Object vendorSuccess_record(String body)
     {
         return client.request("POST", "/api/v1/vendor-success/performance", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/vendors · operationId: vendorDiscovery_discover · public endpoint (no bearer token required) */
+    public Object vendorDiscovery_discover()
+    {
+        return client.request("GET", "/api/v1/vendors", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */

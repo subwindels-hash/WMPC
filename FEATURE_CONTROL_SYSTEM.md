@@ -24,19 +24,19 @@ across 33 modules"**. Re-counting the catalog directly:
 
 ```
 $ node -e "…count key: '…' literals in FEATURE_CATALOG…"
-entries 167 · unique 167 · modules 33 · financial 38 · explicit deps 55
+entries 168 · unique 168 · modules 33 · financial 39 · explicit deps 55
 ```
 
 | Figure | Published claim | Verified in code (2026-08-14) |
 |---|---|---|
-| Controllable capabilities | 132 | **167** |
+| Controllable capabilities | 132 | **168** |
 | Top-level modules | 33 | **33** ✅ |
 | Duplicate keys | — | **0** (uniqueness enforced by `validateCatalog`) |
 
 The module count is correct. The capability count is **understated by 35** — the
 catalog grew past the figure recorded in the docs. This is documentation drift in
 the *safe* direction (more coverage than claimed, not less), but it is corrected
-here rather than carried forward. **167** is the number to cite.
+here rather than carried forward. **168** is the number to cite.
 
 ---
 
@@ -44,10 +44,10 @@ here rather than carried forward. **167** is the number to cite.
 
 | Property | Value |
 |---|---|
-| Catalog entries | **167** |
-| Unique keys | **167** (no duplicates) |
+| Catalog entries | **168** |
+| Unique keys | **168** (no duplicates) |
 | Top-level modules | **33** |
-| Financial-tier capabilities | **38** |
+| Financial-tier capabilities | **39** |
 | Entries with explicit cross-branch deps | **55** |
 | `INTEGRATION`-level overrides | **23** |
 | Typed `FEATURE_KEYS` handles | **41** |
@@ -141,7 +141,7 @@ in a migration or a sweep job.
 
 ## 4. Financial safeguard tier
 
-**38 capabilities** are marked `financial: true`. For any *restrictive* action
+**39 capabilities** are marked `financial: true`. For any *restrictive* action
 (`DISABLE`, `SUSPEND`, `MAINTENANCE`, or a `SCHEDULE` carrying a
 `scheduledDisableAt`), `financialGuardDecision()` demands **both**:
 

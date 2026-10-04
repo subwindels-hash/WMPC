@@ -1,0 +1,125 @@
+# WMPC — Customer Marketplace Experience & Mobile App update
+
+**Date:** 2026-10-04 · **Branch:** `arena/01a108c1-wmpc`
+**Method:** AUDIT → MAP → VERIFY → EXTEND (spec §44)
+
+This is an **update to the existing WINDELS Marketplace Community**, not a new
+marketplace. Every item below was first audited against the real repository
+(schema, services, routes, screens) before anything was written. Where the
+functionality already existed it was reused; only genuine gaps were built.
+
+---
+
+## 1. Audit result — what already existed
+
+The platform already implemented the large majority of the specification. The
+following were verified present and were **not** rebuilt:
+
+| Spec item | Where it already lives |
+|---|---|
+| §1 Registration, §3 Customer login, §4 Forgot password | `auth.service.ts`, `/customer/login`, `/customer/register`, `/forgot-password`, `/reset-password` |
+| §2 Social signup | existing auth architecture |
+| §5 Homepage | `HomepageRenderer` multi-template homepage system |
+| §7 Global search (incl. AI/image/voice) | `search.service.ts`, `imageSearch.service.ts`, `voiceSearch.service.ts` |
+| §10 Vendor store page | `/stores/[vendorId]`, `vendorStore.service.ts` |
+| §11–§13 Categories, listing, product details | `product.service.ts`, `unifiedProduct`, `productTypeEngine`, 360°/3D viewers |
+| §14–§15 Cart and multi-vendor cart | `cartStorage.ts`, `order.service.ts` (per-vendor orders, earnings, settlement) |
+| §16 Addresses, §17 Promo codes | existing address + `coupon.service.ts` / `promotion.service.ts` |
+| §18 Gift cards, §19 Wallet, §21 Loyalty | `giftCardCheckout.service.ts`, `wallet.service.ts`, `loyalty.service.ts` |
+| §22–§26 Payments, checkout, orders | `paymentGateway.service.ts` (multi-provider), `order.service.ts`, `/orders` |
+| §27 Notifications | `notification.service.ts` + WhatsApp/Telegram/SMS/email providers |
+| §28 Wishlist, §29 Filter & sort | `wishlist.service.ts`, `search.service.ts` |
+| §30 Profile, §31/§32 Payment & wallet history | `/profile`, `GET /payments/transactions`, `GET /wallet/transactions` |
+| §37 WhatsApp & Telegram | `whatsapp/`, `telegram/`, `/checkout/wa`, `/checkout/tg` |
+| §38 AI discovery | `aiRecommendation.service.ts`, `productDiscovery.service.ts` |
+| §41 Super Admin control | `platformFeatureControl` registry (167 → **168** capabilities) |
+| §42 Security | RLS on 701 tenant-bound tables, RBAC, rate limiting, upload scanning |
+
+## 2. Verified gaps — what this update built
+
+| # | Gap found | What was added |
+|---|---|---|
+| §6 | `BannerAd` had no description, entity destination, priority, audience or geo targeting, and **no update endpoint** | Schema columns + pure `bannerMatchesViewer` / `rankBanners` / `resolveBannerDestination`, `listCustomerBanners`, `updateBanner`, `PUT /monetization/admin/banners/:id` |
+| §8/§9 | **No public vendor directory API at all** — vendors could only be opened by id | `vendorDiscovery.service.ts` + `GET /vendors`, with vendor cards, ratings, promoted status and location-scope filtering |
+| §18/§20/§22 | No single authority for the gift-card → wallet → provider split; no wallet auto-deduct anywhere | `checkoutPaymentPlan.service.ts` (`planCheckoutPayment`, `availablePaymentMethods`) + `POST /checkout/quote` |
+| §20/§35 | No customer preferences: no currency, language or auto-deduct setting | `CustomerPreference` model, `customerPreference.service.ts`, `GET/PUT /customer/preferences` |
+| §22/§41 | Cash on Delivery was not a Super Admin switch | `payments.methods.cash_on_delivery` added to the feature catalog |
+| §33 | No About WMPC page | `/about` (server-rendered, indexable) |
+| §34 | No share affordance | `ShareWmpc` component — native share sheet, clipboard fallback, no hard-coded store URLs |
+| §36 | No contact form; support tickets required an account | `ContactMessage` model, `contact.service.ts`, `POST /contact` (guest-capable, rate-limited), reference numbers, admin + customer notifications |
+| §40 | Mobile Wishlist and Settings were placeholder shells | Real `WishlistScreen` and `SettingsScreen` against the existing APIs |
+
+## 3. Design decisions worth knowing
+
+**The payment plan does not move money.** `planCheckoutPayment` is pure and
+read-only. Redemption and debiting stay inside `order.service`'s atomic
+checkout transaction, so calling `/checkout/quote` repeatedly can never
+double-redeem a gift card or double-charge a wallet. The instrument order is
+fixed — gift card, then wallet, then provider — and each instrument is capped
+at the remaining balance due, which is what makes the parts always re-sum to
+exactly the order total.
+
+**Expired banners cannot be served.** The live-window filter is applied in SQL
+*and* re-asserted in `listCustomerBanners`, and a geo-restricted banner is
+never shown to a viewer whose location is unknown (fail closed, not open).
+
+**No second settings system.** `CustomerPreference` holds only per-customer
+choices. Platform-wide switches remain in the Super Admin feature registry and
+notification channel opt-ins remain in `NotificationPreference`.
+
+**Location privacy (§9/§16).** Vendor discovery matches against the vendor's
+own declared display scope using country/state/city **ids**. No coordinates are
+read and none are returned.
+
+**Customer isolation (§42).** Every new authenticated endpoint derives the
+user id from the session, never the request body. `POST /contact` ignores a
+body-supplied `userId`, so nobody can file a message as another customer.
+
+## 4. Test results
+
+Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
+`npm --prefix mobile run typecheck/lint/test`.
+
+| Area | Result |
+|---|---|
+| Backend suite | **2509 passed**, 0 failed, 203 skipped (261 files) |
+| New backend tests | 48 added across 4 files (payment plan, banner targeting, vendor discovery, settings/contact) |
+| Backend lint + typecheck | clean |
+| Frontend typecheck + lint | clean (0 errors) |
+| Mobile typecheck + test | clean, 12 passed |
+
+### Census/artifact guards re-pinned (with reasons)
+
+Adding two tables and one feature key moves numbers the repo deliberately
+pins. Each was re-pinned only after checking the number was right:
+
+- RLS tenant-bound tables 699 → **701** (`customer_preferences`, `contact_messages`)
+- FORCE-RLS candidates 670 → **672**; cutover SQL regenerated
+- Feature catalog 167 → **168**, financial tier 38 → **39** (COD)
+- `auditLog.create` sites 39 → **40** (`updateBanner`)
+- `withTenantContext` spans 1032 → **1037**, files 232 → **234**
+- Personal-data registry: both new tables classified (ERASE, exportable)
+- Derived artifacts regenerated: OpenAPI, GraphQL, diagrams, docs portal, SDK, baseline migration
+
+## 5. Honest status — NOT claimed as passing
+
+Per spec §45, the following are **not** claimed as verified:
+
+- **External integrations (§37 WhatsApp/Telegram checkout, §22 live Paystack/
+  Flutterwave/Stripe charges)** — the code paths exist and are unit-tested, but
+  no live provider credentials are configured in this environment, so no
+  end-to-end payment or messaging journey has actually been executed. Marking
+  these PASS would be false.
+- **§43 end-to-end journey** — exercised at the unit/contract level only. A real
+  run needs a seeded database, Redis, and provider sandboxes.
+- **§38 AI discovery** — depends on `ai_platform` being enabled with a
+  configured model provider.
+- **§2 social login** — requires Google/Facebook OAuth credentials.
+
+## 6. Migration
+
+```bash
+npx prisma migrate deploy   # 20261004120000_customer_marketplace_experience
+```
+
+Rollback: `backend/scripts/customer-marketplace-experience-rollback.sql`.

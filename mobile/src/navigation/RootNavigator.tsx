@@ -28,6 +28,8 @@ import { VendorScreen } from '../screens/vendor/VendorScreen';
 import { LiveScreen } from '../screens/live/LiveScreen';
 import { LocationScreen } from '../screens/menu/LocationScreen';
 import { PlaceholderScreen } from '../screens/menu/PlaceholderScreen';
+import { WishlistScreen } from '../screens/wishlist/WishlistScreen';
+import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { colors } from '../theme/tokens';
 import type { MainTabParamList, RootStackParamList } from './types';
 
@@ -183,7 +185,7 @@ export function RootNavigator() {
         <Stack.Screen name="VendorStore" component={shell('Vendor store', 'Vendor profile, products, ratings, livestreams and follow — same vendor system as web.')} options={{ title: 'Vendor' }} />
         <Stack.Screen name="OrderDetail" component={shell('Order detail', 'Tracking, items, vendor and support from the authoritative order system.')} options={{ title: 'Order' }} />
         <Stack.Screen name="Notifications" component={shell('Notifications', 'Order, payment, promo and livestream alerts via WMPC notification center + native push.')} />
-        <Stack.Screen name="Wishlist" component={shell('Wishlist', 'Existing WMPC wishlist API — same list as web.')} />
+        <Stack.Screen name="Wishlist" component={WishlistScreen} />
         <Stack.Screen name="Subscriptions" component={shell('Subscriptions', 'Vendor subscriptions via the existing subscription engine.')} />
         <Stack.Screen name="DigitalLibrary" component={shell('Digital library', 'Secure access to purchased digital goods and courses.')} />
         <Stack.Screen name="Events" component={shell('Events & Tickets', 'Event discovery, ticket purchase and QR check-in.')} />
@@ -198,7 +200,7 @@ export function RootNavigator() {
           )}
           options={{ title: 'Channels' }}
         />
-        <Stack.Screen name="Settings" component={shell('Settings & Security', 'Sessions, MFA, biometrics and privacy via existing WMPC security services.')} />
+        <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Locale" component={shell('Language & Currency', 'i18n and multi-currency ready. Nigeria (NGN) is the primary launch market.')} />
         <Stack.Screen name="Admin" component={shell('Super Admin', 'Authorized admins manage platform controls via existing RBAC APIs.')} />
         <Stack.Screen name="Account" component={shell('Account', 'Profile, security and linked channels (Telegram/WhatsApp).')} />

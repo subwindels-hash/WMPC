@@ -12,13 +12,13 @@
     "browserJourneys": 8
   },
   "verifiedInventory": {
-    "prismaModels": 718,
+    "prismaModels": 720,
     "prismaEnums": 79,
-    "rlsTenantTables": 699,
-    "openApiPaths": 1270,
-    "openApiOperations": 1651,
-    "graphQlQueries": 720,
-    "graphQlMutations": 931,
+    "rlsTenantTables": 701,
+    "openApiPaths": 1278,
+    "openApiOperations": 1661,
+    "graphQlQueries": 725,
+    "graphQlMutations": 936,
     "backendTestsPassed": 2463,
     "frontendTestsPassed": 120,
     "frontendStaticPages": 311

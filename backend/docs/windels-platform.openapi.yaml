@@ -146,6 +146,8 @@ tags:
     description: Operations mounted at /api/v1/certifications
   - name: Chat
     description: Operations mounted at /api/v1/chat
+  - name: Checkout Payment Plan
+    description: Operations mounted at /api/v1/checkout
   - name: Cms
     description: Operations mounted at /api/v1/cms
   - name: Collaboration
@@ -164,6 +166,8 @@ tags:
     description: Operations mounted at /api/v1/community-platform
   - name: Consent Privacy
     description: Operations mounted at /api/v1/consent-center
+  - name: Contact
+    description: Operations mounted at /api/v1/contact
   - name: Content Intelligence
     description: Operations mounted at /api/v1/content-intelligence
   - name: Contract Lifecycle
@@ -178,6 +182,8 @@ tags:
     description: Operations mounted at /api/v1/currency
   - name: Customer Care Workforce
     description: Operations mounted at /api/v1/customer-care
+  - name: Customer Preference
+    description: Operations mounted at /api/v1/customer/preferences
   - name: Customer360
     description: Operations mounted at /api/v1/crm
   - name: Data Governance
@@ -414,6 +420,8 @@ tags:
     description: Operations mounted at /api/v1/unified-products
   - name: User
     description: Operations mounted at /api/v1/users
+  - name: Vendor Discovery
+    description: Operations mounted at /api/v1/vendors
   - name: Vendor Settlement
     description: Operations mounted at /api/v1/vendor-settlements
   - name: Vendor Sla
@@ -9667,6 +9675,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/checkout/quote:
+    post:
+      operationId: checkoutPaymentPlan_quote
+      summary: Quote
+      tags: [Checkout Payment Plan]
+      description: Handled by checkoutPaymentPlan.controller.quote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/cms/ab-tests:
     post:
       operationId: cms_createAbTest
@@ -10879,6 +10907,86 @@ paths:
       summary: List requests
       tags: [Consent Privacy]
       description: Handled by consentPrivacy.controller.listRequests
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/contact:
+    post:
+      operationId: contact_submit
+      summary: Submit
+      tags: [Contact]
+      description: Handled by contact.controller.submit
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/contact/admin:
+    get:
+      operationId: contact_adminList
+      summary: Admin list
+      tags: [Contact]
+      description: Handled by contact.controller.adminList
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/contact/admin/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: contact_adminUpdateStatus
+      summary: Admin update status
+      tags: [Contact]
+      description: Handled by contact.controller.adminUpdateStatus
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/contact/mine:
+    get:
+      operationId: contact_listMine
+      summary: List mine
+      tags: [Contact]
+      description: Handled by contact.controller.listMine
       x-schema-derived: false
       responses:
         '200':
@@ -12133,6 +12241,55 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/customer/preferences:
+    get:
+      operationId: customerPreference_getMyPreferences
+      summary: Get my preferences
+      tags: [Customer Preference]
+      description: Handled by customerPreference.controller.getMyPreferences
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: customerPreference_updateMyPreferences
+      summary: Update my preferences
+      tags: [Customer Preference]
+      description: Handled by customerPreference.controller.updateMyPreferences
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/customer/preferences/options:
+    get:
+      operationId: customerPreference_getOptions
+      summary: Get options
+      tags: [Customer Preference]
+      description: Handled by customerPreference.controller.getOptions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/data-governance/catalog:
     get:
@@ -22479,6 +22636,28 @@ paths:
         in: path
         required: true
         schema: { type: string }
+    put:
+      operationId: monetization_updateBanner
+      summary: Update banner
+      tags: [Monetization]
+      description: Handled by monetization.controller.updateBanner
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
     delete:
       operationId: monetization_deleteBanner
       summary: Delete banner
@@ -32111,6 +32290,21 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendors:
+    get:
+      operationId: vendorDiscovery_discover
+      summary: Discover
+      tags: [Vendor Discovery]
+      description: Handled by vendorDiscovery.controller.discover
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/voice/calls:
     post:

@@ -419,8 +419,15 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // context — a rights request always runs under the subject's own tenant.
     // fulfillDataRequest and completePrivacyRequest each gained a read
     // transaction so they can refuse to re-run a completed erasure.
-    expect(spans).toBe(1032);
-    expect(files).toBe(232);
+    // Re-pinned 2026-10-04 (Customer Marketplace Experience update):
+    // 1032 -> 1037 spans, 232 -> 235 files. The three new services
+    // (customerPreference, contact, vendorDiscovery) plus
+    // monetization.updateBanner and checkoutPaymentPlan's wallet read all
+    // run inside scoped transactions; vendorDiscovery and contact's admin
+    // queue use explicit platform identities because a public directory and
+    // an admin inbox are deliberately cross-tenant reads.
+    expect(spans).toBe(1037);
+    expect(files).toBe(234);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -3701,7 +3708,7 @@ describe('module 53 — monetization read posture', () => {
     const quote = svc.slice(svc.indexOf('export async function quoteFeaturedPlacement'), svc.indexOf('export async function listFeatured'));
     expect(quote).toContain('Intentionally NOT wrapped in withTenantContext');
     expect(quote).not.toContain('withTenantContext(');
-    expect((svc.match(/withTenantContext\(getServiceContext\('monetization\.service'\)/g) ?? []).length).toBe(4);
+    expect((svc.match(/withTenantContext\(getServiceContext\('monetization\.service'\)/g) ?? []).length).toBe(5); // +1: updateBanner (§6 admin banner management)
   });
 
   it('apiMonetization.service: list + by-id + by-api-id platform-scoped; writers ambient', () => {

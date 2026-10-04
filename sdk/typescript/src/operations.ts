@@ -2422,6 +2422,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/chat/upload', { method: 'POST', body });
   }
 
+  /** POST /api/v1/checkout/quote · operationId: checkoutPaymentPlan_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async checkoutPaymentPlan_quote(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/checkout/quote', { method: 'POST', body });
+  }
+
   /** POST /api/v1/cms/ab-tests · operationId: cms_createAbTest · requires bearer JWT (tenant scoping server-side via RLS) */
   async cms_createAbTest(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/cms/ab-tests', { method: 'POST', body });
@@ -2732,6 +2737,26 @@ export class WmpcOperations {
     return this.client.request('/api/v1/consent-center/privacy-requests', { method: 'POST', body });
   }
 
+  /** POST /api/v1/contact · operationId: contact_submit · public endpoint (no bearer token required) */
+  async contact_submit(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/contact', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/contact/admin · operationId: contact_adminList · requires bearer JWT (tenant scoping server-side via RLS) */
+  async contact_adminList(): Promise<unknown> {
+    return this.client.request('/api/v1/contact/admin', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/contact/admin/{id}/status · operationId: contact_adminUpdateStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+  async contact_adminUpdateStatus(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/contact/admin/{id}/status', { method: 'PUT', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/contact/mine · operationId: contact_listMine · requires bearer JWT (tenant scoping server-side via RLS) */
+  async contact_listMine(): Promise<unknown> {
+    return this.client.request('/api/v1/contact/mine', { method: 'GET' });
+  }
+
   /** GET /api/v1/content-intelligence/assets · operationId: contentIntelligence_listAssets · requires bearer JWT (tenant scoping server-side via RLS) */
   async contentIntelligence_listAssets(): Promise<unknown> {
     return this.client.request('/api/v1/content-intelligence/assets', { method: 'GET' });
@@ -3040,6 +3065,21 @@ export class WmpcOperations {
   /** POST /api/v1/customer-care/visual-discovery · operationId: customerCareWorkforce_visualDiscoveryConversational · requires bearer JWT (tenant scoping server-side via RLS) */
   async customerCareWorkforce_visualDiscoveryConversational(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/customer-care/visual-discovery', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/customer/preferences · operationId: customerPreference_getMyPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customerPreference_getMyPreferences(): Promise<unknown> {
+    return this.client.request('/api/v1/customer/preferences', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/customer/preferences · operationId: customerPreference_updateMyPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+  async customerPreference_updateMyPreferences(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/customer/preferences', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/customer/preferences/options · operationId: customerPreference_getOptions · public endpoint (no bearer token required) */
+  async customerPreference_getOptions(): Promise<unknown> {
+    return this.client.request('/api/v1/customer/preferences/options', { method: 'GET' });
   }
 
   /** GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -5662,6 +5702,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/monetization/admin/banners', { method: 'POST', body });
   }
 
+  /** PUT /api/v1/monetization/admin/banners/{id} · operationId: monetization_updateBanner · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_updateBanner(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/banners/{id}', { method: 'PUT', pathParams: { id }, body });
+  }
+
   /** DELETE /api/v1/monetization/admin/banners/{id} · operationId: monetization_deleteBanner · requires bearer JWT (tenant scoping server-side via RLS) */
   async monetization_deleteBanner(id: string): Promise<unknown> {
     return this.client.request('/api/v1/monetization/admin/banners/{id}', { method: 'DELETE', pathParams: { id } });
@@ -8060,6 +8105,11 @@ export class WmpcOperations {
   /** POST /api/v1/vendor-success/performance · operationId: vendorSuccess_record · requires bearer JWT (tenant scoping server-side via RLS) */
   async vendorSuccess_record(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/vendor-success/performance', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/vendors · operationId: vendorDiscovery_discover · public endpoint (no bearer token required) */
+  async vendorDiscovery_discover(): Promise<unknown> {
+    return this.client.request('/api/v1/vendors', { method: 'GET' });
   }
 
   /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */

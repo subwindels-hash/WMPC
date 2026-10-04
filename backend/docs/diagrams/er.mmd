@@ -45,6 +45,8 @@ erDiagram
     USER ||--o{ FORUMTOPIC : "forum_topics"
     USER ||--o{ FORUMPOST : "forum_posts"
     USER ||--o{ SEARCHHISTORY : "search_history"
+    USER ||--o| CUSTOMERPREFERENCE : "customer_preference"
+    USER ||--o{ CONTACTMESSAGE : "contact_messages"
     USER ||--o{ COUPONUSAGE : "coupon_usages"
     USER ||--o| LOYALTYACCOUNT : "loyalty_account"
     USER ||--o{ BANNERAD : "banner_ads"
@@ -617,6 +619,8 @@ erDiagram
     EXTERNALGIFTCARDCATALOGSYNC ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
     COMMERCEASSISTANTSESSION ||--o{ COMMERCEASSISTANTMESSAGE : "messages"
     COMMERCEASSISTANTMESSAGE ||--|| COMMERCEASSISTANTSESSION : "session"
+    CUSTOMERPREFERENCE ||--|| USER : "user"
+    CONTACTMESSAGE ||--o| USER : "user"
     ROLE {
         Int id
         RoleName name
@@ -1539,6 +1543,14 @@ erDiagram
         String image_url
         String target_url
         String placement
+        String description
+        String destination_type
+        Int destination_id
+        Int priority
+        String target_audience
+        String target_countries[]
+        String target_states[]
+        String target_cities[]
         DateTime start_at
         DateTime end_at
         Boolean is_active
@@ -9063,4 +9075,32 @@ erDiagram
         Int paired_product_id
         Int frequency
         DateTime created_at
+    }
+    CUSTOMERPREFERENCE {
+        Int id
+        Int tenant_id
+        Int user_id
+        String currency
+        String language
+        Boolean wallet_auto_deduct
+        Boolean location_sharing
+        Boolean marketing_opt_in
+        DateTime created_at
+        DateTime updated_at
+    }
+    CONTACTMESSAGE {
+        Int id
+        Int tenant_id
+        String reference
+        Int user_id
+        String name
+        String email
+        String phone
+        String category
+        String order_number
+        String message
+        String status
+        Int ticket_id
+        DateTime created_at
+        DateTime updated_at
     }

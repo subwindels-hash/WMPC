@@ -1377,6 +1377,14 @@ CREATE TABLE "banner_ads" (
   "image_url" TEXT NOT NULL,
   "target_url" TEXT NOT NULL,
   "placement" TEXT NOT NULL DEFAULT 'STOREFRONT_TOP',
+  "description" TEXT,
+  "destination_type" TEXT NOT NULL DEFAULT 'URL',
+  "destination_id" INTEGER,
+  "priority" INTEGER NOT NULL DEFAULT 0,
+  "target_audience" TEXT NOT NULL DEFAULT 'ALL',
+  "target_countries" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "target_states" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "target_cities" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "start_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "end_at" TIMESTAMP(3) NOT NULL,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
@@ -10842,6 +10850,40 @@ CREATE TABLE "frequently_purchased_withs" (
   CONSTRAINT "frequently_purchased_withs_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: CustomerPreference
+CREATE TABLE "customer_preferences" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "currency" TEXT NOT NULL DEFAULT 'NGN',
+  "language" TEXT NOT NULL DEFAULT 'en',
+  "wallet_auto_deduct" BOOLEAN NOT NULL DEFAULT false,
+  "location_sharing" BOOLEAN NOT NULL DEFAULT false,
+  "marketing_opt_in" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "customer_preferences_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ContactMessage
+CREATE TABLE "contact_messages" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "reference" TEXT NOT NULL,
+  "user_id" INTEGER,
+  "name" TEXT NOT NULL,
+  "email" TEXT NOT NULL,
+  "phone" TEXT,
+  "category" TEXT NOT NULL DEFAULT 'GENERAL',
+  "order_number" TEXT,
+  "message" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'OPEN',
+  "ticket_id" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "contact_messages_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -11337,6 +11379,8 @@ CREATE INDEX "featured_placements_slot_is_active_idx" ON "featured_placements" (
 CREATE INDEX "featured_placements_tenant_id_idx" ON "featured_placements" ("tenant_id");
 
 CREATE INDEX "banner_ads_placement_is_active_idx" ON "banner_ads" ("placement", "is_active");
+
+CREATE INDEX "banner_ads_is_active_start_at_end_at_idx" ON "banner_ads" ("is_active", "start_at", "end_at");
 
 CREATE INDEX "banner_ads_tenant_id_idx" ON "banner_ads" ("tenant_id");
 
@@ -14440,6 +14484,18 @@ CREATE INDEX "frequently_purchased_withs_paired_product_id_idx" ON "frequently_p
 
 CREATE INDEX "frequently_purchased_withs_tenant_id_idx" ON "frequently_purchased_withs" ("tenant_id");
 
+CREATE UNIQUE INDEX "customer_preferences_user_id_key" ON "customer_preferences" ("user_id");
+
+CREATE INDEX "customer_preferences_tenant_id_idx" ON "customer_preferences" ("tenant_id");
+
+CREATE UNIQUE INDEX "contact_messages_reference_key" ON "contact_messages" ("reference");
+
+CREATE INDEX "contact_messages_status_created_at_idx" ON "contact_messages" ("status", "created_at");
+
+CREATE INDEX "contact_messages_user_id_idx" ON "contact_messages" ("user_id");
+
+CREATE INDEX "contact_messages_tenant_id_idx" ON "contact_messages" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -15057,3 +15113,7 @@ ALTER TABLE "external_gift_card_webhook_events" ADD CONSTRAINT "external_gift_ca
 ALTER TABLE "external_gift_card_catalog_syncs" ADD CONSTRAINT "external_gift_card_catalog_syncs_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "commerce_assistant_messages" ADD CONSTRAINT "commerce_assistant_messages_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "commerce_assistant_sessions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "customer_preferences" ADD CONSTRAINT "customer_preferences_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "contact_messages" ADD CONSTRAINT "contact_messages_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;

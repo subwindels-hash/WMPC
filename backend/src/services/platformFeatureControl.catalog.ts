@@ -162,6 +162,9 @@ export const FEATURE_CATALOG: CatalogEntry[] = [
   { key: 'payments.methods.ussd', name: 'USSD', financial: true },
   { key: 'payments.methods.wallet', name: 'Wallet Payment', financial: true, deps: ['wallet'] },
   { key: 'payments.methods.gift_card', name: 'Gift Card Payment', financial: true, deps: ['gift_cards'] },
+  // Customer Marketplace Experience §22/§41 — COD is a Super-Admin switch,
+  // never a hard-coded checkout branch.
+  { key: 'payments.methods.cash_on_delivery', name: 'Cash on Delivery', financial: true },
 
   // ---- Financial core ----
   { key: 'wallet', name: 'Digital Wallet', financial: true },
