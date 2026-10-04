@@ -49,6 +49,9 @@ following were verified present and were **not** rebuilt:
 | §34 | No share affordance | `ShareWmpc` — native share sheet, clipboard fallback, no hard-coded store URLs; wired into product pages, vendor stores and About |
 | §6 | Banners could only be created and deleted — no edit, no reversible pause | Edit form + Pause/Resume on `/dashboard/admin/monetization` over `PUT /monetization/admin/banners/:id` |
 | §18/§20 | Web checkout collected a gift card code but never showed the split | `/checkout` now previews gift card → wallet → remaining via `POST /checkout/quote`, matching mobile |
+| §38 (and the no-fabrication rule generally) | The mobile service substituted a bundled `DEMO_*` catalogue — invented products, prices, `stock: 20`, `4.8` ratings, invented vendors — whenever an endpoint failed **or returned an empty list**, across feed, categories, search, image search, voice search and product-by-id. A customer could search, see "In stock (20)" and add a product that does not exist to their cart | All substitutions gated behind `DEMO_MODE`, a default-off flag. Normal builds return the honest empty result; `getProduct` returns `null` rather than a fabricated product. 8 tests pin this |
+| §13 | The product page clamped the quantity stepper to `product.stock \|\| 99`, so unknown stock allowed 99 units | `maxOrderableQty()` — real stock, 0 when out of stock, 1 when unknown |
+| §12 | The vendor product form pre-filled `stock` with `10` | Defaults to `0`; availability is never invented on the vendor's behalf |
 | §8/§39 | The mobile home screen derived its vendor list from the product feed, inferring each vendor's rating from one product and **defaulting it to 4.5** — review scores that did not exist | `fetchVendors()` calls the same `GET /vendors` the web uses; an unreviewed vendor now shows "No reviews yet", not a number |
 | §31 | Mobile had a wallet ledger but no payment history | Wallet screen gained a Wallet ledger / Payments toggle — two lists, never merged |
 | §34 | Share existed on web only | `shareWmpc()` using the OS share sheet, URL built from the configured `WEB_BASE_URL` |
@@ -91,11 +94,11 @@ Run: `npm --prefix backend test`, `npm --prefix frontend run typecheck/lint`,
 | Backend suite | **2509 passed**, 0 failed, 203 skipped (261 files) |
 | New backend tests | 48 added across 4 files (payment plan, banner targeting, vendor discovery, settings/contact) |
 | Backend lint + typecheck | clean |
-| Frontend tests | **127 passed** (7 new for ShareWmpc) |
+| Frontend tests | **132 passed** (7 ShareWmpc, 5 stock limits) |
 | Every endpoint added by this update | has at least one web or mobile consumer (re-checked by grep) |
 | Frontend typecheck + lint | clean (0 errors) |
 | Frontend build | green · 102 kB shared First Load JS (budget 250) |
-| Mobile typecheck + test | clean, **19 passed** (7 new: vendor discovery + share URL) |
+| Mobile typecheck + test | clean, **27 passed** (15 new: vendor discovery, share URL, demo-data gating) |
 | Mobile lint | 0 errors, 3 warnings (all pre-existing, unchanged) |
 
 New customer routes, all building as static pages: `/about`, `/contact`,

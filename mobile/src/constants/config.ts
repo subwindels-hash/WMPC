@@ -16,6 +16,17 @@ export const WEB_BASE_URL =
   extra.webBaseUrl ||
   'http://localhost:3000';
 
+/**
+ * Demo mode. OFF unless explicitly switched on for a showcase build.
+ *
+ * The bundled DEMO_* catalogue contains invented products, prices, stock
+ * levels, ratings and vendors. It must never stand in for real data in a
+ * normal build: a customer who sees a fabricated product can try to buy
+ * something that does not exist.
+ */
+export const DEMO_MODE =
+  (process.env.EXPO_PUBLIC_DEMO_MODE || extra.demoMode || '').toString().toLowerCase() === 'true';
+
 export const WS_URL = process.env.EXPO_PUBLIC_WS_URL || 'http://localhost:5000';
 
 export const DEEP_LINK_SCHEME = 'wmpc';

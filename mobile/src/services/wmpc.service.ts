@@ -14,6 +14,7 @@ import type {
   WalletTransaction,
 } from '../types';
 import { initials } from '../utils/format';
+import { DEMO_MODE } from '../constants/config';
 
 const CATEGORY_ICONS: Record<string, string> = {
   electronics: '📱',
@@ -41,6 +42,11 @@ export const DEMO_CATEGORIES: ProductCategory[] = [
   ['Baby & Kids', 'baby-kids', '🧸'],
 ].map(([name, slug, icon], i) => ({ id: -(i + 1), name: String(name), slug: String(slug), icon: String(icon) }));
 
+/**
+ * Showcase catalogue. Invented products, prices, stock, ratings and
+ * vendors — only ever surfaced when DEMO_MODE is explicitly enabled.
+ * `demoOnly()` is the single gate; never return these directly.
+ */
 export const DEMO_PRODUCTS: Product[] = [
   ['Samsung Galaxy S24 Ultra', 1250000, 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=700', 4.8, 245],
   ['Sony WH-1000XM5', 450000, 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700', 4.7, 189],
@@ -112,6 +118,14 @@ export const DEMO_ANNOUNCEMENTS: HomeAnnouncement[] = [
   },
 ];
 
+/**
+ * Returns fabricated showcase data only in an explicit demo build,
+ * otherwise the honest empty result. Pure given DEMO_MODE (unit-tested).
+ */
+export function demoOnly<T>(demoValue: T, realValue: T): T {
+  return DEMO_MODE ? demoValue : realValue;
+}
+
 export async function fetchHomepageBar(): Promise<HomeAnnouncement | null> {
   try {
     const res = await api.get('/announcements/bar');
@@ -120,7 +134,7 @@ export async function fetchHomepageBar(): Promise<HomeAnnouncement | null> {
     if (Array.isArray(data)) return data[0] ?? null;
     return data as HomeAnnouncement;
   } catch {
-    return DEMO_ANNOUNCEMENTS[0];
+    return demoOnly(DEMO_ANNOUNCEMENTS[0], null);
   }
 }
 
@@ -129,9 +143,10 @@ export async function fetchStorefrontFeed(limit = 12): Promise<Product[]> {
     const res = await api.get('/storefront/feed', { params: { limit, template: 'MARKETPLACE' } });
     const data = unwrap<any>(res);
     const items = Array.isArray(data) ? data : data?.items ?? data?.products ?? [];
-    return items.length ? items : DEMO_PRODUCTS;
+    // An empty catalogue is a real answer — do not paper over it.
+    return items.length ? items : demoOnly(DEMO_PRODUCTS, []);
   } catch {
-    return DEMO_PRODUCTS;
+    return demoOnly(DEMO_PRODUCTS, []);
   }
 }
 
@@ -140,13 +155,13 @@ export async function fetchCategories(): Promise<ProductCategory[]> {
     const res = await api.get('/products/categories');
     const data = unwrap<any>(res);
     const list = Array.isArray(data) ? data : data?.items ?? [];
-    if (!list.length) return DEMO_CATEGORIES;
+    if (!list.length) return demoOnly(DEMO_CATEGORIES, []);
     return list.map((c: any) => ({
       ...c,
       icon: CATEGORY_ICONS[c.slug] ?? CATEGORY_ICONS[String(c.name).toLowerCase().split(/\s+/)[0]] ?? '◈',
     }));
   } catch {
-    return DEMO_CATEGORIES;
+    return demoOnly(DEMO_CATEGORIES, []);
   }
 }
 
@@ -155,9 +170,9 @@ export async function fetchLiveStreams(limit = 8): Promise<HomeLiveStream[]> {
     const res = await api.get('/livestreams', { params: { limit } });
     const data = unwrap<any>(res);
     const list = Array.isArray(data) ? data : data?.items ?? data?.streams ?? [];
-    return list.length ? list : DEMO_STREAMS;
+    return list.length ? list : demoOnly(DEMO_STREAMS, []);
   } catch {
-    return DEMO_STREAMS;
+    return demoOnly(DEMO_STREAMS, []);
   }
 }
 
@@ -166,9 +181,9 @@ export async function fetchAnnouncements(limit = 6): Promise<HomeAnnouncement[]>
     const res = await api.get('/announcements', { params: { location: 'HOMEPAGE', limit } });
     const data = unwrap<any>(res);
     const list = Array.isArray(data) ? data : data?.items ?? [];
-    return list.length ? list : DEMO_ANNOUNCEMENTS;
+    return list.length ? list : demoOnly(DEMO_ANNOUNCEMENTS, []);
   } catch {
-    return DEMO_ANNOUNCEMENTS;
+    return demoOnly(DEMO_ANNOUNCEMENTS, []);
   }
 }
 
@@ -197,9 +212,11 @@ export async function searchProducts(q: string, opts: { limit?: number; maxPrice
     const data = unwrap<any>(res);
     return data?.items ?? data?.products ?? (Array.isArray(data) ? data : []);
   } catch {
-    // Offline fallback: filter demo products
     const lower = q.toLowerCase();
-    return DEMO_PRODUCTS.filter((p) => p.name.toLowerCase().includes(lower));
+    return demoOnly(
+      DEMO_PRODUCTS.filter((p) => p.name.toLowerCase().includes(lower)),
+      []
+    );
   }
 }
 
@@ -209,7 +226,7 @@ export async function imageSearch(imageBase64: string, mimeType = 'image/jpeg'):
     const data = unwrap<any>(res);
     return data?.matches ?? data?.results ?? data?.items ?? [];
   } catch {
-    return DEMO_PRODUCTS.slice(0, 4);
+    return demoOnly(DEMO_PRODUCTS.slice(0, 4), []);
   }
 }
 
@@ -223,7 +240,7 @@ export async function voiceSearch(audioBase64: string, language = 'en'): Promise
     const found = await searchProducts(transcript || 'products');
     return { transcript, products: found };
   } catch {
-    return { transcript: '', products: DEMO_PRODUCTS.slice(0, 3) };
+    return { transcript: '', products: demoOnly(DEMO_PRODUCTS.slice(0, 3), []) };
   }
 }
 
@@ -232,7 +249,8 @@ export async function getProduct(id: number): Promise<Product | null> {
     const res = await api.get(`/products/${id}`);
     return unwrap<Product>(res);
   } catch {
-    return DEMO_PRODUCTS.find((p) => p.id === id) ?? null;
+    // Never hand back a fabricated product for a real id.
+    return demoOnly(DEMO_PRODUCTS.find((p) => p.id === id) ?? null, null);
   }
 }
 

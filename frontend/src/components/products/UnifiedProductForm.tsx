@@ -14,7 +14,9 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
   const [price, setPrice] = useState(initial?.price ?? 0);
   const [description, setDescription] = useState(initial?.description ?? '');
   const [sku, setSku] = useState('');
-  const [stock, setStock] = useState(initial?.stock ?? 10);
+  // Never prefill a stock level the vendor did not state — a silent default
+  // of 10 publishes availability that may not exist.
+  const [stock, setStock] = useState(initial?.stock ?? 0);
   const [brandId, setBrandId] = useState<number | undefined>();
   const [tierName, setTierName] = useState('');
   const [benefits, setBenefits] = useState('');

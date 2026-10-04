@@ -20,6 +20,7 @@ import LocationIndicator from '@/components/storefront/LocationIndicator';
 import JsonLd from '@/components/seo/JsonLd';
 import Button from '@/components/ui/Button';
 import { formatNaira } from '@/lib/constants';
+import { maxOrderableQty } from '@/lib/stock';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 
@@ -234,7 +235,7 @@ export default function ProductDetailPage() {
                 </button>
                 <span className="px-4">{qty}</span>
                 <button
-                  onClick={() => setQty((q) => Math.min(product.stock || 99, q + 1))}
+                  onClick={() => setQty((q) => Math.min(maxOrderableQty(product.stock), q + 1))}
                   className="px-3 py-2 text-gray-600 hover:bg-gray-50"
                   aria-label="Increase quantity"
                 >
