@@ -277,31 +277,59 @@ export function resolveRateBudget(input: RateBudgetInput): RateBudgetDecision {
  *
  * Reported alongside the accepted count so an admin can see the rate a
  * viewer is sustaining, not just their lifetime total.
+ *
+ * A fresh window has an elapsed time near zero, and extrapolating a short
+ * burst across a full minute produces an absurd number — a first tap of 3
+ * claps 1 ms into a window would otherwise read as 180 000/min. The result is
+ * therefore clamped to the rate the budget can actually sustain
+ * (maxPerWindow per windowMs), so the reported `ratePerMinute` — surfaced in
+ * the response and stored as the per-content peak — never exceeds the ceiling
+ * the limiter itself enforces. Flagging no longer reads this value (see
+ * `shouldFlagApplause`); the clamp is purely to keep the reported figure sane.
  */
-export function clapsPerMinute(windowCount: number, windowStart: Date, now: Date, windowMs: number): number {
+export function clapsPerMinute(
+  windowCount: number,
+  windowStart: Date,
+  now: Date,
+  windowMs: number,
+  maxRatePerMinute?: number,
+): number {
   if (!Number.isFinite(windowMs) || windowMs <= 0) return 0;
   const elapsed = Math.max(1, now.getTime() - windowStart.getTime());
   const effectiveWindow = Math.min(windowMs, elapsed);
-  return Math.round((Math.max(0, windowCount) / effectiveWindow) * 60_000);
+  const raw = Math.round((Math.max(0, windowCount) / effectiveWindow) * 60_000);
+  const ceiling = Number.isFinite(maxRatePerMinute) ? Math.max(0, maxRatePerMinute as number) : Infinity;
+  return Math.min(raw, ceiling);
+}
+
+/** The fastest rate the configured budget can possibly sustain, in claps/minute. */
+export function applauseRateCeiling(maxPerWindow: number, windowMs: number): number {
+  if (!Number.isFinite(windowMs) || windowMs <= 0 || !Number.isFinite(maxPerWindow) || maxPerWindow <= 0) return 0;
+  return (maxPerWindow / windowMs) * 60_000;
 }
 
 /**
- * Flag a viewer whose sustained rate is machine-like.
+ * Flag a viewer who has saturated their per-window clap budget.
  *
- * A human cannot sustain the burst cap for long; a script can. The threshold
- * is the configured per-window cap expressed as a per-minute rate — i.e. the
- * caller is already at the ceiling — and flagging is idempotent, so repeated
- * breaches do not spam moderation.
+ * The budget is the most a single viewer may contribute inside one window, so
+ * spending all of it is the machine-like signal worth surfacing to moderation
+ * while an ordinary viewer leaves most of it unused. Flagging is idempotent —
+ * once set it is not silently cleared when activity later drops — so repeated
+ * breaches do not spam the queue.
+ *
+ * Deliberately keyed on the accumulated window tally rather than an
+ * extrapolated per-minute rate: a fresh window has an elapsed time near zero,
+ * so extrapolating even a couple of claps across a full minute reports the
+ * ceiling and would flag every ordinary first tap. Counting against the budget
+ * a viewer has actually consumed has no such degenerate case.
  */
 export function shouldFlagApplause(input: {
-  ratePerMinute: number;
+  windowCount: number;
   maxPerWindow: number;
-  windowMs: number;
   alreadyFlagged: boolean;
 }): { flagged: boolean; reason: string | null } {
-  const capPerMinute = input.windowMs > 0 ? (input.maxPerWindow / input.windowMs) * 60_000 : 0;
-  if (capPerMinute > 0 && input.ratePerMinute >= capPerMinute) {
-    return { flagged: true, reason: `sustained_rate_${input.ratePerMinute}_per_min_at_cap_${Math.round(capPerMinute)}` };
+  if (input.maxPerWindow > 0 && input.windowCount >= input.maxPerWindow) {
+    return { flagged: true, reason: `budget_saturated_${input.windowCount}_of_${input.maxPerWindow}_per_window` };
   }
   return { flagged: input.alreadyFlagged, reason: null };
 }
@@ -652,7 +680,13 @@ export async function applyApplause(input: ApplyApplauseInput): Promise<Applause
         uniqueUsers: counter.unique_users,
         myTotal: row.clap_count,
         ratePerMinute: row.window_start
-          ? clapsPerMinute(row.window_count, row.window_start, now, limits.windowMs)
+          ? clapsPerMinute(
+              row.window_count,
+              row.window_start,
+              now,
+              limits.windowMs,
+              applauseRateCeiling(limits.maxPerWindow, limits.windowMs),
+            )
           : 0,
         flagged: row.flagged,
       };
@@ -668,11 +702,16 @@ export async function applyApplause(input: ApplyApplauseInput): Promise<Applause
     });
     if (!decision.allowed) throw rateLimitedError(decision.retryAfterSec);
 
-    const ratePerMinute = clapsPerMinute(decision.windowCount, decision.windowStart, now, limits.windowMs);
+    const ratePerMinute = clapsPerMinute(
+      decision.windowCount,
+      decision.windowStart,
+      now,
+      limits.windowMs,
+      applauseRateCeiling(limits.maxPerWindow, limits.windowMs),
+    );
     const flag = shouldFlagApplause({
-      ratePerMinute,
+      windowCount: decision.windowCount,
       maxPerWindow: limits.maxPerWindow,
-      windowMs: limits.windowMs,
       alreadyFlagged: row.flagged,
     });
 

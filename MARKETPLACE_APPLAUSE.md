@@ -77,7 +77,7 @@ Accepted applause on a live stream is broadcast to the Socket.io room `stream:<i
 | Service | per-(content, viewer) clap budget persisted on the row (default 120 claps / 60 s) |
 | Service | per-submission clamp (`APPLAUSE_MAX_PER_REQUEST`, default 20) |
 | Service | idempotency ref, so retries and replays cannot inflate the total |
-| Service | burst heuristic flags a viewer sustaining the configured ceiling |
+| Service | budget-saturation heuristic flags a viewer who spends their whole per-window clap budget |
 | Eligibility | applause is refused (409) unless the content is live/published |
 | Kill switch | vendor or admin can turn applause off per content (403 thereafter) |
 | Feature control | `streaming.applause` disabled ⇒ 423 on every write |
@@ -145,7 +145,7 @@ A backfill audit file `backend/scripts/tenant-rls-marketplace-applause-backfill-
 
 All of the following were run against this checkout.
 
-**Unit + integration (backend).** `npm --prefix backend run test` — 210 files, 2494 tests passed offline. With a real PostgreSQL 17 and `WMPC_RUN_DB_TESTS=1`: **258 files, 3227 tests passed, 0 failed** on a freshly migrated database. `backend/tests/applause.test.ts` contributes 47 tests: 31 pure (clamping, budget, idempotency predicate, eligibility) and 16 DB-gated covering persistence, retry/replay safety, 6-way concurrency on one ref, `unique_users`, the budget 429, the clamp, vendor and admin kill switches, the customer-forbidden path, vendor scoping, the moderation flag, the feature toggle and cross-tenant attribution.
+**Unit + integration (backend).** `npm --prefix backend run test` — 210 files, 2494 tests passed offline. With a real PostgreSQL 17 and `WMPC_RUN_DB_TESTS=1`: **258 files, 3227 tests passed, 0 failed** on a freshly migrated database. `backend/tests/applause.test.ts` contributes 53 tests: 37 pure (clamping, budget, idempotency predicate, eligibility, the per-minute rate ceiling, budget-saturation flagging) and 16 DB-gated covering persistence, retry/replay safety, 6-way concurrency on one ref, `unique_users`, the budget 429, the clamp, vendor and admin kill switches, the customer-forbidden path, vendor scoping, the moderation flag, the feature toggle and cross-tenant attribution.
 
 **Frontend.** `npm --prefix frontend run test` — 11 files, 179 tests passed. `frontend/tests/components/ApplauseButton.test.tsx` covers the accessible name, optimistic counting, burst coalescing (8 taps → 1 request), pool reuse under 60 taps, reduced motion, the cooldown state and the socket room join/leave.
 
@@ -163,7 +163,7 @@ Stated plainly rather than papered over.
 2. **Taps lost on hard navigation.** If a viewer navigates away with taps still buffered and no request in flight, those few taps are lost. They were never confirmed, so the persisted counter stays correct — it simply excludes them. A `navigator.sendBeacon` tail-flush was considered and rejected: it cannot carry the `Authorization` header this endpoint requires, so it would always be rejected while looking like a guarantee.
 3. **No replay applause.** A recorded stream is `ENDED`, and applause is refused. Replays could be made applaudable by widening `contentAcceptsApplause`, which is a product decision, not a technical gap.
 4. **Single-instance rate limiter at the transport layer.** `applauseLimiter` uses `express-rate-limit`'s in-memory store, matching every other limiter in this codebase. The service-level clap budget is persisted and therefore correct across instances; only the coarse requests-per-minute cap is per-process.
-5. **The burst heuristic is a rate threshold, not a bot classifier.** It flags sustained machine-like rates for human review. It does not attempt device fingerprinting or behavioural analysis, and it does not act automatically.
+5. **The abuse heuristic is a budget-saturation threshold, not a bot classifier.** It flags a viewer who spends their entire per-window clap budget — the machine-like signal — for human review, and is keyed on the accumulated window tally rather than an extrapolated per-minute rate (a fresh window has near-zero elapsed time, so extrapolating even a couple of claps across a full minute would flag every ordinary first tap). It does not attempt device fingerprinting or behavioural analysis, and it does not act automatically.
 6. **Applause is not wired into ranking.** Nothing consumes the totals for recommendations or seller ranking today. Doing so would need its own manipulation review.
 
 ---

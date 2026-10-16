@@ -116,7 +116,7 @@ export default function SuspiciousApplausePanel() {
                     <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{row.clap_count.toLocaleString()}</td>
                     <td className="py-2 pr-3 text-right tabular-nums text-amber-600">{row.burst_peak}</td>
                     <td className="py-2 pr-3 text-xs text-gray-500">
-                      {(row.flag_reason ?? 'sustained rate').replace(/_/g, ' ')}
+                      {(row.flag_reason ?? 'budget saturated').replace(/_/g, ' ')}
                     </td>
                     <td className="py-2 text-right">
                       <Button

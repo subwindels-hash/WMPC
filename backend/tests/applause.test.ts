@@ -9,6 +9,7 @@ import {
   normalizeClapRequest,
   resolveRateBudget,
   clapsPerMinute,
+  applauseRateCeiling,
   shouldFlagApplause,
   contentAcceptsApplause,
   applyApplause,
@@ -245,24 +246,62 @@ describe('clapsPerMinute', () => {
     const t = new Date('2026-10-16T12:00:00Z');
     expect(clapsPerMinute(10, t, t, 0)).toBe(0);
   });
+
+  it('never extrapolates a fresh window past the budget ceiling', () => {
+    const t = new Date('2026-10-16T12:00:00Z');
+    const oneMsLater = new Date(t.getTime() + 1);
+    // Unclamped this reads as 180000/min: 3 claps 1 ms into a fresh window.
+    expect(clapsPerMinute(3, t, oneMsLater, 60_000)).toBeGreaterThan(1000);
+    expect(clapsPerMinute(3, t, oneMsLater, 60_000, 120)).toBe(120);
+  });
+
+  it('leaves rates under the ceiling untouched', () => {
+    const start = new Date('2026-10-16T12:00:00Z');
+    const now = new Date('2026-10-16T12:00:30Z');
+    expect(clapsPerMinute(30, start, now, 60_000, 120)).toBe(60);
+  });
+
+  it('treats a non-finite ceiling as no ceiling', () => {
+    const start = new Date('2026-10-16T12:00:00Z');
+    const now = new Date('2026-10-16T12:00:30Z');
+    expect(clapsPerMinute(30, start, now, 60_000, Number.NaN)).toBe(60);
+  });
+});
+
+describe('applauseRateCeiling', () => {
+  it('expresses the per-window cap as a per-minute rate', () => {
+    expect(applauseRateCeiling(120, 60_000)).toBe(120);
+    expect(applauseRateCeiling(60, 30_000)).toBe(120);
+  });
+
+  it('returns 0 for a window the limiter cannot use', () => {
+    expect(applauseRateCeiling(120, 0)).toBe(0);
+    expect(applauseRateCeiling(0, 60_000)).toBe(0);
+  });
 });
 
 describe('shouldFlagApplause', () => {
-  it('flags a viewer sustaining the configured ceiling', () => {
-    const r = shouldFlagApplause({ ratePerMinute: 120, maxPerWindow: 120, windowMs: 60_000, alreadyFlagged: false });
+  it('flags a viewer who saturates their per-window budget', () => {
+    const r = shouldFlagApplause({ windowCount: 120, maxPerWindow: 120, alreadyFlagged: false });
     expect(r.flagged).toBe(true);
-    expect(r.reason).toMatch(/^sustained_rate_/);
+    expect(r.reason).toMatch(/^budget_saturated_/);
   });
 
   it('leaves an ordinary viewer alone', () => {
-    const r = shouldFlagApplause({ ratePerMinute: 20, maxPerWindow: 120, windowMs: 60_000, alreadyFlagged: false });
+    const r = shouldFlagApplause({ windowCount: 20, maxPerWindow: 120, alreadyFlagged: false });
     expect(r.flagged).toBe(false);
     expect(r.reason).toBeNull();
   });
 
-  it('keeps an existing flag when the rate drops (moderation state is not silently cleared)', () => {
-    const r = shouldFlagApplause({ ratePerMinute: 5, maxPerWindow: 120, windowMs: 60_000, alreadyFlagged: true });
+  it('keeps an existing flag when activity drops (moderation state is not silently cleared)', () => {
+    const r = shouldFlagApplause({ windowCount: 5, maxPerWindow: 120, alreadyFlagged: true });
     expect(r.flagged).toBe(true);
+    expect(r.reason).toBeNull();
+  });
+
+  it('does not flag when no budget is configured', () => {
+    const r = shouldFlagApplause({ windowCount: 50, maxPerWindow: 0, alreadyFlagged: false });
+    expect(r.flagged).toBe(false);
     expect(r.reason).toBeNull();
   });
 });
