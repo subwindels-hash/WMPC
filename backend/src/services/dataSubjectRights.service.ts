@@ -143,7 +143,7 @@ const GROUPS: GroupSpec[] = [
       'announcement_dismissals', 'announcement_frequency_states', 'announcement_impressions',
       'announcement_notifications', 'app_installations', 'assessment_results', 'cart_sessions',
       'charter_members', 'commerce_assistant_sessions', 'conversation_participants',
-      'customer_360_profiles', 'customer_interactions', 'device_profiles',
+      'content_applause', 'customer_360_profiles', 'customer_interactions', 'device_profiles',
       'digital_course_progress', 'event_waitlists', 'learning_progresses', 'marketplace_rfqs',
       'notification_inboxes', 'notification_preferences', 'notification_preferences_enhanced',
       'notifications', 'organization_members', 'playback_events', 'product_compare',

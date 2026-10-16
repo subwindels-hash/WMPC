@@ -91,6 +91,9 @@ CREATE TYPE "ConversationType" AS ENUM ('DIRECT', 'GROUP', 'SUPPORT');
 -- Enum: LiveStreamStatus
 CREATE TYPE "LiveStreamStatus" AS ENUM ('SCHEDULED', 'LIVE', 'ENDED', 'CANCELLED');
 
+-- Enum: ApplauseTargetType
+CREATE TYPE "ApplauseTargetType" AS ENUM ('LIVE_STREAM', 'STREAM_SESSION', 'PRODUCT');
+
 -- Enum: ShipmentStatus
 CREATE TYPE "ShipmentStatus" AS ENUM ('PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'FAILED', 'CANCELLED');
 
@@ -971,6 +974,45 @@ CREATE TABLE "live_stream_products" (
   "position" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "live_stream_products_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ApplauseCounter
+CREATE TABLE "applause_counters" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "target_type" "ApplauseTargetType" NOT NULL,
+  "target_id" INTEGER NOT NULL,
+  "applause_count" INTEGER NOT NULL DEFAULT 0,
+  "unique_users" INTEGER NOT NULL DEFAULT 0,
+  "enabled" BOOLEAN NOT NULL DEFAULT true,
+  "disabled_by" INTEGER,
+  "disabled_at" TIMESTAMP(3),
+  "peak_per_minute" INTEGER NOT NULL DEFAULT 0,
+  "last_activity_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "applause_counters_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ContentApplause
+CREATE TABLE "content_applause" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "target_type" "ApplauseTargetType" NOT NULL,
+  "target_id" INTEGER NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "clap_count" INTEGER NOT NULL DEFAULT 0,
+  "last_client_ref" TEXT,
+  "window_start" TIMESTAMP(3),
+  "window_count" INTEGER NOT NULL DEFAULT 0,
+  "burst_peak" INTEGER NOT NULL DEFAULT 0,
+  "flagged" BOOLEAN NOT NULL DEFAULT false,
+  "flag_reason" TEXT,
+  "first_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "last_clap_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "content_applause_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: Shipment
@@ -11173,6 +11215,20 @@ CREATE INDEX "live_streams_tenant_id_idx" ON "live_streams" ("tenant_id");
 CREATE UNIQUE INDEX "live_stream_products_stream_id_product_id_key" ON "live_stream_products" ("stream_id", "product_id");
 
 CREATE INDEX "live_stream_products_tenant_id_idx" ON "live_stream_products" ("tenant_id");
+
+CREATE UNIQUE INDEX "applause_counters_target_type_target_id_key" ON "applause_counters" ("target_type", "target_id");
+
+CREATE INDEX "applause_counters_tenant_id_idx" ON "applause_counters" ("tenant_id");
+
+CREATE UNIQUE INDEX "content_applause_target_type_target_id_user_id_key" ON "content_applause" ("target_type", "target_id", "user_id");
+
+CREATE INDEX "content_applause_user_id_idx" ON "content_applause" ("user_id");
+
+CREATE INDEX "content_applause_target_type_target_id_idx" ON "content_applause" ("target_type", "target_id");
+
+CREATE INDEX "content_applause_flagged_idx" ON "content_applause" ("flagged");
+
+CREATE INDEX "content_applause_tenant_id_idx" ON "content_applause" ("tenant_id");
 
 CREATE UNIQUE INDEX "shipments_order_id_key" ON "shipments" ("order_id");
 

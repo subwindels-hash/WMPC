@@ -354,11 +354,13 @@ describe('financial integrity invariants (toggle never corrupts)', () => {
 // because nothing counted. These pins make the catalog's shape a
 // reviewed fact — growing it now requires updating the evidence doc in
 // the same commit, which is the whole point of an evidence doc.
+// (2026-10-16: 167 → 169 — Marketplace Applause added streaming.applause
+// and streaming.applause.realtime; FEATURE_CONTROL_SYSTEM.md updated with it.)
 // ============================================================
 
 describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () => {
   it('pins the controllable-capability count', () => {
-    expect(FEATURE_CATALOG.length).toBe(167);
+    expect(FEATURE_CATALOG.length).toBe(169);
   });
 
   it('pins the top-level module count', () => {

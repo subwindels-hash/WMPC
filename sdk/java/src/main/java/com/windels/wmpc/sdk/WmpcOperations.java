@@ -1598,6 +1598,36 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/app-store/apps/{id}/versions", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/applause/{targetType}/{targetId} · operationId: applause_getApplauseState · public endpoint (no bearer token required) */
+    public Object applause_getApplauseState(String targetType, String targetId)
+    {
+        return client.request("GET", "/api/v1/applause/{targetType}/{targetId}", WmpcClient.of("targetType", "targetId", targetType, targetId), Map.of(), null);
+    }
+
+    /** POST /api/v1/applause/{targetType}/{targetId} · operationId: applause_applyApplause · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object applause_applyApplause(String targetType, String targetId, String body)
+    {
+        return client.request("POST", "/api/v1/applause/{targetType}/{targetId}", WmpcClient.of("targetType", "targetId", targetType, targetId), Map.of(), body);
+    }
+
+    /** PUT /api/v1/applause/{targetType}/{targetId}/enabled · operationId: applause_put_targetType_targetId_enabled · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object applause_put_targetType_targetId_enabled(String targetType, String targetId, String body)
+    {
+        return client.request("PUT", "/api/v1/applause/{targetType}/{targetId}/enabled", WmpcClient.of("targetType", "targetId", targetType, targetId), Map.of(), body);
+    }
+
+    /** GET /api/v1/applause/admin/suspicious · operationId: applause_get_admin_suspicious · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object applause_get_admin_suspicious()
+    {
+        return client.request("GET", "/api/v1/applause/admin/suspicious", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/applause/vendor/stats · operationId: applause_vendorApplauseStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object applause_vendorApplauseStats()
+    {
+        return client.request("GET", "/api/v1/applause/vendor/stats", Map.of(), Map.of(), null);
+    }
+
     /** POST /api/v1/appointments/{id}/cancel · operationId: appointment_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object appointment_cancel(String id, String body)
     {

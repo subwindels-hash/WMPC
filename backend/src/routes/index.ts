@@ -39,6 +39,7 @@ import { abTestRoutes } from './abTest.routes.js';
 import { paymentRoutes } from './payment.routes.js';
 import { chatRoutes } from './chat.routes.js';
 import { livestreamRoutes } from './livestream.routes.js';
+import { applauseRoutes } from './applause.routes.js';
 import { shipmentRoutes } from './shipment.routes.js';
 import { commissionRoutes } from './commission.routes.js';
 import { securityRoutes } from './security.routes.js';
@@ -258,6 +259,10 @@ router.use('/ab-tests', abTestRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/chat', chatRoutes);
 router.use('/livestreams', livestreamRoutes);
+// Marketplace Applause — Live Clap-to-Engage (live streams, product showcase
+// sessions and product pages). Engagement only: no wallet, ledger or payout
+// surface is reachable from this router.
+router.use('/applause', applauseRoutes);
 router.use('/shipments', shipmentRoutes);
 router.use('/commissions', commissionRoutes);
 router.use('/security', securityRoutes);

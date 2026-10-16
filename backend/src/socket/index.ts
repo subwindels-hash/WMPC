@@ -17,6 +17,11 @@ interface ClientAuth {
 const userSockets = new Map<number, Set<string>>();
 let ioInstance: Server | null = null;
 
+/** Room name for a live stream's viewers (Marketplace Applause broadcast). */
+export function streamRoom(streamId: number): string {
+  return `stream:${streamId}`;
+}
+
 export function initSocketServer(httpServer: HttpServer): Server {
   const io = new Server(httpServer, {
     cors: { origin: true, credentials: true },
@@ -180,6 +185,31 @@ export function initSocketServer(httpServer: HttpServer): Server {
       );
     });
 
+    // ---- Marketplace Applause — live-stream viewing rooms ----
+    // Viewers join the room for the stream they are watching so the confirmed
+    // applause total can be broadcast to everyone present. The room is a
+    // broadcast address only: it grants no read access, and the count it
+    // carries is the public counter any viewer could fetch over HTTP anyway.
+    socket.on('stream:join', (streamId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      const id = Number(streamId);
+      if (!Number.isInteger(id) || id <= 0) {
+        ack?.({ ok: false, error: 'Invalid stream id' });
+        return;
+      }
+      void socket.join(streamRoom(id));
+      ack?.({ ok: true });
+    });
+
+    socket.on('stream:leave', (streamId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      const id = Number(streamId);
+      if (!Number.isInteger(id) || id <= 0) {
+        ack?.({ ok: false, error: 'Invalid stream id' });
+        return;
+      }
+      void socket.leave(streamRoom(id));
+      ack?.({ ok: true });
+    });
+
     socket.on('disconnect', () => {
       const sockets = userSockets.get(userId);
       if (sockets) {
@@ -201,4 +231,19 @@ export function emitToUser(userId: number, event: string, payload: unknown) {
   for (const socketId of socketIds) {
     ioInstance.to(socketId).emit(event, payload);
   }
+}
+
+/**
+ * Broadcast to everyone in a room.
+ *
+ * Used by Marketplace Applause to push the server-authoritative total to the
+ * viewers of a stream. Callers pass the CONFIRMED server total, never a
+ * client-supplied delta, so a client cannot inject a number into another
+ * viewer's UI — the worst it can do is trigger a broadcast of the real count.
+ * No-op before the socket server has been initialised (workers, tests).
+ */
+export function emitToRoom(room: string, event: string, payload: unknown): boolean {
+  if (!ioInstance) return false;
+  ioInstance.to(room).emit(event, payload);
+  return true;
 }

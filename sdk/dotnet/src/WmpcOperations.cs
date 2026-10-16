@@ -1074,6 +1074,26 @@ public sealed class WmpcOperations
     public Task<object?> AppStoreCreateVersion(string id, object? body) =>
         _client.Request("POST", "/api/v1/app-store/apps/{id}/versions", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/applause/{targetType}/{targetId} · operationId: applause_getApplauseState · public endpoint (no bearer token required)</summary>
+    public Task<object?> ApplauseGetApplauseState(string targetType, string targetId) =>
+        _client.Request("GET", "/api/v1/applause/{targetType}/{targetId}", new Dictionary<string, object?> { ["targetType"] = targetType, ["targetId"] = targetId });
+
+    /// <summary>POST /api/v1/applause/{targetType}/{targetId} · operationId: applause_applyApplause · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApplauseApplyApplause(string targetType, string targetId, object? body) =>
+        _client.Request("POST", "/api/v1/applause/{targetType}/{targetId}", new Dictionary<string, object?> { ["targetType"] = targetType, ["targetId"] = targetId }, body: body);
+
+    /// <summary>PUT /api/v1/applause/{targetType}/{targetId}/enabled · operationId: applause_put_targetType_targetId_enabled · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApplausePutTargetTypeTargetIdEnabled(string targetType, string targetId, object? body) =>
+        _client.Request("PUT", "/api/v1/applause/{targetType}/{targetId}/enabled", new Dictionary<string, object?> { ["targetType"] = targetType, ["targetId"] = targetId }, body: body);
+
+    /// <summary>GET /api/v1/applause/admin/suspicious · operationId: applause_get_admin_suspicious · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApplauseGetAdminSuspicious() =>
+        _client.Request("GET", "/api/v1/applause/admin/suspicious");
+
+    /// <summary>GET /api/v1/applause/vendor/stats · operationId: applause_vendorApplauseStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ApplauseVendorApplauseStats() =>
+        _client.Request("GET", "/api/v1/applause/vendor/stats");
+
     /// <summary>POST /api/v1/appointments/{id}/cancel · operationId: appointment_cancel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AppointmentCancel(string id, object? body) =>
         _client.Request("POST", "/api/v1/appointments/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);

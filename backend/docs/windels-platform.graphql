@@ -95,6 +95,12 @@ enum AnnouncementType {
   VENDOR_PROMOTION
 }
 
+enum ApplauseTargetType {
+  LIVE_STREAM
+  STREAM_SESSION
+  PRODUCT
+}
+
 enum BillingCycle {
   MONTHLY
   QUARTERLY
@@ -1670,6 +1676,24 @@ type AppInstallation {
   installed_at: DateTime!
   app: AppStoreApp!
 }
+"""Prisma model `ApplauseCounter` — see prisma/schema.prisma for constraints.
+Maps to table `applause_counters`.
+"""
+type ApplauseCounter {
+  id: Int!
+  tenant_id: Int
+  target_type: ApplauseTargetType!
+  target_id: Int!
+  applause_count: Int!
+  unique_users: Int!
+  enabled: Boolean!
+  disabled_by: Int
+  disabled_at: DateTime
+  peak_per_minute: Int!
+  last_activity_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `Appointment` — see prisma/schema.prisma for constraints.
 Maps to table `appointments`.
 """
@@ -3130,6 +3154,27 @@ type ConsentVersion {
   locale: String!
   effective_from: DateTime!
   created_at: DateTime!
+}
+"""Prisma model `ContentApplause` — see prisma/schema.prisma for constraints.
+Maps to table `content_applause`.
+"""
+type ContentApplause {
+  id: Int!
+  tenant_id: Int
+  target_type: ApplauseTargetType!
+  target_id: Int!
+  user_id: Int!
+  clap_count: Int!
+  last_client_ref: String
+  window_start: DateTime
+  window_count: Int!
+  burst_peak: Int!
+  flagged: Boolean!
+  flag_reason: String
+  first_at: DateTime!
+  last_clap_at: DateTime!
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `ContentAsset` — see prisma/schema.prisma for constraints.
 Maps to table `content_assets`.
@@ -12244,6 +12289,12 @@ type Query {
   appStoreVersion_get_app_appId_version_version(appId: String!, version: String!): JSON
   """GET /api/v1/app-store/apps · operationId `appStore_listApps` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   appStore_listApps: JSON
+  """GET /api/v1/applause/{targetType}/{targetId} · operationId `applause_getApplauseState` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  applause_getApplauseState(targetType: String!, targetId: String!): JSON
+  """GET /api/v1/applause/admin/suspicious · operationId `applause_get_admin_suspicious` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  applause_get_admin_suspicious: JSON
+  """GET /api/v1/applause/vendor/stats · operationId `applause_vendorApplauseStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  applause_vendorApplauseStats: JSON
   """GET /api/v1/appointments/my/upcoming · operationId `appointment_upcoming` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   appointment_upcoming: JSON
   """GET /api/v1/appointments/vendor · operationId `appointment_listVendor` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13717,6 +13768,10 @@ type Mutation {
   appStore_addReview(id: String!, input: JSON!): JSON
   """POST /api/v1/app-store/apps/{id}/versions · operationId `appStore_createVersion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   appStore_createVersion(id: String!, input: JSON!): JSON
+  """POST /api/v1/applause/{targetType}/{targetId} · operationId `applause_applyApplause` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  applause_applyApplause(targetType: String!, targetId: String!, input: JSON!): JSON
+  """PUT /api/v1/applause/{targetType}/{targetId}/enabled · operationId `applause_put_targetType_targetId_enabled` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  applause_put_targetType_targetId_enabled(targetType: String!, targetId: String!, input: JSON!): JSON
   """POST /api/v1/appointments/{id}/cancel · operationId `appointment_cancel` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   appointment_cancel(id: String!, input: JSON!): JSON
   """POST /api/v1/appointments/{id}/reschedule · operationId `appointment_reschedule` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

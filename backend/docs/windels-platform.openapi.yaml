@@ -96,6 +96,8 @@ tags:
     description: Operations mounted at /api/v1/app-store-apps
   - name: App Store Version
     description: Operations mounted at /api/v1/app-store-versions
+  - name: Applause
+    description: Operations mounted at /api/v1/applause
   - name: Appointment
     description: Operations mounted at /api/v1/appointments
   - name: Architecture Decision
@@ -5449,6 +5451,111 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/applause/admin/suspicious:
+    get:
+      operationId: applause_get_admin_suspicious
+      summary: GET /api/v1/applause/admin/suspicious
+      tags: [Applause]
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/applause/vendor/stats:
+    get:
+      operationId: applause_vendorApplauseStats
+      summary: Vendor applause stats
+      tags: [Applause]
+      description: Handled by applause.controller.vendorApplauseStats
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/applause/{targetType}/{targetId}:
+    parameters:
+      - name: targetType
+        in: path
+        required: true
+        schema: { type: string }
+      - name: targetId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: applause_getApplauseState
+      summary: Get applause state
+      tags: [Applause]
+      description: Handled by applause.controller.getApplauseState
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: applause_applyApplause
+      summary: Apply applause
+      tags: [Applause]
+      description: Handled by applause.controller.applyApplause
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/applause/{targetType}/{targetId}/enabled:
+    parameters:
+      - name: targetType
+        in: path
+        required: true
+        schema: { type: string }
+      - name: targetId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: applause_put_targetType_targetId_enabled
+      summary: PUT /api/v1/applause/{targetType}/{targetId}/enabled
+      tags: [Applause]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:

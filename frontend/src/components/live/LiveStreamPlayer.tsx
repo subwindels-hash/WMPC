@@ -6,6 +6,7 @@ import { RootState } from '@/store';
 import { formatNaira } from '@/lib/constants';
 import { setActiveStream } from '@/store/session3Slices';
 import StreamChatPanel from '@/components/live/StreamChatPanel';
+import ApplauseButton from '@/components/applause/ApplauseButton';
 import api from '@/lib/api';
 import Link from 'next/link';
 
@@ -69,6 +70,11 @@ export default function LiveStreamPlayer() {
             <span className="w-2 h-2 bg-white rounded-full animate-pulse" /> LIVE
           </span>
         )}
+        {/* Marketplace Applause — only while the stream is actually live. The
+            control sits inside the player's own stacking context, inset above
+            the transport controls, so it cannot cover product details, prices,
+            checkout or page navigation. */}
+        <ApplauseButton targetType="LIVE_STREAM" targetId={stream.id} hidden={!isLive} />
       </div>
       <div className="p-5">
         <h1 className="text-xl font-bold text-gray-900">{stream.title}</h1>

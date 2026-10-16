@@ -1327,6 +1327,31 @@ export class WmpcOperations {
     return this.client.request('/api/v1/app-store/apps/{id}/versions', { method: 'POST', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/applause/{targetType}/{targetId} · operationId: applause_getApplauseState · public endpoint (no bearer token required) */
+  async applause_getApplauseState(targetType: string, targetId: string): Promise<unknown> {
+    return this.client.request('/api/v1/applause/{targetType}/{targetId}', { method: 'GET', pathParams: { targetType, targetId } });
+  }
+
+  /** POST /api/v1/applause/{targetType}/{targetId} · operationId: applause_applyApplause · requires bearer JWT (tenant scoping server-side via RLS) */
+  async applause_applyApplause(targetType: string, targetId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/applause/{targetType}/{targetId}', { method: 'POST', pathParams: { targetType, targetId }, body });
+  }
+
+  /** PUT /api/v1/applause/{targetType}/{targetId}/enabled · operationId: applause_put_targetType_targetId_enabled · requires bearer JWT (tenant scoping server-side via RLS) */
+  async applause_put_targetType_targetId_enabled(targetType: string, targetId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/applause/{targetType}/{targetId}/enabled', { method: 'PUT', pathParams: { targetType, targetId }, body });
+  }
+
+  /** GET /api/v1/applause/admin/suspicious · operationId: applause_get_admin_suspicious · requires bearer JWT (tenant scoping server-side via RLS) */
+  async applause_get_admin_suspicious(): Promise<unknown> {
+    return this.client.request('/api/v1/applause/admin/suspicious', { method: 'GET' });
+  }
+
+  /** GET /api/v1/applause/vendor/stats · operationId: applause_vendorApplauseStats · requires bearer JWT (tenant scoping server-side via RLS) */
+  async applause_vendorApplauseStats(): Promise<unknown> {
+    return this.client.request('/api/v1/applause/vendor/stats', { method: 'GET' });
+  }
+
   /** POST /api/v1/appointments/{id}/cancel · operationId: appointment_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
   async appointment_cancel(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/appointments/{id}/cancel', { method: 'POST', pathParams: { id }, body });

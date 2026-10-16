@@ -210,7 +210,7 @@ ALTER TABLE "promotion_usages" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "promotions" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 07-search-ai-content (41 tables) ----------
+-- ---------- Domain: 07-search-ai-content (42 tables) ----------
 BEGIN;
 ALTER TABLE "ai_agent_departments" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_memories" FORCE ROW LEVEL SECURITY;
@@ -233,6 +233,7 @@ ALTER TABLE "ai_models" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_prompts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_recommendations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_training_datasets" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "content_applause" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "content_assets" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "content_classifications" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "content_tags" FORCE ROW LEVEL SECURITY;
@@ -324,7 +325,7 @@ ALTER TABLE "wishlist_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wishlists" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 09-long-tail-platform (399 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (400 tables) ----------
 BEGIN;
 ALTER TABLE "ab_tests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "abac_policies" FORCE ROW LEVEL SECURITY;
@@ -353,6 +354,7 @@ ALTER TABLE "app_permissions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "app_reviews" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "app_store_apps" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "app_store_versions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "applause_counters" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "architecture_decisions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "assessment_results" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "assessments" FORCE ROW LEVEL SECURITY;

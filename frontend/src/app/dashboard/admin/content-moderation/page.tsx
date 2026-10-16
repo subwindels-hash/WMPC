@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatDate } from '@/lib/constants';
+import SuspiciousApplausePanel from '@/components/applause/SuspiciousApplausePanel';
 
 interface ModerationData {
   summary: { flaggedReviews: number; flaggedMessages: number };
@@ -63,6 +64,11 @@ function Moderation() {
           </div>
         )}
       </Card>
+
+      {/* Marketplace Applause — engagement that tripped the burst heuristic.
+          Read-only by design: the follow-up actions go through the existing
+          per-content kill switch and the existing account controls. */}
+      <SuspiciousApplausePanel />
 
       <Card title="Flagged chat messages">
         {(data?.messages.length ?? 0) === 0 ? (

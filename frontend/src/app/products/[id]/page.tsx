@@ -11,6 +11,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import WishlistButton from '@/components/wishlist/WishlistButton';
 import ShowLoveButton from '@/components/showLove/ShowLoveButton';
+import ApplauseButton from '@/components/applause/ApplauseButton';
 import ReviewList from '@/components/reviews/ReviewList';
 import Recommendations from '@/components/storefront/Recommendations';
 import AdvancedRecommendations from '@/components/recommendations/AdvancedRecommendations';
@@ -133,6 +134,12 @@ export default function ProductDetailPage() {
                 ) : (
                   <Image src="/images/marketplace-fallback.png" alt={`${product.name} image coming soon`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover opacity-80" />
                 )}
+                {/* Marketplace Applause — floats over the gallery, inset from
+                    the corner so it never covers the product name, price or
+                    the add-to-cart / buy-now controls in the details column.
+                    The server decides eligibility (ACTIVE/PUBLISHED only), so
+                    a draft or suspended listing renders no control at all. */}
+                <ApplauseButton targetType="PRODUCT" targetId={product.id} />
               </div>
             </div>
             {images.length > 1 && (
