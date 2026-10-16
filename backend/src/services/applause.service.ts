@@ -536,6 +536,51 @@ export function rateLimitedError(retryAfterSec: number): AppError {
   });
 }
 
+/** Prisma's code for a unique-constraint violation. */
+function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === 'P2002';
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** How many times a losing racer may retry the whole write transaction. */
+export const APPLAUSE_ENSURE_RETRIES = 3;
+
+/**
+ * Run an applause write in the content's tenant scope, retrying the "ensure
+ * the row exists" race.
+ *
+ * The counter and viewer rows are shared, so the very first applause on a
+ * piece of content has to create them. Prisma's `upsert` is a read-then-write
+ * on this runtime rather than a single `INSERT … ON CONFLICT`, so two viewers
+ * applauding a never-yet-applauded stream at the same instant can both decide
+ * to INSERT and one loses on the unique index — surfaced to the loser as a
+ * 500, which is a real bug on the hottest path in the feature.
+ *
+ * Retrying the whole transaction is safe here precisely because the write is
+ * idempotent: the loser re-reads the row the winner created, the ensure step
+ * becomes a no-op, and the clientRef guard still decides whether the claps
+ * are counted. A rolled-back transaction cannot have committed anything, so
+ * nothing is double counted.
+ */
+export async function withApplauseWrite<T>(
+  tenantId: number | null,
+  fn: (dbtx: Parameters<Parameters<typeof withFreshTenantContext>[1]>[0]) => Promise<T>,
+): Promise<T> {
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await withFreshTenantContext(applauseWriteContext(tenantId), fn);
+    } catch (error) {
+      if (!isUniqueViolation(error) || attempt >= APPLAUSE_ENSURE_RETRIES) throw error;
+      attempt += 1;
+      // Short, staggered: the winner commits in microseconds, so this is a
+      // yield, not a wait.
+      await sleep(attempt * 15);
+    }
+  }
+}
+
 /**
  * Record one batched applause submission.
  *
@@ -562,12 +607,16 @@ export async function applyApplause(input: ApplyApplauseInput): Promise<Applause
   const target = { target_type: input.targetType as ApplauseTargetType, target_id: input.targetId };
   const userKey = { ...target, user_id: input.userId };
 
-  return withFreshTenantContext(applauseWriteContext(content.tenantId), async (dbtx) => {
+  return withApplauseWrite(content.tenantId, async (dbtx) => {
     // 1. Ensure the counter exists so the kill switch can be read atomically.
-    await dbtx.applauseCounter.upsert({
-      where: { target_type_target_id: target },
-      update: {},
-      create: withTenantId({ ...target, applause_count: 0, unique_users: 0 }),
+    //    `createMany({ skipDuplicates })` is a single
+    //    INSERT ... ON CONFLICT DO NOTHING, so two viewers applauding a
+    //    never-yet-applauded stream at the same instant cannot both try to
+    //    create it. Prisma's `upsert` is a read-then-write on this runtime and
+    //    lost that race under load.
+    await dbtx.applauseCounter.createMany({
+      data: [withTenantId({ ...target, applause_count: 0, unique_users: 0 })],
+      skipDuplicates: true,
     });
 
     const counter = await dbtx.applauseCounter.findUniqueOrThrow({
@@ -580,10 +629,12 @@ export async function applyApplause(input: ApplyApplauseInput): Promise<Applause
     // 2. Ensure the viewer's row exists. `clap_count === 0` on a freshly
     //    created row is the "first accepted claps" signal used for
     //    unique_users below (an accepted submission always adds >= 1).
-    const row = await dbtx.contentApplause.upsert({
+    await dbtx.contentApplause.createMany({
+      data: [withTenantId({ ...userKey, clap_count: 0, window_count: 0, burst_peak: 0 })],
+      skipDuplicates: true,
+    });
+    const row = await dbtx.contentApplause.findUniqueOrThrow({
       where: { target_type_target_id_user_id: userKey },
-      update: {},
-      create: withTenantId({ ...userKey, clap_count: 0, window_count: 0, burst_peak: 0 }),
     });
 
     // 3. Exact replay of an already-accepted submission: report the current
@@ -734,23 +785,35 @@ export async function setApplauseEnabled(
     throw createError(403, 'FORBIDDEN', 'You can only manage applause on your own content');
   }
 
-  await withFreshTenantContext(applauseWriteContext(content.tenantId), async (dbtx) => {
-    await dbtx.applauseCounter.upsert({
-      where: { target_type_target_id: { target_type: targetType as ApplauseTargetType, target_id: targetId } },
-      update: {
+  const key = { target_type: targetType as ApplauseTargetType, target_id: targetId };
+  const at = new Date();
+
+  await withApplauseWrite(content.tenantId, async (dbtx) => {
+    // Ensure-then-update rather than upsert: `createMany({ skipDuplicates })`
+    // is one atomic INSERT ... ON CONFLICT DO NOTHING, so this cannot lose the
+    // same read-then-write race an upsert would (see applyApplause).
+    await dbtx.applauseCounter.createMany({
+      data: [
+        withTenantId({
+          ...key,
+          applause_count: 0,
+          unique_users: 0,
+          enabled,
+          disabled_by: enabled ? null : actor.userId,
+          disabled_at: enabled ? null : at,
+        }),
+      ],
+      skipDuplicates: true,
+    });
+    await dbtx.applauseCounter.updateMany({
+      // Plain field filter: updateMany takes a filter, not a compound-unique
+      // selector. (target_type, target_id) is unique, so this hits one row.
+      where: { target_type: key.target_type, target_id: key.target_id },
+      data: {
         enabled,
         disabled_by: enabled ? null : actor.userId,
-        disabled_at: enabled ? null : new Date(),
+        disabled_at: enabled ? null : at,
       },
-      create: withTenantId({
-        target_type: targetType as ApplauseTargetType,
-        target_id: targetId,
-        applause_count: 0,
-        unique_users: 0,
-        enabled,
-        disabled_by: enabled ? null : actor.userId,
-        disabled_at: enabled ? null : new Date(),
-      }),
     });
   });
 
