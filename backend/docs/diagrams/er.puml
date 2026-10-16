@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (718 models).
+' Machine-derived from prisma/schema.prisma (720 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -600,6 +600,39 @@ entity "live_stream_products" as LiveStreamProduct {
   * product_id : Int
   * position : Int
   * created_at : DateTime
+}
+entity "applause_counters" as ApplauseCounter {
+  * id : Int
+  * tenant_id : Int
+  * target_type : ApplauseTargetType
+  * target_id : Int
+  * applause_count : Int
+  * unique_users : Int
+  * enabled : Boolean
+  * disabled_by : Int
+  * disabled_at : DateTime
+  * peak_per_minute : Int
+  * last_activity_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "content_applause" as ContentApplause {
+  * id : Int
+  * tenant_id : Int
+  * target_type : ApplauseTargetType
+  * target_id : Int
+  * user_id : Int
+  * clap_count : Int
+  * last_client_ref : String
+  * window_start : DateTime
+  * window_count : Int
+  * burst_peak : Int
+  * flagged : Boolean
+  * flag_reason : String
+  * first_at : DateTime
+  * last_clap_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 entity "shipments" as Shipment {
   * id : Int

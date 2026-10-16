@@ -116,3 +116,70 @@
     --info: 56 189 248;
   }
 }
+
+/* ============================================================
+   Marketplace Applause — floating reaction particles.
+
+   The nodes themselves come from a fixed pool in
+   components/applause/ApplauseButton.tsx; this stylesheet only defines the
+   motion. Only `transform` and `opacity` are animated so the work stays on
+   the compositor — a rapid burst must not force layout on a phone that is
+   simultaneously decoding video.
+   ============================================================ */
+
+.wmpc-applause__layer {
+  /* Overlay above the button but never interactive: reactions must not eat
+     taps meant for the control or for the video transport underneath. */
+  position: absolute;
+  right: 1.25rem;
+  bottom: 3.75rem;
+  width: 3.5rem;
+  height: 9rem;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wmpc-applause__particle {
+  --wmpc-applause-drift: 0px;
+  --wmpc-applause-scale: 1;
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  will-change: transform, opacity;
+  animation-name: wmpc-applause-rise;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: forwards;
+}
+
+@keyframes wmpc-applause-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    transform: translate3d(calc(var(--wmpc-applause-drift) * 0.25), -1.25rem, 0)
+      scale(var(--wmpc-applause-scale));
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--wmpc-applause-drift), -8rem, 0)
+      scale(calc(var(--wmpc-applause-scale) * 0.8));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The count still updates; only the motion is removed. */
+  .wmpc-applause__particle {
+    animation: none;
+    display: none;
+  }
+  .wmpc-applause__button {
+    transition: none;
+  }
+}

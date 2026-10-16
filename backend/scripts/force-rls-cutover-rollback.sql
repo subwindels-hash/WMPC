@@ -4,7 +4,7 @@
 -- Reverses force-rls-cutover.sql in reverse domain order (data untouched).
 -- ============================================================
 
--- ---------- Domain: 09-long-tail-platform (399 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (400 tables) ----------
 BEGIN;
 ALTER TABLE "workspaces" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workspace_members" NO FORCE ROW LEVEL SECURITY;
@@ -378,6 +378,7 @@ ALTER TABLE "asset_assignments" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "assessments" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "assessment_results" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "architecture_decisions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "applause_counters" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "app_store_versions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "app_store_apps" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "app_reviews" NO FORCE ROW LEVEL SECURITY;
@@ -476,7 +477,7 @@ ALTER TABLE "affiliate_payouts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "affiliate_links" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 07-search-ai-content (41 tables) ----------
+-- ---------- Domain: 07-search-ai-content (42 tables) ----------
 BEGIN;
 ALTER TABLE "semantic_search_index" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "semantic_embeddings" NO FORCE ROW LEVEL SECURITY;
@@ -498,6 +499,7 @@ ALTER TABLE "knowledge_base_articles" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "content_tags" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "content_classifications" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "content_assets" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "content_applause" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_training_datasets" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_recommendations" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_prompts" NO FORCE ROW LEVEL SECURITY;

@@ -1591,6 +1591,36 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/app-store/apps/{id}/versions', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/applause/{targetType}/{targetId} · operationId: applause_getApplauseState · public endpoint (no bearer token required) */
+    public function applause_getApplauseState(string $targetType, string $targetId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/applause/{targetType}/{targetId}', ['targetType' => $targetType, 'targetId' => $targetId]);
+    }
+
+    /** POST /api/v1/applause/{targetType}/{targetId} · operationId: applause_applyApplause · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function applause_applyApplause(string $targetType, string $targetId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/applause/{targetType}/{targetId}', ['targetType' => $targetType, 'targetId' => $targetId], body: $body);
+    }
+
+    /** PUT /api/v1/applause/{targetType}/{targetId}/enabled · operationId: applause_put_targetType_targetId_enabled · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function applause_put_targetType_targetId_enabled(string $targetType, string $targetId, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/applause/{targetType}/{targetId}/enabled', ['targetType' => $targetType, 'targetId' => $targetId], body: $body);
+    }
+
+    /** GET /api/v1/applause/admin/suspicious · operationId: applause_get_admin_suspicious · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function applause_get_admin_suspicious(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/applause/admin/suspicious');
+    }
+
+    /** GET /api/v1/applause/vendor/stats · operationId: applause_vendorApplauseStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function applause_vendorApplauseStats(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/applause/vendor/stats');
+    }
+
     /** POST /api/v1/appointments/{id}/cancel · operationId: appointment_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
     public function appointment_cancel(string $id, array $body): mixed
     {

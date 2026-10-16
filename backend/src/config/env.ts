@@ -106,6 +106,17 @@ export const envSchema = z.object({
   // Session 3 — AI voice search (server-side STT provider, e.g. Whisper)
   AI_STT_API_URL: z.string().optional(),
   AI_STT_API_KEY: z.string().optional(),
+
+  // Marketplace Applause (Live Clap-to-Engage).
+  // Clients submit DELTAS of taps, never totals; these bounds cap how much a
+  // single submission and a single viewer can contribute. They are clamped to
+  // sane ranges by resolveApplauseLimits(), so a zero/negative value cannot
+  // silently switch the abuse control off.
+  APPLAUSE_MAX_PER_REQUEST: z.coerce.number().int().min(1).max(200).default(20),
+  APPLAUSE_MAX_PER_WINDOW: z.coerce.number().int().min(1).max(100_000).default(120),
+  APPLAUSE_WINDOW_MS: z.coerce.number().int().min(1_000).max(3_600_000).default(60_000),
+  // Comma-separated ApplauseTargetType list. Empty = applause off everywhere.
+  APPLAUSE_ENABLED_TARGETS: z.string().default('LIVE_STREAM,STREAM_SESSION,PRODUCT'),
 }).superRefine((value, ctx) => {
   if (value.STORAGE_PROVIDER === 's3' && !value.S3_BUCKET) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['S3_BUCKET'], message: 'S3_BUCKET is required when STORAGE_PROVIDER=s3' });

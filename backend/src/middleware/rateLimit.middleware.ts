@@ -76,3 +76,33 @@ export const giftCardRedemptionLimiter = rateLimit({
     return req.ip || 'unknown';
   },
 });
+
+// Marketplace Applause limiter — TRANSPORT-layer cap, deliberately distinct
+// from the per-(content, user) clap budget enforced in applause.service.ts.
+//
+// Two layers, two jobs. This one counts HTTP REQUESTS per authenticated
+// viewer (falling back to IP for guests) so a script hammering the endpoint is
+// throttled before it reaches the database at all. The service budget counts
+// CLAPS per viewer per piece of content and survives restarts, because it is
+// persisted on the row rather than in process memory.
+//
+// Keyed by user id when present: an applause page is a public surface, so an
+// IP-only key would let one NAT'd office of viewers share a single bucket —
+// or, worse, let one attacker rotate source addresses to multiply theirs.
+export const applauseLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 60, // 60 applause submissions per minute (clients batch taps)
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'APPLAUSE_RATE_LIMIT',
+      message: 'Too many applause requests, please slow down',
+    },
+  },
+  keyGenerator: (req) => {
+    const user = (req as unknown as { user?: { userId?: number } }).user;
+    return `applause:${user?.userId ?? 'anon'}:${req.ip || 'unknown'}`;
+  },
+});

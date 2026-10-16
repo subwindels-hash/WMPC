@@ -1214,6 +1214,39 @@ erDiagram
         Int position
         DateTime created_at
     }
+    APPLAUSECOUNTER {
+        Int id
+        Int tenant_id
+        ApplauseTargetType target_type
+        Int target_id
+        Int applause_count
+        Int unique_users
+        Boolean enabled
+        Int disabled_by
+        DateTime disabled_at
+        Int peak_per_minute
+        DateTime last_activity_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    CONTENTAPPLAUSE {
+        Int id
+        Int tenant_id
+        ApplauseTargetType target_type
+        Int target_id
+        Int user_id
+        Int clap_count
+        String last_client_ref
+        DateTime window_start
+        Int window_count
+        Int burst_peak
+        Boolean flagged
+        String flag_reason
+        DateTime first_at
+        DateTime last_clap_at
+        DateTime created_at
+        DateTime updated_at
+    }
     SHIPMENT {
         Int id
         Int tenant_id

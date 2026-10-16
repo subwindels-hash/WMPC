@@ -828,6 +828,16 @@ enum LiveStreamStatus {
   CANCELLED
 }
 
+// Marketplace Applause (Live Clap-to-Engage). The content a viewer applauds.
+// Polymorphic on purpose: applause is one engagement surface over every
+// applaudable marketplace content type, so it gets one pair of tables rather
+// than a like-table per content type.
+enum ApplauseTargetType {
+  LIVE_STREAM
+  STREAM_SESSION
+  PRODUCT
+}
+
 enum ShipmentStatus {
   PENDING
   ASSIGNED
@@ -1620,6 +1630,91 @@ model LiveStreamProduct {
   @@unique([stream_id, product_id])
   @@index([tenant_id])
   @@map("live_stream_products")
+
+}
+
+// ---- Marketplace Applause / Live Clap-to-Engage ----
+//
+// Two tables, and the split is deliberate:
+//
+//   applause_counters  ONE row per applaudable piece of content. This is the
+//                      SERVER-AUTHORITATIVE total. Clients submit deltas
+//                      (how many taps), never totals, and the counter is only
+//                      ever moved by an atomic increment inside the same
+//                      transaction that records the user's own claps — so a
+//                      client cannot set a count, only contribute to one.
+//                      It also carries the per-content kill switch vendors
+//                      and admins use to turn engagement off.
+//
+//   content_applause   ONE row per (content, user). Carries that user's
+//                      lifetime claps, the idempotency ref of their last
+//                      ACCEPTED submission, and the sliding rate-limit window.
+//                      The unique (target_type, target_id, user_id) index is
+//                      what makes a retried request safe: the increment is a
+//                      conditional UPDATE guarded on the ref, so a replay
+//                      matches zero rows and adds nothing.
+//
+// There is no per-tap row. A viewer who applauds 200 times produces one row
+// here and N accepted batches folded into it, not 200 rows — engagement is
+// aggregated at write time, which is what keeps the counter consistent after
+// a failed request instead of losing or double-counting taps.
+
+model ApplauseCounter {
+
+  id               Int                @id @default(autoincrement())
+  tenant_id        Int?               @map("tenant_id")
+  target_type      ApplauseTargetType @map("target_type")
+  target_id        Int                @map("target_id")
+  applause_count   Int                @default(0) @map("applause_count")
+  unique_users     Int                @default(0) @map("unique_users")
+  // Vendor/admin kill switch. Turning engagement off must be possible for
+  // content that is unavailable, removed, restricted or no longer live.
+  enabled          Boolean            @default(true)
+  disabled_by      Int?               @map("disabled_by")
+  disabled_at      DateTime?          @map("disabled_at")
+  // Highest accepted claps-per-minute seen on this content. Admins read it to
+  // spot a stream whose engagement curve is a script rather than an audience.
+  peak_per_minute  Int                @default(0) @map("peak_per_minute")
+  last_activity_at DateTime?          @map("last_activity_at")
+  created_at       DateTime           @default(now()) @map("created_at")
+  updated_at       DateTime           @updatedAt @map("updated_at")
+
+  @@unique([target_type, target_id])
+  @@index([target_type, target_id])
+  @@index([tenant_id])
+  @@map("applause_counters")
+
+}
+model ContentApplause {
+
+  id              Int                @id @default(autoincrement())
+  tenant_id       Int?               @map("tenant_id")
+  target_type     ApplauseTargetType @map("target_type")
+  target_id       Int                @map("target_id")
+  user_id         Int                @map("user_id")
+  clap_count      Int                @default(0) @map("clap_count")
+  // Idempotency ref of the last ACCEPTED submission. A retry replays the same
+  // ref, matches the conditional UPDATE zero times, and changes nothing.
+  last_client_ref String?            @map("last_client_ref")
+  // Sliding-window budget. `window_count` claps were accepted since
+  // `window_start`; when the window has elapsed it restarts. Stored on the row
+  // so the budget survives a request retry and cannot be reset by reconnecting.
+  window_start    DateTime?          @map("window_start")
+  window_count    Int                @default(0) @map("window_count")
+  burst_peak      Int                @default(0) @map("burst_peak")
+  flagged         Boolean            @default(false)
+  flag_reason     String?            @map("flag_reason")
+  first_at        DateTime           @default(now()) @map("first_at")
+  last_clap_at    DateTime           @default(now()) @map("last_clap_at")
+  created_at      DateTime           @default(now()) @map("created_at")
+  updated_at      DateTime           @updatedAt @map("updated_at")
+
+  @@unique([target_type, target_id, user_id])
+  @@index([user_id])
+  @@index([target_type, target_id])
+  @@index([flagged])
+  @@index([tenant_id])
+  @@map("content_applause")
 
 }
 // ---- Logistics & Delivery (Step 21) ----

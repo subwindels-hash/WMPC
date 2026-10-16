@@ -1,7 +1,7 @@
 # WMPC Platform Feature Control System — Evidence & Seam Map
 
 **Status:** ✅ Implemented and enforced in code
-**Last verified:** 2026-08-14 (session 33)
+**Last verified:** 2026-10-16 (Marketplace Applause — `streaming.applause`, `streaming.applause.realtime`; census 167 → 169)
 **Referenced by:** `CLAUDE.md` §20 (feature registry evidence + seam map), `ARCH_DECISION_LOG.md` → "Platform Feature Control System"
 
 > **Why this file exists.** `CLAUDE.md` §20 and `ARCH_DECISION_LOG.md` both cite
@@ -24,19 +24,19 @@ across 33 modules"**. Re-counting the catalog directly:
 
 ```
 $ node -e "…count key: '…' literals in FEATURE_CATALOG…"
-entries 167 · unique 167 · modules 33 · financial 38 · explicit deps 55
+entries 169 · unique 169 · modules 33 · financial 38 · explicit deps 55
 ```
 
 | Figure | Published claim | Verified in code (2026-08-14) |
 |---|---|---|
-| Controllable capabilities | 132 | **167** |
+| Controllable capabilities | 132 | **169** |
 | Top-level modules | 33 | **33** ✅ |
 | Duplicate keys | — | **0** (uniqueness enforced by `validateCatalog`) |
 
 The module count is correct. The capability count is **understated by 35** — the
 catalog grew past the figure recorded in the docs. This is documentation drift in
 the *safe* direction (more coverage than claimed, not less), but it is corrected
-here rather than carried forward. **167** is the number to cite.
+here rather than carried forward. **169** is the number to cite.
 
 ---
 
@@ -44,8 +44,8 @@ here rather than carried forward. **167** is the number to cite.
 
 | Property | Value |
 |---|---|
-| Catalog entries | **167** |
-| Unique keys | **167** (no duplicates) |
+| Catalog entries | **169** |
+| Unique keys | **169** (no duplicates) |
 | Top-level modules | **33** |
 | Financial-tier capabilities | **38** |
 | Entries with explicit cross-branch deps | **55** |
@@ -70,9 +70,10 @@ here rather than carried forward. **167** is the number to cite.
 | `vendor_settlement` | 6 |
 | `vendors` | 5 |
 | `search` | 4 |
-| `marketplace`, `customers`, `orders`, `wallet`, `ledger`, `escrow`, `subscriptions`, `bookings`, `tickets`, `courses`, `community`, `streaming`, `analytics`, `business_intelligence`, `notifications`, `fraud_risk`, `audit_compliance`, `app_marketplace`, `ai_agent_marketplace`, `white_label` | 1 each |
+| `streaming` | 3 |
+| `marketplace`, `customers`, `orders`, `wallet`, `ledger`, `escrow`, `subscriptions`, `bookings`, `tickets`, `courses`, `community`, `analytics`, `business_intelligence`, `notifications`, `fraud_risk`, `audit_compliance`, `app_marketplace`, `ai_agent_marketplace`, `white_label` | 1 each |
 
-**Total: 167 across 33 modules.**
+**Total: 169 across 33 modules.**
 
 ---
 
@@ -239,7 +240,7 @@ WMPC has three deliberately separate mechanisms. They are **not** duplicates:
 
 | System | Model | Scope | Purpose |
 |---|---|---|---|
-| **Platform Feature Control** | `platform_features` | Platform-global, per-environment | Operator control plane over 167 capabilities, with financial safeguards + immutable audit |
+| **Platform Feature Control** | `platform_features` | Platform-global, per-environment | Operator control plane over 169 capabilities, with financial safeguards + immutable audit |
 | Feature flags | `feature_flags`, `feature_rollouts` | Platform-global | Progressive delivery / percentage rollouts |
 | Kill switches | `kill_switches` | Tenant-bound (RLS) | Emergency stop, tenant-scoped |
 
@@ -273,11 +274,11 @@ npm --prefix backend test -- tests/platformFeatureControl.test.ts tests/featureF
 ## 10. Known limitations
 
 1. **Catalog growth is not pinned by a test.** Nothing failed when the catalog
-   drifted 132 → 167; that is exactly why this file's count was stale. A census
+   drifted 132 → 167 → 169; that is exactly why this file's count was stale. A census
    pin (in the style of `tenantIsolationBatchAuditLog.test.ts`) would have caught
    it — recommended, not yet implemented.
 2. **Enforcement coverage is partial by design, but unmeasured.** 8 files consult
-   the registry. Whether every one of the 167 capabilities has a live seam is
+   the registry. Whether every one of the 169 capabilities has a live seam is
    *not* currently asserted; capabilities without a seam are declarative only.
    A coverage report keyed on `FEATURE_KEYS` usage would make this honest.
 3. **Cache invalidation is process-local.** `clearFeatureControlCache()` clears

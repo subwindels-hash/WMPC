@@ -75,6 +75,9 @@ export const FEATURE_KEYS = {
   COMMUNICATION_HUB_TELEGRAM_PROMOTIONS: 'communication_hub.telegram.promotions',
   COMMUNICATION_HUB_TELEGRAM_AI_CARE: 'communication_hub.telegram.ai_customer_care',
   COMMUNICATION_HUB_TELEGRAM_VENDOR_TOOLS: 'communication_hub.telegram.vendor_tools',
+  STREAMING: 'streaming',
+  STREAMING_APPLAUSE: 'streaming.applause',
+  STREAMING_APPLAUSE_REALTIME: 'streaming.applause.realtime',
 } as const;
 
 /** Catalog key for a payment provider (BLOCKONOMICS → crypto). Unknown → null. */
@@ -221,6 +224,11 @@ export const FEATURE_CATALOG: CatalogEntry[] = [
   { key: 'courses', name: 'Courses' },
   { key: 'community', name: 'Community' },
   { key: 'streaming', name: 'Streaming Commerce' },
+  // Marketplace Applause (Live Clap-to-Engage). Not financial: applause never
+  // touches a wallet, ledger or payout, so it deliberately carries no
+  // `financial: true` tier and its control-plane actions need no reason gate.
+  { key: 'streaming.applause', name: 'Marketplace Applause (Live Clap-to-Engage)' },
+  { key: 'streaming.applause.realtime', name: 'Real-time Applause Broadcast' },
 
   // ---- §8 AI platform ----
   { key: 'ai_platform', name: 'AI Platform', deps: ['products'] },

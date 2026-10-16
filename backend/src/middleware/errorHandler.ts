@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { redactError } from '../utils/redact.js';
 
-interface AppError extends Error {
+export interface AppError extends Error {
   statusCode?: number;
   code?: string;
   details?: unknown;

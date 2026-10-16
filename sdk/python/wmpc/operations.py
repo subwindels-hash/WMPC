@@ -1069,6 +1069,26 @@ class WmpcOperations:
         """POST /api/v1/app-store/apps/{id}/versions · operationId: appStore_createVersion · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/app-store/apps/{id}/versions", path_params={"id": id}, body=body)
 
+    def applause_getApplauseState(self, targetType: str, targetId: str) -> object:
+        """GET /api/v1/applause/{targetType}/{targetId} · operationId: applause_getApplauseState · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/applause/{targetType}/{targetId}", path_params={"targetType": targetType, "targetId": targetId})
+
+    def applause_applyApplause(self, targetType: str, targetId: str, body: object) -> object:
+        """POST /api/v1/applause/{targetType}/{targetId} · operationId: applause_applyApplause · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/applause/{targetType}/{targetId}", path_params={"targetType": targetType, "targetId": targetId}, body=body)
+
+    def applause_put_targetType_targetId_enabled(self, targetType: str, targetId: str, body: object) -> object:
+        """PUT /api/v1/applause/{targetType}/{targetId}/enabled · operationId: applause_put_targetType_targetId_enabled · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/applause/{targetType}/{targetId}/enabled", path_params={"targetType": targetType, "targetId": targetId}, body=body)
+
+    def applause_get_admin_suspicious(self) -> object:
+        """GET /api/v1/applause/admin/suspicious · operationId: applause_get_admin_suspicious · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/applause/admin/suspicious")
+
+    def applause_vendorApplauseStats(self) -> object:
+        """GET /api/v1/applause/vendor/stats · operationId: applause_vendorApplauseStats · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/applause/vendor/stats")
+
     def appointment_cancel(self, id: str, body: object) -> object:
         """POST /api/v1/appointments/{id}/cancel · operationId: appointment_cancel · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/appointments/{id}/cancel", path_params={"id": id}, body=body)
