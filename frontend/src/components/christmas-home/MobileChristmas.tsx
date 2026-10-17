@@ -127,6 +127,7 @@ const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName
 ];
 
 export function MobileChristmasMenu({ onClose }: { onClose: () => void }) {
+  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onEscape);
@@ -143,7 +144,7 @@ export function MobileChristmasMenu({ onClose }: { onClose: () => void }) {
           <button onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
         </div>
         <div className="grid grid-cols-2 gap-1.5 p-3">
-          {MENU_LINKS.map(link => (
+          {MENU_LINKS.filter(link => isAuthenticated || link.href !== '/wallet').map(link => (
             <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-3 text-[11px] font-bold text-slate-700 transition hover:bg-red-50 hover:text-[#c1121f]">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#c1121f]">
                 {link.festive ? <span aria-hidden="true">{link.festive}</span> : <MarketplaceIcon name={link.icon} className="h-4 w-4" />}

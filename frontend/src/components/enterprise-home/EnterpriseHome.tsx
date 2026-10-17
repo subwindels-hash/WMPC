@@ -16,7 +16,6 @@ import { BestSellers, HighlyRated, NewArrivals, RecommendedSection } from './Pro
 import { LiveShopping, NearbyMarketplace, PopularCategoryGrid, PopularStores, VideoShopping } from './DiscoverySections';
 import { CreatorSection, DigitalMarketplace, FeaturedVendors, GiftCardSection, ServicesSection } from './CommunitySections';
 import { DiscoverSection, PaymentOptions, ReviewsSection, ShopSafely, ShopWithConfidence } from './TrustSections';
-import EnterpriseFooter from './EnterpriseFooter';
 import { useEnterpriseHome } from './useEnterpriseHome';
 import type { EnterpriseHomepageConfig } from './types';
 
@@ -69,7 +68,7 @@ export default function EnterpriseHome() {
         {enabled('reviews') && <div style={{ order: order('reviews') }}><ReviewsSection reviews={data.reviews} loading={loading} /></div>}
         {enabled('discover') && <div style={{ order: order('discover') }}><DiscoverSection items={data.discover} loading={loading} /></div>}
       </main>
-      <EnterpriseFooter />
+      {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
       <MobileEnterpriseNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
       <CartDrawer />
     </div>

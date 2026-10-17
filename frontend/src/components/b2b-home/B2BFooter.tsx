@@ -4,7 +4,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   { title: 'About WMPC', links: [['About Us', '/'], ['Careers', '/'], ['Press', '/blog'], ['Contact', '/customer-care'], ['Community', '/community']] },
   { title: 'Buy', links: [['All Categories', '/products'], ['Deals', '/products?deals=1'], ['New Arrivals', '/products?sort=newest'], ['Best Sellers', '/products?sort=best-selling'], ['Buyer Protection', '/trust-reputation'], ['Order Tracking', '/orders']] },
   { title: 'Sell', links: [['Become a Vendor', '/vendor'], ['Seller Center', '/vendor'], ['Vendor Resources', '/vendor'], ['Vendor Fees', '/vendor'], ['Seller Protection', '/trust-reputation'], ['Advertising', '/vendor']] },
-  { title: 'Services', links: [['Logistics', '/delivery'], ['Payments', '/wallet'], ['Business Solutions', '/b2b'], ['Affiliate Program', '/affiliate'], ['API', '/developer'], ['Developer Platform', '/developer']] },
+  { title: 'Services', links: [['Logistics', '/delivery'], ['Payments Help', '/help'], ['Business Solutions', '/b2b'], ['Affiliate Program', '/affiliate'], ['API', '/developer'], ['Developer Platform', '/developer']] },
   { title: 'Help', links: [['Help Center', '/customer-care'], ['Contact Support', '/customer-care'], ['Returns', '/returns'], ['Refunds', '/returns'], ['Disputes', '/trust-reputation'], ['Safety', '/trust-reputation']] },
   { title: 'Legal', links: [['Terms', '/legal'], ['Privacy', '/legal'], ['Cookies', '/legal'], ['Seller Agreement', '/legal'], ['Buyer Agreement', '/legal'], ['Community Guidelines', '/community']] },
 ];

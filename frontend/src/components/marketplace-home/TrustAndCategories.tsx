@@ -5,7 +5,7 @@ import type { HomeCategory } from './types';
 const TRUST: Array<{ icon: MarketplaceIconName; title: string; text: string; href: string }> = [
   { icon: 'truck', title: 'Fast Delivery', text: 'Across Nigeria', href: '/delivery' },
   { icon: 'shield', title: 'Secure Payments', text: '100% Protected', href: '/security' },
-  { icon: 'wallet', title: 'Customer Wallet', text: 'Pay & Save More', href: '/wallet' },
+  { icon: 'wallet', title: 'Flexible Payments', text: 'Cards & Bank Transfer', href: '/help' },
   { icon: 'return', title: 'Easy Returns', text: '7-Day Return', href: '/returns' },
   { icon: 'support', title: 'Vendor Support', text: "We're Here to Help", href: '/customer-care' },
   { icon: 'quality', title: 'Quality Guarantee', text: 'Best Products Only', href: '/trust-reputation' },

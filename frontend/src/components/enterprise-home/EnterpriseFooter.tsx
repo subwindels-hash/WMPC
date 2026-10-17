@@ -4,7 +4,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   { title: 'Shop', links: [['Categories', '/products'], ['Deals', '/products?deals=1'], ['New Arrivals', '/products?sort=newest'], ['Best Sellers', '/products?sort=best-selling'], ['Gift Cards', '/gift-cards'], ['Stores', '/store'], ['Services', '/services']] },
   { title: 'Sell', links: [['Sell on WMPC', '/vendor'], ['Vendor Center', '/vendor'], ['Seller Dashboard', '/vendor'], ['Seller Resources', '/vendor'], ['Seller Fees', '/vendor'], ['Seller Policies', '/trust-reputation']] },
   { title: 'Creator', links: [['Creator Center', '/creator'], ['Monetization', '/creator'], ['Livestream', '/live'], ['Affiliate Marketplace', '/affiliate'], ['Creator Tools', '/creator']] },
-  { title: 'Support', links: [['Help Center', '/customer-care'], ['Contact Us', '/customer-care'], ['Orders', '/orders'], ['Returns', '/returns'], ['Delivery', '/delivery'], ['Payment Help', '/wallet'], ['Safety', '/trust-reputation']] },
+  { title: 'Support', links: [['Help Center', '/customer-care'], ['Contact Us', '/customer-care'], ['Orders', '/orders'], ['Returns', '/returns'], ['Delivery', '/delivery'], ['Payment Help', '/help'], ['Safety', '/trust-reputation']] },
   { title: 'Company', links: [['About Windels', '/'], ['Careers', '/'], ['Press', '/blog'], ['Business', '/b2b'], ['Partnerships', '/b2b'], ['API', '/developer'], ['Developers', '/developer']] },
   { title: 'Legal', links: [['Privacy', '/legal'], ['Terms', '/legal'], ['Cookie Policy', '/legal'], ['Seller Agreement', '/legal'], ['Buyer Protection', '/trust-reputation'], ['Community Guidelines', '/community']] },
 ];

@@ -20,7 +20,6 @@ import { AIShoppingSection } from './AIShoppingSection';
 import { CommerceDelivery, CommercePayments, CommerceTrust } from './CommerceTrust';
 import { CreatorSection } from '@/components/enterprise-home/CommunitySections';
 import { GiftCardSection } from '@/components/enterprise-home/CommunitySections';
-import CommerceFooter from './CommerceFooter';
 import { useCommerceHome } from './useCommerceHome';
 import type { CommerceHomepageConfig } from './types';
 
@@ -76,7 +75,7 @@ export default function CommerceHome() {
         {enabled('trust') && <div style={{ order: order('trust') }}><CommerceTrust /><div className="mt-4"><CommercePayments /></div></div>}
         {enabled('delivery') && <div style={{ order: order('delivery') }}><CommerceDelivery /></div>}
       </main>
-      <CommerceFooter />
+      {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
       <MobileCommerceNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
       <CartDrawer />
     </div>

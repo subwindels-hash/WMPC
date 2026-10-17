@@ -40,7 +40,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const MORE_LINKS: Array<[string, string]> = [
-  ['Wallet', '/wallet'], ['Orders', '/orders'], ['Messages', '/messages'], ['New Arrivals', '/products?sort=newest'],
+  ['Track Order', '/track-order'], ['Orders', '/orders'], ['Messages', '/messages'], ['New Arrivals', '/products?sort=newest'],
   ['Best Sellers', '/products?sort=best-selling'], ['Digital Products', '/products?productType=DIGITAL'],
   ['Subscriptions', '/subscriptions'], ['Creators', '/creator'], ['App Store', '/app-store'],
 ];

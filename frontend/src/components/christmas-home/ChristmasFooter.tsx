@@ -86,7 +86,7 @@ export default function ChristmasFooter({ campaign }: { campaign?: ChristmasCamp
         <div className="mt-9 flex flex-col items-center justify-between gap-3 border-t border-white/12 pt-5 sm:flex-row">
           <p className="text-[10px] text-red-100/65">© {new Date().getFullYear()} Windels Marketplace Community. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {['💳 Cards', '🏦 Bank Transfer', '₦ Wallet', '🎁 Gift Cards'].map(item => (
+            {['💳 Cards', '🏦 Bank Transfer', '₦ Mobile Money', '🎁 Gift Cards'].map(item => (
               <span key={item} className="rounded-lg bg-white/10 px-2.5 py-1 text-[8px] font-black text-red-100/80 ring-1 ring-white/12">{item}</span>
             ))}
             <span className="ml-1 text-[10px] text-red-100/60">Nigeria · Season&apos;s Greetings 🎄</span>

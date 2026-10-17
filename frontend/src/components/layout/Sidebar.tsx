@@ -119,7 +119,9 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { user } = useSelector((state: RootState) => state.auth);
   const roleName = user?.roleName || 'CUSTOMER';
-  const navItems = navItemsByRole[roleName] || navItemsByRole.CUSTOMER;
+  // Wallet (and every account surface) is signed-in only: without a loaded
+  // user there is no sidebar wallet — guests never see a wallet on WMPC.
+  const navItems = (navItemsByRole[roleName] || navItemsByRole.CUSTOMER).filter((i) => user || i.href !== '/wallet');
 
   const isActive = (href: string) => {
     if (href.includes('#')) return pathname === href.split('#')[0];

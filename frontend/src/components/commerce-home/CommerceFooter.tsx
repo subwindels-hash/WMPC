@@ -4,7 +4,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   { title: 'Get to Know WMPC', links: [['About WMPC', '/'], ['Careers', '/'], ['Press', '/blog'], ['Community', '/community'], ['Contact', '/customer-care']] },
   { title: 'Make Money With WMPC', links: [['Sell on WMPC', '/vendor'], ['Become a Vendor', '/vendor'], ['Become a Creator', '/creator'], ['Affiliate Program', '/affiliate'], ['Advertise', '/vendor'], ['Livestream Selling', '/live']] },
   { title: 'Customer Service', links: [['Help Center', '/customer-care'], ['Contact Support', '/customer-care'], ['Returns', '/returns'], ['Refunds', '/returns'], ['Delivery', '/delivery'], ['Buyer Protection', '/trust-reputation']] },
-  { title: 'Account', links: [['Your Account', '/profile'], ['Orders', '/orders'], ['Wishlist', '/wishlist'], ['Wallet', '/wallet'], ['Gift Cards', '/gift-cards'], ['Notifications', '/notification-center']] },
+  { title: 'Account', links: [['Your Account', '/profile'], ['Orders', '/orders'], ['Wishlist', '/wishlist'], ['Gift Cards', '/gift-cards'], ['Notifications', '/notification-center']] },
   { title: 'Legal', links: [['Privacy', '/legal'], ['Terms', '/legal'], ['Seller Terms', '/legal'], ['Community Guidelines', '/community'], ['Cookie Policy', '/legal'], ['Marketplace Policies', '/trust-reputation']] },
 ];
 

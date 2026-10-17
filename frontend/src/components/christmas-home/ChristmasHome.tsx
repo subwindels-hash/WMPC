@@ -13,7 +13,6 @@ import ChristmasAnnouncementBar from './ChristmasAnnouncementBar';
 import ChristmasAtmosphere from './ChristmasAtmosphere';
 import ChristmasHeader from './ChristmasHeader';
 import ChristmasNavigation from './ChristmasNavigation';
-import ChristmasFooter from './ChristmasFooter';
 import MobileChristmasNav, { ChristmasLiveToasts, MobileChristmasSearch } from './MobileChristmas';
 import { ChristmasBenefits, ChristmasCountdown, ChristmasHero, ChristmasQuickCards } from './ChristmasHero';
 import {
@@ -160,7 +159,7 @@ export default function ChristmasHome() {
           {enabled('trust') && <div style={{ order: order('trust') }}><ChristmasTrust /></div>}
         </main>
 
-        <ChristmasFooter campaign={campaign} />
+        {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
       </div>
 
       <MobileChristmasNav

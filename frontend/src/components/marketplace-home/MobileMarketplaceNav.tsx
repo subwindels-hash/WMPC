@@ -46,7 +46,7 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
 
   const items: Array<{ key: string; label: string; href?: string; icon: MarketplaceIconName; sub?: string }> = [
     { key: 'home', label: 'Home', href: '/', icon: 'home' }, { key: 'shop', label: 'Shop', href: '/products', icon: 'shop' },
-    { key: 'wallet', label: 'Wallet', href: '/wallet', icon: 'wallet', sub: walletBalance === null ? 'Sign in' : formatNaira(walletBalance) },
+    ...(walletBalance !== null ? [{ key: 'wallet', label: 'Wallet', href: '/wallet', icon: 'wallet' as MarketplaceIconName, sub: formatNaira(walletBalance) }] : [{ key: 'deals', label: 'Deals', href: '/deals', icon: 'star' as MarketplaceIconName }]),
     { key: 'orders', label: 'Orders', href: '/orders', icon: 'orders' }, { key: 'menu', label: 'Menu', icon: 'menu' },
   ];
 
@@ -60,7 +60,7 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
             <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600"><MarketplaceIcon name="close" className="h-4 w-4"/></button>
           </div>
           <div className="grid grid-cols-3 gap-1 p-3">
-            {MENU_LINKS.map(link => (
+            {MENU_LINKS.filter(link => isAuthenticated || link.href !== '/wallet').map(link => (
               <Link key={link.label} href={link.href} onClick={() => setMenuOpen(false)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-50 text-violet-700"><MarketplaceIcon name={link.icon} className="h-5 w-5"/></span>
                 <span className="w-full truncate">{link.label}</span>
