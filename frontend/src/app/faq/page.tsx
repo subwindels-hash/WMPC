@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <ProfessionalPageShell eyebrow="FAQ" title="Frequently asked questions" intro="Quick answers to the questions buyers and sellers ask most. Anything else — the Help Centre is one click away."
+      path="/faq"
       sections={[
         { heading: 'How do I pay?', body: <p>Pay securely by debit/credit card or bank transfer at checkout. Signed-in customers can also pay from their WMPC wallet — wallets are private to your account and are never shown to guests.</p> },
         { heading: 'How long does delivery take?', body: <p>Delivery times depend on the vendor and destination and are shown at checkout. Every order gets tracking — follow it any time on the <a className="font-semibold text-violet-700 underline" href="/track-order">Track Order</a> page. See <a className="font-semibold text-violet-700 underline" href="/shipping">Shipping &amp; Delivery</a>.</p> },

@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 interface Message {
   id: number;
@@ -34,13 +36,12 @@ function renderReply(text: string): string {
 }
 
 /**
- * Step 191 (Part XVI proper implementation) — AI Commerce Assistant chat.
- * Sessions are scoped to the signed-in user; every assistant reply is
- * grounded (composed from verified platform data by the backend). The UI
- * offers suggested replies, a typing indicator, per-message feedback and
- * human escalation.
+ * AI commerce assistant: answers are grounded in the signed-in customer's
+ * verified orders, products, payments and loyalty data. Conversations are
+ * private to the account and never shown to signed-out visitors.
  */
 export default function CommerceAssistantChat() {
+  const isAuthenticated = useIsAuthenticated();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -58,8 +59,9 @@ export default function CommerceAssistantChat() {
   }, []);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     loadSessions();
-  }, [loadSessions]);
+  }, [isAuthenticated, loadSessions]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -140,6 +142,24 @@ export default function CommerceAssistantChat() {
     } catch {
       setError('Could not escalate — please contact support directly.');
     }
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <section className="rounded-2xl border border-violet-200 bg-white p-8 text-center shadow-sm">
+        <span className="text-3xl" aria-hidden="true">✨</span>
+        <h2 className="mt-3 text-lg font-extrabold text-slate-900">Your private shopping assistant</h2>
+        <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
+          Sign in to ask about your orders, products, refunds and rewards. Answers are generated only from your verified
+          account data — never from anyone else&apos;s.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link href="/login?redirect=%2Fai-commerce-assistant" className="rounded-lg bg-violet-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-600">Sign in</Link>
+          <Link href="/register" className="rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50">Create account</Link>
+          <Link href="/help" className="rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50">Browse help</Link>
+        </div>
+      </section>
+    );
   }
 
   return (

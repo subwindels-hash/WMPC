@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { formatDate } from '@/lib/constants';
 
 interface Post {
@@ -29,8 +28,8 @@ function Blog() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">WMPC Blog</h1>
-        <p className="text-sm text-gray-500">Marketplace stories, vendor guides, and platform news.</p>
+        <h2 className="text-2xl font-bold text-gray-900">Latest from the marketplace</h2>
+        <p className="text-sm text-gray-500">Buying guides, vendor stories and platform news — published for the WMPC community.</p>
       </div>
       {loading ? (
         <div className="h-40 rounded-xl bg-gray-100 animate-pulse" />
@@ -64,10 +63,8 @@ function Blog() {
 
 export default function BlogPage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Blog />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <PublicFeaturePage path="/blog">
+      <Blog />
+    </PublicFeaturePage>
   );
 }

@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import StorefrontGrid from '@/components/storefront/StorefrontGrid';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
@@ -130,10 +128,8 @@ function Store() {
 
 export default function VendorStorePage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Store />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <Store />
+    </div>
   );
 }

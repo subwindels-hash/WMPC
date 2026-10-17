@@ -19,7 +19,7 @@ interface Slide {
 const DEFAULT_SLIDES: Slide[] = [
   { eyebrow: 'BIG MARKETPLACE DEALS', heading: 'Save more on products from verified WMPC vendors.', description: 'Buy, sell and source globally — wholesale, retail, live shopping and AI search in one marketplace community.', ctaText: 'Shop Now', ctaUrl: '/products', image: '/images/b2b-hero-deals.jpg' },
   { eyebrow: 'LIVE SHOPPING', heading: 'Watch. Ask. Buy Live.', description: 'Join vendor and creator streams, ask questions in chat and buy while you watch.', ctaText: 'Watch Live', ctaUrl: '/live', image: '/images/b2b-hero-live.jpg' },
-  { eyebrow: 'GLOBAL SOURCING', heading: 'Source from verified suppliers.', description: 'Wholesale, manufacturers and RFQ matching across Nigeria and beyond.', ctaText: 'Explore Sourcing', ctaUrl: '/products?wholesale=1', image: '/images/b2b-hero-sourcing.jpg' },
+  { eyebrow: 'GLOBAL SOURCING', heading: 'Source from verified suppliers.', description: 'Wholesale, manufacturers and RFQ matching across Africa and global markets.', ctaText: 'Explore Sourcing', ctaUrl: '/products?wholesale=1', image: '/images/b2b-hero-sourcing.jpg' },
 ];
 
 function slideIsLive(slide: Slide & { active?: boolean; startAt?: string; endAt?: string }): boolean {

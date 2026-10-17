@@ -85,7 +85,7 @@ export function CommercePayments() {
         <span className="text-[10px] text-slate-500">Payment providers follow WMPC&apos;s configured gateway settings — admins enable or disable each one.</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {PAYMENTS.map(payment => (
+        {PAYMENTS.filter(payment => isAuthenticated || payment.label !== 'WMPC Wallet').map(payment => (
           <span key={payment.label} title={payment.label} className="flex h-9 min-w-12 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-[9px] font-black text-slate-600">
             {payment.mark}
           </span>

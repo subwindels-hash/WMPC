@@ -7,10 +7,9 @@ import { RootState } from '@/store';
 import { fetchProducts } from '@/store/session3Slices';
 import api from '@/lib/api';
 import { loadCustomerLocation } from '@/lib/cartStorage';
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import ProductGrid from '@/components/products/ProductGrid';
 import AiSearchAssistant from '@/components/search/AiSearchAssistant';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 
 interface ImageMatch {
   product: any;
@@ -99,7 +98,7 @@ function SearchResults() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">📷 Visual matches</h1>
+          <h2 className="text-2xl font-bold text-gray-900">📷 Visual matches</h2>
           <p className="text-sm text-gray-500">
             {imageMatches === null
               ? 'Reading visual matches…'
@@ -126,9 +125,9 @@ function SearchResults() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h2 className="text-2xl font-bold text-gray-900">
           {voice ? '🎤 Voice search results' : 'Search results'}
-        </h1>
+        </h2>
         <p className="text-sm text-gray-500">
           {q ? `Showing results for “${q}”` : 'Enter a search term to find products'}
           {geoFiltered && ' · filtered to your location 📍'}
@@ -151,12 +150,10 @@ function SearchResults() {
 
 export default function SearchPage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Suspense fallback={<div className="text-center py-16 text-gray-500">Loading…</div>}>
-          <SearchResults />
-        </Suspense>
-      </DashboardLayout>
-    </ProtectedRoute>
+    <PublicFeaturePage path="/search">
+      <Suspense fallback={<div className="text-center py-16 text-slate-500">Loading…</div>}>
+        <SearchResults />
+      </Suspense>
+    </PublicFeaturePage>
   );
 }

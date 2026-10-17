@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import StorefrontGrid from '@/components/storefront/StorefrontGrid';
 import RecentlyViewed from '@/components/storefront/RecentlyViewed';
 import Button from '@/components/ui/Button';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
@@ -109,12 +109,11 @@ function Storefront() {
           className={`rounded-2xl bg-gradient-to-br ${TEMPLATE_ACCENT[template]} p-8 sm:p-12 text-white`}
         >
           <p className="text-xs uppercase tracking-widest text-white/70">
-            {TEMPLATE_LABEL[template]} template
+            {TEMPLATE_LABEL[template]}
           </p>
           <h1 className="mt-2 text-3xl sm:text-4xl font-bold">Welcome to the WMPC Marketplace</h1>
           <p className="mt-2 text-white/80 max-w-xl">
-            Shop from General, Food, Digital, and Service vendors — with escrow-protected
-            payments and wallet checkout. Products shuffle on every visit so great sellers surface.
+            Shop from General, Food, Digital and Service vendors — with escrow-protected payments and secure checkout. Fresh products surface on every visit so great sellers get discovered.
           </p>
           <div className="mt-6 flex gap-3">
             <Button className="bg-white text-primary-900 hover:bg-primary-50" onClick={() => router.push('/products')}>
@@ -189,10 +188,16 @@ function Storefront() {
 
 export default function StorePage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Storefront />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <PublicFeaturePage
+      path="/store"
+      actions={
+        <>
+          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">Open a store</Link>
+          <Link href="/categories" className="rounded-lg bg-violet-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-violet-500">Browse categories</Link>
+        </>
+      }
+    >
+      <Storefront />
+    </PublicFeaturePage>
   );
 }

@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+import ServiceAccessGate from '@/components/layout/ServiceAccessGate';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -129,8 +128,8 @@ function FlightsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Flight Booking</h1>
-        <p className="text-sm text-gray-500">Search multi-airline inventory, select a fare, and pay from your WMPC Wallet. {airlines.length} partner airlines.</p>
+        <h2 className="text-2xl font-black text-slate-900">Flight booking</h2>
+        <p className="text-sm text-gray-500">Search multi-airline inventory, choose a fare and pay securely from your account. {airlines.length} partner airlines.</p>
       </div>
 
       <Card className="p-4">
@@ -254,10 +253,8 @@ function FlightsPage() {
 
 export default function FlightsPageRoute() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <FlightsPage />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <ServiceAccessGate path="/services/flights">
+      <FlightsPage />
+    </ServiceAccessGate>
   );
 }

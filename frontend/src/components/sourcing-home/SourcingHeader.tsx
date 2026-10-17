@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSignOut } from '@/hooks/useSignOut';
 import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -159,6 +160,7 @@ export function SourcingSearch({ compact = false }: { compact?: boolean }) {
 }
 
 export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void }) {
+  const signOut = useSignOut();
   useEffect(() => { initCurrencyRates(); }, []);
   const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
@@ -208,7 +210,7 @@ export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void
                     {[['My Orders', '/orders'], ['Wishlist', '/wishlist'], ['Messages', '/messages'], ['Coupons', '/vendor/coupons'], ['Wallet', '/wallet'], ['Followed Sellers', '/store'], ['Recently Viewed', '/products'], ['Settings', '/profile']].map(([label, href]) => (
                       <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700">{label}</Link>
                     ))}
-                    <button onClick={() => { window.location.href = '/login'; }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
+                    <button onClick={() => { void signOut(); }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
                   </>
                 ) : (
                   <>

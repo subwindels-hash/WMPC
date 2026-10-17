@@ -76,7 +76,7 @@ export function PaymentOptions() {
         <span className="text-[10px] text-slate-500">Approved payment processors with WMPC settlement rules.</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {PAYMENTS.map(payment => (
+        {PAYMENTS.filter(payment => isAuthenticated || payment.label !== 'WMPC Wallet').map(payment => (
           <span key={payment.label} title={payment.label} className="flex h-9 w-14 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[9px] font-black uppercase text-slate-600">
             {payment.mark}
           </span>

@@ -43,7 +43,7 @@ export default function WalletPage() {
       <Suspense fallback={null}>
         <TopUpReturnHandler />
       </Suspense>
-    <ProtectedRoute>
+    <ProtectedRoute redirectTo="/login?redirect=%2Fwallet">
       <DashboardLayout>
         <div className="space-y-6">
           <h1 className="text-2xl font-bold text-gray-900">Wallet</h1>

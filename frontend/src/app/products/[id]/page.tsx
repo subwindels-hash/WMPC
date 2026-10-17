@@ -1,14 +1,13 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
 import { addToCart } from '@/store/cartSlice';
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import WishlistButton from '@/components/wishlist/WishlistButton';
 import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ApplauseButton from '@/components/applause/ApplauseButton';
@@ -42,11 +41,9 @@ export default function ProductDetailPage() {
 
   if (!detail) {
     return (
-      <ProtectedRoute>
-        <DashboardLayout>
-          <div className="text-center py-16 text-gray-500">Loading product…</div>
-        </DashboardLayout>
-      </ProtectedRoute>
+      <div className="mx-auto max-w-6xl px-4 py-16 text-center text-slate-500 sm:px-6 lg:px-8">
+        Loading product…
+      </div>
     );
   }
   const product = detail;
@@ -87,8 +84,14 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+          <Link href="/" className="hover:text-violet-700">Home</Link>
+          <span aria-hidden="true">/</span>
+          <Link href="/products" className="hover:text-violet-700">Shop</Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-slate-900">{product.name}</span>
+        </nav>
         {/* Session 5 — SEO structured data (Step 46) */}
         <JsonLd
           data={{
@@ -276,7 +279,6 @@ export default function ProductDetailPage() {
 
         {/* Step 192 (Part XVI) — similar + frequently-bought-with discovery rails */}
         <DiscoveryRail productId={productId} />
-      </DashboardLayout>
-    </ProtectedRoute>
+    </div>
   );
 }

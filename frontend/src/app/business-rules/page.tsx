@@ -1,11 +1,9 @@
-'use client';
-import BusinessRuleBuilder from '@/components/businessRule/BusinessRuleBuilder';
+import type { Metadata } from 'next';
+import PlatformCapabilityPage from '@/components/layout/PlatformCapabilityPage';
+import { pageMetadata } from '@/lib/siteCatalog';
+
+export const metadata: Metadata = pageMetadata('/business-rules');
 
 export default function Page() {
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Business Rule Engine — Step 158 (Batch 2 deep)</h1>
-      <BusinessRuleBuilder />
-    </div>
-  );
+  return <PlatformCapabilityPage path="/business-rules" focus="operations" />;
 }

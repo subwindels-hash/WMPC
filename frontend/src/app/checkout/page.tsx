@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -143,22 +143,38 @@ function Checkout() {
 
   if (items.length === 0) {
     return (
-      <div className="text-center py-20">
-        <div className="text-5xl mb-3">🧾</div>
-        <h1 className="text-xl font-semibold text-gray-900">Nothing to check out</h1>
-        <p className="mt-1 text-gray-500">Add products to your cart first.</p>
-        <div className="mt-6">
-          <Button onClick={() => router.push('/store')}>Go to storefront</Button>
+      <main className="bg-slate-50 py-20 text-center">
+        <div className="mx-auto max-w-md px-4">
+          <div className="text-5xl mb-3">🧾</div>
+          <h1 className="text-2xl font-black text-slate-900">Your cart is empty</h1>
+          <p className="mt-1 text-sm text-slate-600">Add products to your cart to check out.</p>
+          <div className="mt-6 flex justify-center gap-2">
+            <Button onClick={() => router.push('/products')}>Browse products</Button>
+            <Button variant="secondary" onClick={() => router.push('/orders')}>My orders</Button>
+          </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Checkout</h1>
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+        <Link href="/cart" className="hover:text-violet-700">Cart</Link>
+        <span aria-hidden="true" className="mx-1.5 text-slate-300">/</span>
+        <span className="text-slate-900">Checkout</span>
+      </nav>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight text-slate-900">Secure checkout</h1>
+          <p className="mt-1 text-sm text-slate-600">Buyer protection on every order · encrypted payments · tracked delivery.</p>
+        </div>
+        <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
+          🔒 Protected payment
+        </span>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: shipping + payment */}
         <div className="space-y-6">
           <Card title="Shipping address" subtitle="Validated against vendor shipping zones at checkout">
@@ -185,14 +201,14 @@ function Checkout() {
                 <button
                   key={pm.value}
                   onClick={() => setPaymentMethod(pm.value)}
-                  className={`w-full p-3 rounded-lg border text-left flex items-center gap-3 transition-colors ${
-                    paymentMethod === pm.value ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'
+                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+                    paymentMethod === pm.value ? 'border-violet-500 bg-violet-50 ring-1 ring-violet-300' : 'border-slate-200 hover:border-violet-300'
                   }`}
                 >
-                  <span className="text-2xl">{pm.icon}</span>
+                  <span className="text-xl" aria-hidden="true">{pm.icon}</span>
                   <div>
-                    <p className="font-medium">{pm.label}</p>
-                    <p className="text-xs text-gray-500">{pm.desc}</p>
+                    <p className="text-sm font-bold text-slate-900">{pm.label}</p>
+                    <p className="text-[11px] text-slate-500">{pm.desc}</p>
                   </div>
                 </button>
               ))}
@@ -284,7 +300,7 @@ function Checkout() {
           </Button>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -295,10 +311,8 @@ export default function CheckoutPage() {
     dispatch(fetchWallet());
   }, [dispatch]);
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Checkout />
-      </DashboardLayout>
+    <ProtectedRoute redirectTo="/login?redirect=%2Fcheckout">
+      <Checkout />
     </ProtectedRoute>
   );
 }

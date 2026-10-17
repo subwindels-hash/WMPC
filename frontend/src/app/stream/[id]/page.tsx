@@ -1,39 +1,163 @@
 'use client';
+
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import toast from 'react-hot-toast';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import api from '@/lib/api';
+
+interface StreamSession {
+  id: number;
+  title?: string;
+  scheduled_at?: string;
+  started_at?: string;
+  ended_at?: string;
+  replay_url?: string | null;
+  drm_enabled?: boolean;
+  viewer_count?: number;
+}
+
+interface PlaybackSummary {
+  total_events: number;
+  watch_pct: number;
+  last_position: number;
+  is_completed: boolean;
+}
 
 export default function StreamProductPage() {
-  const { id } = useParams() as any;
-  const [sessions, setSessions] = useState<any[]>([]);
-  const [summary, setSummary] = useState<any>(null);
+  const params = useParams();
+  const id = String(params.id);
+  const isAuthenticated = useIsAuthenticated();
+  const [sessions, setSessions] = useState<StreamSession[]>([]);
+  const [summary, setSummary] = useState<PlaybackSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [tracking, setTracking] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    fetch(`${apiUrl}/api/v1/stream-products/${id}/sessions`).then(r=>r.json()).then(d=>setSessions(d.data ?? []));
-    if (token) fetch(`${apiUrl}/api/v1/stream-products/${id}/playback/summary`, { headers: { Authorization: `Bearer ${token}` } }).then(r=>r.json()).then(d=>setSummary(d.data ?? null));
+    api
+      .get(`/stream-products/${id}/sessions`)
+      .then((response) => setSessions(response.data?.data ?? []))
+      .catch(() => setSessions([]))
+      .finally(() => setLoading(false));
   }, [id]);
 
-  const track = async (eventType: string) => {
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    await fetch(`${apiUrl}/api/v1/stream-products/${id}/playback`, { method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body: JSON.stringify({ eventType, positionSec: summary?.last_position ?? 0, durationSec: 3600 }) });
-    alert(`Tracked ${eventType} — playback_events (start/pause/seek/complete) — reuses Step 20 LiveStream infra + watermarking`);
-  };
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSummary(null);
+      return;
+    }
+    api
+      .get(`/stream-products/${id}/playback/summary`)
+      .then((response) => setSummary(response.data?.data ?? null))
+      .catch(() => setSummary(null));
+  }, [id, isAuthenticated]);
+
+  async function track(eventType: string) {
+    setTracking(true);
+    try {
+      await api.post(`/stream-products/${id}/playback`, {
+        eventType,
+        positionSec: summary?.last_position ?? 0,
+        durationSec: 3600,
+      });
+      toast.success(`Playback ${eventType} recorded`);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error?.message || 'Could not record playback');
+    } finally {
+      setTracking(false);
+    }
+  }
+
+  const nextSession = sessions.find((session) => !session.ended_at);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Streaming Product — {id} (video/audio/live, replay, DRM, adaptive, playback tracking)</h1>
-      <div className="border rounded p-4">
-        <h3 className="font-semibold">Sessions — scheduled/started/ended, replay_url, DRM, viewer_count (reuses LiveStream)</h3>
-        <div className="mt-3 space-y-2">{sessions.length===0?<div className="text-sm text-gray-500">No sessions — vendor creates via StreamSession API</div>:sessions.map((s:any)=><div key={s.id} className="p-2 bg-gray-50 rounded text-sm flex justify-between"><span>{s.title ?? `Session ${s.id}`} • {s.scheduled_at ? new Date(s.scheduled_at).toLocaleString() : 'No schedule'} {s.drm_enabled?'🔒 DRM':''}</span><span className="text-xs text-gray-500">{s.viewer_count} viewers</span></div>)}</div>
-      </div>
-      <div className="border rounded p-4">
-        <h3 className="font-semibold">Playback Tracking — start/pause/resume/seek/complete/buffer</h3>
-        <div className="flex gap-2 mt-3">{['start','pause','resume','seek','complete'].map(ev=><button key={ev} onClick={()=>track(ev)} className="text-xs border rounded px-3 py-1 hover:bg-black hover:text-white">{ev}</button>)}</div>
-        {summary && <div className="mt-3 text-sm">Total events: {summary.total_events} • Watch: {summary.watch_pct}% • Last pos: {summary.last_position}s • {summary.is_completed?'✅ Completed':''}</div>}
-      </div>
-      <div className="bg-purple-50 dark:bg-purple-900/10 p-4 rounded text-xs">Video/audio/live streaming, replay access, DRM, adaptive streaming, playback tracking — built as product_type='stream' extension (stream_sessions, playback_events) that reuses existing vendor live-streaming infrastructure (Step 20) + watermarking reuse.</div>
-    </div>
+    <PublicFeaturePage
+      path="/live"
+      eyebrow="Streaming"
+      title="Streaming product"
+      description="Watch live sessions and on-demand replays in high quality, with DRM protection and resume-where-you-left-off playback."
+    >
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-950 via-violet-950 to-indigo-950 text-center text-white">
+          <div className="px-6">
+            <span className="text-4xl" aria-hidden="true">🎬</span>
+            <h2 className="mt-3 text-lg font-extrabold">{nextSession?.title ?? 'Streaming player'}</h2>
+            <p className="mx-auto mt-1 max-w-md text-xs text-slate-300">
+              {nextSession?.scheduled_at
+                ? `Next session ${new Date(nextSession.scheduled_at).toLocaleString()}`
+                : 'This stream is not live right now. Replays are available below.'}
+            </p>
+            {nextSession?.replay_url ? (
+              <a href={nextSession.replay_url} target="_blank" rel="noreferrer" className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950">Watch replay</a>
+            ) : isAuthenticated ? (
+              <p className="mt-4 text-[11px] text-violet-200">Playback tracking is on — your position is saved automatically.</p>
+            ) : (
+              <Link href={`/login?redirect=/stream/${id}`} className="mt-4 inline-block rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500">
+                Sign in to watch
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold text-slate-900">Sessions & replays</h2>
+          <span className="text-[11px] text-slate-500">{sessions.length} session{sessions.length === 1 ? '' : 's'}</span>
+        </div>
+        <div className="mt-3 space-y-2">
+          {loading ? (
+            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+          ) : sessions.length === 0 ? (
+            <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No sessions have been scheduled yet. Follow this product to be notified.</p>
+          ) : (
+            sessions.map((session) => (
+              <article key={session.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">{session.title ?? `Session ${session.id}`}</h3>
+                  <p className="text-[10px] text-slate-500">
+                    {session.scheduled_at ? new Date(session.scheduled_at).toLocaleString() : 'On demand'}
+                    {session.drm_enabled ? ' · DRM protected' : ''}
+                    {typeof session.viewer_count === 'number' ? ` · ${session.viewer_count} viewers` : ''}
+                  </p>
+                </div>
+                {session.replay_url ? (
+                  <a href={session.replay_url} target="_blank" rel="noreferrer" className="rounded-lg bg-violet-700 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-violet-600">Watch replay</a>
+                ) : (
+                  <span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-500 ring-1 ring-slate-200">
+                    {session.ended_at ? 'Ended' : 'Upcoming'}
+                  </span>
+                )}
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+
+      {isAuthenticated && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-base font-extrabold text-slate-900">Your playback</h2>
+          {summary ? (
+            <div className="mt-3 grid gap-3 text-xs text-slate-600 sm:grid-cols-4">
+              <div className="rounded-xl bg-slate-50 p-3"><span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Events</span>{summary.total_events}</div>
+              <div className="rounded-xl bg-slate-50 p-3"><span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Watched</span>{summary.watch_pct}%</div>
+              <div className="rounded-xl bg-slate-50 p-3"><span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Position</span>{summary.last_position}s</div>
+              <div className="rounded-xl bg-slate-50 p-3"><span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Status</span>{summary.is_completed ? 'Completed' : 'In progress'}</div>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-slate-600">Start watching to see your progress here.</p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {['start', 'pause', 'resume', 'seek', 'complete'].map((event) => (
+              <button key={event} type="button" onClick={() => track(event)} disabled={tracking} className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 transition hover:border-violet-300 hover:text-violet-700 disabled:opacity-50">
+                Record {event}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </PublicFeaturePage>
   );
 }

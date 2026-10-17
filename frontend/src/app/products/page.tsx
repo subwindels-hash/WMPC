@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchProducts, fetchCategories } from '@/store/session3Slices';
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import ProductGrid from '@/components/products/ProductGrid';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import Button from '@/components/ui/Button';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 
 type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'rating' | 'newest';
 
@@ -67,22 +67,32 @@ export default function ProductsPage() {
   });
 
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
+    <PublicFeaturePage
+      path="/products"
+      actions={
+        <>
+          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">Start selling</Link>
+          <Link href="/deals" className="rounded-lg bg-rose-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-rose-500">See today&apos;s deals</Link>
+        </>
+      }
+    >
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Browse products</h1>
-              <div className="mt-1">
-                <LocationIndicator />
-              </div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              <LocationIndicator />
+              <span className="rounded-full bg-violet-50 px-3 py-1 text-[10px] font-bold text-violet-700 ring-1 ring-violet-100">
+                {sorted.length} product{sorted.length === 1 ? '' : 's'} on this page
+              </span>
             </div>
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search products…"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm w-64"
-            />
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              Search
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search products…"
+                className="w-56 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"
+              />
+            </label>
           </div>
 
           {/* Category filter */}
@@ -162,7 +172,6 @@ export default function ProductsPage() {
             </Button>
           </div>
         </div>
-      </DashboardLayout>
-    </ProtectedRoute>
+    </PublicFeaturePage>
   );
 }

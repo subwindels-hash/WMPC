@@ -1,8 +1,9 @@
-import WmpcAiAgent from '@/components/aiAgent/WmpcAiAgent';
+import type { Metadata } from 'next';
+import PlatformCapabilityPage from '@/components/layout/PlatformCapabilityPage';
+import { pageMetadata } from '@/lib/siteCatalog';
 
-export default function AiAgentPage() {
-  return <main className="mx-auto max-w-6xl space-y-5 p-6">
-    <div><h1 className="text-2xl font-bold">WINDELS Marketplace Community AI Agent</h1><p className="mt-1 text-sm text-gray-600">A native operational agent powered by WMPC-managed inference, authorized data, tools, workflows, and specialist agents.</p></div>
-    <WmpcAiAgent />
-  </main>;
+export const metadata: Metadata = pageMetadata('/ai-agent');
+
+export default function Page() {
+  return <PlatformCapabilityPage path="/ai-agent" focus="developer" />;
 }

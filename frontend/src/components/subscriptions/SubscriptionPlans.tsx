@@ -6,6 +6,7 @@ import { RootState } from '@/store';
 import { fetchPlans, fetchMySubscription, subscribeToPlan, cancelSubscription } from '@/store/session3Slices';
 import Button from '@/components/ui/Button';
 import { formatNaira, formatDate } from '@/lib/constants';
+import { getAccessToken } from '@/lib/api';
 
 export default function SubscriptionPlans() {
   const dispatch = useDispatch();
@@ -13,7 +14,8 @@ export default function SubscriptionPlans() {
 
   useEffect(() => {
     dispatch(fetchPlans() as never);
-    dispatch(fetchMySubscription() as never);
+    // My subscription is private account data — only request it when signed in.
+    if (getAccessToken()) dispatch(fetchMySubscription() as never);
   }, [dispatch]);
 
   if (loading && plans.length === 0) return <div className="text-center py-16 text-gray-500">Loading plans…</div>;

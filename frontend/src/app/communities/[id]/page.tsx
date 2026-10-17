@@ -1,56 +1,152 @@
 'use client';
+
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import toast from 'react-hot-toast';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import api from '@/lib/api';
+
+interface Member {
+  user_id: number;
+  role: string;
+}
+
+interface Post {
+  id: number;
+  author_id: number;
+  body: string;
+  created_at: string;
+  is_pinned?: boolean;
+}
 
 export default function CommunityDetailPage() {
-  const { id } = useParams() as any;
-  const [members, setMembers] = useState<any[]>([]);
-  const [posts, setPosts] = useState<any[]>([]);
+  const params = useParams();
+  const id = String(params.id);
+  const isAuthenticated = useIsAuthenticated();
+  const [members, setMembers] = useState<Member[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [body, setBody] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [posting, setPosting] = useState(false);
 
   useEffect(() => {
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    fetch(`${apiUrl}/api/v1/communities/${id}/members`).then(r=>r.json()).then(d=>setMembers(d.data ?? []));
-    fetch(`${apiUrl}/api/v1/communities/${id}/posts`).then(r=>r.json()).then(d=>setPosts(d.data ?? []));
+    api
+      .get(`/communities/${id}/members`)
+      .then((response) => setMembers(response.data?.data ?? []))
+      .catch(() => setMembers([]));
+    api
+      .get(`/communities/${id}/posts`)
+      .then((response) => setPosts(response.data?.data ?? []))
+      .catch(() => setPosts([]));
   }, [id]);
 
-  const join = async () => {
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    await fetch(`${apiUrl}/api/v1/communities/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-    alert('Joined community — paid gate reuses Membership + Wallet, space reuses Step 173 collaboration + Step 126 chat');
-  };
+  async function join() {
+    setJoining(true);
+    try {
+      await api.post(`/communities/${id}/join`);
+      toast.success('Welcome — you have joined this community.');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error?.message || 'Could not join this community');
+    } finally {
+      setJoining(false);
+    }
+  }
 
-  const createPost = async () => {
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    const res = await fetch(`${apiUrl}/api/v1/communities/${id}/posts`, { method: 'POST', headers: { 'Content-Type':'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ body }) });
-    if (res.ok) { setBody(''); const d = await res.json(); setPosts([d.data, ...posts]); }
-  };
+  async function createPost(event: React.FormEvent) {
+    event.preventDefault();
+    if (!body.trim()) return;
+    setPosting(true);
+    try {
+      const response = await api.post(`/communities/${id}/posts`, { body: body.trim() });
+      setPosts((current) => [response.data?.data ?? { id: Date.now(), author_id: 0, body, created_at: new Date().toISOString() }, ...current]);
+      setBody('');
+      toast.success('Posted to the community');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error?.message || 'Could not publish your post');
+    } finally {
+      setPosting(false);
+    }
+  }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Community — Product {id} (paid access, private discussions, live chat, roles, moderation, AI moderation)</h1>
-      <div className="flex gap-3">
-        <button onClick={join} className="bg-black text-white px-4 py-2 rounded text-sm">Join Community</button>
-        <div className="text-xs text-gray-500 self-center">{members.length} members • OWNER/ADMIN/MODERATOR/MEMBER hierarchy • AI moderation via AI-SOC Step 127</div>
-      </div>
-      <div className="grid md:grid-cols-3 gap-6">
-        <div className="border rounded p-4">
-          <h3 className="font-semibold text-sm">Member Directory — paid gate reuses Membership (Step 9)</h3>
-          <div className="mt-3 space-y-2">
-            {members.map((m:any)=><div key={m.user_id} className="text-sm flex justify-between"><span>{m.user_id}</span><span className="text-xs bg-gray-100 px-2 py-0.5 rounded">{m.role}</span></div>)}
-            {members.length===0 && <div className="text-xs text-gray-500">No members yet</div>}
-          </div>
+    <PublicFeaturePage
+      path="/community-platform"
+      eyebrow="Private community"
+      title="Community space"
+      description="A private space for members to share updates, ask questions and trade safely. Joining may require an active membership."
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-900">{members.length} member{members.length === 1 ? '' : 's'}</h2>
+          <p className="mt-0.5 text-[11px] text-slate-500">Owners, moderators and members · moderated to marketplace standards</p>
         </div>
-        <div className="md:col-span-2 border rounded p-4">
-          <h3 className="font-semibold text-sm">Posts — private discussions + live chat (reuses Step 173 collaboration)</h3>
-          <div className="mt-3 flex gap-2"><input className="flex-1 border rounded p-2 text-sm" placeholder="Share something..." value={body} onChange={e=>setBody(e.target.value)} /><button onClick={createPost} className="bg-blue-600 text-white px-3 py-2 rounded text-sm">Post</button></div>
+        {!isAuthenticated ? (
+          <Link href={`/login?redirect=/communities/${id}`} className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">Sign in to join</Link>
+        ) : (
+          <button type="button" onClick={join} disabled={joining} className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-600 disabled:opacity-60">
+            {joining ? 'Joining…' : 'Join community'}
+          </button>
+        )}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-extrabold text-slate-900">Members</h2>
+          <ul className="mt-3 space-y-2">
+            {members.length === 0 ? (
+              <li className="text-xs text-slate-500">No members have joined yet.</li>
+            ) : (
+              members.map((member) => (
+                <li key={`${member.user_id}-${member.role}`} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                  <span className="font-semibold text-slate-700">Member #{member.user_id}</span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-slate-500 ring-1 ring-slate-200">{member.role}</span>
+                </li>
+              ))
+            )}
+          </ul>
+        </aside>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+          <h2 className="text-sm font-extrabold text-slate-900">Discussions</h2>
+          {isAuthenticated ? (
+            <form onSubmit={createPost} className="mt-3 flex gap-2">
+              <label className="sr-only" htmlFor="community-post">Share something with the community</label>
+              <input
+                id="community-post"
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+                placeholder="Share something with the community…"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"
+              />
+              <button type="submit" disabled={posting || !body.trim()} className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-600 disabled:opacity-50">
+                {posting ? 'Posting…' : 'Post'}
+              </button>
+            </form>
+          ) : (
+            <p className="mt-3 rounded-xl bg-slate-50 p-4 text-xs text-slate-600">
+              <Link href={`/login?redirect=/communities/${id}`} className="font-bold text-violet-700 underline">Sign in</Link> to join the discussion.
+            </p>
+          )}
+
           <div className="mt-4 space-y-3">
-            {posts.map((p:any)=><div key={p.id} className="bg-gray-50 p-3 rounded text-sm"><div className="font-medium text-xs">{p.author_id} • {new Date(p.created_at).toLocaleString()} {p.is_pinned?'📌':''}</div><div className="mt-1">{p.body}</div></div>)}
+            {posts.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No posts yet — start the conversation.</p>
+            ) : (
+              posts.map((post) => (
+                <article key={post.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold text-slate-500">
+                    <span>Member #{post.author_id}</span>
+                    <span>{new Date(post.created_at).toLocaleString()}{post.is_pinned ? ' · Pinned' : ''}</span>
+                  </div>
+                  <p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-700">{post.body}</p>
+                </article>
+              ))
+            )}
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </PublicFeaturePage>
   );
 }

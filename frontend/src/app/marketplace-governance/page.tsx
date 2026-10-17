@@ -1,12 +1,9 @@
-'use client';
-import MarketplaceGovernance from '@/components/marketplaceGovernance/MarketplaceGovernance';
+import type { Metadata } from 'next';
+import PlatformCapabilityPage from '@/components/layout/PlatformCapabilityPage';
+import { pageMetadata } from '@/lib/siteCatalog';
+
+export const metadata: Metadata = pageMetadata('/marketplace-governance');
 
 export default function Page() {
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Platform Marketplace Governance</h1>
-      <p className="text-xs text-gray-500">Step 250 — extension approval workflow, security review, code signing, malware scanning, license compliance, marketplace moderation, policy enforcement, revenue settlement, dispute resolution, marketplace analytics. Pure reviewVerdict, policyEnforcement, settlementRun, moderationDecision.</p>
-      <MarketplaceGovernance />
-    </div>
-  );
+  return <PlatformCapabilityPage path="/marketplace-governance" focus="trust" />;
 }

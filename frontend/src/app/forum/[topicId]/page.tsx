@@ -3,13 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatDate } from '@/lib/constants';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 interface Topic {
   id: number;
@@ -36,6 +35,7 @@ function Thread() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [reply, setReply] = useState('');
   const [loading, setLoading] = useState(true);
+  const isAuthenticated = useIsAuthenticated();
 
   async function load() {
     setLoading(true);
@@ -108,7 +108,7 @@ function Thread() {
 
       {topic.is_locked ? (
         <p className="text-sm text-gray-500 italic">This topic is locked.</p>
-      ) : (
+      ) : isAuthenticated ? (
         <Card title="Add a reply">
           <form onSubmit={postReply} className="space-y-3">
             <textarea
@@ -121,6 +121,12 @@ function Thread() {
             <Button type="submit">Post reply</Button>
           </form>
         </Card>
+      ) : (
+        <div className="rounded-xl border border-violet-200 bg-violet-50 p-5 text-sm text-violet-900">
+          <strong className="font-extrabold">Join the conversation.</strong>{' '}
+          <Link href={`/login?redirect=/forum/${topicId}`} className="font-bold underline">Sign in</Link> or{' '}
+          <Link href="/register" className="font-bold underline">create a free account</Link> to reply to this topic.
+        </div>
       )}
     </div>
   );
@@ -128,10 +134,8 @@ function Thread() {
 
 export default function ForumThreadPage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Thread />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+      <Thread />
+    </main>
   );
 }

@@ -1,76 +1,179 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
-import { ALL_PAGES, MAIN_MENU, visibleLinks, visibleSections } from '@/lib/navigation';
+import {
+  ALL_PAGES,
+  ALL_PAGES_ENTRY,
+  MAIN_MENU,
+  visibleLinks,
+  visibleSections,
+} from '@/lib/navigation';
 
 /**
  * Global professional menu — rendered above every public page and every
  * homepage theme (MARKETPLACE / ENTERPRISE / COMMERCE / SOURCING / B2B /
- * CHRISTMAS / CLASSIC …) via SiteChrome. "All Pages" opens a mega-menu
- * generated from the navigation registry, so every marketplace page is
- * reachable from every theme. Wallet/account links are auth-only.
+ * CHRISTMAS / CLASSIC …) via SiteChrome.
+ *
+ * "All pages" opens the generated mega-menu, so every marketplace page is
+ * reachable from every theme. Wallet and account links are auth-only:
+ * signed-out visitors never see a wallet entry point here or anywhere else.
  */
 export default function GlobalMenu() {
   const isAuthenticated = useIsAuthenticated();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
   const sections = visibleSections(ALL_PAGES, isAuthenticated);
+  const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onOutside(event: MouseEvent) {
+      if (panelRef.current && !panelRef.current.contains(event.target as Node)) setOpen(false);
+    }
+    function onEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [open]);
 
   return (
     <div className="relative z-40 bg-slate-950 text-white">
-      <div className="mx-auto flex max-w-[1600px] items-center gap-1 px-3 sm:px-5 lg:px-8">
-        <span className="hidden shrink-0 items-center gap-1.5 py-2 text-[11px] font-semibold text-violet-300 md:flex">
-          🌍 Global Marketplace <span className="font-normal text-slate-400">· Secure worldwide shopping</span>
-        </span>
-        <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {visibleLinks(MAIN_MENU, isAuthenticated).map((l) => (
-            <Link key={l.href} href={l.href} className="relative shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">
-              {l.label}
-              {l.badge && <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-px text-[8px] font-black text-white">{l.badge}</span>}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex shrink-0 items-center gap-1 py-1">
-          {isAuthenticated ? (
-            <>
-              <Link href="/wallet" className="rounded-md bg-violet-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-violet-600">💰 My Wallet</Link>
-              <Link href="/dashboard" className="hidden rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 sm:block">Dashboard</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10">Sign in</Link>
-              <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-violet-100 sm:block">Join free</Link>
-            </>
-          )}
-          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="true"
-            className="rounded-md bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white ring-1 ring-white/15 hover:bg-white/20">
-            All Pages {open ? '▴' : '▾'}
-          </button>
+      {/* Utility strip */}
+      <div className="border-b border-white/10">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-1.5 text-[10px] sm:px-5 lg:px-8">
+          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-violet-200">
+            <span aria-hidden="true">🌍</span>
+            <span className="truncate">Global marketplace · Verified vendors · Secure worldwide checkout</span>
+          </p>
+          <div className="flex shrink-0 items-center gap-3 text-slate-300">
+            <Link href="/help" className="hover:text-white">Help</Link>
+            <span aria-hidden="true" className="text-white/20">|</span>
+            <Link href="/track-order" className="hover:text-white">Track order</Link>
+            <span aria-hidden="true" className="hidden text-white/20 sm:inline">|</span>
+            <Link href="/sell" className="hidden hover:text-white sm:inline">Sell on WMPC</Link>
+          </div>
         </div>
       </div>
 
-      {open && (
-        <div className="absolute inset-x-0 top-full border-t border-white/10 bg-slate-950/98 shadow-2xl backdrop-blur" role="menu">
-          <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-6 px-4 py-6 sm:grid-cols-3 sm:px-6 lg:grid-cols-6 lg:px-8">
-            {sections.map((s) => (
-              <div key={s.title}>
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-violet-300">{s.title}</h3>
-                <ul className="mt-3 space-y-1.5">
-                  {s.links.map((l) => (
-                    <li key={l.href + l.label}>
-                      <Link href={l.href} onClick={() => setOpen(false)} className="text-xs text-slate-300 transition hover:text-white">{l.label}</Link>
-                    </li>
+      {/* Primary row */}
+      <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2 sm:px-5 lg:px-8">
+        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Windels Marketplace Community home">
+          <span className="flex h-9 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 via-indigo-500 to-fuchsia-500 px-2.5 text-sm font-black text-white">
+            <span className="-mr-0.5 -rotate-12">W</span>
+            <span className="rotate-12">W</span>
+          </span>
+          <span className="hidden sm:block">
+            <strong className="block text-sm font-extrabold leading-none tracking-tight">WINDELS <span className="text-violet-300">MARKETPLACE</span></strong>
+            <span className="block text-[8px] font-semibold uppercase tracking-[0.18em] text-slate-400">Shop. Sell. Succeed.</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {primaryLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`relative shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition hover:bg-white/10 hover:text-white ${
+                pathname === link.href ? 'bg-white/10 text-white' : 'text-slate-200'
+              }`}
+            >
+              {link.label}
+              {link.badge && (
+                <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-px text-[8px] font-black text-white">{link.badge}</span>
+              )}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isAuthenticated ? (
+            <>
+              {/* Wallet is rendered only for signed-in users. */}
+              <Link href="/wallet" className="hidden rounded-md bg-violet-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-violet-600 sm:block">
+                💰 My wallet
+              </Link>
+              <Link href="/dashboard" className="hidden rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 lg:block">
+                Dashboard
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10">
+                Sign in
+              </Link>
+              <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-violet-100 sm:block">
+                Join free
+              </Link>
+            </>
+          )}
+          <div className="relative" ref={panelRef}>
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-haspopup="true"
+              className="rounded-md bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white ring-1 ring-white/15 hover:bg-white/20"
+            >
+              All pages {open ? '▴' : '▾'}
+            </button>
+
+            {open && (
+              <div
+                className="fixed inset-x-2 top-[calc(var(--wmpc-announcement-height,2.25rem)+5.2rem)] z-[90] max-h-[78vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/98 p-5 shadow-2xl backdrop-blur sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[min(1180px,calc(100vw-3rem))]"
+                role="menu"
+                aria-label="All marketplace pages"
+              >
+                <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+                  {sections.map((section) => (
+                    <div key={section.title}>
+                      <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">{section.title}</h3>
+                      <ul className="mt-3 space-y-1.5">
+                        {section.links.map((link) => (
+                          <li key={link.href + link.label}>
+                            <Link
+                              href={link.href}
+                              onClick={() => setOpen(false)}
+                              className="block text-[11px] leading-5 text-slate-300 transition hover:text-white"
+                            >
+                              {link.label}
+                              {link.badge && (
+                                <span className="ml-1 rounded-full bg-rose-600 px-1 text-[7px] font-black text-white">{link.badge}</span>
+                              )}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ))}
-                </ul>
+                </div>
+                <div className="mt-5 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
+                  <p className="text-[10px] text-slate-400">
+                    🔒 Buyer protection · 💳 Cards, bank transfer &amp; {isAuthenticated ? 'wallet' : 'secure checkout'} · 🚚 Tracked delivery worldwide
+                  </p>
+                  <Link
+                    href={ALL_PAGES_ENTRY.href}
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg bg-violet-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-violet-500"
+                  >
+                    Browse the full site directory →
+                  </Link>
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="border-t border-white/10 px-4 py-3 text-center text-[11px] text-slate-400">
-            🔒 Buyer protection on every order · 💳 Cards, bank transfer &amp; {isAuthenticated ? 'wallet' : 'secure checkout'} · 🚚 Tracked delivery across Nigeria &amp; beyond
+            )}
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

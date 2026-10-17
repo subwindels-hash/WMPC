@@ -3,7 +3,7 @@ import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
 import type { HomeCategory } from './types';
 
 const TRUST: Array<{ icon: MarketplaceIconName; title: string; text: string; href: string }> = [
-  { icon: 'truck', title: 'Fast Delivery', text: 'Across Nigeria', href: '/delivery' },
+  { icon: 'truck', title: 'Fast Delivery', text: 'Worldwide', href: '/delivery' },
   { icon: 'shield', title: 'Secure Payments', text: '100% Protected', href: '/security' },
   { icon: 'wallet', title: 'Flexible Payments', text: 'Cards & Bank Transfer', href: '/help' },
   { icon: 'return', title: 'Easy Returns', text: '7-Day Return', href: '/returns' },

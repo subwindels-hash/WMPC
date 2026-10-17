@@ -1,13 +1,22 @@
 /**
  * WMPC global navigation registry — the single source of truth for the
- * public menu, the "All Pages" mega-menu and every footer (all homepage
- * themes + the global site footer render from this file, so a page added
- * here appears in every menu and every footer automatically).
+ * public menu, the "All pages" mega-menu, the /all-pages directory and every
+ * footer. All homepage themes (MARKETPLACE, ENTERPRISE, COMMERCE, SOURCING,
+ * B2B, CHRISTMAS and the CLASSIC family) render from this file, so a page
+ * added to lib/siteCatalog.ts automatically appears in every theme.
  *
  * Wallet rule (product requirement): wallet links are `authOnly`. They are
- * NEVER rendered for guests — see `visibleLinks()`. The wallet itself also
- * stays behind ProtectedRoute on /wallet and `authenticate` on the API.
+ * NEVER rendered for guests — see `visibleLinks()` / `isAuthOnlyHref()`.
+ * The wallet page itself is also behind ProtectedRoute and the API
+ * `/wallet` endpoint requires `authenticate`.
  */
+
+import {
+  getPage,
+  isAuthOnlyHref,
+  menuGroups,
+  type PageGroup,
+} from './siteCatalog';
 
 export interface NavLink {
   label: string;
@@ -23,108 +32,54 @@ export interface NavSection {
 }
 
 /** Top menu shown on every public page / every homepage theme. */
-export const MAIN_MENU: NavLink[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Shop', href: '/products' },
-  { label: 'Categories', href: '/categories' },
-  { label: 'Deals', href: '/deals', badge: 'HOT' },
-  { label: 'Stores', href: '/store' },
-  { label: 'Services', href: '/services' },
-  { label: 'Gift Cards', href: '/gift-cards' },
-  { label: 'Live Shopping', href: '/live' },
-  { label: 'Events', href: '/events' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'Sell on WMPC', href: '/sell' },
-  { label: 'Track Order', href: '/track-order' },
-];
+const MAIN_HREFS = [
+  '/',
+  '/products',
+  '/categories',
+  '/deals',
+  '/store',
+  '/services',
+  '/gift-cards',
+  '/live',
+  '/events',
+  '/blog',
+  '/forum',
+  '/sell',
+  '/track-order',
+  '/help',
+] as const;
 
-/** Every public marketplace page, grouped for the mega-menu / sitemap UI. */
-export const ALL_PAGES: NavSection[] = [
-  {
-    title: 'Shop',
-    links: [
-      { label: 'All Products', href: '/products' },
-      { label: 'Categories', href: '/categories' },
-      { label: 'Deals & Flash Sales', href: '/deals' },
-      { label: 'Stores & Vendors', href: '/store' },
-      { label: 'Gift Cards', href: '/gift-cards' },
-      { label: 'Subscriptions', href: '/subscriptions' },
-      { label: 'Live Shopping', href: '/live' },
-      { label: 'Events & Tickets', href: '/events' },
-      { label: 'Search', href: '/search' },
-      { label: 'Recommendations', href: '/recommendations' },
-    ],
-  },
-  {
-    title: 'Services',
-    links: [
-      { label: 'All Services', href: '/services' },
-      { label: 'Flights', href: '/services/flights' },
-      { label: 'Bookings', href: '/bookings' },
-      { label: 'Courses & Learning', href: '/learning' },
-      { label: 'Digital Library', href: '/library' },
-      { label: 'B2B Sourcing', href: '/b2b' },
-      { label: 'Installments', href: '/installments' },
-      { label: 'SMM Services', href: '/smm' },
-    ],
-  },
-  {
-    title: 'Sell & Earn',
-    links: [
-      { label: 'Sell on WMPC', href: '/sell' },
-      { label: 'Vendor Hub', href: '/vendor' },
-      { label: 'Creator Hub', href: '/creator' },
-      { label: 'Affiliate Programme', href: '/affiliate' },
-      { label: 'Partners', href: '/partners' },
-      { label: 'App Store', href: '/app-store' },
-      { label: 'Theme Studio', href: '/theme-studio' },
-      { label: 'Developer Portal', href: '/developer' },
-    ],
-  },
-  {
-    title: 'My Account',
-    links: [
-      { label: 'Sign In', href: '/login' },
-      { label: 'Create Account', href: '/register' },
-      { label: 'Dashboard', href: '/dashboard', authOnly: true },
-      { label: 'My Wallet', href: '/wallet', authOnly: true },
-      { label: 'My Orders', href: '/orders', authOnly: true },
-      { label: 'Cart', href: '/cart', authOnly: true },
-      { label: 'Wishlist', href: '/wishlist', authOnly: true },
-      { label: 'Messages', href: '/messages', authOnly: true },
-      { label: 'Notifications', href: '/notification-center', authOnly: true },
-      { label: 'Profile & Settings', href: '/profile', authOnly: true },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { label: 'About WMPC', href: '/about' },
-      { label: 'Blog & Stories', href: '/blog' },
-      { label: 'Community Forum', href: '/forum' },
-      { label: 'Trust & Safety', href: '/trust-reputation' },
-      { label: 'Accessibility', href: '/accessibility' },
-      { label: 'Contact Us', href: '/contact' },
-    ],
-  },
-  {
-    title: 'Support & Legal',
-    links: [
-      { label: 'Help Centre', href: '/help' },
-      { label: 'FAQs', href: '/faq' },
-      { label: 'Track Your Order', href: '/track-order' },
-      { label: 'Shipping & Delivery', href: '/shipping' },
-      { label: 'Returns & Refunds', href: '/returns' },
-      { label: 'Customer Care', href: '/customer-care' },
-      { label: 'Terms of Service', href: '/terms' },
-      { label: 'Privacy Policy', href: '/privacy' },
-      { label: 'Marketplace Policies', href: '/policies' },
-    ],
-  },
-];
+export const MAIN_MENU: NavLink[] = MAIN_HREFS.map((href) => {
+  if (href === '/') return { label: 'Home', href };
+  const page = getPage(href);
+  return {
+    label: page?.label ?? href,
+    href,
+    authOnly: page?.authOnly,
+    badge: page?.badge,
+  };
+});
+
+/**
+ * Every page in the generated mega-menu / footer, grouped. Directory-only
+ * platform capabilities live in lib/siteCatalog.ts and are surfaced on
+ * /all-pages plus the XML sitemap without crowding the storefront menu.
+ */
+export const ALL_PAGES: NavSection[] = menuGroups().map((group) => ({
+  title: group.title,
+  links: group.pages.map((page) => ({
+    label: page.label,
+    href: page.href,
+    authOnly: page.authOnly,
+    badge: page.badge,
+  })),
+}));
 
 /** Footer columns — identical on every theme and every page. */
 export const FOOTER_COLUMNS: NavSection[] = ALL_PAGES;
+
+/** The "All pages" directory that lists every public route. */
+export const ALL_PAGES_ENTRY: NavLink = { label: 'All pages', href: '/all-pages' };
 
 /** Homepage themes: every theme exposes the same menu + footer links. */
 export const HOMEPAGE_THEMES = [
@@ -132,16 +87,32 @@ export const HOMEPAGE_THEMES = [
   'CLASSIC', 'MINIMAL', 'BOLD', 'EDITORIAL', 'DEALS',
 ] as const;
 
+/**
+ * Primary links for a theme header. Theme-specific headers use the same
+ * registry (rather than their own hardcoded subsets) so every theme shows the
+ * complete marketplace menu. `All pages` is appended by the renderer.
+ */
+export function themePrimaryLinks(isAuthenticated: boolean): NavLink[] {
+  return visibleLinks(MAIN_MENU, isAuthenticated);
+}
+
 /** Filter a link list for the current visitor. Guests never see authOnly (wallet etc.). */
 export function visibleLinks(links: NavLink[], isAuthenticated: boolean): NavLink[] {
-  return links.filter((l) => isAuthenticated || !l.authOnly);
+  return links.filter((link) => isAuthenticated || !link.authOnly);
 }
 
 export function visibleSections(sections: NavSection[], isAuthenticated: boolean): NavSection[] {
   return sections
-    .map((s) => ({ ...s, links: visibleLinks(s.links, isAuthenticated) }))
-    .filter((s) => s.links.length > 0);
+    .map((section) => ({
+      ...section,
+      links: visibleLinks(section.links, isAuthenticated),
+    }))
+    .filter((section) => section.links.length > 0);
 }
+
+/** True when a route is account-only (wallet, orders, messages, profile…). */
+export { isAuthOnlyHref };
+export type { PageGroup };
 
 /** Routes where the public site chrome (menu/footer) must not render. */
 const CHROME_FREE_PREFIXES = [
@@ -151,5 +122,5 @@ const CHROME_FREE_PREFIXES = [
 
 export function showSiteChrome(pathname: string | null): boolean {
   if (!pathname) return true;
-  return !CHROME_FREE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
+  return !CHROME_FREE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
 }

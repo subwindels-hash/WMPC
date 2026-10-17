@@ -67,7 +67,7 @@ function Coupons() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Coupons</h1>
-        <p className="text-sm text-gray-500">Create discount codes for your customers (lightweight; full promotions in Session 15).</p>
+        <p className="text-sm text-gray-500">Create discount codes for your customers and track redemptions in one place.</p>
       </div>
 
       <Card title="Create coupon">

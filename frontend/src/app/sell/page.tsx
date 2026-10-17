@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <ProfessionalPageShell eyebrow="Sell on WMPC" title="Your store, open to the world" intro="Join thousands of verified vendors selling products, services and digital goods on WMPC — with professional storefront themes, escrow-backed payouts and buyers across Nigeria and worldwide."
+      path="/sell"
       sections={[
         { heading: 'Why sell here', body: <><p>🎨 Professional storefronts in every WMPC theme · 🔒 Escrow-backed, on-time payouts to your wallet and bank · 📈 Analytics, promotions, flash sales and live shopping · 🌍 Local and international buyers in one marketplace.</p></> },
         { heading: 'How it works', body: <><p>1. Create your free account. 2. Verify your identity and open your store. 3. List products (bulk upload supported). 4. Ship with tracked partners. 5. Get paid when delivery is confirmed.</p></> },

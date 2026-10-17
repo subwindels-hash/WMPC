@@ -25,7 +25,7 @@ export interface HeroSlide {
 const DEFAULT_SLIDES: HeroSlide[] = [
   { eyebrow: 'MEGA DEALS', heading: 'Big Deals.\nBigger Savings.', description: 'Shop top products from trusted vendors and save more today.', ctaText: 'Shop Now', ctaUrl: '/products?deals=1', image: '/images/marketplace-hero-purple.jpg' },
   { eyebrow: 'NEW SEASON', heading: 'Fresh Finds.\nEvery Day.', description: 'Discover new arrivals from verified sellers across the marketplace.', ctaText: 'New Arrivals', ctaUrl: '/products?sort=newest', image: '/images/marketplace-hero-new.jpg' },
-  { eyebrow: 'TRUSTED VENDORS', heading: 'Shop Better.\nLive Smarter.', description: 'Secure checkout, wallet rewards and reliable delivery across Nigeria.', ctaText: 'Explore WMPC', ctaUrl: '/products', image: '/images/marketplace-hero-live.jpg' },
+  { eyebrow: 'TRUSTED VENDORS', heading: 'Shop Better.\nLive Smarter.', description: 'Secure checkout, buyer protection and reliable delivery worldwide.', ctaText: 'Explore WMPC', ctaUrl: '/products', image: '/images/marketplace-hero-live.jpg' },
 ];
 
 function slideIsLive(slide: HeroSlide): boolean {

@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProductCard from '@/components/products/ProductCard';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 
 const CATEGORIES = ['LIVESTOCK', 'POULTRY', 'BIRDS', 'FISH_AQUACULTURE', 'RABBITS', 'GOATS', 'SHEEP', 'CATTLE', 'OTHER'];
 const FULFILLMENT = ['VENDOR_PICKUP', 'CUSTOMER_PICKUP', 'FARM_COLLECTION', 'APPROVED_ANIMAL_TRANSPORT', 'SPECIALIZED_DELIVERY'];
@@ -46,11 +45,10 @@ export default function AnimalLivestockPage() {
   }, [params]);
 
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
+    <PublicFeaturePage path="/animal-livestock">
         <div className="space-y-6">
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-            <h1 className="text-2xl font-bold text-emerald-950">Animal &amp; Livestock Marketplace</h1>
+            <h2 className="text-2xl font-bold text-emerald-950">Animal &amp; Livestock Marketplace</h2>
             <p className="mt-1 text-sm text-emerald-800">
               One WMPC catalog, cart, checkout, payment, wallet/ledger, order and settlement system.
               Health and certification records are vendor-provided unless marked WMPC/admin verified.
@@ -107,7 +105,6 @@ export default function AnimalLivestockPage() {
           )}
           <div className="text-xs text-gray-500">Supported fulfillment methods: {FULFILLMENT.join(', ').replace(/_/g, ' ')}.</div>
         </div>
-      </DashboardLayout>
-    </ProtectedRoute>
+    </PublicFeaturePage>
   );
 }

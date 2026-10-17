@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSignOut } from '@/hooks/useSignOut';
 import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -271,6 +272,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
 }
 
 export default function EnterpriseHeader({ data, onMenuOpen }: { data: { categories: HomeCategory[]; streams: HomeLiveStream[]; vendors: HomeVendor[]; services: EnterpriseService[]; walletBalance: number | null; locationLabel: string }; onMenuOpen?: () => void }) {
+  const signOut = useSignOut();
   const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
   const count = useSelector((state: RootState) => selectCartCount(state.cart.items));
@@ -321,7 +323,7 @@ export default function EnterpriseHeader({ data, onMenuOpen }: { data: { categor
                 {isAuthenticated ? (
                   <>
                     {accountLinks.map(([label, href]) => <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700">{label}</Link>)}
-                    <button onClick={() => { /* sign out handled by global auth surface */ window.location.href = '/login'; }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
+                    <button onClick={() => { void signOut(); }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
                   </>
                 ) : (
                   <>

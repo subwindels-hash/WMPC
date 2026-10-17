@@ -17,6 +17,7 @@ const NAV_ITEMS: Array<[string, string]> = [
   ['Creators', '/creator'],
   ['Services', '/services'],
   ['Nearby', '/store'],
+  ['All pages', '/all-pages'],
 ];
 
 export default function SourcingNavigation() {

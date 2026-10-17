@@ -18,7 +18,7 @@ interface Slide {
 
 const DEFAULT_SLIDES: Slide[] = [
   { eyebrow: 'BIG MARKETPLACE SALE', heading: 'Save More. Shop More.', description: 'Everything you need — products, services, food, local vendors and live shopping in one marketplace.', ctaText: 'Shop Now', ctaUrl: '/products', image: '/images/commerce-hero-deals.jpg' },
-  { eyebrow: 'NEW SEASON FASHION', heading: 'Trending Styles. Trusted Sellers.', description: 'Discover fashion from verified Nigerian vendors with buyer protection.', ctaText: 'Shop Fashion', ctaUrl: '/search?q=fashion', image: '/images/commerce-hero-fashion.jpg' },
+  { eyebrow: 'NEW SEASON FASHION', heading: 'Trending Styles. Trusted Sellers.', description: 'Discover fashion from verified vendors worldwide with buyer protection.', ctaText: 'Shop Fashion', ctaUrl: '/search?q=fashion', image: '/images/commerce-hero-fashion.jpg' },
   { eyebrow: 'HOME & LOCAL', heading: 'Everything For Home. Delivered.', description: 'Furniture, appliances, groceries and local services near you.', ctaText: 'Shop Home', ctaUrl: '/search?q=furniture', image: '/images/commerce-hero-local.jpg' },
 ];
 

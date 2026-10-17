@@ -11,9 +11,11 @@ import Loading from '@/components/ui/Loading';
 interface ProtectedRouteProps {
   children: ReactNode;
   allowedRoles?: string[];
+  /** Where signed-out visitors are sent. Defaults to the portal chooser. */
+  redirectTo?: string;
 }
 
-export default function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
+export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/portal' }: ProtectedRouteProps) {
   const { user, isAuthenticated, isLoading } = useSelector(
     (state: RootState) => state.auth
   );
@@ -25,9 +27,9 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
     if (token && !isAuthenticated && !isLoading) {
       dispatch(fetchProfile() as any);
     } else if (!token && !isLoading) {
-      router.push('/portal');
+      router.replace(redirectTo);
     }
-  }, [isAuthenticated, isLoading, dispatch, router]);
+  }, [isAuthenticated, isLoading, dispatch, router, redirectTo]);
 
   useEffect(() => {
     if (isAuthenticated && user && allowedRoles) {
@@ -39,8 +41,8 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
 
   if (isLoading || !isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loading size="lg" text="Loading..." />
+      <div className="flex min-h-screen items-center justify-center bg-slate-50" aria-busy="true">
+        <Loading size="lg" text="Checking your account…" />
       </div>
     );
   }

@@ -1,11 +1,9 @@
-'use client';
-import DigitalTwinCenter from '@/components/digitalTwin/DigitalTwinCenter';
+import type { Metadata } from 'next';
+import PlatformCapabilityPage from '@/components/layout/PlatformCapabilityPage';
+import { pageMetadata } from '@/lib/siteCatalog';
+
+export const metadata: Metadata = pageMetadata('/digital-twin');
 
 export default function Page() {
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Digital Twin & Operations Center — Step 160 (Batch 2 deep)</h1>
-      <DigitalTwinCenter />
-    </div>
-  );
+  return <PlatformCapabilityPage path="/digital-twin" focus="data" />;
 }

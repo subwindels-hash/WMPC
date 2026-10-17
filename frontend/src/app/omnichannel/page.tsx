@@ -1,11 +1,9 @@
-'use client';
-import ChannelManager from '@/components/omnichannel/ChannelManager';
+import type { Metadata } from 'next';
+import PlatformCapabilityPage from '@/components/layout/PlatformCapabilityPage';
+import { pageMetadata } from '@/lib/siteCatalog';
 
-export default function OmnichannelPage() {
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Omnichannel Commerce Platform — Step 140 (Batch 2 deep)</h1>
-      <ChannelManager />
-    </div>
-  );
+export const metadata: Metadata = pageMetadata('/omnichannel');
+
+export default function Page() {
+  return <PlatformCapabilityPage path="/omnichannel" focus="commerce" />;
 }
