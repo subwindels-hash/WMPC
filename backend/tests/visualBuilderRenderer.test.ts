@@ -71,7 +71,11 @@ describe('visual builder: renderer safety posture', () => {
   });
 
   it('routes commerce actions into the existing checkout instead of reimplementing it', () => {
-    expect(widgets).toContain('/checkout?product=');
+    // 2026-10-16: Buy now deep-links into the existing product page, which
+    // turns ?buy=1 into the same cart action the catalogue buttons use. The
+    // builder still owns no cart, checkout or payment code — the assertion
+    // follows the product-page seam rather than the older query-string one.
+    expect(widgets).toContain('/products/${product.id}?buy=1');
     expect(widgets).toContain('/cart');
     expect(widgets).not.toMatch(/payment|card number|cvv/i);
   });

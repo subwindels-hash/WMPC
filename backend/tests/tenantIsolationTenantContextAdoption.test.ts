@@ -419,8 +419,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // context — a rights request always runs under the subject's own tenant.
     // fulfillDataRequest and completePrivacyRequest each gained a read
     // transaction so they can refuse to re-run a completed erasure.
-    expect(spans).toBe(1032);
-    expect(files).toBe(232);
+    // Re-pinned 2026-10-17 (AI workforce orchestration): 1032 -> 1045 spans,
+    // 232 -> 233 files. The new aiWorkforce.service.ts scopes every task
+    // read, write, approval, handoff and audit behind one tenant transaction —
+    // 13 wrappers, one file, zero unscoped access.
+    expect(spans).toBe(1045);
+    expect(files).toBe(233);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

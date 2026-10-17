@@ -637,6 +637,58 @@ class WmpcOperations:
         """GET /api/v1/ai-training-datasets/statistics · operationId: aiTrainingDataset_get_statistics · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-training-datasets/statistics")
 
+    def aiWorkforce_auditTrail(self) -> object:
+        """GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/audit")
+
+    def aiWorkforce_overview(self) -> object:
+        """GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/overview")
+
+    def aiWorkforce_runtimeStatus(self) -> object:
+        """GET /api/v1/ai-workforce/runtime · operationId: aiWorkforce_runtimeStatus · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/runtime")
+
+    def aiWorkforce_resumeSession(self, sessionKey: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/sessions/{sessionKey}/resume", path_params={"sessionKey": sessionKey}, body=body)
+
+    def aiWorkforce_listTasks(self) -> object:
+        """GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/tasks")
+
+    def aiWorkforce_submitTask(self, body: object) -> object:
+        """POST /api/v1/ai-workforce/tasks · operationId: aiWorkforce_submitTask · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/tasks", body=body)
+
+    def aiWorkforce_getTask(self, id: str) -> object:
+        """GET /api/v1/ai-workforce/tasks/{id} · operationId: aiWorkforce_getTask · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/tasks/{id}", path_params={"id": id})
+
+    def aiWorkforce_approveTask(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/tasks/{id}/approve · operationId: aiWorkforce_approveTask · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/approve", path_params={"id": id}, body=body)
+
+    def aiWorkforce_cancelTask(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId: aiWorkforce_cancelTask · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/cancel", path_params={"id": id}, body=body)
+
+    def aiWorkforce_handoffTask(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId: aiWorkforce_handoffTask · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/handoff", path_params={"id": id}, body=body)
+
+    def aiWorkforce_rejectTask(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/tasks/{id}/reject · operationId: aiWorkforce_rejectTask · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/reject", path_params={"id": id}, body=body)
+
+    def aiWorkforce_runTask(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/tasks/{id}/run · operationId: aiWorkforce_runTask · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/run", path_params={"id": id}, body=body)
+
+    def aiWorkforce_summarizeTask(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", path_params={"id": id}, body=body)
+
     def amlTransactionMonitoring_get_(self) -> object:
         """GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/aml-monitoring")

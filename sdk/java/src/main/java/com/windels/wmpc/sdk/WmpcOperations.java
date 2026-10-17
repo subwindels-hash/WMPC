@@ -950,6 +950,84 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/ai-training-datasets/statistics", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required) */
+    public Object aiWorkforce_auditTrail()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/audit", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · public endpoint (no bearer token required) */
+    public Object aiWorkforce_overview()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/overview", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/ai-workforce/runtime · operationId: aiWorkforce_runtimeStatus · public endpoint (no bearer token required) */
+    public Object aiWorkforce_runtimeStatus()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/runtime", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · public endpoint (no bearer token required) */
+    public Object aiWorkforce_resumeSession(String sessionKey, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/sessions/{sessionKey}/resume", WmpcClient.of("sessionKey", sessionKey), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · public endpoint (no bearer token required) */
+    public Object aiWorkforce_listTasks()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/tasks", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks · operationId: aiWorkforce_submitTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_submitTask(String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/tasks", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-workforce/tasks/{id} · operationId: aiWorkforce_getTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_getTask(String id)
+    {
+        return client.request("GET", "/api/v1/ai-workforce/tasks/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/approve · operationId: aiWorkforce_approveTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_approveTask(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/approve", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId: aiWorkforce_cancelTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_cancelTask(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId: aiWorkforce_handoffTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_handoffTask(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/handoff", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/reject · operationId: aiWorkforce_rejectTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_rejectTask(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/reject", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/run · operationId: aiWorkforce_runTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_runTask(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/run", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · public endpoint (no bearer token required) */
+    public Object aiWorkforce_summarizeTask(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object amlTransactionMonitoring_get_()
     {

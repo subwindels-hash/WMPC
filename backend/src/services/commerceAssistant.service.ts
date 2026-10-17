@@ -9,6 +9,7 @@ import { searchProducts } from './search.service.js';
 import { getProduct } from './product.service.js';
 import { getOrder } from './order.service.js';
 import { getAccount as getLoyaltyAccount } from './loyalty.service.js';
+import { handoffBlocksReply } from './aiWorkforce.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -315,6 +316,18 @@ export async function sendMessage(userId: number, sessionKey: string, content: s
     const session = await dbtx.commerceAssistantSession.findFirst({ where: { session_key: sessionKey, user_id: userId } });
     if (!session) throw createError(404, 'SESSION_NOT_FOUND', 'Conversation not found');
     if (session.status === 'CLOSED') throw createError(409, 'SESSION_CLOSED', 'This conversation is closed.');
+
+    // A human handoff must stop the assistant. Previously only CLOSED was
+    // refused, so after `escalateSession` (status ESCALATED) the AI kept
+    // answering in a conversation a human now owned. Both the local session
+    // status and the orchestration handoff record are checked.
+    if (session.status === 'ESCALATED') {
+      throw createError(409, 'HUMAN_HANDOFF_ACTIVE', 'A human agent owns this conversation. AI replies are paused until it is handed back.');
+    }
+    const linked = await dbtx.aiAgentSession.findUnique({ where: { session_key: sessionKey }, select: { status: true } });
+    if (handoffBlocksReply(linked?.status)) {
+      throw createError(409, 'HUMAN_HANDOFF_ACTIVE', 'A human agent owns this conversation. AI replies are paused until it is handed back.');
+    }
 
     const history = (
       await dbtx.commerceAssistantMessage.findMany({

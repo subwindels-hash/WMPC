@@ -57,14 +57,18 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (39/39)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (40/40)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
     // Re-pinned 2026-09-26: 37 → 39 for support assignment/status and
     // escalation audit evidence. Both use withTenantId inside a scoped
     // transaction; the census still permits zero unattributed writes.
-    expect(sites.length).toBe(39);
+    // Re-pinned 2026-10-17: 39 → 40 for the AI workforce orchestrator's
+    // task audit writer (ai_workforce.* actions). It stamps through
+    // withTenantId() inside the task's own tenant transaction and writes only
+    // redacted metadata.
+    expect(sites.length).toBe(40);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

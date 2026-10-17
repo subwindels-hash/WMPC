@@ -1093,6 +1093,20 @@ type AiAgentTask {
   cost_units: Int!
   created_at: DateTime!
   completed_at: DateTime
+  correlation_id: String
+  idempotency_key: String
+  parent_task_id: Int
+  session_key: String
+  attempt_count: Int!
+  max_attempts: Int!
+  approval_status: String!
+  approved_by: Int
+  approved_at: DateTime
+  approval_note: String
+  error_code: String
+  error_message: String
+  started_at: DateTime
+  cancelled_at: DateTime
   tenant_id: Int
 }
 """Prisma model `AiAgentTool` — see prisma/schema.prisma for constraints.
@@ -12187,6 +12201,16 @@ type Query {
   aiTrainingDataset_get_by_size: JSON
   """GET /api/v1/ai-training-datasets/statistics · operationId `aiTrainingDataset_get_statistics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiTrainingDataset_get_statistics: JSON
+  """GET /api/v1/ai-workforce/audit · operationId `aiWorkforce_auditTrail` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_auditTrail: JSON
+  """GET /api/v1/ai-workforce/overview · operationId `aiWorkforce_overview` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_overview: JSON
+  """GET /api/v1/ai-workforce/runtime · operationId `aiWorkforce_runtimeStatus` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_runtimeStatus: JSON
+  """GET /api/v1/ai-workforce/tasks · operationId `aiWorkforce_listTasks` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_listTasks: JSON
+  """GET /api/v1/ai-workforce/tasks/{id} · operationId `aiWorkforce_getTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_getTask(id: String!): JSON
   """GET /api/v1/aml-monitoring · operationId `amlTransactionMonitoring_get_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   amlTransactionMonitoring_get_: JSON
   """GET /api/v1/aml-monitoring/{id} · operationId `amlTransactionMonitoring_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13654,6 +13678,22 @@ type Mutation {
   aiTrainingDataset_patch_id(id: String!, input: JSON!): JSON
   """DELETE /api/v1/ai-training-datasets/{id} · operationId `aiTrainingDataset_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiTrainingDataset_delete_id(id: String!): JSON
+  """POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId `aiWorkforce_resumeSession` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_resumeSession(sessionKey: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/tasks · operationId `aiWorkforce_submitTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_submitTask(input: JSON!): JSON
+  """POST /api/v1/ai-workforce/tasks/{id}/approve · operationId `aiWorkforce_approveTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_approveTask(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId `aiWorkforce_cancelTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_cancelTask(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId `aiWorkforce_handoffTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_handoffTask(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/tasks/{id}/reject · operationId `aiWorkforce_rejectTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_rejectTask(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/tasks/{id}/run · operationId `aiWorkforce_runTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_runTask(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId `aiWorkforce_summarizeTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_summarizeTask(id: String!, input: JSON!): JSON
   """POST /api/v1/aml-monitoring · operationId `amlTransactionMonitoring_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   amlTransactionMonitoring_post_(input: JSON!): JSON
   """PATCH /api/v1/aml-monitoring/{id} · operationId `amlTransactionMonitoring_patch_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

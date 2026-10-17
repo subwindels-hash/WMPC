@@ -7828,6 +7828,20 @@ CREATE TABLE "ai_agent_tasks" (
   "cost_units" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "completed_at" TIMESTAMP(3),
+  "correlation_id" TEXT,
+  "idempotency_key" TEXT,
+  "parent_task_id" INTEGER,
+  "session_key" TEXT,
+  "attempt_count" INTEGER NOT NULL DEFAULT 0,
+  "max_attempts" INTEGER NOT NULL DEFAULT 3,
+  "approval_status" TEXT NOT NULL DEFAULT 'NOT_REQUIRED',
+  "approved_by" INTEGER,
+  "approved_at" TIMESTAMP(3),
+  "approval_note" TEXT,
+  "error_code" TEXT,
+  "error_message" TEXT,
+  "started_at" TIMESTAMP(3),
+  "cancelled_at" TIMESTAMP(3),
   "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_tasks_pkey" PRIMARY KEY ("id")
 );
@@ -13518,9 +13532,17 @@ CREATE INDEX "ai_agents_tenant_id_idx" ON "ai_agents" ("tenant_id");
 
 CREATE INDEX "ai_agents_status_idx" ON "ai_agents" ("status");
 
+CREATE UNIQUE INDEX "ai_agent_tasks_correlation_id_key" ON "ai_agent_tasks" ("correlation_id");
+
+CREATE UNIQUE INDEX "ai_agent_tasks_idempotency_key_key" ON "ai_agent_tasks" ("idempotency_key");
+
 CREATE INDEX "ai_agent_tasks_tenant_id_idx" ON "ai_agent_tasks" ("tenant_id");
 
 CREATE INDEX "ai_agent_tasks_agent_id_status_idx" ON "ai_agent_tasks" ("agent_id", "status");
+
+CREATE INDEX "ai_agent_tasks_status_created_at_idx" ON "ai_agent_tasks" ("status", "created_at");
+
+CREATE INDEX "ai_agent_tasks_session_key_idx" ON "ai_agent_tasks" ("session_key");
 
 CREATE UNIQUE INDEX "digital_identities_did_key" ON "digital_identities" ("did");
 
