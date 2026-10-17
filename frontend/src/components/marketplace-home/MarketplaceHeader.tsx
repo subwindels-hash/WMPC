@@ -102,14 +102,38 @@ export default function MarketplaceHeader({ categories, walletBalance }: { categ
   return <>
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto max-w-[1540px] px-3 sm:px-5 xl:px-8">
-        <div className="flex items-center justify-between py-2 xl:hidden"><LocationControl/><div className="flex items-center gap-1"><Link href="/wishlist" aria-label="Wishlist" className="relative p-2"><MarketplaceIcon name="heart"/></Link><button onClick={() => dispatch(setCartOpen(true))} aria-label="Cart" className="relative p-2"><MarketplaceIcon name="cart"/>{count > 0 && <span className="absolute right-0 top-0 rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white">{count}</span>}</button>{isAuthenticated ? <NotificationBell/> : <Link href="/login" aria-label="Notifications" className="p-2"><MarketplaceIcon name="bell"/></Link>}</div></div>
-        <div className="flex items-center justify-between gap-4 py-3 xl:hidden"><Brand/><Link href={isAuthenticated ? '/profile' : '/login'} className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-violet-100 text-xs font-bold text-violet-700">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="text-xs"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span></Link></div>
-        <div className="pb-3 xl:hidden"><MarketplaceSearch categories={categories} compact/></div>
+        {/* Mobile / tablet (< xl): brand and account actions on the first
+            row, then the delivery location, search bar and wishlist heart on
+            the next one, so the search field sits between "Deliver to" and the
+            heart exactly as it does on the desktop row. On the narrowest
+            phones the search field takes its own full-width line and keeps the
+            heart at its end. */}
+        <div data-testid="header-mobile" className="xl:hidden">
+          <div className="flex items-center justify-between gap-3 py-2">
+            <Brand/>
+            <div className="flex items-center gap-1">
+              <button onClick={() => dispatch(setCartOpen(true))} aria-label="Cart" className="relative p-2"><MarketplaceIcon name="cart"/>{count > 0 && <span className="absolute right-0 top-0 rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white">{count}</span>}</button>
+              {isAuthenticated ? <NotificationBell/> : <Link href="/login" aria-label="Notifications" className="p-2"><MarketplaceIcon name="bell"/></Link>}
+              <Link href={isAuthenticated ? '/profile' : '/login'} aria-label={isAuthenticated ? 'My account' : 'Sign in'} className="ml-1 flex items-center gap-2 rounded-full p-1"><span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 text-xs font-bold text-violet-700">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="hidden text-xs sm:block"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span></Link>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pb-3">
+            <div className="shrink-0"><LocationControl/></div>
+            <div className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1">
+              <div className="min-w-0 flex-1"><MarketplaceSearch categories={categories} compact/></div>
+              <Link href="/wishlist" aria-label="Wishlist" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-violet-300 hover:text-violet-700"><MarketplaceIcon name="heart"/></Link>
+            </div>
+          </div>
+        </div>
 
-        <div className="hidden items-center gap-7 py-3 xl:flex">
-          <div className="w-56"><LocationControl/><div className="mt-3"><Brand/></div></div>
-          <div className="flex min-w-0 flex-1 items-center gap-3"><MarketplaceSearch categories={categories}/></div>
-          <div className="flex shrink-0 items-center gap-5"><Link href="/wishlist" className="flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="heart"/>Wishlist</Link><button onClick={() => dispatch(setCartOpen(true))} className="relative flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="cart"/>Cart{count > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-violet-700 px-1.5 py-0.5 text-[9px] text-white">{count}</span>}</button><div className="relative" ref={accountRef}><button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="text-left text-xs"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span><MarketplaceIcon name="chevronDown" className="h-4 w-4"/></button>{accountOpen && <div className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{isAuthenticated ? <><Link href="/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Profile</Link><Link href="/dashboard" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Dashboard</Link><Link href="/orders" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Orders</Link></> : <><Link href="/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Sign in</Link><Link href="/register" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Create account</Link></>}</div>}</div></div>
+        {/* Desktop (xl+): logo, "Deliver to", the search bar, then the
+            wishlist heart and the cart/account actions — the search field is
+            flanked by the location control and the heart. */}
+        <div data-testid="header-desktop" className="hidden items-center gap-5 py-3 xl:flex">
+          <Brand/>
+          <div className="shrink-0"><LocationControl/></div>
+          <div className="min-w-0 flex-1"><MarketplaceSearch categories={categories}/></div>
+          <div className="flex shrink-0 items-center gap-4"><Link href="/wishlist" className="flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="heart"/>Wishlist</Link><button onClick={() => dispatch(setCartOpen(true))} className="relative flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="cart"/>Cart{count > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-violet-700 px-1.5 py-0.5 text-[9px] text-white">{count}</span>}</button><div className="relative" ref={accountRef}><button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="text-left text-xs"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span><MarketplaceIcon name="chevronDown" className="h-4 w-4"/></button>{accountOpen && <div className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{isAuthenticated ? <><Link href="/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Profile</Link><Link href="/dashboard" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Dashboard</Link><Link href="/orders" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Orders</Link></> : <><Link href="/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Sign in</Link><Link href="/register" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Create account</Link></>}</div>}</div></div>
         </div>
       </div>
     </header>
