@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 
 export default function DigitalTwinCenter() {
   const [assets, setAssets] = useState<any[]>([]);
+  const [name, setName] = useState('');
+  const [assetType, setAssetType] = useState('warehouse');
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
@@ -10,10 +12,33 @@ export default function DigitalTwinCenter() {
       .then(r => r.json()).then(d => setAssets(d.data ?? [])).catch(() => {});
   }, []);
 
+  const createAsset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = localStorage.getItem('wmpc_access_token');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
+    const res = await fetch(`${apiUrl}/api/v1/digital-twin/assets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name, asset_type: assetType, status: 'HEALTHY', properties: { region: 'NG-LA' } }),
+    }).catch(() => null);
+    if (res && res.ok) {
+      const d = await res.json();
+      setAssets([d.data ?? { id: Date.now(), name, asset_type: assetType, status: 'HEALTHY', properties: { region: 'NG-LA' } }, ...assets]);
+      setName('');
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="border rounded p-4">
         <h3 className="font-semibold">Digital Twin Assets — {assets.length} + events/metrics/simulations + real-time visualization + operational intelligence</h3>
+        <form onSubmit={createAsset} className="mt-3 flex flex-wrap gap-2">
+          <input className="border rounded p-2 text-xs flex-1" placeholder="Twin asset name e.g. Lagos Fulfillment Hub" value={name} onChange={e => setName(e.target.value)} required />
+          <select className="border rounded p-2 text-xs" value={assetType} onChange={e => setAssetType(e.target.value)}>
+            {['marketplace', 'warehouse', 'logistics', 'infrastructure', 'financial'].map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <button type="submit" className="bg-black text-white px-3 py-1.5 rounded text-xs font-semibold">Register Twin Asset</button>
+        </form>
         <div className="mt-3 grid md:grid-cols-2 gap-3">
           {assets.map((a: any) => (
             <div key={a.id} className="text-sm p-3 bg-gray-50 rounded">

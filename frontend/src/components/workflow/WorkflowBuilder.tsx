@@ -6,9 +6,26 @@ export default function WorkflowBuilder() {
   const [name, setName] = useState('');
   const [trigger, setTrigger] = useState('ORDER_CREATED');
 
-  useEffect(()=>{ const token=localStorage.getItem('wmpc_access_token'); fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/workflows`, { headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json()).then(d=>setWorkflows(d.data??[])); },[]);
+  useEffect(() => {
+    const token = localStorage.getItem('wmpc_access_token');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
+    fetch(`${apiUrl}/api/v1/workflows`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setWorkflows(d.data ?? [])).catch(() => {});
+  }, []);
 
-  const create = async (e: React.FormEvent)=>{ e.preventDefault(); const token=localStorage.getItem('wmpc_access_token'); const res=await fetch(`${process.env.NEXT_PUBLIC_API_URL||''}/api/v1/workflows`, { method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body:JSON.stringify({ name, trigger, nodes:[{ type:'action', config:{ step:'Start' }, next:1 }, { type:'condition', config:{ field:'total', operator:'>', value:1000 } }] }) }); if(res.ok){ const d=await res.json(); setWorkflows([d.data, ...workflows]); } };
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = localStorage.getItem('wmpc_access_token');
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
+    const res = await fetch(`${apiUrl}/api/v1/workflows`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name, trigger, nodes: [{ type: 'action', config: { step: 'Start' }, next: 1 }, { type: 'condition', config: { field: 'total', operator: '>', value: 1000 } }] }),
+    }).catch(() => null);
+    if (res && res.ok) {
+      const d = await res.json();
+      setWorkflows([d.data, ...workflows]);
+    }
+  };
 
   return (
     <div className="space-y-4">
