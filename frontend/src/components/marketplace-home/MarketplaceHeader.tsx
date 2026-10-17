@@ -12,10 +12,7 @@ import MarketplaceIcon from './MarketplaceIcon';
 import MarketplaceMediaSearch from './MarketplaceMediaSearch';
 import type { HomeCategory } from './types';
 import { formatNaira } from '@/lib/constants';
-import BrandLogo from '@/components/brand/BrandLogo';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
-
-function Brand() { return <BrandLogo />; }
 
 export function LocationControl() {
   const [location, setLocation] = useState('Choose location');
@@ -102,38 +99,33 @@ export default function MarketplaceHeader({ categories, walletBalance }: { categ
   return <>
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto max-w-[1540px] px-3 sm:px-5 xl:px-8">
-        {/* Mobile / tablet (< xl): brand and account actions on the first
-            row, then the delivery location, search bar and wishlist heart on
-            the next one, so the search field sits between "Deliver to" and the
-            heart exactly as it does on the desktop row. On the narrowest
-            phones the search field takes its own full-width line and keeps the
-            heart at its end. */}
+        {/* Mobile / tablet (< xl): "Deliver to", the search bar and the
+            wishlist heart on one line, followed by cart, notifications and the
+            profile icon. On phones the search field drops to its own
+            full-width line and keeps the heart at its end. The header itself
+            carries no logo — the global menu above already shows the brand. */}
         <div data-testid="header-mobile" className="xl:hidden">
-          <div className="flex items-center justify-between gap-3 py-2">
-            <Brand/>
-            <div className="flex items-center gap-1">
-              <button onClick={() => dispatch(setCartOpen(true))} aria-label="Cart" className="relative p-2"><MarketplaceIcon name="cart"/>{count > 0 && <span className="absolute right-0 top-0 rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white">{count}</span>}</button>
-              {isAuthenticated ? <NotificationBell/> : <Link href="/login" aria-label="Notifications" className="p-2"><MarketplaceIcon name="bell"/></Link>}
-              <Link href={isAuthenticated ? '/profile' : '/login'} aria-label={isAuthenticated ? 'My account' : 'Sign in'} className="ml-1 flex items-center gap-2 rounded-full p-1"><span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 text-xs font-bold text-violet-700">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="hidden text-xs sm:block"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span></Link>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 pb-3">
+          <div className="flex flex-wrap items-center gap-2 py-2.5">
             <div className="shrink-0"><LocationControl/></div>
-            <div className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1">
+            <div className="order-last flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:flex-1">
               <div className="min-w-0 flex-1"><MarketplaceSearch categories={categories} compact/></div>
               <Link href="/wishlist" aria-label="Wishlist" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-violet-300 hover:text-violet-700"><MarketplaceIcon name="heart"/></Link>
+            </div>
+            <div className="ml-auto flex items-center gap-1 md:ml-0">
+              <button onClick={() => dispatch(setCartOpen(true))} aria-label="Cart" className="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"><MarketplaceIcon name="cart"/>{count > 0 && <span className="absolute right-0 top-0 rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white">{count}</span>}</button>
+              {isAuthenticated ? <NotificationBell/> : <Link href="/login" aria-label="Notifications" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"><MarketplaceIcon name="bell"/></Link>}
+              <Link href={isAuthenticated ? '/profile' : '/login'} aria-label={isAuthenticated ? 'My profile' : 'Sign in'} title={isAuthenticated ? 'My profile' : 'Sign in'} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-violet-100 text-xs font-bold text-violet-700 ring-1 ring-slate-200">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : isAuthenticated ? name[0] : <MarketplaceIcon name="user"/>}</Link>
             </div>
           </div>
         </div>
 
-        {/* Desktop (xl+): logo, "Deliver to", the search bar, then the
-            wishlist heart and the cart/account actions — the search field is
-            flanked by the location control and the heart. */}
+        {/* Desktop (xl+): "Deliver to", search bar, wishlist heart, cart,
+            notifications and the profile icon — no logo, and no "Hi, Guest"
+            text: the profile control is the avatar/user icon beside the bell. */}
         <div data-testid="header-desktop" className="hidden items-center gap-5 py-3 xl:flex">
-          <Brand/>
           <div className="shrink-0"><LocationControl/></div>
           <div className="min-w-0 flex-1"><MarketplaceSearch categories={categories}/></div>
-          <div className="flex shrink-0 items-center gap-4"><Link href="/wishlist" className="flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="heart"/>Wishlist</Link><button onClick={() => dispatch(setCartOpen(true))} className="relative flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="cart"/>Cart{count > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-violet-700 px-1.5 py-0.5 text-[9px] text-white">{count}</span>}</button><div className="relative" ref={accountRef}><button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="text-left text-xs"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span><MarketplaceIcon name="chevronDown" className="h-4 w-4"/></button>{accountOpen && <div className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{isAuthenticated ? <><Link href="/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Profile</Link><Link href="/dashboard" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Dashboard</Link><Link href="/orders" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Orders</Link></> : <><Link href="/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Sign in</Link><Link href="/register" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Create account</Link></>}</div>}</div></div>
+          <div className="flex shrink-0 items-center gap-4"><Link href="/wishlist" className="flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="heart"/>Wishlist</Link><button onClick={() => dispatch(setCartOpen(true))} className="relative flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="cart"/>Cart{count > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-violet-700 px-1.5 py-0.5 text-[9px] text-white">{count}</span>}</button>{isAuthenticated ? <NotificationBell/> : <Link href="/login" aria-label="Notifications" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"><MarketplaceIcon name="bell"/></Link>}<div className="relative" ref={accountRef}><button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" aria-label="Account menu" title="Account" className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-violet-100 text-xs font-bold text-violet-700 ring-1 ring-slate-200">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : isAuthenticated ? name[0] : <MarketplaceIcon name="user"/>}</button>{accountOpen && <div className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{isAuthenticated ? <><Link href="/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Profile</Link><Link href="/dashboard" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Dashboard</Link><Link href="/orders" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Orders</Link></> : <><Link href="/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Sign in</Link><Link href="/register" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Create account</Link></>}</div>}</div></div>
         </div>
       </div>
     </header>
@@ -144,5 +136,5 @@ export default function MarketplaceHeader({ categories, walletBalance }: { categ
 export function MarketplaceNavigation({ walletBalance }: { walletBalance: number | null }) {
   const isAuthenticated = useIsAuthenticated();
   const links = [['Home','/'],['Shop','/products'],['Vendors','/store'],['Food','/food'],['Deals','/products?deals=1'],['Live','/live'],['Subscriptions','/subscriptions'],['Digital Products','/products?productType=DIGITAL'],['New Arrivals','/products?sort=newest'],['All pages','/all-pages']];
-  return <nav aria-label="Marketplace navigation" className="hidden border-b border-slate-200 bg-white xl:block"><div className="mx-auto flex h-12 max-w-[1540px] items-center px-5 xl:px-8"><Link href="/products" className="mr-7 flex h-9 w-48 items-center justify-between rounded-lg bg-violet-700 px-4 text-xs font-bold text-white"><span className="flex items-center gap-2"><MarketplaceIcon name="menu" className="h-4 w-4"/>All Categories</span><MarketplaceIcon name="chevronDown" className="h-4 w-4"/></Link><div className="flex h-full min-w-0 flex-1 items-center gap-7 overflow-hidden">{links.map(([label,href], index) => <Link key={label} href={href} className={`relative flex h-full shrink-0 items-center text-xs font-bold ${index === 0 ? 'text-violet-700 after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-violet-700' : 'text-slate-800 hover:text-violet-700'}`}>{label}{label === 'Subscriptions' && <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[8px] text-white">HOT</span>}</Link>)}</div><div className="ml-4 flex shrink-0 items-center gap-5 border-l border-slate-200 pl-5">{isAuthenticated && walletBalance !== null && <Link href="/wallet" className="flex items-center gap-2 text-xs"><MarketplaceIcon name="wallet"/><span><strong className="block">Wallet</strong><span className="text-[10px] text-slate-500">{formatNaira(walletBalance ?? 0)}</span></span></Link>}<Link href="/orders" className="flex items-center gap-1 text-xs font-semibold"><MarketplaceIcon name="orders"/>Orders</Link><Link href="/messages" className="flex items-center gap-1 text-xs font-semibold"><MarketplaceIcon name="messages"/>Messages</Link><div className="flex items-center gap-1"><NotificationBell/></div></div></div></nav>;
+  return <nav aria-label="Marketplace navigation" className="hidden border-b border-slate-200 bg-white xl:block"><div className="mx-auto flex h-12 max-w-[1540px] items-center px-5 xl:px-8"><Link href="/products" className="mr-7 flex h-9 w-48 items-center justify-between rounded-lg bg-violet-700 px-4 text-xs font-bold text-white"><span className="flex items-center gap-2"><MarketplaceIcon name="menu" className="h-4 w-4"/>All Categories</span><MarketplaceIcon name="chevronDown" className="h-4 w-4"/></Link><div className="flex h-full min-w-0 flex-1 items-center gap-7 overflow-hidden">{links.map(([label,href], index) => <Link key={label} href={href} className={`relative flex h-full shrink-0 items-center text-xs font-bold ${index === 0 ? 'text-violet-700 after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-violet-700' : 'text-slate-800 hover:text-violet-700'}`}>{label}{label === 'Subscriptions' && <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[8px] text-white">HOT</span>}</Link>)}</div><div className="ml-4 flex shrink-0 items-center gap-5 border-l border-slate-200 pl-5">{isAuthenticated && walletBalance !== null && <Link href="/wallet" className="flex items-center gap-2 text-xs"><MarketplaceIcon name="wallet"/><span><strong className="block">Wallet</strong><span className="text-[10px] text-slate-500">{formatNaira(walletBalance ?? 0)}</span></span></Link>}<Link href="/orders" className="flex items-center gap-1 text-xs font-semibold"><MarketplaceIcon name="orders"/>Orders</Link><Link href="/messages" className="flex items-center gap-1 text-xs font-semibold"><MarketplaceIcon name="messages"/>Messages</Link></div></div></nav>;
 }

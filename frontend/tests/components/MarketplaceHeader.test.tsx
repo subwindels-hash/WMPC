@@ -55,13 +55,35 @@ describe('marketplace header layout', () => {
     expect(wishlist.parentElement?.contains(search)).toBe(true);
   });
 
-  it('keeps the brand logo ahead of the location and the search field', () => {
+  it('does not repeat the brand logo inside the marketplace header', () => {
+    renderHeader();
+    // The global menu above the page already shows the WINDELS lockup.
+    expect(screen.queryByRole('link', { name: 'Windels Marketplace Community home' })).toBeNull();
+    expect(screen.queryByText(/Hi, Guest/)).toBeNull();
+  });
+
+  it('shows the profile icon right after the bell on desktop', () => {
     renderHeader();
     const desktop = screen.getByTestId('header-desktop');
 
-    const brand = within(desktop).getByRole('link', { name: 'Windels Marketplace Community home' });
-    const location = within(desktop).getByRole('button', { name: /^Delivery location:/ });
+    const bell = within(desktop).getByRole('link', { name: 'Notifications' });
+    const profile = within(desktop).getByRole('button', { name: 'Account menu' });
 
-    expect(isBefore(brand, location)).toBe(true);
+    expect(isBefore(bell, profile)).toBe(true);
+    // Icon only — no "Hi, Guest / Sign In" copy in the top row.
+    expect(profile.textContent).toBe('');
+    expect(profile.querySelector('svg')).not.toBeNull();
+  });
+
+  it('shows the profile icon right after the bell on mobile', () => {
+    renderHeader();
+    const mobile = screen.getByTestId('header-mobile');
+
+    const bell = within(mobile).getByRole('link', { name: 'Notifications' });
+    const profile = within(mobile).getByRole('link', { name: 'Sign in' });
+
+    expect(isBefore(bell, profile)).toBe(true);
+    expect(profile.textContent).toBe('');
+    expect(profile.querySelector('svg')).not.toBeNull();
   });
 });
