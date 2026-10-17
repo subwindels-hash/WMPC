@@ -1,136 +1,48 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import api from '@/lib/api';
+import type { Product } from '@/types/product.types';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import { PRODUCT_TYPES } from '@/lib/commerceTypes';
+import { formatMoney } from '@/components/marketplace/formatMoney';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 export default function VendorProductsPage() {
-  const [products, setProducts] = useState<any[]>([]);
+  const vendorId = useSelector((state: RootState) => state.auth.user?.id);
+  const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-
-  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-
-  const loadProducts = useCallback(() => {
-    fetch(`${apiUrl}/api/v1/products?vendorId=me&limit=50`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}` },
-    })
-      .then((r) => r.json())
-      .then((d) => setProducts(d.data?.items ?? d.data ?? []))
-      .catch(() => setProducts([]));
-  }, [apiUrl]);
-
+  const [type, setType] = useState('');
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState<number | null>(null);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
-
-  const toggleProductStatus = async (product: any) => {
-    const nextStatus = product.status === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
-    setProducts((prev) =>
-      prev.map((p) => (p.id === product.id ? { ...p, status: nextStatus } : p)),
-    );
-    const token = localStorage.getItem('wmpc_access_token');
-    await fetch(`${apiUrl}/api/v1/products/${product.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status: nextStatus }),
-    }).catch(() => {});
-  };
-
-  const filtered = products.filter((p) => {
-    const pType = p.product_type ?? 'PHYSICAL';
-    if (typeFilter && pType !== typeFilter) return false;
-    if (statusFilter && p.status !== statusFilter) return false;
-    if (search.trim() && !String(p.name || '').toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
-
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Product catalogue</h1>
-          <p className="text-sm text-slate-600">Manage every product type — physical, digital, services, courses, subscriptions and more.</p>
-        </div>
-        <Link href="/vendor/products/new" className="bg-black text-white px-4 py-2 rounded text-sm font-medium">+ New Product</Link>
-      </div>
-      <div className="grid md:grid-cols-4 gap-3 text-xs">
-        {PRODUCT_TYPES.map((t) => {
-          const active = typeFilter === t.value;
-          return (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => setTypeFilter(active ? '' : t.value)}
-              className={`border rounded p-3 text-left transition ${active ? 'border-slate-900 bg-slate-50' : 'hover:bg-gray-50'}`}
-            >
-              <div>{t.icon} <span className="font-semibold">{t.label}</span></div>
-              <div className="text-[10px] text-gray-500 font-mono mt-1">{t.value}</div>
-            </button>
-          );
-        })}
-      </div>
-      <div className="border rounded">
-        <div className="p-3 font-semibold bg-gray-50 dark:bg-gray-800 flex flex-wrap items-center justify-between gap-2">
-          <span>My products ({filtered.length})</span>
-          <div className="flex items-center gap-2 font-normal text-xs">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products..."
-              className="rounded border bg-white px-2.5 py-1"
-            />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded border bg-white px-2.5 py-1"
-            >
-              <option value="">All statuses</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="DRAFT">DRAFT</option>
-            </select>
-            {(typeFilter || statusFilter || search) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setTypeFilter('');
-                  setStatusFilter('');
-                  setSearch('');
-                }}
-                className="text-blue-600 hover:underline"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        </div>
-        {filtered.length === 0 ? (
-          <div className="p-6 text-center text-gray-500">No products yet — add your first product to start selling.</div>
-        ) : (
-          <div className="divide-y">
-            {filtered.map((p: any) => (
-              <div key={p.id} className="p-3 flex justify-between items-center gap-3">
-                <div>
-                  <div className="font-medium">{p.name}</div>
-                  <div className="text-xs text-gray-500">{p.product_type ?? 'PHYSICAL'} • {p.status} • ₦{p.price}</div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void toggleProductStatus(p)}
-                    className="rounded border px-2.5 py-1 text-xs hover:bg-gray-50"
-                  >
-                    {p.status === 'ACTIVE' ? 'Set Draft' : 'Publish'}
-                  </button>
-                  <Link href={`/vendor/products/${p.id}/edit`} className="text-sm text-blue-600">Edit →</Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+    if (!vendorId) return;
+    let cancelled = false; const controller = new AbortController();
+    setLoading(true); setError('');
+    const timer = setTimeout(() => {
+      api.get('/products', { signal: controller.signal, params: { search: search || undefined, productType: type || undefined, vendorId, page, limit: 20 } }).then(res => {
+        if (!cancelled) { setProducts(Array.isArray(res.data?.data) ? res.data.data : []); setMeta(res.data.meta?.pagination ?? { total: res.data?.data?.length ?? 0, totalPages: 1 }); }
+      }).catch(() => { if (!cancelled) setError('Your product catalog could not be loaded. Please retry.'); }).finally(() => { if (!cancelled) setLoading(false); });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); controller.abort(); };
+  }, [search, type, vendorId, page, revision]);
+  async function toggle(product: Product) {
+    if (saving || product.status !== 'ACTIVE') return;
+    setSaving(product.id); setError('');
+    try { await api.put(`/products/${product.id}`, { status: 'DRAFT' }); setRevision(value => value + 1); }
+    catch { setError('The status change was not saved. Your listing has not been changed in this view.'); }
+    finally { setSaving(null); }
+  }
+  return <div className="space-y-5">
+    <header className="flex flex-wrap justify-between gap-3"><div><p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-orange-800">Supplier catalog management</p><h1 className={styles.title}>Product catalog</h1><p className="mt-2 text-xs text-neutral-500">Your published listings and current stock, filtered by your account. Draft and review-state inventory requires an approved owner-list API and is not shown here.</p></div><Link href="/vendor/products/new" className={styles.button}>+ New product</Link></header>
+    <div className={`${styles.panel} flex flex-wrap gap-4`}><label className="min-w-0 flex-1 text-xs">Search your listings<input aria-label="Search your listings" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} className={`${styles.searchInput} mt-1`} /></label><label className="text-xs">Product type<select className={`${styles.searchInput} mt-1`} value={type} onChange={event => { setType(event.target.value); setPage(1); }}><option value="">All types</option>{PRODUCT_TYPES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label></div>
+    {error && <div role="alert" className={styles.panel}>{error}<button onClick={() => setRevision(value => value + 1)} className={`${styles.secondary} ml-3`}>Retry</button></div>}
+    {loading ? <p role="status" className={styles.panel}>Loading your products…</p> : !error && <section className={`${styles.frame} overflow-hidden`}><div className="border-b border-neutral-200 px-4 py-3 text-sm font-bold">{meta.total} listings</div>{products.length ? products.map(product => <article key={product.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 p-4 last:border-0"><div className="min-w-0"><h2 className="text-sm font-semibold">{product.name}</h2><p className="mt-1 text-xs text-neutral-500">{product.product_type || 'PHYSICAL'} · {product.status} · {product.stock} in stock · {formatMoney(product.price, product.currency)}</p></div><div className="flex items-center gap-2">{product.status === 'ACTIVE' && <button disabled={saving !== null} className={styles.secondary} onClick={() => toggle(product)}>{saving === product.id ? 'Saving…' : 'Set draft'}</button>}<Link href={`/vendor/products/${product.id}/edit`} className={styles.button}>Edit listing →</Link></div></article>) : <p className="p-8 text-center text-sm text-neutral-500">No listings match these filters.</p>}</section>}
+    <nav aria-label="Supplier catalog pagination" className="flex items-center justify-center gap-3"><button className={styles.secondary} disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}>Previous</button><span className="text-xs">Page {page} of {Math.max(1, meta.totalPages)}</span><button className={styles.secondary} disabled={page >= meta.totalPages || loading} onClick={() => setPage(value => value + 1)}>Next</button></nav>
+  </div>;
 }
-

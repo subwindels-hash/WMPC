@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { SAMPLE_FOOD_VENDORS } from './demoFoodVendors';
 import type { FoodVendor } from './food.types';
@@ -10,40 +10,43 @@ interface FoodVendorsResponse {
 }
 
 /**
- * Loads public food vendors from `GET /api/v1/food/vendors`.
- *
- * The endpoint only returns kitchens with an active menu, so an empty answer
- * is a legitimate "no food vendors yet" state — the sample kitchens keep the
- * homepage surface informative instead of collapsing to a blank box. Sample
- * rows are flagged so their dishes can never be added to a real cart.
+ * Loads public kitchens from the existing food catalog. Homepage quick order
+ * passes allowSamples=false: empty/error states never substitute demo listings.
+ * The legacy directory's opt-in sample behavior is preserved separately.
  */
-export function useFoodVendors(limit = 8) {
+export function useFoodVendors(limit = 8, allowSamples = true) {
   const [vendors, setVendors] = useState<FoodVendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [sample, setSample] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
+    setError(null);
 
     api
-      .get('/food/vendors', { params: { limit } })
+      .get('/food/vendors', { params: { limit }, signal: controller.signal })
       .then((response) => {
         if (cancelled) return;
         const payload = response.data?.data as FoodVendorsResponse | FoodVendor[] | undefined;
         const list = Array.isArray(payload) ? payload : payload?.vendors;
         if (Array.isArray(list) && list.length) {
-          setVendors(list.slice(0, limit));
+          setVendors(list.filter(vendor => allowSamples || (!vendor.sample && Number.isSafeInteger(vendor.id) && vendor.id > 0)).slice(0, limit));
           setSample(false);
         } else {
-          setVendors(SAMPLE_FOOD_VENDORS.slice(0, limit));
-          setSample(true);
+          setVendors(allowSamples ? SAMPLE_FOOD_VENDORS.slice(0, limit) : []);
+          setSample(allowSamples);
         }
       })
       .catch(() => {
         if (cancelled) return;
-        setVendors(SAMPLE_FOOD_VENDORS.slice(0, limit));
-        setSample(true);
+        setError('Food vendors are temporarily unavailable. Please try again.');
+        setVendors(allowSamples ? SAMPLE_FOOD_VENDORS.slice(0, limit) : []);
+        setSample(allowSamples);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -51,8 +54,9 @@ export function useFoodVendors(limit = 8) {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [limit]);
+  }, [limit, allowSamples, attempt]);
 
-  return { vendors, loading, sample };
+  return { vendors, loading, sample, error, retry };
 }

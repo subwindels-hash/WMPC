@@ -1,41 +1,23 @@
 'use client';
-
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
-
-interface Category { id: number; name: string; slug?: string }
-const FALLBACK: Category[] = ['Electronics', 'Fashion', 'Home & Kitchen', 'Beauty', 'Phones & Tablets', 'Computing', 'Groceries', 'Baby & Kids', 'Sports', 'Automotive', 'Books', 'Digital Products']
-  .map((name, i) => ({ id: i + 1, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') }));
-const ICONS = ['📱', '👕', '🏠', '💄', '📲', '💻', '🛒', '🧸', '⚽', '🚙', '📚', '🎧'];
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import type { CatalogCategory } from '@/components/marketplace/CategorySidebar';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>(FALLBACK);
+  const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
-    api.get('/products/categories').then((r) => {
-      const data = r.data?.data;
-      if (Array.isArray(data) && data.length) setCategories(data);
-    }).catch(() => undefined);
-  }, []);
-
-  return (
-    <main className="bg-slate-50 text-slate-900">
-      <section className="bg-gradient-to-br from-primary-950 via-primary-950 to-slate-950 text-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-primary-300">Shop by category</p>
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">Every category. Every theme. One marketplace.</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Browse verified vendors across all WMPC categories — the same catalogue appears in every homepage theme.</p>
-        </div>
-      </section>
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-10 sm:grid-cols-3 sm:px-6 lg:grid-cols-4 lg:px-8">
-        {categories.map((c, i) => (
-          <Link key={c.id} href={`/products?category=${c.slug ?? c.id}`} className="group rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:ring-primary-300">
-            <div className="text-4xl">{ICONS[i % ICONS.length]}</div>
-            <h2 className="mt-3 text-sm font-extrabold group-hover:text-primary-700">{c.name}</h2>
-            <p className="mt-1 text-xs text-slate-500">Shop now →</p>
-          </Link>
-        ))}
-      </div>
-    </main>
-  );
+    let cancelled = false; setLoading(true); setError(false);
+    api.get('/products/categories').then(res => { if (!cancelled) { if (!Array.isArray(res.data?.data)) throw new Error('Invalid categories'); setCategories(res.data.data); } }).catch(() => { if (!cancelled) setError(true); }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [revision]);
+  const roots = categories.filter(category => !category.parent_id);
+  return <PublicFeaturePage path="/categories" title="Source by category" description="Explore the actual WMPC catalog, from departments to product listings.">
+    {loading ? <p role="status" className={styles.panel}>Loading categories…</p> : error ? <div role="alert" className={styles.panel}>Categories are unavailable.<button className={`${styles.secondary} ml-3`} onClick={() => setRevision(value => value + 1)}>Retry</button></div> : !categories.length ? <p className={styles.panel}>No categories have been published yet.</p> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(roots.length ? roots : categories).map(category => <section key={category.id} className={styles.panel}><Link href={`/products?categoryId=${category.id}`} className="text-base font-bold hover:text-orange-800">{category.name} →</Link><div className="mt-4 flex flex-wrap gap-2">{category.children?.map(child => <Link key={child.id} href={`/products?categoryId=${child.id}`} className="rounded border border-neutral-200 px-3 py-2 text-xs text-neutral-600 hover:border-orange-300">{child.name}</Link>)}</div></section>)}</div>}
+  </PublicFeaturePage>;
 }

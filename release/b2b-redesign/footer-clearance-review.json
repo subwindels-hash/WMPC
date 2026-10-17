@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-10-17T23:05:14.222Z",
+  "environment": "Local production build; backend unavailable; no API mocks.",
+  "results": [
+    {
+      "width": 360,
+      "overlaps": [],
+      "iconBottom": 928,
+      "footerCreditBottom": 820.1875,
+      "mobileNavClear": true,
+      "overflow": false,
+      "chatOpensAndCloses": true
+    },
+    {
+      "width": 390,
+      "overlaps": [],
+      "iconBottom": 928,
+      "footerCreditBottom": 820.1875,
+      "mobileNavClear": true,
+      "overflow": false,
+      "chatOpensAndCloses": true
+    },
+    {
+      "width": 768,
+      "overlaps": [],
+      "iconBottom": 928,
+      "footerCreditBottom": 814,
+      "mobileNavClear": true,
+      "overflow": false,
+      "chatOpensAndCloses": true
+    },
+    {
+      "width": 1024,
+      "overlaps": [],
+      "iconBottom": 996,
+      "footerCreditBottom": 877.5,
+      "mobileNavClear": true,
+      "overflow": false,
+      "chatOpensAndCloses": true
+    },
+    {
+      "width": 1440,
+      "overlaps": [],
+      "iconBottom": 996,
+      "footerCreditBottom": 877.5,
+      "mobileNavClear": true,
+      "overflow": false,
+      "chatOpensAndCloses": true
+    }
+  ]
+}

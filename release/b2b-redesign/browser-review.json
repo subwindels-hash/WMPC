@@ -1,0 +1,909 @@
+{
+  "environment": "Local production frontend; backend unavailable. No intercepted APIs, seeded listings or authenticated session.",
+  "generatedAt": "2026-10-17T22:58:55.429Z",
+  "routes": [
+    {
+      "name": "home",
+      "requestedRoute": "/",
+      "resolvedPath": "/",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "nigeriaServicesBelowSourcing": true,
+      "allNigeriaServicesSingleRow": true,
+      "nigeriaServicesScrollBothWays": true,
+      "liveBelowSlider": true,
+      "singleLiveSection": true,
+      "eventsBelowPlanning": true,
+      "singleUpcomingSection": true,
+      "eventsDirectoryLinked": true,
+      "announcementAboveMenu": true,
+      "singleSiteAnnouncement": true,
+      "announcementPauseWorks": true,
+      "foodBelowLive": true,
+      "singleFoodSection": true,
+      "foodDirectoryLinked": true,
+      "foodNoDemoKitchens": true,
+      "rfqBelowApps": true,
+      "catalogNoticeBelowDeals": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "catalog",
+      "requestedRoute": "/products",
+      "resolvedPath": "/products",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "mobileFiltersCollapsed": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "cart",
+      "requestedRoute": "/cart",
+      "resolvedPath": "/cart",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "categories",
+      "requestedRoute": "/categories",
+      "resolvedPath": "/categories",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "search",
+      "requestedRoute": "/search?q=bolts&sort=price_asc&page=2",
+      "resolvedPath": "/search",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "mobileFiltersCollapsed": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-unavailable",
+      "requestedRoute": "/stores/1",
+      "resolvedPath": "/stores/1",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "product-unavailable",
+      "requestedRoute": "/products/1",
+      "resolvedPath": "/products/1",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "checkout-guest",
+      "requestedRoute": "/checkout",
+      "resolvedPath": "/login",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "buyer-guest",
+      "requestedRoute": "/dashboard",
+      "resolvedPath": "/portal",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "vendor-guest",
+      "requestedRoute": "/vendor/products",
+      "resolvedPath": "/portal",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "editor-guest",
+      "requestedRoute": "/vendor/products/1/edit",
+      "resolvedPath": "/portal",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-inquiry-guest",
+      "requestedRoute": "/messages?recipientId=7",
+      "resolvedPath": "/login",
+      "width": 360,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "recipientRedirectPreserved": true
+    },
+    {
+      "name": "home",
+      "requestedRoute": "/",
+      "resolvedPath": "/",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "nigeriaServicesBelowSourcing": true,
+      "allNigeriaServicesSingleRow": true,
+      "nigeriaServicesScrollBothWays": true,
+      "liveBelowSlider": true,
+      "singleLiveSection": true,
+      "eventsBelowPlanning": true,
+      "singleUpcomingSection": true,
+      "eventsDirectoryLinked": true,
+      "announcementAboveMenu": true,
+      "singleSiteAnnouncement": true,
+      "announcementPauseWorks": true,
+      "foodBelowLive": true,
+      "singleFoodSection": true,
+      "foodDirectoryLinked": true,
+      "foodNoDemoKitchens": true,
+      "rfqBelowApps": true,
+      "catalogNoticeBelowDeals": true,
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-home-mobile.png"
+    },
+    {
+      "name": "catalog",
+      "requestedRoute": "/products",
+      "resolvedPath": "/products",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "mobileFiltersCollapsed": true,
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-catalog-mobile.png"
+    },
+    {
+      "name": "cart",
+      "requestedRoute": "/cart",
+      "resolvedPath": "/cart",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-cart-mobile.png"
+    },
+    {
+      "name": "categories",
+      "requestedRoute": "/categories",
+      "resolvedPath": "/categories",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-categories-mobile.png"
+    },
+    {
+      "name": "search",
+      "requestedRoute": "/search?q=bolts&sort=price_asc&page=2",
+      "resolvedPath": "/search",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "mobileFiltersCollapsed": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-unavailable",
+      "requestedRoute": "/stores/1",
+      "resolvedPath": "/stores/1",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-supplier-unavailable-mobile.png"
+    },
+    {
+      "name": "product-unavailable",
+      "requestedRoute": "/products/1",
+      "resolvedPath": "/products/1",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "checkout-guest",
+      "requestedRoute": "/checkout",
+      "resolvedPath": "/login",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "buyer-guest",
+      "requestedRoute": "/dashboard",
+      "resolvedPath": "/portal",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "vendor-guest",
+      "requestedRoute": "/vendor/products",
+      "resolvedPath": "/portal",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "editor-guest",
+      "requestedRoute": "/vendor/products/1/edit",
+      "resolvedPath": "/portal",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-inquiry-guest",
+      "requestedRoute": "/messages?recipientId=7",
+      "resolvedPath": "/login",
+      "width": 390,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "recipientRedirectPreserved": true
+    },
+    {
+      "name": "home",
+      "requestedRoute": "/",
+      "resolvedPath": "/",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "nigeriaServicesBelowSourcing": true,
+      "allNigeriaServicesSingleRow": true,
+      "nigeriaServicesScrollBothWays": true,
+      "liveBelowSlider": true,
+      "singleLiveSection": true,
+      "eventsBelowPlanning": true,
+      "singleUpcomingSection": true,
+      "eventsDirectoryLinked": true,
+      "announcementAboveMenu": true,
+      "singleSiteAnnouncement": true,
+      "announcementPauseWorks": true,
+      "foodBelowLive": true,
+      "singleFoodSection": true,
+      "foodDirectoryLinked": true,
+      "foodNoDemoKitchens": true,
+      "rfqBelowApps": true,
+      "catalogNoticeBelowDeals": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "catalog",
+      "requestedRoute": "/products",
+      "resolvedPath": "/products",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "cart",
+      "requestedRoute": "/cart",
+      "resolvedPath": "/cart",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "categories",
+      "requestedRoute": "/categories",
+      "resolvedPath": "/categories",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "search",
+      "requestedRoute": "/search?q=bolts&sort=price_asc&page=2",
+      "resolvedPath": "/search",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-unavailable",
+      "requestedRoute": "/stores/1",
+      "resolvedPath": "/stores/1",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "product-unavailable",
+      "requestedRoute": "/products/1",
+      "resolvedPath": "/products/1",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "checkout-guest",
+      "requestedRoute": "/checkout",
+      "resolvedPath": "/login",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "buyer-guest",
+      "requestedRoute": "/dashboard",
+      "resolvedPath": "/portal",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "vendor-guest",
+      "requestedRoute": "/vendor/products",
+      "resolvedPath": "/portal",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "editor-guest",
+      "requestedRoute": "/vendor/products/1/edit",
+      "resolvedPath": "/portal",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-inquiry-guest",
+      "requestedRoute": "/messages?recipientId=7",
+      "resolvedPath": "/login",
+      "width": 768,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "recipientRedirectPreserved": true
+    },
+    {
+      "name": "home",
+      "requestedRoute": "/",
+      "resolvedPath": "/",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "nigeriaServicesBelowSourcing": true,
+      "allNigeriaServicesSingleRow": true,
+      "nigeriaServicesScrollBothWays": true,
+      "liveBelowSlider": true,
+      "singleLiveSection": true,
+      "eventsBelowPlanning": true,
+      "singleUpcomingSection": true,
+      "eventsDirectoryLinked": true,
+      "announcementAboveMenu": true,
+      "singleSiteAnnouncement": true,
+      "announcementPauseWorks": true,
+      "foodBelowLive": true,
+      "singleFoodSection": true,
+      "foodDirectoryLinked": true,
+      "foodNoDemoKitchens": true,
+      "rfqBelowApps": true,
+      "catalogNoticeBelowDeals": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "catalog",
+      "requestedRoute": "/products",
+      "resolvedPath": "/products",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "cart",
+      "requestedRoute": "/cart",
+      "resolvedPath": "/cart",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "categories",
+      "requestedRoute": "/categories",
+      "resolvedPath": "/categories",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "search",
+      "requestedRoute": "/search?q=bolts&sort=price_asc&page=2",
+      "resolvedPath": "/search",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-unavailable",
+      "requestedRoute": "/stores/1",
+      "resolvedPath": "/stores/1",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "product-unavailable",
+      "requestedRoute": "/products/1",
+      "resolvedPath": "/products/1",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "checkout-guest",
+      "requestedRoute": "/checkout",
+      "resolvedPath": "/login",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "buyer-guest",
+      "requestedRoute": "/dashboard",
+      "resolvedPath": "/portal",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "vendor-guest",
+      "requestedRoute": "/vendor/products",
+      "resolvedPath": "/portal",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "editor-guest",
+      "requestedRoute": "/vendor/products/1/edit",
+      "resolvedPath": "/portal",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false
+    },
+    {
+      "name": "supplier-inquiry-guest",
+      "requestedRoute": "/messages?recipientId=7",
+      "resolvedPath": "/login",
+      "width": 1024,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "recipientRedirectPreserved": true
+    },
+    {
+      "name": "home",
+      "requestedRoute": "/",
+      "resolvedPath": "/",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "nigeriaServicesBelowSourcing": true,
+      "allNigeriaServicesSingleRow": true,
+      "nigeriaServicesScrollBothWays": true,
+      "liveBelowSlider": true,
+      "singleLiveSection": true,
+      "eventsBelowPlanning": true,
+      "singleUpcomingSection": true,
+      "eventsDirectoryLinked": true,
+      "announcementAboveMenu": true,
+      "singleSiteAnnouncement": true,
+      "announcementPauseWorks": true,
+      "foodBelowLive": true,
+      "singleFoodSection": true,
+      "foodDirectoryLinked": true,
+      "foodNoDemoKitchens": true,
+      "rfqBelowApps": true,
+      "catalogNoticeBelowDeals": true,
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-home.png"
+    },
+    {
+      "name": "catalog",
+      "requestedRoute": "/products",
+      "resolvedPath": "/products",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-catalog.png"
+    },
+    {
+      "name": "cart",
+      "requestedRoute": "/cart",
+      "resolvedPath": "/cart",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-cart.png"
+    },
+    {
+      "name": "categories",
+      "requestedRoute": "/categories",
+      "resolvedPath": "/categories",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-categories.png"
+    },
+    {
+      "name": "search",
+      "requestedRoute": "/search?q=bolts&sort=price_asc&page=2",
+      "resolvedPath": "/search",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "categoryRetryAvailable": true,
+      "categorySelectionDisabled": true,
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-search.png"
+    },
+    {
+      "name": "supplier-unavailable",
+      "requestedRoute": "/stores/1",
+      "resolvedPath": "/stores/1",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-supplier-unavailable.png"
+    },
+    {
+      "name": "product-unavailable",
+      "requestedRoute": "/products/1",
+      "resolvedPath": "/products/1",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-product-unavailable.png"
+    },
+    {
+      "name": "checkout-guest",
+      "requestedRoute": "/checkout",
+      "resolvedPath": "/login",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-checkout-guest.png"
+    },
+    {
+      "name": "buyer-guest",
+      "requestedRoute": "/dashboard",
+      "resolvedPath": "/portal",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-buyer-guest.png"
+    },
+    {
+      "name": "vendor-guest",
+      "requestedRoute": "/vendor/products",
+      "resolvedPath": "/portal",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-vendor-guest.png"
+    },
+    {
+      "name": "editor-guest",
+      "requestedRoute": "/vendor/products/1/edit",
+      "resolvedPath": "/portal",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "screenshot": "screenshots/after-editor-guest.png"
+    },
+    {
+      "name": "supplier-inquiry-guest",
+      "requestedRoute": "/messages?recipientId=7",
+      "resolvedPath": "/login",
+      "width": 1440,
+      "httpStatus": 200,
+      "horizontalOverflow": false,
+      "clientErrors": [],
+      "pathMismatch": false,
+      "recipientRedirectPreserved": true,
+      "screenshot": "screenshots/after-supplier-inquiry-guest.png"
+    }
+  ],
+  "interactions": [
+    {
+      "width": 360,
+      "name": "mobile modals",
+      "focusTrapped": true,
+      "menuEscapeCloses": true,
+      "menuFocusRestored": true,
+      "categoriesEscapeCloses": true
+    },
+    {
+      "width": 360,
+      "name": "search and sort URL",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "name": "price filter validation and correction",
+      "invalidRangeKeptUrl": true,
+      "correctedRangeInUrl": true
+    },
+    {
+      "width": 360,
+      "name": "unavailable product retry and buy intent",
+      "retryCompleted": true,
+      "intentRemoved": true,
+      "cartUnchanged": true
+    },
+    {
+      "width": 390,
+      "name": "mobile modals",
+      "focusTrapped": true,
+      "menuEscapeCloses": true,
+      "menuFocusRestored": true,
+      "categoriesEscapeCloses": true
+    },
+    {
+      "width": 390,
+      "name": "search and sort URL",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "name": "price filter validation and correction",
+      "invalidRangeKeptUrl": true,
+      "correctedRangeInUrl": true
+    },
+    {
+      "width": 390,
+      "name": "unavailable product retry and buy intent",
+      "retryCompleted": true,
+      "intentRemoved": true,
+      "cartUnchanged": true
+    },
+    {
+      "width": 768,
+      "name": "mobile modals",
+      "focusTrapped": true,
+      "menuEscapeCloses": true,
+      "menuFocusRestored": true,
+      "categoriesEscapeCloses": true
+    },
+    {
+      "width": 768,
+      "name": "search and sort URL",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "name": "price filter validation and correction",
+      "invalidRangeKeptUrl": true,
+      "correctedRangeInUrl": true
+    },
+    {
+      "width": 768,
+      "name": "unavailable product retry and buy intent",
+      "retryCompleted": true,
+      "intentRemoved": true,
+      "cartUnchanged": true
+    },
+    {
+      "width": 1024,
+      "name": "desktop category navigation",
+      "expanded": true,
+      "escapeCloses": true,
+      "focusRestored": true
+    },
+    {
+      "width": 1024,
+      "name": "search and sort URL",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "name": "price filter validation and correction",
+      "invalidRangeKeptUrl": true,
+      "correctedRangeInUrl": true
+    },
+    {
+      "width": 1024,
+      "name": "unavailable product retry and buy intent",
+      "retryCompleted": true,
+      "intentRemoved": true,
+      "cartUnchanged": true
+    },
+    {
+      "width": 1440,
+      "name": "desktop category navigation",
+      "expanded": true,
+      "escapeCloses": true,
+      "focusRestored": true
+    },
+    {
+      "width": 1440,
+      "name": "search and sort URL",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "name": "price filter validation and correction",
+      "invalidRangeKeptUrl": true,
+      "correctedRangeInUrl": true
+    },
+    {
+      "width": 1440,
+      "name": "unavailable product retry and buy intent",
+      "retryCompleted": true,
+      "intentRemoved": true,
+      "cartUnchanged": true
+    }
+  ],
+  "accessibility": [
+    {
+      "name": "home",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "name": "catalog",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "name": "cart",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "name": "categories",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "name": "home",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "name": "catalog",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "name": "cart",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "name": "categories",
+      "width": 1440,
+      "violations": []
+    }
+  ]
+}

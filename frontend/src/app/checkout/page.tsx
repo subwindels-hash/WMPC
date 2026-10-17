@@ -14,6 +14,8 @@ import { RootState } from '@/store';
 import { groupCartByVendor, selectCartTotal, clearCart } from '@/store/cartSlice';
 import { fetchWallet } from '@/store/walletSlice';
 import { formatNaira } from '@/lib/constants';
+import styles from '@/components/marketplace/marketplace.module.css';
+import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
 import { checkoutSignature, groupOrderKey, resolveCheckoutKey, clearCheckoutKey } from '@/lib/checkout';
 
 type PaymentMethod = 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE' | 'GIFT_CARD';
@@ -159,7 +161,8 @@ function Checkout() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className={styles.container}>
+      <PurchaseProgress step="checkout" />
       <nav aria-label="Breadcrumb" className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
         <Link href="/cart" className="hover:text-primary-700">Cart</Link>
         <span aria-hidden="true" className="mx-1.5 text-slate-300">/</span>
@@ -168,7 +171,7 @@ function Checkout() {
       <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-slate-900">Secure checkout</h1>
-          <p className="mt-1 text-sm text-slate-600">Buyer protection on every order · encrypted payments · tracked delivery.</p>
+          <p className="mt-1 text-sm text-slate-600">Review your delivery details, supplier groups and available payment methods.</p>
         </div>
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
           🔒 Protected payment
@@ -239,7 +242,7 @@ function Checkout() {
         </div>
 
         {/* Right: order summary */}
-        <Card title="Order summary" subtitle={`${groups.length} vendor(s) · multi-vendor split`}>
+        <Card title="Order summary" subtitle={`${groups.length} vendor(s) · multi-vendor split`} className="h-fit lg:sticky lg:top-5">
           <div className="space-y-4">
             {groups.map((group) => (
               <div key={group.vendorId} className="rounded-lg border border-gray-100 p-3">
@@ -277,6 +280,7 @@ function Checkout() {
             </div>
           )}
 
+          <p className="mt-3 text-[11px] leading-5 text-neutral-500">Displayed amounts are product estimates. The order service determines shipping and applicable adjustments. Payment and order rules are unchanged.</p>
           {/* Coupon (Session 6) */}
           <div className="mt-4 pt-4 border-t border-gray-100">
             <label htmlFor="coupon-code" className="block text-sm font-medium text-gray-700 mb-1">Coupon code</label>

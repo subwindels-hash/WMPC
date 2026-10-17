@@ -66,7 +66,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Commissions', href: '/dashboard/admin#commissions', icon: '🧾' },
   ],
   VENDOR: [
-    { label: 'Dashboard', href: '/dashboard', icon: '📊' },
+    { label: 'Dashboard', href: '/dashboard/vendor', icon: '📊' },
     { label: 'Store', href: '/vendor', icon: '🏪' },
     { label: 'Store Builder', href: '/dashboard/store-builder', icon: '🎨' },
     { label: 'Creator', href: '/creator', icon: '🎨' },
@@ -74,7 +74,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Coupons', href: '/vendor/coupons', icon: '🎟️' },
     { label: 'Flash Sales', href: '/vendor/flash-sales', icon: '⚡' },
     { label: 'Bulk Upload', href: '/vendor/bulk-upload', icon: '📥' },
-    { label: 'Products', href: '/products', icon: '🏷️' },
+    { label: 'Products', href: '/vendor/products', icon: '🏷️' },
     { label: 'Analytics', href: '/vendor/analytics', icon: '📈' },
     { label: 'Orders', href: '/orders', icon: '📦' },
     { label: 'Shipments', href: '/orders#track', icon: '🚚' },
@@ -116,7 +116,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   ],
 };
 
-export default function Sidebar() {
+export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { user } = useSelector((state: RootState) => state.auth);
   const roleName = user?.roleName || 'CUSTOMER';
@@ -130,11 +130,13 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-4rem)]">
+    <aside className="w-full border-b border-neutral-200 bg-white lg:min-h-[calc(100vh-4rem)] lg:w-56 lg:border-b-0 lg:border-r">
       <nav className="p-4 space-y-1">
         {navItems.map((item) => (
           <Link
             key={item.href}
+            onClick={onNavigate}
+            aria-current={isActive(item.href) ? 'page' : undefined}
             href={item.href}
             className={`
               flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium

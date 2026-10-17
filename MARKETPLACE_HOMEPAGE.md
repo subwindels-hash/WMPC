@@ -15,7 +15,7 @@
 - **B2B** → the Alibaba-inspired B2B/B2C global marketplace homepage (utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration — see `B2B_HOMEPAGE.md`).
 - **CHRISTMAS** → the seasonal Merry Christmas marketplace homepage (festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign that auto-deactivates — see `CHRISTMAS_HOMEPAGE.md`).
 - **CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS** → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states).
-- API unreachable → falls back to the premium marketplace template with offline demo content.
+- API unreachable → falls back to the Global B2B marketplace template with honest unavailable/empty states, not demo listings.
 
 Switching templates in the existing Homepage Manager now visibly changes the storefront.
 
@@ -62,6 +62,13 @@ HomepageRenderer
 - Existing `/search`, `/search/image`, browser voice search and location storage
 
 Demo content is used only when an API is unreachable. A valid empty API response produces a designed empty state.
+
+## Default theme
+
+WMPC Global B2B Marketplace is the fresh-install/offline default; see `B2B_HOMEPAGE.md`.
+Premium Marketplace remains available in Homepage Manager. The unapplied
+`20261018110000_activate_global_b2b_marketplace` migration is pending staging
+review; no deployment database has been switched in this workspace.
 
 ## Admin configuration
 

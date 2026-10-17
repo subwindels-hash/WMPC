@@ -1,3 +1,7 @@
+'use client';
+
+import { useMarketplace } from '@/components/marketplace/MarketplaceContext';
+import styles from '@/components/marketplace/marketplace.module.css';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getPage, pageDescription, pageTitle, SITE_PAGES } from '@/lib/siteCatalog';
@@ -26,6 +30,7 @@ export default function PublicFeaturePage({
   actions?: ReactNode;
   children?: ReactNode;
 }) {
+  const { active } = useMarketplace();
   const page = getPage(path);
   const resolvedTitle = title ?? page?.label ?? pageTitle(path);
   const resolvedDescription = description ?? page?.description ?? pageDescription(path);
@@ -33,6 +38,13 @@ export default function PublicFeaturePage({
   const related = page
     ? SITE_PAGES.filter((item) => item.group === page.group && item.href !== page.href && item.menu !== false && !item.authOnly).slice(0, 8)
     : [];
+
+  if (active) return <main className={styles.container}>
+    <nav aria-label="Breadcrumb" className="mb-3 flex gap-2 text-xs text-neutral-600"><Link href="/">Marketplace</Link><span aria-hidden="true">/</span><span>{resolvedTitle}</span></nav>
+    <header className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-orange-800">{eyebrow ?? 'WMPC · Business marketplace'}</p><h1 className={styles.title}>{resolvedTitle}</h1><p className="mt-2 max-w-3xl text-xs leading-5 text-neutral-600">{resolvedDescription}</p></div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</header>
+    <div className="space-y-5">{children}</div>
+    {related.length > 0 && <nav aria-label="Related marketplace services" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-neutral-200 pt-5">{related.map(item => <Link key={item.href} href={item.href} className="text-xs text-neutral-600 hover:text-orange-800">{item.label}</Link>)}<Link href="/all-pages" className="text-xs font-semibold text-orange-800">All channels →</Link></nav>}
+  </main>;
 
   return (
     <main className="bg-slate-50 text-slate-900">
@@ -55,9 +67,9 @@ export default function PublicFeaturePage({
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">{resolvedDescription}</p>
           <div className="mt-6 flex flex-wrap gap-2 text-[10px] font-bold text-slate-200">
-            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🛡️ Buyer protection</span>
-            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🚚 Tracked delivery</span>
-            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">⭐ Verified vendors</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🛡️ Order support</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🚚 Delivery options</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">⭐ Supplier information</span>
             <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🔒 Secure checkout</span>
           </div>
           {actions && <div className="mt-6 flex flex-wrap gap-3">{actions}</div>}

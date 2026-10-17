@@ -176,7 +176,7 @@ export default function GlobalMenu() {
                 </div>
                 <div className="mt-5 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
                   <p className="text-[10px] text-slate-400">
-                    🔒 Buyer protection · 💳 Cards, bank transfer &amp; {isAuthenticated ? 'wallet' : 'secure checkout'} · 🚚 Tracked delivery worldwide
+                    Review order policies · 💳 Payment options at checkout{isAuthenticated ? ' and in your wallet' : ''} · 🚚 Delivery depends on supplier and destination
                   </p>
                   <Link
                     href={ALL_PAGES_ENTRY.href}

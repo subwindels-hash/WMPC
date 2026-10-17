@@ -97,7 +97,14 @@ describe('product buy actions', () => {
     mount({}, { layout: 'detail' });
     // The detail page has one buy box; e2e and screen readers see the visible copy.
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeVisible();
-    expect(screen.getByRole('button', { name: /^Buy now · ₦12,500$/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Buy now · ₦12,500\.00$/ })).toBeVisible();
+  });
+
+  it('labels a non-NGN listing in its recorded currency without changing cart logic', () => {
+    mount({ currency: 'USD' }, { layout: 'detail' });
+    const buy = screen.getByRole('button', { name: /^Buy now/ });
+    expect(buy).toHaveTextContent('12,500.00');
+    expect(buy).not.toHaveTextContent('₦');
   });
 
   it('surfaces both actions on the catalogue product card without nesting buttons in its link', () => {

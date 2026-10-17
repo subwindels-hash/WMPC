@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-10-17T21:31:58.844Z",
+  "placement": "Directly below Browse published deals link, outside product discovery",
+  "checks": [
+    {
+      "width": 360,
+      "noticeDirectlyBelowPublishedDeals": true
+    },
+    {
+      "width": 390,
+      "noticeDirectlyBelowPublishedDeals": true
+    },
+    {
+      "width": 768,
+      "noticeDirectlyBelowPublishedDeals": true
+    },
+    {
+      "width": 1024,
+      "noticeDirectlyBelowPublishedDeals": true
+    },
+    {
+      "width": 1440,
+      "noticeDirectlyBelowPublishedDeals": true
+    }
+  ]
+}

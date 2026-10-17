@@ -23,10 +23,10 @@ export default function GlobalFooter() {
       <div className="border-b border-white/10 bg-white/[0.03]">
         <div className="mx-auto grid max-w-[1600px] gap-4 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
           {[
-            ['🛡️', 'Buyer protection', 'Escrow-backed payments on eligible orders'],
-            ['🚚', 'Tracked delivery', 'Local and international shipping partners'],
-            ['⭐', 'Verified vendors', 'Identity and quality checks before listing'],
-            ['🔒', 'Secure checkout', 'Licensed gateways and encrypted payments'],
+            ['🛡️', 'Order support', 'Review return and dispute policies'],
+            ['🚚', 'Delivery options', 'Availability depends on supplier and destination'],
+            ['⭐', 'Supplier information', 'Check published verification and reviews'],
+            ['🔒', 'Checkout', 'Review supported payment options at checkout'],
           ].map(([icon, title, copy]) => (
             <div key={title} className="flex items-start gap-2.5">
               <span className="text-lg" aria-hidden="true">{icon}</span>
@@ -71,8 +71,8 @@ export default function GlobalFooter() {
             <span className="sr-only">Shop. Sell. Succeed — worldwide.</span>
           </Link>
           <p className="min-w-0 max-w-3xl text-xs leading-5 text-slate-400">
-            WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service
-            providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.
+            WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers
+            with buyers. Compare published products, review supplier information and discuss your sourcing needs.
           </p>
         </div>
 
@@ -81,10 +81,10 @@ export default function GlobalFooter() {
 
         {/* Trust points run in one straight line directly below the divider,
             wrapping only when the viewport cannot hold them. */}
-        <ul className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-slate-400" aria-label="Marketplace promises">
-          <li>🛡️ Buyer protection &amp; escrow on eligible orders</li>
-          <li>🚚 Tracked local &amp; international delivery</li>
-          <li>⭐ Verified vendors &amp; transparent ratings</li>
+        <ul className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-slate-400" aria-label="Marketplace guidance">
+          <li>🛡️ Review return and dispute policies</li>
+          <li>🚚 Check delivery availability at checkout</li>
+          <li>⭐ Check supplier verification and published reviews</li>
           {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
         </ul>
 

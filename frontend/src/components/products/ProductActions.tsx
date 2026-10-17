@@ -6,7 +6,8 @@ import { useDispatch } from 'react-redux';
 import toast from 'react-hot-toast';
 import type { AppDispatch } from '@/store';
 import { addToCart } from '@/store/cartSlice';
-import { formatNaira } from '@/lib/constants';
+import { formatMoney } from '@/components/marketplace/formatMoney';
+import styles from '@/components/marketplace/marketplace.module.css';
 import type { Product } from '@/types/product.types';
 
 // ============================================================
@@ -103,7 +104,7 @@ const buttonBase =
 
 const layoutClasses: Record<ProductActionsLayout, { wrapper: string; button: string }> = {
   card: {
-    wrapper: 'flex w-full flex-col gap-1.5',
+    wrapper: 'grid w-full grid-cols-2 gap-1.5',
     button: `${buttonBase} w-full px-2.5 py-2 text-[11px] leading-4`,
   },
   inline: {
@@ -117,8 +118,8 @@ const layoutClasses: Record<ProductActionsLayout, { wrapper: string; button: str
 };
 
 const variantClasses = {
-  add: 'border border-slate-300 bg-white text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700',
-  buy: 'bg-primary-700 text-white hover:bg-primary-700',
+  add: styles.secondary,
+  buy: styles.button,
 };
 
 export default function ProductActions({
@@ -160,7 +161,7 @@ export default function ProductActions({
   if (!showAddToCart && !showBuyNow) return null;
 
   const { wrapper, button } = layoutClasses[layout];
-  const buyLabel = `${buyNowLabel ?? 'Buy now'}${layout === 'card' ? '' : ` · ${formatNaira(total)}`}`;
+  const buyLabel = `${buyNowLabel ?? 'Buy now'}${layout === 'card' ? '' : ` · ${formatMoney(total, product.currency)}`}`;
   // Grids repeat these controls once per card, so their accessible names carry
   // the product name. The product page keeps plain labels: there is exactly
   // one buy box there, and the visible copy is the label.

@@ -80,12 +80,12 @@ const FOCUS_CONTENT: Record<Focus, { eyebrow: string; features: Array<[string, s
   trust: {
     eyebrow: 'Trust & safety',
     features: [
-      ['Verified participants', 'Identity, business and payout verification before vendors can sell at scale.'],
-      ['Buyer protection', 'Escrow-backed payments, dispute workflows and refund controls on eligible orders.'],
-      ['Content moderation', 'Automated and human review of listings, reviews and community content against policy.'],
-      ['Transparent enforcement', 'Clear policies, appeal routes and auditable decisions for every enforcement action.'],
+      ['Supplier information', 'Check published supplier profiles and any recorded verification before ordering.'],
+      ['Order support', 'Review applicable dispute, return and refund policies and available account controls.'],
+      ['Content reporting', 'Use available reporting tools for listings, reviews and community content.'],
+      ['Policy information', 'Review published policies and available appeal routes.'],
     ],
-    outcomes: ['A safer marketplace for buyers and honest sellers', 'Faster, fairer dispute resolution', 'Policy enforcement that stands up to review'],
+    outcomes: ['Review recorded verification and published policies', 'Find applicable dispute and refund controls', 'Use available reporting and appeal routes'],
   },
   operations: {
     eyebrow: 'Platform operations',

@@ -7,6 +7,8 @@ import Button from '@/components/ui/Button';
 import { RootState } from '@/store';
 import { incrementItem, decrementItem, removeItem, groupCartByVendor, selectCartTotal } from '@/store/cartSlice';
 import { formatNaira } from '@/lib/constants';
+import styles from '@/components/marketplace/marketplace.module.css';
+import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
 
 /**
  * Public shopping cart. Cart contents live on the device, so guests can build
@@ -31,14 +33,15 @@ export default function CartPage() {
             <Button onClick={() => router.push('/products')}>Browse products</Button>
             <Button variant="secondary" onClick={() => router.push('/deals')}>See today&apos;s deals</Button>
           </div>
-          <p className="mt-6 text-[11px] text-slate-500">Buyer protection · tracked delivery · verified vendors worldwide</p>
+          <p className="mt-6 text-[11px] text-slate-500">Review supplier terms and available delivery options before ordering.</p>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className={styles.container}>
+      <PurchaseProgress step="cart" />
       <nav aria-label="Breadcrumb" className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
         <Link href="/" className="hover:text-primary-700">Home</Link>
         <span aria-hidden="true" className="mx-1.5 text-slate-300">/</span>
@@ -57,7 +60,7 @@ export default function CartPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {groups.map((group) => (
-            <section key={group.vendorId} aria-label={`Cart items from ${group.vendorName}`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section key={group.vendorId} aria-label={`Cart items from ${group.vendorName}`} className={`${styles.frame} overflow-hidden`}>
               <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3">
                 <p className="text-xs font-extrabold text-slate-900">🏪 {group.vendorName}</p>
                 <Link href={`/stores/${group.vendorId}`} className="text-[11px] font-bold text-primary-700 hover:underline">Visit store</Link>
@@ -77,7 +80,7 @@ export default function CartPage() {
                       <Link href={`/products/${item.productId}`} className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-primary-700">
                         {item.name}
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-500">{formatNaira(item.price)} each</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{formatNaira(item.price)} each</p><p className="mt-1 text-[11px] text-neutral-500">{item.maxStock != null ? `${item.maxStock} available at last catalog check` : 'Availability confirmed when ordering'}</p>
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
                           <button
@@ -89,6 +92,7 @@ export default function CartPage() {
                           </button>
                           <span className="min-w-8 px-2 text-center text-xs font-bold text-slate-900">{item.quantity}</span>
                           <button
+                            disabled={item.maxStock != null && item.quantity >= item.maxStock}
                             onClick={() => dispatch(incrementItem(item.productId))}
                             className="px-2.5 py-1 text-slate-600 transition hover:bg-slate-50"
                             aria-label={`Increase quantity of ${item.name}`}
@@ -118,7 +122,7 @@ export default function CartPage() {
         </div>
 
         <aside className="lg:col-span-1">
-          <div className="sticky top-20 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className={`${styles.panel} sticky top-5`}>
             <h2 className="text-lg font-extrabold text-slate-900">Order summary</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
@@ -138,8 +142,8 @@ export default function CartPage() {
               Proceed to checkout
             </Button>
             <ul className="mt-4 space-y-1.5 text-[11px] text-slate-500">
-              <li>🛡️ Buyer protection on eligible orders</li>
-              <li>🚚 Tracked delivery worldwide</li>
+              <li>Review return and dispute policies before ordering</li>
+              <li>Delivery options depend on the supplier and destination</li>
               <li>🔒 Secure checkout — sign in when you are ready</li>
             </ul>
             <p className="mt-4 text-[10px] text-slate-400">Prices shown in NGN. Review the final shipping, tax and payment details at checkout.</p>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import AnnouncementBar from '@/components/layout/AnnouncementBar';
 
 // ============================================================
@@ -11,6 +11,18 @@ import AnnouncementBar from '@/components/layout/AnnouncementBar';
 // ============================================================
 
 describe('AnnouncementBar', () => {
+  it('provides one keyboard-reachable pause/resume control inside the scrollable viewport', () => {
+    const { container } = render(<AnnouncementBar messages={['Published marketplace information.']} />);
+    const pause = screen.getByRole('button', { name: 'Pause announcements' });
+    expect(container.querySelector('.wmpc-marquee')).toContainElement(pause);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(pause);
+    expect(screen.getByRole('button', { name: 'Resume announcements' })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.wmpc-marquee__track')).toHaveStyle({ animationPlayState: 'paused' });
+    fireEvent.click(screen.getByRole('button', { name: 'Resume announcements' }));
+    expect(screen.getByRole('button', { name: 'Pause announcements' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('exposes a labelled landmark', () => {
     render(<AnnouncementBar messages={['Free delivery nationwide.']} />);
     expect(screen.getByRole('region', { name: 'Site announcements' })).toBeInTheDocument();

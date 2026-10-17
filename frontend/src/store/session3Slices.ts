@@ -30,12 +30,13 @@ interface ProductState {
   items: ProductType[];
   featured: ProductType[];
   detail: ProductType | null;
+  detailRequestId: string | null;
   categories: Array<{ id: number; name: string; slug: string }>;
   loading: boolean;
   error: string | null;
 }
 
-const initialProductState: ProductState = { items: [], featured: [], detail: null, categories: [], loading: false, error: null };
+const initialProductState: ProductState = { items: [], featured: [], detail: null, detailRequestId: null, categories: [], loading: false, error: null };
 
 export const fetchProducts = createAsyncThunk('products/list', async (params: Record<string, unknown> = {}, { rejectWithValue }) => {
   try {
@@ -46,9 +47,10 @@ export const fetchProducts = createAsyncThunk('products/list', async (params: Re
   }
 });
 
-export const fetchProductDetail = createAsyncThunk('products/detail', async (id: number, { rejectWithValue }) => {
+export const fetchProductDetail = createAsyncThunk('products/detail', async (id: number, { rejectWithValue, signal }) => {
   try {
-    const res = await api.get(`/products/${id}`);
+    const res = await api.get(`/products/${id}`, { signal });
+    if (res.data?.data?.id !== id) throw new Error('Invalid product response');
     return res.data.data;
   } catch (err: any) {
     return rejectWithValue(err.response?.data?.error?.message || 'Failed to load product');
@@ -73,7 +75,15 @@ const productSlice = createSlice({
       .addCase(fetchProducts.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(fetchProducts.fulfilled, (state, action) => { state.loading = false; state.items = action.payload; })
       .addCase(fetchProducts.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; })
-      .addCase(fetchProductDetail.fulfilled, (state, action) => { state.detail = action.payload; })
+      .addCase(fetchProductDetail.pending, (state, action) => { state.detailRequestId = action.meta.requestId; state.detail = null; })
+      .addCase(fetchProductDetail.fulfilled, (state, action) => {
+        if (state.detailRequestId !== action.meta.requestId) return;
+        state.detail = action.payload; state.detailRequestId = null;
+      })
+      .addCase(fetchProductDetail.rejected, (state, action) => {
+        if (state.detailRequestId !== action.meta.requestId) return;
+        state.detail = null; state.detailRequestId = null;
+      })
       .addCase(fetchCategories.fulfilled, (state, action) => { state.categories = action.payload; });
   },
 });
@@ -337,9 +347,12 @@ interface ChatState {
   active: Conversation | null;
   messages: ChatMessage[];
   loading: boolean;
+  error: string | null;
+  messagesLoading: boolean;
+  messagesError: string | null;
 }
 
-const initialChatState: ChatState = { conversations: [], active: null, messages: [], loading: false };
+const initialChatState: ChatState = { conversations: [], active: null, messages: [], loading: false, error: null, messagesLoading: false, messagesError: null };
 
 export const fetchConversations = createAsyncThunk('chat/conversations', async (_, { rejectWithValue }) => {
   try {
@@ -372,18 +385,23 @@ const chatSlice = createSlice({
   name: 'chat',
   initialState: initialChatState,
   reducers: {
-    setActiveConversation(state, action: PayloadAction<Conversation | null>) { state.active = action.payload; },
+    setActiveConversation(state, action: PayloadAction<Conversation | null>) { state.active = action.payload; state.messages = []; state.messagesError = null; state.messagesLoading = false; },
     appendMessage(state, action: PayloadAction<ChatMessage>) {
       state.messages = [...state.messages.filter((m) => m.id !== action.payload.id), action.payload];
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchConversations.fulfilled, (state, action) => { state.conversations = action.payload; })
+      .addCase(fetchConversations.pending, state => { state.loading = true; state.error = null; })
+      .addCase(fetchConversations.fulfilled, (state, action) => { state.conversations = action.payload; state.loading = false; })
+      .addCase(fetchConversations.rejected, state => { state.loading = false; state.error = 'Conversations could not be loaded.'; })
+      .addCase(fetchMessages.pending, (state, action) => { if (state.active?.id === action.meta.arg) { state.messagesLoading = true; state.messagesError = null; } })
+      .addCase(fetchMessages.rejected, (state, action) => { if (state.active?.id === action.meta.arg) { state.messagesLoading = false; state.messagesError = 'Messages could not be loaded.'; } })
       .addCase(fetchMessages.fulfilled, (state, action) => {
-        if (state.active?.id === action.payload.conversationId) state.messages = action.payload.messages;
+        if (state.active?.id === action.payload.conversationId) { state.messages = [...new Map([...action.payload.messages, ...state.messages].map(message => [message.id, message])).values()]; state.messagesLoading = false; state.messagesError = null; }
       })
       .addCase(createDirectConversation.fulfilled, (state, action) => {
+        if (state.active?.id !== action.payload.id) { state.messages = []; state.messagesError = null; state.messagesLoading = false; }
         state.active = action.payload;
         if (!state.conversations.some((c) => c.id === action.payload.id)) {
           state.conversations = [action.payload, ...state.conversations];
@@ -526,13 +544,14 @@ const searchSlice = createSlice({
 
 // ---- Reviews ----
 
-interface ReviewState { reviews: Review[]; loading: boolean }
+interface ReviewState { reviews: Review[]; loading: boolean; productId: number | null; requestId: string | null; error: string | null }
 
-const initialReviewState: ReviewState = { reviews: [], loading: false };
+const initialReviewState: ReviewState = { reviews: [], loading: false, productId: null, requestId: null, error: null };
 
-export const fetchProductReviews = createAsyncThunk('reviews/list', async (productId: number, { rejectWithValue }) => {
+export const fetchProductReviews = createAsyncThunk('reviews/list', async (productId: number, { rejectWithValue, signal }) => {
   try {
-    const res = await api.get(`/reviews/product/${productId}`);
+    const res = await api.get(`/reviews/product/${productId}`, { signal });
+    if (!Array.isArray(res.data?.data) || res.data.data.some((review: Review) => !Number.isSafeInteger(review?.id) || review.id <= 0 || review.product_id !== productId || !Number.isInteger(review.rating) || review.rating < 1 || review.rating > 5)) throw new Error('Invalid reviews response');
     return res.data.data;
   } catch (err: any) {
     return rejectWithValue('Failed to load reviews');
@@ -544,7 +563,20 @@ const reviewSlice = createSlice({
   initialState: initialReviewState,
   reducers: {},
   extraReducers: (builder) => {
-    builder.addCase(fetchProductReviews.fulfilled, (state, action) => { state.reviews = action.payload; });
+    builder
+      .addCase(fetchProductReviews.pending, (state, action) => {
+        state.productId = action.meta.arg; state.requestId = action.meta.requestId;
+        state.reviews = []; state.loading = true; state.error = null;
+      })
+      .addCase(fetchProductReviews.fulfilled, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.reviews = action.payload; state.loading = false; state.requestId = null;
+      })
+      .addCase(fetchProductReviews.rejected, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.loading = false; state.requestId = null;
+        state.error = action.meta.aborted ? null : 'Reviews could not be loaded. No replacement reviews are shown.';
+      });
   },
 });
 

@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-10-17T21:43:13.510Z",
+  "change": "Removed Products and AI Search tabs from the header search bar",
+  "checks": [
+    {
+      "width": 360,
+      "tabsRemoved": true,
+      "imageKept": true,
+      "voiceKept": true,
+      "searchNavigationPassed": true
+    },
+    {
+      "width": 390,
+      "tabsRemoved": true,
+      "imageKept": true,
+      "voiceKept": true,
+      "searchNavigationPassed": true
+    },
+    {
+      "width": 768,
+      "tabsRemoved": true,
+      "imageKept": true,
+      "voiceKept": true,
+      "searchNavigationPassed": true
+    },
+    {
+      "width": 1024,
+      "tabsRemoved": true,
+      "imageKept": true,
+      "voiceKept": true,
+      "searchNavigationPassed": true
+    },
+    {
+      "width": 1440,
+      "tabsRemoved": true,
+      "imageKept": true,
+      "voiceKept": true,
+      "searchNavigationPassed": true
+    }
+  ]
+}

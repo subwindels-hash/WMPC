@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import StorefrontGrid from '@/components/storefront/StorefrontGrid';
+import ProductCatalog from '@/components/marketplace/ProductCatalog';
+import { SupplierVerificationBadge } from '@/components/marketplace/SupplierCard';
+import Link from 'next/link';
+import styles from '@/components/marketplace/marketplace.module.css';
 import FoodRequestPanel from '@/components/food/FoodRequestPanel';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
@@ -35,25 +38,37 @@ function Store() {
   const [loading, setLoading] = useState(true);
   const [vendorName, setVendorName] = useState('WMPC Vendor');
   const [isFoodVendor, setIsFoodVendor] = useState(false);
+  const [contact, setContact] = useState<{ logo?: string | null; isVerified?: boolean; phone?: string | null; chatEnabled?: boolean } | null>(null);
+  const [menuError, setMenuError] = useState(false);
+  const [error, setError] = useState(false);
+  const [revision, setRevision] = useState(0);
   const isFood = isFoodVendor || menus.length > 0;
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true); setError(false); setMenuError(false); setContact(null); setProducts([]); setMenus([]); setIsFoodVendor(false); setVendorName('WMPC Vendor');
+    if (!Number.isSafeInteger(vendorId) || vendorId <= 0) { setError(true); setLoading(false); return; }
     Promise.all([
       api.get('/products', { params: { vendorId, limit: 24 } }).catch(() => null),
       api.get(`/food/vendors/${vendorId}/menu`).catch(() => null),
       // Public contact card: the vendor's published phone + chat availability.
       api.get(`/food/vendors/${vendorId}/profile`).catch(() => null),
     ]).then(([p, m, profile]) => {
+      if (cancelled) return;
+      if (!profile?.data?.data && !p?.data?.data?.length) setError(true);
+      if (profile?.data?.data) setContact(profile.data.data);
       if (p?.data?.data) {
         setProducts(p.data.data);
         setVendorName(p.data.data[0]?.vendor?.vendor_profile?.business_name || 'WMPC Vendor');
       }
       if (profile?.data?.data?.name) setVendorName(profile.data.data.name);
       if (profile?.data?.data?.isFoodVendor) setIsFoodVendor(true);
-      if (m?.data?.data) setMenus(m.data.data);
+      if (Array.isArray(m?.data?.data)) setMenus(m.data.data);
+      else if (profile?.data?.data?.isFoodVendor) setMenuError(true);
       setLoading(false);
     });
-  }, [vendorId]);
+    return () => { cancelled = true; };
+  }, [vendorId, revision]);
 
   if (loading) {
     return (
@@ -68,23 +83,18 @@ function Store() {
     );
   }
 
+  if (error) return <section className={styles.panel} role="alert"><h1 className={styles.title}>Supplier unavailable</h1><p className="mt-2 text-sm text-neutral-500">We couldn’t load this supplier’s published profile.</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry supplier</button></section>;
   return (
-    <div className="space-y-8">
-      <div className="rounded-2xl bg-gradient-to-br from-primary-900 to-primary-700 p-8 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-white/70">Vendor store</p>
-            <h1 className="mt-1 text-3xl font-bold">{vendorName}</h1>
-            <div className="mt-2">
-              <LocationIndicator vendorName={vendorName} />
-            </div>
-          </div>
-          <CurrencySwitcher />
-        </div>
-      </div>
+    <div className="space-y-6">
+      <header className={styles.supplier}>
+        <div className="flex items-center gap-4"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-xl font-bold">{contact?.logo ? <img src={contact.logo} alt="" className="h-full w-full object-contain" /> : vendorName.slice(0, 2).toUpperCase()}</div><div><p className="text-[10px] font-bold uppercase tracking-widest text-orange-800">WMPC supplier storefront</p><h1 className={`${styles.title} mt-1`}>{vendorName}</h1><div className="mt-2"><SupplierVerificationBadge verified={contact?.isVerified} /></div><LocationIndicator vendorName={vendorName} /></div></div>
+        <div className="flex flex-wrap items-center gap-2"><CurrencySwitcher />{contact?.phone && <a className={styles.secondary} href={`tel:${contact.phone.replace(/[^+0-9]/g, '')}`}>Call supplier</a>}{contact?.chatEnabled === false ? <p className="text-xs text-neutral-600">Supplier chat is unavailable.</p> : <Link href={`/messages?recipientId=${vendorId}`} className={styles.button}>Contact supplier</Link>}</div>
+      </header>
+      {products.length > 0 && <div className="flex flex-wrap gap-2">{[...new Map(products.filter(product => product.category).map(product => [product.category!.id, product.category!])).values()].map(category => <Link key={category.id} href={`/stores/${vendorId}?categoryId=${category.id}`} className={styles.secondary}>{category.name}</Link>)}</div>}
+
 
       {/* Custom food requests — any dish, not just what is on the menu. */}
-      {isFood && (
+      {isFood && contact?.chatEnabled !== false && (
         <FoodRequestPanel
           vendorId={vendorId}
           vendorName={vendorName}
@@ -96,6 +106,8 @@ function Store() {
       {isFood && (
         <section className="space-y-6">
           <h2 className="text-lg font-semibold text-gray-900">🍽️ Menu</h2>
+          {menuError && <p role="alert" className="text-sm text-red-800">The published menu could not be loaded.<button className="ml-2 underline" onClick={() => setRevision(value => value + 1)}>Retry menu</button></p>}
+          {!menuError && !menus.length && <p className="text-xs text-neutral-600">No published menus are available.</p>}
           {menus.map((menu) =>
             menu.categories.map((cat) => (
               <Card key={`${menu.id}-${cat.id}`} title={cat.name}>
@@ -135,7 +147,7 @@ function Store() {
       {/* Products */}
       <section>
         <h2 className="text-lg font-semibold text-gray-900 mb-3">{isFood ? 'All products' : 'Products'}</h2>
-        <StorefrontGrid products={products} emptyMessage="This vendor has no products yet." />
+        <Suspense fallback={<p role="status">Loading supplier catalog…</p>}><ProductCatalog vendorId={vendorId} /></Suspense>
       </section>
     </div>
   );
@@ -143,8 +155,8 @@ function Store() {
 
 export default function VendorStorePage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className={styles.container}>
       <Store />
-    </div>
+    </main>
   );
 }

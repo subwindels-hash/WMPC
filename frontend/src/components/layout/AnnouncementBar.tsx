@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 export type AnnouncementBarProps = {
   /** Messages scrolled across the bar. */
@@ -12,11 +12,12 @@ export type AnnouncementBarProps = {
 const DEFAULT_MESSAGES: string[] = [
   'Welcome to WINDELS MarketPlace Community — shop, sell, succeed.',
   'Discover products and services from vendors worldwide.',
-  'Verified vendors • Secure escrow payments • Buyer protection.',
+  'Compare published products • Check supplier information • Review order policies.',
   'Become a vendor and connect with customers across global markets.',
 ];
 
 const SEPARATOR = '•';
+const CONTROL_CLASSES = 'mr-6 shrink-0 rounded border border-gray-300 px-2 py-1 text-[10px] font-bold text-gray-900';
 
 /**
  * Global moving (marquee) announcement bar — black text on a white background.
@@ -35,6 +36,7 @@ export default function AnnouncementBar({
   messages = DEFAULT_MESSAGES,
   speedSeconds = 40,
 }: AnnouncementBarProps) {
+  const [paused, setPaused] = useState(false);
   const items = useMemo(
     () => messages.filter(message => message && message.trim().length > 0),
     [messages],
@@ -52,8 +54,9 @@ export default function AnnouncementBar({
         className="wmpc-marquee h-full"
         style={{ ['--wmpc-marquee-duration' as string]: `${Math.max(5, speedSeconds)}s` }}
       >
-        <div className="wmpc-marquee__track">
+        <div className="wmpc-marquee__track" style={paused ? { animationPlayState: 'paused' } : undefined}>
           <div className="wmpc-marquee__group">
+            <button type="button" className={`${CONTROL_CLASSES} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700`} onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? 'Resume announcements' : 'Pause announcements'}>{paused ? 'Resume' : 'Pause'}</button>
             {items.map((message, index) => (
               <span key={`${index}-${message}`} className="wmpc-marquee__item">
                 <span>{message}</span>
@@ -63,6 +66,7 @@ export default function AnnouncementBar({
           </div>
           {/* Duplicate copy keeps the loop seamless; hidden from assistive tech. */}
           <div className="wmpc-marquee__group" aria-hidden="true">
+            <span className={CONTROL_CLASSES}>{paused ? 'Resume' : 'Pause'}</span>
             {items.map((message, index) => (
               <span key={`dup-${index}-${message}`} className="wmpc-marquee__item">
                 <span>{message}</span>

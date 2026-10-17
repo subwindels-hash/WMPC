@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import cartReducer from '@/store/cartSlice';
@@ -42,10 +42,10 @@ describe('homepage food vendors — quick order', () => {
     vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { vendors: [liveVendor] } } } as never);
     const store = mount(<FoodQuickOrder limit={4} />);
 
-    expect(await screen.findByRole('heading', { name: 'Food vendors near you' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Food vendors · Quick food order' })).toBeVisible();
     expect(screen.getByRole('heading', { name: /Abuja Grill House/ })).toBeVisible();
     expect(screen.getByText('Grills · Nigerian')).toBeVisible();
-    expect(screen.getByText('⏱ 25 min')).toBeVisible(); // 15 min prep + 10 min delivery
+    expect(screen.getByText('15 min prep')).toBeVisible(); // Only the published prep time, not an invented delivery ETA
     expect(screen.getByRole('link', { name: /Abuja Grill House/ })).toHaveAttribute('href', '/stores/77');
     // Compact Live-Now-style rail: no dish rows on the homepage.
     expect(screen.queryByText('Peppered chicken')).not.toBeInTheDocument();
@@ -60,25 +60,41 @@ describe('homepage food vendors — quick order', () => {
     expect(screen.queryByRole('button', { name: 'Add Beef skewers to cart' })).not.toBeInTheDocument();
   });
 
-  it('falls back to sample kitchens, clearly labelled and not orderable, when no live vendors exist', async () => {
+  it('shows an honest empty state without sample kitchens or quick-add actions', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { vendors: [] } } } as never);
     mount(<FoodQuickOrder limit={4} />);
-
-    expect(await screen.findByText('Mama Nkechi Kitchen')).toBeVisible();
-    expect(screen.getByText('Suya Republic')).toBeVisible();
+    expect(await screen.findByText(/No published food menus/)).toBeVisible();
+    expect(screen.queryByText('Mama Nkechi Kitchen')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Add .* to cart$/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View all food vendors' })).toHaveAttribute('href', '/food');
-    expect(screen.getByRole('link', { name: /Mama Nkechi Kitchen/ })).toHaveAttribute('href', '/food');
-    expect(screen.getByText(/These are sample kitchens/)).toBeVisible();
-    // The strip shows all four sample kitchens without any dish list.
-    expect(screen.queryByText('Jollof rice & grilled chicken')).not.toBeInTheDocument();
   });
 
-  it('keeps the sample kitchens when the food API is unreachable', async () => {
-    vi.spyOn(api, 'get').mockRejectedValue(new Error('network down'));
+  it('shows a retryable API error and recovers with real vendors', async () => {
+    const get = vi.spyOn(api, 'get').mockRejectedValueOnce(new Error('network down')).mockResolvedValueOnce({ data: { data: [liveVendor] } } as never);
     mount(<FoodQuickOrder limit={2} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Food vendors are temporarily unavailable');
+    expect(screen.queryByText('Mama Nkechi Kitchen')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry food vendors' }));
+    expect(await screen.findByRole('heading', { name: /Abuja Grill House/ })).toBeVisible();
+    expect(get).toHaveBeenLastCalledWith('/food/vendors', expect.objectContaining({ params: { limit: 2 }, signal: expect.any(AbortSignal) }));
+  });
 
-    expect(await screen.findByText('Mama Nkechi Kitchen')).toBeVisible();
-    expect(screen.queryByText('Green Bowl Abuja')).not.toBeInTheDocument(); // limit respected
+  it('does not offer quick-add for closed kitchens or invalid/sold-out dishes', async () => {
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { data: [ { ...liveVendor, isOpen: false } ] } } as never);
+    const store = mount(<FoodQuickOrder />);
+    await screen.findByRole('heading', { name: /Abuja Grill House/ });
+    expect(screen.queryByRole('button', { name: /^Add / })).not.toBeInTheDocument();
+    expect(store.getState().cart.items).toHaveLength(0);
+    expect(get).toHaveBeenCalled();
+  });
+
+  it('filters sample/invalid vendors and rejects invalid dish prices or IDs', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: { data: [
+      { ...liveVendor, id: -1, sample: true },
+      { ...liveVendor, dishes: [ { ...liveVendor.dishes[0], productId: -1 }, { ...liveVendor.dishes[0], price: NaN }, { ...liveVendor.dishes[1] } ] },
+    ] } } as never);
+    mount(<FoodQuickOrder />);
+    await waitFor(() => expect(screen.getAllByRole('heading', { name: /Abuja Grill House/ })).toHaveLength(1));
+    expect(screen.queryByRole('button', { name: /^Add / })).not.toBeInTheDocument();
   });
 });

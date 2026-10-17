@@ -1,0 +1,152 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Product } from '@/types/product.types';
+import ProductCatalog from '@/components/marketplace/ProductCatalog';
+
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), push: vi.fn(), query: 'q=bolts&page=2&sort=price_asc', pathname: '/products' }));
+vi.mock('@/lib/api', () => ({ default: { get: mocks.get, post: mocks.post } }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mocks.query), useRouter: () => ({ push: mocks.push }), usePathname: () => mocks.pathname }));
+vi.mock('@/lib/cartStorage', () => ({ loadCustomerLocation: () => null }));
+vi.mock('@/components/products/ProductGrid', () => ({ default: ({ products, emptyMessage, onProductClick }: { products: Product[]; emptyMessage: string; onProductClick?: (product: Product, position: number) => void }) => <div>{products.length ? products.map((product, index) => <button key={product.id} onClick={() => onProductClick?.(product, index + 1)}>{product.name}</button>) : emptyMessage}</div> }));
+
+beforeEach(() => {
+  mocks.query = 'q=bolts&page=2&sort=price_asc'; mocks.pathname = '/products'; mocks.get.mockReset(); mocks.push.mockReset(); mocks.post.mockReset(); mocks.post.mockResolvedValue({ data: {} });
+  mocks.get.mockImplementation((url: string) => Promise.resolve(url === '/products/categories' ? { data: { data: [{ id: 4, name: 'Hardware' }] } } : { data: { data: [{ id: 9, name: 'Catalog test record' }], meta: { pagination: { total: 61, totalPages: 3 } } } }));
+});
+
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe('integrated server-filtered catalog', () => {
+  it('requests server filters and displays authoritative pagination totals', async () => {
+    render(<ProductCatalog />);
+    expect(await screen.findByText('Catalog test record')).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ q: 'bolts', page: 2, sort: 'price_asc', limit: 24 }) }));
+    expect(screen.getByText('61 results')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    expect(mocks.push).toHaveBeenLastCalledWith('/products?q=bolts&page=3&sort=price_asc', { scroll: false });
+  });
+  it('resets the page and keeps filters in the URL on sort change', async () => {
+    render(<ProductCatalog />); await screen.findByText('Catalog test record');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort products' }), { target: { value: 'rating' } });
+    expect(mocks.push).toHaveBeenLastCalledWith('/products?q=bolts&sort=rating', { scroll: false });
+  });
+  it('forces supplier scope and preserves it when filters are cleared', async () => {
+    mocks.pathname = '/stores/7'; mocks.query = 'vendorId=999&categoryId=4';
+    render(<ProductCatalog vendorId={7} />); await screen.findByText('Catalog test record');
+    expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, categoryId: 4 }) }));
+    expect(screen.getByRole('link', { name: 'Clear filters' })).toHaveAttribute('href', '/stores/7');
+  });
+  it('distinguishes a failed catalog from an empty catalog and retries', async () => {
+    let failed = true;
+    mocks.get.mockImplementation((url: string) => url === '/search' && failed ? Promise.reject(new Error('offline')) : Promise.resolve({ data: { data: [], meta: { pagination: { total: 0, totalPages: 0 } } } }));
+    render(<ProductCatalog />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your filters have been kept');
+    expect(screen.queryByText('No products match these filters')).not.toBeInTheDocument();
+    failed = false; fireEvent.click(screen.getByRole('button', { name: 'Retry catalog' }));
+    expect(await screen.findByText('No products match these filters')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+  it('does not inject unscoped visual matches into a supplier store', async () => {
+    mocks.pathname = '/stores/7'; mocks.query = 'image=1';
+    sessionStorage.setItem('wmpc:imageMatches', JSON.stringify([{ product: { id: 100, name: 'Other supplier record' } }]));
+    render(<ProductCatalog vendorId={7} />);
+    await screen.findByText('Catalog test record');
+    expect(screen.queryByText('Other supplier record')).not.toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7 }) }));
+  });
+  it('starts with collapsed filters on mobile so results remain in reach', async () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    try {
+      const { container } = render(<ProductCatalog />);
+      await screen.findByText('Catalog test record');
+      expect(container.querySelector('details')).not.toHaveAttribute('open');
+    } finally { Object.defineProperty(window, 'innerWidth', { value: width, configurable: true }); }
+  });
+  it('aborts in-flight search on unmount', () => {
+    mocks.get.mockImplementation(() => new Promise(() => undefined));
+    const { unmount } = render(<ProductCatalog />);
+    const options = mocks.get.mock.calls.find(call => call[0] === '/search')?.[1];
+    unmount(); expect(options.signal.aborted).toBe(true);
+  });
+  it('offers nested database categories with breadcrumb labels and retains a selected child', async () => {
+    mocks.query = 'categoryId=5';
+    mocks.get.mockImplementation((url: string) => Promise.resolve({ data: { data: url === '/products/categories' ? [{ id: 4, name: 'Hardware', children: [{ id: 5, name: 'Fasteners' }] }] : [] } }));
+    render(<ProductCatalog />);
+    await screen.findByRole('option', { name: 'Hardware / Fasteners' });
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('5');
+    expect(screen.getByRole('heading', { name: 'Fasteners' })).toBeInTheDocument();
+  });
+  it('preserves the active category while options fail and retries independently of results', async () => {
+    mocks.query = 'q=bolts&categoryId=5'; let offline = true;
+    mocks.get.mockImplementation((url: string) => url === '/products/categories' && offline ? Promise.reject(new Error('offline')) : Promise.resolve({ data: { data: url === '/products/categories' ? [{ id: 5, name: 'Fasteners' }] : [{ id: 9, name: 'Catalog test record' }] } }));
+    render(<ProductCatalog />);
+    await screen.findByRole('button', { name: 'Retry categories' });
+    expect(await screen.findByText('Catalog test record')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Minimum unit price'), { target: { value: '20' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Apply filters' }).closest('form')!);
+    expect(mocks.push).toHaveBeenLastCalledWith('/products?q=bolts&categoryId=5&minPrice=20', { scroll: false });
+    offline = false; fireEvent.click(screen.getByRole('button', { name: 'Retry categories' }));
+    await screen.findByRole('option', { name: 'Fasteners' });
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Category' })).toBeEnabled());
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('5');
+    expect(mocks.get.mock.calls.filter(call => call[0] === '/search')).toHaveLength(1);
+  });
+  it('treats malformed category responses as failures rather than an empty tree', async () => {
+    mocks.get.mockResolvedValue({ data: { data: {} } });
+    render(<ProductCatalog />);
+    await screen.findByRole('button', { name: 'Retry categories' });
+    expect(screen.queryByText('No published categories are available.')).not.toBeInTheDocument();
+  });
+  it('labels a successful empty category tree without inventing categories', async () => {
+    mocks.get.mockResolvedValue({ data: { data: [] } });
+    render(<ProductCatalog />);
+    await screen.findByText('No published categories are available.');
+    expect(screen.queryByRole('button', { name: 'Retry categories' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('option').filter(option => option.parentElement?.id === 'catalog-category')).toHaveLength(1);
+  });
+  it('aborts the category request on unmount', () => {
+    mocks.get.mockImplementation(() => new Promise(() => undefined));
+    const { unmount } = render(<ProductCatalog />);
+    const request = mocks.get.mock.calls.find(call => call[0] === '/products/categories');
+    unmount(); expect(request?.[1].signal.aborted).toBe(true);
+  });
+  it('does not navigate for a reversed price range and allows correction', async () => {
+    render(<ProductCatalog />); await screen.findByText('Catalog test record');
+    fireEvent.change(screen.getByLabelText('Minimum unit price'), { target: { value: '50' } });
+    fireEvent.change(screen.getByLabelText('Maximum unit price'), { target: { value: '20' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Apply filters' }).closest('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Maximum unit price must be greater');
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Maximum unit price')).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(screen.getByLabelText('Maximum unit price'), { target: { value: '60' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Apply filters' }).closest('form')!);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(mocks.push).toHaveBeenLastCalledWith('/products?q=bolts&sort=price_asc&minPrice=50&maxPrice=60', { scroll: false });
+  });
+  it('allows zero and equal price bounds', async () => {
+    render(<ProductCatalog />); await screen.findByText('Catalog test record');
+    fireEvent.change(screen.getByLabelText('Minimum unit price'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Maximum unit price'), { target: { value: '0' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Apply filters' }).closest('form')!);
+    expect(mocks.push).toHaveBeenLastCalledWith('/products?q=bolts&sort=price_asc&minPrice=0&maxPrice=0', { scroll: false });
+  });
+  it.each(['accepted', 'refused', 'throwing', 'unavailable'] as const)('handles an %s click beacon without blocking the product callback', async mode => {
+    const beacon = vi.fn(() => { if (mode === 'throwing') throw new Error('blocked'); return mode === 'accepted'; });
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { sendBeacon: mode === 'unavailable' ? undefined : beacon }));
+    mocks.get.mockImplementation((url: string) => Promise.resolve({ data: { data: url === '/products/categories' ? [] : [{ id: 9, name: 'Catalog test record' }], meta: { searchTrackingToken: 'signed-search-token' } } }));
+    render(<ProductCatalog />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Catalog test record' }));
+    if (mode === 'accepted') {
+      expect(beacon).toHaveBeenCalledWith('/api/v1/search/click', expect.any(Blob));
+      expect(mocks.post).not.toHaveBeenCalled();
+    } else expect(mocks.post).toHaveBeenCalledWith('/search/click', { trackingToken: 'signed-search-token', productId: 9, position: 1 });
+  });
+  it('does not attribute clicks without a signed search token', async () => {
+    render(<ProductCatalog />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Catalog test record' }));
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useEffect, useRef, useState, FormEvent } from 'react';
 import api from '@/lib/api';
 import ProductCard from '@/components/products/ProductCard';
 import { Product } from '@/types/product.types';
@@ -45,8 +45,14 @@ function matchToProduct(m: AssistantMatch): Product {
   };
 }
 
-export default function AiSearchAssistant() {
-  const [query, setQuery] = useState('');
+export default function AiSearchAssistant({ initialQuery = '', autoRun = false }: { initialQuery?: string; autoRun?: boolean }) {
+  const [query, setQuery] = useState(initialQuery);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!autoRun || !initialQuery.trim()) return;
+    const timer = setTimeout(() => formRef.current?.requestSubmit(), 0);
+    return () => clearTimeout(timer);
+  }, [initialQuery, autoRun]);
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState<AssistantMatch[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,14 +88,15 @@ export default function AiSearchAssistant() {
       <p className="text-xs text-gray-500 mb-3">
         Describe what you need in plain words — e.g. <em>“noise cancelling headphones under ₦150,000”</em>.
       </p>
-      <form onSubmit={onSubmit} className="flex gap-2">
+      <form ref={formRef} onSubmit={onSubmit} className="flex gap-2">
         <input
+          aria-label="AI product search query"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ask the AI assistant…"
           maxLength={500}
           disabled={busy}
-          className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
+          className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
         />
         <button
           type="submit"
@@ -115,7 +122,7 @@ export default function AiSearchAssistant() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {matches.map((m) => (
               <div key={m.product_id}>
-                <ProductCard product={matchToProduct(m)} />
+                <ProductCard product={matchToProduct(m)} catalogDetails={false} />
                 <p className="mt-1 text-[11px] text-gray-500 leading-snug">
                   <span className="text-primary-600 font-medium">Why:</span> {m.reason}
                 </p>

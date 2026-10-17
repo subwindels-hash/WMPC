@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { isAuthOnlyHref } from '@/lib/navigation';
 import { usePathname, useRouter } from 'next/navigation';
@@ -14,9 +14,8 @@ import { B2BBrand } from './B2BHeader';
 const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName }> = [
   { label: 'Products', href: '/products', icon: 'shop' },
   { label: 'Vendors', href: '/store', icon: 'user' },
-  { label: 'Manufacturers', href: '/store', icon: 'quality' },
-  { label: 'Wholesale', href: '/products?wholesale=1', icon: 'grid' },
-  { label: 'Flash Deals', href: '/products?deals=1', icon: 'star' },
+  { label: 'Sourcing workspace', href: '/b2b', icon: 'grid' },
+  { label: 'Deals', href: '/deals', icon: 'star' },
   { label: 'New Arrivals', href: '/products?sort=newest', icon: 'plus' },
   { label: 'Livestream', href: '/live', icon: 'play' },
   { label: 'Services', href: '/services', icon: 'support' },
@@ -27,7 +26,27 @@ const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName
   { label: 'All pages', href: '/all-pages', icon: 'grid' },
 ];
 
+/** Keep keyboard focus in either mobile modal and restore its trigger on close. */
+function useDialogFocus() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const elements = () => Array.from(ref.current?.querySelectorAll<HTMLElement>('button:not([data-backdrop]), a[href], input, select, textarea, [tabindex="0"]') ?? []);
+    elements()[0]?.focus();
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const list = elements(); const first = list[0]; const last = list[list.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !ref.current?.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !ref.current?.contains(document.activeElement))) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', trap);
+    return () => { document.removeEventListener('keydown', trap); previous?.focus(); };
+  }, []);
+  return ref;
+}
+
 function MenuSheet({ onClose }: { onClose: () => void }) {
+  const dialogRef = useDialogFocus();
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
@@ -36,8 +55,8 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
     return () => { document.removeEventListener('keydown', onEscape); document.body.style.overflow = ''; };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[88] lg:hidden" role="dialog" aria-modal="true" aria-label="Marketplace menu">
-      <button aria-label="Close menu" onClick={onClose} className="absolute inset-0 h-full w-full bg-slate-950/50 backdrop-blur-sm" />
+    <div ref={dialogRef} className="fixed inset-0 z-[110] lg:hidden" role="dialog" aria-modal="true" aria-label="Marketplace menu">
+      <button data-backdrop aria-label="Close menu" onClick={onClose} className="absolute inset-0 h-full w-full bg-slate-950/50 backdrop-blur-sm" />
       <div className="absolute inset-y-0 left-0 w-[86vw] max-w-sm overflow-y-auto bg-white pb-10 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <B2BBrand />
@@ -60,6 +79,7 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
 }
 
 function CategoriesSheet({ categories, onClose }: { categories: HomeCategory[]; onClose: () => void }) {
+  const dialogRef = useDialogFocus();
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onEscape);
@@ -67,8 +87,8 @@ function CategoriesSheet({ categories, onClose }: { categories: HomeCategory[]; 
     return () => { document.removeEventListener('keydown', onEscape); document.body.style.overflow = ''; };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[88] lg:hidden" role="dialog" aria-modal="true" aria-label="Categories">
-      <button aria-label="Close categories" onClick={onClose} className="absolute inset-0 h-full w-full bg-slate-950/50 backdrop-blur-sm" />
+    <div ref={dialogRef} className="fixed inset-0 z-[110] lg:hidden" role="dialog" aria-modal="true" aria-label="Categories">
+      <button data-backdrop aria-label="Close categories" onClick={onClose} className="absolute inset-0 h-full w-full bg-slate-950/50 backdrop-blur-sm" />
       <div className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-2xl bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
           <strong className="text-sm font-extrabold text-slate-900">All Categories</strong>

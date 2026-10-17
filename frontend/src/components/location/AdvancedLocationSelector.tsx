@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 export interface LocationRuleEntry {
   country_id: number;
@@ -10,283 +11,125 @@ export interface LocationRuleEntry {
   state_name?: string;
   city_id?: number;
   city_name?: string;
+  ruleType?: 'INCLUDE' | 'EXCLUDE';
 }
-
 interface Props {
   mode: 'display' | 'shipping';
   productId?: number;
-  onSave: (data: {
-    locations: LocationRuleEntry[];
-    worldwide: boolean;
-    ruleType: 'INCLUDE' | 'EXCLUDE';
-  }) => void;
+  onSave: (data: { locations: LocationRuleEntry[]; worldwide: boolean; ruleType: 'INCLUDE' | 'EXCLUDE' }) => void;
 }
+interface Place { id: number; name: string }
+interface StoredRule { countryId: number; stateId?: number | null; cityId?: number | null; ruleType: 'INCLUDE' | 'EXCLUDE'; isWorldwide?: boolean }
 
-interface CatalogCountry {
-  id: number;
-  name: string;
-  states: Array<{
-    id: number;
-    name: string;
-    cities: Array<{ id: number; name: string }>;
-  }>;
-}
-
-const FALLBACK_CATALOG: CatalogCountry[] = [
-  {
-    id: 156,
-    name: 'Nigeria',
-    states: [
-      { id: 253, name: 'Lagos', cities: [{ id: 4521, name: 'Ikeja' }, { id: 4522, name: 'Lekki' }, { id: 4523, name: 'Victoria Island' }] },
-      { id: 254, name: 'FCT Abuja', cities: [{ id: 4531, name: 'Wuse' }, { id: 4532, name: 'Maitama' }, { id: 4533, name: 'Garki' }] },
-      { id: 255, name: 'Rivers', cities: [{ id: 4541, name: 'Port Harcourt' }, { id: 4542, name: 'Obio-Akpor' }] },
-      { id: 256, name: 'Kano', cities: [{ id: 4551, name: 'Nassarawa' }, { id: 4552, name: 'Fagge' }] },
-    ],
-  },
-  {
-    id: 157,
-    name: 'Ghana',
-    states: [
-      { id: 261, name: 'Greater Accra', cities: [{ id: 4601, name: 'Accra' }, { id: 4602, name: 'Tema' }] },
-      { id: 262, name: 'Ashanti', cities: [{ id: 4603, name: 'Kumasi' }] },
-    ],
-  },
-  {
-    id: 158,
-    name: 'Kenya',
-    states: [
-      { id: 271, name: 'Nairobi County', cities: [{ id: 4701, name: 'Nairobi' }, { id: 4702, name: 'Westlands' }] },
-    ],
-  },
-  {
-    id: 159,
-    name: 'United Kingdom',
-    states: [
-      { id: 281, name: 'England', cities: [{ id: 4801, name: 'London' }, { id: 4802, name: 'Manchester' }] },
-    ],
-  },
-  {
-    id: 160,
-    name: 'United States',
-    states: [
-      { id: 291, name: 'New York', cities: [{ id: 4901, name: 'New York City' }] },
-      { id: 292, name: 'Texas', cities: [{ id: 4902, name: 'Houston' }] },
-    ],
-  },
-];
-
+/** Real hierarchy and existing PUT contract only. Never invent location IDs or
+ * swallow failed saves. Stored shipping rules/rates have no read endpoint here,
+ * so do not risk overwriting them with blank or zero-rate defaults. */
 export default function AdvancedLocationSelector({ mode, productId, onSave }: Props) {
+  const shippingBlocked = Boolean(productId && mode === 'shipping');
+  const [countries, setCountries] = useState<Place[]>([]);
+  const [states, setStates] = useState<Place[]>([]);
+  const [cities, setCities] = useState<Place[]>([]);
+  const [countryId, setCountryId] = useState('');
+  const [stateId, setStateId] = useState('');
+  const [cityId, setCityId] = useState('');
   const [locations, setLocations] = useState<LocationRuleEntry[]>([]);
   const [worldwide, setWorldwide] = useState(true);
   const [ruleType, setRuleType] = useState<'INCLUDE' | 'EXCLUDE'>('INCLUDE');
-  const [showSelector, setShowSelector] = useState(false);
-  const [catalog, setCatalog] = useState<CatalogCountry[]>(FALLBACK_CATALOG);
-  const [selectedCountryId, setSelectedCountryId] = useState<number>(FALLBACK_CATALOG[0].id);
-  const [selectedStateId, setSelectedStateId] = useState<number | ''>(FALLBACK_CATALOG[0].states[0].id);
-  const [selectedCityId, setSelectedCityId] = useState<number | ''>(FALLBACK_CATALOG[0].states[0].cities[0].id);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [childError, setChildError] = useState('');
+  const [statesLoading, setStatesLoading] = useState(false);
+  const [citiesLoading, setCitiesLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-
+  const lock = useRef(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [childRevision, setChildRevision] = useState(0);
   useEffect(() => {
-    api
-      .get('/location/countries')
-      .then((res) => {
-        const list = res.data?.data ?? res.data;
-        if (Array.isArray(list) && list.length > 0 && list[0]?.states) {
-          setCatalog(list);
-        }
-      })
-      .catch(() => {
-        // Fallback hierarchy remains active when offline or unauthenticated
-      });
-  }, []);
-
-  const currentCountry = catalog.find((c) => c.id === Number(selectedCountryId)) ?? catalog[0];
-  const currentState = currentCountry?.states.find((s) => s.id === Number(selectedStateId));
-  const currentCity = currentState?.cities.find((ct) => ct.id === Number(selectedCityId));
-
-  const addSelectedLocation = () => {
-    if (!currentCountry) return;
-    const newLoc: LocationRuleEntry = {
-      country_id: currentCountry.id,
-      country_name: currentCountry.name,
-      state_id: currentState?.id,
-      state_name: currentState?.name,
-      city_id: currentCity?.id,
-      city_name: currentCity?.name,
-    };
-    setLocations((prev) => [...prev, newLoc]);
-    setShowSelector(false);
-  };
-
-  const removeLocation = (index: number) => {
-    setLocations((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
+    if (shippingBlocked) return;
+    let cancelled = false; const controller = new AbortController();
+    setLoading(true); setError(''); setConfirmed(false); setSaved(false);
+    const catalog = api.get('/locations/countries', { signal: controller.signal });
+    const rules = productId ? api.get(`/locations/products/${productId}/display`, { signal: controller.signal }) : Promise.resolve(null);
+    Promise.all([catalog, rules]).then(([catalogResponse, rulesResponse]) => {
+      const list = catalogResponse.data?.data;
+      if (!Array.isArray(list)) throw new Error('Invalid country response');
+      const stored = rulesResponse?.data?.data;
+      if (productId && !Array.isArray(stored)) throw new Error('Invalid display-rule response');
+      if (cancelled) return;
+      setCountries(list); setCountryId(''); setStateId(''); setCityId('');
+      if (productId) {
+        const entries = stored as StoredRule[];
+        setWorldwide(!entries.length || entries.some(entry => entry.isWorldwide));
+        setLocations(entries.filter(entry => !entry.isWorldwide).map(entry => ({ country_id: entry.countryId, country_name: list.find(country => country.id === entry.countryId)?.name || `Country #${entry.countryId}`, state_id: entry.stateId ?? undefined, city_id: entry.cityId ?? undefined, ruleType: entry.ruleType })));
+      }
+    }).catch(() => { if (!cancelled) setError('Location data or current display rules could not be loaded. No replacement data is used and saving is blocked until a successful reload.'); }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; controller.abort(); };
+  }, [productId, revision, shippingBlocked]);
+  useEffect(() => {
+    setStates([]); setStatesLoading(false); setChildError(''); if (!countryId) return;
+    let cancelled = false; const controller = new AbortController();
+    setStatesLoading(true); setChildError('');
+    api.get(`/locations/countries/${countryId}/states`, { signal: controller.signal }).then(response => {
+      if (!Array.isArray(response.data?.data)) throw new Error('Invalid states');
+      if (!cancelled) setStates(response.data.data);
+    }).catch(() => { if (!cancelled) setChildError('States could not be loaded. You can select the country as a whole or retry.'); }).finally(() => { if (!cancelled) setStatesLoading(false); });
+    return () => { cancelled = true; controller.abort(); };
+  }, [countryId, childRevision]);
+  useEffect(() => {
+    setCities([]); setCitiesLoading(false); setChildError(''); if (!stateId) return;
+    let cancelled = false; const controller = new AbortController();
+    setCitiesLoading(true); setChildError('');
+    api.get(`/locations/states/${stateId}/cities`, { signal: controller.signal }).then(response => {
+      if (!Array.isArray(response.data?.data)) throw new Error('Invalid cities');
+      if (!cancelled) setCities(response.data.data);
+    }).catch(() => { if (!cancelled) setChildError('Cities could not be loaded. You can select the state as a whole or retry.'); }).finally(() => { if (!cancelled) setCitiesLoading(false); });
+    return () => { cancelled = true; controller.abort(); };
+  }, [stateId, childRevision]);
+  const country = countries.find(item => item.id === Number(countryId));
+  const state = states.find(item => item.id === Number(stateId));
+  const city = cities.find(item => item.id === Number(cityId));
+  function add() {
+    if (!country) return;
+    const entry: LocationRuleEntry = { country_id: country.id, country_name: country.name, state_id: state?.id, state_name: state?.name, city_id: city?.id, city_name: city?.name, ruleType };
+    setLocations(current => current.some(item => item.country_id === entry.country_id && item.state_id === entry.state_id && item.city_id === entry.city_id && item.ruleType === entry.ruleType) ? current : [...current, entry]);
+    setSaved(false);
+  }
+  async function save() {
+    if (lock.current || loading || error || shippingBlocked || (productId && !confirmed)) return;
+    lock.current = true; setSaving(true); setSaved(false);
     try {
       if (productId) {
-        const endpoint = mode === 'display' ? `/location/products/${productId}/display` : `/location/products/${productId}/shipping`;
-        await api.post(endpoint, { worldwide, ruleType, locations }).catch(() => null);
+        const response = await api.put(`/locations/products/${productId}/display`, { worldwide, rules: worldwide ? [] : locations.map(item => ({ countryId: item.country_id, stateId: item.state_id ?? null, cityId: item.city_id ?? null, ruleType: item.ruleType || ruleType })) });
+        if (response.data?.data === undefined) throw new Error('Unconfirmed location save');
       }
-      onSave({ locations, worldwide, ruleType });
-      setShowSelector(false);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <span className="text-sm font-extrabold text-slate-900">
-            {mode === 'display' ? 'Display' : 'Shipping'} Locations
-          </span>
-          <p className="text-xs text-slate-500">
-            Control which countries, states, and cities can {mode === 'display' ? 'view' : 'receive delivery for'} this product.
-          </p>
+      onSave({ locations, worldwide, ruleType }); setSaved(true); setConfirmed(false);
+    } catch { setError('Location settings were not confirmed saved. No success has been reported. Reload the saved rules before trying again.'); }
+    finally { lock.current = false; setSaving(false); }
+  }
+  if (shippingBlocked) return <section className={styles.panel} aria-label="Shipping location safety notice"><h2 className="text-sm font-bold">Shipping locations</h2><p className="mt-3 text-xs leading-5 text-neutral-600">Editing stored shipping coverage is unavailable in this editor: the existing API does not expose the saved rules and rates for safe loading. No shipping settings or rates have been changed. A readable, approved contract is required before replacing them.</p></section>;
+  return <section className={styles.panel} aria-label={`${mode} location settings`}>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-sm font-bold">{mode === 'display' ? 'Display' : 'Shipping'} locations</h2><button disabled={loading || saving} className={styles.secondary} onClick={() => setRevision(value => value + 1)}>Reload location data</button></div>
+    {!productId && <p className="my-3 text-xs text-neutral-600">Selection only. The parent workflow is responsible for saving these settings; this selector does not write to a product.</p>}
+    {loading ? <p role="status" className="mt-3">Loading locations and saved rules…</p> : <fieldset disabled={saving || Boolean(error)} className="mt-4 min-w-0 space-y-4">
+      <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={worldwide} onChange={event => { setWorldwide(event.target.checked); setSaved(false); }} />Worldwide</label>
+      {!worldwide && <>
+        <label className="block text-xs">New rule type<select aria-label="New location rule type" value={ruleType} onChange={event => setRuleType(event.target.value as 'INCLUDE' | 'EXCLUDE')} className={`${styles.searchInput} mt-1`}><option value="INCLUDE">Include</option><option value="EXCLUDE">Exclude</option></select></label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="text-xs">Country<select className={`${styles.searchInput} mt-1`} value={countryId} onChange={event => { setCountryId(event.target.value); setStateId(''); setCityId(''); }}><option value="">Select a country</option>{countries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="text-xs">State / Region<select className={`${styles.searchInput} mt-1`} disabled={!countryId || statesLoading} value={stateId} onChange={event => { setStateId(event.target.value); setCityId(''); }}><option value="">{statesLoading ? 'Loading states…' : 'All states'}</option>{states.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="text-xs">City / LGA<select className={`${styles.searchInput} mt-1`} disabled={!stateId || citiesLoading} value={cityId} onChange={event => setCityId(event.target.value)}><option value="">{citiesLoading ? 'Loading cities…' : 'All cities'}</option>{cities.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         </div>
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
-          <input
-            type="checkbox"
-            checked={worldwide}
-            onChange={(e) => setWorldwide(e.target.checked)}
-          />
-          Worldwide
-        </label>
-      </div>
-
-      {!worldwide && (
-        <div className="space-y-4">
-          <div className="flex gap-2">
-            {(['INCLUDE', 'EXCLUDE'] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setRuleType(type)}
-                className={`rounded-full border px-4 py-1 text-xs font-bold ${
-                  ruleType === type ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-700'
-                }`}
-              >
-                {type}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowSelector((v) => !v)}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            + Add Location
-          </button>
-
-          {showSelector && (
-            <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-4">
-              <label className="block text-[11px] font-semibold text-slate-600">
-                Country
-                <select
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  value={selectedCountryId}
-                  onChange={(e) => {
-                    const nextCountryId = Number(e.target.value);
-                    setSelectedCountryId(nextCountryId);
-                    const nextCountry = catalog.find((c) => c.id === nextCountryId);
-                    const firstState = nextCountry?.states[0];
-                    setSelectedStateId(firstState?.id ?? '');
-                    setSelectedCityId(firstState?.cities[0]?.id ?? '');
-                  }}
-                >
-                  {catalog.map((country) => (
-                    <option key={country.id} value={country.id}>
-                      {country.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block text-[11px] font-semibold text-slate-600">
-                State / Region
-                <select
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  value={selectedStateId}
-                  onChange={(e) => {
-                    const val = e.target.value ? Number(e.target.value) : '';
-                    setSelectedStateId(val);
-                    const st = currentCountry?.states.find((s) => s.id === Number(val));
-                    setSelectedCityId(st?.cities[0]?.id ?? '');
-                  }}
-                >
-                  <option value="">All states</option>
-                  {(currentCountry?.states ?? []).map((state) => (
-                    <option key={state.id} value={state.id}>
-                      {state.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block text-[11px] font-semibold text-slate-600">
-                City / LGA
-                <select
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  value={selectedCityId}
-                  onChange={(e) => setSelectedCityId(e.target.value ? Number(e.target.value) : '')}
-                  disabled={!currentState}
-                >
-                  <option value="">All cities</option>
-                  {(currentState?.cities ?? []).map((city) => (
-                    <option key={city.id} value={city.id}>
-                      {city.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  onClick={addSelectedLocation}
-                  className="w-full rounded-lg bg-primary-700 px-3 py-2 text-xs font-bold text-white hover:bg-primary-800"
-                >
-                  Confirm Location
-                </button>
-              </div>
-            </div>
-          )}
-
-          {locations.length > 0 && (
-            <div className="space-y-2">
-              {locations.map((loc, index) => (
-                <div key={`${loc.country_id}-${loc.state_id ?? 'all'}-${loc.city_id ?? 'all'}-${index}`} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-                  <span className="text-xs font-semibold text-slate-800">
-                    {[loc.country_name, loc.state_name, loc.city_name].filter(Boolean).join(' → ')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeLocation(index)}
-                    className="text-xs font-bold text-rose-600 hover:text-rose-700"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="mt-5 flex justify-end">
-        <button
-          type="button"
-          disabled={saving}
-          onClick={handleSave}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : `Save ${mode} Settings`}
-        </button>
-      </div>
-    </div>
-  );
+        {childError && <p role="alert" className="text-xs text-red-800">{childError}<button type="button" className="ml-2 underline" onClick={() => setChildRevision(value => value + 1)}>Retry hierarchy</button></p>}
+        <button type="button" className={styles.secondary} disabled={!country || statesLoading || citiesLoading} onClick={add}>Add selected location</button>
+        {!countries.length && <p className="text-xs text-neutral-600">No published countries are available.</p>}
+        <ul className="space-y-2">{locations.map((item, index) => <li key={index} className="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 p-3 text-xs"><span>{item.ruleType || ruleType} · {item.country_name}{item.state_id ? ` → ${item.state_name || `State #${item.state_id}`}` : ''}{item.city_id ? ` → ${item.city_name || `City #${item.city_id}`}` : ''}</span><button type="button" className="text-red-800 underline" onClick={() => { setLocations(current => current.filter((_, itemIndex) => index !== itemIndex)); setSaved(false); }}>Remove location {index + 1}</button></li>)}</ul>
+      </>}
+      {productId && <label className="flex items-start gap-2 text-xs leading-5"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />I confirm replacing the product’s saved display rules with this selection. An empty non-worldwide selection clears explicit rules.</label>}
+      <button type="button" disabled={saving || Boolean(productId && !confirmed)} onClick={save} className={styles.button}>{saving ? 'Saving…' : productId ? 'Save display settings' : 'Apply location selection'}</button>
+    </fieldset>}
+    {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
+    {saved && <p role="status" className="mt-3 text-sm text-green-800">{productId ? 'Display settings saved.' : 'Location selection applied to this workflow.'}</p>}
+  </section>;
 }

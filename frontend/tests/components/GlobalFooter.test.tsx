@@ -44,7 +44,7 @@ describe('footer brand row', () => {
     const description = screen.getByText(/WMPC is a global professional e-commerce marketplace/);
 
     expect(description).toHaveTextContent(
-      'WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.',
+      'WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.',
     );
     // Same row: the description is a sibling of the logo link.
     expect(logo.parentElement).toBe(description.parentElement);
@@ -71,20 +71,20 @@ describe('footer newsletter row', () => {
 });
 
 describe('footer trust row', () => {
-  it('runs the marketplace promises in one straight line below the logo', () => {
+  it('runs factual marketplace guidance in one straight line below the logo', () => {
     render(
       <Provider store={store}>
         <GlobalFooter />
       </Provider>,
     );
 
-    const promises = screen.getByRole('list', { name: 'Marketplace promises' });
+    const promises = screen.getByRole('list', { name: 'Marketplace guidance' });
     expect(promises).toHaveClass('flex');
 
     const items = [
-      screen.getByText('🛡️ Buyer protection & escrow on eligible orders'),
-      screen.getByText('🚚 Tracked local & international delivery'),
-      screen.getByText('⭐ Verified vendors & transparent ratings'),
+      screen.getByText('🛡️ Review return and dispute policies'),
+      screen.getByText('🚚 Check delivery availability at checkout'),
+      screen.getByText('⭐ Check supplier verification and published reviews'),
     ];
 
     for (const item of items) {
@@ -102,5 +102,17 @@ describe('footer trust row', () => {
     expect(divider).toHaveAttribute('aria-hidden', 'true');
     expect(divider.previousElementSibling?.contains(logo)).toBe(true);
     expect(divider.nextElementSibling).toBe(promises);
+  });
+});
+
+
+describe('factual footer guidance', () => {
+  it('does not imply universal verification, protection or tracked delivery', () => {
+    render(<Provider store={store}><GlobalFooter /></Provider>);
+    expect(screen.queryByText(/Escrow-backed payments/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Identity and quality checks before listing/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tracked local & international delivery/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Availability depends on supplier and destination')).toBeInTheDocument();
+    expect(screen.getByText('Check published verification and reviews')).toBeInTheDocument();
   });
 });

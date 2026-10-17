@@ -18,9 +18,12 @@ import AdvancedRecommendations from '@/components/recommendations/AdvancedRecomm
 import DiscoveryRail from '@/components/products/DiscoveryRail';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import JsonLd from '@/components/seo/JsonLd';
-import { formatNaira } from '@/lib/constants';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
+import SupplierCard from '@/components/marketplace/SupplierCard';
+import ShareProduct from '@/components/marketplace/ShareProduct';
+import { formatMoney } from '@/components/marketplace/formatMoney';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -28,47 +31,53 @@ export default function ProductDetailPage() {
   const productId = Number(params.id);
   const dispatch = useDispatch<AppDispatch>();
   const { detail } = useSelector((state: RootState) => state.products);
-  const { reviews } = useSelector((state: RootState) => state.reviews);
+  const reviewState = useSelector((state: RootState) => state.reviews);
   const [qty, setQty] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [isFetching, setIsFetching] = useState(true);
+  const [loadedProductId, setLoadedProductId] = useState<number | null>(null);
+  const [revision, setRevision] = useState(0);
   // Store-builder product tiles deep-link here with ?add=1 / ?buy=1. The
   // intent is captured once on arrival and consumed after the product loads.
-  const pendingAction = useRef<'add' | 'buy' | null>(null);
+  const pendingAction = useRef<{ productId: number; intent: 'add' | 'buy' } | null>(null);
+  const capturedIntentFor = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setQty(1);
     setActiveImage(0);
-    setDetailError(null);
-    if (!Number.isInteger(productId) || productId <= 0) {
+    setDetailError(null); setLoadedProductId(null);
+    if (!Number.isSafeInteger(productId) || productId <= 0) {
       setDetailError('This product link is not valid.');
       setIsFetching(false);
       return;
     }
     setIsFetching(true);
-    dispatch(fetchProductDetail(productId)).then((result) => {
+    const detailRequest = dispatch(fetchProductDetail(productId));
+    detailRequest.then((result) => {
       if (cancelled) return;
-      if (result.meta.requestStatus !== 'fulfilled' || !result.payload?.id) {
+      if (result.meta.requestStatus !== 'fulfilled' || result.payload?.id !== productId) {
         setDetailError('This product is unavailable. It may have been removed or is temporarily offline.');
-      }
+      } else setLoadedProductId(productId);
       setIsFetching(false);
     });
-    dispatch(fetchProductReviews(productId));
+    const reviewsRequest = dispatch(fetchProductReviews(productId));
     api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [dispatch, productId]);
+    return () => { cancelled = true; detailRequest.abort(); reviewsRequest.abort(); };
+  }, [dispatch, productId, revision]);
 
   // Deep-link purchase intents: /products/:id?add=1 (add to cart) and
   // /products/:id?buy=1 (add + open checkout). Used by store-builder product
   // tiles and campaign links so those buttons reach the real cart flow.
   useEffect(() => {
-    if (!Number.isInteger(productId) || productId <= 0) return;
+    if (!Number.isSafeInteger(productId) || productId <= 0) { pendingAction.current = null; capturedIntentFor.current = null; return; }
+    if (capturedIntentFor.current === productId) return;
+    capturedIntentFor.current = productId; pendingAction.current = null;
     const params = new URLSearchParams(window.location.search);
     const intent = params.get('buy') === '1' ? 'buy' : params.get('add') === '1' ? 'add' : null;
     if (!intent) return;
-    pendingAction.current = intent;
+    pendingAction.current = { productId, intent };
     // Strip the intent from the URL so a refresh or a shared link never
     // silently adds the same item twice.
     router.replace(`/products/${productId}`, { scroll: false });
@@ -76,8 +85,9 @@ export default function ProductDetailPage() {
 
   // Consume the captured intent once the real product row has loaded.
   useEffect(() => {
-    const intent = pendingAction.current;
-    if (!intent || !detail || detail.id !== productId) return;
+    const pending = pendingAction.current;
+    if (!pending || pending.productId !== productId || isFetching || detailError || loadedProductId !== productId || !detail || detail.id !== productId) return;
+    const { intent } = pending;
     pendingAction.current = null;
     if (Number(detail.stock) <= 0) {
       toast.error('This product is out of stock');
@@ -90,13 +100,15 @@ export default function ProductDetailPage() {
     } else {
       toast.success('Added to cart');
     }
-  }, [detail, productId, dispatch, router]);
+  }, [detail, productId, dispatch, router, isFetching, loadedProductId, detailError]);
 
   if (detailError) {
     return (
       <main className="mx-auto max-w-xl px-4 py-20 text-center">
+        <div role="alert">
         <h1 className="text-2xl font-black text-slate-900">Product unavailable</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">{detailError}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">{detailError}</p></div>
+        {Number.isSafeInteger(productId) && productId > 0 && <button type="button" className={`${styles.button} mt-6 mr-3`} onClick={() => setRevision(value => value + 1)}>Retry product</button>}
         <Link href="/products" className="mt-6 inline-flex rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">Browse products</Link>
       </main>
     );
@@ -130,7 +142,7 @@ export default function ProductDetailPage() {
   // addressless, keyless orders that could duplicate).
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className={styles.container}>
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
           <Link href="/" className="hover:text-primary-700">Home</Link>
           <span aria-hidden="true">/</span>
@@ -145,8 +157,6 @@ export default function ProductDetailPage() {
             '@type': 'Product',
             name: product.name,
             description: product.description || undefined,
-            sku: `WMPC-${product.id}`,
-            brand: { '@type': 'Brand', name: vendorName },
             offers: {
               '@type': 'Offer',
               priceCurrency: product.currency || 'NGN',
@@ -166,7 +176,7 @@ export default function ProductDetailPage() {
               : {}),
           }}
         />
-        <div className="grid lg:grid-cols-2 gap-8">
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_240px]">
           {/* Gallery */}
           <div className="space-y-3">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -178,7 +188,7 @@ export default function ProductDetailPage() {
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
+                    className="object-contain p-3"
                   />
                 ) : (
                   <Image src="/images/marketplace-fallback.png" alt={`${product.name} image coming soon`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover opacity-80" />
@@ -202,7 +212,7 @@ export default function ProductDetailPage() {
                     aria-pressed={activeImage === i}
                     className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-primary-600 ring-2 ring-primary-100' : 'border-transparent hover:border-primary-300'}`}
                   >
-                    <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+                    <Image src={src} alt="" fill sizes="80px" className="object-contain p-3" />
                   </button>
                 ))}
               </div>
@@ -210,26 +220,27 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Details */}
-          <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className={`${styles.panel} space-y-4`}>
             <div>
               <Link href={`/stores/${product.vendor_id}`} className="text-[11px] font-bold uppercase tracking-wider text-primary-700 hover:underline">
                 {vendorName}{product.vendor?.vendor_profile?.is_verified ? ' · Verified vendor' : ''}
               </Link>
-              <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{product.name}</h1>
+              <h1 className="mt-2 text-xl font-bold leading-snug tracking-tight text-neutral-900 sm:text-2xl">{product.name}</h1>
             </div>
+            <p className="text-[11px] text-neutral-500">Listing #{product.id} · {product.category?.name || product.product_type || 'Marketplace product'}</p>
             <LocationIndicator vendorName={vendorName} />
             <div className="flex items-center gap-3 flex-wrap">
               {flash && product.display_price != null ? (
                 <>
-                  <span className="text-3xl font-black text-rose-600">{formatNaira(unitPrice)}</span>
-                  <span className="text-lg text-gray-400 line-through">{formatNaira(Number(product.price))}</span>
+                  <span className="text-3xl font-black text-rose-600">{formatMoney(unitPrice, product.currency)}</span>
+                  <span className="text-lg text-gray-400 line-through">{formatMoney(product.price, product.currency)}</span>
                   <span className="text-xs font-semibold bg-red-100 text-red-700 px-2 py-1 rounded-full">
                     ⚡ Flash sale ends {new Date(flash.ends_at).toLocaleString()}
                     {flash.stock_remaining !== null ? ` · ${flash.stock_remaining} left` : ''}
                   </span>
                 </>
               ) : (
-                <span className="text-3xl font-black text-slate-950">{formatNaira(Number(product.price))}</span>
+                <span className="text-3xl font-black text-slate-950">{formatMoney(unitPrice, product.currency)}</span>
               )}
               <Link href="#reviews" className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 hover:underline">
                 {product.rating_count > 0 ? `★ ${product.average_rating} · ${product.rating_count} reviews` : 'No reviews yet'}
@@ -249,10 +260,7 @@ export default function ProductDetailPage() {
                 </span>
               ))}
             </div>
-            <div className="border-y border-slate-100 py-4">
-              <h2 className="text-[11px] font-black uppercase tracking-wider text-slate-500">About this product</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{product.description || 'Contact the seller for more information about this product.'}</p>
-            </div>
+
 
             {/* Food attributes (Session 4 seam; full food system in Session 5) */}
             {foodAttrs && Object.keys(foodAttrs).length > 0 && (
@@ -278,7 +286,7 @@ export default function ProductDetailPage() {
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                   <div><dt className="text-gray-500">Age</dt><dd>{animal.age_value != null ? `${animal.age_value} ${animal.age_unit}` : 'Unavailable'}</dd></div>
                   <div><dt className="text-gray-500">Weight</dt><dd>{animal.weight_value != null ? `${animal.weight_value} ${animal.weight_unit}` : 'Unavailable'}</dd></div>
-                  <div><dt className="text-gray-500">Pricing</dt><dd>{formatNaira(unitPrice)} per {animal.pricing_unit || 'HEAD'}</dd></div>
+                  <div><dt className="text-gray-500">Pricing</dt><dd>{formatMoney(unitPrice, product.currency)} per {animal.pricing_unit || 'HEAD'}</dd></div>
                   <div><dt className="text-gray-500">Availability</dt><dd>{animal.availability || 'Unavailable'}</dd></div>
                 </dl>
                 <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
@@ -295,41 +303,49 @@ export default function ProductDetailPage() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center rounded-lg border border-slate-200">
                 <button
+                  disabled={qty <= 1 || product.stock <= 0}
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   className="px-3 py-2 text-gray-600 hover:bg-gray-50"
                   aria-label="Decrease quantity"
                 >
                   −
                 </button>
-                <span className="px-4">{qty}</span>
+                <label className="sr-only" htmlFor="product-quantity">Order quantity</label><input id="product-quantity" type="number" min="1" max={product.stock || 1} value={qty} onChange={event => setQty(Math.min(Math.max(1, Math.floor(Number(event.target.value) || 1)), Math.max(1, product.stock)))} className="w-16 border-x border-neutral-200 py-2 text-center text-sm" />
                 <button
-                  onClick={() => setQty((q) => Math.min(product.stock || 99, q + 1))}
+                  disabled={product.stock <= 0 || qty >= product.stock}
+                  onClick={() => setQty((q) => Math.min(Math.max(1, product.stock), q + 1))}
                   className="px-3 py-2 text-gray-600 hover:bg-gray-50"
                   aria-label="Increase quantity"
                 >
                   +
                 </button>
               </div>
+              <p className="w-full text-sm text-neutral-600">Estimated product subtotal <strong className="ml-2 text-xl text-orange-800">{formatMoney(unitPrice * qty, product.currency)}</strong></p><p className="w-full text-[11px] text-neutral-500">Delivery and any applicable adjustments are confirmed at checkout. Contact the supplier about larger quantities.</p>
               <ProductActions product={product} quantity={qty} layout="detail" />
             </div>
             <div className="flex flex-wrap gap-3">
-              <WishlistButton productId={product.id} />
+              <WishlistButton productId={product.id} /><ShareProduct name={product.name} />
             </div>
             {/* Session 8 — Show Love (like / follow / gift) */}
             <ShowLoveButton productId={product.id} vendorId={product.vendor_id} />
             <ul className="grid gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-600 sm:grid-cols-2">
               <li>🔒 Secure checkout</li>
-              <li>🛡️ Buyer protection on eligible orders</li>
+              <li>Review order details before payment</li>
               <li><Link href="/shipping" className="hover:text-primary-700 hover:underline">🚚 Delivery options at checkout</Link></li>
               <li><Link href="/returns" className="hover:text-primary-700 hover:underline">↩ Read the returns policy</Link></li>
             </ul>
           </div>
+          <aside className="xl:sticky xl:top-5"><SupplierCard vendor={product.vendor ? { ...product.vendor, id: product.vendor_id } : { id: product.vendor_id }} products={[product]} /><div className="mt-3 rounded-lg border border-neutral-200 bg-white p-4 text-xs leading-5 text-neutral-600">Check published specifications and contact the supplier before ordering custom products. Manufacturer status and bulk prices are not inferred.</div></aside>
         </div>
+        <section className={`${styles.panel} mt-6`} aria-label="Product specifications and description">            <div className="border-y border-slate-100 py-4">
+              <h2 className="text-[11px] font-black uppercase tracking-wider text-slate-500">About this product</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{product.description || 'Contact the seller for more information about this product.'}</p>
+            </div></section>
 
         {/* Reviews */}
         <section id="reviews" className="mt-10 scroll-mt-24">
           <h2 className="mb-4 text-2xl font-black text-slate-900">Ratings & reviews</h2>
-          <ReviewList productId={productId} reviews={reviews} onChanged={() => dispatch(fetchProductReviews(productId))} />
+          <ReviewList key={productId} productId={productId} reviews={reviewState.productId === productId ? reviewState.reviews : []} loading={reviewState.productId !== productId || reviewState.loading} error={reviewState.productId === productId ? reviewState.error : null} onChanged={() => dispatch(fetchProductReviews(productId))} />
         </section>
 
         {/* Recommendations (Step 30) */}
