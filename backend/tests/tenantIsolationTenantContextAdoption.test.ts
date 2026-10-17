@@ -428,7 +428,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // row and both are tenant-scoped; file count is unchanged.
     // +1 for the read that verifies conversation ownership before
     // escalateSession files a support ticket (1048).
-    expect(spans).toBe(1048);
+    // Re-pinned 2026-10-17 (governance defects): 1048 -> 1054 spans, files
+    // unchanged. Four aiAuditLog.service reads moved off the hard-coded
+    // SUPER_ADMIN context and onto the ambient request context (+4), campaign
+    // consent/preference reads were split into two scoped helpers (+1 net) and
+    // revenueGuardian dashboardSnapshot/listExecutiveSummaries stopped reading
+    // through the raw module client (+1).
+    expect(spans).toBe(1054);
     expect(files).toBe(233);
   });
 

@@ -137,8 +137,8 @@ fraud · consentPrivacy · workflow · notification · search · product · orde
 |---|---|---|
 | Backend typecheck | `npm run typecheck` | ✅ clean (3328 MiB budget) |
 | Frontend typecheck | `npx tsc --noEmit` | ✅ clean |
-| Backend suite | `npx vitest run --maxWorkers=2` | ✅ **213 files / 2587 tests passed**, 0 failed, 48 DB-gated files skipped |
-| New AI tests | `npx vitest run tests/aiWorkforce*` | ✅ **72 passed** (53 orchestration + 19 wiring) |
+| Backend suite | `npx vitest run --maxWorkers=2` | ✅ **214 files / 2601 tests passed**, 0 failed, 48 DB-gated files skipped |
+| New AI tests | `npx vitest run tests/aiWorkforce* tests/aiGovernanceRepairs.test.ts` | ✅ **86 passed** (53 orchestration + 19 wiring + 14 governance) |
 | Frontend suite | `npx vitest run` | ✅ 21 files / 255 passed |
 | Lint | gate criterion #03 | ✅ 0 errors (backend + frontend) |
 | Baseline drift | `npm run db:migrate:baseline:check` | ✅ byte-identical |
@@ -157,7 +157,7 @@ Test evidence files used for the measured pins: `/tmp/vitest-full3.log`, `/tmp/f
 3. **`/ai-agents` public page** is still a `PlatformCapabilityPage` placeholder, and `AiAgentOsConsole` still carries a hardcoded department fallback and a simulated embedding demo. It is public and cosmetic; the brief required the *admin* surface to be real, which it now is. Flagged rather than silently rewritten.
 4. **Timeout semantics.** A timed-out tool step marks the task `FAILED/TIMEOUT`; because the underlying query may still complete, the error text tells the operator to verify before retrying a write. All non-approved steps are reads.
 5. **Approval is admin-only** (`ADMIN`/`SUPER_ADMIN`, role re-read from the database). Vendor-scoped approval routing would be a policy decision for the product owner, not something to invent here.
-6. **Campaign sending** remains entirely outside the workforce. The brief's consent requirement is enforced structurally (no send tool exists) rather than by a runtime flag.
+6. **Campaign sending** remains outside the workforce, but consent is now enforced in the send path itself: marketing types require a granted consent record or an explicit preference, and a revoked record blocks the send (see §6c).
 
 ---
 
@@ -174,6 +174,20 @@ Test evidence files used for the measured pins: `/tmp/vitest-full3.log`, `/tmp/f
 | §7 usage / latency / failure / cost metrics | `summarizeMetrics` over the retained window: task counts, failure rate, total cost units (1 per completed tool call), average duration |
 | §12 staging report | `AI_WORKFORCE_STAGING_REPORT.md` + an executable harness that asserts the acceptance scenarios against a live staging URL |
 | §5 no new major module while gates are blocked | no new schema; conversation/agent tables unchanged |
+
+## 6c. Governance repairs — adjacent AI surfaces
+
+The audit above covered the workforce itself; these five defects sat in the surfaces the workforce and its admin console touch. They were fixed in the same pass because each one violates a stated acceptance criterion (tenant isolation, audit integrity, marketing consent).
+
+| Defect | Fix | Files |
+|---|---|---|
+| **D10** audit logs world-readable, mutable by any token, two routes shadowed | `authenticate` + `ADMIN/SUPER_ADMIN` on every route; literal paths before `/:id`; delete reserved for `SUPER_ADMIN`; reads resolve the ambient tenant instead of a hard-coded SUPER_ADMIN context | `routes/aiAuditLog.routes.ts`, `services/aiAuditLog.service.ts` |
+| **D11** self-approval of listings; tenant/permission forgery on install | approval requires `ADMIN/SUPER_ADMIN` and validates status/permissions/price; installation pins the tenant to the caller's `User.tenant_id`; requested permissions must be a subset of the listing's | `routes/aiAgentMarketplace.routes.ts`, `services/aiAgentMarketplace.service.ts` |
+| **D12** campaign sends ignored consent | `marketingSendAllowed` decision table + `marketingConsentState` lookup; `PROMOTION`/`AFFILIATE` require a granted consent or an explicit preference; revoked consent is final | `services/campaign.service.ts` |
+| **D13** revenue guardian open to customers; cross-tenant dashboard | router gated to `ADMIN/SUPER_ADMIN`; dashboard/summaries run in a tenant-scoped transaction; a bound caller asking for another tenant gets `403 TENANT_SCOPE` | `routes/revenueGuardian.routes.ts`, `services/revenueGuardian.service.ts` |
+| **D14** identity never reached the RLS GUCs | `authenticate`/`optionalAuthenticate` re-enter the ALS context with the verified `userId`/`platformRole`; `requireRoles` rejects a tenant-bound user using a different `X-Tenant-ID` | `middleware/auth.middleware.ts`, `middleware/rbac.middleware.ts` |
+
+Regression cover: `backend/tests/aiGovernanceRepairs.test.ts` — 14 tests (route guards and ordering, tenant-scope resolver, consent truth table, identity re-entry). Tenant-context census re-pinned **1054 spans / 233 files** (+6: four audit reads, one split campaign read, one revenue dashboard read).
 
 ## 7. How to exercise it
 

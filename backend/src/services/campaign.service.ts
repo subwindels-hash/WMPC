@@ -4,6 +4,7 @@ import { PrismaClient, NotificationChannel, NotificationType } from '@prisma/cli
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordDelivery, updateDeliveryStatus } from './notificationCenter.service.js';
+import { consentValid } from './consentPrivacy.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -94,8 +95,43 @@ export async function listCampaigns() {
   });
 }
 
-async function userAllowsChannel(userId: number, channel: string): Promise<boolean> {
-  if (channel === 'IN_APP') return true;
+export type MarketingConsentState = 'granted' | 'revoked' | 'unset';
+
+/** Notification types that constitute marketing rather than transactional mail. */
+export const MARKETING_NOTIFICATION_TYPES = ['PROMOTION', 'AFFILIATE'] as const;
+
+export function isMarketingNotification(type: string): boolean {
+  return (MARKETING_NOTIFICATION_TYPES as readonly string[]).includes(type);
+}
+
+/**
+ * Pure decision table for a single recipient. Kept separate from the queries
+ * so the consent rules are testable without a database.
+ *
+ *  - an explicit preference of `false` always wins;
+ *  - transactional mail keeps its historical defaults (IN_APP/EMAIL on);
+ *  - marketing requires an explicit signal: a granted consent record or an
+ *    explicitly enabled preference. `unset` means "no consent on file", which
+ *    is not permission to send;
+ *  - a REVOKED/EXPIRED marketing (or channel) consent overrides everything.
+ */
+export function marketingSendAllowed(input: {
+  channel: string;
+  marketing: boolean;
+  preference: boolean | null;
+  consent: MarketingConsentState;
+}): boolean {
+  if (input.preference === false) return false;
+  if (!input.marketing) {
+    if (input.preference === true) return true;
+    return input.channel === 'IN_APP' || input.channel === 'EMAIL';
+  }
+  if (input.consent === 'revoked') return false;
+  if (input.preference === true) return true;
+  return input.consent === 'granted';
+}
+
+async function channelPreference(userId: number, channel: string): Promise<boolean | null> {
   return withTenantContext(getServiceContext('campaign.service'), async db => {
     const prefs = await db.notificationPreferenceEnhanced.findFirst({ where: { user_id: userId, channel } });
     if (prefs) return prefs.enabled;
@@ -105,10 +141,32 @@ async function userAllowsChannel(userId: number, channel: string): Promise<boole
       if (channel === 'SMS') return legacy.sms_enabled;
       if (channel === 'IN_APP') return legacy.in_app_enabled;
     }
-    // Marketing/newsletter email requires explicit opt-in; legacy transactional
-    // campaign email keeps its historical default until migrated.
-    return channel === 'EMAIL';
+    return null;
   });
+}
+
+/**
+ * Consent precedence: a `marketing` record covers every channel; a
+ * channel-specific record (`email`/`sms`/`push`/`whatsapp`) is the fallback.
+ * Withdrawn consent is final even if a stale preference row says enabled.
+ */
+export async function marketingConsentState(userId: number, channel: string): Promise<MarketingConsentState> {
+  const consentType = channel.toLowerCase();
+  return withTenantContext(getServiceContext('campaign.service'), async db => {
+    const rows = await db.consentRecord.findMany({
+      where: { user_id: userId, consent_type: { in: ['marketing', consentType] } },
+      orderBy: { created_at: 'desc' },
+    });
+    const record = rows.find(r => r.consent_type === 'marketing') ?? rows.find(r => r.consent_type === consentType);
+    if (!record) return 'unset';
+    return consentValid(record) ? 'granted' : 'revoked';
+  });
+}
+
+async function userAllowsChannel(userId: number, channel: string, marketing: boolean): Promise<boolean> {
+  const preference = await channelPreference(userId, channel);
+  const consent: MarketingConsentState = marketing ? await marketingConsentState(userId, channel) : 'unset';
+  return marketingSendAllowed({ channel, marketing, preference, consent });
 }
 
 export async function sendCampaign(campaignId: number) {
@@ -129,6 +187,7 @@ export async function sendCampaign(campaignId: number) {
     const userIds = await resolveSegment(campaign.segment);
     const { notify } = await import('./notification.service.js');
     const channel = campaign.channel;
+    const marketing = isMarketingNotification(String(campaign.notification_type));
     const newsletterHtml = campaign.segment.startsWith('SUBSCRIBED_') ? campaign.body ?? undefined : undefined;
     const plainBody = newsletterHtml ? newsletterHtml.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : campaign.body ?? undefined;
     let sent = 0;
@@ -136,7 +195,7 @@ export async function sendCampaign(campaignId: number) {
 
     for (const userId of userIds) {
       try {
-        const allowed = await userAllowsChannel(userId, channel);
+        const allowed = await userAllowsChannel(userId, channel, marketing);
         if (!allowed) continue;
         const notification = await notify(userId, {
           type: campaign.notification_type,

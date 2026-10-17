@@ -69,6 +69,21 @@ The admin sidebar has an `AI-SOC` entry but no workforce/orchestration view. `/a
 ### D9 — Provider health is not surfaced administratively
 `runtimeHealth()` exists but is reachable only through `/ai-agent/runtime/health`. Operators cannot tell whether the workforce is running on the model or on the deterministic fallback.
 
+### D10 — AI audit logs were world-readable and mutable by any logged-in user (critical)
+`GET /ai-audit-logs`, `/:id`, `/by-date` and `/high-risk` were registered before `authenticate`, and all reads executed under a hard-coded `SUPER_ADMIN` platform context — any unauthenticated caller could enumerate every tenant's AI decisions, actor identity and risk scores. `POST` and `DELETE` needed only a token, so any user could create or erase evidence. `/by-date` and `/high-risk` were also registered *after* `/:id` and were therefore shadowed by the numeric id parser (unreachable).
+
+### D11 — Agent marketplace allowed self-approval and tenant/permission forgery (critical)
+`POST /agent-marketplace/listings/:id/approve` had no role check: any authenticated customer could approve a listing (including their own). `POST /installations` accepted `tenantId` **and** `grantedPermissions` from the request body, so a caller could install an agent into another tenant and grant it permissions the listing never declared.
+
+### D12 — Campaign sending ignored consent records (high)
+`campaign.service.sendCampaign` consulted `NotificationPreference*` rows but never `ConsentRecord`. A withdrawn `marketing` consent did not stop a send, and an email with no preference row defaulted to allowed. The brief requires marketing to respect consent *and* preferences.
+
+### D13 — Revenue Guardian was open to every authenticated user and leaked cross-tenant dashboards (high)
+The whole `/revenue-guardian` router required only a token — customers could list cases, promises and leakage, and register workforce profiles. `dashboardSnapshot`/`listExecutiveSummaries` read through the module-level Prisma client with an optional `tenantId` query parameter, so any caller could request another tenant's receivables; under FORCE RLS the same code returned nothing for platform admins.
+
+### D14 — Request identity never reached the RLS GUCs (high)
+`databaseContextMiddleware` is mounted globally **before** per-route `authenticate`, so `req.user` did not exist when the ALS context was built: `app.user_id` and `app.platform_role` were empty on every HTTP request, `app_is_super_admin()` was always false, and platform-level rows were invisible to platform administrators.
+
 ---
 
 ## 3. Requirement → existing → gap → change → test
@@ -120,8 +135,8 @@ Exactly **one** additive migration, `20261017000000_ai_workforce_orchestration`,
 
 ## 6. Test evidence
 
-72 new tests (53 orchestration + 19 wiring), full backend suite **213 files / 2587 tests
-passing, 0 failing**, frontend **255 passing**, and the repository release gate at
-**14/14 criteria**. Staging verification is scripted but has not been executed —
-see `AI_WORKFORCE_STAGING_REPORT.md`. Exact commands and results are recorded in
-`AI_WORKFORCE_CHANGES.md` §5 and §6b.
+86 new tests (53 orchestration + 19 wiring + 14 governance regressions), full backend
+suite **214 files / 2601 tests passing, 0 failing**, frontend **255 passing**, and the
+repository release gate at **14/14 criteria**. Staging verification is scripted but has
+not been executed — see `AI_WORKFORCE_STAGING_REPORT.md`. Exact commands and results are
+recorded in `AI_WORKFORCE_CHANGES.md` §5, §6b and §6c.

@@ -4,7 +4,7 @@
 
 - Language: .NET (C#)
 - Operations: 1671 (728 queries / 943 mutations)
-- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `93774c708375bdb4…`)
+- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `338de1bf161cd7be…`)
 - Regenerate: `npm --prefix backend run sdk:generate`
 - Verify in CI: `npm --prefix backend run sdk:check`
 

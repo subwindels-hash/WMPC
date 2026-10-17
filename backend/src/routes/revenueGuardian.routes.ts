@@ -3,7 +3,12 @@ import * as c from '../controllers/revenueGuardian.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
 const router = Router();
+// Revenue-recovery data is back-office financial information (outstanding
+// balances, at-risk customers, promises, leakage). Every endpoint is now
+// administrator-only; previously any authenticated customer could register
+// workforce profiles or read the platform dashboard.
 router.use(authenticate);
+router.use(requireRoles('ADMIN', 'SUPER_ADMIN'));
 router.get('/dashboard', c.dashboard);
 router.post('/workforce', requireRoles('ADMIN', 'SUPER_ADMIN'), c.registerWorkforce);
 router.get('/workforce', c.listWorkforce);

@@ -1954,6 +1954,7 @@ paths:
       tags: [Ai Agent Marketplace]
       description: Handled by aiAgentMarketplace.controller.approveListing
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -1966,6 +1967,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-agent/public/messages:
@@ -2461,6 +2463,7 @@ paths:
       summary: DELETE /api/v1/ai-audit-logs/{id}
       tags: [Ai Audit Log]
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -2468,6 +2471,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-commerce-assistant/messages/{messageId}/feedback:

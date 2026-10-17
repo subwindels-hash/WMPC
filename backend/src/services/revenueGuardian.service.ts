@@ -1,6 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, getTenantContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
@@ -390,18 +390,41 @@ export async function createExecutiveSummary(input: { tenantId?: number; period:
   return prisma.revenueExecutiveSummary.create({ data: withTenantId({ tenant_id: input.tenantId ?? 0, period: input.period, summary: input.summary as Prisma.InputJsonValue, report_refs: (input.reportRefs ?? []) as Prisma.InputJsonValue }) });
   });}
 
+/**
+ * Resolve which tenant a dashboard read may see. A caller bound to a tenant
+ * (the ambient context is derived from the validated X-Tenant-ID header)
+ * cannot widen the read by passing another id in the query string; platform
+ * staff with no tenant context may scope explicitly or read platform-wide.
+ */
+export function resolveDashboardTenantScope(ambientTenantId: number | null, requestedTenantId?: number): number | null {
+  if (ambientTenantId !== null && requestedTenantId !== undefined && requestedTenantId !== ambientTenantId) {
+    throw createError(403, 'TENANT_SCOPE', "Cannot read another tenant's revenue data");
+  }
+  return ambientTenantId ?? requestedTenantId ?? null;
+}
+
 export async function listExecutiveSummaries(tenantId?: number) {
-  return prisma.revenueExecutiveSummary.findMany({ where: tenantId ? { tenant_id: tenantId } : {}, orderBy: { period: 'desc' }, take: 50 });
+  const ctx = getServiceContext('revenueGuardian.service');
+  const scope = resolveDashboardTenantScope(getTenantContext()?.tenantId ?? null, tenantId);
+  return withTenantContext({ ...ctx, tenantId: scope }, async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.revenueExecutiveSummary.findMany({ where: scope !== null ? { tenant_id: scope } : {}, orderBy: { period: 'desc' }, take: 50 });
+  });
 }
 
 export async function dashboardSnapshot(tenantId?: number) {
-  const cases = await prisma.revenueRecoveryCase.findMany({ where: tenantId ? { tenant_id: tenantId } : {} });
+  const ctx = getServiceContext('revenueGuardian.service');
+  const scope = resolveDashboardTenantScope(getTenantContext()?.tenantId ?? null, tenantId);
+  return withTenantContext({ ...ctx, tenantId: scope }, async (dbtx) => {
+  const prisma = dbtx;
+  const cases = await prisma.revenueRecoveryCase.findMany({ where: scope !== null ? { tenant_id: scope } : {} });
   const outstanding = cases.reduce((a, c) => a + Number(c.outstanding_amount), 0);
   const overdue = cases.filter(c => c.days_overdue > 0).reduce((a, c) => a + Number(c.outstanding_amount), 0);
   const atRisk = cases.filter(c => c.risk_level === 'HIGH' || c.risk_level === 'CRITICAL').reduce((a, c) => a + Number(c.outstanding_amount), 0);
   const recovered = cases.filter(c => c.status === 'RECOVERED' || c.status === 'PARTIALLY_RECOVERED').reduce((a, c) => a + Number(c.recovery_amount), 0);
-  const promises = await prisma.paymentPromise.findMany({ where: tenantId ? { tenant_id: tenantId } : {} });
+  const promises = await prisma.paymentPromise.findMany({ where: scope !== null ? { tenant_id: scope } : {} });
   const aging: Record<string, number> = {};
   for (const b of AGING_BUCKETS) aging[b] = cases.filter(c => c.aging_bucket === b).reduce((a, c) => a + Number(c.outstanding_amount), 0);
   return { outstanding, overdue, atRisk, recovered, recoveryRate: recoveryRate(recovered, outstanding), overdueCustomers: new Set(cases.filter(c => c.days_overdue > 0).map(c => c.customer_id)).size, atRiskCustomers: new Set(cases.filter(c => c.risk_level === 'HIGH' || c.risk_level === 'CRITICAL').map(c => c.customer_id)).size, openCases: cases.filter(c => !['RECOVERED', 'CLOSED', 'WRITTEN_OFF'].includes(c.status)).length, promisesTotal: promises.length, promisesBroken: promises.filter(p => p.status === 'BROKEN').length, aging };
+  });
 }

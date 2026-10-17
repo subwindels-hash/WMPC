@@ -29,6 +29,7 @@ export function requireRoles(...allowedRoles: RoleName[]) {
         dbtx.user.findUnique({
           where: { id: userId },
           select: {
+            tenant_id: true,
             role: {
               select: { name: true },
             },
@@ -41,6 +42,18 @@ export function requireRoles(...allowedRoles: RoleName[]) {
       }
 
       const userRole = user.role.name as RoleName;
+      // X-Tenant-ID is client-controlled and is resolved before authentication
+      // (tenant middleware can only validate that the tenant exists). Block a
+      // tenant-bound user from operating inside a different tenant by simply
+      // changing the header. Platform staff have no home tenant and may scope.
+      if (
+        req.tenantId != null &&
+        user.tenant_id != null &&
+        user.tenant_id !== req.tenantId &&
+        !['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(userRole)
+      ) {
+        throw createError(403, 'TENANT_MISMATCH', 'The requested tenant does not match your account');
+      }
       if (!allowedRoles.includes(userRole)) {
         // Log unauthorized attempt (tenant-attributed from the request ALS
         // context; platform-only contexts remain NULL by design).
